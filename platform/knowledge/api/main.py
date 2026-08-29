@@ -7,6 +7,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import numpy as np
 from fastapi import FastAPI, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -95,6 +96,20 @@ async def upload(file: UploadFile):
     index.load(con)
     con.close()
     return {"ok": True, "chunks": n, "title": Path(file.filename).stem}
+
+
+@app.post("/api/embed")
+def embed(body: dict):
+    """Embedding service for other lab apps (e.g. trade product search).
+    kind: 'query' | 'passage' — E5 needs the matching prefix."""
+    texts = [str(t)[:512] for t in body.get("texts", [])][:2000]
+    if not texts:
+        return {"vectors": []}
+    kind = body.get("kind", "query")
+    vecs = (engine.embed_passages(texts) if kind == "passage"
+            else np.stack([engine.embed_query(t) for t in texts]))
+    return {"model": engine.EMBED_MODEL, "dims": int(vecs.shape[1]),
+            "vectors": vecs.round(5).tolist()}
 
 
 @app.post("/api/ask")
