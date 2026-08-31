@@ -35,9 +35,19 @@ DEFAULT_PRICES = {
     "claude-sonnet-4-5": {"in": 3.00, "out": 15.00},
     "claude-sonnet-4":   {"in": 3.00, "out": 15.00},
     "claude-opus-4":     {"in": 15.00, "out": 75.00},
+    # PROVISIONAL — this model postdates the price list above and its rate has not
+    # been verified against Google's page. Set deliberately at the 2.5-flash rate,
+    # which for a lite tier should overstate rather than understate. Confirm before
+    # quoting any cost from it.
+    "gemini-3.5-flash-lite": {"in": 0.30, "out": 2.50},
+    "gemini-3.1-flash-lite": {"in": 0.30, "out": 2.50},
+    "gemini-2.5-flash-lite": {"in": 0.10, "out": 0.40},
     "gemini-2.5-flash":  {"in": 0.30, "out": 2.50},
     "gemini-2.5-pro":    {"in": 1.25, "out": 10.00},
 }
+# Models newer than this table are matched by family prefix where possible; anything
+# still unknown is priced at FALLBACK_PRICE, which is deliberately the most expensive
+# thing here. An unpriced model should overstate its cost, never understate it.
 # Anything unrecognised is priced at the most expensive thing we know about, so an
 # unpriced model cannot quietly spend more than the cap allows.
 FALLBACK_PRICE = {"in": 15.00, "out": 75.00}
