@@ -13,6 +13,7 @@ import numpy as np
 from fastapi import FastAPI, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+import budget
 import engine
 import extract
 import store
@@ -226,6 +227,11 @@ def api_delete(body: dict):
     return {"ok": True, "kind": "document", "name": row["title"]}
 
 
+@app.get("/api/budget")
+def api_budget():
+    return budget.spent()
+
+
 @app.get("/api/sources")
 def api_sources():
     """Counts first. The list of files is a click away, not the default view."""
@@ -332,7 +338,13 @@ def _answer_from_tables(question: str, t0: float) -> dict | None:
                 "citations": [], "tables": pending,
                 "latency_s": round(time.time() - t0, 2)}
     tbls = [t for t in tbls if tables.askable(t)] or tbls
-    written = engine.write_sql(question, tables.schema_text(only=[t["table"] for t in tbls]))
+    try:
+        written = engine.write_sql(question, tables.schema_text(only=[t["table"] for t in tbls]))
+    except budget.BudgetExceeded as e:
+        return {"mode": "declined · session budget reached", "answer": str(e),
+                "citations": [], "tables": tbls, "budget": budget.spent(),
+                "examples": [ex for t in tbls for ex in tables.examples(t)],
+                "latency_s": round(time.time() - t0, 2)}
     if not written["provider"]:
         # No model key. Rather than pretend, hand back the schema and a set of real
         # queries the reader can run — the feature stays demonstrable and honest.
@@ -404,7 +416,17 @@ def ask(body: dict):
                 "best_score": round(best, 3), "floor": engine.RETRIEVAL_FLOOR,
                 "latency_s": round(time.time() - t0, 2)}
 
-    result = engine.answer(question, hits)
+    try:
+        result = engine.answer(question, hits)
+    except budget.BudgetExceeded as e:
+        # The ceiling is reached, but retrieval cost nothing and still has value:
+        # show where the answer lives rather than returning an error page.
+        return {"mode": "declined · session budget reached", "answer": str(e),
+                "citations": [{"n": i + 1, "chunk_id": h["chunk_id"], "quote": "",
+                               "verified": False, "source": h}
+                              for i, h in enumerate(hits[:4])],
+                "budget": budget.spent(), "best_score": round(best, 3),
+                "latency_s": round(time.time() - t0, 2)}
     sources = {h["chunk_id"]: h for h in hits}
     for c in result["citations"]:
         c["source"] = sources.get(c["chunk_id"])
@@ -424,5 +446,6 @@ def ask(body: dict):
         result["stale_sources"] = [{"doc_title": t, "status": st} for t, st in
                                    dict.fromkeys(cited_status)]
     result["best_score"] = round(best, 3)
+    result["budget"] = budget.spent()
     result["latency_s"] = round(time.time() - t0, 2)
     return result

@@ -14,6 +14,8 @@ import json
 import os
 import re
 
+import budget
+
 import numpy as np
 
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "intfloat/multilingual-e5-small")
@@ -63,10 +65,15 @@ def _normalize(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
-def _llm(prompt: str) -> tuple[str, str]:
+def _llm(prompt: str, purpose: str = "answer") -> tuple[str, str]:
     """Call the configured provider. Returns (raw_text, provider) — ("", "") if
     no key is available. ANSWER_PROVIDER=claude|gemini forces one; otherwise
-    Claude is preferred, Gemini is the fallback."""
+    Claude is preferred, Gemini is the fallback.
+
+    Every call is priced before it is made and recorded after, from the provider's
+    own usage numbers rather than an estimate. BudgetExceeded propagates: a call that
+    cannot be afforded is not made, and the caller says so.
+    """
     want = os.environ.get("ANSWER_PROVIDER", "").lower()
     have_claude = bool(os.environ.get("ANTHROPIC_API_KEY"))
     gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
@@ -75,19 +82,29 @@ def _llm(prompt: str) -> tuple[str, str]:
 
     if want == "claude" and have_claude:
         import anthropic
+        budget.check(ANSWER_MODEL, SYSTEM + prompt, 1200, purpose)
         msg = anthropic.Anthropic().messages.create(
             model=ANSWER_MODEL, max_tokens=1200, temperature=0.1, system=SYSTEM,
             messages=[{"role": "user", "content": prompt}])
+        u = getattr(msg, "usage", None)
+        budget.record(ANSWER_MODEL,
+                      getattr(u, "input_tokens", 0) or budget.estimate_tokens(SYSTEM + prompt),
+                      getattr(u, "output_tokens", 0) or 0, purpose, estimated=u is None)
         return msg.content[0].text, f"claude ({ANSWER_MODEL})"
 
     if want == "gemini" and gemini_key:
         from google import genai
         from google.genai import types
         client = genai.Client(api_key=gemini_key)
+        budget.check(GEMINI_MODEL, SYSTEM + prompt, 1200, purpose)
         resp = client.models.generate_content(
             model=GEMINI_MODEL, contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM, temperature=0.1, max_output_tokens=1200))
+        um = getattr(resp, "usage_metadata", None)
+        budget.record(GEMINI_MODEL,
+                      getattr(um, "prompt_token_count", 0) or budget.estimate_tokens(SYSTEM + prompt),
+                      getattr(um, "candidates_token_count", 0) or 0, purpose, estimated=um is None)
         return resp.text or "", f"gemini ({GEMINI_MODEL})"
 
     return "", ""
@@ -152,7 +169,7 @@ Rules:
 
 def write_sql(question: str, schema: str) -> dict:
     """Ask the model for one read-only query. Returns {sql, reading, provider}."""
-    raw, provider = _llm(f"{SQL_RULES}\nSCHEMA:\n\n{schema}\n\nQUESTION: {question}")
+    raw, provider = _llm(f"{SQL_RULES}\nSCHEMA:\n\n{schema}\n\nQUESTION: {question}", "sql")
     if not raw:
         return {"sql": None, "reading": "", "provider": ""}
     try:

@@ -109,7 +109,9 @@ import "../styles/tokens.css";
             </button>`;
           $("doc-list").innerHTML =
             `<div class="src-cards">${cards}${dbCard}</div><div id="src-detail"></div>` +
-            `<button id="connect-open" class="src-add">+ Connect a database</button>`;
+            `<button id="connect-open" class="src-add">+ Connect a database</button>` +
+            `<div id="budget"></div>`;
+          loadBudget();
 
           const detail = $("src-detail");
           const show = (key) => {
@@ -159,6 +161,26 @@ import "../styles/tokens.css";
             }));
           $("connect-open").addEventListener("click", connectForm);
         } catch { $("status").textContent = "API OFFLINE — start platform/knowledge/api"; }
+      }
+
+      /* A demo anyone can open needs a visible ceiling, not just an enforced one — a
+         reader should be able to see how much of it a question costs. */
+      async function loadBudget() {
+        const el = $("budget");
+        if (!el) return;
+        try {
+          const b = await fetch(`${API}/budget`).then((r) => r.json());
+          const pct = Math.min(100, Math.round(b.share * 100));
+          const level = pct >= 100 ? "full" : pct >= 70 ? "high" : "";
+          el.innerHTML =
+            `<div class="bud-top"><span class="stamp dim">SESSION SPEND</span>` +
+            `<span class="bud-n ${level}">$${b.used_usd.toFixed(4)} / $${b.cap_usd.toFixed(2)}</span></div>` +
+            `<div class="bud-bar"><i class="${level}" style="width:${pct}%"></i></div>` +
+            `<span class="stamp dim">${b.calls} CALL${b.calls === 1 ? "" : "S"} · ` +
+            `${(b.tokens_in + b.tokens_out).toLocaleString()} TOKENS · ` +
+            `RESETS OVER ${b.window_hours}H` +
+            `${pct >= 100 ? " · CEILING REACHED, RETRIEVAL STILL WORKS" : ""}</span>`;
+        } catch { el.innerHTML = ""; }
       }
 
       /* Removing a source has to actually remove it — the chunks, the embeddings, and
@@ -415,7 +437,7 @@ import "../styles/tokens.css";
           pending.classList.remove("thinking");
           pending.innerHTML = body + srcLine +
             `<div class="stamp dim">${res.mode?.toUpperCase() ?? ""} · ${res.latency_s}s</div>`;
-          wireExamples(pending); wireDescribe(pending);
+          wireExamples(pending); wireDescribe(pending); loadBudget();
           pending.querySelectorAll(".cite-chip").forEach((b) =>
             b.addEventListener("click", () =>
               showSource(lastCitations.find((c) => String(c.n) === b.dataset.n))));
@@ -467,6 +489,16 @@ import "../styles/tokens.css";
     </script>
 
     <style is:global>
+      #budget { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+      .bud-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+      .bud-n { font-family: var(--font-data); font-size: 0.7rem; color: var(--ink); }
+      .bud-n.high { color: var(--up, #E0A63F); }
+      .bud-n.full { color: var(--alert, #E08B54); }
+      .bud-bar { height: 4px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
+      .bud-bar i { display: block; height: 100%; background: var(--accent); transition: width .4s ease; }
+      .bud-bar i.high { background: var(--up, #E0A63F); }
+      .bud-bar i.full { background: var(--alert, #E08B54); }
+
       .src-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
       .src-card { display: flex; flex-direction: column; gap: 1px; padding: 8px 6px; cursor: pointer;
         background: var(--surface); border: 1px solid var(--hairline); border-radius: 6px; color: var(--ink); }
