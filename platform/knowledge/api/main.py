@@ -46,6 +46,11 @@ index = store.Index()
 def ingest_file(con, path: Path, title: str, kind: str, note: str) -> int:
     chunks = extract.extract(path)
     vecs = engine.embed_passages([c["text"] for c in chunks])
+    # INSERT OR REPLACE gives the row a new id, so re-uploading a filename orphans the
+    # chunks of the previous version. They survive in the embedding matrix, get
+    # retrieved, and then fail to join back to any document.
+    con.execute("DELETE FROM chunks WHERE doc_id IN (SELECT id FROM docs WHERE filename = ?)",
+                (path.name,))
     cur = con.execute(
         "INSERT OR REPLACE INTO docs (title, filename, kind, note, added_at) VALUES (?,?,?,?,?)",
         (title, path.name, kind, note, datetime.date.today().isoformat()))
@@ -60,6 +65,13 @@ def ingest_file(con, path: Path, title: str, kind: str, note: str) -> int:
 
 @app.on_event("startup")
 def startup() -> None:
+    con0 = store.connect()
+    dropped = con0.execute(
+        "DELETE FROM chunks WHERE doc_id NOT IN (SELECT id FROM docs)").rowcount
+    if dropped:
+        con0.commit()
+        print(f"[startup] removed {dropped} orphaned chunk(s) with no document")
+    con0.close()
     con = store.connect()
     if con.execute("SELECT count(*) FROM docs").fetchone()[0] == 0:
         print("[api] first start — indexing bundled corpus …")
@@ -365,13 +377,50 @@ def ask(body: dict):
             SELECT c.id, c.page, c.pasal, c.heading, c.text, d.title, d.note, d.kind
             FROM chunks c JOIN docs d ON d.id = c.doc_id WHERE c.id = ?""",
             (chunk_id,)).fetchone()
+        if r is None:
+            continue                 # an orphan: indexed, but its document is gone
         hits.append({"chunk_id": r["id"], "doc_title": r["title"], "doc_note": r["note"],
                      "kind": r["kind"], "page": r["page"], "pasal": r["pasal"],
-                     "heading": r["heading"], "text": r["text"], "score": round(score, 3)})
+                     "heading": r["heading"], "text": r["text"], "score": round(score, 3),
+                     "status": engine.doc_status(r["note"])})
     con.close()
+
+    # Nothing retrieved well enough to answer from. Most invention happens here — a
+    # model given thin context fills the gap rather than declining.
+    best = max((h["score"] for h in hits), default=0.0)
+    if best < engine.RETRIEVAL_FLOOR:
+        return {"mode": "declined · below retrieval floor",
+                "answer": "Nothing in these documents is close enough to that question for me "
+                          "to answer from. The nearest passage scored "
+                          f"{best:.2f} against a floor of {engine.RETRIEVAL_FLOOR:.2f}. "
+                          "Rather than answer from weak context, here is what came closest — "
+                          "judge for yourself whether it is relevant.",
+                "citations": [], "nearest": [
+                    {"doc_title": h["doc_title"], "score": h["score"],
+                     "pasal": h["pasal"], "page": h["page"],
+                     "text": h["text"][:240]} for h in hits[:3]],
+                "best_score": round(best, 3), "floor": engine.RETRIEVAL_FLOOR,
+                "latency_s": round(time.time() - t0, 2)}
+
     result = engine.answer(question, hits)
     sources = {h["chunk_id"]: h for h in hits}
     for c in result["citations"]:
         c["source"] = sources.get(c["chunk_id"])
+
+    # Numbers are where an unsourced claim costs most, so they are checked against the
+    # passages rather than trusted.
+    unsupported = engine.unsupported_numbers(result.get("answer", ""), hits)
+    if unsupported:
+        result["unsupported_numbers"] = unsupported
+
+    # A revoked document answering as though current is a correctness failure even when
+    # every quote is real, and it is the failure a large library makes inevitable.
+    cited_status = [(c["source"]["doc_title"], c["source"]["status"])
+                    for c in result["citations"]
+                    if c.get("source") and c["source"]["status"] != "current"]
+    if cited_status:
+        result["stale_sources"] = [{"doc_title": t, "status": st} for t, st in
+                                   dict.fromkeys(cited_status)]
+    result["best_score"] = round(best, 3)
     result["latency_s"] = round(time.time() - t0, 2)
     return result

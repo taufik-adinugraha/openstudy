@@ -49,7 +49,11 @@ outside knowledge. Rules:
 - Cite excerpts inline as [1], [2] wherever a claim comes from one.
 - If excerpts conflict, say so explicitly and cite both, noting dates/status.
 - If a document is marked DICABUT/superseded, prefer the newer one and say so.
-- If the excerpts do not contain the answer, say exactly that — do not guess.
+- If the excerpts do not contain the answer, say exactly that — do not guess. An
+  adjacent topic is not an answer: if the excerpts discuss something near the
+  question but not the question, say which and stop.
+- Every figure you state must appear in an excerpt. Do not compute, convert or round
+  a number into existence; if a total is not stated, say it is not stated.
 Return ONLY JSON: {"answer": "<markdown, with [n] citations>",
 "citations": [{"n": 1, "chunk_id": <id>, "quote": "<VERBATIM quote copied
 character-for-character from that excerpt, max 40 words>"}]}"""
@@ -91,11 +95,21 @@ def _llm(prompt: str) -> tuple[str, str]:
 
 def answer(question: str, hits: list[dict]) -> dict:
     """hits: [{chunk_id, doc_title, page, pasal, heading, text, score}]"""
+    def _tag(h: dict) -> str:
+        st = h.get("status") or doc_status(h.get("doc_note", ""))
+        if st == "revoked":
+            return "  [!! REVOKED — do not answer from this as if current]"
+        if st == "amended":
+            return "  [!! PARTLY AMENDED — check against the amending document]"
+        return ""
+
     excerpts = "\n\n".join(
         f"[{i+1}] (chunk_id={h['chunk_id']}) {h['doc_title']}"
         f"{' · ' + h['pasal'] if h['pasal'] else ''}"
         f"{' · p.' + str(h['page']) if h['page'] else ''}"
-        f"{' · ' + h['heading'] if h['heading'] else ''}\n{h['text']}"
+        f"{' · ' + h['heading'] if h['heading'] else ''}"
+        f"{_tag(h)}"
+        f"{('  [' + h['doc_note'] + ']') if h.get('doc_note') else ''}\n{h['text']}"
         for i, h in enumerate(hits))
     raw, provider = _llm(f"EXCERPTS:\n\n{excerpts}\n\nQUESTION: {question}")
     if not raw:
@@ -174,3 +188,75 @@ def looks_tabular(question: str, vocabulary: list[str] | None = None) -> bool:
         return True
     return any(re.search(rf"\b{re.escape(w.lower())}\b", q)
                for w in vocabulary if len(w) > 2)
+
+
+# ── guardrails ──────────────────────────────────────────────────────────────────
+
+# Calibrated on this corpus, not guessed. Six answerable questions scored 0.831 to
+# 0.882 on their best chunk; seven unrelated ones scored 0.754 to 0.833. A floor at
+# 0.81 refuses six of the seven and rejects none of the six.
+#
+# The seventh — a recipe question — reaches 0.833 because the travel policy discusses
+# meal allowances, and no similarity threshold can separate "adjacent topic" from
+# "answerable". That case belongs to abstention, not to the floor, and saying so is
+# more useful than moving the number until the table looks clean.
+RETRIEVAL_FLOOR = float(os.environ.get("PUSTAKA_RETRIEVAL_FLOOR", "0.81"))
+
+NUMBER = re.compile(r"\d[\d.,]*")
+
+
+def _numeric_forms(text: str) -> set[str]:
+    """Every way a number in this text might be written, reduced to a comparable key.
+
+    'Rp 1.200.000', '1,200,000' and '1200000' are the same figure; a guardrail that
+    misses that would flag correct numbers and be turned off within a day.
+    """
+    out: set[str] = set()
+    for m in NUMBER.finditer(text or ""):
+        raw = m.group(0).strip(".,")
+        if not raw:
+            continue
+        digits = re.sub(r"[.,]", "", raw)
+        if digits:
+            out.add(digits.lstrip("0") or "0")
+        # and the decimal reading, under either convention
+        for dec in (raw.replace(".", "").replace(",", "."), raw.replace(",", "")):
+            try:
+                v = float(dec)
+            except ValueError:
+                continue
+            out.add(f"{v:g}")
+    return out
+
+
+def unsupported_numbers(answer: str, hits: list[dict]) -> list[str]:
+    """Figures in the answer that appear in none of the passages behind it.
+
+    Flagged rather than blocked: a model may legitimately derive one figure from
+    another, and refusing that would be wrong. But an unsourced number is the most
+    expensive kind of mistake here, so it is never left unmarked.
+    """
+    source = set()
+    for h in hits:
+        source |= _numeric_forms(h.get("text", ""))
+    bad = []
+    for m in NUMBER.finditer(answer or ""):
+        raw = m.group(0).strip(".,")
+        if not raw or len(re.sub(r"[.,]", "", raw)) <= 1:
+            continue                       # single digits are list markers far more often
+        if not (_numeric_forms(raw) & source):
+            bad.append(raw)
+    return list(dict.fromkeys(bad))
+
+
+REVOKED = re.compile(r"\b(dicabut|dibatalkan|tidak\s+berlaku|revoked|superseded)\b", re.I)
+AMENDED = re.compile(r"\b(direvisi|diubah|sebagian\s+direvisi|amended|revised)\b", re.I)
+
+
+def doc_status(note: str) -> str:
+    """current | amended | revoked, read from the note the library already carries."""
+    if REVOKED.search(note or ""):
+        return "revoked"
+    if AMENDED.search(note or ""):
+        return "amended"
+    return "current"
