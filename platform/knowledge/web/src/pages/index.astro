@@ -78,16 +78,116 @@ import "../styles/tokens.css";
 
       let lastCitations = [];
 
+      const TYPE_LABEL = { pdf: "PDF", md: "Markdown", txt: "Text",
+                           csv: "CSV", xlsx: "Excel", xlsm: "Excel" };
+      const when = (iso) => {
+        if (!iso) return "";
+        const d = new Date(iso);
+        return isNaN(d) ? String(iso).slice(0, 16).replace("T", " ")
+          : d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+      };
+
+      /* Counts first. What the assistant is working from is a number you can trust at a
+         glance; the file list is a click away, because a long list is not a status. */
       async function loadLibrary() {
         try {
-          const docs = await fetch(`${API}/library`).then((r) => r.json());
-          $("status").textContent = `${docs.length} DOCUMENTS · ${docs.reduce((s, d) => s + d.chunks, 0)} CHUNKS INDEXED`;
-          $("doc-list").innerHTML = docs.map((d) => `
-            <div class="doc ${d.kind}">
-              <b>${d.title}</b>
-              <span class="note ${/DICABUT|direvisi/i.test(d.note) ? "warn" : ""}">${d.note}</span>
-            </div>`).join("");
+          const src = await fetch(`${API}/sources`).then((r) => r.json());
+          $("status").textContent =
+            `${src.documents.count} DOCUMENTS · ${src.documents.chunks} CHUNKS · ` +
+            `${src.tables.count} TABLE${src.tables.count === 1 ? "" : "S"} · ` +
+            `${src.databases.count} DATABASE${src.databases.count === 1 ? "" : "S"}`;
+
+          const cards = Object.entries(src.by_type).map(([ext, g]) => `
+            <button class="src-card" data-key="${esc(ext)}">
+              <span class="n">${g.count}</span>
+              <span class="t">${TYPE_LABEL[ext] || ext.toUpperCase()}</span>
+            </button>`).join("");
+          const dbCard = `
+            <button class="src-card db" data-key="__db">
+              <span class="n">${src.databases.count}</span>
+              <span class="t">Database${src.databases.count === 1 ? "" : "s"}</span>
+            </button>`;
+          $("doc-list").innerHTML =
+            `<div class="src-cards">${cards}${dbCard}</div><div id="src-detail"></div>` +
+            `<button id="connect-open" class="src-add">+ Connect a database</button>`;
+
+          const detail = $("src-detail");
+          const show = (key) => {
+            if (detail.dataset.open === key) {            // clicking again closes it
+              detail.innerHTML = ""; detail.dataset.open = ""; return;
+            }
+            detail.dataset.open = key;
+            if (key === "__db") {
+              const cs = src.databases.connections || [];
+              detail.innerHTML = cs.length ? cs.map((c) => `
+                <div class="doc"><b>${esc(c.alias)}</b>
+                  <span class="note">${esc(c.engine)} · ${esc(c.shown.host || c.shown.database || "")}` +
+                  ` · ${c.n_tables} tables</span>
+                  <span class="note ${/confirmed/.test(c.read_only || "") ? "" : "warn"}">${esc(c.read_only || "")}</span>
+                  <button class="drop-conn" data-alias="${esc(c.alias)}">Disconnect</button>
+                </div>`).join("")
+                : `<div class="doc"><span class="note">No database connected. Uploaded files are
+                   copies that go stale; a connection is the live thing.</span></div>`;
+              detail.querySelectorAll(".drop-conn").forEach((b) => b.addEventListener("click", async () => {
+                await fetch(`${API}/disconnect`, { method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ alias: b.dataset.alias }) });
+                loadLibrary();
+              }));
+              return;
+            }
+            detail.innerHTML = (src.by_type[key]?.items || []).map((d) => `
+              <div class="doc ${d.kind}">
+                <b>${esc(d.title)}</b>
+                <span class="note ${/DICABUT|direvisi/i.test(d.note || "") ? "warn" : ""}">${esc(d.note || "")}</span>
+                <span class="added">${when(d.added_at)}</span>
+              </div>`).join("");
+          };
+          $("doc-list").querySelectorAll(".src-card").forEach((b) =>
+            b.addEventListener("click", () => {
+              $("doc-list").querySelectorAll(".src-card").forEach((o) => o.classList.remove("on"));
+              if (detail.dataset.open !== b.dataset.key) b.classList.add("on");
+              show(b.dataset.key);
+            }));
+          $("connect-open").addEventListener("click", connectForm);
         } catch { $("status").textContent = "API OFFLINE — start platform/knowledge/api"; }
+      }
+
+      /* Connecting a live database is the higher-privilege path, so the form says what
+         to grant rather than leaving the reader to guess. */
+      function connectForm() {
+        const box = addMsg("assistant", `
+          <p><b>Connect a database.</b> Use an account with <b>SELECT only</b>. This process
+          attaches read-only and will refuse to write, but that protects this process — not
+          your database. Anything else holding the same password is unaffected. Credentials
+          are kept in memory and are gone when the service restarts; they are never written
+          to disk.</p>
+          <div class="describe" id="conn-form">
+            <label><span>engine</span><select data-f="engine">
+              <option value="postgres">PostgreSQL</option><option value="mysql">MySQL / MariaDB</option>
+              <option value="sqlite">SQLite file</option></select></label>
+            <label><span>host</span><input data-f="host" placeholder="db.internal" /></label>
+            <label><span>port</span><input data-f="port" placeholder="5432" /></label>
+            <label><span>database</span><input data-f="database" placeholder="analytics" /></label>
+            <label><span>user</span><input data-f="user" placeholder="pustaka_ro" /></label>
+            <label><span>password</span><input data-f="password" type="password" /></label>
+            <label><span>sslmode</span><input data-f="sslmode" placeholder="require" /></label>
+            <button class="save-desc" id="conn-go">Connect read-only</button>
+          </div>`);
+        box.querySelector("#conn-go").addEventListener("click", async () => {
+          const body = {};
+          box.querySelectorAll("[data-f]").forEach((el) => { if (el.value.trim()) body[el.dataset.f] = el.value.trim(); });
+          body.alias = body.database || body.engine;
+          const res = await fetch(`${API}/connect`, { method: "POST",
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+          box.querySelector("#conn-form").outerHTML = res.ok
+            ? `<div class="issues"><div class="issue ${/confirmed/.test(res.read_only) ? "warn" : "error"}">` +
+              `<b>${/confirmed/.test(res.read_only) ? "Connected read-only" : "Connected — but writeable"}</b>` +
+              `<span>${esc(res.alias)}: ${res.n_tables} tables. ${esc(res.read_only)}` +
+              `${res.warning ? " " + esc(res.warning) : ""}</span></div></div>`
+            : `<div class="issues"><div class="issue error"><b>Not connected</b><span>${esc(res.error)}</span></div></div>`;
+          loadLibrary();
+        });
       }
 
       function renderSuggestions() {
@@ -146,7 +246,7 @@ import "../styles/tokens.css";
         : esc(v);
       /* Diagnostics travel with the table, not just with the upload — a footer-total
          warning is worthless if it only appears once, at import time. */
-      function issueList(issues, table) {
+      function issueList(issues, table, retry) {
         if (!issues || !issues.length) return "";
         return `<div class="issues">` + issues.map((i) => {
           const head = i.level === "error" ? "Cannot be queried yet" : "Check before trusting a total";
@@ -157,19 +257,31 @@ import "../styles/tokens.css";
                 `<label><span>${esc(c)}</span>` +
                 `<input type="text" data-col="${esc(c)}" placeholder="what does this column hold?" /></label>`
               ).join("") +
-              `<button class="save-desc">Save meanings</button></div>`
+              `<button class="save-desc"${retry ? ' data-retry="1"' : ""}>` +
+              `${retry ? "Save meanings and try again" : "Save meanings"}</button></div>`
             : "";
           return `<div class="issue ${i.level}"><b>${head}</b><span>${esc(i.message)}</span>${form}</div>`;
         }).join("") + `</div>`;
       }
 
-      async function saveDescriptions(box) {
+      async function saveDescriptions(box, retry) {
         const table = box.dataset.table;
         const descriptions = {};
         box.querySelectorAll("input[data-col]").forEach((el) => {
           if (el.value.trim()) descriptions[el.dataset.col] = el.value.trim();
         });
         if (!Object.keys(descriptions).length) return;
+        if (retry) {
+          // the file itself was never stored, so it has to be sent again with the meanings
+          if (!lastFile) { box.outerHTML = '<div class="stamp dim">UPLOAD THE FILE AGAIN.</div>'; return; }
+          const res = await sendFile(lastFile, descriptions);
+          box.outerHTML = res.ok
+            ? `<div class="stamp dim">ACCEPTED — ${res.rows.toLocaleString()} ROWS, ` +
+              `${res.columns.length} COLUMNS, MEANINGS RECORDED.</div>`
+            : `<div class="stamp dim">STILL NOT ACCEPTED: ${esc((res.issues || [{}])[0].message || res.error || "")}</div>`;
+          loadLibrary();
+          return;
+        }
         const res = await fetch(`${API}/describe`, { method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ table, descriptions }) }).then((r) => r.json());
@@ -181,7 +293,7 @@ import "../styles/tokens.css";
 
       function wireDescribe(root) {
         root.querySelectorAll(".save-desc").forEach((b) =>
-          b.addEventListener("click", () => saveDescriptions(b.closest(".describe"))));
+          b.addEventListener("click", () => saveDescriptions(b.closest(".describe"), b.dataset.retry === "1")));
       }
 
       function resultTable(res) {
@@ -249,13 +361,30 @@ import "../styles/tokens.css";
       }
 
       $("ask-form").addEventListener("submit", (e) => { e.preventDefault(); ask(); });
+      let lastFile = null;                 // held so a refusal can be retried with meanings
+
+      async function sendFile(f, descriptions) {
+        const fd = new FormData();
+        fd.append("file", f);
+        if (descriptions) fd.append("descriptions", JSON.stringify(descriptions));
+        return fetch(`${API}/upload`, { method: "POST", body: fd }).then((r) => r.json());
+      }
+
       $("file-input").addEventListener("change", async () => {
         const f = $("file-input").files[0];
         if (!f) return;
+        lastFile = f;
         addMsg("user", `<p>⬆ ${f.name}</p>`);
-        const fd = new FormData();
-        fd.append("file", f);
-        const res = await fetch(`${API}/upload`, { method: "POST", body: fd }).then((r) => r.json());
+        const res = await sendFile(f);
+        if (res.refused) {
+          const box = addMsg("assistant",
+            `<p><b>Not accepted.</b> ${esc(res.error)} It read ${res.saw.rows} row(s) and ` +
+            `${res.saw.columns.length} column(s) while checking.</p>` +
+            issueList(res.issues, res.table, true));
+          wireDescribe(box);
+          loadLibrary();
+          return;
+        }
         addMsg("assistant", !res.ok ? `<p>${res.error}</p>`
           : res.as === "table"
             ? `<p>Dimuat sebagai tabel: <b>${res.title}</b> — ${res.rows.toLocaleString()} baris, ` +
@@ -272,6 +401,27 @@ import "../styles/tokens.css";
     </script>
 
     <style is:global>
+      .src-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+      .src-card { display: flex; flex-direction: column; gap: 1px; padding: 8px 6px; cursor: pointer;
+        background: var(--surface); border: 1px solid var(--hairline); border-radius: 6px; color: var(--ink); }
+      .src-card:hover, .src-card.on { border-color: var(--accent); }
+      .src-card .n { font-family: var(--font-display); font-size: 1.15rem; line-height: 1; }
+      .src-card.on .n { color: var(--accent); }
+      .src-card .t { font-family: var(--font-data); font-size: 0.6rem; letter-spacing: 0.08em;
+        text-transform: uppercase; color: var(--ink-muted); }
+      .src-add { margin-top: 8px; width: 100%; padding: 7px; cursor: pointer; border-radius: 5px;
+        background: transparent; border: 1px dashed var(--hairline); color: var(--ink-muted);
+        font-family: var(--font-data); font-size: 0.64rem; letter-spacing: 0.08em; }
+      .src-add:hover { border-color: var(--accent); color: var(--accent); }
+      #src-detail { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+      #src-detail .added { font-family: var(--font-data); font-size: 0.6rem; color: var(--ink-muted); }
+      .drop-conn { align-self: flex-start; margin-top: 4px; padding: 3px 8px; cursor: pointer;
+        background: transparent; border: 1px solid var(--hairline); border-radius: 4px;
+        color: var(--ink-muted); font-family: var(--font-data); font-size: 0.6rem; }
+      .drop-conn:hover { border-color: var(--alert, #E08B54); color: var(--alert, #E08B54); }
+      #conn-form select { padding: 6px 9px; border-radius: 4px; border: 1px solid var(--hairline);
+        background: var(--surface); color: var(--ink); font-family: var(--font-body); font-size: 0.8rem; }
+
       .describe { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
       .describe label { display: grid; grid-template-columns: minmax(70px, 22%) 1fr; gap: 8px;
         align-items: center; }

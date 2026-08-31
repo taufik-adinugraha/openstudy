@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import datetime
+import json
 import tempfile
 import time
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, UploadFile
+from fastapi import FastAPI, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 import engine
@@ -88,7 +89,7 @@ PROSE_SUFFIXES = (".pdf", ".md", ".txt")
 
 
 @app.post("/api/upload")
-async def upload(file: UploadFile):
+async def upload(file: UploadFile, descriptions: str = Form(default="")):
     suffix = Path(file.filename).suffix.lower()
     if suffix not in PROSE_SUFFIXES + TABLE_SUFFIXES:
         return {"error": "PDF, Markdown, text, CSV or Excel only"}
@@ -102,9 +103,20 @@ async def upload(file: UploadFile):
     # embedded. Which of the two it is decides how it can be asked about later.
     if suffix in TABLE_SUFFIXES:
         try:
-            info = tables.ingest_table(path, title)
+            desc = json.loads(descriptions) if descriptions.strip() else {}
+        except json.JSONDecodeError:
+            desc = {}
+        try:
+            info = tables.ingest_table(path, title, desc)
+        except tables.TableRefused as e:
+            # Refused, and nothing was kept. Say what is wrong, what was seen while
+            # trying, and which columns a description would unblock.
+            return {"ok": False, "refused": True,
+                    "error": "This file was not accepted, so nothing was stored.",
+                    "issues": e.issues, "saw": {"columns": e.columns, "rows": e.n_rows},
+                    "table": tables._ident(file.filename)}
         except Exception as e:                       # noqa: BLE001 — surfaced to the user
-            return {"error": f"could not read that spreadsheet: {e}"}
+            return {"ok": False, "error": f"could not read that spreadsheet: {e}"}
         return {"ok": True, "as": "table", "title": title, "table": info["table"],
                 "rows": info["rows"], "columns": info["columns"],
                 "issues": info.get("issues", [])}
@@ -125,6 +137,53 @@ def api_tables():
         t["described"] = gloss.get(t["table"], {})
         t["needs_description"] = tables.undescribed(t)
     return out
+
+
+@app.get("/api/sources")
+def api_sources():
+    """Counts first. The list of files is a click away, not the default view."""
+    con = store.connect()
+    docs = con.execute("""
+        SELECT d.id, d.title, d.filename, d.kind, d.note, d.added_at,
+               count(c.id) AS chunks
+        FROM docs d LEFT JOIN chunks c ON c.doc_id = d.id
+        GROUP BY d.id ORDER BY d.added_at DESC, d.title""").fetchall()
+    con.close()
+    by_type: dict[str, list] = {}
+    for r in docs:
+        ext = Path(r["filename"] or "").suffix.lower().lstrip(".") or "txt"
+        by_type.setdefault(ext, []).append(
+            {"title": r["title"], "filename": r["filename"], "kind": r["kind"],
+             "note": r["note"], "added_at": r["added_at"], "chunks": r["chunks"]})
+    tabs = tables.list_tables()
+    for t in tabs:
+        ext = Path(t["source"]).suffix.lower().lstrip(".") or "csv"
+        by_type.setdefault(ext, []).append(
+            {"title": t["title"], "filename": t["source"], "kind": "table",
+             "note": f"{t['rows']:,} rows · {len(t['columns'])} columns",
+             "added_at": t["added_at"], "issues": len(t.get("issues", []))})
+    return {"documents": {"count": len(docs),
+                          "chunks": sum(r["chunks"] for r in docs)},
+            "tables": {"count": len(tabs), "rows": sum(t["rows"] or 0 for t in tabs)},
+            "databases": {"count": len(tables.list_connections()),
+                          "tables": sum(c["n_tables"] for c in tables.list_connections()),
+                          "connections": tables.list_connections()},
+            "by_type": {k: {"count": len(v), "items": v} for k, v in sorted(by_type.items())}}
+
+
+@app.post("/api/connect")
+def api_connect(body: dict):
+    """Attach a live database read-only. Credentials stay in memory for this process."""
+    try:
+        return {"ok": True, **tables.connect_database(
+            body.get("engine", ""), body.get("alias", ""), body)}
+    except tables.ConnectionRefused as e:
+        return {"ok": False, "error": str(e)}
+
+
+@app.post("/api/disconnect")
+def api_disconnect(body: dict):
+    return {"ok": tables.disconnect_database(body.get("alias", ""))}
 
 
 @app.post("/api/describe")

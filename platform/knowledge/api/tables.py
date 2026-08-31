@@ -35,6 +35,20 @@ class SqlRefused(Exception):
     """The statement was not a plain read, so it was never executed."""
 
 
+class TableRefused(Exception):
+    """The file could not be queried honestly, so it was not kept.
+
+    Carries the reasons, and what was seen while trying, so the answer can say what
+    is wrong rather than only that something is.
+    """
+
+    def __init__(self, issues: list[dict], columns: list[str], n_rows: int) -> None:
+        super().__init__("; ".join(i["message"] for i in issues))
+        self.issues = issues
+        self.columns = columns
+        self.n_rows = n_rows
+
+
 def _ident(name: str) -> str:
     """A filename becomes a SQL identifier, or the query language leaks upward."""
     s = re.sub(r"[^0-9a-zA-Z]+", "_", Path(name).stem.lower()).strip("_")
@@ -61,7 +75,14 @@ def _write_con() -> duckdb.DuckDBPyConnection:
 def _read_con() -> duckdb.DuckDBPyConnection:
     if not DB_PATH.exists():
         _write_con().close()
-    return duckdb.connect(str(DB_PATH), read_only=True)
+    con = duckdb.connect(str(DB_PATH), read_only=True)
+    # ATTACH is per-connection, so a live database has to be re-attached each time
+    for alias, spec in list(CONNECTIONS.items()):
+        try:
+            _attach_into(con, alias, spec)
+        except duckdb.Error:
+            pass                       # a database that has gone away must not break the rest
+    return con
 
 
 def _rows_from_xlsx(path: Path) -> tuple[list[str], list[list]]:
@@ -99,8 +120,14 @@ def _header_row(rows: list[list], look: int = 12) -> int:
     return best_i
 
 
-def ingest_table(path: Path, title: str) -> dict:
-    """Load one CSV or spreadsheet into DuckDB and register it."""
+def ingest_table(path: Path, title: str,
+                 descriptions: dict[str, str] | None = None) -> dict:
+    """Load one CSV or spreadsheet into DuckDB and register it.
+
+    `descriptions` lets a caller supply what opaque columns hold. The gate is not
+    "the file must be perfect" but "someone must have said what these columns are" —
+    satisfiable either in the file or here.
+    """
     name = _ident(path.name)
     con = _write_con()
     try:
@@ -147,9 +174,25 @@ def ingest_table(path: Path, title: str) -> dict:
             raise ValueError(f"unsupported table type: {path.suffix}")
 
         n_rows = con.execute(f'SELECT count(*) FROM "{name}"').fetchone()[0]
-        desc = con.execute(f'DESCRIBE "{name}"').fetchall()
-        issues = coerce_mixed(con, name) + diagnose(con, name, synthetic)
+        issues = coerce_mixed(con, name) + diagnose(con, name, synthetic,
+                                                     descriptions or {})
         desc = con.execute(f'DESCRIBE "{name}"').fetchall()      # _num siblings may exist now
+
+        # A file that cannot be queried honestly is not kept. Loading it anyway would
+        # leave a table in the library that looks askable and is not, and the first
+        # wrong answer would come from a source the reader believes was accepted.
+        blocking = [i for i in issues if i["level"] == "error"]
+        if blocking:
+            con.execute(f'DROP TABLE IF EXISTS "{name}"')
+            con.execute(f"DELETE FROM {CATALOGUE} WHERE table_name = ?", [name])
+            raise TableRefused(blocking, [d[0] for d in desc], n_rows)
+
+        for col, text in (descriptions or {}).items():
+            text = (text or "").strip()[:200]
+            con.execute(f"DELETE FROM {GLOSSARY} WHERE table_name = ? AND column_name = ?",
+                        [name, col])
+            if text:
+                con.execute(f"INSERT INTO {GLOSSARY} VALUES (?, ?, ?)", [name, col, text])
         con.execute(f"DELETE FROM {CATALOGUE} WHERE table_name = ?", [name])
         con.execute(f"INSERT INTO {CATALOGUE} VALUES (?, ?, ?, ?, ?, ?, ?)",
                     [name, title, path.name, n_rows, len(desc),
@@ -334,8 +377,8 @@ def sniff_csv_header(path: Path) -> bool | None:
     return None
 
 
-def diagnose(con: duckdb.DuckDBPyConnection, name: str,
-             synthetic_names: bool) -> list[dict]:
+def diagnose(con: duckdb.DuckDBPyConnection, name: str, synthetic_names: bool,
+             described: dict[str, str] | None = None) -> list[dict]:
     """Everything about this table a reader should be told before trusting a sum."""
     issues: list[dict] = []
     desc = con.execute(f'DESCRIBE "{name}"').fetchall()
@@ -347,12 +390,12 @@ def diagnose(con: duckdb.DuckDBPyConnection, name: str,
                        "message": "The file has no data rows."})
         return issues
 
-    if synthetic_names:
+    if synthetic_names and not any((described.get(c) or "").strip() for c, _ in cols):
         issues.append({"level": "error", "code": "no_header",
-                       "message": "No header row was found, so the columns have no names — "
-                                  f"they are called c1…c{len(cols)}. Nothing can be asked "
-                                  "about this table meaningfully until it has real column "
-                                  "names. Add a header row and upload it again."})
+                       "message": f"No header row was found. The file starts straight into "
+                                  f"data, so there is nothing to tell {len(cols)} columns "
+                                  f"apart and any query would be guesswork. Add a first row "
+                                  f"naming each column, then upload it again."})
 
     if len(cols) == 1 and n_rows > 1:
         issues.append({"level": "warn", "code": "one_column",
@@ -365,13 +408,17 @@ def diagnose(con: duckdb.DuckDBPyConnection, name: str,
         issues.append({"level": "warn", "code": "duplicate_columns",
                        "message": "Repeated column names: " + ", ".join(sorted(dupes))})
 
-    opaque = opaque_columns([c for c, _ in cols])
+    described = described or {}
+    # a column whose meaning has been stated is no longer opaque, whatever it is called
+    opaque = [c for c in opaque_columns([c for c, _ in cols])
+              if not (described.get(c) or "").strip()]
     if opaque and not synthetic_names:
         issues.append({"level": "error", "code": "opaque_columns", "columns": opaque,
-                       "message": "These columns have names but no meaning, so no query "
-                                  "written against them can be trusted: "
+                       "message": "These column names carry no meaning, so a query written "
+                                  "against them would be guesswork: "
                                   + ", ".join(repr(c) for c in opaque)
-                                  + ". Say what each one holds and they become askable."})
+                                  + ". Rename them in the file to say what they hold — or "
+                                  "upload it again and describe them here."})
     elif synthetic_names:
         issues[-1]["columns"] = [c for c, _ in cols]     # the no_header error, made actionable
 
@@ -556,3 +603,120 @@ def coerce_mixed(con: duckdb.DuckDBPyConnection, table: str) -> list[dict]:
                        + (f", {blank} were blank or marked absent and are empty" if blank else "")
                        + ". Sum the _num column, never the original."})
     return notes
+
+
+# ── connected databases ─────────────────────────────────────────────────────────
+#
+# An uploaded spreadsheet is a copy that goes stale. A connection is the live thing,
+# which is what anyone actually wants — and a much larger blast radius, so:
+#
+#   * the attachment is opened READ_ONLY, independently of whatever the credentials
+#     are allowed to do;
+#   * we then TRY to write, and report whether the server refused. A read-only
+#     attachment plus a read-only grant is two independent locks, and the second one
+#     is the only one the database itself enforces;
+#   * credentials are held in memory for the life of the process and never written to
+#     disk. A restart drops every connection, on purpose.
+#
+# The advice to use a read-only user is not decoration: DuckDB's READ_ONLY protects
+# this process, not the database. Anything else holding those credentials is not.
+
+ENGINES = {
+    "postgres": {"ext": "postgres", "type": "postgres",
+                 "dsn": lambda c: (f"host={c['host']} port={c.get('port') or 5432} "
+                                   f"dbname={c['database']} user={c['user']} "
+                                   f"password={c.get('password','')}"
+                                   + (f" sslmode={c['sslmode']}" if c.get("sslmode") else ""))},
+    "mysql":    {"ext": "mysql", "type": "mysql",
+                 "dsn": lambda c: (f"host={c['host']} port={c.get('port') or 3306} "
+                                   f"database={c['database']} user={c['user']} "
+                                   f"password={c.get('password','')}")},
+    "sqlite":   {"ext": "sqlite", "type": "sqlite",
+                 "dsn": lambda c: c["database"]},
+}
+
+CONNECTIONS: dict[str, dict] = {}          # alias -> {engine, dsn, shown, verified}
+
+
+class ConnectionRefused(Exception):
+    """The database could not be attached, or could not be shown to be read-only."""
+
+
+def _attach_into(con: duckdb.DuckDBPyConnection, alias: str, spec: dict) -> None:
+    eng = ENGINES[spec["engine"]]
+    con.execute(f"INSTALL {eng['ext']}")
+    con.execute(f"LOAD {eng['ext']}")
+    con.execute(f"ATTACH IF NOT EXISTS '{spec['dsn']}' AS {alias} "
+                f"(TYPE {eng['type']}, READ_ONLY)")
+
+
+def connect_database(engine: str, alias: str, creds: dict) -> dict:
+    """Attach a live database read-only, prove it, and list what it exposes."""
+    engine = (engine or "").lower().strip()
+    if engine not in ENGINES:
+        raise ConnectionRefused(f"unsupported engine {engine!r} — "
+                                f"choose one of {', '.join(sorted(ENGINES))}")
+    alias = _ident(alias or creds.get("database") or engine)
+    for req in ("database",) + (() if engine == "sqlite" else ("host", "user")):
+        if not str(creds.get(req) or "").strip():
+            raise ConnectionRefused(f"{req} is required for {engine}")
+
+    dsn = ENGINES[engine]["dsn"](creds)
+    spec = {"engine": engine, "dsn": dsn,
+            "shown": {k: creds.get(k) for k in ("host", "port", "database", "user", "sslmode")}}
+    probe = duckdb.connect()
+    try:
+        _attach_into(probe, alias, spec)
+        rows = probe.execute(
+            "SELECT table_schema, table_name FROM information_schema.tables "
+            "WHERE table_catalog = ? ORDER BY 1, 2 LIMIT 400", [alias]).fetchall()
+        # Does the server itself refuse writes, or only this attachment?
+        grant = "read-only enforced by the attachment only"
+        if rows:
+            schema, first = rows[0]
+            try:
+                probe.execute(f'CREATE TABLE {alias}."{schema}"."_pustaka_write_probe" (x INTEGER)')
+                probe.execute(f'DROP TABLE {alias}."{schema}"."_pustaka_write_probe"')
+                grant = "WRITEABLE — these credentials can modify the database"
+            except duckdb.Error:
+                grant = "read-only confirmed: a write was attempted and refused"
+    except duckdb.Error as e:
+        raise ConnectionRefused(str(e).splitlines()[0]) from e
+    finally:
+        probe.close()
+
+    spec["verified"] = grant
+    spec["tables"] = [{"schema": r[0], "name": r[1]} for r in rows]
+    CONNECTIONS[alias] = spec
+    return {"alias": alias, "engine": engine, "shown": spec["shown"],
+            "tables": spec["tables"], "n_tables": len(rows), "read_only": grant,
+            "warning": None if "confirmed" in grant else
+            ("These credentials can write to the database. Nothing here will attempt it, "
+             "but create a user with SELECT only — this process cannot protect a database "
+             "from anything else holding the same password.")}
+
+
+def disconnect_database(alias: str) -> bool:
+    return CONNECTIONS.pop(_ident(alias), None) is not None
+
+
+def list_connections() -> list[dict]:
+    return [{"alias": a, "engine": s["engine"], "shown": s["shown"],
+             "n_tables": len(s.get("tables", [])), "read_only": s.get("verified")}
+            for a, s in CONNECTIONS.items()]
+
+
+def sources_summary() -> dict:
+    """What the assistant is currently working from, counted by kind."""
+    tabs = list_tables()
+    by_ext: dict[str, int] = {}
+    for t in tabs:
+        by_ext[Path(t["source"]).suffix.lower().lstrip(".") or "csv"] = \
+            by_ext.get(Path(t["source"]).suffix.lower().lstrip(".") or "csv", 0) + 1
+    conns = list_connections()
+    return {"tables": {"count": len(tabs), "by_type": by_ext,
+                       "rows": sum(t["rows"] or 0 for t in tabs)},
+            "databases": {"count": len(conns),
+                          "tables": sum(c["n_tables"] for c in conns),
+                          "read_only_confirmed":
+                              sum(1 for c in conns if "confirmed" in (c["read_only"] or ""))}}
