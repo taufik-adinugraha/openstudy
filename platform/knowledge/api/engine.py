@@ -120,3 +120,47 @@ def answer(question: str, hits: list[dict]) -> dict:
                           "quote": quote, "verified": verified})
     return {"mode": f"grounded · {provider}", "answer": payload.get("answer", ""),
             "citations": citations}
+
+# ── tabular questions: write SQL, run it, and let the query be the citation ──────
+
+SQL_RULES = """You write one DuckDB SQL query to answer a question about the tables below.
+
+Rules:
+- Output ONLY a JSON object: {"sql": "...", "reading": "one sentence on what the query returns"}
+- One SELECT (a leading WITH is fine). Never write, create, drop or attach anything.
+- Quote every identifier with double quotes, exactly as spelled in the schema.
+- Prefer an aggregate over dumping rows when the question asks for a total, an
+  average, a count, a maximum or a ranking.
+- If the question cannot be answered from these columns, return
+  {"sql": null, "reading": "why not"} — do not guess a column into existence.
+"""
+
+
+def write_sql(question: str, schema: str) -> dict:
+    """Ask the model for one read-only query. Returns {sql, reading, provider}."""
+    raw, provider = _llm(f"{SQL_RULES}\nSCHEMA:\n\n{schema}\n\nQUESTION: {question}")
+    if not raw:
+        return {"sql": None, "reading": "", "provider": ""}
+    try:
+        payload = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
+    except (ValueError, json.JSONDecodeError):
+        return {"sql": None, "reading": raw.strip()[:300], "provider": provider}
+    return {"sql": payload.get("sql"), "reading": payload.get("reading", ""),
+            "provider": provider}
+
+
+TABLE_WORDS = re.compile(
+    r"\b(how many|how much|total|sum|average|avg|mean|median|count|per |by |"
+    r"largest|smallest|highest|lowest|top |bottom |rank|most|least|trend|"
+    r"between|greater|less than|more than|berapa|jumlah|rata-rata|total|"
+    r"tertinggi|terendah|terbanyak)\b", re.I)
+
+
+def looks_tabular(question: str) -> bool:
+    """Cheap router for when no model key is available to do it properly.
+
+    Deliberately conservative: prose retrieval is the safe default, because a
+    document answer that misses a table is a worse outcome than a table answer
+    that misses a document only if the table exists at all.
+    """
+    return bool(TABLE_WORDS.search(question or ""))

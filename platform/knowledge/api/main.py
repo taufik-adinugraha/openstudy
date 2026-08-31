@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import engine
 import extract
 import store
+import tables
 
 CORPUS = Path(__file__).resolve().parents[1] / "corpus"
 DOC_META = {
@@ -82,20 +83,53 @@ def library():
     return [dict(r) for r in rows]
 
 
+TABLE_SUFFIXES = (".csv", ".xlsx", ".xlsm")
+PROSE_SUFFIXES = (".pdf", ".md", ".txt")
+
+
 @app.post("/api/upload")
 async def upload(file: UploadFile):
     suffix = Path(file.filename).suffix.lower()
-    if suffix not in (".pdf", ".md", ".txt"):
-        return {"error": "PDF, Markdown, or plain text only"}
+    if suffix not in PROSE_SUFFIXES + TABLE_SUFFIXES:
+        return {"error": "PDF, Markdown, text, CSV or Excel only"}
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         tmp.write(await file.read())
         tmp_path = Path(tmp.name)
+    path = tmp_path.rename(tmp_path.with_name(file.filename))
+    title = Path(file.filename).stem
+
+    # A spreadsheet is loaded as a table and answered with SQL; prose is chunked and
+    # embedded. Which of the two it is decides how it can be asked about later.
+    if suffix in TABLE_SUFFIXES:
+        try:
+            info = tables.ingest_table(path, title)
+        except Exception as e:                       # noqa: BLE001 — surfaced to the user
+            return {"error": f"could not read that spreadsheet: {e}"}
+        return {"ok": True, "as": "table", "title": title, "table": info["table"],
+                "rows": info["rows"], "columns": info["columns"]}
+
     con = store.connect()
-    n = ingest_file(con, tmp_path.rename(tmp_path.with_name(file.filename)),
-                    Path(file.filename).stem, "uploaded", "Uploaded in this session")
+    n = ingest_file(con, path, title, "uploaded", "Uploaded in this session")
     index.load(con)
     con.close()
-    return {"ok": True, "chunks": n, "title": Path(file.filename).stem}
+    return {"ok": True, "as": "document", "chunks": n, "title": title}
+
+
+@app.get("/api/tables")
+def api_tables():
+    out = tables.list_tables()
+    for t in out:
+        t["examples"] = tables.examples(t)
+    return out
+
+
+@app.post("/api/sql")
+def api_sql(body: dict):
+    """Run one read-only query. Exposed so a reader can re-run any answer's SQL."""
+    try:
+        return {"ok": True, **tables.run_sql(body.get("sql", ""))}
+    except tables.SqlRefused as e:
+        return {"ok": False, "error": str(e)}
 
 
 @app.post("/api/embed")
@@ -112,10 +146,49 @@ def embed(body: dict):
             "vectors": vecs.round(5).tolist()}
 
 
+def _answer_from_tables(question: str, t0: float) -> dict | None:
+    """Try the query path. Returns None if it is not the right path for this question."""
+    tbls = tables.list_tables()
+    if not tbls:
+        return None
+    written = engine.write_sql(question, tables.schema_text())
+    if not written["provider"]:
+        # No model key. Rather than pretend, hand back the schema and a set of real
+        # queries the reader can run — the feature stays demonstrable and honest.
+        if not engine.looks_tabular(question):
+            return None
+        return {"mode": "table · demo mode", "answer":
+                "**Demo mode** — no `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` is set, so I "
+                "cannot write the SQL for your question. The tables are loaded and "
+                "queryable; the examples below are real queries you can run.",
+                "citations": [], "tables": tbls,
+                "examples": [e for t in tbls for e in tables.examples(t)],
+                "latency_s": round(time.time() - t0, 2)}
+    if not written["sql"]:
+        return None                          # the model says these tables cannot answer it
+    try:
+        result = tables.run_sql(written["sql"])
+    except tables.SqlRefused as e:
+        return {"mode": f"table · {written['provider']}",
+                "answer": f"I wrote a query for that but it was refused: {e}",
+                "sql": written["sql"], "citations": [],
+                "latency_s": round(time.time() - t0, 2)}
+    return {"mode": f"table · {written['provider']}",
+            "answer": written["reading"], "citations": [],
+            "table": result, "source_tables": [t["table"] for t in tbls],
+            "latency_s": round(time.time() - t0, 2)}
+
+
 @app.post("/api/ask")
 def ask(body: dict):
     t0 = time.time()
     question = body.get("question", "").strip()
+    # Arithmetic over rows is not a retrieval problem, so tabular questions go to SQL
+    # first. Prose retrieval stays the default and the fallback.
+    if body.get("prefer") != "documents":
+        via_table = _answer_from_tables(question, t0)
+        if via_table:
+            return via_table
     con = store.connect()
     hits = []
     for chunk_id, score in index.search(engine.embed_query(question), k=8):
