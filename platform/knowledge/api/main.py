@@ -106,7 +106,8 @@ async def upload(file: UploadFile):
         except Exception as e:                       # noqa: BLE001 — surfaced to the user
             return {"error": f"could not read that spreadsheet: {e}"}
         return {"ok": True, "as": "table", "title": title, "table": info["table"],
-                "rows": info["rows"], "columns": info["columns"]}
+                "rows": info["rows"], "columns": info["columns"],
+                "issues": info.get("issues", [])}
 
     con = store.connect()
     n = ingest_file(con, path, title, "uploaded", "Uploaded in this session")
@@ -118,9 +119,23 @@ async def upload(file: UploadFile):
 @app.get("/api/tables")
 def api_tables():
     out = tables.list_tables()
+    gloss = tables.glossary()
     for t in out:
         t["examples"] = tables.examples(t)
+        t["described"] = gloss.get(t["table"], {})
+        t["needs_description"] = tables.undescribed(t)
     return out
+
+
+@app.post("/api/describe")
+def api_describe(body: dict):
+    """Record what the owner says each column holds. A header that exists is not the
+    same as a header that means something."""
+    try:
+        return {"ok": True, **tables.describe_columns(body.get("table", ""),
+                                                      body.get("descriptions", {}) or {})}
+    except tables.SqlRefused as e:
+        return {"ok": False, "error": str(e)}
 
 
 @app.post("/api/sql")

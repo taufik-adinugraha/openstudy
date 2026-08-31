@@ -144,9 +144,50 @@ import "../styles/tokens.css";
         : typeof v === "number" ? esc(Number.isInteger(v) ? v.toLocaleString()
                                                          : v.toLocaleString(undefined, { maximumFractionDigits: 2 }))
         : esc(v);
+      /* Diagnostics travel with the table, not just with the upload — a footer-total
+         warning is worthless if it only appears once, at import time. */
+      function issueList(issues, table) {
+        if (!issues || !issues.length) return "";
+        return `<div class="issues">` + issues.map((i) => {
+          const head = i.level === "error" ? "Cannot be queried yet" : "Check before trusting a total";
+          // where the fix is "tell me what this column holds", ask for it here
+          const form = (i.columns && table)
+            ? `<div class="describe" data-table="${esc(table)}">` +
+              i.columns.map((c) =>
+                `<label><span>${esc(c)}</span>` +
+                `<input type="text" data-col="${esc(c)}" placeholder="what does this column hold?" /></label>`
+              ).join("") +
+              `<button class="save-desc">Save meanings</button></div>`
+            : "";
+          return `<div class="issue ${i.level}"><b>${head}</b><span>${esc(i.message)}</span>${form}</div>`;
+        }).join("") + `</div>`;
+      }
+
+      async function saveDescriptions(box) {
+        const table = box.dataset.table;
+        const descriptions = {};
+        box.querySelectorAll("input[data-col]").forEach((el) => {
+          if (el.value.trim()) descriptions[el.dataset.col] = el.value.trim();
+        });
+        if (!Object.keys(descriptions).length) return;
+        const res = await fetch(`${API}/describe`, { method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ table, descriptions }) }).then((r) => r.json());
+        box.outerHTML = res.ok
+          ? `<div class="stamp dim">SAVED — ${Object.keys(res.described).length} COLUMN(S) DESCRIBED. ` +
+            `THE ASSISTANT WILL USE THESE WHEN IT WRITES SQL.</div>`
+          : `<div class="stamp dim">COULD NOT SAVE: ${esc(res.error)}</div>`;
+      }
+
+      function wireDescribe(root) {
+        root.querySelectorAll(".save-desc").forEach((b) =>
+          b.addEventListener("click", () => saveDescriptions(b.closest(".describe"))));
+      }
+
       function resultTable(res) {
+        const warn = (res.tables || []).map((t) => issueList(t.issues, t.table)).join("");
         if (res.examples) {
-          return `<div class="tbl-wrap"><div class="stamp dim">RUN ONE OF THESE</div>` +
+          return warn + `<div class="tbl-wrap"><div class="stamp dim">RUN ONE OF THESE</div>` +
             res.examples.map((e, i) =>
               `<button class="ex-q" data-sql="${esc(e.sql)}">${esc(e.q)}</button>`).join("") +
             `</div>`;
@@ -197,7 +238,7 @@ import "../styles/tokens.css";
           pending.classList.remove("thinking");
           pending.innerHTML = body + srcLine +
             `<div class="stamp dim">${res.mode?.toUpperCase() ?? ""} · ${res.latency_s}s</div>`;
-          wireExamples(pending);
+          wireExamples(pending); wireDescribe(pending);
           pending.querySelectorAll(".cite-chip").forEach((b) =>
             b.addEventListener("click", () =>
               showSource(lastCitations.find((c) => String(c.n) === b.dataset.n))));
@@ -220,8 +261,9 @@ import "../styles/tokens.css";
             ? `<p>Dimuat sebagai tabel: <b>${res.title}</b> — ${res.rows.toLocaleString()} baris, ` +
               `${res.columns.length} kolom (${res.columns.slice(0, 6).map(esc).join(", ")}` +
               `${res.columns.length > 6 ? ", …" : ""}). Pertanyaan hitungan dijawab dengan SQL, ` +
-              `dan query-nya ikut ditampilkan.</p>`
+              `dan query-nya ikut ditampilkan.</p>` + issueList(res.issues, res.table)
             : `<p>Terindeks: <b>${res.title}</b> (${res.chunks} bagian). Silakan tanya isinya.</p>`);
+        wireDescribe($("messages"));
         loadLibrary();
       });
 
@@ -230,6 +272,32 @@ import "../styles/tokens.css";
     </script>
 
     <style is:global>
+      .describe { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+      .describe label { display: grid; grid-template-columns: minmax(70px, 22%) 1fr; gap: 8px;
+        align-items: center; }
+      .describe label span { font-family: var(--font-data); font-size: 0.7rem; color: var(--accent);
+        overflow: hidden; text-overflow: ellipsis; }
+      .describe input { padding: 6px 9px; border-radius: 4px; border: 1px solid var(--hairline);
+        background: var(--surface); color: var(--ink); font-family: var(--font-body);
+        font-size: 0.8rem; min-width: 0; }
+      .describe input:focus { outline: none; border-color: var(--accent); }
+      .save-desc { align-self: flex-start; margin-top: 2px; padding: 6px 13px; cursor: pointer;
+        background: var(--accent-ink); color: var(--accent); border: 1px solid var(--accent);
+        border-radius: 4px; font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.08em; }
+      .save-desc:hover { background: var(--accent); color: var(--ground); }
+
+      .issues { margin: 8px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+      .issue { display: flex; flex-direction: column; gap: 2px; padding: 8px 11px;
+        border-radius: 5px; font-size: 0.82rem; line-height: 1.5;
+        border: 1px solid var(--hairline); background: var(--surface-raised); }
+      .issue b { font-family: var(--font-data); font-size: 0.64rem; letter-spacing: 0.1em;
+        text-transform: uppercase; }
+      .issue.warn { border-left: 2px solid var(--up, #E0A63F); }
+      .issue.warn b { color: var(--up, #E0A63F); }
+      .issue.error { border-left: 2px solid var(--alert, #E08B54); }
+      .issue.error b { color: var(--alert, #E08B54); }
+      .issue span { color: var(--ink-muted); }
+
       /* Query answers: the SQL is part of the answer, not a debug detail. */
       pre.sql { margin: 10px 0 8px; padding: 10px 12px; background: var(--surface-raised);
         border: 1px solid var(--hairline); border-left: 2px solid var(--accent); border-radius: 5px;
