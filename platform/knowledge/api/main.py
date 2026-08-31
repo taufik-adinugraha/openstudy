@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import re
+import sqlite3
 import tempfile
 import time
 from pathlib import Path
@@ -74,14 +76,28 @@ def startup() -> None:
         print(f"[startup] removed {dropped} orphaned chunk(s) with no document")
     con0.close()
     con = store.connect()
-    if con.execute("SELECT count(*) FROM docs").fetchone()[0] == 0:
-        print("[api] first start — indexing bundled corpus …")
-        for sub in ("regulations", "company"):
-            for path in sorted((CORPUS / sub).glob("*")):
-                if path.name in DOC_META:
-                    title, kind, note = DOC_META[path.name]
-                    n = ingest_file(con, path, title, kind, note)
-                    print(f"[api]   {path.name}: {n} chunks")
+    try:                                 # a store written before content hashes existed
+        con.execute("ALTER TABLE docs ADD COLUMN sha TEXT")
+    except sqlite3.OperationalError:
+        pass
+
+    # Indexing used to run only when the docs table was entirely empty, so a bundled
+    # file that was replaced on disk — or removed from the index — was never picked up
+    # again. That is how a mislabelled regulation survived: the corpus changed and the
+    # index did not. Each bundled file is now checked by content hash on every start.
+    for sub in ("regulations", "company"):
+        for path in sorted((CORPUS / sub).glob("*")):
+            if path.name not in DOC_META:
+                continue
+            sha = hashlib.sha256(path.read_bytes()).hexdigest()
+            row = con.execute("SELECT sha FROM docs WHERE filename = ?", (path.name,)).fetchone()
+            if row and row["sha"] == sha:
+                continue
+            title, kind, note = DOC_META[path.name]
+            n = ingest_file(con, path, title, kind, note)
+            con.execute("UPDATE docs SET sha = ? WHERE filename = ?", (sha, path.name))
+            con.commit()
+            print(f"[api]   {'re-' if row else ''}indexed {path.name}: {n} chunks")
     index.load(con)
     con.close()
     print(f"[api] index ready: {len(index.ids)} chunks")
