@@ -385,6 +385,8 @@ def ask(body: dict):
                      "status": engine.doc_status(r["note"])})
     con.close()
 
+    hits = engine.rank_hits(hits)
+
     # Nothing retrieved well enough to answer from. Most invention happens here — a
     # model given thin context fills the gap rather than declining.
     best = max((h["score"] for h in hits), default=0.0)

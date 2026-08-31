@@ -260,3 +260,32 @@ def doc_status(note: str) -> str:
     if AMENDED.search(note or ""):
         return "amended"
     return "current"
+
+
+# Measured on this corpus, and the reason a status penalty exists at all: a superseded
+# document outranks the one that replaced it, on both of the corpus's revision pairs.
+#
+#   "ketentuan kerja dari rumah"  revoked SK 12/2024  0.861  >  current SK 03/2026  0.848
+#   "cuti dibawa ke tahun depan"  amended Memo 041/25 0.892  >  revising Memo 009/26 0.880
+#
+# It is structural rather than bad luck: the superseded document is the full policy and
+# matches the question closely, while its replacement is written as an amendment and
+# reads narrower. Similarity therefore favours the obsolete text, every time.
+#
+# Recency of upload would be the wrong correction — it is the date a file arrived, not
+# the date a rule took effect, so re-uploading an old policy would promote it. Status is
+# the real signal and it is already known, so it is what gets used. The penalties are
+# the smallest that reorder both pairs above.
+STATUS_PENALTY = {"revoked": 0.05, "amended": 0.02, "current": 0.0}
+
+
+def rank_hits(hits: list[dict]) -> list[dict]:
+    """Order by similarity, demoted by how far out of date a document is.
+
+    The similarity score is left untouched for display — a reader should see that the
+    revoked document did match well, and that it was set aside deliberately.
+    """
+    for h in hits:
+        h["rank_score"] = round(
+            h["score"] - STATUS_PENALTY.get(h.get("status", "current"), 0.0), 4)
+    return sorted(hits, key=lambda h: -h["rank_score"])
