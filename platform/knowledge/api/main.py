@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -85,14 +86,14 @@ def library():
 
 
 TABLE_SUFFIXES = (".csv", ".xlsx", ".xlsm")
-PROSE_SUFFIXES = (".pdf", ".md", ".txt")
+PROSE_SUFFIXES = (".pdf", ".docx", ".md", ".txt")
 
 
 @app.post("/api/upload")
 async def upload(file: UploadFile, descriptions: str = Form(default="")):
     suffix = Path(file.filename).suffix.lower()
     if suffix not in PROSE_SUFFIXES + TABLE_SUFFIXES:
-        return {"error": "PDF, Markdown, text, CSV or Excel only"}
+        return {"ok": False, "error": "Accepted: PDF, Word (.docx), Markdown, text, CSV, Excel (.xlsx). The old binary .doc is not readable — save it as .docx."}
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         tmp.write(await file.read())
         tmp_path = Path(tmp.name)
@@ -124,8 +125,56 @@ async def upload(file: UploadFile, descriptions: str = Form(default="")):
     con = store.connect()
     n = ingest_file(con, path, title, "uploaded", "Uploaded in this session")
     index.load(con)
+    issues = []
+    if n == 0:
+        # Accepted, indexed nothing, and would silently never be retrieved. Better to
+        # say so than to let it sit in the library looking searchable.
+        issues.append({
+            "level": "needs_context", "code": "nothing_indexed",
+            "message": f"Nothing searchable was found in {file.filename!r}. Every passage was "
+                       f"shorter than the {extract.MIN_CHUNK}-character minimum, or the file "
+                       f"carries no extractable text at all — a scanned PDF with no text layer "
+                       f"does this. It is in the library but no answer will ever cite it."})
+    if extract.opaque_filename(title):
+        chunks = con.execute(
+            "SELECT c.heading, c.text FROM chunks c JOIN docs d ON d.id = c.doc_id "
+            "WHERE d.filename = ? ORDER BY c.id LIMIT 12", (file.filename,)).fetchall()
+        rows = [dict(r) for r in chunks]
+        if not rows:                     # nothing was indexed, so read the file itself
+            rows = extract.raw_head(path)
+        suggestion = extract.suggest_title(rows, title)
+        issues.append({
+            "level": "needs_context", "code": "opaque_filename",
+            "fields": [{"name": "title", "label": "document title",
+                        "value": suggestion if suggestion != title else ""}],
+            "message": f"{file.filename!r} does not say what this document is, and the name is "
+                       f"how it will be cited and found later."
+                       + (f" Its own first heading reads {suggestion!r} — use that, or write "
+                          f"something better." if suggestion != title else
+                          " Give it a title that will still make sense in six months.")})
     con.close()
-    return {"ok": True, "as": "document", "chunks": n, "title": title}
+    return {"ok": True, "as": "document", "chunks": n, "title": title,
+            "filename": file.filename, "issues": issues}
+
+
+@app.post("/api/retitle")
+def api_retitle(body: dict):
+    """Rename a source. The title is the handle for citing and deleting it, so a
+    document called 'Document1' is a management problem, not a cosmetic one."""
+    name, title = (body.get("name") or "").strip(), (body.get("title") or "").strip()
+    if not name or not title:
+        return {"ok": False, "error": "both the current name and a new title are required"}
+    con = store.connect()
+    row = con.execute("SELECT id FROM docs WHERE filename = ? OR title = ?",
+                      (name, name)).fetchone()
+    if row:
+        con.execute("UPDATE docs SET title = ? WHERE id = ?", (title[:160], row["id"]))
+        con.commit(); con.close()
+        return {"ok": True, "kind": "document", "title": title[:160]}
+    con.close()
+    if tables.retitle(name, title):
+        return {"ok": True, "kind": "table", "title": title[:160]}
+    return {"ok": False, "error": f"nothing named {name!r}"}
 
 
 @app.get("/api/tables")
@@ -137,6 +186,32 @@ def api_tables():
         t["described"] = gloss.get(t["table"], {})
         t["needs_description"] = tables.undescribed(t)
     return out
+
+
+@app.post("/api/source/delete")
+def api_delete(body: dict):
+    """Remove one source completely. A stale document that cannot be deleted is a
+    liability, not a feature — a revoked policy answering questions is worse than
+    having never indexed it."""
+    kind, name = body.get("kind", ""), (body.get("name") or "").strip()
+    if not name:
+        return {"ok": False, "error": "nothing named to delete"}
+    if kind == "table":
+        return {"ok": tables.drop_table(name), "kind": kind, "name": name}
+    if kind == "database":
+        return {"ok": tables.disconnect_database(name), "kind": kind, "name": name}
+    con = store.connect()
+    row = con.execute("SELECT id, title FROM docs WHERE filename = ? OR title = ?",
+                      (name, name)).fetchone()
+    if not row:
+        con.close()
+        return {"ok": False, "error": f"no document named {name!r}"}
+    con.execute("DELETE FROM chunks WHERE doc_id = ?", (row["id"],))
+    con.execute("DELETE FROM docs WHERE id = ?", (row["id"],))
+    con.commit()
+    index.load(con)                      # the embedding matrix must forget it too
+    con.close()
+    return {"ok": True, "kind": "document", "name": row["title"]}
 
 
 @app.get("/api/sources")
@@ -225,11 +300,31 @@ def _answer_from_tables(question: str, t0: float) -> dict | None:
     tbls = tables.list_tables()
     if not tbls:
         return None
-    written = engine.write_sql(question, tables.schema_text())
+
+    # A table whose columns have no stated meaning is not answered from. Guessing that
+    # "B" means revenue and summing it is exactly the confident-wrong-number this path
+    # exists to avoid, so ask instead.
+    # what a question would have to mention for a table to be the right target
+    vocab = [t["table"] for t in tbls] + [t["title"] for t in tbls] + \
+            [c["name"] for t in tbls for c in t["columns"]] + \
+            [w for t in tbls for v in tables.glossary(t["table"]).get(t["table"], {}).values()
+             for w in re.findall(r"[a-zA-Z]{4,}", v)]
+
+    pending = [t for t in tbls if tables.needs_context(t)]
+    if pending and len(pending) == len(tbls) and engine.looks_tabular(question, vocab):
+        return {"mode": "table · needs context",
+                "answer": "I can query these tables, but not yet answer this: some columns "
+                          "have no stated meaning, and a total computed from a column I had "
+                          "to guess about would look exactly like a correct one. Tell me what "
+                          "they hold and ask again.",
+                "citations": [], "tables": pending,
+                "latency_s": round(time.time() - t0, 2)}
+    tbls = [t for t in tbls if tables.askable(t)] or tbls
+    written = engine.write_sql(question, tables.schema_text(only=[t["table"] for t in tbls]))
     if not written["provider"]:
         # No model key. Rather than pretend, hand back the schema and a set of real
         # queries the reader can run — the feature stays demonstrable and honest.
-        if not engine.looks_tabular(question):
+        if not engine.looks_tabular(question, vocab):
             return None
         return {"mode": "table · demo mode", "answer":
                 "**Demo mode** — no `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` is set, so I "

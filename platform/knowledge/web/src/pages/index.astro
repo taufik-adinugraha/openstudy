@@ -25,7 +25,7 @@ import "../styles/tokens.css";
         <h2 class="stamp">DOCUMENT LIBRARY</h2>
         <div id="doc-list"></div>
         <label class="upload">
-          <input type="file" id="file-input" accept=".pdf,.md,.txt,.csv,.xlsx,.xlsm" hidden />
+          <input type="file" id="file-input" accept=".pdf,.docx,.md,.txt,.csv,.xlsx,.xlsm" hidden />
           <span>+ Upload a document</span>
           <span class="stamp dim">PDF · MD · TXT — indexed locally</span>
         </label>
@@ -78,7 +78,7 @@ import "../styles/tokens.css";
 
       let lastCitations = [];
 
-      const TYPE_LABEL = { pdf: "PDF", md: "Markdown", txt: "Text",
+      const TYPE_LABEL = { pdf: "PDF", docx: "Word", md: "Markdown", txt: "Text",
                            csv: "CSV", xlsx: "Excel", xlsm: "Excel" };
       const when = (iso) => {
         if (!iso) return "";
@@ -128,6 +128,7 @@ import "../styles/tokens.css";
                 </div>`).join("")
                 : `<div class="doc"><span class="note">No database connected. Uploaded files are
                    copies that go stale; a connection is the live thing.</span></div>`;
+              wireDrops(detail);
               detail.querySelectorAll(".drop-conn").forEach((b) => b.addEventListener("click", async () => {
                 await fetch(`${API}/disconnect`, { method: "POST",
                   headers: { "Content-Type": "application/json" },
@@ -140,8 +141,15 @@ import "../styles/tokens.css";
               <div class="doc ${d.kind}">
                 <b>${esc(d.title)}</b>
                 <span class="note ${/DICABUT|direvisi/i.test(d.note || "") ? "warn" : ""}">${esc(d.note || "")}</span>
-                <span class="added">${when(d.added_at)}</span>
+                <span class="added">${when(d.added_at)}
+                  <button class="rename-src"
+                    data-name="${esc(d.kind === "table" ? d.title : (d.filename || d.title))}"
+                    data-title="${esc(d.title)}" title="Rename this source">Rename</button>
+                  <button class="drop-src" data-kind="${d.kind === "table" ? "table" : "document"}"
+                    data-name="${esc(d.kind === "table" ? d.title : (d.filename || d.title))}"
+                    title="Remove this source">Remove</button></span>
               </div>`).join("");
+            wireDrops(detail); wireRenames(detail);
           };
           $("doc-list").querySelectorAll(".src-card").forEach((b) =>
             b.addEventListener("click", () => {
@@ -151,6 +159,39 @@ import "../styles/tokens.css";
             }));
           $("connect-open").addEventListener("click", connectForm);
         } catch { $("status").textContent = "API OFFLINE — start platform/knowledge/api"; }
+      }
+
+      /* Removing a source has to actually remove it — the chunks, the embeddings, and
+         anything said about its columns. A revoked policy still answering questions is
+         worse than never having indexed it. */
+      function wireRenames(root) {
+        root.querySelectorAll(".rename-src").forEach((b) => b.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const box = addMsg("assistant", `<p>Rename <b>${esc(b.dataset.title)}</b>.</p>` +
+            `<div class="describe" data-name="${esc(b.dataset.name)}" data-mode="retitle">` +
+            `<label><span>title</span><input type="text" data-f="title" ` +
+            `value="${esc(b.dataset.title)}" /></label>` +
+            `<button class="save-desc">Save title</button></div>`);
+          wireDescribe(box);
+          box.querySelector('[data-f="title"]').focus();
+        }));
+      }
+
+      function wireDrops(root) {
+        root.querySelectorAll(".drop-src").forEach((b) => b.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          if (b.dataset.confirm !== "1") {
+            b.dataset.confirm = "1"; b.textContent = "Remove — sure?"; b.classList.add("armed");
+            setTimeout(() => { if (b.dataset.confirm === "1") {
+              b.dataset.confirm = ""; b.textContent = "Remove"; b.classList.remove("armed"); } }, 4000);
+            return;
+          }
+          const res = await fetch(`${API}/source/delete`, { method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind: b.dataset.kind, name: b.dataset.name }) }).then((r) => r.json());
+          if (res.ok) { addMsg("assistant", `<p>Removed <b>${esc(res.name)}</b>.</p>`); loadLibrary(); }
+          else { b.textContent = "Could not remove"; }
+        }));
       }
 
       /* Connecting a live database is the higher-privilege path, so the form says what
@@ -249,22 +290,45 @@ import "../styles/tokens.css";
       function issueList(issues, table, retry) {
         if (!issues || !issues.length) return "";
         return `<div class="issues">` + issues.map((i) => {
-          const head = i.level === "error" ? "Cannot be queried yet" : "Check before trusting a total";
+          const head = i.level === "error" ? "Could not be read"
+            : i.level === "needs_context" ? "Tell me what these columns hold"
+            : "Check before trusting a total";
           // where the fix is "tell me what this column holds", ask for it here
-          const form = (i.columns && table)
+          const form = (i.fields)
+            ? `<div class="describe" data-name="${esc(table || "")}" data-mode="retitle">` +
+              i.fields.map((f) =>
+                `<label><span>${esc(f.label)}</span>` +
+                `<input type="text" data-f="${esc(f.name)}" value="${esc(f.value || "")}" ` +
+                `placeholder="a title that will still make sense in six months" /></label>`
+              ).join("") +
+              `<button class="save-desc">Save title</button></div>`
+            : (i.columns && table)
             ? `<div class="describe" data-table="${esc(table)}">` +
               i.columns.map((c) =>
                 `<label><span>${esc(c)}</span>` +
-                `<input type="text" data-col="${esc(c)}" placeholder="what does this column hold?" /></label>`
+                `<input type="text" data-col="${esc(c)}" ` +
+                `placeholder="what it holds — meaning, and units if any" /></label>`
               ).join("") +
               `<button class="save-desc"${retry ? ' data-retry="1"' : ""}>` +
-              `${retry ? "Save meanings and try again" : "Save meanings"}</button></div>`
+              `${retry ? "Save and try again" : "Save — makes this table askable"}</button></div>`
             : "";
           return `<div class="issue ${i.level}"><b>${head}</b><span>${esc(i.message)}</span>${form}</div>`;
         }).join("") + `</div>`;
       }
 
       async function saveDescriptions(box, retry) {
+        if (box.dataset.mode === "retitle") {
+          const title = box.querySelector('[data-f="title"]').value.trim();
+          if (!title) return;
+          const res = await fetch(`${API}/retitle`, { method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: box.dataset.name, title }) }).then((r) => r.json());
+          box.outerHTML = res.ok
+            ? `<div class="stamp dim">TITLED — ${esc(res.title).toUpperCase()}</div>`
+            : `<div class="stamp dim">COULD NOT RETITLE: ${esc(res.error)}</div>`;
+          loadLibrary();
+          return;
+        }
         const table = box.dataset.table;
         const descriptions = {};
         box.querySelectorAll("input[data-col]").forEach((el) => {
@@ -287,8 +351,9 @@ import "../styles/tokens.css";
           body: JSON.stringify({ table, descriptions }) }).then((r) => r.json());
         box.outerHTML = res.ok
           ? `<div class="stamp dim">SAVED — ${Object.keys(res.described).length} COLUMN(S) DESCRIBED. ` +
-            `THE ASSISTANT WILL USE THESE WHEN IT WRITES SQL.</div>`
+            `THIS TABLE IS NOW ASKABLE, AND THE MODEL SEES THESE WHENEVER IT WRITES SQL.</div>`
           : `<div class="stamp dim">COULD NOT SAVE: ${esc(res.error)}</div>`;
+        loadLibrary();
       }
 
       function wireDescribe(root) {
@@ -391,7 +456,8 @@ import "../styles/tokens.css";
               `${res.columns.length} kolom (${res.columns.slice(0, 6).map(esc).join(", ")}` +
               `${res.columns.length > 6 ? ", …" : ""}). Pertanyaan hitungan dijawab dengan SQL, ` +
               `dan query-nya ikut ditampilkan.</p>` + issueList(res.issues, res.table)
-            : `<p>Terindeks: <b>${res.title}</b> (${res.chunks} bagian). Silakan tanya isinya.</p>`);
+            : `<p>Terindeks: <b>${res.title}</b> (${res.chunks} bagian). Silakan tanya isinya.</p>`
+              + issueList(res.issues, res.filename || res.title));
         wireDescribe($("messages"));
         loadLibrary();
       });
@@ -415,6 +481,15 @@ import "../styles/tokens.css";
       .src-add:hover { border-color: var(--accent); color: var(--accent); }
       #src-detail { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
       #src-detail .added { font-family: var(--font-data); font-size: 0.6rem; color: var(--ink-muted); }
+      .rename-src { margin-left: 8px; padding: 1px 6px; cursor: pointer; background: transparent;
+        border: 1px solid var(--hairline); border-radius: 3px; color: var(--ink-muted);
+        font-family: var(--font-data); font-size: 0.56rem; letter-spacing: 0.06em; }
+      .rename-src:hover { border-color: var(--accent); color: var(--accent); }
+      .drop-src { margin-left: 4px; padding: 1px 6px; cursor: pointer; background: transparent;
+        border: 1px solid var(--hairline); border-radius: 3px; color: var(--ink-muted);
+        font-family: var(--font-data); font-size: 0.56rem; letter-spacing: 0.06em; }
+      .drop-src:hover { border-color: var(--alert, #E08B54); color: var(--alert, #E08B54); }
+      .drop-src.armed { border-color: var(--alert, #E08B54); color: var(--alert, #E08B54); }
       .drop-conn { align-self: flex-start; margin-top: 4px; padding: 3px 8px; cursor: pointer;
         background: transparent; border: 1px solid var(--hairline); border-radius: 4px;
         color: var(--ink-muted); font-family: var(--font-data); font-size: 0.6rem; }
@@ -442,6 +517,8 @@ import "../styles/tokens.css";
         border: 1px solid var(--hairline); background: var(--surface-raised); }
       .issue b { font-family: var(--font-data); font-size: 0.64rem; letter-spacing: 0.1em;
         text-transform: uppercase; }
+      .issue.needs_context { border-left: 2px solid var(--accent); }
+      .issue.needs_context b { color: var(--accent); }
       .issue.warn { border-left: 2px solid var(--up, #E0A63F); }
       .issue.warn b { color: var(--up, #E0A63F); }
       .issue.error { border-left: 2px solid var(--alert, #E08B54); }

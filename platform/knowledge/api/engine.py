@@ -156,11 +156,21 @@ TABLE_WORDS = re.compile(
     r"tertinggi|terendah|terbanyak)\b", re.I)
 
 
-def looks_tabular(question: str) -> bool:
+def looks_tabular(question: str, vocabulary: list[str] | None = None) -> bool:
     """Cheap router for when no model key is available to do it properly.
 
-    Deliberately conservative: prose retrieval is the safe default, because a
-    document answer that misses a table is a worse outcome than a table answer
-    that misses a document only if the table exists at all.
+    Aggregate words alone are not enough evidence. "Berapa hari cuti?" is a policy
+    question in a handbook and contains "berapa"; sending it to SQL means the document
+    is never searched. So a table is only preferred when the question also names
+    something that exists in one — a table or a column.
+
+    With a model key the router should be the model, since a reader cannot be expected
+    to know which of the two their question needs.
     """
-    return bool(TABLE_WORDS.search(question or ""))
+    q = (question or "").lower()
+    if not TABLE_WORDS.search(q):
+        return False
+    if vocabulary is None:
+        return True
+    return any(re.search(rf"\b{re.escape(w.lower())}\b", q)
+               for w in vocabulary if len(w) > 2)

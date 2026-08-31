@@ -181,6 +181,9 @@ def ingest_table(path: Path, title: str,
         # A file that cannot be queried honestly is not kept. Loading it anyway would
         # leave a table in the library that looks askable and is not, and the first
         # wrong answer would come from a source the reader believes was accepted.
+        # "error" means unreadable. Columns whose meaning is unknown are kept and asked
+        # about — the file is already here, and making someone upload it twice to add
+        # context is friction that buys nothing.
         blocking = [i for i in issues if i["level"] == "error"]
         if blocking:
             con.execute(f'DROP TABLE IF EXISTS "{name}"')
@@ -235,7 +238,7 @@ def list_tables() -> list[dict]:
         con.close()
 
 
-def schema_text() -> str:
+def schema_text(only: list[str] | None = None) -> str:
     """The compact description a model needs to write correct SQL, with a few real
     values per column so it does not invent category spellings."""
     gloss = glossary()
@@ -243,6 +246,8 @@ def schema_text() -> str:
     try:
         parts = []
         for t in list_tables():
+            if only is not None and t["table"] not in only:
+                continue
             lines = [f'TABLE "{t["table"]}"  ({t["rows"]} rows)  -- {t["title"]}']
             for iss in t.get("issues", []):
                 # the model must see these or it will happily sum a totals row
@@ -391,11 +396,10 @@ def diagnose(con: duckdb.DuckDBPyConnection, name: str, synthetic_names: bool,
         return issues
 
     if synthetic_names and not any((described.get(c) or "").strip() for c, _ in cols):
-        issues.append({"level": "error", "code": "no_header",
-                       "message": f"No header row was found. The file starts straight into "
-                                  f"data, so there is nothing to tell {len(cols)} columns "
-                                  f"apart and any query would be guesswork. Add a first row "
-                                  f"naming each column, then upload it again."})
+        issues.append({"level": "needs_context", "code": "no_header",
+                       "message": f"No header row was found — the file starts straight into "
+                                  f"data, so the {len(cols)} columns arrived unnamed. Every row "
+                                  f"was kept. Name them below and the table becomes askable."})
 
     if len(cols) == 1 and n_rows > 1:
         issues.append({"level": "warn", "code": "one_column",
@@ -413,12 +417,13 @@ def diagnose(con: duckdb.DuckDBPyConnection, name: str, synthetic_names: bool,
     opaque = [c for c in opaque_columns([c for c, _ in cols])
               if not (described.get(c) or "").strip()]
     if opaque and not synthetic_names:
-        issues.append({"level": "error", "code": "opaque_columns", "columns": opaque,
-                       "message": "These column names carry no meaning, so a query written "
-                                  "against them would be guesswork: "
+        issues.append({"level": "needs_context", "code": "opaque_columns", "columns": opaque,
+                       "message": "These column names carry no meaning of their own, so a "
+                                  "query written against them would be guesswork: "
                                   + ", ".join(repr(c) for c in opaque)
-                                  + ". Rename them in the file to say what they hold — or "
-                                  "upload it again and describe them here."})
+                                  + ". Say what each one holds and the table becomes askable — "
+                                  "what you write is given to the model whenever it writes SQL "
+                                  "against this table."})
     elif synthetic_names:
         issues[-1]["columns"] = [c for c, _ in cols]     # the no_header error, made actionable
 
@@ -720,3 +725,49 @@ def sources_summary() -> dict:
                           "tables": sum(c["n_tables"] for c in conns),
                           "read_only_confirmed":
                               sum(1 for c in conns if "confirmed" in (c["read_only"] or ""))}}
+
+
+def needs_context(table: dict) -> list[str]:
+    """Columns that must be described before this table can be answered from.
+
+    Kept separate from `undescribed` so the answer path and the library can ask the
+    same question without one of them guessing.
+    """
+    return undescribed(table)
+
+
+def askable(table: dict) -> bool:
+    return not needs_context(table)
+
+
+def drop_table(name: str) -> bool:
+    """Remove a loaded table, its catalogue row and anything said about its columns."""
+    name = _ident(name)
+    if not DB_PATH.exists():
+        return False
+    con = _write_con()
+    try:
+        existing = con.execute(f"SELECT count(*) FROM {CATALOGUE} WHERE table_name = ?",
+                               [name]).fetchone()[0]
+        if not existing:
+            return False
+        con.execute(f'DROP TABLE IF EXISTS "{name}"')
+        con.execute(f"DELETE FROM {CATALOGUE} WHERE table_name = ?", [name])
+        con.execute(f"DELETE FROM {GLOSSARY} WHERE table_name = ?", [name])
+        return True
+    finally:
+        con.close()
+
+
+def retitle(name: str, title: str) -> bool:
+    name = _ident(name)
+    if not DB_PATH.exists():
+        return False
+    con = _write_con()
+    try:
+        cur = con.execute(f"UPDATE {CATALOGUE} SET title = ? WHERE table_name = ?",
+                          [title[:160], name])
+        return con.execute(f"SELECT count(*) FROM {CATALOGUE} WHERE table_name = ? AND title = ?",
+                           [name, title[:160]]).fetchone()[0] > 0
+    finally:
+        con.close()
