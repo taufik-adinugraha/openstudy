@@ -24,11 +24,29 @@ import sqlite3
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parent / "knowledge.db"
-CAP_USD = float(os.environ.get("PUSTAKA_SESSION_CAP_USD", "1.00"))
-WINDOW_HOURS = float(os.environ.get("PUSTAKA_BUDGET_WINDOW_HOURS", "24"))
+def _env(name: str, default: str) -> str:
+    """PROVENANCE_* first, then the former PUSTAKA_* name.
+
+    Both are read because a stale .env should not silently restore a default ceiling:
+    a spend cap that stops being applied because a variable was renamed is exactly the
+    failure this module exists to prevent.
+    """
+    return os.environ.get(f"PROVENANCE_{name}") or os.environ.get(f"PUSTAKA_{name}") or default
+
+
+CAP_USD = float(_env("SESSION_CAP_USD", "0.10"))
+WINDOW_HOURS = float(_env("BUDGET_WINDOW_HOURS", "24"))
+
+# On a free-tier key the calls cost nothing, so a dollar ceiling guards nothing and
+# would stop the demo for a bill that will never arrive. What actually runs out there
+# is requests, so that is what gets capped. The dollar figure is still computed and
+# still shown, labelled as what the same usage would cost if billed — which is the
+# number a client asks about, and the one that has to survive the switch to a paid key.
+FREE_TIER = _env("FREE_TIER", "").strip().lower() in ("1", "true", "yes")
+CALL_CAP = int(_env("SESSION_CALL_CAP", "400"))
 
 # USD per million tokens. These are the published list prices at the time of
-# writing and they change; override with PUSTAKA_PRICES rather than editing, and
+# writing and they change; override with PROVENANCE_PRICES rather than editing, and
 # check them against the provider's own page before quoting a figure to anyone.
 DEFAULT_PRICES = {
     "claude-haiku-4-5":  {"in": 1.00, "out": 5.00},
@@ -44,7 +62,24 @@ DEFAULT_PRICES = {
     "gemini-2.5-flash-lite": {"in": 0.10, "out": 0.40},
     "gemini-2.5-flash":  {"in": 0.30, "out": 2.50},
     "gemini-2.5-pro":    {"in": 1.25, "out": 10.00},
+    # Embedding models bill input only. PROVISIONAL, like the generation prices above:
+    # check the provider's page before quoting these to anyone.
+    "gemini-embedding-001": {"in": 0.15, "out": 0.00},
+    "gemini-embedding-2":   {"in": 0.15, "out": 0.00},
 }
+
+# Indexing a corpus is a setup cost, not the cost of answering a question, and it is
+# large relative to a per-session ceiling: embedding 1,383 chunks runs to about six
+# cents, which would consume most of a ten-cent cap and then block every answer. It is
+# still recorded and still shown — just under its own heading.
+UNCAPPED_PURPOSES = {"embed", "eval"}
+
+# A benchmark's calls are not demo traffic, and they are expensive: comparing four
+# models across five cases cost $0.44 — four times a session ceiling — and left the
+# live demo refusing every question because the ledger is shared. Raising the cap for
+# the benchmark's own process does not help, since the rows it writes are still read
+# by the service. So an evaluation labels its spend and that label is not counted.
+EVAL = os.environ.get("PROVENANCE_EVAL", "").strip().lower() in ("1", "true", "yes")
 # Models newer than this table are matched by family prefix where possible; anything
 # still unknown is priced at FALLBACK_PRICE, which is deliberately the most expensive
 # thing here. An unpriced model should overstate its cost, never understate it.
@@ -76,7 +111,7 @@ def _con() -> sqlite3.Connection:
 
 
 def prices() -> dict:
-    raw = os.environ.get("PUSTAKA_PRICES", "").strip()
+    raw = _env("PRICES", "").strip()
     if raw:
         try:
             return {**DEFAULT_PRICES, **json.loads(raw)}
@@ -115,10 +150,21 @@ def window_start() -> str:
 def spent() -> dict:
     con = _con()
     try:
+        holes = ",".join("?" * len(UNCAPPED_PURPOSES))
+        args = (window_start(), *UNCAPPED_PURPOSES)
         row = con.execute(
             "SELECT coalesce(sum(usd), 0) AS usd, count(*) AS calls, "
             "coalesce(sum(tokens_in), 0) AS tin, coalesce(sum(tokens_out), 0) AS tout "
-            "FROM spend WHERE at >= ?", (window_start(),)).fetchone()
+            f"FROM spend WHERE at >= ? AND purpose NOT IN ({holes})", args).fetchone()
+        # Reported apart, not lumped together: indexing is a setup cost the operator
+        # chose, an evaluation is not demo traffic at all, and calling both "indexing"
+        # made a $0.44 benchmark look like the cost of building the index.
+        idx = con.execute(
+            "SELECT coalesce(sum(usd), 0) AS usd, count(*) AS calls "
+            "FROM spend WHERE at >= ? AND purpose = 'embed'", (window_start(),)).fetchone()
+        evl = con.execute(
+            "SELECT coalesce(sum(usd), 0) AS usd, count(*) AS calls "
+            "FROM spend WHERE at >= ? AND purpose = 'eval'", (window_start(),)).fetchone()
         by_model = con.execute(
             "SELECT model, count(*) AS calls, sum(usd) AS usd FROM spend "
             "WHERE at >= ? GROUP BY model ORDER BY usd DESC", (window_start(),)).fetchall()
@@ -128,10 +174,18 @@ def spent() -> dict:
     finally:
         con.close()
     used = round(row["usd"], 6)
+    calls = row["calls"]
+    share = (min(1.0, calls / CALL_CAP) if CALL_CAP else 1.0) if FREE_TIER \
+        else (min(1.0, used / CAP_USD) if CAP_USD else 1.0)
     return {"used_usd": used, "cap_usd": CAP_USD,
+            "indexing_usd": round(idx["usd"], 6), "indexing_calls": idx["calls"],
+            "eval_usd": round(evl["usd"], 6), "eval_calls": evl["calls"],
+            "charged_usd": 0.0 if FREE_TIER else used,
+            "free_tier": FREE_TIER, "call_cap": CALL_CAP,
             "remaining_usd": round(max(0.0, CAP_USD - used), 6),
-            "share": min(1.0, used / CAP_USD) if CAP_USD else 1.0,
-            "calls": row["calls"], "tokens_in": row["tin"], "tokens_out": row["tout"],
+            "remaining_calls": max(0, CALL_CAP - calls),
+            "share": share,
+            "calls": calls, "tokens_in": row["tin"], "tokens_out": row["tout"],
             "window_hours": WINDOW_HOURS,
             "by_model": [dict(r) for r in by_model],
             "recent": [dict(r) for r in recent]}
@@ -142,6 +196,15 @@ def check(model: str, prompt: str, max_out_tokens: int = 1200, purpose: str = ""
     tin = estimate_tokens(prompt)
     est = cost_usd(model, tin, max_out_tokens)
     s = spent()
+    if FREE_TIER:
+        if s["calls"] >= CALL_CAP:
+            raise BudgetExceeded(
+                f"This demo allows {CALL_CAP} model calls per {WINDOW_HOURS:.0f} hours and has "
+                f"used all of them. The key is on a free tier, so nothing was billed — the "
+                f"limit is there to stay inside the provider's request quota. Retrieval still "
+                f"works: you can see which passages answer a question, just not have one "
+                f"composed. The allowance returns as calls age out of the window.")
+        return {"tokens_in_est": tin, "usd_est": round(est, 6), "billed": False}
     if s["used_usd"] >= CAP_USD:
         raise BudgetExceeded(
             f"This demo has a ${CAP_USD:.2f} ceiling per {WINDOW_HOURS:.0f} hours and has "
@@ -154,11 +217,13 @@ def check(model: str, prompt: str, max_out_tokens: int = 1200, purpose: str = ""
             f"${s['remaining_usd']:.4f} is left of the ${CAP_USD:.2f} ceiling. Asking "
             f"something shorter, or waiting for earlier calls to age out of the "
             f"{WINDOW_HOURS:.0f}-hour window, will let it through.")
-    return {"tokens_in_est": tin, "usd_est": round(est, 6)}
+    return {"tokens_in_est": tin, "usd_est": round(est, 6), "billed": True}
 
 
 def record(model: str, tokens_in: int, tokens_out: int, purpose: str = "",
            estimated: bool = False) -> dict:
+    if EVAL:
+        purpose = "eval"
     usd = cost_usd(model, tokens_in, tokens_out)
     con = _con()
     try:

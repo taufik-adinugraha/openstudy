@@ -21,8 +21,9 @@ from pathlib import Path
 import duckdb
 
 DB_PATH = Path(__file__).resolve().parent / "tables.duckdb"
-CATALOGUE = "_pustaka_tables"
-GLOSSARY = "_pustaka_columns"
+CATALOGUE = "_provenance_tables"
+GLOSSARY = "_provenance_columns"
+LEGACY_NAMES = {"_pustaka_tables": CATALOGUE, "_pustaka_columns": GLOSSARY}
 MAX_ROWS = 200                     # a demo answer, not a data export
 SAMPLE_VALUES = 3
 
@@ -59,6 +60,12 @@ def _ident(name: str) -> str:
 
 def _write_con() -> duckdb.DuckDBPyConnection:
     con = duckdb.connect(str(DB_PATH))
+    # Renaming the constants would orphan an existing catalogue, and the loaded
+    # tables would quietly disappear from the library. Rename the tables too, once.
+    existing = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+    for old, new in LEGACY_NAMES.items():
+        if old in existing and new not in existing:
+            con.execute(f'ALTER TABLE "{old}" RENAME TO "{new}"')
     con.execute(f"""CREATE TABLE IF NOT EXISTS {CATALOGUE} (
         table_name TEXT PRIMARY KEY, title TEXT, source TEXT,
         n_rows BIGINT, n_cols INTEGER, added_at TEXT, issues TEXT)""")
@@ -680,8 +687,8 @@ def connect_database(engine: str, alias: str, creds: dict) -> dict:
         if rows:
             schema, first = rows[0]
             try:
-                probe.execute(f'CREATE TABLE {alias}."{schema}"."_pustaka_write_probe" (x INTEGER)')
-                probe.execute(f'DROP TABLE {alias}."{schema}"."_pustaka_write_probe"')
+                probe.execute(f'CREATE TABLE {alias}."{schema}"."_provenance_write_probe" (x INTEGER)')
+                probe.execute(f'DROP TABLE {alias}."{schema}"."_provenance_write_probe"')
                 grant = "WRITEABLE — these credentials can modify the database"
             except duckdb.Error:
                 grant = "read-only confirmed: a write was attempted and refused"

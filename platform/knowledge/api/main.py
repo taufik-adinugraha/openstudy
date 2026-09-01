@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import tempfile
@@ -22,6 +23,82 @@ import store
 import tables
 
 CORPUS = Path(__file__).resolve().parents[1] / "corpus"
+
+# Upload limits. A demo anyone can point a browser at now pays per embedded token, and
+# the cost of a document scales with its length: a single large PDF can cost more than
+# every question asked about it. Each limit catches a different way of spending too
+# much — one enormous file, one file that explodes into thousands of passages, or many
+# modest files in a row — and the last is the one a per-file cap alone misses.
+UPLOAD_MAX_MB = float(os.environ.get("UPLOAD_MAX_MB", "8"))
+UPLOAD_MAX_CHUNKS = int(os.environ.get("UPLOAD_MAX_CHUNKS", "1200"))
+UPLOAD_WINDOW_MB = float(os.environ.get("UPLOAD_WINDOW_MB", "40"))
+UPLOAD_WINDOW_FILES = int(os.environ.get("UPLOAD_WINDOW_FILES", "25"))
+UPLOAD_WINDOW_HOURS = float(os.environ.get("UPLOAD_WINDOW_HOURS", "24"))
+
+
+class UploadTooLarge(Exception):
+    """Refused on size, before anything was embedded or stored."""
+
+
+def upload_usage() -> dict:
+    since = (datetime.datetime.now(datetime.UTC)
+             - datetime.timedelta(hours=UPLOAD_WINDOW_HOURS)).isoformat()
+    con = store.connect()
+    try:
+        r = con.execute(
+            "SELECT count(*) AS files, coalesce(sum(bytes), 0) AS bytes, "
+            "coalesce(sum(chunks), 0) AS chunks FROM uploads WHERE at >= ?",
+            (since,)).fetchone()
+        recent = con.execute(
+            "SELECT at, filename, kind, bytes, chunks FROM uploads "
+            "WHERE at >= ? ORDER BY id DESC LIMIT 10", (since,)).fetchall()
+    finally:
+        con.close()
+    mb = r["bytes"] / 1048576
+    return {
+        "files": r["files"], "files_cap": UPLOAD_WINDOW_FILES,
+        "mb": round(mb, 2), "mb_cap": UPLOAD_WINDOW_MB,
+        "chunks": r["chunks"],
+        "max_file_mb": UPLOAD_MAX_MB, "max_chunks": UPLOAD_MAX_CHUNKS,
+        "window_hours": UPLOAD_WINDOW_HOURS,
+        "share": min(1.0, max(mb / UPLOAD_WINDOW_MB if UPLOAD_WINDOW_MB else 1.0,
+                              r["files"] / UPLOAD_WINDOW_FILES if UPLOAD_WINDOW_FILES else 1.0)),
+        "recent": [dict(x) for x in recent],
+    }
+
+
+def check_upload(size_bytes: int, filename: str) -> None:
+    """Refuse before reading further. Raises UploadTooLarge with what would be needed."""
+    mb = size_bytes / 1048576
+    if mb > UPLOAD_MAX_MB:
+        raise UploadTooLarge(
+            f"{filename} is {mb:.1f} MB and the limit for one file is "
+            f"{UPLOAD_MAX_MB:.0f} MB. Every page has to be embedded, which is billed by "
+            f"length, so a large document costs more than the questions asked about it. "
+            f"Split it, or upload the chapter that matters.")
+    u = upload_usage()
+    if u["files"] >= UPLOAD_WINDOW_FILES:
+        raise UploadTooLarge(
+            f"This demo accepts {UPLOAD_WINDOW_FILES} uploads per "
+            f"{UPLOAD_WINDOW_HOURS:.0f} hours and has had {u['files']}. The allowance "
+            f"returns as earlier uploads age out of the window.")
+    if u["mb"] + mb > UPLOAD_WINDOW_MB:
+        raise UploadTooLarge(
+            f"That would bring uploads to {u['mb'] + mb:.1f} MB against a "
+            f"{UPLOAD_WINDOW_MB:.0f} MB allowance per {UPLOAD_WINDOW_HOURS:.0f} hours "
+            f"({u['mb']:.1f} MB used). A smaller file will go through.")
+
+
+def record_upload(filename: str, kind: str, size_bytes: int, chunks: int) -> None:
+    con = store.connect()
+    try:
+        con.execute("INSERT INTO uploads (at, filename, kind, bytes, chunks) "
+                    "VALUES (?,?,?,?,?)",
+                    (datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+                     filename, kind, size_bytes, chunks))
+        con.commit()
+    finally:
+        con.close()
 DOC_META = {
     "uu-27-2022-pdp.pdf": ("UU No. 27/2022 — Pelindungan Data Pribadi", "regulation",
                            "Undang-Undang · berlaku"),
@@ -41,6 +118,10 @@ DOC_META = {
                                     "Berlaku · Rev.3"),
 }
 
+TABLE_META = {
+    "klaim-perjalanan-2026.csv": "Klaim Perjalanan 2026 (travel claims)",
+}
+
 app = FastAPI(title="knowledge-demo")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 index = store.Index()
@@ -54,9 +135,13 @@ def ingest_file(con, path: Path, title: str, kind: str, note: str) -> int:
     # retrieved, and then fail to join back to any document.
     con.execute("DELETE FROM chunks WHERE doc_id IN (SELECT id FROM docs WHERE filename = ?)",
                 (path.name,))
+    # Detected from the document's own text, not from its filename or title: a
+    # regulation named in English can be written entirely in Indonesian.
+    lang = engine.language_of(" ".join(c["text"] for c in chunks[:12]))
     cur = con.execute(
-        "INSERT OR REPLACE INTO docs (title, filename, kind, note, added_at) VALUES (?,?,?,?,?)",
-        (title, path.name, kind, note, datetime.date.today().isoformat()))
+        "INSERT OR REPLACE INTO docs (title, filename, kind, note, added_at, lang) "
+        "VALUES (?,?,?,?,?,?)",
+        (title, path.name, kind, note, datetime.date.today().isoformat(), lang))
     doc_id = cur.lastrowid
     for c, v in zip(chunks, vecs):
         con.execute("INSERT INTO chunks (doc_id, page, pasal, heading, text, embedding) "
@@ -85,6 +170,19 @@ def startup() -> None:
     # file that was replaced on disk — or removed from the index — was never picked up
     # again. That is how a mislabelled regulation survived: the corpus changed and the
     # index did not. Each bundled file is now checked by content hash on every start.
+    # Bundled tables go down the query path, not the index — a spreadsheet in a vector
+    # store answers arithmetic by guessing. Loading one by default means the SQL side of
+    # the demo has something to be asked about before anyone uploads a file.
+    for path in sorted((CORPUS / "tables").glob("*")):
+        if path.suffix.lower() not in TABLE_SUFFIXES:
+            continue
+        try:
+            info = tables.ingest_table(path, TABLE_META.get(path.name, path.stem))
+            print(f"[api]   table {path.name}: {info['rows']} rows, "
+                  f"{len(info['columns'])} columns")
+        except Exception as e:                       # noqa: BLE001 — a bad bundle must not
+            print(f"[api]   table {path.name} skipped: {e}")   # stop the service starting
+
     for sub in ("regulations", "company"):
         for path in sorted((CORPUS / sub).glob("*")):
             if path.name not in DOC_META:
@@ -98,7 +196,8 @@ def startup() -> None:
             con.execute("UPDATE docs SET sha = ? WHERE filename = ?", (sha, path.name))
             con.commit()
             print(f"[api]   {'re-' if row else ''}indexed {path.name}: {n} chunks")
-    index.load(con)
+    reembed_if_needed(con)
+    index.load(con, engine.embed_dim())
     con.close()
     print(f"[api] index ready: {len(index.ids)} chunks")
 
@@ -123,8 +222,14 @@ async def upload(file: UploadFile, descriptions: str = Form(default="")):
     suffix = Path(file.filename).suffix.lower()
     if suffix not in PROSE_SUFFIXES + TABLE_SUFFIXES:
         return {"ok": False, "error": "Accepted: PDF, Word (.docx), Markdown, text, CSV, Excel (.xlsx). The old binary .doc is not readable — save it as .docx."}
+    body = await file.read()
+    try:
+        check_upload(len(body), file.filename)
+    except UploadTooLarge as e:
+        # Nothing was written and nothing was embedded, so nothing has to be undone.
+        return {"ok": False, "error": str(e), "quota": upload_usage()}
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
-        tmp.write(await file.read())
+        tmp.write(body)
         tmp_path = Path(tmp.name)
     path = tmp_path.rename(tmp_path.with_name(file.filename))
     title = Path(file.filename).stem
@@ -147,13 +252,23 @@ async def upload(file: UploadFile, descriptions: str = Form(default="")):
                     "table": tables._ident(file.filename)}
         except Exception as e:                       # noqa: BLE001 — surfaced to the user
             return {"ok": False, "error": f"could not read that spreadsheet: {e}"}
+        record_upload(file.filename, "table", len(body), 0)
         return {"ok": True, "as": "table", "title": title, "table": info["table"],
                 "rows": info["rows"], "columns": info["columns"],
-                "issues": info.get("issues", [])}
+                "issues": info.get("issues", []), "quota": upload_usage()}
 
+    # The passage count is the real cost driver, and it is only known after
+    # extraction — so it is checked there, before a single vector is bought.
+    n_would = len(extract.extract(path))
+    if n_would > UPLOAD_MAX_CHUNKS:
+        return {"ok": False, "quota": upload_usage(), "error":
+                f"{file.filename} splits into {n_would:,} passages and the limit is "
+                f"{UPLOAD_MAX_CHUNKS:,}. Each one is embedded and billed, so a document "
+                f"this long is charged like a small library. Upload the relevant part."}
     con = store.connect()
     n = ingest_file(con, path, title, "uploaded", "Uploaded in this session")
-    index.load(con)
+    index.load(con, engine.embed_dim())
+    record_upload(file.filename, "document", len(body), n)
     issues = []
     if n == 0:
         # Accepted, indexed nothing, and would silently never be retrieved. Better to
@@ -238,9 +353,14 @@ def api_delete(body: dict):
     con.execute("DELETE FROM chunks WHERE doc_id = ?", (row["id"],))
     con.execute("DELETE FROM docs WHERE id = ?", (row["id"],))
     con.commit()
-    index.load(con)                      # the embedding matrix must forget it too
+    index.load(con, engine.embed_dim())                      # the embedding matrix must forget it too
     con.close()
     return {"ok": True, "kind": "document", "name": row["title"]}
+
+
+@app.get("/api/quota")
+def api_quota():
+    return upload_usage()
 
 
 @app.get("/api/budget")
@@ -329,6 +449,135 @@ def embed(body: dict):
             "vectors": vecs.round(5).tolist()}
 
 
+def _search_merged(question: str, k: int) -> dict[int, float]:
+    """Chunk scores for the question.
+
+    Translating the query into the corpus language used to happen here, and had to:
+    with multilingual-e5 an English question against Indonesian documents scored so
+    badly that answerable and unanswerable questions inverted, and no threshold could
+    separate them. The hosted embedder does not have that problem — English scores run
+    about 0.07 lower than Indonesian but keep the same ordering — so the extra call is
+    gone. Language still matters, but to the floor and the answer language, not here.
+    """
+    scores: dict[int, float] = {}
+    for cid, sc in index.search(engine.embed_query(question), k=k):
+        scores[cid] = max(scores.get(cid, 0.0), sc)
+    return scores
+
+
+def reembed_if_needed(con) -> None:
+    """Rebuild every stored vector when the embedder has changed.
+
+    Switching embedder changes the dimension, so the old vectors are not merely stale —
+    they cannot be compared with a new query at all. Doing this at startup means one
+    slow boot after a switch rather than a service answering from an index it cannot
+    search. Progress is logged, because this takes minutes and a silent pause looks
+    like a hang. A failure part-way leaves the signature alone, so the next boot
+    resumes instead of declaring success.
+    """
+    current = engine.HOSTED_EMBED_MODEL if engine.EMBED_PROVIDER == "gemini" \
+        else engine.EMBED_MODEL
+    want = f"{engine.EMBED_PROVIDER}:{current}:{engine.embed_dim()}"
+    have = store.get_meta(con, "embed_signature")
+    rows = con.execute("SELECT id, text FROM chunks ORDER BY id").fetchall()
+    if not rows:
+        return
+    if have == want:
+        return
+    if not have:
+        # First run against a database written before signatures existed. Only accept
+        # the vectors if they are the right width; otherwise they must be rebuilt.
+        width = len(rows and con.execute(
+            "SELECT embedding FROM chunks WHERE embedding IS NOT NULL LIMIT 1"
+        ).fetchone()["embedding"]) // 4
+        if width == engine.embed_dim():
+            store.set_meta(con, "embed_signature", want)
+            return
+    print(f"[api] embedder changed: {have or 'unrecorded'} -> {want}", flush=True)
+    print(f"[api] re-embedding {len(rows):,} chunk(s)", flush=True)
+    step = 100
+    for i in range(0, len(rows), step):
+        part = rows[i:i + step]
+        try:
+            vecs = engine.embed_passages([r["text"] for r in part])
+        except Exception as exc:  # noqa: BLE001
+            print(f"[api] re-embedding stopped at {i}: {type(exc).__name__}: {exc}",
+                  flush=True)
+            return
+        if len(vecs) != len(part):
+            print(f"[api] embedder returned {len(vecs)} vectors for {len(part)} chunks — "
+                  f"stopping rather than storing a partial index", flush=True)
+            return
+        for r, v in zip(part, vecs):
+            con.execute("UPDATE chunks SET embedding = ? WHERE id = ?",
+                        (v.astype("float32").tobytes(), r["id"]))
+        con.commit()
+        print(f"[api]   {min(i + step, len(rows)):,}/{len(rows):,}", flush=True)
+    store.set_meta(con, "embed_signature", want)
+    print(f"[api] re-embedded with {want}", flush=True)
+
+
+def _retrieve(question: str, k: int = 8) -> list[dict]:
+    """Passages for a question, ranked. One embedding, plus one short translation call
+    when the question is not in the corpus's language."""
+    con = store.connect()
+    hits = []
+    for chunk_id, score in sorted(_search_merged(question, k).items(),
+                                  key=lambda kv: -kv[1])[:k]:
+        r = con.execute("""
+            SELECT c.id, c.page, c.pasal, c.heading, c.text, d.title, d.note, d.kind
+            FROM chunks c JOIN docs d ON d.id = c.doc_id WHERE c.id = ?""",
+            (chunk_id,)).fetchone()
+        if r is None:
+            continue                 # an orphan: indexed, but its document is gone
+        hits.append({"chunk_id": r["id"], "doc_title": r["title"], "doc_note": r["note"],
+                     "kind": r["kind"], "page": r["page"], "pasal": r["pasal"],
+                     "heading": r["heading"], "text": r["text"], "score": round(score, 3),
+                     "status": engine.doc_status(r["note"])})
+    con.close()
+    return engine.rank_hits(hits)
+
+
+def _rules_for(question: str) -> tuple[str, list[dict]]:
+    """Policy passages to hand the query writer, and the hits behind them.
+
+    Only passages that clear the retrieval floor and actually state a number are worth
+    sending: a clause with no figure in it cannot supply a threshold, and padding the
+    prompt with near-misses is how a limit from an unrelated policy gets applied.
+    """
+    hits = [h for h in _retrieve(question, k=5)
+            if h["score"] >= engine.floor_for(question)]
+    hits = [h for h in hits if re.search(r"\d[\d.,]{2,}", h["text"])][:3]
+    if not hits:
+        return "", []
+    block = "\n\n".join(
+        f"[{i + 1}] {h['doc_title']}"
+        + (f" · {h['pasal']}" if h["pasal"] else "")
+        + (f" · p.{h['page']}" if h["page"] else "")
+        + f"\n{h['text'][:900]}"
+        for i, h in enumerate(hits))
+    return block, hits
+
+
+def _rules_behind(sql: str, hits: list[dict]) -> list[dict]:
+    """Which retrieved passages the query demonstrably drew on.
+
+    The evidence is a figure: a literal in the query that appears in the passage and
+    not in the table is a number the document supplied. Written forms differ —
+    450.000 in a policy, 450000 in SQL — so both are compared stripped of separators.
+    """
+    lits = {m.replace(".", "").replace(",", "").lstrip("0")
+            for m in re.findall(r"\d[\d.,]*", sql or "")}
+    lits = {v for v in lits if len(v) >= 4}      # a year or a small integer proves nothing
+    out = []
+    for h in hits:
+        nums = {m.replace(".", "").replace(",", "").lstrip("0")
+                for m in re.findall(r"\d[\d.,]*", h["text"])}
+        if lits & nums:
+            out.append(h)
+    return out
+
+
 def _answer_from_tables(question: str, t0: float) -> dict | None:
     """Try the query path. Returns None if it is not the right path for this question."""
     tbls = tables.list_tables()
@@ -354,8 +603,25 @@ def _answer_from_tables(question: str, t0: float) -> dict | None:
                 "citations": [], "tables": pending,
                 "latency_s": round(time.time() - t0, 2)}
     tbls = [t for t in tbls if tables.askable(t)] or tbls
+
+    # Asking the model to write SQL for a question that is plainly about a policy
+    # document costs a call, returns null, and then the question goes to the documents
+    # anyway. Every prose question was paying that toll: two provider calls where one
+    # was needed, which on a tier allowing fifteen requests a minute halves how many
+    # questions can be asked. The cheap router decides whether the call is worth making.
+    if not engine.looks_tabular(question, vocab):
+        return None
+
+    rules, rule_hits = _rules_for(question)
     try:
-        written = engine.write_sql(question, tables.schema_text(only=[t["table"] for t in tbls]))
+        written = engine.write_sql(
+            question, tables.schema_text(only=[t["table"] for t in tbls]), rules)
+    except engine.ProviderBusy as e:
+        return {"mode": "declined · provider rate limit", "answer": str(e),
+                "citations": [], "tables": tbls,
+                "retry_after": getattr(e, "retry_after", 0),
+                "examples": [ex for t in tbls for ex in tables.examples(t)],
+                "latency_s": round(time.time() - t0, 2)}
     except budget.BudgetExceeded as e:
         return {"mode": "declined · session budget reached", "answer": str(e),
                 "citations": [], "tables": tbls, "budget": budget.spent(),
@@ -382,8 +648,17 @@ def _answer_from_tables(question: str, t0: float) -> dict | None:
                 "answer": f"I wrote a query for that but it was refused: {e}",
                 "sql": written["sql"], "citations": [],
                 "latency_s": round(time.time() - t0, 2)}
+    # A query built on a documented threshold is only checkable if the clause travels
+    # with it, so the passages that shaped the SQL are cited like any other source.
+    # Which passages those are is decided by looking at the query, not by asking the
+    # model: it applied the tiered ceiling correctly here and still left rule_used
+    # empty, and a citation that depends on a model remembering to declare something
+    # is missing exactly when the answer most needs it.
+    cites = [{"n": i + 1, "chunk_id": h["chunk_id"], "quote": "", "verified": False,
+              "source": h} for i, h in enumerate(_rules_behind(written["sql"], rule_hits))]
     return {"mode": f"table · {written['provider']}",
-            "answer": written["reading"], "citations": [],
+            "answer": written["reading"], "citations": cites,
+            "rule_used": written.get("rule_used", ""),
             "table": result, "source_tables": [t["table"] for t in tbls],
             "latency_s": round(time.time() - t0, 2)}
 
@@ -398,42 +673,37 @@ def ask(body: dict):
         via_table = _answer_from_tables(question, t0)
         if via_table:
             return via_table
-    con = store.connect()
-    hits = []
-    for chunk_id, score in index.search(engine.embed_query(question), k=8):
-        r = con.execute("""
-            SELECT c.id, c.page, c.pasal, c.heading, c.text, d.title, d.note, d.kind
-            FROM chunks c JOIN docs d ON d.id = c.doc_id WHERE c.id = ?""",
-            (chunk_id,)).fetchone()
-        if r is None:
-            continue                 # an orphan: indexed, but its document is gone
-        hits.append({"chunk_id": r["id"], "doc_title": r["title"], "doc_note": r["note"],
-                     "kind": r["kind"], "page": r["page"], "pasal": r["pasal"],
-                     "heading": r["heading"], "text": r["text"], "score": round(score, 3),
-                     "status": engine.doc_status(r["note"])})
-    con.close()
-
-    hits = engine.rank_hits(hits)
+    hits = _retrieve(question)
 
     # Nothing retrieved well enough to answer from. Most invention happens here — a
     # model given thin context fills the gap rather than declining.
     best = max((h["score"] for h in hits), default=0.0)
-    if best < engine.RETRIEVAL_FLOOR:
+    floor = engine.floor_for(question)
+    if best < floor:
         return {"mode": "declined · below retrieval floor",
                 "answer": "Nothing in these documents is close enough to that question for me "
                           "to answer from. The nearest passage scored "
-                          f"{best:.2f} against a floor of {engine.RETRIEVAL_FLOOR:.2f}. "
+                          f"{best:.2f} against a floor of {floor:.2f}. "
                           "Rather than answer from weak context, here is what came closest — "
                           "judge for yourself whether it is relevant.",
                 "citations": [], "nearest": [
                     {"doc_title": h["doc_title"], "score": h["score"],
                      "pasal": h["pasal"], "page": h["page"],
                      "text": h["text"][:240]} for h in hits[:3]],
-                "best_score": round(best, 3), "floor": engine.RETRIEVAL_FLOOR,
+                "best_score": round(best, 3), "floor": round(floor, 3),
                 "latency_s": round(time.time() - t0, 2)}
 
     try:
         result = engine.answer(question, hits)
+    except engine.ProviderBusy as e:
+        # Retrieval already succeeded and cost nothing, so show where the answer lives.
+        return {"mode": "declined · provider rate limit", "answer": str(e),
+                "citations": [{"n": i + 1, "chunk_id": h["chunk_id"], "quote": "",
+                               "verified": False, "source": h}
+                              for i, h in enumerate(hits[:4])],
+                "retry_after": getattr(e, "retry_after", 0),
+                "best_score": round(best, 3),
+                "latency_s": round(time.time() - t0, 2)}
     except budget.BudgetExceeded as e:
         # The ceiling is reached, but retrieval cost nothing and still has value:
         # show where the answer lives rather than returning an error page.
@@ -443,6 +713,22 @@ def ask(body: dict):
                               for i, h in enumerate(hits[:4])],
                 "budget": budget.spent(), "best_score": round(best, 3),
                 "latency_s": round(time.time() - t0, 2)}
+    # The reading, not the score, is the decision. A question about a policy this
+    # library does not hold can still retrieve confidently — "what is the penalty for
+    # breaching the procurement policy?" scored 0.723 against a corpus that contains no
+    # procurement document at all — and no threshold can catch that, because those
+    # passages really are about sanctions, just not the ones asked about.
+    if not result.get("relevant", True):
+        return {"mode": "declined · not answerable from these documents",
+                "answer": result.get("answer") or
+                          "These documents do not cover what you asked about.",
+                "citations": [], "assessed_by": "model",
+                "nearest": [{"doc_title": h["doc_title"], "score": h["score"],
+                             "pasal": h["pasal"], "page": h["page"],
+                             "text": h["text"][:240]} for h in hits[:3]],
+                "best_score": round(best, 3), "floor": round(floor, 3),
+                "latency_s": round(time.time() - t0, 2)}
+
     sources = {h["chunk_id"]: h for h in hits}
     for c in result["citations"]:
         c["source"] = sources.get(c["chunk_id"])

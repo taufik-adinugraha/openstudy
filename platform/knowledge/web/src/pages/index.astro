@@ -1,5 +1,5 @@
 ---
-// Platform demo — knowledge assistant ("Pustaka", working name).
+// Platform demo — knowledge assistant ("Provenance").
 // Three panes: library · conversation · source. Every citation is clickable
 // and lands on the exact quote, verified server-side against the chunk.
 import "../styles/tokens.css";
@@ -8,13 +8,13 @@ import "../styles/tokens.css";
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Pustaka — Knowledge Assistant</title>
+    <title>Provenance — Knowledge Assistant</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
     <header class="bar">
       <div>
-        <span class="wordmark">PUSTAKA</span>
+        <span class="wordmark">PROVENANCE</span>
         <span class="stamp dim">KNOWLEDGE ASSISTANT · PLATFORM DEMO</span>
       </div>
       <span class="stamp dim" id="status">connecting…</span>
@@ -34,16 +34,16 @@ import "../styles/tokens.css";
       <section class="chat">
         <div id="messages">
           <div class="msg assistant">
-            <p>Saya asisten pengetahuan internal. Tanyakan apa pun tentang dokumen
-            di perpustakaan — kebijakan perusahaan maupun regulasi. Jawaban selalu
-            menyertakan kutipan yang bisa Anda periksa. / Ask me anything about the
-            documents — answers always carry checkable citations.</p>
+            <p>Ask me anything about the documents in the library — company policy or
+            regulation — and about the spreadsheets and databases connected to it.
+            Every answer carries citations you can check, and replies in whatever
+            language you ask in.</p>
             <div class="suggest" id="suggest"></div>
           </div>
         </div>
         <form id="ask-form">
           <input id="question" type="text" autocomplete="off"
-                 placeholder="Tanya dalam Bahasa Indonesia atau English…" />
+                 placeholder="Ask in English, Bahasa Indonesia, or any language…" />
           <button type="submit">Ask</button>
         </form>
       </section>
@@ -66,15 +66,32 @@ import "../styles/tokens.css";
 
     <script>
       import { marked } from "marked";
-      const API = `http://${location.hostname}:4330/api`;
+      /* Same origin behind the proxy, direct when running `astro dev` alone. Keeping
+         it relative is what lets the page be served over https from any address. */
+      const LOCAL = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+      const API = LOCAL ? `http://${location.hostname}:4330/api` : "/knowledge/api";
       const $ = (id) => document.getElementById(id);
 
-      const SUGGESTIONS = [
-        "Berapa hari sisa cuti yang boleh dibawa ke tahun depan?",
-        "Bolehkah saya WFH dua hari seminggu?",
+      /* Documents first, then the table path. The last one is the point of having both:
+         the ceiling it tests (450.000 for a big city, manager and below) is written in
+         the travel policy — 650.000 for a general manager in a big city, 450.000 for
+         everyone else — and the claims it tests against are rows in a spreadsheet.
+         Neither source answers it alone, and the policy is cited beside the query. */
+      /* Deliberately mixed. The interface is English, but the assistant answers in
+         whatever language the question was asked in, and a bilingual corpus is the
+         normal case for an Indonesian organisation — so the examples show both
+         rather than claiming it. */
+      const DOC_SUGGESTIONS = [
+        "How many unused leave days can be carried into next year?",
         "Berapa batas waktu notifikasi jika terjadi kebocoran data pribadi?",
         "What is the per diem for domestic travel?",
       ];
+      const TABLE_SUGGESTIONS = [
+        "Total travel claims by destination, largest first",
+        "Berapa rata-rata per diem per hari untuk setiap jabatan?",
+        "Which claims exceed the per diem ceiling for their grade?",
+      ];
+      let SUGGESTIONS = [...DOC_SUGGESTIONS, ...TABLE_SUGGESTIONS];
 
       let lastCitations = [];
 
@@ -144,12 +161,13 @@ import "../styles/tokens.css";
                 <b>${esc(d.title)}</b>
                 <span class="note ${/DICABUT|direvisi/i.test(d.note || "") ? "warn" : ""}">${esc(d.note || "")}</span>
                 <span class="added">${when(d.added_at)}
-                  <button class="rename-src"
+                  <button class="icon-btn rename-src"
                     data-name="${esc(d.kind === "table" ? d.title : (d.filename || d.title))}"
-                    data-title="${esc(d.title)}" title="Rename this source">Rename</button>
-                  <button class="drop-src" data-kind="${d.kind === "table" ? "table" : "document"}"
+                    data-title="${esc(d.title)}"
+                    title="Rename this source" aria-label="Rename this source"><svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M11.5 1.6 14.4 4.5 5.4 13.5 1.6 14.4 2.5 10.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.8 3.3 12.7 6.2" stroke="currentColor" stroke-width="1.4"/></svg></button>
+                  <button class="icon-btn drop-src" data-kind="${d.kind === "table" ? "table" : "document"}"
                     data-name="${esc(d.kind === "table" ? d.title : (d.filename || d.title))}"
-                    title="Remove this source">Remove</button></span>
+                    title="Remove this source" aria-label="Remove this source"><svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M2.8 4.4h10.4M6.2 4.4V2.6h3.6v1.8M4.2 4.4l.7 9h6.2l.7-9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.6 6.8v4.4M9.4 6.8v4.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button></span>
               </div>`).join("");
             wireDrops(detail); wireRenames(detail);
           };
@@ -172,14 +190,27 @@ import "../styles/tokens.css";
           const b = await fetch(`${API}/budget`).then((r) => r.json());
           const pct = Math.min(100, Math.round(b.share * 100));
           const level = pct >= 100 ? "full" : pct >= 70 ? "high" : "";
+          /* On a free-tier key the meter would otherwise show a bill nobody is
+             sending. Show the limit that actually binds — requests — and keep the
+             dollar figure beside it as what the same usage would cost if billed. */
+          const head = b.free_tier
+            ? [`SESSION USAGE · FREE TIER`,
+               `${b.calls} / ${b.call_cap} calls`,
+               `${b.calls} CALL${b.calls === 1 ? "" : "S"} · ` +
+               `${(b.tokens_in + b.tokens_out).toLocaleString()} TOKENS · ` +
+               `$${b.used_usd.toFixed(4)} IF BILLED · RESETS OVER ${b.window_hours}H` +
+               `${pct >= 100 ? " · ALLOWANCE USED, RETRIEVAL STILL WORKS" : ""}`]
+            : [`SESSION SPEND`,
+               `$${b.used_usd.toFixed(4)} / $${b.cap_usd.toFixed(2)}`,
+               `${b.calls} CALL${b.calls === 1 ? "" : "S"} · ` +
+               `${(b.tokens_in + b.tokens_out).toLocaleString()} TOKENS · ` +
+               `RESETS OVER ${b.window_hours}H` +
+               `${pct >= 100 ? " · CEILING REACHED, RETRIEVAL STILL WORKS" : ""}`];
           el.innerHTML =
-            `<div class="bud-top"><span class="stamp dim">SESSION SPEND</span>` +
-            `<span class="bud-n ${level}">$${b.used_usd.toFixed(4)} / $${b.cap_usd.toFixed(2)}</span></div>` +
+            `<div class="bud-top"><span class="stamp dim">${head[0]}</span>` +
+            `<span class="bud-n ${level}">${head[1]}</span></div>` +
             `<div class="bud-bar"><i class="${level}" style="width:${pct}%"></i></div>` +
-            `<span class="stamp dim">${b.calls} CALL${b.calls === 1 ? "" : "S"} · ` +
-            `${(b.tokens_in + b.tokens_out).toLocaleString()} TOKENS · ` +
-            `RESETS OVER ${b.window_hours}H` +
-            `${pct >= 100 ? " · CEILING REACHED, RETRIEVAL STILL WORKS" : ""}</span>`;
+            `<span class="stamp dim">${head[2]}</span>`;
         } catch { el.innerHTML = ""; }
       }
 
@@ -203,16 +234,22 @@ import "../styles/tokens.css";
         root.querySelectorAll(".drop-src").forEach((b) => b.addEventListener("click", async (ev) => {
           ev.stopPropagation();
           if (b.dataset.confirm !== "1") {
-            b.dataset.confirm = "1"; b.textContent = "Remove — sure?"; b.classList.add("armed");
+            // An icon cannot say "sure?", so the armed state says it in words and the
+            // icon stays as the thing being confirmed.
+            b.dataset.confirm = "1"; b.classList.add("armed");
+            b.setAttribute("title", "Click again to remove");
+            b.insertAdjacentHTML("beforeend", '<span class="armed-label">sure?</span>');
             setTimeout(() => { if (b.dataset.confirm === "1") {
-              b.dataset.confirm = ""; b.textContent = "Remove"; b.classList.remove("armed"); } }, 4000);
+              b.dataset.confirm = ""; b.classList.remove("armed");
+              b.setAttribute("title", "Remove this source");
+              b.querySelector(".armed-label")?.remove(); } }, 4000);
             return;
           }
           const res = await fetch(`${API}/source/delete`, { method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ kind: b.dataset.kind, name: b.dataset.name }) }).then((r) => r.json());
           if (res.ok) { addMsg("assistant", `<p>Removed <b>${esc(res.name)}</b>.</p>`); loadLibrary(); }
-          else { b.textContent = "Could not remove"; }
+          else { b.classList.add("armed"); b.setAttribute("title", "Could not remove"); }
         }));
       }
 
@@ -232,7 +269,7 @@ import "../styles/tokens.css";
             <label><span>host</span><input data-f="host" placeholder="db.internal" /></label>
             <label><span>port</span><input data-f="port" placeholder="5432" /></label>
             <label><span>database</span><input data-f="database" placeholder="analytics" /></label>
-            <label><span>user</span><input data-f="user" placeholder="pustaka_ro" /></label>
+            <label><span>user</span><input data-f="user" placeholder="provenance_ro" /></label>
             <label><span>password</span><input data-f="password" type="password" /></label>
             <label><span>sslmode</span><input data-f="sslmode" placeholder="require" /></label>
             <button class="save-desc" id="conn-go">Connect read-only</button>
@@ -251,6 +288,31 @@ import "../styles/tokens.css";
             : `<div class="issues"><div class="issue error"><b>Not connected</b><span>${esc(res.error)}</span></div></div>`;
           loadLibrary();
         });
+      }
+
+      /* Prompts for tables the assistant actually holds. The generated ones name real
+         columns, so they keep working when someone uploads their own spreadsheet and the
+         bundled example is no longer what is loaded. */
+      async function refreshTablePrompts() {
+        try {
+          const tabs = await fetch(`${API}/tables`).then((r) => r.json());
+          if (!tabs.length) { SUGGESTIONS = [...DOC_SUGGESTIONS]; renderSuggestions(); return; }
+          const bundled = tabs.some((t) => t.table === "klaim_perjalanan_2026");
+          /* Only tables that can actually be answered from, and only the examples that
+             compute something. "How many rows are there?" is a schema check, not a
+             question anyone wants answered, and a table with unlabelled columns is
+             refused on asking — offering it as a prompt sets up a dead end. */
+          const generated = tabs
+            .filter((t) => t.table !== "klaim_perjalanan_2026")
+            .filter((t) => !(t.needs_description || []).length)
+            .flatMap((t) => (t.examples || [])
+              .filter((e) => /\b(total|range|average|sum)\b/i.test(e.q))
+              .map((e) => e.q))
+            .slice(0, 3);
+          const curated = bundled ? TABLE_SUGGESTIONS : [];
+          SUGGESTIONS = [...DOC_SUGGESTIONS, ...curated, ...generated].slice(0, 8);
+          renderSuggestions();
+        } catch { /* leave the defaults in place */ }
       }
 
       function renderSuggestions() {
@@ -423,7 +485,7 @@ import "../styles/tokens.css";
         if (!q) return;
         $("question").value = "";
         addMsg("user", `<p>${q}</p>`);
-        const pending = addMsg("assistant thinking", "<p>Mencari di dokumen…</p>");
+        const pending = addMsg("assistant thinking", "<p>Searching the sources…</p>");
         try {
           const res = await fetch(`${API}/ask`, { method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -474,11 +536,12 @@ import "../styles/tokens.css";
         }
         addMsg("assistant", !res.ok ? `<p>${res.error}</p>`
           : res.as === "table"
-            ? `<p>Dimuat sebagai tabel: <b>${res.title}</b> — ${res.rows.toLocaleString()} baris, ` +
-              `${res.columns.length} kolom (${res.columns.slice(0, 6).map(esc).join(", ")}` +
-              `${res.columns.length > 6 ? ", …" : ""}). Pertanyaan hitungan dijawab dengan SQL, ` +
-              `dan query-nya ikut ditampilkan.</p>` + issueList(res.issues, res.table)
-            : `<p>Terindeks: <b>${res.title}</b> (${res.chunks} bagian). Silakan tanya isinya.</p>`
+            ? `<p>Loaded as a table: <b>${res.title}</b> — ${res.rows.toLocaleString()} rows, ` +
+              `${res.columns.length} columns (${res.columns.slice(0, 6).map(esc).join(", ")}` +
+              `${res.columns.length > 6 ? ", …" : ""}). Questions that need arithmetic are ` +
+              `answered with SQL, and the query is shown with the answer.</p>` +
+              issueList(res.issues, res.table)
+            : `<p>Indexed: <b>${res.title}</b> (${res.chunks} sections). Ask about its contents.</p>`
               + issueList(res.issues, res.filename || res.title));
         wireDescribe($("messages"));
         loadLibrary();
@@ -486,6 +549,7 @@ import "../styles/tokens.css";
 
       loadLibrary();
       renderSuggestions();
+      refreshTablePrompts();
     </script>
 
     <style is:global>
@@ -513,15 +577,20 @@ import "../styles/tokens.css";
       .src-add:hover { border-color: var(--accent); color: var(--accent); }
       #src-detail { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
       #src-detail .added { font-family: var(--font-data); font-size: 0.6rem; color: var(--ink-muted); }
-      .rename-src { margin-left: 8px; padding: 1px 6px; cursor: pointer; background: transparent;
-        border: 1px solid var(--hairline); border-radius: 3px; color: var(--ink-muted);
-        font-family: var(--font-data); font-size: 0.56rem; letter-spacing: 0.06em; }
-      .rename-src:hover { border-color: var(--accent); color: var(--accent); }
-      .drop-src { margin-left: 4px; padding: 1px 6px; cursor: pointer; background: transparent;
-        border: 1px solid var(--hairline); border-radius: 3px; color: var(--ink-muted);
-        font-family: var(--font-data); font-size: 0.56rem; letter-spacing: 0.06em; }
-      .drop-src:hover { border-color: var(--alert, #E08B54); color: var(--alert, #E08B54); }
-      .drop-src.armed { border-color: var(--alert, #E08B54); color: var(--alert, #E08B54); }
+      /* Rename is reversible and reads blue; remove is not and reads red. Both are icons
+         with a title and an aria-label, since an icon alone is not a name. */
+      .icon-btn { margin-left: 5px; padding: 2px; cursor: pointer; background: transparent;
+        border: 1px solid transparent; border-radius: 4px; color: var(--ink-muted);
+        display: inline-flex; align-items: center; gap: 4px; vertical-align: -2px; }
+      .icon-btn:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+      .icon-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+      .rename-src { color: #4C8FD6; }
+      .rename-src:hover, .rename-src:focus-visible { color: #5AA9F8; border-color: #5AA9F8; }
+      .drop-src { color: #CE5651; }
+      .drop-src:hover, .drop-src:focus-visible { color: #E5615C; border-color: #E5615C; }
+      .drop-src.armed { color: #E5615C; border-color: #E5615C;
+        background: color-mix(in srgb, #E5615C 16%, transparent); }
+      .armed-label { font-family: var(--font-data); font-size: 0.54rem; letter-spacing: 0.06em; }
       .drop-conn { align-self: flex-start; margin-top: 4px; padding: 3px 8px; cursor: pointer;
         background: transparent; border: 1px solid var(--hairline); border-radius: 4px;
         color: var(--ink-muted); font-family: var(--font-data); font-size: 0.6rem; }

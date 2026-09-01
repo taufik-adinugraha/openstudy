@@ -13,16 +13,90 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 
 import budget
 
 import numpy as np
 
-EMBED_MODEL = os.environ.get("EMBED_MODEL", "intfloat/multilingual-e5-small")
+EMBED_MODEL = os.environ.get("EMBED_MODEL", "BAAI/bge-m3")
+# bge-m3, not multilingual-e5: every e5 size inverts on this corpus (answerable
+# questions scoring below unanswerable ones), while bge-m3 separates both
+# languages and is smaller in memory than e5-small. e5 stays selectable for
+# comparison, which is the only thing it is still good for here.
 ANSWER_MODEL = os.environ.get("ANSWER_MODEL", "claude-sonnet-5")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 
 _model = None
+
+
+# ── which embedder ──────────────────────────────────────────────────────────────
+#
+# Two, chosen by EMBED_PROVIDER, because they are good at different things and the
+# choice belongs to whoever is being shown the demo.
+#
+# Measured on this corpus, as the gap between the worst answerable question's score and
+# the best unanswerable one's — positive means a usable threshold exists at all:
+#
+#                            Indonesian    English question
+#   multilingual-e5-small      +0.012        -0.022    inverts across languages
+#   multilingual-e5-base       -0.029        -0.024    inverts in both
+#   gemini-embedding-2         +0.100        +0.091    separates both
+#
+# The e5 family compresses everything into 0.74-0.89, so a hair of separation is all
+# there is; the hosted model spreads the same questions across 0.37-0.64. That range,
+# not the parameter count, is the difference — e5-base is larger than e5-small and
+# worse. So: hosted by default.
+#
+# Local stays supported and is the right answer whenever the documents cannot leave
+# the machine, which for government and enterprise work is a real requirement rather
+# than a preference. It costs retrieval quality, and the meter says so.
+
+# gemini-embedding-2 does NOT batch: a request with fifty inputs returns one
+# embedding, which silently truncated the index to 28 vectors before the length
+# check existed. 001 batches correctly at the same 3072 dimensions.
+HOSTED_EMBED_MODEL = os.environ.get("EMBED_MODEL_HOSTED", "gemini-embedding-001")
+EMBED_PROVIDER = os.environ.get("EMBED_PROVIDER", "gemini").lower()
+EMBED_BATCH = int(os.environ.get("EMBED_BATCH", "50"))
+
+# The floor is a property of the embedder, not of the corpus: the same question scores
+# 0.88 under one model and 0.61 under another. A single number carried across a model
+# change would either refuse everything or accept everything.
+# The floor is now a pre-filter, not the decision. Its only job is to avoid paying for
+# a question with nothing plausible behind it; whether the passages actually answer the
+# question is decided by reading them, which is the model's job and not a cosine's.
+#
+# So these are set BELOW the worst answerable question rather than between the groups —
+# a pre-filter that refuses a real question has cost something a model call would have
+# recovered. Measured on the live index with gemini-embedding-001:
+#
+#                answerable      unanswerable
+#   Indonesian   0.692 - 0.816   0.599 - 0.669
+#   English      0.647 - 0.723   0.551 - 0.602
+#
+# English sits about 0.07 lower throughout, which is why one number cannot serve both:
+# the worst answerable English question (0.647) scores below the best unanswerable
+# Indonesian one (0.669). Per language, the ordering holds.
+DEFAULT_FLOORS = {"gemini": 0.60, "local": 0.44}
+LANGUAGE_FLOOR_OFFSET = {"id": 0.05, "en": 0.0}
+
+
+def floor_for(question: str) -> float:
+    """The pre-filter for this question's language."""
+    base = float(os.environ.get("PROVENANCE_RETRIEVAL_FLOOR")
+                 or os.environ.get("PUSTAKA_RETRIEVAL_FLOOR")
+                 or DEFAULT_FLOORS.get(EMBED_PROVIDER, 0.60))
+    return base + LANGUAGE_FLOOR_OFFSET.get(language_of(question), 0.0)
+
+
+LOCAL_DIMS = {"BAAI/bge-m3": 1024, "intfloat/multilingual-e5-small": 384,
+              "intfloat/multilingual-e5-base": 768, "intfloat/multilingual-e5-large": 1024}
+
+
+def embed_dim() -> int:
+    if EMBED_PROVIDER == "gemini":
+        return 3072
+    return LOCAL_DIMS.get(EMBED_MODEL, 1024)
 
 
 def model():
@@ -33,13 +107,81 @@ def model():
     return _model
 
 
+def _gemini_embed(texts: list[str], task: str) -> np.ndarray:
+    """Hosted embeddings, batched, with backoff.
+
+    Not passed through budget.check(): retrieval has to keep working after the answer
+    budget is spent — showing which passage holds the answer is the part that still has
+    value — and blocking the embedder would take retrieval down with it. The calls are
+    still recorded, so they remain visible in the meter.
+    """
+    from google import genai
+    from google.genai import types
+
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not key:
+        raise RuntimeError("EMBED_PROVIDER=gemini but no GEMINI_API_KEY is set")
+    client = genai.Client(api_key=key)
+    out: list[list[float]] = []
+    for i in range(0, len(texts), EMBED_BATCH):
+        part = texts[i:i + EMBED_BATCH]
+        for attempt in range(6):
+            try:
+                r = client.models.embed_content(
+                    model=HOSTED_EMBED_MODEL, contents=part,
+                    config=types.EmbedContentConfig(task_type=task))
+                got = [e.values for e in (r.embeddings or [])]
+                # Not every embedding model returns one vector per input. This one
+                # returned a single vector for a batch of fifty, and because the caller
+                # zipped the result against its inputs, the extra rows were silently
+                # dropped: 1,383 chunks became 28 stored vectors and the index looked
+                # merely small rather than broken. Insist on the count, and fall back to
+                # one request per text when the model will not batch.
+                if len(got) != len(part):
+                    got = []
+                    for one in part:
+                        r1 = client.models.embed_content(
+                            model=HOSTED_EMBED_MODEL, contents=one,
+                            config=types.EmbedContentConfig(task_type=task))
+                        e1 = [e.values for e in (r1.embeddings or [])]
+                        if len(e1) != 1:
+                            raise RuntimeError(
+                                f"{HOSTED_EMBED_MODEL} returned {len(e1)} embeddings for "
+                                f"one input; cannot index reliably")
+                        got.extend(e1)
+                out.extend(got)
+                budget.record(HOSTED_EMBED_MODEL,
+                              budget.estimate_tokens(" ".join(part)), 0, "embed")
+                break
+            except Exception as exc:  # noqa: BLE001
+                wait = _rate_limited(exc)
+                if wait is None:
+                    raise
+                time.sleep(min(wait, 20) * (attempt + 1))
+        else:
+            raise ProviderBusy(
+                "The embedding quota is exhausted for this key. Free-tier embedding is "
+                "rate-limited, and a large upload needs many calls.", 60)
+    if len(out) != len(texts):
+        raise RuntimeError(f"embedded {len(out)} of {len(texts)} texts — refusing to "
+                           f"return a partial result that a caller would zip and truncate")
+    a = np.asarray(out, dtype=np.float32)
+    return a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-9)
+
+
 def embed_passages(texts: list[str]) -> np.ndarray:
+    if not texts:
+        return np.zeros((0, embed_dim()), dtype=np.float32)
+    if EMBED_PROVIDER == "gemini":
+        return _gemini_embed(texts, "RETRIEVAL_DOCUMENT")
     vecs = model().encode([f"passage: {t}" for t in texts],
                           normalize_embeddings=True, batch_size=16)
     return np.asarray(vecs, dtype=np.float32)
 
 
 def embed_query(text: str) -> np.ndarray:
+    if EMBED_PROVIDER == "gemini":
+        return _gemini_embed([text], "RETRIEVAL_QUERY")[0]
     return np.asarray(model().encode([f"query: {text}"], normalize_embeddings=True)[0],
                       dtype=np.float32)
 
@@ -47,25 +189,62 @@ def embed_query(text: str) -> np.ndarray:
 SYSTEM = """You are the knowledge assistant of an Indonesian organization. You answer
 questions STRICTLY from the numbered document excerpts provided — never from
 outside knowledge. Rules:
-- Answer in the language of the question (Indonesian or English).
+- Answer in the language the question was asked in, whatever that language is. The
+  documents are frequently in a different language from the question, and the
+  interface being in English does not make English the answer language. A quoted
+  citation stays in its original wording; the prose around it follows the question.
 - Cite excerpts inline as [1], [2] wherever a claim comes from one.
 - If excerpts conflict, say so explicitly and cite both, noting dates/status.
 - If a document is marked DICABUT/superseded, prefer the newer one and say so.
+- Judge first whether these excerpts can answer the question at all, and report that
+  judgement in "relevant". A similarity score can only tell that a passage is nearby;
+  whether it actually addresses the question is a reading task, and it is yours.
+  Set "relevant": false when the excerpts are about an adjacent matter, a different
+  policy, a different entity, or a different period than the question asks about —
+  even when they are plainly on the same broad subject. The library not covering a
+  topic is a normal outcome and saying so is the correct answer, not a failure.
+  When "relevant" is false, put in "answer" what the excerpts DO cover and how it
+  differs from what was asked, and leave "citations" empty.
 - If the excerpts do not contain the answer, say exactly that — do not guess. An
   adjacent topic is not an answer: if the excerpts discuss something near the
   question but not the question, say which and stop.
 - Every figure you state must appear in an excerpt. Do not compute, convert or round
   a number into existence; if a total is not stated, say it is not stated.
-Return ONLY JSON: {"answer": "<markdown, with [n] citations>",
+Return ONLY JSON: {"relevant": true|false,
+"answer": "<markdown, with [n] citations when relevant>",
 "citations": [{"n": 1, "chunk_id": <id>, "quote": "<VERBATIM quote copied
 character-for-character from that excerpt, max 40 words>"}]}"""
+
+
+class ProviderBusy(Exception):
+    """The provider refused for rate reasons. Carries how long to wait, when it says.
+
+    The free tier allows 15 requests per minute for this model. Reaching it was
+    surfacing as an unhandled 500, which tells the reader nothing and looks like a
+    fault in the demo rather than a quota that resets in under a minute.
+    """
+
+    def __init__(self, message: str, retry_after: float = 0.0):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def _rate_limited(exc: Exception) -> float | None:
+    """Seconds to wait if this exception is a rate limit, else None."""
+    text = str(exc)
+    if "429" not in text and "RESOURCE_EXHAUSTED" not in text and "rate_limit" not in text:
+        return None
+    m = re.search(r"retry in ([0-9.]+)s", text, re.I) or \
+        re.search(r"'retryDelay': '([0-9.]+)s'", text) or \
+        re.search(r"retryDelay\"?:\s*\"?([0-9.]+)s", text)
+    return float(m.group(1)) if m else 30.0
 
 
 def _normalize(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
-def _llm(prompt: str, purpose: str = "answer") -> tuple[str, str]:
+def _llm(prompt: str, purpose: str = "answer", system: str | None = None) -> tuple[str, str]:
     """Call the configured provider. Returns (raw_text, provider) — ("", "") if
     no key is available. ANSWER_PROVIDER=claude|gemini forces one; otherwise
     Claude is preferred, Gemini is the fallback.
@@ -73,7 +252,28 @@ def _llm(prompt: str, purpose: str = "answer") -> tuple[str, str]:
     Every call is priced before it is made and recorded after, from the provider's
     own usage numbers rather than an estimate. BudgetExceeded propagates: a call that
     cannot be afforded is not made, and the caller says so.
+
+    `system` must be passed by any caller that is not answering from documents. The
+    document prompt demands {answer, citations} and forbids anything outside the
+    excerpts; sending it alongside a request for SQL produced a document-shaped reply
+    with no query in it, and the question fell silently back to the prose path.
     """
+    sys_prompt = SYSTEM if system is None else system
+    try:
+        return _llm_call(prompt, purpose, sys_prompt)
+    except budget.BudgetExceeded:
+        raise
+    except Exception as exc:                      # noqa: BLE001 - provider-agnostic
+        wait = _rate_limited(exc)
+        if wait is None:
+            raise
+        raise ProviderBusy(
+            f"The model provider is rate-limiting this key: the free tier allows a "
+            f"small number of requests per minute. Try again in about "
+            f"{wait:.0f} second(s). Retrieval still works in the meantime.", wait) from exc
+
+
+def _llm_call(prompt: str, purpose: str, sys_prompt: str) -> tuple[str, str]:
     want = os.environ.get("ANSWER_PROVIDER", "").lower()
     have_claude = bool(os.environ.get("ANTHROPIC_API_KEY"))
     gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
@@ -82,13 +282,13 @@ def _llm(prompt: str, purpose: str = "answer") -> tuple[str, str]:
 
     if want == "claude" and have_claude:
         import anthropic
-        budget.check(ANSWER_MODEL, SYSTEM + prompt, 1200, purpose)
+        budget.check(ANSWER_MODEL, sys_prompt + prompt, 1200, purpose)
         msg = anthropic.Anthropic().messages.create(
-            model=ANSWER_MODEL, max_tokens=1200, temperature=0.1, system=SYSTEM,
+            model=ANSWER_MODEL, max_tokens=1200, temperature=0.1, system=sys_prompt,
             messages=[{"role": "user", "content": prompt}])
         u = getattr(msg, "usage", None)
         budget.record(ANSWER_MODEL,
-                      getattr(u, "input_tokens", 0) or budget.estimate_tokens(SYSTEM + prompt),
+                      getattr(u, "input_tokens", 0) or budget.estimate_tokens(sys_prompt + prompt),
                       getattr(u, "output_tokens", 0) or 0, purpose, estimated=u is None)
         return msg.content[0].text, f"claude ({ANSWER_MODEL})"
 
@@ -96,14 +296,14 @@ def _llm(prompt: str, purpose: str = "answer") -> tuple[str, str]:
         from google import genai
         from google.genai import types
         client = genai.Client(api_key=gemini_key)
-        budget.check(GEMINI_MODEL, SYSTEM + prompt, 1200, purpose)
+        budget.check(GEMINI_MODEL, sys_prompt + prompt, 1200, purpose)
         resp = client.models.generate_content(
             model=GEMINI_MODEL, contents=prompt,
             config=types.GenerateContentConfig(
-                system_instruction=SYSTEM, temperature=0.1, max_output_tokens=1200))
+                system_instruction=sys_prompt, temperature=0.1, max_output_tokens=1200))
         um = getattr(resp, "usage_metadata", None)
         budget.record(GEMINI_MODEL,
-                      getattr(um, "prompt_token_count", 0) or budget.estimate_tokens(SYSTEM + prompt),
+                      getattr(um, "prompt_token_count", 0) or budget.estimate_tokens(sys_prompt + prompt),
                       getattr(um, "candidates_token_count", 0) or 0, purpose, estimated=um is None)
         return resp.text or "", f"gemini ({GEMINI_MODEL})"
 
@@ -128,7 +328,20 @@ def answer(question: str, hits: list[dict]) -> dict:
         f"{_tag(h)}"
         f"{('  [' + h['doc_note'] + ']') if h.get('doc_note') else ''}\n{h['text']}"
         for i, h in enumerate(hits))
-    raw, provider = _llm(f"EXCERPTS:\n\n{excerpts}\n\nQUESTION: {question}")
+    # Naming the language outright, rather than trusting "answer in the language of
+    # the question". A small model reads Indonesian excerpts and answers in Indonesian
+    # however the rule is phrased; being told "Write your answer in English." is the
+    # instruction it actually follows.
+    # In the system prompt, not appended to the content. Asked at the end of a long
+    # excerpt block, a small model follows the language of what it just read; stated as
+    # a rule it obeys it. The excerpts are usually in the other language, so this is
+    # the difference between an English question getting an English answer or not.
+    want = {"id": "Indonesian", "en": "English"}[language_of(question)]
+    lang_rule = (f"\n\nANSWER LANGUAGE: {want}. The question was asked in {want}, so the "
+                 f"answer must be written in {want}, however the excerpts are written. "
+                 f"Quoted citations stay verbatim in their original language.")
+    raw, provider = _llm(f"EXCERPTS:\n\n{excerpts}\n\nQUESTION: {question}",
+                         system=SYSTEM + lang_rule)
     if not raw:
         return {"mode": "retrieval-only",
                 "answer": "**Demo mode** — no `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` is "
@@ -139,7 +352,15 @@ def answer(question: str, hits: list[dict]) -> dict:
     try:
         payload = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
     except (ValueError, json.JSONDecodeError):
-        return {"mode": f"grounded · {provider}", "answer": raw, "citations": []}
+        # Output that does not parse has no verdict and no citations, so nothing about
+        # it has been checked. Returning the raw text as an answer was failing in the
+        # wrong direction for a system whose whole claim is that it declines rather
+        # than guesses — and this model has been observed skipping contract fields.
+        return {"mode": f"declined · unverifiable response from {provider}",
+                "answer": "The model's reply could not be read as a grounded answer, so "
+                          "it is not being shown. Nothing about it was verified against "
+                          "the documents. Asking again usually resolves it.",
+                "relevant": False, "citations": [], "unparsed": raw[:400]}
 
     by_id = {h["chunk_id"]: h for h in hits}
     citations = []
@@ -149,7 +370,19 @@ def answer(question: str, hits: list[dict]) -> dict:
         verified = bool(chunk and quote and _normalize(quote) in _normalize(chunk["text"]))
         citations.append({"n": c.get("n"), "chunk_id": c.get("chunk_id"),
                           "quote": quote, "verified": verified})
+    # The verdict is one signal and a verified quote is another; requiring at least
+    # one of them means a model that ignores the "relevant" field is judged on whether
+    # it could actually point at the text. Defaulting a missing field to true meant an
+    # answer with no verdict and no verifiable citation was presented as grounded.
+    verdict = payload.get("relevant")
+    if verdict is None:
+        verdict = any(c["verified"] for c in citations)
+        contract = "verdict absent, judged on citations"
+    else:
+        verdict = bool(verdict)
+        contract = "ok"
     return {"mode": f"grounded · {provider}", "answer": payload.get("answer", ""),
+            "relevant": verdict, "contract": contract,
             "citations": citations}
 
 # ── tabular questions: write SQL, run it, and let the query be the citation ──────
@@ -164,20 +397,75 @@ Rules:
   average, a count, a maximum or a ranking.
 - If the question cannot be answered from these columns, return
   {"sql": null, "reading": "why not"} — do not guess a column into existence.
+
+If a RULES section is present, it is quoted from the organisation's own documents and
+outranks any threshold in the question:
+- Apply a limit exactly as written, including every condition attached to it. A ceiling
+  that differs by grade, city class or category is several conditions, not an average:
+  express it with CASE or with one clause per tier, never one flat number for everyone.
+- Add the fields that let a reader check the verdict — the tier the row falls in and the
+  limit that applied to it — rather than only the rows that failed.
+- Name the rule you used in "rule_used", quoting the clause. If the rules do not in fact
+  settle the question, say so there and answer from the columns alone.
 """
 
 
-def write_sql(question: str, schema: str) -> dict:
-    """Ask the model for one read-only query. Returns {sql, reading, provider}."""
-    raw, provider = _llm(f"{SQL_RULES}\nSCHEMA:\n\n{schema}\n\nQUESTION: {question}", "sql")
+def write_sql(question: str, schema: str, rules: str = "") -> dict:
+    """Ask the model for one read-only query. Returns {sql, reading, rule_used, provider}.
+
+    `rules` carries passages retrieved from the documents. A threshold an organisation
+    cares about usually lives in a policy, not in a column: the per diem ceiling is
+    650.000 for a general manager and 450.000 for everyone else, and a query that knows
+    only the table applies one of those numbers to both — flagging compliant claims and
+    clearing real breaches. Handing the clause to the query writer is what makes the
+    answer about the policy rather than about a number someone typed in the question.
+    """
+    block = f"RULES (quoted from the documents):\n\n{rules}\n\n" if rules else ""
+    raw, provider = _llm(f"{block}SCHEMA:\n\n{schema}\n\nQUESTION: {question}", "sql",
+                         system=SQL_RULES)
     if not raw:
-        return {"sql": None, "reading": "", "provider": ""}
+        return {"sql": None, "reading": "", "rule_used": "", "provider": ""}
     try:
         payload = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
     except (ValueError, json.JSONDecodeError):
-        return {"sql": None, "reading": raw.strip()[:300], "provider": provider}
+        return {"sql": None, "reading": raw.strip()[:300], "rule_used": "",
+                "provider": provider}
     return {"sql": payload.get("sql"), "reading": payload.get("reading", ""),
-            "provider": provider}
+            "rule_used": payload.get("rule_used", ""), "provider": provider}
+
+
+# ── cross-language retrieval ────────────────────────────────────────────────────
+#
+# The floor exists to refuse weak context, and it was calibrated on Indonesian
+# questions against an Indonesian corpus, where answerable questions bottom out at
+# 0.813 and unanswerable ones top out at 0.800. Ask the same questions in English and
+# the two groups invert: answerable 0.778, unanswerable 0.800. No threshold separates
+# them, so lowering the floor for English would not be a looser rule — it would be no
+# rule at all.
+#
+# What is missing is not a number but a shared language. So the question is also asked
+# in the corpus's language, purely for retrieval; the answer is still written in the
+# language the user used. Cheap: one short completion, cached, and skipped entirely
+# when the languages already match.
+
+STOPWORDS = {
+    "id": {"yang", "dan", "untuk", "dengan", "tidak", "pada", "adalah", "dari", "ini",
+           "itu", "atau", "jika", "berapa", "apa", "siapa", "bagaimana", "boleh",
+           "harus", "dalam", "akan", "sudah", "bisa", "dapat", "ke", "di"},
+    "en": {"the", "and", "for", "with", "not", "is", "are", "from", "this", "that",
+           "or", "if", "how", "what", "who", "many", "much", "must", "can", "may",
+           "in", "to", "of", "a", "an", "does", "do"},
+}
+
+
+def language_of(text: str) -> str:
+    """id or en, by stopword count. Deliberately crude: the only decision it drives is
+    whether to spend a translation call, and both branches stay correct either way."""
+    words = set(re.findall(r"[a-z]+", (text or "").lower()))
+    score = {k: len(words & sw) for k, sw in STOPWORDS.items()}
+    if score["id"] == score["en"]:
+        return "id" if re.search(r"\b(per diem|pasal|cuti|klaim|jabatan)\b", (text or "").lower()) else "en"
+    return max(score, key=score.get)
 
 
 TABLE_WORDS = re.compile(
@@ -203,8 +491,17 @@ def looks_tabular(question: str, vocabulary: list[str] | None = None) -> bool:
         return False
     if vocabulary is None:
         return True
-    return any(re.search(rf"\b{re.escape(w.lower())}\b", q)
-               for w in vocabulary if len(w) > 2)
+    # Match on words, not on whole entries. A table titled "Klaim Perjalanan 2026
+    # (travel claims)" contributes the words travel and claims, so an English question
+    # about claims finds it; comparing the entire title against the question never
+    # matched anything, and every English question about a loaded table was routed to
+    # the documents instead.
+    words = set()
+    for entry in vocabulary or []:
+        for w in re.findall(r"[a-z_]{3,}", str(entry).lower()):
+            words.add(w)
+    STOP = {"dan", "yang", "the", "and", "for", "per", "dari", "data", "tahun"}
+    return any(re.search(rf"\b{re.escape(w)}\b", q) for w in words - STOP)
 
 
 # ── guardrails ──────────────────────────────────────────────────────────────────
@@ -217,7 +514,11 @@ def looks_tabular(question: str, vocabulary: list[str] | None = None) -> bool:
 # meal allowances, and no similarity threshold can separate "adjacent topic" from
 # "answerable". That case belongs to abstention, not to the floor, and saying so is
 # more useful than moving the number until the table looks clean.
-RETRIEVAL_FLOOR = float(os.environ.get("PUSTAKA_RETRIEVAL_FLOOR", "0.81"))
+# Kept as the language-neutral base so anything still reading it sees a sane value;
+# floor_for() is what the endpoints use, because the floor depends on the language.
+RETRIEVAL_FLOOR = float(os.environ.get("PROVENANCE_RETRIEVAL_FLOOR")
+                        or os.environ.get("PUSTAKA_RETRIEVAL_FLOOR")
+                        or DEFAULT_FLOORS.get(EMBED_PROVIDER, 0.60))
 
 NUMBER = re.compile(r"\d[\d.,]*")
 
