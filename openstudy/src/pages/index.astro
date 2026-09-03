@@ -105,14 +105,15 @@ const CAUGHT = [
     lead: "A map of sinking ground that does not say where it floods.",
     rest: `Of the ${W.jakarta.already_below} neighbourhoods already below the line, `
       + `${W.jakarta.below_with_any_flood} have ever flooded \u2014 and not one is among `
-      + `the worst-flooded ${W.jakarta.already_below}`,
+      + `the worst-flooded parts of the city`,
     how: `Pre-registered gate G-C5: exposure ranking against observed flood events, `
+        + `compared against an equal-length list of the worst-flooded neighbourhoods, `
       + `\u03c1 ${W.jakarta.flood_rho.toFixed(3)} against a `
       + `${W.jakarta.flood_threshold.toFixed(1)} threshold. Failed, and published as failed.`,
   },
   {
     slug: "haze",
-    lead: "A smoke-tracking model that refuses to answer one day in twelve.",
+    lead: "A smoke-tracking model that refuses to answer rather than guess.",
     rest: `On ${Math.round(W.haze.trajectory.unattributable * 100)}% of smoky days it `
       + "cannot name a source at all \u2014 and when it can, it agrees with the direction the "
       + "smoke actually came from less often than the target required",
@@ -127,9 +128,10 @@ const CAUGHT = [
     slug: "transit",
     lead: "A rail network whose benefit skips the people furthest out.",
     rest: `Of everything the trains add to what people can reach, `
-      + `${Math.round(W.transit.rail_dki_share_of_gain * 100)}% lands inside Jakarta — `
+      + `${Math.round(W.transit.rail_dki_share_of_gain * 100)}% lands inside Jakarta, `
       + `which holds ${Math.round(W.transit.dki_share_of_pop * 100)}% of the region's `
-      + `people — and ${Math.round(W.transit.rail_top_decile_share * 100)}% of it goes `
+      + `people. Of that gain, `
+      + `${Math.round(W.transit.rail_top_decile_share * 100)}% goes `
       + `to the tenth of places that could already reach the most`,
     how: `Measured as incidence, not as an average: the gain is decomposed by where it `
       + `lands. Rail moves the spread of access by ${W.transit.rail_gini_delta}, the `
@@ -139,7 +141,7 @@ const CAUGHT = [
   },
   {
     slug: "narrative",
-    lead: "The archive shrank 4.4\u00d7 in nine years.",
+    lead: "The archive now holds a quarter of the articles it held nine years ago.",
     rest: "Counting raw mentions would have told a confident and completely false story "
       + "about what the world pays attention to",
     how: "Found by checking the denominator, which nothing in the data announces.",

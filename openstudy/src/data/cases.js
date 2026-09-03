@@ -39,8 +39,8 @@ export const CASES = [
     operational: {
       verdict: "deployable with limits",
       scope: "the map of which neighbourhoods sit below the line — not flood prediction",
-      blocker: "the registered check that failed is the one that would matter most for planning: ranking neighbourhoods by how fast they are sinking does not predict where floods have actually been recorded. One further check is still unresolved.",
-      needs: "nothing for the descriptive map, which is a measurement rather than a forecast. Ranking flood risk with it needs the failed check to pass first.",
+      blocker: "The registered check that failed is the one that would matter most for planning: ranking neighbourhoods by how fast they are sinking does not predict where floods have actually been recorded. One further check is still unresolved.",
+      needs: "Nothing for the descriptive map, which is a measurement rather than a forecast. Ranking flood risk with it needs the failed check to pass first.",
     },
     dash: "The map",
   },
@@ -58,8 +58,8 @@ export const CASES = [
     operational: {
       verdict: "feasibility only",
       scope: "none of it yet",
-      blocker: "two of four checks failed, on the timetable and on the network. The external comparison never ran — it needs live Google Routes calls that were not authorised.",
-      needs: "the two failed checks passing, and an authorised routing comparison. GTFS feeds change without notice, so operational use also needs feed-drift monitoring nobody has built.",
+      blocker: "Two of four checks failed, on the timetable and on the network. The external comparison never ran — it needs live Google Routes calls that were not authorised.",
+      needs: "The two failed checks passing, and an authorised routing comparison. GTFS feeds change without notice, so operational use also needs feed-drift monitoring nobody has built.",
     },
   },
   {
@@ -74,8 +74,8 @@ export const CASES = [
     operational: {
       verdict: "deployable with limits",
       scope: "next-day ignition risk. NOT attribution — where the smoke came from must not be used to name a province.",
-      blocker: "the attribution check failed. The modelled direction agrees with where the smoke actually came from on 61.3% of smoky days, against a 70% bar set in advance. A second check, replaying past seasons for severity, also failed.",
-      needs: "a rebuilt ingest. Today it backfills whole seasons, and a queue bug in this pipeline once cost three years of data before anyone noticed.",
+      blocker: "The attribution check failed: the modelled direction agrees with where the smoke actually came from on fewer days than the bar set in advance required. A second check, replaying past seasons for severity, also failed.",
+      needs: "A rebuilt ingest. Today it backfills whole seasons, and a queue bug in this pipeline once cost three years of data before anyone noticed.",
     },
   },
   {
@@ -90,8 +90,8 @@ export const CASES = [
     operational: {
       verdict: "feasibility only",
       scope: "none — the model surface is deliberately not published",
-      blocker: "the blocking check failed: skill measured by holding out one whole province at a time. A random split of the same rows scores R² 0.65, which is the flattery a non-spatial split buys rather than skill.",
-      needs: "out-of-sample skill measured the way it would be used, predicting a province the model has never seen. Until then the page ships the official figures and no surface of its own.",
+      blocker: "The blocking check failed — skill measured by holding out one whole province at a time. A random split of the same rows scores far higher, and that gap is the flattery a non-spatial split buys rather than skill.",
+      needs: "Out-of-sample skill measured the way it would be used, predicting a province the model has never seen. Until then the page ships the official figures and no surface of its own.",
     },
   },
   {
@@ -108,8 +108,8 @@ export const CASES = [
     operational: {
       verdict: "feasibility only",
       scope: "none",
-      blocker: "all five checks failed, including both blocking ones. The decisive one is the temporal hold-out: does this work on a season it has not seen.",
-      needs: "more than a pipeline. Continuous ingest would ask the question this model already fails, weekly and in public. The reconciliation that looks strongest, R² 0.82, appears only after fitting to the same official statistics it is meant to predict.",
+      blocker: "All five checks failed, including both blocking ones. The decisive one is the temporal hold-out: does this work on a season it has not seen. Continuous ingest would ask that question weekly and in public. The reconciliation that looks strongest appears only after fitting to the same official statistics it is meant to predict.",
+      needs: "More than a pipeline. The constraint is the model, not the ingest.",
     },
   },
   {
@@ -125,8 +125,8 @@ export const CASES = [
     operational: {
       verdict: "deployable with limits",
       scope: "the alert stream and the mill-pressure ranking",
-      blocker: "the reconciliation check failed on a worst case of 5.9% against a 5% tolerance — but 99.7% of 335 comparisons sit inside it, and across the 324 areas above the 100-hectare materiality floor it passes at 3.9%. The failure is on an area too small to matter, and it is published rather than waived.",
-      needs: "the least of any case here: RADD alerts already arrive weekly, so the ingest is closest to operational. What is missing is alerting and an on-call owner, not science.",
+      blocker: "The reconciliation check failed on its single worst comparison, just outside a tight tolerance — while almost every comparison sits inside it, and every area above the materiality floor passes. The failure is on an area too small to matter, and it is published rather than waived.",
+      needs: "The least of any case here: RADD alerts already arrive weekly, so the ingest is closest to operational. What is missing is alerting and an on-call owner, not science.",
     },
   },
   {
@@ -141,8 +141,8 @@ export const CASES = [
     operational: {
       verdict: "feasibility only",
       scope: "none",
-      blocker: "the out-of-sample check failed: the mapping beats simply assuming last year's growth in only 44% of provinces, against a 60% bar set in advance. It was also scored on a single year rather than the rolling backtest the plan called for.",
-      needs: "a mapping that beats the naive baseline. Nothing about the ingest is the constraint here.",
+      blocker: "The out-of-sample check failed: the mapping beats simply assuming last year's growth in fewer provinces than the bar set in advance required. It was also scored on a single year rather than the rolling backtest the plan called for.",
+      needs: "A mapping that beats the naive baseline. Nothing about the ingest is the constraint here.",
     },
   },
   {
@@ -157,8 +157,8 @@ export const CASES = [
     operational: {
       verdict: "blocked by inputs",
       scope: "none, and the model is not the reason",
-      blocker: "four of six checks failed, but the one that decides it is data coverage: three stations at 80% hourly completeness over 90 days. Only 2 of 24 registered public sensors still report, and two last published thousands of days ago.",
-      needs: "a working sensor network. That is a procurement and maintenance problem rather than a modelling one — a production system on this feed would have degraded silently.",
+      blocker: "Four of six checks failed, but the one that decides it is data coverage — it asks for a handful of stations reporting near-continuously for three months. Almost none of the registered public sensors still report, and two last published nearly a decade ago.",
+      needs: "A working sensor network. That is a procurement and maintenance problem rather than a modelling one — a production system on this feed would have degraded silently.",
     },
   },
   {
@@ -173,8 +173,8 @@ export const CASES = [
     operational: {
       verdict: "feasibility only",
       scope: "none",
-      blocker: "the export reconciliation against UN Comtrade failed, and so did the nickel capital-goods test.",
-      needs: "reconciliation inside tolerance first. Trade statistics are revised for years after publication, so anything operational also needs a revision policy.",
+      blocker: "The export reconciliation against UN Comtrade failed, and so did the nickel capital-goods test.",
+      needs: "Reconciliation inside tolerance first. Trade statistics are revised for years after publication, so anything operational also needs a revision policy.",
     },
   },
   {
@@ -188,8 +188,8 @@ export const CASES = [
     operational: {
       verdict: "unproven",
       scope: "none yet — and nothing here has failed",
-      blocker: "no check failed, but two of four have not run. Unrun is not passed, so it cannot be called deployable either way.",
-      needs: "the two pending checks run. Its feeds are already near-real-time, so of everything here this is the one whose readiness is a question of evidence rather than engineering.",
+      blocker: "No check failed, but two of four have not run. Unrun is not passed, so it cannot be called deployable either way.",
+      needs: "The two pending checks run. Its feeds are already near-real-time, so of everything here this is the one whose readiness is a question of evidence rather than engineering.",
     },
   },
 ];

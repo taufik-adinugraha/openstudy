@@ -327,6 +327,15 @@ def build() -> dict:
 # ══════════════════════════════════════════════════════════════════════════════════
 
 PAGES = "web/src/pages"
+
+# Prose does not only live in templates. `operational.json` holds authored sentences that
+# a page renders as {OPS.blocker}, and prose_of() blanks that as an imported expression —
+# which is true of the expression and false of the JSON behind it. So a figure copied by
+# hand into an authored JSON file was invisible to this check, and fifteen of them were,
+# within an hour of the check being written. Any authored (not pipeline-written) JSON that
+# reaches a page as prose has to be read here too.
+AUTHORED_PROSE = ("web/src/data/operational.json",)
+PROSE_KEYS = ("scope", "blocker", "needs", "verdict")
 RECORD_FILES = ("data/stats.json", "data/derived/stats.json", "data/partner_stats.json",
                 "web/src/data/article.json", "web/src/data/summary.json",
                 "web/src/data/partner_summary.json", "web/public/data/stats.json",
@@ -456,8 +465,21 @@ def typed_figures(case: str) -> list[str]:
     if not values:
         return []
     hits: list[str] = []
+    sources: list[tuple[str, str]] = []
     for page in sorted((ROOT / "cases" / case / PAGES).glob("*.astro")):
-        text = prose_of(page)
+        sources.append((str(page.relative_to(ROOT)), prose_of(page)))
+    for rel in AUTHORED_PROSE:
+        f = ROOT / "cases" / case / rel
+        if not f.exists():
+            continue
+        try:
+            doc = json.loads(f.read_text())
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        # newline-joined so a match reports which field it sat in
+        sources.append((str(f.relative_to(ROOT)),
+                        "\n".join(str(doc.get(k, "")) for k in PROSE_KEYS)))
+    for name, text in sources:
         for m in TOKEN.finditer(text):
             raw, is_pct = m.group(1), m.group(2) == "%"
             if re.fullmatch(r"(19|20)\d\d", raw):
@@ -468,9 +490,8 @@ def typed_figures(case: str) -> list[str]:
             context = re.sub(r"\s+", " ", text[lo:m.end() + 100]).strip()
             if NOT_A_FIGURE.search(context):
                 continue
-            rel = str(page.relative_to(ROOT))
             allowed = next((a for a in ALLOWED
-                            if a[0] == rel and a[1] == raw and a[2] in context), None)
+                            if a[0] == name and a[1] == raw and a[2] in context), None)
             if allowed:
                 _ALLOW_SEEN.add(allowed)
                 continue
@@ -487,7 +508,7 @@ def typed_figures(case: str) -> list[str]:
                 else:
                     continue
                 line = text[:m.start()].count("\n") + 1
-                hits.append(f"{page.relative_to(ROOT)}:{line} typed {raw}"
+                hits.append(f"{name}:{line} typed {raw}"
                             f"{'%' if is_pct else ''} — the record has it at {key}")
                 break
     return hits
