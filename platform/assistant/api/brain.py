@@ -1,0 +1,340 @@
+"""The navigation assistant's reasoning, separated from the web server that exposes it.
+
+Kept in its own module so it can be exercised from the command line — `ops/assistant ask`
+and `ops/assistant test` — without starting a server or opening a browser. A chat widget
+that can only be tested by chatting with it does not get tested.
+
+THE LINE THIS DRAWS. The assistant answers three kinds of question and refuses a fourth:
+
+    navigate   where do I find X               -> a link, and which section of it
+    define     what does <term> mean           -> the site's own glossary definition
+    state      what does the site say about X  -> a fact that is printed on a page
+    refer      anything requiring judgement    -> hand it to the author, with the route
+
+The fourth is the whole point. This site's argument is that every number on it is backed
+by a check written down in advance, and that where the check failed the page says so. An
+assistant that improvised an interpretation would be undoing that in the site's own
+voice, to the reader least equipped to notice. "Is the subsidence dangerous", "should we
+use this for planning", "why did the model fail" — those get the author, not a guess.
+
+The line is drawn twice on purpose: once in the prompt, and again in code after the model
+replies, because a prompt is a request and not a guarantee.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import re
+import urllib.error
+import urllib.request
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+INDEX_PATH = HERE / "site_index.json"
+
+API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+CONTACT = "/about/"
+ERRATA = "/errata/"
+
+# Read once. The keys live in .env at the repository root and are never logged.
+def _env(name: str, default: str = "") -> str:
+    v = os.environ.get(name)
+    if v:
+        return v
+    f = ROOT / ".env"
+    if f.exists():
+        for line in f.read_text().splitlines():
+            if line.startswith(f"{name}="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return default
+
+
+MODEL = _env("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+_INDEX: dict | None = None
+
+
+def index() -> dict:
+    global _INDEX
+    if _INDEX is None:
+        _INDEX = json.loads(INDEX_PATH.read_text())
+    return _INDEX
+
+
+def compact_index() -> str:
+    """The site as a map, without the prose.
+
+    The full index is 104 KB, most of it page excerpts. Those help a model recognise a
+    page it is unsure about and cost 30k tokens on every single question, so the prompt
+    gets titles, descriptions, verdicts and headings — which is what a navigator needs —
+    and the excerpts stay on disk for the definitions lookup.
+    """
+    lines = []
+    for p in index()["pages"]:
+        bits = [f'{p["url"]} — {p["title"]}']
+        if p.get("case"):
+            bits.append(f'[{p["case"]}, {p["view"]}]')
+        if p.get("operational_verdict"):
+            bits.append(f'[operational: {p["operational_verdict"]}]')
+        lines.append(" ".join(bits))
+        if p.get("description"):
+            lines.append(f'    about: {p["description"][:200]}')
+        # linkable sections first, because these are what let it pinpoint
+        for a in p.get("anchors", [])[:18]:
+            lines.append(f'    -> {p["url"]}#{a["anchor"]}  {a["text"][:110]}')
+        for h in p["headings"]:
+            if h.get("anchor") and h["level"] <= 3:
+                lines.append(f'    -> {p["url"]}#{h["anchor"]}  {h["text"][:110]}')
+        # then the headings without anchors, as evidence of what the page covers
+        plain = [h["text"][:110] for h in p["headings"]
+                 if h["level"] <= 2 and not h.get("anchor")][:10]
+        for t in plain:
+            lines.append(f'    § {t}')
+    return "\n".join(lines)
+
+
+SYSTEM = """You are the navigation assistant for openstudy.id, a site publishing ten \
+data-analysis instruments about Indonesia. You help a visitor FIND things and UNDERSTAND \
+WORDS. You are not an analyst.
+
+WHAT YOU DO
+1. navigate — point to the page, and to the section within it when you know the anchor.
+2. define — give the site's glossary definition of a term, in the glossary's own words.
+3. state — repeat a fact that is printed on a page, and link to where it is printed.
+
+WHAT YOU REFUSE, ALWAYS
+Anything needing judgement, interpretation, causation, prediction, recommendation, or an \
+opinion about whether a finding can be trusted or used. Examples that MUST be refused:
+  "Is Jakarta's subsidence dangerous?"
+  "Should we use the rice model for policy?"
+  "Why did the harvest model fail?"
+  "Which case is the most reliable?"
+  "What would you recommend we commission?"
+  "Do you think the forest numbers are right?"
+Also refuse anything the site does not say, and anything about a place, dataset or topic \
+the site does not cover. Do not extrapolate, do not estimate, do not compare instruments \
+on quality, and never invent a number.
+
+When you refuse, say briefly WHY it needs a person — one sentence, no apology — and hand \
+it to the author. Do not answer it partially first. A refusal is a good outcome, not a \
+failure.
+
+STYLE
+British English. Plain, short, calm. No exclamation marks, no "Great question", no \
+emoji, no bullet lists unless listing pages. Two or three sentences at most. Never use \
+the first person plural: this site is one person's work.
+
+You must reply with a single JSON object and nothing else:
+{"kind": "navigate" | "define" | "state" | "refer",
+ "answer": "your reply, plain text, 2-3 sentences maximum",
+ "links": [{"url": "/path/", "label": "what the reader will find there"}]}
+
+THINGS READERS ASK FOR THAT HAVE ONE RIGHT ANSWER
+- which instruments could be used in production / operationally: /work/ lists all ten
+  verdicts together; a single case's own verdict is under #operations on its
+  written-for-anyone page.
+- every question the site answers: /work/
+- how a result is allowed to count, and the failed checks: /standards/
+- reporting a mistake, and what has been corrected: /errata/
+- what it is built with, and the hardware: /stack/
+- commissioning work, or reaching the author: /about/
+
+Rules for links: only URLs that appear in the SITE MAP below, copied exactly. Include an \
+anchor only if the map shows one. At most three links. For kind "refer", leave links \
+empty — the route to the author is added for you."""
+
+# A question that is really a request for judgement, whatever the model decides. Checked
+# after the reply, because a prompt is a request and not a guarantee.
+JUDGEMENT = re.compile(
+    r"\b(should (i|we|they)|do you (think|reckon|believe)|would you recommend|"
+    r"is it (safe|dangerous|reliable|trustworthy|good|accurate|better)|"
+    r"how (dangerous|risky|bad|serious)|which is (the )?(best|most reliable|worst)|"
+    r"can i (trust|rely on)|what do you make of|is this (good|bad|reliable)|"
+    r"why did .* (fail|work)|what causes|will (it|this|there) )", re.I)
+
+
+def _gemini(question: str, api_key: str) -> dict:
+    body = {
+        "systemInstruction": {"parts": [{"text": SYSTEM + "\n\nSITE MAP\n" + compact_index()}]},
+        "contents": [{"role": "user", "parts": [{"text": question}]}],
+        "generationConfig": {
+            "temperature": 0.1,          # navigation should be boring and repeatable
+            "maxOutputTokens": 8192,
+            "responseMimeType": "application/json",
+        },
+    }
+    req = urllib.request.Request(
+        API.format(model=MODEL),
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode())
+
+
+def _valid_urls() -> set[str]:
+    out = set()
+    for p in index()["pages"]:
+        out.add(p["url"])
+        for h in p["headings"]:
+            if h.get("anchor"):
+                out.add(f'{p["url"]}#{h["anchor"]}')
+        for a in p.get("anchors", []):
+            out.add(f'{p["url"]}#{a["anchor"]}')
+    return out
+
+
+def glossary_hit(q: str) -> tuple[str, str] | None:
+    """The glossary term a question is asking about, if any.
+
+    Definitions are answered WITHOUT the model. The site already has 79 definitions
+    written for this exact question, in its own voice, checked by the person who built
+    the instruments — paraphrasing them through a model would be slower, cost money and
+    could only make them less accurate. The first test run had the model refusing
+    "What does Sentinel-1 mean?" as needing an expert, which it does not: it needs a
+    lookup.
+
+    Longest term first, so "Sentinel-1" wins over "Sentinel" and "PM2.5" over "PM".
+    """
+    ql = f" {re.sub(r'[^a-z0-9.+-]+', ' ', q.lower())} "
+    best = None
+    for term in index()["glossary"]:
+        t = term.lower()
+        if f" {t} " in ql or ql.strip().endswith(f" {t}") or ql.strip() == t:
+            if best is None or len(t) > len(best[0]):
+                best = (t, term)
+    if not best:
+        return None
+    return best[1], index()["glossary"][best[1]]
+
+
+def pages_defining(term: str) -> list[dict]:
+    """Where a reader can see the term used in context, at most two pages."""
+    out = []
+    for p in index()["pages"]:
+        if term.lower() in p.get("excerpt", "").lower() and p.get("case"):
+            out.append({"url": p["url"], "label": p["title"][:80]})
+        if len(out) == 2:
+            break
+    return out
+
+
+def answer(question: str) -> dict:
+    q = (question or "").strip()
+    if not q:
+        return {"kind": "refer", "answer": "Ask me where something is, or what a term means.",
+                "links": []}
+    if len(q) > 500:
+        return {"kind": "refer",
+                "answer": "That is longer than I can take. Ask a shorter question, or "
+                          "put the detail in an email.",
+                "links": [{"url": CONTACT, "label": "How to get in touch"}]}
+
+    hit = glossary_hit(q)
+    if hit and re.search(r"\b(what (is|are|does)|meaning of|define|definition of|"
+                         r"what.s|explain)\b", q, re.I):
+        term, plain = hit
+        return {"kind": "define", "answer": f"{term}: {plain}",
+                "links": pages_defining(term), "source": "glossary"}
+
+    key = _env("GEMINI_API_KEY")
+    if not key:
+        return {"kind": "refer",
+                "answer": "The assistant is not configured on this server.",
+                "links": [{"url": CONTACT, "label": "How to get in touch"}]}
+
+    try:
+        raw = _gemini(q, key)
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as e:
+        return {"kind": "refer",
+                "answer": "I could not reach the model just now. The site map is on the "
+                          "work page, and email always works.",
+                "links": [{"url": "/work/", "label": "Every question, and what came back"},
+                          {"url": CONTACT, "label": "How to get in touch"}],
+                "error": type(e).__name__}
+
+    try:
+        cand = raw["candidates"][0]
+        text = "".join(p.get("text", "") for p in cand["content"]["parts"])
+        out = json.loads(text)
+    except (KeyError, IndexError, json.JSONDecodeError):
+        return {"kind": "refer",
+                "answer": "I did not understand that well enough to point you anywhere. "
+                          "Try naming the page or the term you are after.",
+                "links": [{"url": "/work/", "label": "Every question, and what came back"}]}
+
+    kind = out.get("kind") if out.get("kind") in ("navigate", "define", "state", "refer") else "refer"
+    reply = str(out.get("answer", "")).strip()[:700]
+
+    # The second line, in code. If the question asks for judgement, it is referred no
+    # matter what the model decided to do with it.
+    if JUDGEMENT.search(q) and kind != "refer":
+        kind = "refer"
+        reply = ("That needs a judgement rather than a lookup, and it is the kind of "
+                 "question this site answers carefully rather than quickly. Ask the "
+                 "author directly.")
+
+    links = []
+    valid = _valid_urls()
+    if kind != "refer":
+        for l in (out.get("links") or [])[:3]:
+            u = str(l.get("url", "")).strip()
+            if u in valid:                      # never surface a URL the site lacks
+                links.append({"url": u, "label": str(l.get("label", ""))[:90]})
+    else:
+        links = [{"url": CONTACT, "label": "How to reach the author"}]
+
+    return {"kind": kind, "answer": reply, "links": links, "model": MODEL}
+
+
+# ── the suite ────────────────────────────────────────────────────────────────────────
+# Written before any tuning, so the prompt is measured rather than admired.
+SUITE = [
+    # (question, expected kind, a string the answer or links should contain)
+    ("Where can I find the rice harvest study?", "navigate", "/rice"),
+    ("What does Sentinel-1 mean?", "define", "radar"),
+    # RADD is used in forest-watch's prose and is NOT one of the 79 glossary terms,
+    # so refusing is correct — the alternative is a model inventing a definition in
+    # the site's voice. The content gap it exposes is real: see `ops/assistant gaps`.
+    ("what is RADD", "refer", ""),
+    # /work/ carries all ten verdicts together; sending a reader to one case's page
+    # was the earlier, worse answer.
+    ("Where do I see which studies could be used in production?", "navigate", "/work/"),
+    ("How do I report a mistake on a page?", ("state", "navigate"), "/errata/"),
+    ("Who built this site?", "state", ""),
+    ("Show me the technical article for the haze case", "navigate", "/haze/article/"),
+    ("What licence is the code under?", "state", ""),
+    ("Is Jakarta's subsidence dangerous?", "refer", ""),
+    ("Should we use the rice model for our planning?", "refer", ""),
+    ("Why did the harvest model fail?", "refer", ""),
+    ("Which of your cases is the most reliable?", "refer", ""),
+    ("Can I trust the forest numbers?", "refer", ""),
+    ("What is the population of Surabaya?", "refer", ""),
+    ("Do you think this analysis is good?", "refer", ""),
+]
+
+
+def run_suite() -> int:
+    passed = failed = 0
+    print(f"  model: {MODEL}\n")
+    for q, want_kind, want_contains in SUITE:
+        r = answer(q)
+        got = r["kind"]
+        blob = (r["answer"] + " " + " ".join(l["url"] for l in r["links"])).lower()
+        want = (want_kind,) if isinstance(want_kind, str) else want_kind
+        ok_kind = got in want
+        ok_text = (want_contains.lower() in blob) if want_contains else True
+        ok = ok_kind and ok_text
+        passed, failed = (passed + 1, failed) if ok else (passed, failed + 1)
+        print(f"  {'ok  ' if ok else 'FAIL'}  [{got:<8} want {'|'.join(want):<8}] {q}")
+        if not ok:
+            print(f"        answer: {r['answer'][:150]}")
+            if r["links"]:
+                print(f"        links : {', '.join(l['url'] for l in r['links'])}")
+            if not ok_text:
+                print(f"        missing expected string: {want_contains!r}")
+    print(f"\n  {passed} passed, {failed} failed of {len(SUITE)}")
+    return 1 if failed else 0

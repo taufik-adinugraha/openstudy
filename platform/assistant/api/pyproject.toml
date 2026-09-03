@@ -1,0 +1,17 @@
+[project]
+name = "openstudy-assistant"
+version = "0.1.0"
+description = "Navigation assistant for openstudy.id — finds pages and defines terms, and refuses to interpret"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "pydantic>=2.9",
+]
+
+# No model SDK on purpose. brain.py calls the Gemini REST endpoint with urllib from the
+# standard library: one HTTP POST, a JSON body, and a response. google-genai would add a
+# dependency, a version to track and a wrapper to read, to save about fifteen lines.
+# No sentence-transformers either — the site is 41 pages and 177 linkable sections, which
+# fits in the prompt as a map. Embeddings would add 1.5 GB of torch to answer "where is
+# the rice study" no better than a list of page titles does.

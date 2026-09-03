@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""The site's navigation assistant: build its index, and test it from the command line.
+
+WHAT IT IS FOR, AND WHAT IT MUST REFUSE. A visitor arriving at openstudy.id meets ten
+instruments, three views of each, and nine site pages. Finding the one thing they came for
+is genuinely hard, and the assistant exists for exactly that: *where do I find X*, *what
+does this word mean*, *which of these could actually be deployed*. It answers from an
+index of the site's own rendered pages and it answers with links.
+
+It must NOT answer anything requiring judgement. "Is Jakarta's subsidence dangerous?",
+"should we use this for planning?", "why did the harvest model fail?" — those are the
+questions this site exists to answer carefully, with a pre-registered check behind every
+number, and a chat widget improvising over an index would undo that. Worse, it would
+undo it in the voice of the site. So the system prompt draws that line hard and the
+assistant hands those to the author instead.
+
+    ops/assistant index            build the index from the site's rendered pages
+    ops/assistant ask "question"   ask it one question, print the answer and its links
+    ops/assistant test             run the question suite and score the answers
+
+WHY THE INDEX COMES FROM THE RENDERED PAGES rather than the source. Every figure on this
+site is imported from a record, so the source says `{pct(A.traj.bearing.within_30)}`
+where the page says `61%`. An index built from source would be an index of template
+expressions. Fetching what a visitor sees also means the index cannot claim a page that
+does not exist or a heading that did not render.
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import pathlib
+import re
+import sys
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DEST = ROOT / "platform" / "assistant" / "api" / "site_index.json"
+SITE = "https://openstudy.id"
+
+CASES = ["jakarta", "transit", "haze", "poverty", "rice", "forest",
+         "nightlights", "airquality", "trade", "narrative"]
+SITE_PAGES = ["", "work/", "about/", "stack/", "standards/", "rights/",
+              "publishing/", "contribute/", "cv/", "errata/", "people/"]
+
+
+def fetch(path: str) -> str | None:
+    url = f"{SITE}/{path}"
+    try:
+        with urllib.request.urlopen(url, timeout=25) as r:
+            return r.read().decode("utf-8", "replace")
+    except Exception:
+        return None
+
+
+def strip(h: str) -> str:
+    """Rendered HTML to prose, with script and style gone rather than flattened."""
+    h = re.sub(r"<(script|style|template)[^>]*>.*?</\1>", " ", h, flags=re.S | re.I)
+    h = re.sub(r"<[^>]+>", " ", h)
+    return re.sub(r"\s+", " ", html.unescape(h)).strip()
+
+
+def headings(h: str) -> list[dict]:
+    """Every h1-h3 with its anchor, so the assistant can point INTO a page."""
+    out = []
+    for m in re.finditer(r"<h([123])\b([^>]*)>(.*?)</h\1>", h, re.S | re.I):
+        attrs, inner = m.group(2), strip(m.group(3))
+        if not inner:
+            continue
+        idm = re.search(r'id="([^"]+)"', attrs)
+        out.append({"level": int(m.group(1)), "text": inner[:150],
+                    **({"anchor": idm.group(1)} if idm else {})})
+    return out
+
+
+def meta(h: str, name: str) -> str:
+    m = re.search(rf'<meta\s+name="{name}"\s+content="([^"]*)"', h, re.I)
+    return html.unescape(m.group(1)) if m else ""
+
+
+# ids that exist to be styled or scripted, not navigated to. Poverty's dashboard alone
+# carries 45 ids, most of them map controls; offering a reader /poverty/#hero-ctl as a
+# destination would be worse than offering nothing.
+UI_ID = re.compile(r"^(hero|map|chart|fig|svg|canvas|btn|ctl|tip|tooltip|legend|"
+                   r"wrap|inner|panel|slider|play|pause|input|form|label|sr)-|"
+                   r"^(viz|eplist|words|top|content|main|skip)$", re.I)
+
+
+def anchors(h: str) -> list[dict]:
+    """Section ids paired with the heading inside them.
+
+    The useful anchors on this site are on <section> elements, not on the headings —
+    #caught, #operations, #s1 through #s17 — so an index of heading ids alone found 23
+    targets across 41 pages and could not pinpoint anything inside an article. Pairing the
+    id with its first heading is what makes the anchor mean something to a reader.
+    """
+    out = []
+    for m in re.finditer(r'<section[^>]*\sid="([^"]+)"[^>]*>(.{0,9000}?)(?:</section>|<section)', h, re.S | re.I):
+        aid, body = m.group(1), m.group(2)
+        if UI_ID.match(aid):
+            continue
+        hm = re.search(r"<h[123]\b[^>]*>(.*?)</h[123]>", body, re.S | re.I)
+        text = strip(hm.group(1)) if hm else ""
+        if text:
+            out.append({"anchor": aid, "text": text[:140]})
+    return out
+
+
+def page_record(path: str, h: str) -> dict:
+    body = strip(h)
+    title = re.search(r"<title[^>]*>(.*?)</title>", h, re.S | re.I)
+    rec = {
+        "url": f"/{path}",
+        "title": strip(title.group(1)) if title else path or "home",
+        "description": meta(h, "description"),
+        "headings": headings(h),
+        "anchors": anchors(h),
+        # enough prose for the model to recognise the page, not enough to quote from
+        "excerpt": body[:700],
+    }
+    # a case page's operational verdict is the single most asked-about fact on it
+    v = re.search(r'<span class="stamp"[^>]*><b>([A-Z][A-Z ]+)</b>', h)
+    if v:
+        rec["operational_verdict"] = v.group(1).strip()
+    return rec
+
+
+def build_index() -> dict:
+    pages, missing = [], []
+    for p in SITE_PAGES:
+        h = fetch(p)
+        (pages.append(page_record(p, h)) if h else missing.append(f"/{p}"))
+    for c in CASES:
+        for view in ("", "plain/", "article/"):
+            path = f"{c}/{view}"
+            h = fetch(path)
+            if not h:
+                missing.append(f"/{path}")
+                continue
+            rec = page_record(path, h)
+            rec["case"] = c
+            rec["view"] = {"": "dashboard", "plain/": "written for anyone",
+                           "article/": "technical article"}[view]
+            pages.append(rec)
+
+    glossary = {}
+    gsrc = (ROOT / "shared" / "glossary.js").read_text()
+    for m in re.finditer(r'term:\s*"((?:[^"\\]|\\.)*)",\s*\n?\s*plain:\s*"((?:[^"\\]|\\.)*)"',
+                         gsrc, re.S):
+        t = m.group(1).replace('\\"', '"')
+        glossary[t] = m.group(2).replace('\\"', '"')
+
+    return {"site": SITE, "pages": pages, "glossary": glossary, "missing": missing}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(prog="ops/assistant")
+    sub = ap.add_subparsers(dest="cmd")
+    sub.add_parser("index")
+    a = sub.add_parser("ask")
+    a.add_argument("question")
+    sub.add_parser("test")
+    sub.add_parser("gaps")
+    args = ap.parse_args()
+
+    if args.cmd == "gaps":
+        # Terms a reader meets on a written-for-anyone page that the glossary does not
+        # define. Found because the assistant was asked "what is RADD", correctly refused
+        # for want of a definition, and thereby pointed at a real hole in the prose: the
+        # forest case uses the acronym once and never says what it is.
+        # The index keeps 700-character excerpts, which is page furniture rather than
+        # prose — scanning those found the "PLAIN LANGUAGE" view stamp and nothing else.
+        # This fetches the pages in full instead; it is an occasional command, not a
+        # per-request path.
+        FURNITURE = {"PLAIN", "LANGUAGE", "NGO", "GDP", "AND", "THE", "NOT", "TOP",
+                     "ALL", "CSV", "PDF", "API", "URL", "MIT", "DOI", "ISO", "USD",
+                     "OPENSTUDY", "NOTE", "WHAT", "WHO", "HOW", "WHY", "YES", "NO"}
+        gloss = {g.lower() for g in build_index()["glossary"]} if not DEST.exists() else \
+                {g.lower() for g in json.loads(DEST.read_text())["glossary"]}
+        seen: dict[str, set] = {}
+        for c in CASES:
+            h = fetch(f"{c}/plain/")
+            if not h:
+                continue
+            body = strip(h)
+            for t in re.findall(r"\b(?:[A-Z]{3,}[0-9]*(?:-[0-9]+)?|[A-Z][a-z]+-[0-9]+)\b", body):
+                if t in FURNITURE or t.lower() in gloss:
+                    continue
+                seen.setdefault(t, set()).add(c)
+        if not seen:
+            print("  every acronym on the plain pages is defined in the glossary")
+            return 0
+        print("  used on a written-for-anyone page, absent from the glossary:")
+        for t, cases in sorted(seen.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            print(f"    {t:<16} {', '.join(sorted(cases))}")
+        print(f"\n  {len(seen)} undefined term(s). A reader asking the assistant what one of")
+        print("  these means gets a refusal, which is correct and unhelpful.")
+        return 0
+
+    if args.cmd == "index":
+        doc = build_index()
+        DEST.parent.mkdir(parents=True, exist_ok=True)
+        DEST.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+        kb = len(DEST.read_text()) / 1024
+        print(f"  pages indexed  : {len(doc['pages'])}")
+        print(f"  glossary terms : {len(doc['glossary'])}")
+        print(f"  headings       : {sum(len(p['headings']) for p in doc['pages'])}")
+        if doc["missing"]:
+            print(f"  COULD NOT FETCH: {', '.join(doc['missing'])}")
+        print(f"  wrote {DEST.relative_to(ROOT)}  ({kb:.0f} KB)")
+        return 1 if doc["missing"] else 0
+
+    sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
+    try:
+        import brain
+    except ImportError as e:
+        print(f"  the assistant is not built yet: {e}", file=sys.stderr)
+        return 1
+
+    if args.cmd == "ask":
+        r = brain.answer(args.question)
+        print(f"\n  Q  {args.question}")
+        print(f"  A  {r['answer']}")
+        if r.get("links"):
+            for l in r["links"]:
+                print(f"     -> {l['url']}  {l['label']}")
+        print(f"     [{r.get('kind')}]")
+        return 0
+
+    if args.cmd == "test":
+        # The widget is one served JS file, and a broken one takes the assistant off
+        # every page silently — the page still renders, the launcher just never appears.
+        # A backtick inside a CSS comment did exactly that, inside a template literal,
+        # and it reached production. So the syntax check runs before the suite.
+        js = ROOT / "openstudy" / "public" / "assistant.js"
+        if js.exists():
+            import subprocess
+            r = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True)
+            if r.returncode != 0:
+                print(f"  {js.relative_to(ROOT)} DOES NOT PARSE:\n{r.stderr[:400]}")
+                return 1
+            print(f"  {js.relative_to(ROOT)} parses")
+        return brain.run_suite()
+
+    ap.print_help()
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
