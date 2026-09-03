@@ -78,28 +78,25 @@ const NAV = [
     <main id="content">
       <div class="wrap">
         <slot />
+
+        {/* One route for a reader who finds a mistake. The repository's issue tracker was
+            open the whole time and no page linked to it once, so a site that publishes
+            nineteen failed checks had no way to be told about the twentieth.
+
+            INSIDE the .wrap, not after </main>. It shipped outside it, where it got
+            neither the 78rem measure nor the clamped side padding, so on a wide window it
+            sat flush against the left edge of the viewport while every other element on
+            the page was centred. The same mistake was made on all thirty case pages and
+            fixed there first; these eleven were missed, and a reader found them. */}
+        <p class="fixme">
+          <b>Found something wrong on this page?</b>
+          <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+          {" "}<a href={`mailto:${REPORT_EMAIL}`}>{REPORT_EMAIL}</a>. Corrections are
+          credited by name in the <a href="/errata/">errata</a>, and one that changes a
+          finding says so on the page.
+        </p>
       </div>
     </main>
-
-    {/* One route for a reader who finds a mistake. The repository's issue tracker
-
-        was open the whole time and no page linked to it once, so a site that
-
-        publishes nineteen failed checks had no way to be told about the twentieth. */}
-
-    <p class="fixme">
-
-      <b>Found something wrong on this page?</b>
-
-      <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
-
-      {" "}<a href={`mailto:${REPORT_EMAIL}`}>{REPORT_EMAIL}</a>. Corrections are
-
-      credited by name in the <a href="/errata/">errata</a>, and one that changes a
-
-      finding says so on the page.
-
-    </p>
 
     <footer class="foot">
       <div class="wrap">

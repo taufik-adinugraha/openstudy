@@ -550,6 +550,47 @@ def theme_drift() -> list[str]:
     return problems
 
 
+def _markup(path: pathlib.Path) -> str:
+    """Template text with comments removed. Prose inside a comment is not markup, and a
+    check that cannot tell the difference fails on its own explanatory note."""
+    t = path.read_text()
+    t = re.sub(r"\{/\*.*?\*/\}", "", t, flags=re.S)
+    return re.sub(r"<!--.*?-->", "", t, flags=re.S)
+
+
+def stray_furniture() -> list[str]:
+    """Templates where the correction line sits outside the element that measures the page.
+
+    Every page centres its content in some wrapper — .col or an <article> on the case
+    pages, .wrap in the site layout — and anything placed after </main> gets neither that
+    measure nor the side padding. On a wide window it then sits flush against the left
+    edge of the viewport while the prose is centred, which is what a reader reported
+    twice: once for the case pages, and again for the eleven site pages after only the
+    case pages were fixed.
+
+    THE REASON THIS EXISTS AS A GATE. The palette and typed-figure checks both iterate
+    published() — the ten cases — so neither could ever have seen the site layout. Any
+    check written that way is blind to eleven of the site's forty-one pages, which is how
+    the second report happened. This one walks the templates instead.
+    """
+    problems: list[str] = []
+    roots = sorted((ROOT / "cases").glob("*/web/src/pages/*.astro")) + \
+        sorted((ROOT / "openstudy" / "src").rglob("*.astro"))
+    seen = 0
+    for f in roots:
+        t = _markup(f)
+        if 'class="fixme"' not in t:
+            continue
+        seen += 1
+        before = t[: t.index('class="fixme"')]
+        if before.rfind("</main>") > before.rfind("<main"):
+            problems.append(f"{f.relative_to(ROOT)}: the correction line is after "
+                            f"</main>, so it will not share the page's measure")
+    if seen == 0:
+        problems.append("no template carries the correction line at all")
+    return problems
+
+
 def main() -> int:
     arg = sys.argv[1] if len(sys.argv) > 1 else ""
     if arg == "write":
@@ -562,6 +603,13 @@ def main() -> int:
                 print(f"    problem: {p}")
             return 1
         return 0
+    if arg == "furniture":
+        problems = stray_furniture()
+        for x in problems:
+            print(f"  {x}")
+        print(f"\n  {len(problems)} misplaced element(s)"
+              + ("" if problems else "   — every correction line shares its page's measure"))
+        return 1 if problems else 0
     if arg == "theme":
         problems = theme_drift()
         for p in problems:
@@ -632,6 +680,11 @@ def main() -> int:
             for h in hits:
                 print(f"      typed figure: {h}")
 
+    stray = stray_furniture()
+    for x in stray:
+        print(f"      furniture: {x}")
+        problems.append(x)
+
     theme = theme_drift()
     for t in theme:
         print(f"      palette: {t}")
@@ -644,6 +697,8 @@ def main() -> int:
           + ("" if typed_total else "   — every figure is imported"))
     print(f"  {len(theme)} page(s) whose accent palette will not resolve"
           + ("" if theme else "   — every page carries its own case's accent"))
+    print(f"  {len(stray)} page(s) with furniture outside the page's measure"
+          + ("" if stray else "   — every correction line shares its page's measure"))
     for st in stale_allowances():
         problems.append(f"stale allowance: {st}")
     if uncountable:

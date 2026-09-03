@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Print a page's DOM after its JavaScript has run, and ALWAYS clean up after itself.
+#
+#   openstudy/tools/dom <url> [width] [height]
+#
+# WHY THIS EXISTS. Verifying layout meant screenshotting a page, reading the numbers off
+# the picture, and burning an image on every check. But the thing being verified is text —
+# a computed left edge, a delta in pixels — and Chrome will hand back the DOM as text once
+# the scripts have run. A probe that writes its measurements into an element becomes
+# greppable output instead of a screenshot to squint at.
+#
+# Same discipline as tools/shot, for the same reason: Chrome 151 does not exit on its own,
+# so the browser is bounded, killed on every exit path including a failure or an interrupt,
+# its profile directory is removed, and any stray from an earlier run is reaped first.
+# Never invoke Chrome directly — see the note in tools/reap for what that cost once.
+set -euo pipefail
+
+URL="${1:?usage: dom <url> [width] [height]}"
+W="${2:-1400}"
+H="${3:-900}"
+
+CHROME=""
+for c in \
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  "/Applications/Chromium.app/Contents/MacOS/Chromium" \
+  "$(command -v chromium || true)" \
+  "$(command -v google-chrome || true)"
+do
+  [ -n "$c" ] && [ -x "$c" ] && CHROME="$c" && break
+done
+[ -n "$CHROME" ] || { echo "  no Chrome or Chromium found" >&2; exit 1; }
+
+"$(dirname "$0")/reap" >/dev/null 2>&1 || true
+
+TMP="$(mktemp -d)"
+OUT="$TMP/dom.html"
+CPID=""
+cleanup() {
+  [ -n "$CPID" ] && kill "$CPID" 2>/dev/null || true
+  sleep 0.4
+  [ -n "$CPID" ] && kill -9 "$CPID" 2>/dev/null || true
+  pkill -9 -f "user-data-dir=$TMP" 2>/dev/null || true
+  rm -rf "$TMP"
+}
+trap cleanup EXIT INT TERM
+
+"$CHROME" --headless=new --disable-gpu --hide-scrollbars \
+  --no-first-run --no-default-browser-check \
+  --user-data-dir="$TMP" --window-size="$W,$H" \
+  --virtual-time-budget=6000 --dump-dom "$URL" >"$OUT" 2>/dev/null &
+CPID=$!
+
+for _ in $(seq 1 40); do
+  sleep 1
+  [ -s "$OUT" ] && sleep 1 && break
+done
+
+[ -s "$OUT" ] || { echo "  no DOM returned for $URL" >&2; exit 1; }
+cat "$OUT"
