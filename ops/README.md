@@ -122,6 +122,46 @@ A figure the pipeline does not emit cannot be flagged, which makes this a to-do 
 well as a gate: when a pipeline starts recording something a page had to state by hand,
 the check begins flagging that literal, which is exactly the reminder to delete it.
 
+## ops/backup-gcs
+
+Two things here are not recoverable from anywhere else, in this order:
+
+**The repository history.** As of 2026-09-03 it lived on exactly two disks — the laptop
+and the server — with no git remote on either, and the two histories had diverged. So
+this uploads a `git bundle --all`: one file, ~31 MB, containing every commit and branch,
+from which `git clone <file>` reconstructs the repo. It is verified with
+`git bundle verify` before upload, because a corrupt bundle is worse than none — it looks
+like a backup. `--repo-only` does just this part, in seconds, and is the single
+highest-value thing in `ops/`.
+
+**The fetched inputs**, about 14 GB under `cases/*/data/`, which `.gitignore` excludes.
+Losing them costs days of re-fetching rather than any finding, with one exception:
+`/standards/` records that EOG's VIIRS product went behind a subscriber wall in June
+2026, so some of it may not be obtainable again on the same terms.
+
+| command | |
+|---|---|
+| `--dry-run` | show what would transfer, move nothing — start here |
+| *(no flag)* | bundle the repo, then copy repo + inputs + deposits |
+| `--repo-only` | just the git bundle |
+| `--verify` | compare local and remote without transferring |
+| `--prune` | mirror deletions too, with a typed confirmation |
+
+**Copy, not sync.** `rclone sync` deletes remote files whose local copy is gone, which
+turns a backup script into an amplifier for the most likely accident: delete locally, run
+the backup, lose the backup. Storage is pennies per GB and this is 14 GB; a deleted
+backup is not recoverable at any price.
+
+The bucket must be **private**. `.env` and `knowledge.db` are excluded, but the database
+is still present in the git *history*, so the bundle contains it — fine for a private
+bucket, not acceptable anywhere public. Rewrite the history before pushing this repo to a
+public remote. Credentials are passed on the command line rather than written to
+`rclone.conf`, so the key never lands in a second file on disk.
+
+`ops/backup-r2` does the same job against Cloudflare R2 and has never run, its
+credentials still being empty. If GCS is the one that gets credentials, delete the R2
+script rather than maintaining two paths that both claim to be the backup.
+
 ## ops/serve-static
 
 Twelve Astro dev servers cost 4,579 MB between them — a file watcher, a Vite graph and
