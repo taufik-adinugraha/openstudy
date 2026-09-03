@@ -39,7 +39,7 @@ export const CASES = [
     operational: {
       verdict: "deployable with limits",
       scope: "the map of which neighbourhoods sit below the line — not flood prediction",
-      blocker: "G-C5, subsidence ranking against observed flood events, failed. G-C3 is still pending.",
+      blocker: "the registered check that failed is the one that would matter most for planning: ranking neighbourhoods by how fast they are sinking does not predict where floods have actually been recorded. One further check is still unresolved.",
       needs: "nothing for the descriptive map, which is a measurement rather than a forecast. Ranking flood risk with it needs the failed check to pass first.",
     },
     dash: "The map",
@@ -74,7 +74,7 @@ export const CASES = [
     operational: {
       verdict: "deployable with limits",
       scope: "next-day ignition risk. NOT attribution — where the smoke came from must not be used to name a province.",
-      blocker: "G-J3, the attribution check, agrees on 61.3% of episode days against a registered 70%. G-J5, the seasonal replay, also failed.",
+      blocker: "the attribution check failed. The modelled direction agrees with where the smoke actually came from on 61.3% of smoky days, against a 70% bar set in advance. A second check, replaying past seasons for severity, also failed.",
       needs: "a rebuilt ingest. Today it backfills whole seasons, and a queue bug in this pipeline once cost three years of data before anyone noticed.",
     },
   },
@@ -90,7 +90,7 @@ export const CASES = [
     operational: {
       verdict: "feasibility only",
       scope: "none — the model surface is deliberately not published",
-      blocker: "G-F1 is a hard fail: leave-one-province-out skill. A random fold on the same rows reaches R² 0.65, which is the inflation a non-spatial fold buys rather than skill.",
+      blocker: "the blocking check failed: skill measured by holding out one whole province at a time. A random split of the same rows scores R² 0.65, which is the flattery a non-spatial split buys rather than skill.",
       needs: "out-of-sample skill measured the way it would be used, predicting a province the model has never seen. Until then the page ships the official figures and no surface of its own.",
     },
   },
@@ -125,7 +125,7 @@ export const CASES = [
     operational: {
       verdict: "deployable with limits",
       scope: "the alert stream and the mill-pressure ranking",
-      blocker: "G-H1 failed on a 5.9% worst-case deviation against a 5% tolerance — but 99.7% of 335 comparisons sit inside it, and across the 324 units above the 100 ha materiality floor it passes at 3.9%. The failure is on an immaterial unit, and it is published rather than waived.",
+      blocker: "the reconciliation check failed on a worst case of 5.9% against a 5% tolerance — but 99.7% of 335 comparisons sit inside it, and across the 324 areas above the 100-hectare materiality floor it passes at 3.9%. The failure is on an area too small to matter, and it is published rather than waived.",
       needs: "the least of any case here: RADD alerts already arrive weekly, so the ingest is closest to operational. What is missing is alerting and an on-call owner, not science.",
     },
   },
@@ -141,7 +141,7 @@ export const CASES = [
     operational: {
       verdict: "feasibility only",
       scope: "none",
-      blocker: "G-A2 failed: the mapping beats simply assuming last year's growth in only 44% of provinces, against a registered 60%. It was also scored on one out-of-sample year rather than the rolling backtest the spec asked for.",
+      blocker: "the out-of-sample check failed: the mapping beats simply assuming last year's growth in only 44% of provinces, against a 60% bar set in advance. It was also scored on a single year rather than the rolling backtest the plan called for.",
       needs: "a mapping that beats the naive baseline. Nothing about the ingest is the constraint here.",
     },
   },
@@ -157,7 +157,7 @@ export const CASES = [
     operational: {
       verdict: "blocked by inputs",
       scope: "none, and the model is not the reason",
-      blocker: "four of six checks failed, but the one that decides it is G-E4: three stations at 80% hourly completeness over 90 days. Only 2 of 24 registered public sensors still report, and two last published thousands of days ago.",
+      blocker: "four of six checks failed, but the one that decides it is data coverage: three stations at 80% hourly completeness over 90 days. Only 2 of 24 registered public sensors still report, and two last published thousands of days ago.",
       needs: "a working sensor network. That is a procurement and maintenance problem rather than a modelling one — a production system on this feed would have degraded silently.",
     },
   },
