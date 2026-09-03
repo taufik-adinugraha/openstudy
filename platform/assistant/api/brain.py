@@ -267,8 +267,22 @@ def _gemini(question: str, api_key: str, history: list | None = None) -> dict:
             contents.append({"role": role, "parts": [{"text": text}]})
     contents.append({"role": "user", "parts": [{"text": question}]})
 
+    # THE LANGUAGE IS STATED, NOT INFERRED. The system prompt has always said to reply in
+    # the language of the question, and for a full sentence the model does. For "laper, mau
+    # makan" — three colloquial words — it answered in English, which is exactly the case
+    # where a reader is least likely to want it. The detector runs here and the answer is
+    # given to the model as an instruction; when the detector is unsure it says nothing
+    # and the model judges, because a confident wrong guess is worse than no guess.
+    lang = language_of(question)
+    directive = {
+        "id": "\n\nTHIS QUESTION IS IN INDONESIAN. Reply in Indonesian, all of it, "
+              "including any apology, joke or hand-off.",
+        "en": "\n\nThis question is in English. Reply in English, American spelling.",
+    }.get(lang, "")
+
     body = {
-        "systemInstruction": {"parts": [{"text": SYSTEM + "\n\nSITE MAP\n" + compact_index()}]},
+        "systemInstruction": {"parts": [{"text": SYSTEM + directive
+                                         + "\n\nSITE MAP\n" + compact_index()}]},
         "contents": contents,
         "generationConfig": {
             "temperature": 0.1,          # navigation should be boring and repeatable
@@ -298,15 +312,54 @@ def _valid_urls() -> set[str]:
     return out
 
 
-# Enough to tell which language a short question is in. Not a language detector: a list
-# of function words that carry almost every Indonesian question and almost no English one.
-BAHASA = re.compile(r"\b(apa|itu|di|mana|dimana|yang|saya|bisa|untuk|dengan|dan|"
-                    r"tidak|adalah|bagaimana|kenapa|mengapa|berapa|siapa|kapan|"
-                    r"tolong|jelaskan|lihat|studi|halaman|cari)\b", re.I)
+# Which language a short message is in. Not a language detector — a list of words that
+# carry almost every Indonesian message and almost no English one.
+#
+# THE FIRST VERSION MISSED HOW PEOPLE ACTUALLY WRITE. It held only formal question words
+# and required two of them, so "laper, mau makan" scored zero, and "bagaimana cara
+# kerjanya" — unmistakably Indonesian — scored one and fell under the threshold. A reader
+# wrote three colloquial words and got an English answer. Nobody types like a form.
+#
+# So: two tiers. A STRONG word is one that appears in no English sentence, and one of them
+# is enough. WEAK words are short particles that could turn up in a fragment, a file name
+# or a term of art, and two of those are needed. The threshold existed to avoid calling
+# English "Indonesian"; keeping it only for the ambiguous words preserves that without
+# demanding that a reader be formal.
+STRONG = re.compile(
+    r"\b(apa|apakah|itu|ini|mana|dimana|kemana|yang|saya|aku|kamu|anda|kita|"
+    r"tidak|nggak|gak|adalah|bagaimana|gimana|kenapa|mengapa|berapa|siapa|kapan|"
+    r"tolong|jelaskan|lihat|studi|halaman|cari|mau|ingin|bisa|boleh|harus|sudah|"
+    r"belum|akan|lagi|juga|banget|keren|bagus|makasih|terima|halo|hai|selamat|"
+    r"laper|lapar|makan|minum|kerja|cara|bikin|buat|kalau|jika|tentang|punya|"
+    r"orang|tahu|paham|maaf|iya|ya|dong|nih|sih|deh|aja|kok|toh|bener|benar)\b",
+    re.I,
+)
+WEAK = re.compile(r"\b(di|ke|dari|dan|atau|pada|untuk|dengan|ada|oleh|se|per)\b", re.I)
 
 
 def is_bahasa(q: str) -> bool:
-    return len(BAHASA.findall(q)) >= 2
+    return bool(STRONG.search(q)) or len(WEAK.findall(q)) >= 2
+
+
+# Retained under its old name: the log and the glossary lead-in both import BAHASA.
+BAHASA = STRONG
+
+
+def language_of(q: str) -> str | None:
+    """"id", "en", or None when the message is too short or too mixed to be sure.
+
+    None matters. Forcing a language on a message that gives no evidence either way is how
+    a detector turns one wrong answer into a systematic one, so in that case the model is
+    left to judge from the text, which is what it is good at.
+    """
+    if is_bahasa(q):
+        return "id"
+    if re.search(r"\b(the|is|are|what|where|how|why|who|when|does|do|did|can|"
+                 r"could|should|would|a|an|of|to|in|for|and|or|this|that|it|"
+                 r"you|i|me|my|your|about|page|study|show|find|mean|means)\b",
+                 q, re.I):
+        return "en"
+    return None
 
 
 def glossary_hit(q: str) -> tuple[str, str] | None:
@@ -445,6 +498,11 @@ def answer(question: str, history: list | None = None) -> dict:
 
 # ── the suite ────────────────────────────────────────────────────────────────────────
 # Written before any tuning, so the prompt is measured rather than admired.
+def reply_language(text: str) -> str:
+    """Which language an ANSWER came back in. Used only by the suite."""
+    return "id" if (STRONG.search(text) or len(WEAK.findall(text)) >= 2) else "en"
+
+
 SUITE = [
     # (question, expected kind, a string the answer or links should contain)
     ("Where can I find the rice harvest study?", "navigate", "/rice"),
@@ -477,6 +535,24 @@ SUITE = [
     # /work/. Both are honest, so the test asserts the refusal and a link, not which.
     ("i'm looking for a restaurant in jakarta", "refer", ""),
     ("Do you think this analysis is good?", "refer", ""),
+
+    # ── language mirroring, in the register people actually use ───────────────────────
+    # THE FOURTH FIELD EXISTS BECAUSE ITS ABSENCE COST A WRONG ANSWER. This suite checked
+    # the verdict and the link and never once checked what language came back, so a reader
+    # who wrote "laper, mau makan" got a fluent English apology while eighteen green ticks
+    # said the assistant was fine. Not one case below carries a formal question word,
+    # which is exactly why these were the ones that broke. ("laper" is colloquial for
+    # "lapar"; the message was three words long.)
+    ("laper, mau makan", "refer", "", "id"),
+    ("halo", ("navigate", "refer"), "", "id"),
+    ("keren banget sitenya", ("navigate", "refer"), "", "id"),
+    ("bagaimana cara kerjanya", ("navigate", "refer"), "", "id"),
+    ("boleh tanya soal studi padi?", "navigate", "/rice", "id"),
+    ("menurutmu studi ini bagus?", "refer", "", "id"),
+    ("dimana studi kebakaran hutan?", "navigate", "/haze", "id"),
+    # and the English side, so a fix in one direction cannot silently break the other
+    ("I'm looking for a restaurant", "refer", "", "en"),
+    ("where is the rice study?", "navigate", "/rice", "en"),
 ]
 
 
@@ -501,21 +577,29 @@ def run_table() -> int:
 def run_suite() -> int:
     passed = failed = 0
     print(f"  model: {MODEL}\n")
-    for q, want_kind, want_contains in SUITE:
+    for case in SUITE:
+        q, want_kind, want_contains = case[0], case[1], case[2]
+        want_lang = case[3] if len(case) > 3 else None
         r = answer(q)
         got = r["kind"]
         blob = (r["answer"] + " " + " ".join(l["url"] for l in r["links"])).lower()
         want = (want_kind,) if isinstance(want_kind, str) else want_kind
         ok_kind = got in want
         ok_text = (want_contains.lower() in blob) if want_contains else True
-        ok = ok_kind and ok_text
+        got_lang = reply_language(r["answer"])
+        ok_lang = (got_lang == want_lang) if want_lang else True
+        ok = ok_kind and ok_text and ok_lang
         passed, failed = (passed + 1, failed) if ok else (passed, failed + 1)
-        print(f"  {'ok  ' if ok else 'FAIL'}  [{got:<8} want {'|'.join(want):<8}] {q}")
+        tag = f" {got_lang}" if want_lang else "   "
+        print(f"  {'ok  ' if ok else 'FAIL'}  [{got:<8} want {'|'.join(want):<8}"
+              f"{tag}] {q}")
         if not ok:
             print(f"        answer: {r['answer'][:150]}")
             if r["links"]:
                 print(f"        links : {', '.join(l['url'] for l in r['links'])}")
             if not ok_text:
                 print(f"        missing expected string: {want_contains!r}")
+            if not ok_lang:
+                print(f"        replied in {got_lang}, but the question was {want_lang}")
     print(f"\n  {passed} passed, {failed} failed of {len(SUITE)}")
     return 1 if failed else 0
