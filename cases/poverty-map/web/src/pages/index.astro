@@ -75,6 +75,21 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           </div>
         </div>
 
+        {/* The layer buttons repaint the frame above them, so they sit against it
+            rather than at the end of the copy. */}
+        <div class="hero-furniture">
+          <div class="hero-ctl" id="hero-ctl" hidden>
+            <div class="segmented" role="group" aria-label="Left-hand layer">
+                <button data-sees="bld_per_km2" class="on">Roofs</button>
+                <button data-sees="lights_per_capita">Lights</button>
+                <button data-sees="pop_density">People</button>
+                <button data-sees="lc_built">Built land</button>
+            </div>
+            <button id="hero-replay" class="ghost">↻ Replay the reveal</button>
+          </div>
+          <p class="hero-note stamp" id="hero-note">PREPARING THE REVEAL…</p>
+        </div>
+
         <div class="hero-copy">
           <span class="eyebrow">Small-area estimation</span>
           <h1 id="hero-title">Poverty mapping<br />from space</h1>
@@ -97,16 +112,6 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               ))}
             </ul>
           </div>
-          <div class="hero-ctl" id="hero-ctl" hidden>
-            <div class="segmented" role="group" aria-label="Left-hand layer">
-              <button data-sees="bld_per_km2" class="on">Roofs</button>
-              <button data-sees="lights_per_capita">Lights</button>
-              <button data-sees="pop_density">People</button>
-              <button data-sees="lc_built">Built land</button>
-            </div>
-            <button id="hero-replay" class="ghost">↻ Replay the reveal</button>
-          </div>
-          <p class="hero-note stamp" id="hero-note">PREPARING THE REVEAL…</p>
         </div>
 
         <div class="scroll-cue" aria-hidden="true"><span></span>SCROLL</div>
@@ -169,7 +174,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           </div>
         </div>
 
-        <div class="panel pad reveal" style="margin-top:var(--space-4)">
+        <div class="correction reveal">
           <span class="stamp">Corrected after review · updated 1 September 2026</span>
           <p class="prose" style="margin-top:10px">
             This page used to explain the province offsets with a single sentence — <b>"No
@@ -2183,8 +2188,49 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         -webkit-background-clip: text; background-clip: text; color: transparent; }
       .lede { margin: 0; max-width: var(--prose-width); color: var(--ink-muted); font-size: 17px; line-height: 1.65; }
       .lede em { color: var(--ink); font-style: italic; }
+      /* ── the frame's own furniture ─────────────────────────────────────────────────
+         These buttons repaint the frame directly above them, so they have to be on screen
+         at the same time as it. They used to be the last item inside .hero-copy — after
+         the title, the lede and the question box — which on a laptop left them roughly
+         180px past the fold: you clicked "Lights", scrolled up to see what changed, then
+         scrolled back down to try the next one. A reader said so.
+         On a wide screen they are pulled up into the frame's bottom band, which
+         .hero-veil already darkens to 0.92 and which .hero-labels already keeps clear by
+         sitting 74px above the edge. Below 781px the frame is only 230px tall and this
+         would cover the very thing it controls, so it drops into normal flow immediately
+         beneath it — still adjacent, which was the whole point.
+
+         Aligned to the FRAME, not to the prose: 20px in, exactly like .hero-labels
+         above it, because this is the frame's furniture. It first shipped with
+         `max-width: var(--content-width); margin: 0 auto` copied from .hero-copy, which
+         put it 103px right of the copy — an auto-margined grid item does not stretch, it
+         becomes fit-content and centres, so the two boxes were sized by their own
+         contents (751px of lede against 545px of buttons) and centred to different left
+         edges. Matching a content-driven width would only stay matched by luck. */
+      .hero-furniture { padding: 12px 20px 0; display: grid; gap: 8px; justify-items: start; }
+      @media (min-width: 781px) {
+        .hero-furniture { position: relative; z-index: 4; margin-top: -74px; padding-top: 0; }
+      }
       .hero-ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
       .hero-note { margin: 0; }
+
+      /* ── a withdrawn claim, in the flow of the chapter that made it ────────────────
+         This block carried `panel pad` until a reader pointed out it was sitting on top
+         of the map. On THIS page .panel is the map's overlay card — position:absolute,
+         right:12px, top:12px — so the block was lifted out of its chapter and pinned to
+         the document's top-right corner, landing over the frame with the assistant's
+         launcher across its first line. (.pad is not defined here at all. Both classes
+         came from rice-security, where .panel is an ordinary in-flow card and the markup
+         was perfectly correct.)
+         A correction has to be readable where the claim was made, so this is a plain
+         block in the flow, marked by an accent rule rather than by floating. */
+      .correction { margin: var(--space-4) 0 0; padding: 14px 16px;
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        border: 1px solid var(--hairline); border-left: 3px solid var(--accent);
+        border-radius: var(--radius); }
+      .correction .stamp { display: block; margin-bottom: 6px; color: var(--accent); }
+      .correction p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--ink-muted); }
+      .correction p b { color: var(--ink); }
       .scroll-cue { position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%);
         display: none; font-family: var(--font-data); font-size: 12px; letter-spacing: 0.2em;
         color: var(--ink-muted); align-items: center; gap: 8px; }
