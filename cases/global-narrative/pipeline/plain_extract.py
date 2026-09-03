@@ -549,18 +549,23 @@ def main() -> int:
     g3 = stats["gates"]["G-D3"]
     pending = [a["label"] for a in g2["anchors"] if a["verdict"] == "PENDING"]
     gates = [
-        {"id": "G-D1", "verdict": gd1["verdict"],
-         "plain": "The archive these curves come from shrank 4.4 times over the record, "
-                  "so every attention figure on this page is a share and never a count.",
+        {"id": "G-D1", "name": "Shares, not raw counts", "verdict": gd1["verdict"],
+         # 4.4 was typed here. It is in the record as crawl_size_drift_max_over_min, and
+         # a figure typed into PIPELINE SOURCE is the hardest kind to notice: it reaches
+         # the page through a generated JSON, so it looks derived all the way down.
+         "plain": ("The archive these curves come from shrank "
+                   f"{gd1['crawl_size_drift_max_over_min']} times over the record, "
+                   "so every attention figure on this page is a share and never "
+                   "a count."),
          "why": gd1["rule"]},
-        {"id": "G-D2", "verdict": g2["verdict"],
+        {"id": "G-D2", "name": "Events written down in advance", "verdict": g2["verdict"],
          "plain": f"Of {g2['pass'] + g2['fail'] + g2['pending']} events written down "
                   f"before the data was looked at, {g2['pass']} show up unprompted, "
                   f"{g2['fail']} contradict the record and "
                   f"{g2['pending']} cannot be decided.",
          "why": ("undecided: " + pending[0] + " — the word series it needs was never "
                  "fetched") if pending else ""},
-        {"id": "G-D3", "verdict": g3["verdict"],
+        {"id": "G-D3", "name": "Two sources agree", "verdict": g3["verdict"],
          "plain": "Two independent measurements of the same thing agree at "
                   f"{g3['share_all']['spearman_rho']}, where 1.0 would be perfect "
                   f"agreement; the check required {g3['threshold']}.",
@@ -568,7 +573,8 @@ def main() -> int:
                 f"{g3['share_en']['spearman_rho']} and translated ones at "
                 f"{g3['share_trans']['spearman_rho']} — the agreement is carried by "
                 f"the press that is not in English"},
-        {"id": "G-D4", "verdict": stats["gates"]["G-D4"]["verdict"],
+        {"id": "G-D4", "name": "Indonesia's press against the world's",
+             "verdict": stats["gates"]["G-D4"]["verdict"],
          "plain": "The split between what Indonesia's own press writes and what the "
                   "rest of the world's press writes was never computed on this route, "
                   "so this check reports and decides nothing.",

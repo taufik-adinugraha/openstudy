@@ -780,7 +780,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             <tbody>
               {P.gates.map((g: any) => (
                 <tr class={g.verdict === "PASS" ? "keep" : "pend"}>
-                  <td><b>{g.id}</b></td>
+                  {/* the name, not the identifier: G-D1 is a filing code that means something
+                      on the technical article and nothing to a reader here. The id stays in the
+                      record for cross-reference. */}
+                  <td><b>{g.name ?? g.id}</b></td>
                   <td><span class="pill" data-v={g.verdict}>{g.verdict}</span></td>
                   <td>{g.plain}{g.why && <span class="dim"> {g.why}.</span>}</td>
                 </tr>
