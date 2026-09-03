@@ -49,14 +49,34 @@ PER_DAY_TOTAL = 1500
 # Said by the rate limiter, not the model, so the wording cannot drift and cannot be
 # talked around. Apologetic because the reader has done nothing wrong: they used a thing
 # that was offered to them.
-LIMIT_MSG = (
-    "I am sorry \u2014 that is my twenty questions for today \U0001F614. My allowance "
-    "comes back {reset}. In the meantime every page is still where it was, and email "
-    "always works."
-)
+# Said by the rate limiter, not the model, so the wording cannot drift and cannot be
+# talked around. Apologetic because the reader has done nothing wrong: they used a thing
+# that was offered to them.
+#
+# IN BOTH LANGUAGES, because the English-only version was found by asking the live
+# assistant "apakah ini sudah peer review?" after the cap had been reached — an Indonesian
+# question answered with an English apology, which is the exact fault that had just been
+# fixed everywhere the MODEL writes. It was still here because this string never goes near
+# the model, so no prompt rule and no suite case could reach it.
+LIMIT_MSG = {
+    "en": ("I am sorry \u2014 that is my twenty questions for today \U0001F614. My "
+           "allowance comes back {reset}. In the meantime every page is still where it "
+           "was, and email always works."),
+    "id": ("Maaf \u2014 dua puluh pertanyaan saya untuk hari ini sudah habis "
+           "\U0001F614. Kuota saya kembali {reset}. Sementara itu semua halaman tetap "
+           "di tempatnya, dan email selalu bisa."),
+}
 
 
-def _human(seconds: int) -> str:
+def _human(seconds: int, lang: str = "en") -> str:
+    if lang == "id":
+        if seconds <= 90:
+            return "sebentar lagi"
+        mins = round(seconds / 60)
+        if mins < 60:
+            return f"sekitar {mins} menit lagi"
+        hours = round(seconds / 3600)
+        return "sekitar satu jam lagi" if hours <= 1 else f"sekitar {hours} jam lagi"
     if seconds <= 90:
         return "in a moment"
     mins = round(seconds / 60)
@@ -95,15 +115,17 @@ def _quota(ip: str) -> tuple[int, int]:
     return remaining, reset_in
 
 
-def _allow(ip: str) -> tuple[bool, str, int, int]:
+def _allow(ip: str, lang: str = "en") -> tuple[bool, str, int, int]:
     today = time.strftime("%Y-%m-%d")
     if _day["stamp"] != today:
         _day.update(stamp=today, n=0)
     remaining, reset_in = _quota(ip)
+    msg = LIMIT_MSG.get(lang, LIMIT_MSG["en"])
     if _day["n"] >= PER_DAY_TOTAL:
-        return False, LIMIT_MSG.format(reset="tomorrow"), remaining, reset_in
+        tomorrow = "besok" if lang == "id" else "tomorrow"
+        return False, msg.format(reset=tomorrow), remaining, reset_in
     if remaining <= 0:
-        return False, LIMIT_MSG.format(reset=_human(reset_in)), 0, reset_in
+        return False, msg.format(reset=_human(reset_in, lang)), 0, reset_in
     _hits[ip].append(time.time())
     _day["n"] += 1
     return True, "", remaining - 1, (reset_in or WINDOW)
@@ -124,12 +146,16 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     fwd = request.headers.get("x-forwarded-for", "")
     ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
     lang = "id" if brain.is_bahasa(body.q) else "en"
-    ok, why, remaining, reset_in = _allow(ip)
+    ok, why, remaining, reset_in = _allow(ip, lang)
     meter = {"remaining": remaining, "limit": PER_IP_PER_DAY, "reset_in": reset_in}
     if not ok:
+        labels = ({"work": "Setiap pertanyaan, dan hasilnya",
+                   "about": "Cara menghubungi penulis"} if lang == "id"
+                  else {"work": "Every question, and what came back",
+                        "about": "How to reach the author"})
         blocked = {"kind": "refer", "answer": why, "limited": True, **meter,
-                   "links": [{"url": "/work/", "label": "Every question, and what came back"},
-                             {"url": "/about/", "label": "How to reach the author"}]}
+                   "links": [{"url": "/work/", "label": labels["work"]},
+                             {"url": "/about/", "label": labels["about"]}]}
         # logged too: a visitor hitting the cap is a fact about the cap, not about them
         # (qlog.py explains what is kept and what is deliberately not — never the IP above)
         qlog.write(body.q, blocked, 0, True, lang)
