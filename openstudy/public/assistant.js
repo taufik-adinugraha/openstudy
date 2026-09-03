@@ -9,10 +9,13 @@
  *
  * It injects its own markup and styles so a page needs to know nothing about it.
  *
- * PLACEMENT. Bottom LEFT, because .totop already owns bottom right on every page and
- * appears on scroll — putting a launcher there would have them fighting exactly when a
- * reader is deepest into an article. That collision has happened once on this site
- * already, between the Top button and the technical-view pill on mobile.
+ * PLACEMENT. Top right, directly under the header, measured rather than guessed: the
+ * header is .topbar on site pages and .bar on case pages, and its height differs between
+ * them and again on a phone. It is fixed, so it stays put as the reader scrolls.
+ *
+ * The bottom of the screen was tried first and is genuinely crowded: .totop owns bottom
+ * right, and case pages put a sticky view-switcher across the bottom that sat directly on
+ * this panel's input row at 375px. Top right is the only corner with nothing in it.
  *
  * No JavaScript, no widget, and nothing else on the page changes. That is the right
  * failure: navigation help is an addition, and every page is readable without it.
@@ -30,21 +33,44 @@
      because this file is shared across eleven apps whose token names agree but whose
      values do not. */
   var css = `
-  .ask-fab { position: fixed; left: 1rem; bottom: 1rem; z-index: 80;
-    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.8rem;
-    font-family: var(--sans, "IBM Plex Sans", system-ui, sans-serif); font-size: 0.82rem;
-    color: var(--accent, #8fd6c8); background: var(--ground, #0d1117);
-    border: 1px solid var(--accent, #8fd6c8); border-radius: 2px; cursor: pointer;
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-  .ask-fab:hover, .ask-fab:focus-visible { background: var(--accent, #8fd6c8);
-    color: var(--ground, #0d1117); }
+  /* The launcher is a small robot holding up a board. It has to read as a button at a
+     glance and as a drawing at second glance, so: no gradients, two colours from the
+     page's own tokens, and every moving part slow enough to ignore while reading. */
+  .ask-fab { position: fixed; right: 1rem; z-index: 80; padding: 0; line-height: 0;
+    background: none; border: 0; cursor: pointer; }
+  .ask-fab svg { display: block; overflow: visible; }
+  .ask-robot { transform-origin: 50% 90%; }
+  .ask-eye { transform-origin: center; }
+  .ask-board { transform-origin: 46px 30px; }
+  .ask-fab:hover .ask-plate, .ask-fab:focus-visible .ask-plate {
+    fill: var(--accent, #8fd6c8); }
+  .ask-fab:hover .ask-word, .ask-fab:focus-visible .ask-word {
+    fill: var(--ground, #0d1117); }
+  .ask-fab:focus-visible { outline: 2px solid var(--accent, #8fd6c8); outline-offset: 3px;
+    border-radius: 3px; }
+
+  /* A gentle bob, a blink, a pulsing antenna and a tilt of the board. Four small loops
+     on different periods so they never sync into a march. */
+  @keyframes ask-bob   { 0%,100% { transform: translateY(0) }
+                         50%     { transform: translateY(-2.5px) } }
+  @keyframes ask-blink { 0%,92%,100% { transform: scaleY(1) }
+                         96%         { transform: scaleY(0.1) } }
+  @keyframes ask-pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.25 } }
+  @keyframes ask-tilt  { 0%,100% { transform: rotate(-3deg) }
+                         50%     { transform: rotate(2.5deg) } }
+  .ask-robot { animation: ask-bob 3.2s ease-in-out infinite; }
+  .ask-eye   { animation: ask-blink 5.1s ease-in-out infinite; }
+  .ask-ant   { animation: ask-pulse 2.3s ease-in-out infinite; }
+  .ask-board { animation: ask-tilt 4.7s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .ask-robot, .ask-eye, .ask-ant, .ask-board { animation: none !important; } }
   /* An author rule setting display:flex OUTRANKS the UA stylesheet's [hidden] rule, so
      setting panel.hidden did nothing and the panel was open on every page load. Found by
      screenshotting the closed state instead of assuming it. No backticks in here: this
      block lives inside a template literal, and one of them ended the string and broke
      the whole file. */
   .ask-panel[hidden], .ask-fab[hidden] { display: none !important; }
-  .ask-panel { position: fixed; left: 1rem; bottom: 1rem; z-index: 81;
+  .ask-panel { position: fixed; right: 1rem; z-index: 81;
     width: min(24rem, calc(100vw - 2rem)); max-height: min(32rem, calc(100vh - 2rem));
     display: flex; flex-direction: column;
     font-family: var(--sans, "IBM Plex Sans", system-ui, sans-serif);
@@ -81,8 +107,8 @@
     border: 1px solid var(--accent, #8fd6c8); border-radius: 2px; cursor: pointer; }
   .ask-form button[disabled] { opacity: 0.5; cursor: default; }
   @media print { .ask-fab, .ask-panel { display: none !important; } }
-  @media (max-width: 26rem) { .ask-panel { left: 0.5rem; bottom: 0.5rem;
-    width: calc(100vw - 1rem); } .ask-fab { left: 0.5rem; bottom: 0.5rem; } }
+  @media (max-width: 26rem) { .ask-panel { right: 0.5rem; width: calc(100vw - 1rem); }
+    .ask-fab { right: 0.5rem; } }
   `;
   var style = document.createElement("style");
   style.textContent = css;
@@ -93,7 +119,43 @@
   fab.type = "button";
   fab.className = "ask-fab";
   fab.setAttribute("aria-expanded", "false");
-  fab.innerHTML = '<span aria-hidden="true">&#9663;</span> Find something';
+  /* Drawn inline rather than loaded: one request fewer, it inherits the page's colours
+     through currentColor and the token fallbacks, and the parts that move need classes
+     the stylesheet above can reach. aria-hidden because the button carries the name. */
+  fab.setAttribute("aria-label", "Ask me — find a page or a definition on this site");
+  fab.innerHTML = [
+    '<svg width="60" height="64" viewBox="0 0 86 92" role="img" aria-hidden="true" focusable="false">',
+    '<g class="ask-robot">',
+    // the board it holds up, and the arm holding it
+    '<g class="ask-board">',
+    '<rect x="8" y="2" width="70" height="26" rx="4"',
+    ' fill="var(--ground, #0d1117)" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"',
+    ' class="ask-plate"/>',
+    '<text x="43" y="19" text-anchor="middle" class="ask-word"',
+    ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-size="16"',
+    ' font-weight="700" fill="var(--accent, #8fd6c8)">ask me</text>',
+    '</g>',
+    '<path d="M30 40 L30 31" stroke="var(--accent, #8fd6c8)" stroke-width="3"',
+    ' stroke-linecap="round" fill="none"/>',
+    // antenna
+    '<path d="M43 44 L43 37" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"',
+    ' stroke-linecap="round"/>',
+    '<circle class="ask-ant" cx="43" cy="35" r="3" fill="var(--accent, #8fd6c8)"/>',
+    // head, with a visor the eyes sit on
+    '<rect x="22" y="44" width="42" height="30" rx="9"',
+    ' fill="var(--ground, #0d1117)" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"/>',
+    '<circle class="ask-eye" cx="34" cy="58" r="3.4" fill="var(--accent, #8fd6c8)"/>',
+    '<circle class="ask-eye" cx="52" cy="58" r="3.4" fill="var(--accent, #8fd6c8)"/>',
+    // a small smile, so it reads as friendly rather than as a warning icon
+    '<path d="M37 66 Q43 70 49 66" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"',
+    ' stroke-linecap="round" fill="none"/>',
+    // body and feet
+    '<rect x="27" y="76" width="32" height="12" rx="4"',
+    ' fill="var(--ground, #0d1117)" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"/>',
+    '<path d="M33 88 L33 91 M53 88 L53 91" stroke="var(--accent, #8fd6c8)"',
+    ' stroke-width="2.5" stroke-linecap="round"/>',
+    '</g></svg>'
+  ].join("");
 
   var panel = document.createElement("div");
   panel.className = "ask-panel";
@@ -125,11 +187,16 @@
     "can be relied on, what it implies — goes to the author instead, and I will say so.";
   log.appendChild(hint);
 
-  function setOpen(open) {
+  /* `moveFocus` is false on the initial call. Without it the launcher took focus on every
+     page load — which drew a focus ring around the robot on a page nobody had touched,
+     and would have moved a keyboard or screen-reader user away from the top of the
+     document before they had read a word of it. Focus should follow a click, not a load. */
+  function setOpen(open, moveFocus) {
     panel.hidden = !open;
     fab.hidden = open;
     fab.setAttribute("aria-expanded", open ? "true" : "false");
     try { sessionStorage.setItem(OPEN_KEY, open ? "1" : "0"); } catch (e) { /* private mode */ }
+    if (!moveFocus) return;
     if (open) input.focus();
     else fab.focus();
   }
@@ -143,33 +210,39 @@
      So this measures instead of guessing: find the bar, check it really is fixed near the
      bottom of THIS viewport, and sit above it. Re-run on resize and orientation change,
      because the bar returns to the top of the page on a wide screen. */
-  function clearance() {
-    var gap = 10;
-    var bar = document.querySelector(".viewnav");
-    if (!bar) return gap;
-    var cs = window.getComputedStyle(bar);
-    if (cs.position !== "fixed" && cs.position !== "sticky") return gap;
-    var r = bar.getBoundingClientRect();
-    if (r.height === 0 || r.bottom < window.innerHeight * 0.6) return gap;
-    return Math.round(window.innerHeight - r.top + gap);
+  /* Sit under the header, measured. It is .topbar on site pages and .bar on case pages,
+     both <header>, and its height differs between the two and again on a phone — so a
+     hardcoded offset would be wrong on most pages. Re-measured on resize and on scroll,
+     because a sticky header can change height as it condenses. */
+  function headerBottom() {
+    var h = document.querySelector("header");
+    var gap = 12;
+    if (!h) return gap;
+    var r = h.getBoundingClientRect();
+    var cs = window.getComputedStyle(h);
+    // a header scrolled out of view should not push the robot down the page with it
+    if (cs.position === "fixed" || cs.position === "sticky") {
+      return Math.max(gap, Math.round(r.bottom) + gap);
+    }
+    return Math.max(gap, Math.round(Math.max(0, r.bottom)) + gap);
   }
 
   function place() {
-    var b = clearance();
-    fab.style.bottom = b + "px";
-    panel.style.bottom = b + "px";
-    // and the panel must not then run off the top of a short screen
-    panel.style.maxHeight = Math.max(220, window.innerHeight - b - 16) + "px";
+    var t = headerBottom();
+    fab.style.top = t + "px";
+    panel.style.top = t + "px";
+    panel.style.maxHeight = Math.max(220, window.innerHeight - t - 16) + "px";
   }
 
   place();
   window.addEventListener("resize", place);
   window.addEventListener("orientationchange", place);
+  window.addEventListener("scroll", place, { passive: true });
 
-  fab.addEventListener("click", function () { setOpen(true); });
-  panel.querySelector(".ask-x").addEventListener("click", function () { setOpen(false); });
+  fab.addEventListener("click", function () { setOpen(true, true); });
+  panel.querySelector(".ask-x").addEventListener("click", function () { setOpen(false, true); });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && !panel.hidden) setOpen(false);
+    if (e.key === "Escape" && !panel.hidden) setOpen(false, true);
   });
 
   /* Sticky across a click-through: the assistant hands out links, and a reader who
