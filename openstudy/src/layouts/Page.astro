@@ -9,14 +9,33 @@ import "../styles/tokens.css";
 const { title, description, current } = Astro.props;
 
 const NAV = [
-  ["/", "Instruments"],
-  ["/contribute/", "Contribute"],
-  ["/publishing/", "Publishing"],
-  ["/rights/", "Rights"],
-  ["/standards/", "Standards"],
-  ["/people/", "Contributors"],
+  // Four items, for one reader. This was ten, of which Publishing, Rights and
+  // Contributors were journal furniture on what is now a portfolio, and Instruments
+  // pointed at a homepage that /work/ replaced as the index of the work.
+  //
+  // Nothing is deleted — every one of those pages is still live and still linked from
+  // the page that needs it (/standards/ absorbs the licence and publishing detail in
+  // its own sections, /about/ links the contributor list). A nav is a claim about what
+  // matters, and eight of ten items were claiming wrongly.
+  //
+  // CV is the fifth, added deliberately against that reduction rather than by drift.
+  // The reader this site now addresses is a commissioner in a ministry or an NGO, and
+  // the question they ask before any other is the one asked here in as many words —
+  // "who is this guy, is his work credible?" /about/ answers why the work can be
+  // trusted without trusting the person; /cv/ answers who the person is. Those are
+  // different questions and the second one had no route in at all.
+  ["/work/", "Work"],
+  ["/stack/", "Stack"],
+  ["/standards/", "Method"],
+  ["/cv/", "CV"],
   ["/about/", "About"],
 ];
+// /people/ is deliberately NOT a nav item. It carries the decisions and the published
+// errors — the answer to "does this person have judgement" — and it was reachable from
+// exactly one sentence at the foot of /about/. It is now linked from the front page's
+// verifiability list, from the trust section of /about/, and from the footer of every
+// page. That is three routes from where the question is actually being asked, which
+// serves a reader better than a fifth nav item competing with the four above.
 ---
 
 <!doctype html>
@@ -26,9 +45,10 @@ const NAV = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · openstudy.id</title>
     <meta name="description" content={description} />
-    <!-- The site answers on three names — the real domain, www, and a dynamic-DNS name
+    {/* The site answers on three names — the real domain, www, and a dynamic-DNS name
          kept as failover. This tells a crawler which one is authoritative, rather than
-         redirecting the failover and defeating its purpose. -->
+         redirecting the failover and defeating its purpose. */}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={new URL(Astro.url.pathname, "https://openstudy.id").href} />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -37,6 +57,7 @@ const NAV = [
     />
   </head>
   <body>
+    <a class="skip" href="#content">Skip to content</a>
     <header class="topbar">
       <div class="wrap">
         <a class="brand" href="/">openstudy<span>.id</span></a>
@@ -48,7 +69,7 @@ const NAV = [
       </div>
     </header>
 
-    <main>
+    <main id="content">
       <div class="wrap">
         <slot />
       </div>
@@ -56,10 +77,64 @@ const NAV = [
 
     <footer class="foot">
       <div class="wrap">
-        <span>openstudy.id — analytical instruments for open research</span>
-        <span>Instruments: <a href="/standards/">CC BY 4.0</a> · <a href="https://github.com/taufik-adinugraha/openstudy">code on GitHub</a>, MIT</span>
-        <span><a href="/about/">Who runs this, and why</a></span>
+        {/* SETTLED, so nobody runs the experiment again: Astro STRIPS `{/* … *\/}` and
+            SHIPS `<!-- … -->`. A sentinel placed here came back absent from the served
+            HTML, and the whole site now serves zero HTML comments — which is why every
+            note in these templates uses this form. Reasoning about it is not enough;
+            the two look interchangeable in source and are not. */}
+        <span>openstudy.id — hard questions about Indonesia, answered from public data</span>
+        <span>Findings: <a href="/standards/">CC BY 4.0</a> · <a href="https://github.com/taufik-adinugraha/openstudy">code on GitHub</a>, MIT</span>
+        <span><a href="/about/">Who builds this</a> · <a href="/people/">decisions and corrections</a></span>
+        {/* The nav above is four items on purpose and these two are not going back into
+            it. But their only route in was an anchor most of the way down /standards/,
+            and a page reachable only by scrolling to the right sub-heading is close
+            enough to unreachable. The footer is the honest place for them: available on
+            every page, claiming nothing about importance. */}
+        <span><a href="/publishing/">What gets published</a> · <a href="/rights/">rights and licences</a></span>
       </div>
     </footer>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

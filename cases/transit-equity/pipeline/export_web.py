@@ -100,7 +100,24 @@ def access_json(acc: pd.DataFrame, order: list[str]) -> None:
             if pid in ex.index:
                 rows[pid].setdefault(s + "_x", {})["nh"] = _clean(ex.loc[pid, "nearest_hosp_min"], 1)
                 rows[pid][s + "_x"]["g"] = _clean(ex.loc[pid, "gravity_share"], 6)
+    # Six decimals still cannot separate "reaches nothing" from "reaches almost
+    # nothing": 9 kelurahan carry a jobs_share below 5e-7 and round to 0.0 anyway. The
+    # page then has to choose between calling 439 units zero (wrong, and it says so in
+    # its own legend) or 430 (right, but not what the file shows).
+    #
+    # So the distinction is exported rather than inferred: the ids whose UNROUNDED share
+    # is exactly zero. Purely additive — the positional arrays are untouched, because
+    # both the dashboard and the plain-language page index into them.
+    ref = acc[(acc.scenario == SCEN_ORDER[0]) & (acc.cutoff == max(config.CUTOFFS_MIN))]
+    ref = ref.drop_duplicates("id").set_index("id")
+    true_zero = sorted(str(i) for i in ref.index[ref["jobs_share"] == 0.0])
+    rounds_to_zero = sorted(
+        str(i) for i in ref.index[(ref["jobs_share"] > 0.0) & (ref["jobs_share"].round(6) == 0.0)])
     _write("access.json", {"order": order, "index": idx, "cutoffs": list(config.CUTOFFS_MIN),
+                           "true_zero": true_zero,
+                           "true_zero_n": len(true_zero),
+                           "rounds_to_zero": rounds_to_zero,
+                           "rounds_to_zero_n": len(rounds_to_zero),
                            "scenarios": [s for s in SCEN_ORDER if (acc.scenario == s).any()],
                            "rows": rows,
                            "window": {"date": config.DEPARTURE_DATE,

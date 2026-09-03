@@ -4,6 +4,18 @@
 // without a site rebuild.  Every map ships a full-function 2-D canvas path: the hero is canvas
 // natively, and the explorer falls back to Path2D hit-testing when WebGL is unavailable.
 import "../styles/tokens.css";
+import A from "../data/article.json";
+
+// Figures below are read from the record, never typed: see /standards/. Lookups are by
+// key or name where the record offers one, so a re-run that reorders rows cannot move a
+// number into the wrong sentence. weekly.ha[0]/[1] are index-based on purpose — the
+// prose says "the first two weeks", which is what those positions mean.
+const fmtN = (v) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
+const num = (v, d = 2) => (v == null ? "—" : Number(v).toFixed(d));
+const prov = (name) => A.catchment.provinces.find((x) => x.province === name) ?? {};
+// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
+// before concatenation. Used by the view switcher at the foot of the page.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 ---
 
 <html lang="en" data-case="forest" data-theme="dark">
@@ -19,7 +31,7 @@ import "../styles/tokens.css";
   <body>
     <a class="skip" href="#ch1">Skip to the analysis</a>
 
-    <!-- ══ HERO — the signature moment ══════════════════════════════════════════ -->
+    {/* ══ HERO — the signature moment ══════════════════════════════════════════ */}
     <header class="hero" id="hero">
       <div class="hero-canvas-wrap">
         <canvas id="ignition" aria-label="Weekly deforestation alerts igniting across Indonesia"></canvas>
@@ -57,8 +69,8 @@ import "../styles/tokens.css";
       <div class="scroll-cue" aria-hidden="true"><span>scroll</span><i></i></div>
     </header>
 
-    <main>
-      <!-- ══ 01 ═══════════════════════════════════════════════════════════════════ -->
+    <main id="content">
+      {/* ══ 01 ═══════════════════════════════════════════════════════════════════ */}
       <section class="chapter" id="ch1">
         <div class="ch-head reveal">
           <span class="ch-num">01</span>
@@ -71,7 +83,7 @@ import "../styles/tokens.css";
         <div class="bigstat reveal">
           <div><b id="s-loss24">—</b><span>hectares of tree-cover loss, 2024<em id="s-loss24-src">Hansen / UMD, ≥30% canopy</em></span></div>
           <div class="vs">vs</div>
-          <div><b class="official" id="s-klhk24">175,400</b><span>hectares of net deforestation, 2024<em>KLHK, Indonesian government</em></span></div>
+          <div><b class="official" id="s-klhk24">{fmtN(A.divergence.klhk_ha["2024"].net)}</b><span>hectares of net deforestation, 2024<em>KLHK, Indonesian government</em></span></div>
         </div>
 
         <div class="panel reveal">
@@ -97,10 +109,10 @@ import "../styles/tokens.css";
         the sensor and the version string attached to it. We have since put a number on the gap:
         <b id="plantshare">—</b> of Indonesia's tree-cover loss since 2001 falls inside land already
         mapped as plantation, which is loss but not deforestation. The
-        <a href="./article#s4">review article</a> shows the year-by-year split.</p>
+        <a href="./article#s4">technical article</a> shows the year-by-year split.</p>
       </section>
 
-      <!-- ══ 02 ═══════════════════════════════════════════════════════════════════ -->
+      {/* ══ 02 ═══════════════════════════════════════════════════════════════════ */}
       <section class="chapter" id="ch2">
         <div class="ch-head reveal">
           <span class="ch-num">02</span>
@@ -123,8 +135,8 @@ import "../styles/tokens.css";
           <div class="tabs" id="ledger-tabs" role="tablist"></div>
           <figure id="ledger" class="chart"></figure>
           <figcaption class="note">Both ends of the series are artefacts and are left in rather
-          than smoothed away. The first two weeks of 2020 carry 10,619 and 9,907&nbsp;ha against a
-          median week of 1,815&nbsp;ha, because RADD's Indonesian archive starts on 2020-01-01 and
+          than smoothed away. The first two weeks of 2020 carry {fmtN(A.weekly.ha[0])} and {fmtN(A.weekly.ha[1])}&nbsp;ha against a
+          median week of {fmtN(A.weekly.median)}&nbsp;ha, because RADD's Indonesian archive starts on 2020-01-01 and
           the initial detection batch all carries that date. The final weeks fall away because the
           tile version was cut on 2026-08-19 and detections near the cut have not yet had a second
           pass to confirm them. Events are dated by their <em>first</em> alert; the counts are
@@ -137,7 +149,7 @@ import "../styles/tokens.css";
         know whose land it sits on.</p>
       </section>
 
-      <!-- ══ 03 ═══════════════════════════════════════════════════════════════════ -->
+      {/* ══ 03 ═══════════════════════════════════════════════════════════════════ */}
       <section class="chapter" id="ch3">
         <div class="ch-head reveal">
           <span class="ch-num">03</span>
@@ -166,12 +178,12 @@ import "../styles/tokens.css";
         trader and an NGO all need and none of them can get off a public map. But a share is only
         informative against its base rate, and half of Indonesia's alertable forest already sits
         inside somebody's 50&nbsp;km radius — so <em>read the lift, not the share</em>. The
-        <a href="./article#s5">review article</a> computes both, province by province, and finds
+        <a href="./article#s5">technical article</a> computes both, province by province, and finds
         the mill-catchment flag is strongly informative on the Kalimantan and Papua frontier and
         worth almost nothing in Riau.</p>
       </section>
 
-      <!-- ══ 04 ═══════════════════════════════════════════════════════════════════ -->
+      {/* ══ 04 ═══════════════════════════════════════════════════════════════════ */}
       <section class="chapter" id="ch4">
         <div class="ch-head reveal">
           <span class="ch-num">04</span>
@@ -202,7 +214,7 @@ import "../styles/tokens.css";
         not a radius; this is the triage that decides which plots to ask for first.</p>
       </section>
 
-      <!-- ══ EXPLORE ═════════════════════════════════════════════════════════════ -->
+      {/* ══ EXPLORE ═════════════════════════════════════════════════════════════ */}
       <section class="chapter wide" id="explore">
         <div class="ch-head reveal">
           <span class="ch-num">05</span>
@@ -259,7 +271,7 @@ import "../styles/tokens.css";
         </div>
       </section>
 
-      <!-- ══ METHODOLOGY ═════════════════════════════════════════════════════════ -->
+      {/* ══ METHODOLOGY ═════════════════════════════════════════════════════════ */}
       <section class="chapter" id="method">
         <div class="ch-head reveal">
           <span class="ch-num">06</span>
@@ -320,19 +332,19 @@ import "../styles/tokens.css";
         </div>
       </section>
 
-      <!-- ══ 07 · REVIEW ═════════════════════════════════════════════════════════ -->
+      {/* ══ 07 · REVIEW ═════════════════════════════════════════════════════════ */}
       <section class="chapter review-cta" id="review">
         <div class="ch-head reveal">
           <span class="ch-num">07</span>
           <h2>Audited adversarially, by its own author.</h2>
           <p class="ch-lede">A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument.
           It computes the base rate this page never had — half of Indonesia's alertable forest is
-          already inside a mill catchment, so the linked share is a lift of 1.76×, not a finding of
-          near-universal palm linkage. It shows the mill-catchment flag is worth 2.4× on the
+          already inside a mill catchment, so the linked share is a lift of {num(A.catchment.national["50"].lift_vs_domain, 2)}×, not a finding of
+          near-universal palm linkage. It shows the mill-catchment flag is worth {num(prov("North Kalimantan").lift_50, 1)}× on the
           Kalimantan frontier and nothing at all in Riau, measures how much of Indonesia's
           "tree-cover loss" is plantation rather than deforestation, and corrects three claims this
           page used to make.</p>
-          <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the review article →</a>
+          <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
         </div>
       </section>
     </main>
@@ -1137,7 +1149,7 @@ import "../styles/tokens.css";
         const share = stats?.linkage?.by_class_share ?? {};
         const ha = stats?.linkage?.by_class_ha ?? {};
         // The tight-radius class is the informative one: publish it beside the 50 km class
-        // rather than only inside the review article.
+        // rather than only inside the technical article.
         const tight = (k) => (k === "MILL-CATCHMENT" && review?.best_radius_km != null)
           ? `<p class="cc-alt">At ${review.best_radius_km}&nbsp;km — the most discriminating
              radius we tested — ${pct(review.best_radius_alert, 1)} of alerted hectares fall
@@ -1733,9 +1745,7 @@ import "../styles/tokens.css";
       </style>
       <div>
         <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/people/#taufik-adi-nugraha" style="color:inherit">Taufik Adi Nugraha</a></b>
-        <br /><span class="sm">ORCID <a href="https://orcid.org/0009-0006-0753-4496"
-        style="color:inherit">0009-0006-0753-4496</a></span></p>
+        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
         Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
@@ -1747,5 +1757,54 @@ import "../styles/tokens.css";
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

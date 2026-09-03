@@ -58,6 +58,12 @@ is_prov_app() { [[ "$1" == *"platform/knowledge/web" ]]; }
 # still lands somewhere rather than on a 404.
 RETIRED_FILE="$STATE/RETIRED_BASES"
 retired_bases() { tr -s '[:space:]' ' ' < "$RETIRED_FILE" 2>/dev/null; }
+
+# Guessable paths that should land somewhere real. Every case is served at a top-level
+# slug, so a reader looking for the refrigeration work types /cascade/ and gets a 404 —
+# the page lives under /notes/. One line per alias: "<alias> <target>", # for comments.
+ALIAS_FILE="$STATE/ALIASES"
+aliases() { sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$ALIAS_FILE" 2>/dev/null; }
 is_retired() {
   local b="$1" r
   for r in $(retired_bases); do [[ "${b%/}" == "${r%/}" ]] && return 0; done
@@ -250,6 +256,13 @@ cmd_install() {
       echo "    location = ${rb%/} { return 301 /; }"
       echo "    location ${rb%/}/ { return 301 /; }"
     done
+    local al at
+    while read -r al at; do
+      [[ -n "$al" && -n "$at" ]] || continue
+      echo "    # alias: a path a reader would guess, pointed at the page that answers it"
+      echo "    location = ${al%/} { return 301 $at; }"
+      echo "    location = ${al%/}/ { return 301 $at; }"
+    done < <(aliases)
     echo "    location / { try_files \$uri \$uri/ \$uri/index.html =404; }"
     echo "    # hashed filenames, so they can be cached hard"
     echo "    location ~* /_astro/ { expires 1y; add_header Cache-Control \"public, immutable\"; }"

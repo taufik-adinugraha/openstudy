@@ -69,7 +69,12 @@ import "../styles/tokens.css";
       /* Same origin behind the proxy, direct when running `astro dev` alone. Keeping
          it relative is what lets the page be served over https from any address. */
       const LOCAL = location.hostname === "localhost" || location.hostname === "127.0.0.1";
-      const API = LOCAL ? `http://${location.hostname}:4330/api` : "/lab/knowledge/api";
+      // Derived from the app's own base rather than written out, because this string
+      // has now been wrong twice: the base moved from /knowledge to /lab/knowledge and
+      // then to /, and each time a hardcoded path kept asking at the old address while
+      // nginx proxied the new one. BASE_URL carries no trailing slash to strip at root.
+      const API_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+      const API = LOCAL ? `http://${location.hostname}:4330/api` : `${API_BASE}/api`;
       const $ = (id) => document.getElementById(id);
 
       /* Documents first, then the table path. The last one is the point of having both:

@@ -1,82 +1,233 @@
 ---
+// Who runs this — rewritten for the reader the rest of the site now addresses.
+//
+// Every line of the previous version was aimed at an academic with a published finding:
+// the offer was "for researchers who have a finding and no way to make it explorable",
+// the argument for a DOI was that it outlives the site, and the suggested first message
+// was "I published X using Y". It mentioned consultancy, journals and grants, and
+// mentioned clients and governments not once. Meanwhile the front page had been rebuilt
+// around questions a government or an NGO actually asks. This was the last page still
+// talking to the old audience, and the byline points straight at it.
+//
+// Kept, because they were right and still are: the commercial relationship stated
+// rather than inferred, the capacity constraint, the separation from the commercial
+// assistant, and "not a journal".
+//
+// FOUR FACTS ARE MISSING and only their owner has them. They are declared here as null
+// and every sentence that needs one is omitted rather than filled with a placeholder —
+// a public page must never carry "[TODO]". The build prints what is absent, so the gap
+// is visible to whoever maintains the page and invisible to whoever reads it.
 import Page from "../layouts/Page.astro";
+import G from "../data/gates.json";
+import { CASES } from "../data/cases.js";
+
+const ME = {
+  name: "Taufik Adi Nugraha",
+  email: "taufik@openstudy.id",
+  // Deliberately null. An earlier draft of the site invented "in Jakarta" from the
+  // cases being about Java; a fabricated location on the page that says trust me is
+  // worse than no location.
+  location: null,
+  // "employment" | "contract" | "both" — changes the wording of the closing section.
+  seeking: null,
+  // No longer null, and no longer one or two sentences: the background got its own
+  // page once there was enough of it to be worth drawing. /cv/ carries the dates, the
+  // publication record and the code.
+  background:
+    "Sixteen years of computational physics before this — Institut Teknologi Bandung, " +
+    "The University of Osaka, and eight years at the Max-Planck-Institut für " +
+    "Eisenforschung GmbH in Düsseldorf — then Head of Data for the IoT division of " +
+    "Telkom Indonesia, an election-day quick-count platform built alone, and AI " +
+    "systems in " +
+    "production at Bati Labs.",
+  linkedin: null,
+};
+
+const missing = Object.entries(ME).filter(([, v]) => v === null).map(([k]) => k);
+if (missing.length) {
+  console.warn(`  about.astro: ${missing.length} fact(s) not set, their sentences are omitted — ${missing.join(", ")}`);
+}
 ---
 
 <Page
   title="About"
-  description="Who runs openstudy.id, why it exists, how it is funded, and the commercial relationship stated openly."
+  description="Who builds openstudy.id, what the work is for, how findings are checked before they are published, and the commercial relationship stated openly."
   current="/about/"
 >
-  <h1>Who runs this,<br /><em>and why</em></h1>
+  <h1>Who builds this,<br /><em>and what it is for</em></h1>
+
+  <section class="sec">
+    <div class="rail">The work<span>what it is for</span></div>
+    <div class="col">
+      <p class="lead">
+        Most organisations working on something that matters — a city government, a
+        ministry, an NGO — already have a question worth answering and data that could
+        answer it. What they usually do not have is the part in between: joining sources
+        that were each published for a different purpose, building something that
+        survives being tested properly, and turning the result into something a room
+        full of people can argue with.
+      </p>
+      <p>
+        <b>That middle part is what I do.</b> {CASES.length} worked examples are on this
+        site, built end to end on Indonesian public data, each answering a question
+        somebody actually asks — whether a neighbourhood is sinking, how much of a city a
+        person can reach in an hour, whether a deforestation alert near a mill means
+        anything.
+      </p>
+      {ME.background && (
+        <p>
+          {ME.background} <a href="/cv/">The full CV</a>, with the dates, the
+          publication record and the code.
+        </p>
+      )}
+    </div>
+  </section>
+
+  {/* The name, added because its author explained it and the explanation turned out to
+      be a set of rules the site already follows rather than a sentiment about openness.
+      That is the only version worth publishing: each half of the word is paired with
+      the constraint it produces and the cost it imposes — including the door it closes,
+      which is the part a prospective client most needs to hear before they ask. If this
+      ever reads as a mission statement, delete it. */}
+  <section class="sec">
+    <div class="rail">The name<span>and what it commits to</span></div>
+    <div class="col">
+      <h2>Why "openstudy"</h2>
+      <p>Both halves were chosen deliberately, and each one costs something.</p>
+      <p>
+        <b>Open, first, means readable by anyone.</b> Every case has a plain-language
+        page written for someone with no statistics, beside the technical one — not a
+        summary of it, the same finding rebuilt for a different reader. Nothing sits
+        behind a login, and the findings are CC BY.
+      </p>
+      <p>
+        <b>Open, second, means the inputs and the tools are obtainable.</b> Every source
+        is publicly available and the whole stack is open source. The precise claim is
+        "publicly obtainable" rather than "open data" — several sources need a free
+        account and a key, one moved behind a subscription in 2026, and a few are
+        excluded on licence — and the difference is
+        <a href="/standards/#sources">written out source by source</a>, because it is
+        what matters to whoever tries to re-run something.
+      </p>
+      <div class="callout warn">
+        <p>
+          <b>The cost of that is a door this site keeps shut.</b> Work whose data cannot
+          be shared cannot be a case here — not as a matter of principle, but because the
+          entire argument for believing any of it is that a stranger can re-run it. A
+          finding nobody outside can check would be asking for exactly the trust this
+          site exists to make unnecessary.
+        </p>
+        <p>
+          That is a real limit and it rules out a lot of interesting work. Where an
+          organisation holds data it cannot release, the honest arrangement is
+          commissioned work, with the outputs theirs to publish or not — which is a
+          different thing from a case on this site, and priced differently.
+        </p>
+      </div>
+      <p>
+        <b>Open, third, means anyone can contribute</b> where their knowledge fits,
+        routed by what someone already has rather than by what they do for a living.
+        <a href="/contribute/">How that works</a>.
+      </p>
+      <p>
+        <b>Study is the honest word for the other half.</b> The pull is towards subjects
+        that are not mine, and towards unstructured data most of all — text, feeds,
+        images — because that is usually where nobody has looked yet and where the
+        finding is still sitting. The declared limit further down is the other side of
+        the same trait: appetite for a new field is not expertise in it, which is exactly
+        why the checks are written down before the analysis rather than after.
+      </p>
+      <p>
+        The last part is not a business model. Some of this ought to be useful to people
+        who will never pay for it, which is why the cases and the code are free to read
+        and to reuse, and why the community work
+        {" "}<a href="/cv/">listed on the CV</a> is non-profit. The commercial
+        arrangement is a separate thing, and it is stated openly below rather than left
+        to be inferred.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="rail">Trust<span>and how it is earned here</span></div>
+    <div class="col">
+      <h2>Why you should believe any of it</h2>
+      <p>
+        Not because of who I am. <b>I am not a hydrologist, an agronomist or an
+        epidemiologist</b>, and on a question in someone else's field my judgement is not
+        the thing that should persuade anyone.
+      </p>
+      <p>
+        So the work does not rest on it. Across the {G.cases} cases,
+        <b>{G.checks} checks</b> were written down before the analysis ran —
+        thresholds set in advance, so a result could fail. <b>{G.failed} of them
+        failed.</b> All {G.failed} are published, on the page of the case they belong to,
+        next to the finding they qualify. {G.pending} remain unresolved and are labelled
+        as unresolved.
+      </p>
+      <p>
+        Every figure on every page is read from the record its pipeline wrote, not typed
+        in by hand, so a number in a chart and the same number in a sentence cannot drift
+        apart. Each case also states plainly what its answer <em>must not</em> be used
+        for — usually the thing someone would most like to use it for.
+        <a href="/standards/">How a result gets to count</a> is the rule it all has to
+        pass.
+      </p>
+      <p>
+        And for the part a rule cannot cover — whether the person making the calls has
+        any judgement — the decisions themselves are written down, each one a choice that
+        could have gone the other way, together with the errors that had to be corrected
+        in public. <a href="/people/">Decisions and corrections</a>.
+      </p>
+    </div>
+  </section>
 
   <section class="sec">
     <div class="rail">Disclosure<span>stated, not buried</span></div>
     <div class="col">
       <div class="callout">
         <p>
-          I build analytical instruments — pipelines, models, dashboards — and I run a
-          consultancy. This site is where I build them in the open, for researchers who
-          have a finding and no way to make it explorable.
+          I build these — the pipelines, the models, the interactive
+          visualisation — and I do it commercially. This site is where I build them in
+          the open, and I cite this work when I look for paid work.
         </p>
         <p>
-          <b>The research stays theirs.</b> I take engineering credit, and I cite this work
-          commercially. Nothing here is exclusive, and the code is permissively licensed.
+          <b>Nothing here is exclusive and the code is permissively licensed.</b> If your
+          organisation's data or findings are involved, they stay yours; I take
+          engineering credit.
         </p>
-        <p class="dim">— Taufik Adi Nugraha</p>
+        <p class="dim">— {ME.name}{ME.location && <> · {ME.location}</>}</p>
       </div>
-
       <p>
-        That is the whole arrangement. It is written here rather than inferred later,
-        because the alternative is a contributor working it out for themselves after they
-        have contributed — and in a professional community this size, that story travels
-        further than the site would.
+        That is the whole arrangement, and it is written here rather than left to be
+        worked out later. Stated up front the same facts are simply an offer: showing
+        what I can build and building something useful are the same act.
       </p>
-      <p>
-        Stated up front, the same facts are simply an offer: my motive and the
-        thing being offered are the same act. Demonstrating what I can build and giving a
-        researcher a free instrument are not in tension.
-      </p>
+      <div class="aside">
+        A separate project — a commercial knowledge assistant — is built by the same
+        person and is <em>not</em> part of this site. Keeping the two visibly apart is
+        what lets this one be described honestly.
+      </div>
     </div>
   </section>
 
   <section class="sec">
-    <div class="rail">Funding<span>and what that implies</span></div>
+    <div class="rail">Limits<span>worth knowing first</span></div>
     <div class="col">
       <h2>One person, one server, no grant</h2>
       <p>
-        Hosting and domain cost roughly two hundred dollars a year, paid personally. There
-        is no funder, no institution, and no staff. The real cost is time.
-      </p>
-      <p>
-        Two consequences worth stating plainly:
+        Hosting and the domain cost roughly two hundred dollars a year, paid personally.
+        There is no funder, no institution and no staff. The real cost is time.
       </p>
       <ul>
-        <li><b>It could stop.</b> If it does, work with a DOI survives independently of
-          this site. That is the main argument for taking one.</li>
-        <li><b>Capacity is the constraint.</b> Instruments are built one at a time by one
+        <li><b>Capacity is the constraint.</b> These are built one at a time by one
           person. If the queue is long, you will be told the queue is long.</li>
+        <li><b>It is not a journal.</b> There is no peer review of record and no claim to
+          it — the checks above are checking, not refereeing.</li>
+        <li><b>It is not a repository or a platform.</b> Nothing here archives other
+          people's files, and there is no submission queue or account system. It is one
+          person with a public workbench.</li>
       </ul>
-    </div>
-  </section>
-
-  <section class="sec">
-    <div class="rail">Not this<span>what it is not</span></div>
-    <div class="col">
-      <h2>Three things this site is not</h2>
-      <ul>
-        <li><b>Not a journal.</b> No peer review of record, and no claim to it. Validation
-          gates are checking, not refereeing.</li>
-        <li><b>Not a repository.</b> It does not archive datasets or host other people's
-          files. Instruments fetch data from its origin.</li>
-        <li><b>Not a platform.</b> There is no submission queue and no account system. It
-          is one person with a public workbench, and it will stay that way until there is a
-          reason it should not be.</li>
-      </ul>
-      <div class="aside">
-        A related project — a commercial knowledge assistant — is built by the same person
-        and is <em>not</em> part of this site. Keeping the two visibly separate is what lets
-        this one be described honestly.
-      </div>
     </div>
   </section>
 
@@ -85,20 +236,42 @@ import Page from "../layouts/Page.astro";
     <div class="col">
       <h2>Starting a conversation</h2>
       <p>
-        The useful first message names the finding and the data: <em>"I published X using
-        Y; can this be made explorable?"</em> That is enough to say yes, no, or "here is
-        what could actually be built."
+        The useful first message names the decision and the data:
+        <span class="say">&ldquo;we have to choose where to put X, we hold Y, and we
+        cannot tell whether Y is good enough to decide on.&rdquo;</span> That is enough
+        for me to say yes, no, or
+        <span class="say">&ldquo;here is what could honestly be built from that.&rdquo;</span>
+      </p>
+      {ME.seeking === "employment" && (
+        <p>I am open to employment. If you are hiring for this kind of work, this site is the portfolio.</p>
+      )}
+      {ME.seeking === "contract" && (
+        <p>I take this on as contract work. If you have a question and a budget, the first conversation is free.</p>
+      )}
+      {ME.seeking === "both" && (
+        <p>
+          I am open to both employment and contract work. If you are hiring for this kind
+          of work, this site is the portfolio; if you have a question and a budget, the
+          first conversation is free.
+        </p>
+      )}
+      <p>
+        If you are an engineer or a specialist rather than a commissioner, the smallest
+        useful message names one case and what you think is wrong with its evaluation —
+        that is the most valuable thing anyone sends me.
+        See <a href="/contribute/">how to contribute</a>.
       </p>
       <p>
-        If you are an engineer rather than a researcher, the smallest useful message names
-        an instrument and what you think is wrong with its evaluation. See
-        <a href="/contribute/">how to contribute</a>.
-      </p>
-      <p>
-        <b>Email</b> · <a href="mailto:taufik@openstudy.id">taufik@openstudy.id</a><br />
-        Full contact details, roles per instrument and the decisions behind them are on the
-        <a href="/people/">contributors page</a>.
+        <b>Email</b> · <a href={`mailto:${ME.email}`}>{ME.email}</a>
+        {ME.linkedin && <><br /><b>LinkedIn</b> · <a href={ME.linkedin}>{ME.linkedin.replace(/^https?:\/\//, "")}</a></>}
+        <br />The decisions behind each case, and the corrections, are on
+        <a href="/people/"> decisions and corrections</a>.
       </p>
     </div>
   </section>
 </Page>
+
+<style>
+  /* Reported speech, held apart from the prose around it — see /cv/. */
+  .say { font-style: italic; color: var(--locus); }
+</style>

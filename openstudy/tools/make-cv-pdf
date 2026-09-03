@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Render /cv/ to openstudy/public/cv.pdf.
+#
+# THERE IS ONE CV AND IT IS THE WEB PAGE. This script prints it; it does not compose a
+# second document. A CV maintained as both a page and a separate file drifts inside a
+# month — one gets a new role, the other does not — and the whole site is built on
+# figures that cannot drift from each other. The paper layout lives in the
+# `<style is:global>` print block at the bottom of src/pages/cv.astro.
+#
+#   openstudy/tools/make-cv-pdf                 # print the live page
+#   openstudy/tools/make-cv-pdf http://localhost:4321/cv/
+#
+# Chrome does the rendering because it is the same engine that lays the page out on
+# screen, so the print CSS is exercised exactly as written rather than through a
+# second implementation's idea of it. Run after any change to cv.js or cv.astro, then
+# rsync public/cv.pdf to the host — `ops/serve-static publish` does not itself reprint.
+set -euo pipefail
+
+URL="${1:-https://openstudy.id/cv/}"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+OUT="$ROOT/openstudy/public/cv.pdf"
+
+CHROME=""
+for c in \
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  "/Applications/Chromium.app/Contents/MacOS/Chromium" \
+  "$(command -v chromium || true)" \
+  "$(command -v chromium-browser || true)" \
+  "$(command -v google-chrome || true)"
+do
+  [ -n "$c" ] && [ -x "$c" ] && CHROME="$c" && break
+done
+[ -n "$CHROME" ] || { echo "  no Chrome or Chromium found — cannot print" >&2; exit 1; }
+
+# --virtual-time-budget lets webfonts and the timeline's own layout settle; without it
+# the first paint can be printed and the serif falls back to Times.
+TMP="$(mktemp -d)"
+CPID=""
+# Chrome is killed on EVERY exit path, including an interrupt, and any renderer that
+# outlives its parent is swept by profile directory. Without this the browser stays
+# resident: one session's worth of unbounded renders left 168 processes and 910 MB on
+# the author's laptop. See openstudy/tools/shot for the same guard around screenshots.
+cleanup() {
+  [ -n "$CPID" ] && kill "$CPID" 2>/dev/null || true
+  sleep 0.4
+  [ -n "$CPID" ] && kill -9 "$CPID" 2>/dev/null || true
+  pkill -9 -f "user-data-dir=$TMP" 2>/dev/null || true
+  rm -rf "$TMP"
+}
+trap cleanup EXIT INT TERM
+# Chrome 151 writes the PDF and then does not exit, so the run is bounded and the exit
+# status is ignored in favour of checking the file. Waiting on the process instead hangs
+# forever, which is how the first attempt at this burned a ten-minute timeout.
+rm -f "$OUT"
+( "$CHROME" \
+    --headless=new --disable-gpu --no-first-run --no-default-browser-check \
+    --user-data-dir="$TMP" \
+    --no-pdf-header-footer \
+    --virtual-time-budget=6000 \
+    --print-to-pdf="$OUT" \
+    "$URL" >/dev/null 2>&1 || true ) &
+CPID=$!
+for _ in $(seq 1 40); do
+  sleep 1
+  [ -s "$OUT" ] && sleep 1 && break
+done
+# the trap does the killing; never `wait` on a browser that does not exit
+
+[ -s "$OUT" ] || { echo "  print produced nothing at $OUT" >&2; exit 1; }
+printf "  wrote %s  (%s KB)\n" "${OUT#$ROOT/}" "$(( $(wc -c <"$OUT") / 1024 ))"
+
+# A CV that prints to a single page has almost certainly lost its content to a CSS
+# error, and one that runs past six has lost its layout. Both are worth knowing.
+if command -v python3 >/dev/null; then
+  python3 - "$OUT" <<'PY'
+import re, sys
+b = open(sys.argv[1], "rb").read()
+n = len(re.findall(rb"/Type\s*/Page[^s]", b))
+print(f"  {n} page(s)")
+if n < 2:
+    print("  WARNING: fewer than two pages — check the print stylesheet")
+PY
+fi

@@ -470,8 +470,22 @@ def trajectory_review() -> dict:
     fires = config.DATA_DIR / "fires_daily.parquet"
     static = config.DATA_DIR / "cell_static.parquet"
     if fires.exists() and static.exists():
-        st = pd.read_parquet(static, columns=["cell", "adm1_name"])
+        st = pd.read_parquet(static, columns=["cell", "adm1_name", "country"])
         cell_prov = dict(zip(st["cell"].tolist(), st["adm1_name"].tolist()))
+        # ingest_static stamps `country` with the geoBoundaries ISO it fetched the unit
+        # from, so which country a named province belongs to is already on disk — it was
+        # simply never carried into the record. Without it the dashboard had to state the
+        # Malaysian share as a typed literal, which is the one thing this case promises
+        # never to do. Provinces are unique by name across the domain here; if that ever
+        # stops being true the map collapses to one arbitrary ISO per name, so it is
+        # built from the pair and checked.
+        prov_country = dict(zip(st["adm1_name"].tolist(), st["country"].tolist()))
+        _ambiguous = st.groupby("adm1_name")["country"].nunique()
+        _ambiguous = sorted(_ambiguous[_ambiguous > 1].index.tolist())
+        if _ambiguous:
+            log(f"  truncation: province name maps to >1 country, share not emitted: "
+                f"{_ambiguous[:5]}")
+            prov_country = {}
         fd = pd.read_parquet(fires, columns=["cell", "day", "frp_sum"])
         fd["day"] = pd.to_datetime(fd["day"])
         gid = list(tr.groupby(["receptor", "day"], sort=False))
@@ -561,13 +575,29 @@ def trajectory_review() -> dict:
         }
         sg = top[top["receptor"] == "singapore"]
         if len(sg):
-            counts = sg["province"].value_counts()
+            # value_counts() does not define an order among equal counts, so the
+            # eighth-place province was not reproducible: Pahang and Riau Islands both
+            # sit at 43 days, and a re-run on identical inputs swapped them. Break ties
+            # by name so the same parquets always produce the same record.
+            counts = (sg["province"].value_counts()
+                      .rename_axis("province").reset_index(name="days")
+                      .sort_values(["days", "province"], ascending=[False, True])
+                      .set_index("province")["days"])
+            sg_iso = sg["province"].map(prov_country) if prov_country else None
             out["attribution"]["singapore"] = {
                 "episode_days": int(len(sg)),
                 "distinct_top_provinces": int(len(counts)),
                 "top_provinces": [{"province": str(k), "days": int(v),
-                                   "share_of_days": float(v / len(sg))}
+                                   "share_of_days": float(v / len(sg)),
+                                   "country": (str(prov_country[k])
+                                               if k in prov_country else None)}
                                   for k, v in counts.head(8).items()],
+                # the share of Singapore episode days whose top-ranked source province
+                # sits in each country, so the page can state "a Malaysian province
+                # first on N% of them" from the record instead of by hand
+                "first_by_country": ({str(k): float(v) for k, v in
+                                      sg_iso.value_counts(normalize=True).items()}
+                                     if sg_iso is not None else {}),
                 "median_top_share": float(sg["share"].median()),
                 "median_agreement": float(sg["agreement"].median()),
                 "top_share_over_half": float((sg["share"] > 0.5).mean()),

@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# Copy the fetched case data to Cloudflare R2.
+#
+# WHAT THIS PROTECTS, AND WHAT DOES NOT NEED PROTECTING. The derived records — gate
+# records, stats, the figures the pages import — are tracked in git and mirrored on
+# GitHub, and ops/deposit packages them as hashed archives. Those are safe already. What
+# is not safe is `cases/*/data/`, which .gitignore excludes: about 19 GB of fetched
+# satellite granules, reanalysis fields and API responses. Losing it costs days of
+# re-fetching rather than any finding, with one exception worth knowing — /standards/
+# records that EOG's VIIRS product went behind a subscriber wall in June 2026, so some
+# of what is on this disk may not be obtainable again on the same terms.
+#
+# The 4 MB in ops/backups/ is not a substitute: it holds small per-case files, no raw
+# inputs at all, and it sits on /dev/root — the same disk as the data it copies, so it
+# protects against a bad edit and against nothing else.
+#
+# COPY, NOT SYNC — the one decision that matters here.
+#
+#   `rclone sync` makes the destination match the source, which means it DELETES remote
+#   files whose local copy is gone. That turns this script into an amplifier for the
+#   most likely accident: delete data locally, run the backup, lose the backup too. It
+#   has already nearly happened once on this project — an `rm -rf` of files that looked
+#   untracked, recovered only because the server still held a copy.
+#
+#   So the default is `copy`, which only ever adds and updates. Space is not the
+#   constraint (R2 is pennies per GB and this is 19 GB); a deleted backup is.
+#   `--prune` exists for when you genuinely mean to mirror deletions, and it asks first.
+#
+#   ops/backup-r2 --dry-run     show what would transfer, move nothing  ← start here
+#   ops/backup-r2               copy new and changed files to R2
+#   ops/backup-r2 --verify      compare local and remote without transferring
+#   ops/backup-r2 --prune       mirror deletions too, with a confirmation prompt
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE="$ROOT/.env"
+REMOTE="r2backup"
+MODE="copy"
+DRY=""
+
+case "${1:-}" in
+  --dry-run) DRY="--dry-run" ;;
+  --verify)  MODE="check" ;;
+  --prune)   MODE="sync" ;;
+  "")        ;;
+  *) echo "usage: ops/backup-r2 [--dry-run|--verify|--prune]" >&2; exit 2 ;;
+esac
+
+command -v rclone >/dev/null || { echo "  rclone is not installed" >&2; exit 1; }
+[ -f "$ENV_FILE" ] || { echo "  no .env at $ENV_FILE" >&2; exit 1; }
+
+# Read the four values without exporting the whole file — .env also holds Earthdata,
+# BPS, Comtrade and model-provider keys that have no business in this process.
+get() { grep -E "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2- | tr -d '"'"'"' \r'; }
+ACCOUNT="$(get R2_ACCOUNT_ID)"
+KEY_ID="$(get R2_ACCESS_KEY_ID)"
+SECRET="$(get R2_SECRET_ACCESS_KEY)"
+BUCKET="$(get R2_BUCKET)"
+
+missing=()
+[ -z "$ACCOUNT" ] && missing+=("R2_ACCOUNT_ID")
+[ -z "$KEY_ID" ]  && missing+=("R2_ACCESS_KEY_ID")
+[ -z "$SECRET" ]  && missing+=("R2_SECRET_ACCESS_KEY")
+[ -z "$BUCKET" ]  && missing+=("R2_BUCKET")
+if [ ${#missing[@]} -gt 0 ]; then
+  cat >&2 <<MSG
+  Not configured yet — these are empty in .env: ${missing[*]}
+
+  In the Cloudflare dashboard: R2 → Manage API tokens → Create API token,
+  scoped to "Object Read & Write" on the bucket "${BUCKET:-<name>}". That gives an
+  Access Key ID and a Secret; the Account ID is in the R2 sidebar. Paste all three
+  into .env, then run:
+
+      ops/backup-r2 --dry-run
+
+  Nothing here needs the secret to exist in more than one place, and nothing writes
+  it anywhere but .env.
+MSG
+  exit 1
+fi
+
+# Config is passed on the command line rather than written to rclone.conf, so the
+# secret never lands in a second file on disk.
+RC=(
+  rclone
+  --s3-provider Cloudflare
+  --s3-endpoint "https://${ACCOUNT}.r2.cloudflarestorage.com"
+  --s3-access-key-id "$KEY_ID"
+  --s3-secret-access-key "$SECRET"
+  --s3-region auto
+  # R2 has no per-object ACLs; leaving this unset makes rclone send one and 400.
+  --s3-no-check-bucket
+)
+
+# Fetched inputs only. Everything under a `web/` directory is either tracked in git or
+# rebuildable from these records, and __pycache__ is noise.
+FILTERS=(
+  --exclude "**/__pycache__/**"
+  --exclude "**/.DS_Store"
+  --exclude "**/node_modules/**"
+)
+
+echo "  bucket        : $BUCKET"
+echo "  endpoint      : ${ACCOUNT:0:6}….r2.cloudflarestorage.com"
+echo "  mode          : $MODE${DRY:+ (dry run)}"
+echo
+
+total_local=0
+for d in "$ROOT"/cases/*/data; do
+  [ -d "$d" ] || continue
+  case_name="$(basename "$(dirname "$d")")"
+  size="$(du -sk "$d" 2>/dev/null | cut -f1)"
+  total_local=$((total_local + size))
+  printf "  %-20s %6.2f GB  " "$case_name" "$(echo "$size" | awk '{printf "%.2f", $1/1048576}')"
+  if [ "$MODE" = "check" ]; then
+    out="$("${RC[@]}" check "$d" ":s3:${BUCKET}/cases/${case_name}/data" \
+           "${FILTERS[@]}" --one-way 2>&1 | tail -2 | tr '\n' ' ')"
+    echo "$out"
+  else
+    if [ "$MODE" = "sync" ] && [ -z "$DRY" ]; then
+      read -r -p "PRUNE will delete remote files missing locally. Type PRUNE to continue: " ok
+      [ "$ok" = "PRUNE" ] || { echo "  aborted"; exit 1; }
+    fi
+    "${RC[@]}" "$MODE" "$d" ":s3:${BUCKET}/cases/${case_name}/data" \
+      "${FILTERS[@]}" $DRY \
+      --transfers 8 --checkers 16 --s3-chunk-size 32M \
+      --stats 0 --stats-one-line 2>&1 | tail -1
+  fi
+done
+
+printf "\n  local total   : %.1f GB\n" "$(echo "$total_local" | awk '{printf "%.1f", $1/1048576}')"
+if [ -z "$DRY" ] && [ "$MODE" != "check" ]; then
+  echo "  next          : ops/backup-r2 --verify"
+  echo "  note          : this is a copy, so nothing is ever removed from R2 by a normal run"
+fi

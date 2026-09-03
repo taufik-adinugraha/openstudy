@@ -1,5 +1,8 @@
 ---
-// Case I — Rice & Food Security.  Spec: docs/spec-rice-security.html
+// Case I — Java's Rice Harvest, from Radar.  Spec: docs/spec-rice-security.html
+// Retitled from "Rice & Food Security": the instrument measures harvested area and
+// harvest timing. It has no yield, no prices and no stocks, so the old title claimed a
+// scope it does not have.
 //
 // Anatomy (I5): hero "the radar probe" -> 01 why radar -> 02 the harvest wave ->
 // 03 our number vs BPS -> 04 the calendar is moving -> 05 six weeks early ->
@@ -51,15 +54,29 @@ const CHAPTERS = [
   ["05", "Six weeks early", "#ch05"],
   ["06", "Explore", "#explore"],
   ["07", "Method & gates", "#method"],
-  ["08", "Review", "#review"],
+  ["08", "Technical article", "#review"],
 ];
+const QUESTIONS = [
+  ["Why use radar instead of a normal camera?", "#ch01"],
+  ["When does the harvest actually come in?", "#ch02"],
+  ["Does it agree with the official count?", "#ch03"],
+  ["Is the planting calendar shifting?", "#ch04"],
+  ["How early can it tell you?", "#ch05"],
+];
+// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
+// before concatenation. Used by the view switcher at the foot of the page.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+// Both R² values are read from the gate record rather than typed — see /standards/.
+const __v = S?.gates?.[0]?.variants ?? {};
+const UNCAL = __v.uncalibrated?.kabupaten_r2 == null ? "—" : __v.uncalibrated.kabupaten_r2.toFixed(2).replace("-", "\u2212");
+const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupaten_r2.toFixed(2);
 ---
 
 <html lang="en" data-case="rice" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Rice &amp; Food Security — Java's Harvest from Radar</title>
+    <title>Java's Rice Harvest, from Radar — harvested area and harvest timing</title>
     <meta
       name="description"
       content="Paddy phenology mapped from Sentinel-1 radar across six of Java's largest rice regencies: planted and harvested area, and when the harvest actually lands — benchmarked against BPS KSA."
@@ -288,10 +305,26 @@ const CHAPTERS = [
       .callout { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px;
                  color: var(--ink); font-size: 1.02rem; max-width: 60ch; }
       .warn { border-left-color: var(--alert); }
-    </style>
+    
+      /* Entry layer: a curious reader wants their own question answered, not a tour.
+         Each of these lands on the section that answers it. */
+      .curious { margin: 1.6rem 0 0; padding: 1rem 1.2rem;
+        border: 1px solid var(--rule, #223); background: rgba(255,255,255,0.025); }
+      .curious-head { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem;
+        align-items: baseline; margin: 0 0 0.7rem; font-size: 0.95rem; }
+      .curious ul { list-style: none; margin: 0; padding: 0; display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+        gap: 0.45rem 1.4rem; }
+      .curious li a { display: block; padding: 0.3rem 0; font-size: 0.92rem;
+        text-decoration: none; border-bottom: 1px solid transparent; }
+      .curious li a::before { content: "\2192 "; opacity: 0.55; }
+      .curious li a:hover { border-bottom-color: currentColor; }
+      .plainlink { font-size: 0.85rem; }
+</style>
   </head>
 
   <body>
+    <a class="skip" href="#content">Skip to content</a>
     <nav class="nav" aria-label="Chapters">
       <div class="wrap">
         <a href="#top" class="here">Probe</a>
@@ -321,6 +354,18 @@ const CHAPTERS = [
             <b style="color:var(--phen-harvest)">cut</b> and it drops.
             <b style="color:var(--ink)">Drag the probe.</b>
           </p>
+
+          <div class="curious">
+            <p class="curious-head">
+              <b>What do you want to know?</b>
+              <a class="plainlink" href="./plain/">Or read it without the jargon &rarr;</a>
+            </p>
+            <ul>
+              {QUESTIONS.map(([q, href]) => (
+                <li><a href={href}>{q}</a></li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         <div class="probe-grid" style="margin-top:18px">
@@ -385,8 +430,8 @@ const CHAPTERS = [
       </div>
     )}
 
-    <main class="wrap">
-      <!-- ── 01 ─────────────────────────────────────────────────────────── -->
+    <main id="content" class="wrap">
+      {/* ── 01 ─────────────────────────────────────────────────────────── */}
       <section class="chapter reveal" id="ch01">
         <div class="chap-head">
           <div class="chap-no">01</div>
@@ -407,7 +452,7 @@ const CHAPTERS = [
         </div>
       </section>
 
-      <!-- ── 02 ─────────────────────────────────────────────────────────── -->
+      {/* ── 02 ─────────────────────────────────────────────────────────── */}
       <section class="chapter reveal" id="ch02">
         <div class="chap-head">
           <div class="chap-no">02</div>
@@ -435,7 +480,7 @@ const CHAPTERS = [
         </div>
       </section>
 
-      <!-- ── 03 ─────────────────────────────────────────────────────────── -->
+      {/* ── 03 ─────────────────────────────────────────────────────────── */}
       <section class="chapter reveal" id="ch03">
         <div class="chap-head">
           <div class="chap-no">03</div>
@@ -468,7 +513,7 @@ const CHAPTERS = [
         </div>
       </section>
 
-      <!-- ── 04 ─────────────────────────────────────────────────────────── -->
+      {/* ── 04 ─────────────────────────────────────────────────────────── */}
       <section class="chapter reveal" id="ch04">
         <div class="chap-head">
           <div class="chap-no">04</div>
@@ -489,7 +534,7 @@ const CHAPTERS = [
         </div>
       </section>
 
-      <!-- ── 05 ─────────────────────────────────────────────────────────── -->
+      {/* ── 05 ─────────────────────────────────────────────────────────── */}
       <section class="chapter reveal" id="ch05">
         <div class="chap-head">
           <div class="chap-no">05</div>
@@ -511,7 +556,7 @@ const CHAPTERS = [
         </div>
       </section>
 
-      <!-- ── explore ────────────────────────────────────────────────────── -->
+      {/* ── explore ────────────────────────────────────────────────────── */}
       <section class="chapter reveal" id="explore">
         <div class="chap-head">
           <div class="chap-no">06</div>
@@ -527,7 +572,7 @@ const CHAPTERS = [
         <div class="cols2" id="kab-cards"></div>
       </section>
 
-      <!-- ── method ─────────────────────────────────────────────────────── -->
+      {/* ── method ─────────────────────────────────────────────────────── */}
       <section class="chapter reveal" id="method">
         <div class="chap-head">
           <div class="chap-no">07</div>
@@ -618,7 +663,7 @@ const CHAPTERS = [
         </div>
       </section>
 
-      <!-- ── review ─────────────────────────────────────────────────────── -->
+      {/* ── review ─────────────────────────────────────────────────────── */}
       <section class="chapter reveal review-cta" id="review">
         <div class="chap-head">
           <div class="chap-no">08</div>
@@ -633,7 +678,7 @@ const CHAPTERS = [
             </p>
           </div>
         </div>
-        <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the review article →</a>
+        <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
       </section>
     </main>
 
@@ -1917,9 +1962,7 @@ const CHAPTERS = [
 </style>
       <div>
         <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/people/#taufik-adi-nugraha" style="color:inherit">Taufik Adi Nugraha</a></b>
-        <br /><span class="sm">ORCID <a href="https://orcid.org/0009-0006-0753-4496"
-        style="color:inherit">0009-0006-0753-4496</a></span></p>
+        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
         Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
@@ -1927,9 +1970,58 @@ const CHAPTERS = [
       </div>
       <div>
         <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone in agricultural statistics or rice agronomy. Detected harvested area has an R² of −11.09 against KSA before calibration and 0.82 after. What is missing is whether that calibration is legitimate or is fitting the answer, what KSA's own method assumes, and whether harvest-timing prediction is actionable for anyone.</p>
+        <p>This instrument has no domain author yet. Someone in agricultural statistics or rice agronomy. Detected harvested area has an R² of {UNCAL} against KSA before calibration and {CAL} after. What is missing is whether that calibration is legitimate or is fitting the answer, what KSA's own method assumes, and whether harvest-timing prediction is actionable for anyone.</p>
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Package each case's derived records as a citable, hash-verified artifact.
+
+WHAT THIS IS FOR. /standards/#unverifiable names three things a reader still cannot
+check, in the site's own words:
+
+    "The gate records are in the repository but not deposited anywhere citable. There
+     is no DOI on them, so they can be read but not cited as a fixed object. The
+     provenance manifests carry fetch timestamps but no content hashes, no commit
+     reference and no software versions."
+
+This closes all three. It writes one archive per case containing that case's derived
+records, a MANIFEST.json giving a SHA-256 for every file, the repository commit, the
+Python version and the pinned dependency lock, plus the licence and citation text. The
+archive itself is hashed, so the deposit has a single fingerprint a paper can cite.
+
+WHAT IS DEPOSITED, AND WHAT IS DELIBERATELY NOT. Only DERIVED output goes in — the
+pipeline's own records and the figures built from them. Raw inputs are excluded, and
+not for convenience: /rights/ states plainly that "nothing here redistributes somebody
+else's dataset… what gets published is the derived result — counts, model outputs,
+figures — not a copy of the input", and calls that "partly principle and partly
+self-protection". Sentinel scenes, ERA5 fields and Black Marble granules are somebody
+else's data under somebody else's licence; several of this project's sources are
+already excluded on licence terms alone. Bundling them into a citable deposit would
+break a published commitment and take on the exact liability that page declines. They
+are also already outside git — `.gitignore` excludes `cases/*/data/*` — so the 17 GB on
+this disk is a BACKUP problem, which is a different job from this one.
+
+DETERMINISM. Files are added in sorted order with fixed metadata (mtime 0, uid/gid 0,
+mode 0644), so identical records produce a byte-identical archive and therefore an
+identical hash. Without that the deposit hash changes on every run and cites nothing.
+
+    ops/deposit                 build archives for every case into dist/deposit/
+    ops/deposit jakarta-sinking build one case
+    ops/deposit --verify        re-hash existing archives against their manifests
+    ops/deposit --list          show what would go in, with sizes, and stop
+
+The upload itself is a separate, deliberate step — see the end of this file.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tarfile
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "dist" / "deposit"
+
+# Derived output only. Order matters for readability of the manifest, not for hashing.
+#
+#   data/**.json         the pipeline's own records — gates, stats, reviews, base rates
+#   web/src/data/*.json  the figures the pages import at build time
+#   spec/**              the pre-registered thresholds, which are the point of the gates
+#
+# web/public/data is excluded: it is the same information reshaped for a browser to
+# fetch (quantised geometry, tiles), it is an order of magnitude larger, and nothing is
+# verified against it. If a reader wants the geometry they can rebuild it from records.
+INCLUDE = (
+    ("records", "data", "*.json"),
+    ("figures", "web/src/data", "*.json"),
+    ("spec", "spec", "*"),
+)
+
+
+def sh(*args: str) -> str:
+    try:
+        return subprocess.run(args, cwd=ROOT, capture_output=True, text=True,
+                              timeout=30).stdout.strip()
+    except Exception:
+        return ""
+
+
+def sha256(p: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def cases() -> list[str]:
+    """Cases the site actually publishes, read from the register rather than the disk.
+
+    Same reason ops/gates does it: cascade-cold is built but withdrawn, and a deposit
+    of a case the site does not publish would be citing something nobody can read.
+    """
+    reg = (ROOT / "openstudy" / "src" / "data" / "cases.js").read_text()
+    import re
+    src = "\n".join("" if l.lstrip().startswith("//") else l for l in reg.splitlines())
+    dirs = re.findall(r'\bdir:\s*"([^"]+)"', src)
+    if not dirs:
+        raise SystemExit("  no `dir:` entries in cases.js — cannot decide what to deposit")
+    return dirs
+
+
+def collect(case: str) -> list[tuple[str, pathlib.Path]]:
+    """(arcname, path) pairs, sorted, for one case."""
+    base = ROOT / "cases" / case
+    found: list[tuple[str, pathlib.Path]] = []
+    for label, sub, pat in INCLUDE:
+        d = base / sub
+        if not d.is_dir():
+            continue
+        for p in sorted(d.rglob(pat)):
+            if not p.is_file() or "__pycache__" in p.parts:
+                continue
+            # NEVER a raw fetch. `data/raw/` holds unmodified third-party responses —
+            # global-narrative alone had 40 MB of GDELT API dumps sitting under it, and
+            # an earlier version of this collector swept them straight into the archive.
+            # That would have redistributed somebody else's data inside an artifact
+            # whose own manifest promises it does not, which is worse than not
+            # depositing at all. The exclusion is by path component, not by name, so a
+            # nested raw/ anywhere in the tree is caught.
+            if "raw" in p.relative_to(d).parts:
+                continue
+            found.append((f"{label}/{p.relative_to(d).as_posix()}", p))
+    return sorted(found, key=lambda t: t[0])
+
+
+def vintage_of(case: str) -> str | None:
+    """The case's own data vintage, from whichever record carries one."""
+    for rel in ("web/src/data/article.json", "web/src/data/plain.json",
+                "data/stats.json"):
+        f = ROOT / "cases" / case / rel
+        if not f.exists():
+            continue
+        try:
+            d = json.loads(f.read_text())
+        except Exception:
+            continue
+        v = d.get("vintage")
+        if isinstance(v, (str, int)):
+            return str(v)
+        if isinstance(v, dict):
+            for k in ("ground_last", "last", "through"):
+                if k in v:
+                    return str(v[k])
+        # forest-watch carries no `vintage` key; its data date is the last alert in the
+        # record. Falling back to `generated` would stamp the artifact with a BUILD
+        # date, which is the one thing a data vintage must not be.
+        for holder in ("record", "say"):
+            h = d.get(holder)
+            if isinstance(h, dict) and isinstance(h.get("last_date"), str):
+                return h["last_date"]
+    return None
+
+
+def provenance() -> dict:
+    dirty = sh("git", "status", "--porcelain")
+    return {
+        "commit": sh("git", "rev-parse", "HEAD") or None,
+        "commit_short": sh("git", "rev-parse", "--short", "HEAD") or None,
+        # A deposit built from an uncommitted tree cannot be tied to a readable state of
+        # the code, so the count is recorded rather than hidden. It is a caveat on the
+        # artifact, not a reason to refuse to build one.
+        "uncommitted_files": len([l for l in dirty.splitlines() if l.strip()]),
+        "python": sys.version.split()[0],
+        # NO BUILD TIMESTAMP. It is not a property of the data, and inside the hashed
+        # manifest it made every rebuild produce a different archive — so the hash
+        # identified the moment of packing rather than the content, which is useless to
+        # cite. The commit pins the code and the vintage pins the data; between them the
+        # artifact is fully identified. Build time is written to dist/deposit/BUILD.txt
+        # instead, outside every archive.
+    }
+
+
+def build(case: str, prov: dict) -> dict:
+    files = collect(case)
+    if not files:
+        return {"case": case, "skipped": "no derived records found"}
+
+    lock = ROOT / "cases" / case / "uv.lock"
+    manifest = {
+        "case": case,
+        "site": "https://openstudy.id",
+        "case_url": None,          # filled by the caller, which knows the slug
+        "data_vintage": vintage_of(case),
+        "provenance": prov | ({"uv_lock_sha256": sha256(lock)} if lock.exists() else {}),
+        "licence": {
+            "records": "CC BY 4.0",
+            "code": "MIT",
+            "note": "Derived output only. No third-party input data is redistributed — "
+                    "see https://openstudy.id/rights/",
+        },
+        "excludes": {
+            "raw_inputs": "Satellite granules, reanalysis fields and other fetched "
+                          "inputs are not included. Pipelines fetch them from the "
+                          "origin; each source and its licence is named on the case.",
+            "web_public_data": "Browser-side view data is omitted: it is the same "
+                               "information reshaped for fetching, and nothing is "
+                               "verified against it.",
+        },
+        "files": [],
+    }
+    for arc, p in files:
+        manifest["files"].append({
+            "path": arc,
+            "bytes": p.stat().st_size,
+            "sha256": sha256(p),
+        })
+    manifest["n_files"] = len(files)
+    manifest["total_bytes"] = sum(f["bytes"] for f in manifest["files"])
+    return manifest
+
+
+def write_archive(case: str, manifest: dict) -> pathlib.Path:
+    OUT.mkdir(parents=True, exist_ok=True)
+    tag = manifest.get("data_vintage") or manifest["provenance"]["built_utc"][:10]
+    dest = OUT / f"openstudy-{case}-{tag}.tar.gz"
+    files = collect(case)
+
+    def fixed(ti: tarfile.TarInfo) -> tarfile.TarInfo:
+        # Byte-identical output for identical inputs — see DETERMINISM above.
+        ti.mtime, ti.uid, ti.gid = 0, 0, 0
+        ti.uname, ti.gname = "", ""
+        ti.mode = 0o644
+        return ti
+
+    import gzip, io
+    body = json.dumps(manifest, indent=1, sort_keys=True).encode()
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as tf:
+        mi = tarfile.TarInfo("MANIFEST.json")
+        mi.size = len(body)
+        fixed(mi)
+        tf.addfile(mi, io.BytesIO(body))
+        for arc, p in files:
+            tf.add(p, arcname=arc, filter=fixed)
+    # filename="" and mtime=0: gzip otherwise stamps both into its header, so the
+    # container would differ on every run even with a byte-identical tar inside it.
+    with dest.open("wb") as fh, gzip.GzipFile(filename="", mode="wb", fileobj=fh,
+                                              mtime=0, compresslevel=9) as gz:
+        gz.write(raw.getvalue())
+    return dest
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("case", nargs="?", help="one case directory; default is all published")
+    ap.add_argument("--list", action="store_true", help="show contents and stop")
+    ap.add_argument("--verify", action="store_true", help="re-hash archives against manifests")
+    a = ap.parse_args()
+
+    targets = [a.case] if a.case else cases()
+
+    if a.verify:
+        bad = 0
+        for f in sorted(OUT.glob("openstudy-*.tar.gz")):
+            with tarfile.open(f, "r:gz") as tf:
+                m = json.loads(tf.extractfile("MANIFEST.json").read())
+                mismatch = []
+                for rec in m["files"]:
+                    h = hashlib.sha256(tf.extractfile(rec["path"]).read()).hexdigest()
+                    if h != rec["sha256"]:
+                        mismatch.append(rec["path"])
+            print(f"  {f.name:52} {m['n_files']:4} files  "
+                  f"{'ok' if not mismatch else f'{len(mismatch)} MISMATCH'}")
+            bad += len(mismatch)
+        print(f"\n  archive sha256 (cite this):")
+        for f in sorted(OUT.glob("openstudy-*.tar.gz")):
+            print(f"    {sha256(f)}  {f.name}")
+        return 1 if bad else 0
+
+    prov = provenance()
+    if prov["uncommitted_files"]:
+        print(f"  note: {prov['uncommitted_files']} uncommitted file(s); recorded in the "
+              f"manifest so the artifact is not passed off as a clean build\n")
+
+    total = 0
+    for case in targets:
+        m = build(case, prov)
+        if m.get("skipped"):
+            print(f"  {case:20} skipped — {m['skipped']}")
+            continue
+        if a.list:
+            print(f"  {case:20} {m['n_files']:4} files  {m['total_bytes']/1e6:6.2f} MB  "
+                  f"vintage {m['data_vintage']}")
+            continue
+        dest = write_archive(case, m)
+        total += dest.stat().st_size
+        print(f"  {case:20} {m['n_files']:4} files  {dest.stat().st_size/1e6:6.2f} MB  "
+              f"-> {dest.relative_to(ROOT)}")
+    if not a.list and total:
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        (OUT / "BUILD.txt").write_text(
+            f"built {stamp}\ncommit {prov['commit']}\npython {prov['python']}\n"
+            f"uncommitted_files {prov['uncommitted_files']}\n")
+        print(f"\n  {total/1e6:.1f} MB in {OUT.relative_to(ROOT)}  (built {stamp}, see BUILD.txt)")
+        print("  next: ops/deposit --verify, then upload (see the note at the end of this file)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+# ── DEPOSITING, which is deliberately not automated here ──────────────────────────
+#
+# Minting a DOI is irreversible and public: a Zenodo record cannot be deleted once it
+# has one, and its version history is permanent. That is the whole point of a citable
+# artifact and exactly why a script should not do it as a side effect of a build.
+#
+# To deposit, with a Zenodo token in ZENODO_TOKEN:
+#
+#   1. ops/deposit && ops/deposit --verify
+#   2. Create a deposition, upload the .tar.gz files, set the metadata (title, authors,
+#      licence CC BY 4.0, related identifier -> https://openstudy.id/<slug>/), publish.
+#   3. Put the concept DOI on /standards/ and replace the admission in
+#      #unverifiable that says the records "can be read but not cited as a fixed object".
+#
+# Zenodo issues a concept DOI that always resolves to the newest version plus a
+# per-version DOI. Cite the per-version DOI in a paper and the concept DOI on the site.

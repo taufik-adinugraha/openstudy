@@ -21,6 +21,13 @@
 // The remaining validator FAILs are lightness-band/chroma-floor on shared/design/tokens.css
 // itself, which this case must not edit; they are recorded here rather than silently ignored.
 import "../styles/tokens.css";
+// The dashboard carries 18 terms a non-specialist would not know — AUC, Brier, SHAP,
+// hPa, reanalysis, receptor, parcel, climatology, persistence among them — and had no
+// glossary at all, while the article next door has had one for weeks. Same generator,
+// same definitions; it renders only the terms this page actually uses.
+import { glossaryFor } from "../data/glossary.js";
+import A from "../data/article.json";
+import __src from "./index.astro?raw";
 
 const S = (await import("../data/summary.json").catch(() => null))?.default ?? null;
 const pending = !S;
@@ -28,6 +35,17 @@ const H = S?.headline ?? {};
 const fmtN = (v) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
 const pct = (v, d = 1) => (v == null ? "—" : `${(v * 100).toFixed(d)}%`);
 const num = (v, d = 2) => (v == null ? "—" : Number(v).toFixed(d));
+const inHundred = (v) => (v == null ? "—" : Math.round(v * 100));
+const ens = (h) => A.traj.ensemble.find((e) => e.h === h) ?? {};
+const anch = (y) => A.published.anchor_scores?.[String(y)] ?? {};
+const season = (y) => A.anchors.seasons.find((x) => x.year === y) ?? {};
+const johor = A.traj.singapore.provinces.find((x) => x.p === "Johor") ?? {};
+// The Malaysian share was the one figure on this page with no record behind it, and it
+// was wrong: 29% came from summing the TOP-EIGHT province list, where Johor (329 days)
+// and Pahang (43) were the only Malaysian entries visible. Every Malaysian province
+// below eighth place was invisible to that arithmetic, and the true share is 31%.
+// review.py now derives it from the `country` ISO that ingest_static already writes.
+const MYS_FIRST = A.traj.singapore.first_by_country.MYS;
 
 const GATES = [
   ["G-J1", "Hotspot hygiene", true,
@@ -51,8 +69,23 @@ const CHAPTERS = [
   ["06", "2015 and 2019", "#ch06"],
   ["07", "Explore", "#explore"],
   ["08", "Methodology", "#method"],
-  ["09", "Review", "#review"],
+  ["09", "Technical article", "#review"],
 ];
+const __glossary = glossaryFor(__src.slice(__src.indexOf('\n---', 3)));
+// A curious reader does not want a tour, they want their own question answered. Each
+// of these lands on the section that answers it, so curiosity becomes navigation
+// rather than scrolling. The headings were already plain — what was missing was a way in.
+const QUESTIONS = [
+  ["Was 2015 really as bad as people remember?", "#ch06"],
+  ["What is actually burning down there?", "#ch01"],
+  ["Why does it happen in the same places every year?", "#ch02"],
+  ["Where does the smoke over my city come from?", "#ch04"],
+  ["Who ends up breathing it?", "#ch05"],
+  ["Is this better than the warning system already in use?", "#ch03"],
+];
+// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
+// before concatenation. Used by the view switcher at the foot of the page.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 ---
 
 <html lang="en" data-case="haze" data-theme="dark">
@@ -286,9 +319,39 @@ const CHAPTERS = [
         .skel { animation: none; }
         * { transition-duration: 0.01ms !important; }
       }
-    </style>
+    
+      /* Entry layer. The dashboard's own headings were already plain — "What is
+         actually burning", "Who breathes it" — but there was no way in and no glossary,
+         so a curious non-specialist met 3,471 words and 18 undefined terms. */
+      .curious { margin: 1.6rem 0 0; padding: 1rem 1.2rem;
+        border: 1px solid var(--rule, #223); background: rgba(255,255,255,0.025); }
+      .curious-head { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem;
+        align-items: baseline; margin: 0 0 0.7rem; font-size: 0.95rem; }
+      .curious-head b { color: var(--fg, #e8ede9); }
+      .plainlink { font-size: 0.85rem; }
+      .curious ul { list-style: none; margin: 0; padding: 0; display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+        gap: 0.45rem 1.4rem; }
+      .curious li a { display: block; padding: 0.3rem 0; font-size: 0.92rem;
+        text-decoration: none; border-bottom: 1px solid transparent; }
+      .curious li a::before { content: "→ "; opacity: 0.55; }
+      .curious li a:hover { border-bottom-color: currentColor; }
+      .glossary { border: 1px solid var(--rule, #223); background: rgba(255,255,255,0.02); }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex;
+        flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; font-weight: 600;
+        list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent, #7ad); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.78rem; font-weight: 400; color: var(--muted, #8a9); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.6;
+        color: var(--muted, #8a9); }
+</style>
   </head>
   <body>
+    <a class="skip" href="#content">Skip to content</a>
     <div id="fail" role="alert"></div>
 
     <nav class="toc" aria-label="Chapters">
@@ -298,8 +361,8 @@ const CHAPTERS = [
       </ol>
     </nav>
 
-    <main>
-      <!-- ══════════════════════════ HERO ══════════════════════════ -->
+    <main id="content">
+      {/* ══════════════════════════ HERO ══════════════════════════ */}
       <section class="hero wrap" id="top">
         <span class="stamp">Indonesia → Singapore · {pending ? "pipeline not yet run" : "live"}</span>
         <h1>The smoke that closed Singapore's schools — where was that air three days earlier, and what was burning under it?</h1>
@@ -310,6 +373,18 @@ const CHAPTERS = [
           already does detection extremely well. The gap is the two or three days before — and the
           attribution afterwards.
         </p>
+
+          <div class="curious">
+            <p class="curious-head">
+              <b>What do you want to know?</b>
+              <a class="plainlink" href="./plain/">Or read it without the jargon →</a>
+            </p>
+            <ul>
+              {QUESTIONS.map(([q, href]) => (
+                <li><a href={href}>{q}</a></li>
+              ))}
+            </ul>
+          </div>
 
         <div class="tiles">
           <div class="tile">
@@ -373,21 +448,21 @@ const CHAPTERS = [
           trajectory is a line, not a plume; the spread of the ensemble is a proxy for dispersion,
           not a simulation of it. Release heights come from CAMS GFAS where GFAS exists and from a
           parameterised plume rise where it does not — and in this build the fallback carries
-          <b>96.3%</b> of parcels, because GFAS has no injection height before 2019. The share is
+          <b>{pct(A.traj.plume_rise_fallback_share, 1)}</b> of parcels, because GFAS has no injection height before 2019. The share is
           printed in the methodology and the review measures what it costs.
         </p>
         <p class="muted" style="margin-top: var(--space-2); font-size: 13px;">
-          <b>How far back this can be read.</b> Across all 9,594 receptor-days in the archive the
-          ensemble's half-width is 24 km at six hours, 82 km at a day, and <b>177 km at 72 hours</b>,
-          by which point only 55% of parcels are still inside the domain. A province-level answer is
+          <b>How far back this can be read.</b> Across all {fmtN(A.traj.receptor_days)} receptor-days in the archive the
+          ensemble's half-width is {fmtN(ens(6).med)} km at six hours, {fmtN(ens(24).med)} km at a day, and <b>{fmtN(ens(72).med)} km at 72 hours</b>,
+          by which point only {pct(ens(72).surv, 0)} of parcels are still inside the domain. A province-level answer is
           inside the instrument's resolution at a day and at the edge of it at three; the top-ranked
-          province changes on 27% of episodes if the window is 24 hours instead of 72. The
-          trajectory says <em>where the air was</em>, not who lit the fire, and the review article
+          province changes on {pct(1 - A.traj.truncation.top_province_same_at_24h, 0)} of episodes if the window is 24 hours instead of 72. The
+          trajectory says <em>where the air was</em>, not who lit the fire, and the technical article
           puts numbers on how far that can be pushed.
         </p>
       </section>
 
-      <!-- ══════════════════════════ 01 ══════════════════════════ -->
+      {/* ══════════════════════════ 01 ══════════════════════════ */}
       <section class="wrap" id="ch01">
         <span class="chnum">Chapter 01</span>
         <h2>What is actually burning</h2>
@@ -429,7 +504,7 @@ const CHAPTERS = [
         <div class="chart" id="ch-year"></div>
       </section>
 
-      <!-- ══════════════════════════ 02 ══════════════════════════ -->
+      {/* ══════════════════════════ 02 ══════════════════════════ */}
       <section class="wrap" id="ch02">
         <span class="chnum">Chapter 02</span>
         <h2>Why here, why now</h2>
@@ -443,9 +518,9 @@ const CHAPTERS = [
           <b>The obvious objection, tested.</b> Blocking by season does not stop the model
           memorising <em>where</em> fire lives: every cell is in both train and test, and seven of
           its features are that cell's own fire history. The review refits the whole model with the
-          split blocked in <b>space</b> as well as season — cells grouped into 73 blocks of 2°,
+          split blocked in <b>space</b> as well as season — cells grouped into {A.spatial.n_blocks} blocks of {A.spatial.block_deg}°,
           assigned at random to four folds — so that no scored cell was ever seen in training. It
-          costs <b>0.0054 AUC at one day</b> and 0.0083 at seven. The skill is in the weather and
+          costs <b>{num(-A.spatial.per_lead[1].delta_auc, 4)} AUC at one day</b> and {num(-A.spatial.per_lead[7].delta_auc, 4)} at seven. The skill is in the weather and
           the fuel, not in the memory of the map.
         </p>
 
@@ -484,7 +559,7 @@ const CHAPTERS = [
         <div class="chart" id="ch-reliability"></div>
       </section>
 
-      <!-- ══════════════════════════ 03 ══════════════════════════ -->
+      {/* ══════════════════════════ 03 ══════════════════════════ */}
       <section class="wrap" id="ch03">
         <span class="chnum">Chapter 03</span>
         <h2>Against the index everyone uses</h2>
@@ -496,11 +571,11 @@ const CHAPTERS = [
           probability on the same folds.
         </p>
         <p class="muted" style="font-size: 14px">
-          <b>Read the AUC column with the next sentence attached.</b> Fire happens on 3.76% of
+          <b>Read the AUC column with the next sentence attached.</b> Fire happens on {pct(A.rescore.per_lead[1].base_rate, 2)} of
           cell-days, and on a rare event AUC is dominated by easy true negatives. The same
-          predictions score an <b>average precision of 0.292</b> at one day — 7.8× the base rate,
+          predictions score an <b>average precision of {num(A.rescore.per_lead[1].scores.model.ap, 3)}</b> at one day — {num(A.rescore.per_lead[1].scores.model.ap_lift, 1)}× the base rate,
           real skill, honestly sized — and at an alert budget of 1% of cell-days the model is right
-          <b>53 times in 100</b> at one day and <b>37 in 100</b> at seven. AUC and average precision
+          <b>{inHundred(A.rescore.per_lead[1].scores.model.p1)} times in 100</b> at one day and <b>{inHundred(A.rescore.per_lead[7].scores.model.p1)} in 100</b> at seven. AUC and average precision
           also rank the two internal baselines in <em>opposite</em> orders, which is why the review
           article argues the gate metric should be the second one.
         </p>
@@ -509,14 +584,14 @@ const CHAPTERS = [
           <b>What the FWI column was scored on, and what changed.</b> Until this review the CEMS
           record on disk covered only <b>two of the three held-out seasons</b> — 2014, 2015 and 2017
           had been recorded as rejected rather than queued — so the "BSS vs CEMS FWI" column was
-          computed on one held-out season and 133,386 cell-days while the AUC column beside it was
-          computed on 2,142,680 across three. The cause was a defect in this pipeline's own
+          computed on one held-out season and {fmtN(A.fwi.reviewed_build.published_n)} cell-days while the AUC column beside it was
+          computed on {fmtN(A.published.per_lead[1].n)} across three. The cause was a defect in this pipeline's own
           Copernicus queue driver: a rejected job's cooling-off timestamp was refreshed on every
           poll, so it could never be resubmitted. That is fixed, all fifteen CEMS years are now on
-          disk, and the comparison above is re-scored on <b>266,658 cell-days across two held-out
+          disk, and the comparison above is re-scored on <b>{fmtN(A.published.per_lead[1].fwi_n)} cell-days across two held-out
           seasons</b>, with an even-handed re-scoring across all three at a 100% join. The claim
           survives, and it was flattered: the index's best season had been the one it was tested on,
-          so the model's skill against it at one day falls from +0.131 to <b>+0.108</b>. A second,
+          so the model's skill against it at one day falls from +{num(A.fwi.reviewed_build.bss_vs_fwi[1], 3)} to <b>+{num(A.published.per_lead[1].fwi_bss, 3)}</b>. A second,
           sharper caveat: the composite FWI is <b>not the best member of its own family here</b> —
           the Build-Up Index beats it at every lead, which is exactly what de Groot et al. (2007)
           assumed when they built Indonesia's fire-danger system around the Drought Code, and what
@@ -532,7 +607,7 @@ const CHAPTERS = [
         <div class="chart" id="ch-gap"></div>
       </section>
 
-      <!-- ══════════════════════════ 04 ══════════════════════════ -->
+      {/* ══════════════════════════ 04 ══════════════════════════ */}
       <section class="wrap" id="ch04">
         <span class="chnum">Chapter 04</span>
         <h2>The plume</h2>
@@ -544,8 +619,8 @@ const CHAPTERS = [
         </p>
         <p class="muted" style="font-size: 14px">
           <b>In this build the fallback carries almost all of it.</b> GFAS publishes a usable
-          injection height only over the later part of the archive, so <b>3.7%</b> of parcels were
-          released at a measured height and <b>96.3%</b> at the parameterised one. That is the
+          injection height only over the later part of the archive, so <b>{pct(1 - A.traj.plume_rise_fallback_share, 1)}</b> of parcels were
+          released at a measured height and <b>{pct(A.traj.plume_rise_fallback_share, 1)}</b> at the parameterised one. That is the
           single most consequential number in this chapter and it belongs in the first paragraph
           rather than the methodology — Draxler and Hess showed that releasing at 10, 200 and 750 m
           changes a trajectory substantially where a half-degree horizontal offset barely does.
@@ -558,7 +633,7 @@ const CHAPTERS = [
         <div id="plume-block"><div class="loading skel" style="height: 220px"></div></div>
       </section>
 
-      <!-- ══════════════════════════ 05 ══════════════════════════ -->
+      {/* ══════════════════════════ 05 ══════════════════════════ */}
       <section class="wrap" id="ch05">
         <span class="chnum">Chapter 05</span>
         <h2>Who breathes it</h2>
@@ -571,7 +646,7 @@ const CHAPTERS = [
         <div id="receptors"><div class="loading skel" style="height: 320px"></div></div>
       </section>
 
-      <!-- ══════════════════════════ 06 ══════════════════════════ -->
+      {/* ══════════════════════════ 06 ══════════════════════════ */}
       <section class="wrap" id="ch06">
         <span class="chnum">Chapter 06</span>
         <h2>2015 and 2019</h2>
@@ -587,15 +662,15 @@ const CHAPTERS = [
           seasons admits one, and two anchors cannot occupy one slot — and the threshold is not
           moved. But the model reproduces the observed severity ordering of <b>all seven seasons
           exactly</b> (Spearman ρ = 1.00), having never been trained on two of them, and scores the
-          anchors blind at AUC 0.909 in 2015 and 0.904 in 2019 — higher than its own
+          anchors blind at AUC {num(anch(2015).auc, 3)} in 2015 and {num(anch(2019).auc, 3)} in 2019 — higher than its own
           cross-validated folds. One qualification belongs beside it: the ordering is exact but the
-          top of the distribution is compressed. Observed, 2019 exceeds 2012 by 29%; modelled, by
-          0.9%. Right in rank, fragile in magnitude.
+          top of the distribution is compressed. Observed, 2019 exceeds 2012 by {pct(season(2019).observed / season(2012).observed - 1, 0)}; modelled, by
+          {pct(season(2019).modelled / season(2012).modelled - 1, 1)}. Right in rank, fragile in magnitude.
         </p>
         <div id="anchors"><div class="loading skel" style="height: 260px"></div></div>
       </section>
 
-      <!-- ══════════════════════════ EXPLORE ══════════════════════════ -->
+      {/* ══════════════════════════ EXPLORE ══════════════════════════ */}
       <section class="wrap" id="explore">
         <span class="chnum">Chapter 07</span>
         <h2>Explore</h2>
@@ -618,7 +693,7 @@ const CHAPTERS = [
         <div class="tscroll"><table id="episode-table"><tbody></tbody></table></div>
       </section>
 
-      <!-- ══════════════════════════ METHOD ══════════════════════════ -->
+      {/* ══════════════════════════ METHOD ══════════════════════════ */}
       <section class="wrap" id="method">
         <span class="chnum">Chapter 08</span>
         <h2>Methodology, and where it breaks</h2>
@@ -685,8 +760,8 @@ const CHAPTERS = [
               <code>apims.doe.gov.my</code> 404s on every path including root, and the only
               aggregator carrying it forbids commercial use verbatim, so there is no Malaysian
               <em>receptor</em> to validate against. The trajectory engine still integrates over the
-              whole box, and across 1,284 Singapore episode days it names a <b>Malaysian</b>
-              province first on 29% of them — Johor alone on 25.6%, more often than any Indonesian
+              whole box, and across {fmtN(A.traj.singapore.episode_days)} Singapore episode days it names a <b>Malaysian</b>
+              province first on {pct(MYS_FIRST, 0)} of them — Johor alone on {pct(johor.share, 1)}, more often than any Indonesian
               province. So the honest scope is <b>Indonesia and Malaysia → Singapore, validated
               only at Singapore</b>. An earlier version of this page said "Indonesia → Singapore
               only", which the model's own attribution contradicts.</li>
@@ -709,8 +784,8 @@ const CHAPTERS = [
               against them yet. The physics check is outstanding rather than passed, and it is one
               re-run away.</li>
           <li><b>Pooling three seasons hides a threshold crossing.</b> At seven days' lead the
-              model scores 0.794 on the 2016 season alone — below the 0.80 the check asks for —
-              against 0.844 on 2018. The pooled 0.822 is a mean over a range that straddles its own
+              model scores {num(A.fwi.per_lead[7].by_fold[2016].model_auc, 3)} on the 2016 season alone — below the 0.80 the check asks for —
+              against {num(A.fwi.per_lead[7].by_fold[2018].model_auc, 3)} on 2018. The pooled {num(A.published.per_lead[7].auc, 3)} is a mean over a range that straddles its own
               threshold, and the spread belongs beside the mean.</li>
           <li><b>The two halves of the case cover different years.</b> The risk model is fitted on
               2012 and 2015–2019 and 2026; the trajectory model is integrated on 2014, 2015, 2019,
@@ -741,23 +816,39 @@ const CHAPTERS = [
         <div id="licences" class="muted" style="font-size: 13px"></div>
       </section>
 
-      <!-- ══════════════════════════ REVIEW ══════════════════════════ -->
+      {/* ══════════════════════════ REVIEW ══════════════════════════ */}
+      {__glossary.length > 0 && (
+        <section class="wrap" id="words">
+          <details class="glossary">
+            <summary>
+              <span>Words on this page, in plain language</span>
+              <span class="gcount">{__glossary.length} terms</span>
+            </summary>
+            <dl>
+              {__glossary.map((g) => (
+                <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+              ))}
+            </dl>
+          </details>
+        </section>
+      )}
+
       <section class="wrap review-cta" id="review">
-        <span class="chnum">09 · Review</span>
+        <span class="chnum">09 · Technical article</span>
         <h2>Audited adversarially, by its own author.</h2>
         <p>
           A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It refits the
           whole model with the split blocked in space as well as season — and finds the skill
           survives, which is the strongest result on this page and one this build never tested for.
-          It also shows that AUC is the wrong gate metric for a 3.8% event; it traces "beats the
+          It also shows that AUC is the wrong gate metric for a {pct(A.published.per_lead[1].base_rate, 1)} event; it traces "beats the
           FWI" back to a single held-out season, finds the queue bug that caused it, fixes it,
           drains the three missing CEMS years and re-scores; it shows the Build-Up Index beating the
           composite index the model is measured against; and it replays the attribution over all
-          1,284 Singapore episode days, where it points at Johor before South Sumatra — which the
+          {fmtN(A.traj.singapore.episode_days)} Singapore episode days, where it points at Johor before South Sumatra — which the
           published dispersion-modelling literature independently supports. Every correction on this
           page came from it.
         </p>
-        <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the review article →</a>
+        <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
       </section>
 
       <footer class="wrap">
@@ -1408,10 +1499,27 @@ const CHAPTERS = [
             }
             if (bd > 900) { hoverIdx = -1; tip.hide(); map.redraw(); return; }
             hoverIdx = best;
-            const p = vals[best] / 255;
+            // PEATGRIDS ships peat thickness with no unit in the raster, and its own
+          // metadata file says "predicted peat thickness in meters from land surface".
+          // Its global values cannot be metres: the non-zero median is 211 and the
+          // maximum 717, while the deepest peat on Earth is around twenty metres. At a
+          // hundredth they are textbook — a 2.1 m median, a 7.2 m maximum.
+          //
+          // This tooltip printed the raw value with an "m" suffix, so it told readers a
+          // cell held 263 metres of peat. The model is a tree ensemble and is invariant
+          // to a monotone rescale, so no published score is affected — only what a
+          // reader was shown.
+          //
+          // The value is therefore divided by 100 and marked "~", because the source's
+          // own documentation contradicts its data and this page should not pretend to
+          // have resolved that. See the methods page.
+          const peatLabel = (v) =>
+            !v ? "none" : `~${(v / 100).toFixed(1)} m`;
+
+          const p = vals[best] / 255;
             tip.show(`<b>${(p * 100).toFixed(1)}% ignition probability</b><br>
               <span class="r">${grid.province[best] || "—"} · ${grid.cells[best][0].toFixed(2)}, ${grid.cells[best][1].toFixed(2)}<br>
-              peat ${grid.peat_m[best].toFixed(2)} m · ${lead}-day lead</span>`, e.clientX, e.clientY);
+              peat ${peatLabel(grid.peat_m[best])} · ${lead}-day lead</span>`, e.clientX, e.clientY);
             map.redraw();
           });
           map.canvas.addEventListener("pointerleave", () => { hoverIdx = -1; tip.hide(); map.redraw(); });
@@ -2060,9 +2168,7 @@ const CHAPTERS = [
       </style>
       <div>
         <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/people/#taufik-adi-nugraha" style="color:inherit">Taufik Adi Nugraha</a></b>
-        <br /><span class="sm">ORCID <a href="https://orcid.org/0009-0006-0753-4496"
-        style="color:inherit">0009-0006-0753-4496</a></span></p>
+        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
         Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
@@ -2074,5 +2180,54 @@ const CHAPTERS = [
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

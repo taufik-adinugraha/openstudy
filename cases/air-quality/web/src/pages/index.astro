@@ -12,7 +12,7 @@ const S = (await import("../data/summary.json").catch(() => null))?.default ?? n
 // The review's data layer (pipeline/article.py). This page quotes a handful of its
 // numbers — the honest denominators, the daily-basis exceedance, the reference-grade
 // subset, the strongest trivial baseline — so the corrections it demanded are applied
-// here from the same source the review page reads, not retyped.
+// here from the same source the technical page reads, not retyped.
 const R = (await import("../data/article.json").catch(() => null))?.default ?? null;
 
 const n0 = (v) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
@@ -59,6 +59,9 @@ const maskEffect = ffNrt
     `seam falls inside, both products now read as roughly a third static (34% archive, 36% ` +
     `near-real-time); before the fix the near-real-time side read as zero.`
   : "";
+// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
+// before concatenation. Used by the view switcher at the foot of the page.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 ---
 
 <html lang="en" data-case="airquality" data-theme="dark">
@@ -70,10 +73,10 @@ const maskEffect = ffNrt
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
 
-    <!-- is:global is load-bearing: Astro scopes <style> by stamping the
+    {/* is:global is load-bearing: Astro scopes <style> by stamping the
          template's elements, and half this page's DOM (tooltip rows, the KPI
          cards, the AQI legend swatches) is built at runtime by d3, so scoped
-         rules would silently never match it. -->
+         rules would silently never match it. */}
     <style is:global>
       /* ── ramp: AQI, data only ─────────────────────────────────────── */
       :root {
@@ -366,6 +369,7 @@ const maskEffect = ffNrt
   </head>
 
   <body>
+    <a class="skip" href="#content">Skip to content</a>
     <header class="stamp-bar">
       <span class="stamp"><span class="pulse" aria-hidden="true"></span>JABODETABEK AIR QUALITY NOWCAST</span>
       <span class="stamp dim">CASE E · OPERATIONAL PIPELINE</span>
@@ -373,8 +377,9 @@ const maskEffect = ffNrt
         GROUND {dt(groundLast)} · BUILT {dt(generated)} · {passed}/{total} GATES
       </span>
     </header>
+    <main id="content">
 
-    <!-- ══ HERO — the signature moment: 72 hours breathing over the city ══ -->
+    {/* ══ HERO — the signature moment: 72 hours breathing over the city ══ */}
     <section class="hero" aria-label="72-hour PM2.5 forecast">
       <canvas id="sky" aria-hidden="true"></canvas>
       <div class="hero-grid">
@@ -402,7 +407,7 @@ const maskEffect = ffNrt
       </div>
     </section>
 
-    <!-- ══ 01 · the air today ══════════════════════════════════════════ -->
+    {/* ══ 01 · the air today ══════════════════════════════════════════ */}
     <section class="chapter rv">
       <span class="eyebrow">01 · The air today</span>
       <h2>Jakarta's air is not occasionally bad. It is usually bad.</h2>
@@ -415,7 +420,7 @@ const maskEffect = ffNrt
         classes: across the <b>{n0(rProv.reference_n)}</b> hours from the two reference-grade
         regulatory monitors the mean is <b>{n1(rProv.reference_mean)}&nbsp;µg/m³</b>, against
         <b>{n1(rProv.consumer_mean)}</b> across the {n0(rProv.consumer_n)} hours from consumer-grade
-        units. The gap is instrument, not geography, and the review page quantifies it.</p>
+        units. The gap is instrument, not geography, and the technical page quantifies it.</p>
       ) : null}
       <p>Below, everything the most recently reporting sensor has actually sent in the last
       three weeks — not a smoothed line, the raw hours, gaps and all. It is a thin record,
@@ -448,7 +453,7 @@ const maskEffect = ffNrt
       anyone who has to <em>schedule</em> something. The value is in the next 72 hours.</p>
     </section>
 
-    <!-- ══ 02 · the forecast ═══════════════════════════════════════════ -->
+    {/* ══ 02 · the forecast ═══════════════════════════════════════════ */}
     <section class="chapter rv">
       <span class="eyebrow">02 · The forecast</span>
       <h2>Beating &ldquo;tomorrow looks like today&rdquo;</h2>
@@ -465,13 +470,13 @@ const maskEffect = ffNrt
         against that stronger rule the improvement is <b>{pct(rGate.skill_vs_best, 1)}</b>
         [{pct(rGate.ci[0], 1)}, {pct(rGate.ci[1], 1)}], which is <b>below</b> the {pct(rGate.threshold, 0)}
         this case registered in advance. The skill check below is reported against persistence, as it
-        was written; on the fairer ruler it would not pass, and the review page works through why.</p>
+        was written; on the fairer ruler it would not pass, and the technical page works through why.</p>
       ) : null}
       <p>Every number here comes from a single <b>time-based</b> split: the model never sees
       an hour later than the cut, and is then asked about the months that follow. A random
       split would leak tomorrow into today's training set and inflate every figure on this
       page. Two baselines are drawn below — <b>persistence</b> (carry the last reading forward) and
-      <b>diurnal climatology</b> (the average for this hour of day) — and the review page adds four
+      <b>diurnal climatology</b> (the average for this hour of day) — and the technical page adds four
       more.</p>
       <div class="panel">
         <div class="panel-head">
@@ -492,7 +497,7 @@ const maskEffect = ffNrt
       night to afternoon. Read the curve against the line it is drawn on.</p>
     </section>
 
-    <!-- ══ 03 · what drives it ═════════════════════════════════════════ -->
+    {/* ══ 03 · what drives it ═════════════════════════════════════════ */}
     <section class="chapter rv">
       <span class="eyebrow">03 · What drives it</span>
       <h2>What the model actually leans on</h2>
@@ -513,7 +518,7 @@ const maskEffect = ffNrt
       would fail the moment conditions changed. One of the published checks exists to test exactly that.</p>
     </section>
 
-    <!-- ══ 04 · the airshed ════════════════════════════════════════════ -->
+    {/* ══ 04 · the airshed ════════════════════════════════════════════ */}
     <section class="chapter rv">
       <span class="eyebrow">04 · The airshed</span>
       <h2>Where the bad air comes from</h2>
@@ -562,7 +567,7 @@ const maskEffect = ffNrt
       regional total.</p>
     </section>
 
-    <!-- ══ 05 · one live sensor ════════════════════════════════════════ -->
+    {/* ══ 05 · one live sensor ════════════════════════════════════════ */}
     <section class="chapter rv">
       <span class="eyebrow">05 · The finding nobody publishes</span>
       <h2>A metropolis of 32 million is watched by
@@ -623,7 +628,7 @@ const maskEffect = ffNrt
       most important output this pipeline has.</p>
     </section>
 
-    <!-- ══ 06 · validation ═════════════════════════════════════════════ -->
+    {/* ══ 06 · validation ═════════════════════════════════════════════ */}
     <section class="chapter rv">
       <span class="eyebrow">06 · Validation</span>
       <h2>The held-out months, unedited</h2>
@@ -680,9 +685,9 @@ const maskEffect = ffNrt
       written to catch is worth publishing too.</p>
     </section>
 
-    <!-- ══ 07 · review ═════════════════════════════════════════════════ -->
+    {/* ══ 07 · review ═════════════════════════════════════════════════ */}
     <section class="chapter rv review-cta">
-      <span class="eyebrow">07 · Review</span>
+      <span class="eyebrow">07 · Technical article</span>
       <h2>Audited adversarially, by its own author.</h2>
       <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It re-derives the
       headline against five baselines this page did not try and finds the skill check fails on the
@@ -690,10 +695,10 @@ const maskEffect = ffNrt
       autocorrelation, not of the model; it dates the month the city's last two co-located
       instruments stopped agreeing; and it argues the thin network is not this case's limitation but
       its result.</p>
-      <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the review article →</a>
+      <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
     </section>
 
-    <!-- ══ methodology ═════════════════════════════════════════════════ -->
+    {/* ══ methodology ═════════════════════════════════════════════════ */}
     <footer class="method">
       <div class="meth-grid">
         <div>
@@ -717,7 +722,7 @@ const maskEffect = ffNrt
           instruments are consumer-grade and uncorrected: two of them {rCo ? `${rCo.m} metres apart differ by ${n1(rCo.mae)} µg/m³ on the hours both report` : "differ materially where they overlap"},
           which is the floor no forecast can be scored below. The held-out window is also not
           evenly populated — the panel it is measured on shrinks from six stations to one across
-          it, and the review page works through what that does to every number here.</p>
+          it, and the technical page works through what that does to every number here.</p>
         </div>
         <div>
           <h3>Sources &amp; attribution</h3>
@@ -2064,9 +2069,7 @@ const maskEffect = ffNrt
       </style>
       <div>
         <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/people/#taufik-adi-nugraha" style="color:inherit">Taufik Adi Nugraha</a></b>
-        <br /><span class="sm">ORCID <a href="https://orcid.org/0009-0006-0753-4496"
-        style="color:inherit">0009-0006-0753-4496</a></span></p>
+        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
         Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
@@ -2078,5 +2081,55 @@ const maskEffect = ffNrt
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
+    </main>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

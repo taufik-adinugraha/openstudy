@@ -8,6 +8,19 @@
 // on this page is invented in the browser — all of them come from the pipeline's JSON.
 import "../styles/tokens.css";
 import "maplibre-gl/dist/maplibre-gl.css";
+import A from "../data/article.json";
+
+// The regency count is read from the record, not typed — see /standards/.
+const NREG = A.skill.lopo.n;
+const QUESTIONS = [
+  ["How good is it, really?", "#ch2"],
+  ["What is the satellite actually looking at?", "#ch3"],
+  ["Can it go below the official survey?", "#ch4"],
+  ["What does the official map already show?", "#ch1"],
+];
+// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
+// before concatenation. Used by the view switcher at the foot of the page.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 ---
 
 <html lang="en" data-case="poverty" data-theme="dark">
@@ -33,13 +46,13 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <a href="#ch4">04 Below the line</a>
         <a href="#explore">Explore</a>
         <a href="#method">Method</a>
-        <a href="#review">Review</a>
+        <a href="#review"><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
       </nav>
       <span class="stamp" id="top-stamp">LOADING</span>
     </header>
 
     <main id="main">
-      <!-- ═══════════════════════════ HERO — the reveal ═══════════════════════════ -->
+      {/* ═══════════════════════════ HERO — the reveal ═══════════════════════════ */}
       <section id="hero" aria-labelledby="hero-title">
         <div class="hero-canvas-wrap">
           <div id="hero-map"></div>
@@ -58,13 +71,25 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <div class="hero-copy">
           <span class="eyebrow">Small-area estimation</span>
           <h1 id="hero-title">Poverty mapping<br />from space</h1>
-          <p class="lede">BPS publishes a poverty rate for 514 kabupaten and kota, once a year.
+          <p class="lede">BPS publishes a poverty rate for {NREG} kabupaten and kota, once a year.
           Below that line nothing official exists. But the signal is overhead: how many roofs,
           how big they are, how bright the night, how much of the ground is built.
           This case learns the relationship against every official rate from 2016 to 2025,
           tests it on provinces the model has never seen, publishes the result whichever way
           it falls, and then carries it down to the kecamatan — <em>distributing</em> the
           official number, never replacing it.</p>
+
+          <div class="curious">
+            <p class="curious-head">
+              <b>What do you want to know?</b>
+              <a class="plainlink" href="./plain/">Or read it without the jargon &rarr;</a>
+            </p>
+            <ul>
+              {QUESTIONS.map(([q, href]) => (
+                <li><a href={href}>{q}</a></li>
+              ))}
+            </ul>
+          </div>
           <div class="hero-ctl" id="hero-ctl" hidden>
             <div class="segmented" role="group" aria-label="Left-hand layer">
               <button data-sees="bld_per_km2" class="on">Roofs</button>
@@ -80,20 +105,20 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <div class="scroll-cue" aria-hidden="true"><span></span>SCROLL</div>
       </section>
 
-      <!-- ═══════════════════════════ big stats ═══════════════════════════ -->
+      {/* ═══════════════════════════ big stats ═══════════════════════════ */}
       <section id="stats" class="band reveal">
         <p class="verdict" id="verdict" hidden></p>
         <div class="stat-row" id="stat-row"></div>
       </section>
 
-      <!-- ═══════════════════════════ CH 1 ═══════════════════════════ -->
+      {/* ═══════════════════════════ CH 1 ═══════════════════════════ */}
       <section class="chapter" id="ch1" aria-labelledby="ch1-h">
         <div class="ch-head reveal">
           <span class="chno">01</span>
           <div>
             <h2 id="ch1-h">The official map, and its resolution</h2>
             <p class="lede">Every number this case is judged against comes from one place: the
-            March Susenas, published by BPS as a poverty headcount for each of 514 regencies and
+            March Susenas, published by BPS as a poverty headcount for each of {NREG} regencies and
             cities. It is authoritative, it is annual, and it is the coarsest unit at which
             Indonesian poverty is publicly measured — a single rate for territories that run
             from 4 km² to 44,000 km².</p>
@@ -104,14 +129,14 @@ import "maplibre-gl/dist/maplibre-gl.css";
           <figure class="card">
             <figcaption>
               <h3>The national headcount, 2016–2025</h3>
-              <p class="cap">Population-weighted mean of the 514 published regency rates, and
+              <p class="cap">Population-weighted mean of the {NREG} published regency rates, and
               the band between the 10th and 90th percentile regency.</p>
             </figcaption>
             <div class="chart" id="trend-chart"></div>
           </figure>
           <figure class="card">
             <figcaption>
-              <h3>514 regencies, one year</h3>
+              <h3>{NREG} regencies, one year</h3>
               <p class="cap">Every regency in the latest release, sorted. Hover for the name and
               rate; the spread is the reason a national average tells a client almost nothing.</p>
             </figcaption>
@@ -122,7 +147,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <p class="sowhat reveal"><b>So what.</b> <span id="ch1-sowhat">—</span></p>
       </section>
 
-      <!-- ═══════════════════════════ CH 2 ═══════════════════════════ -->
+      {/* ═══════════════════════════ CH 2 ═══════════════════════════ */}
       <section class="chapter" id="ch2" aria-labelledby="ch2-h">
         <div class="ch-head reveal">
           <span class="chno">02</span>
@@ -146,7 +171,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
             handing the model the true line closes only a small part of the shortfall. The
             claim is <b>withdrawn</b> and replaced by the tail-statistic explanation, which the
             evidence does support. The full accounting, including four other claims that did
-            not survive, is in <a href="./article/#corrections">the review article</a>.
+            not survive, is in <a href="./article/#s14">the technical article</a>.
           </p>
         </div>
 
@@ -200,7 +225,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <p class="sowhat reveal"><b>So what.</b> <span id="ch2-sowhat">—</span></p>
       </section>
 
-      <!-- ═══════════════════════════ CH 3 ═══════════════════════════ -->
+      {/* ═══════════════════════════ CH 3 ═══════════════════════════ */}
       <section class="chapter" id="ch3" aria-labelledby="ch3-h">
         <div class="ch-head reveal">
           <span class="chno">03</span>
@@ -237,7 +262,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <p class="sowhat reveal"><b>So what.</b> <span id="ch3-sowhat">—</span></p>
       </section>
 
-      <!-- ═══════════════════════════ CH 4 ═══════════════════════════ -->
+      {/* ═══════════════════════════ CH 4 ═══════════════════════════ */}
       <section class="chapter" id="ch4" aria-labelledby="ch4-h">
         <div class="ch-head reveal">
           <span class="chno">04</span>
@@ -275,7 +300,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <p class="sowhat reveal"><b>So what.</b> <span id="ch4-sowhat">—</span></p>
       </section>
 
-      <!-- ═══════════════════════════ EXPLORE ═══════════════════════════ -->
+      {/* ═══════════════════════════ EXPLORE ═══════════════════════════ */}
       <section class="chapter wide" id="explore" aria-labelledby="ex-h">
         <div class="ch-head reveal">
           <span class="chno">05</span>
@@ -328,7 +353,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
         </div>
       </section>
 
-      <!-- ═══════════════════════════ METHOD ═══════════════════════════ -->
+      {/* ═══════════════════════════ METHOD ═══════════════════════════ */}
       <section class="chapter" id="method" aria-labelledby="me-h">
         <div class="ch-head reveal">
           <span class="chno">06</span>
@@ -416,7 +441,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         </div>
       </section>
 
-      <!-- ═══════════════════════════ REVIEW ═══════════════════════════ -->
+      {/* ═══════════════════════════ REVIEW ═══════════════════════════ */}
       <section class="chapter review-cta" id="review" aria-labelledby="rv-h">
         <div class="ch-head reveal">
           <span class="chno">07</span>
@@ -429,7 +454,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
             explanation that replaces it is a better one. It also finds that night lights and
             population alone score higher than all thirty-one features, and reports what the
             benchmarked disaggregation is really worth.</p>
-            <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the review article →</a>
+            <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
           </div>
         </div>
       </section>
@@ -1025,7 +1050,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
           current = ADM2;
           offVals = officialColours(ADM2);
           map.setColours(offVals);
-          note.textContent = `OFFICIAL BPS ${LATEST} · 514 REGENCIES · MODEL SURFACE PENDING`;
+          note.textContent = `OFFICIAL BPS ${LATEST} · ${codes.length} REGENCIES · MODEL SURFACE PENDING`;
           const el = document.createElement("div");
           el.className = "hero-pending";
           // appended to the section, not the canvas frame, so it can drop below the map
@@ -1235,7 +1260,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
           .attr("stroke", "#F0EAE1").attr("stroke-dasharray", "3 3").attr("stroke-opacity", 0.5);
         svg.append("text").attr("x", M.l + 8).attr("y", meanY - 7)
           .attr("font-size", 12).attr("fill", MUTED).attr("font-family", "IBM Plex Mono, monospace")
-          .text(`mean of the 514 ${pp(national[national.length - 1].unweighted)}`);
+          .text(`mean of the ${codes.length} ${pp(national[national.length - 1].unweighted)}`);
         svg.append("rect").attr("x", M.l).attr("y", M.t).attr("width", W - M.l - M.r)
           .attr("height", H - M.t - M.b).attr("fill", "transparent")
           .on("mousemove", (e) => {
@@ -2419,7 +2444,22 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       .maplibregl-ctrl-attrib { background: color-mix(in srgb, var(--ground) 72%, transparent) !important;
         color: var(--ink-muted); font-size: 12px; }
       .maplibregl-ctrl-attrib a { color: var(--ink-muted); }
-    </style>
+    
+      /* Entry layer: a curious reader wants their own question answered, not a tour.
+         Each of these lands on the section that answers it. */
+      .curious { margin: 1.6rem 0 0; padding: 1rem 1.2rem;
+        border: 1px solid var(--rule, #223); background: rgba(255,255,255,0.025); }
+      .curious-head { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem;
+        align-items: baseline; margin: 0 0 0.7rem; font-size: 0.95rem; }
+      .curious ul { list-style: none; margin: 0; padding: 0; display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+        gap: 0.45rem 1.4rem; }
+      .curious li a { display: block; padding: 0.3rem 0; font-size: 0.92rem;
+        text-decoration: none; border-bottom: 1px solid transparent; }
+      .curious li a::before { content: "\2192 "; opacity: 0.55; }
+      .curious li a:hover { border-bottom-color: currentColor; }
+      .plainlink { font-size: 0.85rem; }
+</style>
   
     <script>
       /* A hover read-out must not outlive the hover. Each chart hides its own tooltip on
@@ -2451,9 +2491,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       </style>
       <div>
         <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/people/#taufik-adi-nugraha" style="color:inherit">Taufik Adi Nugraha</a></b>
-        <br /><span class="sm">ORCID <a href="https://orcid.org/0009-0006-0753-4496"
-        style="color:inherit">0009-0006-0753-4496</a></span></p>
+        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
         Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
@@ -2465,5 +2503,54 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

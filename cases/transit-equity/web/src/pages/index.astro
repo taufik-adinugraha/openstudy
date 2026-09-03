@@ -5,6 +5,15 @@
 // designed-for case). Chapters argue the equity read; the methodology carries the gates.
 import "../styles/tokens.css";
 import "maplibre-gl/dist/maplibre-gl.css";
+// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
+// before concatenation. Used by the view switcher at the foot of the page.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+
+// The dashboard showed no data date anywhere in its visible text — the only page on the
+// site that did not, so a reader had no way to judge whether the answer was current.
+// Loaded with the same tolerant pattern the other dashboards use, so a missing or
+// malformed record degrades to no stamp rather than to a build failure.
+const A = (await import("../data/article.json").catch(() => null))?.default ?? null;
 ---
 
 <html lang="en" data-case="transit" data-theme="dark">
@@ -18,14 +27,15 @@ import "maplibre-gl/dist/maplibre-gl.css";
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
-    <!-- ───────────────────────── HERO ───────────────────────── -->
+    <a class="skip" href="#content">Skip to content</a>
+    {/* ───────────────────────── HERO ───────────────────────── */}
     <header class="hero" id="hero">
       <div class="hero-canvas" id="hero-map">
         <canvas id="hero-c"></canvas>
         <div class="hero-scrim"></div>
       </div>
       <div class="hero-copy">
-        <span class="eyebrow">openstudy.id · Jabodetabek</span>
+        <span class="eyebrow">openstudy.id · Jabodetabek{A?.vintage ? ` · data ${A.vintage}` : ""}</span>
         <h1>The hour.</h1>
         <p class="lede">An hour on public transport buys a Menteng resident about a tenth of
         Greater Jakarta's job-dense floorspace. Sixty minutes from a desa in Kabupaten Bogor
@@ -51,8 +61,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
       <a class="scroll-cue" href="#ch1" aria-label="Scroll to the first chapter"><span></span></a>
     </header>
 
-    <main>
-      <!-- ─────────────────── CH 1 · the network ─────────────────── -->
+    <main id="content">
+      {/* ─────────────────── CH 1 · the network ─────────────────── */}
       <section class="chapter" id="ch1">
         <div class="ch-head reveal">
           <span class="ch-num">01</span>
@@ -82,7 +92,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
         smaller thing.</p>
       </section>
 
-      <!-- ─────────────────── CH 2 · an hour from home ─────────────────── -->
+      {/* ─────────────────── CH 2 · an hour from home ─────────────────── */}
       <section class="chapter" id="ch2">
         <div class="ch-head reveal">
           <span class="ch-num">02</span>
@@ -125,7 +135,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <p class="sowhat reveal" id="ch2-sowhat"></p>
       </section>
 
-      <!-- ─────────────────── CH 3 · who is left out ─────────────────── -->
+      {/* ─────────────────── CH 3 · who is left out ─────────────────── */}
       <section class="chapter" id="ch3">
         <div class="ch-head reveal">
           <span class="ch-num">03</span>
@@ -149,13 +159,13 @@ import "maplibre-gl/dist/maplibre-gl.css";
         as much as of the network: a cumulative-opportunity measure counts what falls inside an
         arbitrary boundary, so the boundary has to be published with it.</p>
         <div class="tables reveal">
-          <div class="tbl"><h4>Best served</h4><div id="tbl-best"></div></div>
+          <div class="tbl"><h3>Best served</h3><div id="tbl-best"></div></div>
           <div class="tbl"><h4>Worst served (population over 5,000)</h4><div id="tbl-worst"></div></div>
         </div>
         <p class="sowhat reveal" id="ch3-sowhat"></p>
       </section>
 
-      <!-- ─────────────────── CH 4 · what each layer buys ─────────────────── -->
+      {/* ─────────────────── CH 4 · what each layer buys ─────────────────── */}
       <section class="chapter" id="ch4">
         <div class="ch-head reveal">
           <span class="ch-num">04</span>
@@ -170,7 +180,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <p class="sowhat reveal" id="ch4-sowhat"></p>
       </section>
 
-      <!-- ─────────────────── METHOD ─────────────────── -->
+      {/* ─────────────────── METHOD ─────────────────── */}
       <section class="chapter method" id="method">
         <div class="ch-head reveal">
           <span class="ch-num">05</span>
@@ -182,7 +192,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
           </div>
         </div>
         <div class="method-grid">
-          <div class="reveal"><h4>Validation gates</h4><div id="gates"></div></div>
+          <div class="reveal"><h3>Validation gates</h3><div id="gates"></div></div>
           <div class="reveal"><h4>Hand-encoded rail timetables</h4><div id="rail-table"></div></div>
           <div class="reveal"><h4>Sources &amp; licences</h4><div id="sources"></div></div>
           <div class="reveal"><h4>Known limits</h4>
@@ -206,7 +216,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
       </section>
 
       <section class="chapter review-cta" id="review">
-        <span class="eyebrow">06 · Review</span>
+        <span class="eyebrow">06 · Technical article</span>
         <h2>Audited adversarially, by its own author.</h2>
         <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It shows that
         the inequality headline is largely a property of the sixty-minute cut-off rather than of
@@ -214,7 +224,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
         what it adds accruing to the 30 % of the region inside DKI; that the one check this build
         passed compares two different estimators; and it computes the poverty axis this page had
         been carrying as pending.</p>
-        <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the review article →</a>
+        <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
       </section>
 
       <section class="cta" id="cta">
@@ -1289,9 +1299,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
       </style>
       <div>
         <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/people/#taufik-adi-nugraha" style="color:inherit">Taufik Adi Nugraha</a></b>
-        <br /><span class="sm">ORCID <a href="https://orcid.org/0009-0006-0753-4496"
-        style="color:inherit">0009-0006-0753-4496</a></span></p>
+        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
         Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
@@ -1303,5 +1311,54 @@ import "maplibre-gl/dist/maplibre-gl.css";
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

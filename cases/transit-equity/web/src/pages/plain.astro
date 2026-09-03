@@ -1,0 +1,1652 @@
+---
+// Greater Jakarta's public transport, in plain language — the map is the page.
+//
+// The technical dashboard at ./ answers "what does the access surface look like".
+// This answers "how much of the city can I reach from my house", which is the only
+// question anybody actually asks, and it answers it by letting the reader look rather
+// than by asking them to read.
+//
+// The three views are the argument, not decoration:
+//
+//   1  what you can reach in an hour     the thing everyone assumes they know
+//   2  what the trains add               the finding nobody expects
+//   3  poor, and cut off                 who pays for it
+//
+// View 2 is the one worth clicking. The rail network is the visible, expensive,
+// politically legible part of the system, and switching to it turns almost the whole
+// region matte: it changes nothing for 1,219 of 1,511 places. The bus and minibus
+// layer, which nobody photographs, moves the spread of access nearly twenty times
+// further. A paragraph saying that is easy to skip; a map that goes dark is not.
+//
+// Every figure is imported from pipeline/plain_extract.py, which reads the same
+// records the technical pages read. Geometry is projected here, at build time, from
+// integer lattice deltas — 37,374 source points reduced to 16,587.
+// `ops/article check transit-equity` enforces the numbers.
+import "../styles/tokens.css";
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./plain.astro?raw";
+import P from "../data/plain.json";
+
+// Cast once. The record is generated, its shape is documented in plain_extract.py, and
+// pinning literal types off a 400 KB JSON import buys nothing but index-signature
+// complaints on every lookup by a computed key.
+const F = P.fig as any;
+const G = P.geo as any;
+const SC = G.scale as number;
+
+const n = (x: number) => Math.round(x).toLocaleString("en-US");
+const pc = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
+const f1 = (x: number) => x.toFixed(1);
+const f2 = (x: number) => x.toFixed(2);
+const f3 = (x: number) => x.toFixed(3);
+const f4 = (x: number) => x.toFixed(4);
+
+// ── projection ──────────────────────────────────────────────────────────────────
+// Equirectangular with a cos(lat) correction. Over 106 km at 6°S the departure from a
+// proper conformal projection is a fraction of a percent — far under the 200 m
+// simplification tolerance — so a projection library would add weight and change
+// nothing a reader could see.
+const [lo0, la0, lo1, la1] = G.main_bbox.map((v: number) => v / SC);
+// 2,000 user units across 106 km, so one unit is 53 m — a quarter of the 200 m
+// simplification tolerance. That lets every coordinate be written as an INTEGER, and
+// integer relative deltas are what make this map affordable: the same 16,587 points as
+// absolute one-decimal coordinates cost 66 KB over the wire and 34 KB this way, with no
+// difference a reader could see at any plausible display width.
+const VW = 2000;
+const cosMid = Math.cos((((la0 + la1) / 2) * Math.PI) / 180);
+const VH = Math.round((VW * ((la1 - la0) * 110574)) / ((lo1 - lo0) * 111320 * cosMid));
+const px = (lon: number) => ((lon - lo0) / (lo1 - lo0)) * VW;
+const py = (lat: number) => ((la1 - lat) / (la1 - la0)) * VH;
+
+// Kepulauan Seribu is six kelurahan of DKI Jakarta strung 95 km up the Java Sea. Put
+// them in the main frame and it nearly doubles in height for six units, squeezing
+// 36.9 million people's worth of mainland into the bottom half. So they get a framed
+// panel at their own smaller scale, in the same SVG, with the same colours, the same
+// focus behaviour and the same card. Nothing is dropped and nothing is silent.
+const IW = 464;
+const GUT = 24;
+const IX = VW + GUT;
+// The archipelago reaches the top of its own bounding box, so the panel reserves a band
+// for the caption and a band for the scale bar rather than letting the label sit on top
+// of Pulau Harapan's northernmost islet. The drawing area keeps the true aspect; the
+// panel is that plus the two bands.
+const PAD_X = 16;
+const PAD_T = 116;
+const PAD_B = 76;
+const [ilo0, ila0, ilo1, ila1] = G.isle_bbox.map((v: number) => v / SC);
+const icos = Math.cos((((ila0 + ila1) / 2) * Math.PI) / 180);
+const IGW = IW - 2 * PAD_X;
+const IGH = Math.round((IGW * ((ila1 - ila0) * 110574)) / ((ilo1 - ilo0) * 111320 * icos));
+const IH = PAD_T + IGH + PAD_B;
+const ipx = (lon: number) => IX + PAD_X + ((lon - ilo0) / (ilo1 - ilo0)) * IGW;
+const ipy = (lat: number) => PAD_T + ((ila1 - lat) / (ila1 - ila0)) * IGH;
+const TOTW = IX + IW;
+
+// 10 km bars, one per panel, so the two scales are stated rather than asserted. They
+// come out at roughly two to one, which is the honest way to say "smaller scale".
+const BAR_KM = 10;
+const barMain = (VW * (BAR_KM * 1000)) / ((lo1 - lo0) * 111320 * cosMid);
+const barIsle = (IGW * (BAR_KM * 1000)) / ((ilo1 - ilo0) * 111320 * icos);
+
+// Lattice deltas -> absolute lattice -> degrees -> SVG. Done here rather than in the
+// extract because the projection is a design decision and the extract must stay
+// reusable; done at build time rather than in the browser because a reader should not
+// pay for 16,587 points of trigonometry to see a map.
+//
+// Relative `l` commands, coordinates quantised to `dp` decimals, and the running
+// position tracked from the QUANTISED values so nothing drifts along a long ring.
+// Points that land on the point before them are dropped, which is why this can return
+// an empty string — and why the caller has to deal with that rather than ignore it.
+type Proj = (v: number) => number;
+const pathOf = (rings: number[][], fx: Proj, fy: Proj, dp = 0) => {
+  const q = Math.pow(10, dp);
+  let d = "";
+  for (const r of rings) {
+    const pts: number[][] = [];
+    let x = r[0];
+    let y = r[1];
+    const push = (X: number, Y: number) => {
+      const a = Math.round(X * q) / q;
+      const b = Math.round(Y * q) / q;
+      const last = pts[pts.length - 1];
+      if (!last || last[0] !== a || last[1] !== b) pts.push([a, b]);
+    };
+    push(fx(x / SC), fy(y / SC));
+    for (let k = 2; k < r.length; k += 2) {
+      x += r[k];
+      y += r[k + 1];
+      push(fx(x / SC), fy(y / SC));
+    }
+    // The ring closes with Z, so a repeated first point is redundant.
+    const last = pts[pts.length - 1];
+    if (pts.length > 1 && last[0] === pts[0][0] && last[1] === pts[0][1]) pts.pop();
+    if (pts.length < 3) continue;
+    let seg = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+      seg += `l${+(pts[i][0] - pts[i - 1][0]).toFixed(dp)} ${+(pts[i][1] - pts[i - 1][1]).toFixed(dp)}`;
+    }
+    d += seg + "Z";
+  }
+  return d;
+};
+// Scoped to the WHOLE UNIT, never to a ring: a unit whose every ring quantised away
+// gets redrawn at finer precision, and if even that leaves nothing the build stops.
+// A neighbourhood that vanishes from a map about who is left out is not a rounding
+// detail. At 200 m and this viewBox nothing currently needs either branch, and the
+// guard is here so that stays a fact rather than an assumption.
+const drawUnit = (id: string, fx: Proj, fy: Proj) => {
+  const d = pathOf(G.rings[id], fx, fy, 0) || pathOf(G.rings[id], fx, fy, 2);
+  if (!d) throw new Error(`plain.astro: ${id} has no drawable outline at any precision`);
+  return d;
+};
+const lineOf = (c: number[], fx: Proj, fy: Proj) => {
+  let x = c[0];
+  let y = c[1];
+  let cx = Math.round(fx(x / SC));
+  let cy = Math.round(fy(y / SC));
+  let d = `M${cx} ${cy}`;
+  for (let k = 2; k < c.length; k += 2) {
+    x += c[k];
+    y += c[k + 1];
+    const nx = Math.round(fx(x / SC));
+    const ny = Math.round(fy(y / SC));
+    if (nx === cx && ny === cy) continue;
+    d += `l${nx - cx} ${ny - cy}`;
+    cx = nx;
+    cy = ny;
+  }
+  return d;
+};
+
+// ── the three palettes ──────────────────────────────────────────────────────────
+// Tuned for the glow, which composites with mix-blend-mode: screen. That makes the
+// palette self-regulating — a dark fill adds almost no light and stays matte, a
+// saturated one blooms — but it also means the MOST COMMON band has to be dark or the
+// whole figure washes out and nothing reads at all.
+//
+// In view 1 the two lowest bands are 952 of 1,511 units and they are both matte. That
+// is not a compromise: "reaches less than a thousandth of the region's workplaces" is
+// not a finding that should glow. In view 2 the matte band is 1,219 units, which is
+// the entire point of the view. In view 3 it is 944.
+//
+// Three separate hue families, so a reader who has switched views knows they have:
+//   1  amber → hot yellow      (the case's own TransJakarta orange at its centre)
+//   2  electric cyan           (rail's hue on the technical dashboard)
+//   3  electric magenta        (categorical; nothing else on the page uses it)
+const PAL = [
+  ["#12141A", "#1F2530", "#6E3A1C", "#E4562E", "#FF9A1F", "#FFE85C"],
+  ["#12161C", "#1D4257", "#2E9FD4", "#3FE3FF", "#CFFBFF"],
+  ["#14161C", "#2A2F3C", "#6B2450", "#FF2E88"],
+];
+const MODE = P.mode_colour as Record<string, string>;
+
+// ── views, captions, legends ────────────────────────────────────────────────────
+const VIEWS = [
+  {
+    key: "What you can reach",
+    band: "j",
+    clock: true,
+    cap: "Colour is the share of Greater Jakarta's job-dense floor space you could get to by bus, minibus or train, leaving home in the morning window. The two darkest bands are most of the region.",
+  },
+  {
+    key: "What the trains add",
+    band: "r",
+    clock: true,
+    cap: "Colour is how much the KRL, MRT and LRT lines add on top of walking and buses. Matte means the trains change nothing here — and that is most of the map. The lines themselves are drawn over it.",
+  },
+  {
+    key: "Poor, and cut off",
+    band: "dd",
+    clock: false,
+    cap: "Four groups, crossing whether a place is in the region's poorest fifth with whether it can reach essentially anything. Only the brightest group is both. Poverty is a sub-district figure, so it changes in blocks larger than the outlines.",
+  },
+];
+const CLOCKS = P.cutoffs as number[];
+
+const T = P.band_tally as Record<string, { b: number; units: number; pop: number; pop_share: number }[]>;
+const LAB = P.band_labels as Record<string, string[]>;
+const LEGENDS = [
+  LAB.jobs.map((t, i) => ({ c: PAL[0][i], t, u: T.j60[i].units })),
+  LAB.rail.map((t, i) => ({ c: PAL[1][i], t, u: T.r60[i].units })),
+  LAB.dd.map((t, i) => ({ c: PAL[2][i], t, u: T.dd[i].units })),
+];
+
+// ── shapes ──────────────────────────────────────────────────────────────────────
+const U = P.units as any[];
+const IDX = new Map<string, number>(P.order.map((id: string, i: number) => [id, i]));
+const b0 = P.bands["j" + P.cutoff_min] as number[];
+
+const mainShapes = G.main_ids.map((id: string) => {
+  const i = IDX.get(id)!;
+  return {
+    i,
+    d: drawUnit(id, px, py),
+    fill: PAL[0][b0[i]],
+    label: `${U[i][0]}, ${U[i][2]} — reaches ${LAB.jobs[b0[i]]}`,
+  };
+});
+const isleShapes = G.isle_ids.map((id: string) => {
+  const i = IDX.get(id)!;
+  const c = G.isle_centre[id];
+  return {
+    i,
+    d: drawUnit(id, ipx, ipy),
+    cx: Math.round(ipx(c[0] / SC)),
+    cy: Math.round(ipy(c[1] / SC)),
+    fill: PAL[0][b0[i]],
+    label: `${U[i][0]}, ${U[i][2]} — reaches ${LAB.jobs[b0[i]]}`,
+  };
+});
+if (mainShapes.length + isleShapes.length !== U.length)
+  throw new Error(`plain.astro: ${U.length} units but ${mainShapes.length + isleShapes.length} shapes`);
+
+const railPaths = (P.rail as any[]).map((l) => ({
+  m: l.m,
+  n: l.n,
+  d: lineOf(l.c, px, py),
+  c: MODE[l.m],
+}));
+const railKey = ["krl", "mrt", "lrt"].map((m) => ({ m, c: MODE[m] }));
+
+// ── the incidence chart ─────────────────────────────────────────────────────────
+// Rectangles come from the extract already in pixels, so nothing here is arithmetic.
+const CH = P.chart;
+const SEG: Record<string, { c: string; t: string }> = {
+  walk: { c: "#55606E", t: "on foot alone" },
+  bus: { c: MODE.brt, t: "what buses and minibuses add" },
+  rail: { c: MODE.krl, t: "what the trains add" },
+};
+
+const QT = P.quintiles as any[];
+const KAB = (P.kabupaten as any[]).slice().sort((a, b) => b.median - a.median);
+
+// ── runtime payload ─────────────────────────────────────────────────────────────
+// The card and the search need names and numbers, not geometry, so the rows travel as
+// one flat array rather than as attributes on 1,511 paths — and are addressed by their
+// position in it, which every shape already carries in data-i. Shipping the census
+// codes as well would repeat what the index already says.
+const ROWS = U;
+const BANDS = P.bands;
+const DEFAULT_I = IDX.get(F.default_id)!;
+
+// BASE_URL is "/transit" with no trailing slash in these apps, so it is normalised
+// here rather than concatenated hopefully. Getting it wrong is a silent 404.
+const BUS_URL = import.meta.env.BASE_URL.replace(/\/+$/, "") + "/" + P.bus.url;
+
+const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)));
+// The dashboard and the technical page are linked ABSOLUTELY, from BASE_URL.
+// They were relative — href={`${CASE_BASE}/`} and href={`${CASE_BASE}/article/`} — and both were wrong from a
+// page served at /<case>/plain/: "./" resolved to the plain page itself, so every
+// "back to the dashboard" link pointed at the page you were already on and returned
+// 200 while going nowhere, and "./article/" resolved to /<case>/plain/article/, which
+// is a 404 on all ten cases. BASE_URL carries no trailing slash in these apps, hence
+// the strip.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+---
+
+<html lang="en" data-case="transit" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How much of the city can you reach in an hour? — Greater Jakarta, in plain language</title>
+    <meta
+      name="description"
+      content="For every neighbourhood in Greater Jakarta: how much of the region's workplace floor space you can reach by public transport in half an hour, three quarters, or one. The trains barely change it. Find your own area on the map."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/">openstudy<span>.id</span></a>
+      <a class="back" href={`${CASE_BASE}/`}>← Dashboard</a>
+      <span class="stamp">PLAIN LANGUAGE · <a href={`${CASE_BASE}/article/`}>technical article</a></span>
+    </header>
+
+    <main id="content">
+      <section class="hero">
+        <p class="eyebrow">Greater Jakarta on public transport · written for anyone</p>
+        <h1>How much of the city can you reach from home in an hour?</h1>
+        <p class="standfirst">
+          Not how far — how much. Every office, shop and factory floor in Greater
+          Jakarta, and the share of it you could actually get to by bus, minibus or
+          train on a weekday morning. The answer depends enormously on which front door
+          you start from. <b>Find yours.</b>
+        </p>
+      </section>
+
+      {/* The map is the page. Paths are server-rendered and coloured for the opening
+           state; the script only swaps fills from a precomputed band table, because
+           Astro scopes component styles and any node the script creates at runtime
+           would otherwise inherit none of them. */}
+      <section class="mapwrap" id="viz">
+        <div class="controls">
+          <div class="views" role="group" aria-label="What the colours show">
+            {VIEWS.map((v, i) => (
+              <button
+                type="button"
+                class:list={["vbtn", { on: i === 0 }]}
+                data-view={i}
+                aria-pressed={i === 0 ? "true" : "false"}>{v.key}</button>
+            ))}
+          </div>
+          <div class="clockwrap" id="clockwrap">
+            <span class="clabel" id="clabel">Time budget</span>
+            <div class="clocks" role="group" aria-label="Time budget in minutes">
+              {CLOCKS.map((c) => (
+                <button
+                  type="button"
+                  class:list={["cbtn", { on: c === P.cutoff_min }]}
+                  data-clock={c}
+                  aria-pressed={c === P.cutoff_min ? "true" : "false"}>{c} min</button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div class="controls two">
+          <div class="finder">
+            <input
+              id="q"
+              type="search"
+              list="names"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Find a neighbourhood by name"
+              placeholder={`Search ${n(F.n_units)} neighbourhoods — Pinangsia, Menteng, Sasak Panjang…`}
+            />
+            {/* Filled by the script. The names are already in the row table the
+                 card reads, and serving them a second time as 1,511 option elements
+                 costs ten kilobytes over the wire, for a browser feature that needs
+                 the script to be running anyway. Note: no angle brackets in any comment
+                 on this page. A naive tag-stripper reads from the comment opener to the
+                 first bracket inside it and spills the remainder into the page text,
+                 which is how a code comment ends up in a reader's search snippet. */}
+            <datalist id="names"></datalist>
+          </div>
+          <div class="picks">
+            <label class="sel">
+              <span>Jump to</span>
+              <select id="kab" aria-label="Zoom the highlight to one city or regency">
+                <option value="">all of Greater Jakarta</option>
+                {KAB.map((k) => <option value={k.adm2_name}>{k.adm2_name}</option>)}
+              </select>
+            </label>
+            <button type="button" class="lnk" data-pick="zero">the {T.j60[0].units} that reach essentially nothing</button>
+            <button type="button" class="lnk" data-pick="rail">the {F.units_gaining_rail} the trains help</button>
+            <button type="button" class="lnk" data-pick="dd">the {T.dd[3].units} poor and cut off</button>
+            <button type="button" class="lnk" data-pick="">everything</button>
+          </div>
+        </div>
+
+        {/* Every one of the 1,511 shapes is focusable, which is right for someone
+             navigating to their own neighbourhood and hostile to someone trying to get
+             past the figure. So there is a way past it. */}
+        <a class="skip" href="#after-map">Skip the map ({P.units.length.toLocaleString()} focusable areas)</a>
+
+        <div class="stage">
+          <div class="canvas">
+            <svg
+              viewBox={`0 0 ${TOTW} ${VH}`}
+              class="map"
+              id="map"
+              aria-label="Map of every neighbourhood in Greater Jakarta, coloured by how much of the region's workplace floor space it can reach">
+              <defs>
+                {/* Two stages, which is what makes it read as light rather than as
+                     blur: a wide halo for the spill and a tight one for the hot core. */}
+                <filter
+                  id="bloomWide"
+                  x="-10%" y="-10%" width="120%" height="120%"
+                  color-interpolation-filters="sRGB">
+                  {/* In user units, of which there are 2,000 across the map's width:
+                       the wide halo is ~9 and the tight core ~2.2 at a 1,000-unit
+                       frame. Both scale with VW. */}
+                  <feGaussianBlur stdDeviation="18" />
+                </filter>
+                <filter
+                  id="bloomTight"
+                  x="-4%" y="-4%" width="108%" height="108%"
+                  color-interpolation-filters="sRGB">
+                  <feGaussianBlur stdDeviation="4.4" />
+                </filter>
+                {/* The route network reaches well beyond the study area's outlines —
+                     the KRL to Rangkasbitung runs off the western edge — so the
+                     overlays are clipped to the mainland panel. Without this they draw
+                     across the island inset and out of the frame. */}
+                <clipPath id="mainland">
+                  <rect x="0" y="0" width={VW} height={VH} />
+                </clipPath>
+              </defs>
+
+              {/* Each glow is one use of the real group, not a second copy of
+                   16,587 points: it costs nothing in bytes, and because a use element's
+                   shadow tree mirrors the live element, swapping fills for a view change
+                   or adding .dim relights both blooms with no extra script at all.
+                   Painted first so they sit behind, screen-blended so the matte bands
+                   stay matte while the saturated ones bloom. */}
+              <use href="#shapes" class="bloom wide" filter="url(#bloomWide)" aria-hidden="true" />
+              <use href="#shapes" class="bloom tight" filter="url(#bloomTight)" aria-hidden="true" />
+
+              <g id="shapes">
+                {mainShapes.map((s) => (
+                  <path d={s.d} data-i={s.i} style={`fill:${s.fill}`} tabindex="0" role="button" aria-label={s.label} />
+                ))}
+                <g class="isles">
+                  {isleShapes.map((s) => (
+                    <path d={s.d} data-i={s.i} style={`fill:${s.fill}`} aria-hidden="true" />
+                  ))}
+                </g>
+              </g>
+
+              {/* The rail network, over the top. Nine lines, 131 points, inline: it is
+                   smaller than the sentence describing it. Hidden until view 2, where
+                   it is the whole explanation for where the light is. */}
+              <g id="rail" class="net" clip-path="url(#mainland)" aria-hidden="true">
+                {railPaths.map((l) => (
+                  <path d={l.d} style={`stroke:${l.c}`} data-mode={l.m} />
+                ))}
+              </g>
+              {/* The bus and minibus network is 240 lines and is fetched only if asked
+                   for. The script fills this group. */}
+              <g id="bus" class="net" clip-path="url(#mainland)" aria-hidden="true"></g>
+
+              {/* Island panel. The locator ring is the focusable, clickable target:
+                   at this panel's scale the biggest island in each of these units is a
+                   handful of pixels across, and a reader cannot be asked to hit that. */}
+              <g class="inset">
+                <rect x={IX} y="0" width={IW} height={IH} rx="6" />
+                <text x={IX + PAD_X} y="40">KEPULAUAN SERIBU</text>
+                <text x={IX + PAD_X} y="72" class="sub">six island kelurahan of DKI Jakarta,</text>
+                <text x={IX + PAD_X} y="96" class="sub">offshore in the Java Sea · own scale</text>
+              </g>
+              <g id="isleHits">
+                {isleShapes.map((s) => (
+                  <circle
+                    cx={s.cx} cy={s.cy} r="26" style={`stroke:${s.fill}`}
+                    data-i={s.i} tabindex="0" role="button" aria-label={s.label} />
+                ))}
+              </g>
+
+              <g class="scalebar">
+                <line x1="28" y1={VH - 32} x2={28 + barMain} y2={VH - 32} />
+                <text x="28" y={VH - 48}>{BAR_KM} km</text>
+                <line x1={IX + PAD_X} y1={IH - 28} x2={IX + PAD_X + barIsle} y2={IH - 28} />
+                <text x={IX + PAD_X} y={IH - 44}>{BAR_KM} km</text>
+              </g>
+            </svg>
+            <p class="cap" id="cap">{VIEWS[0].cap}</p>
+            <p class="netline">
+              <button type="button" class="lnk" id="busbtn" aria-pressed="false">
+                Draw the bus and minibus network
+              </button>
+              <span class="railkey" id="railkey" hidden>
+                {railKey.map((k) => (
+                  <span class="rk"><i style={`background:${k.c}`} aria-hidden="true"></i>{k.m.toUpperCase()}</span>
+                ))}
+              </span>
+            </p>
+          </div>
+
+          <aside class="side">
+            {LEGENDS.map((L, i) => (
+              <ul class:list={["legend", { on: i === 0 }]} data-legend={i}>
+                {L.map((k) => (
+                  <li>
+                    <i style={`background:${k.c}`} aria-hidden="true"></i>
+                    <span class="lt">{k.t}</span>
+                    <span class="ln">{k.u}</span>
+                  </li>
+                ))}
+              </ul>
+            ))}
+
+            <div class="card" id="card">
+              <p class="hint">Hover or tap any neighbourhood · or search above</p>
+              <div id="detail">
+                <p class="cname"><b id="c-name"></b><span id="c-where"></span></p>
+                <p class="cverdict"><span class="pill" id="c-pill"></span><span class="tag" id="c-tag"></span></p>
+                <p class="cnote" id="c-note"></p>
+                <dl class="cfacts">
+                  <div><dt>Reachable in the window</dt><dd id="c-reach"></dd></div>
+                  <div><dt>Of the region's workplaces</dt><dd id="c-share"></dd></div>
+                  <div><dt>What the trains add</dt><dd id="c-rail"></dd></div>
+                  <div><dt>Nearest hospital</dt><dd id="c-hosp"></dd></div>
+                  <div><dt>People living there</dt><dd id="c-pop"></dd></div>
+                  <div><dt>Sub-district poverty rate</dt><dd id="c-pov"></dd></div>
+                </dl>
+                <p class="ccmp" id="c-cmp"></p>
+              </div>
+            </div>
+
+            <p class="share">
+              The view, the time budget and the neighbourhood you pick are kept in this
+              page's address — copy it to send someone their own street.
+            </p>
+          </aside>
+        </div>
+      </section>
+
+      <article class="col" id="after-map">
+        <div class="output">
+          <p>
+            <b>What this gives you:</b> for any one of the {n(F.n_units)} neighbourhoods
+            in Greater Jakarta, how much of the region's job-dense floor space is
+            reachable by public transport in {CLOCKS[0]}, {CLOCKS[1]} or
+            {" "}{CLOCKS[2]} minutes on a weekday morning, how much of that the train
+            network is responsible for, and how the place compares with the rest of the
+            region.
+          </p>
+          <p>
+            <b>What it does not give you:</b> your commute. These are scheduled times
+            read off published timetables, not observed ones, and they assume services
+            run as advertised and that you will walk to a stop. Of the
+            {" "}{F.gates_hard} checks this case declared in advance as must-pass,
+            {" "}{F.gates_passed} passed and {F.gates_failed} <b>failed</b>. A fourth needed a
+            commercial routing service and was never run, so no independent
+            door-to-door comparison exists.
+          </p>
+        </div>
+
+        <h2>The middle of Greater Jakarta reaches almost none of it</h2>
+        <p>
+          Add up every square metre of non-residential building floor in the region —
+          offices, shops, warehouses, workshops, factories — and you get
+          {" "}<b>{f1(F.nres_km2)} square kilometres</b> of floor space spread over
+          {" "}{n(F.study_area_km2)} square kilometres of land. That is the pot. The
+          question is how much of it any given household can reach.
+        </p>
+        <p>
+          For the median resident of Greater Jakarta, leaving home in the morning window
+          with an hour to spend, the answer is
+          {" "}<b>{pc(F.median_share, 2)} of it</b> — about
+          {" "}{f3(F.median_km2)} square kilometres of floor space. Inside DKI Jakarta
+          the median is <b>{pc(F.dki_median, 1)}</b>, or {f2(F.dki_median_km2)} square
+          kilometres. Outside it, across Bogor, Depok, Tangerang and Bekasi, the median
+          is <b>{pc(F.bodetabek_median, 3)}</b>. The gap between the two medians is a
+          factor of <b>{f1(F.dki_vs_bodetabek)}</b>.
+        </p>
+        <div class="callout">
+          <p>
+            <b>Two places, both real, both on the map above.</b> The
+            {" "}{F.menteng_units} kelurahan of Menteng in central Jakarta hold
+            {" "}{n(F.menteng_pop)} people, who can reach
+            {" "}<b>{pc(F.menteng_share, 1)}</b> of the region's workplaces in the hour
+            and are a median of {n(F.menteng_hosp)} minutes from a hospital. The
+            {" "}{F.bekasi_units} kelurahan picked to match them in Kabupaten Bekasi
+            hold {n(F.bekasi_pop)} people — nearly nine times as many — who can reach
+            {" "}<b>{pc(F.bekasi_share, 2)}</b>, a factor of
+            {" "}<b>{f1(F.menteng_vs_bekasi)}</b> less, and are
+            {" "}{n(F.bekasi_hosp)} minutes from a hospital.
+          </p>
+        </div>
+        <p>
+          At the bottom of the distribution the number stops being a share and becomes a
+          fact about a place. <b>{n(F.zero_units_true)} neighbourhoods</b>, home to
+          {" "}<b>{n(F.zero_pop_true)} people</b> — {pc(F.zero_pop_share_true, 1)} of the
+          region — can reach no job-dense floor space at all in the hour. Not a little.
+          None. And {n(F.no_hospital_pop)} people, {pc(F.no_hospital_share, 1)} of the
+          region, cannot reach a hospital in that time either.
+        </p>
+
+        <h2>Now switch the map to the trains</h2>
+        <p>
+          Here is the result this case exists to publish, and it is not the one anybody
+          expects. The KRL, MRT and LRT network is the visible, expensive, politically
+          legible part of Greater Jakarta's public transport. Ask what it adds to what
+          people can reach, and the honest answer is: for most of the region, nothing at
+          all.
+        </p>
+        <p>
+          Of {n(F.n_units)} neighbourhoods, the rail layer improves access for
+          {" "}<b>{F.units_gaining_rail}</b>. With a {CLOCKS[0]}-minute budget instead of
+          an hour, it improves access for <b>{F.units_gaining_rail_30}</b>.
+          {" "}<a class="lnk" data-jump="1">Put the map on that view</a> and the region
+          goes matte, with the light left hugging the lines.
+        </p>
+        <p>
+          Where the gain does land, it lands on people who already had the most.
+          {" "}<b>{pc(F.rail_dki_share)}</b> of everything the rail network adds falls
+          inside DKI Jakarta, which holds <b>{pc(F.dki_pop_share)}</b> of the region's
+          population. Sort everybody by how much the trains improve their own access,
+          and the top tenth captures <b>{pc(F.rail_top_decile)}</b> of the total gain.
+          Averaged over people, rail adds {f4(F.rail_dki_mean)} of the pot inside DKI
+          and {f4(F.rail_bod_mean)} outside it.
+        </p>
+        <p>
+          The bus and minibus system — {F.brt_routes} TransJakarta routes,
+          {" "}{F.mikrotrans_routes} Mikrotrans routes, {F.angkot_routes} Bogor angkot
+          routes, {n(F.total_stops)} stops between them, of which {n(F.frequent_stops)}
+          {" "}see a scheduled bus at least every {F.headway_max_min} minutes at peak —
+          does something quite different. It raises the average share reachable by
+          {" "}{f4(F.transit_mean_delta)} against {f4(F.rail_mean_delta)} for rail, and
+          the top tenth captures {pc(F.transit_top_decile)} of that rather than
+          {" "}{pc(F.rail_top_decile)}.
+        </p>
+
+        <figure class="chart">
+          <svg viewBox={`0 0 ${CH.w} ${CH.h + 34}`} aria-label="Access by tenth of the region, stacked by what each layer of the transport system adds">
+            <g>
+              {CH.bars.map((b: any) => (
+                <g>
+                  {b.segs.map((s: any) => (
+                    <rect x={b.x} y={s.y} width={b.w} height={s.h} fill={SEG[s.k].c} />
+                  ))}
+                  <text x={b.cx} y={CH.h + 20} text-anchor="middle">{b.d}</text>
+                </g>
+              ))}
+            </g>
+          </svg>
+          <figcaption>
+            Everyone in Greater Jakarta, sorted into ten equal groups by how much they
+            can reach <em>on foot alone</em> — worst on the left. Each bar is what the
+            typical person in that group can reach in the hour, stacked by which layer
+            of the system delivers it.
+            <span class="ckey">
+              {["walk", "bus", "rail"].map((k) => (
+                <span class="rk"><i style={`background:${SEG[k].c}`} aria-hidden="true"></i>{SEG[k].t}</span>
+              ))}
+            </span>
+            The leftmost bar is not missing — it is that short. For the tenth of the
+            region with the worst walking access, the whole public transport system
+            delivers so little that it does not register at this scale. And in every bar
+            that does register, the orange segment, not the blue one, is what makes the
+            difference.
+          </figcaption>
+        </figure>
+
+        <p>
+          Summarised in the single number that describes how unevenly access is spread
+          across the region — 0 would mean every neighbourhood reaches the same amount,
+          1 would mean one neighbourhood reaches all of it — walking alone gives
+          {" "}{f4(F.spread_walk)}. Adding the buses and minibuses moves it by
+          {" "}<b>{f4(F.transit_spread_delta)}</b>. Adding the trains on top of that
+          moves it by <b>{f4(F.rail_spread_delta)}</b>. The unglamorous half of the
+          system is doing nearly all of the work.
+        </p>
+        <div class="callout">
+          <p>
+            <b>This is not an argument against building railways.</b> It is a
+            measurement of what the network as scheduled in {P.date.slice(0, 4)}
+            {" "}delivers to whom, and the answer is that its benefit is concentrated
+            where access was already best. A railway that ran to where the
+            {" "}{n(F.zero_pop_true)} people who can reach nothing actually live would
+            produce a different measurement. That is the useful reading of this figure.
+          </p>
+        </div>
+
+        <h2>The poorer the area, the less it can reach</h2>
+        <p>
+          Joining each neighbourhood to the estimated poverty rate of its sub-district
+          — {n(F.poverty_kecamatan)} of them, from the same lab's small-area estimates
+          for {F.poverty_year} — the two rankings come out close to opposite. The
+          measure of agreement is <b>{f3(F.poverty_rho)}</b>, where 0 would mean no
+          relationship at all and −1 a perfect inversion: poorer places reach less,
+          consistently enough that it is not a coincidence.
+        </p>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Sorted by sub-district poverty</th>
+                <th class="num">People</th>
+                <th class="num">Typical share reachable</th>
+                <th class="num">Reach essentially nothing</th>
+              </tr>
+            </thead>
+            <tbody>
+              {QT.map((q, i) => (
+                <tr class={i === QT.length - 1 ? "hot" : undefined}>
+                  <td>
+                    <b>{i === 0 ? "best-off fifth" : i === QT.length - 1 ? "poorest fifth" : `fifth ${q.q}`}</b>
+                    <span class="sub"> · poverty {f2(q.poverty_lo)}–{f2(q.poverty_hi)}%</span>
+                  </td>
+                  <td class="num">{n(q.pop)}</td>
+                  <td class="num">{pc(q.median_access, 3)}</td>
+                  <td class="num">{pc(q.zero_share, 1)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          In the best-off fifth of the region, <b>{pc(QT[0].zero_share, 1)}</b> of
+          neighbourhoods can reach essentially nothing. In the poorest fifth,
+          {" "}<b>{pc(QT[QT.length - 1].zero_share, 1)}</b> can. Both ends of that
+          sentence come from the same travel times.
+        </p>
+        <p>
+          Cross the two directly and you get the group a government or an NGO would
+          actually act on: neighbourhoods in the poorest fifth <em>and</em> in the
+          bottom fifth for what they can reach. There are
+          {" "}<b>{F.dd_units_record}</b> of them, holding
+          {" "}<b>{n(F.dd_pop_record)} people</b>, {pc(F.dd_pop_share_record, 1)} of the
+          region. <a class="lnk" data-jump="2">The third view of the map is that
+          group.</a>
+        </p>
+
+        <h2 class="limits">Four choices that move the answer more than the data does</h2>
+        <p>
+          This is the part a government or an NGO should read before quoting any figure
+          from work like this — including this work. Eleven checks were written down
+          before the analysis ran, and the most damaging results are not about
+          measurement error at all. They are about decisions somebody has to make and
+          nobody has to disclose. Each one below leaves every journey time untouched.
+        </p>
+        <ol class="acts">
+          <li>
+            <b>The clock.</b> At {F.spread_by_cutoff[0].cutoff} minutes the spread
+            measure is {f4(F.spread_by_cutoff[0].spread)}; at
+            {" "}{F.spread_by_cutoff[2].cutoff} minutes it is
+            {" "}{f4(F.spread_by_cutoff[2].spread)}. The <em>ranking</em> of places
+            barely moves — the {F.spread_by_cutoff[1].cutoff}- and
+            {" "}{F.spread_by_cutoff[2].cutoff}-minute orderings agree at
+            {" "}{f4(F.rho_45_60)} — so who is badly off is robust. The headline number
+            is not. The map's own time-budget buttons are that sensitivity test, run by
+            hand.
+          </li>
+          <li>
+            <b>Who you count.</b> Across all {n(F.n_units)} neighbourhoods the spread is
+            {" "}<b>{f4(F.spread_all)}</b>. Keep only the {F.dki_units} inside DKI
+            Jakarta and it is <b>{f4(F.spread_dki_only)}</b> — less than half — on the
+            identical travel-time matrix. Inequality did not fall. The
+            {" "}{n(F.bodetabek_units)} neighbourhoods it was about were removed from the
+            table. Almost every published transport-access figure for "Jakarta" makes
+            this choice, and most do not say which one they made.
+          </li>
+          <li>
+            <b>What you divide by.</b> DKI Jakarta contains
+            {" "}{pc(F.city_share_of_floorspace, 1)} of the region's job-dense floor
+            space. Measure a Jakarta resident against the whole region and the typical
+            share reachable is {pc(F.dki_on_region_median, 1)}; measure the same person,
+            on the same train, against Jakarta alone and it is
+            {" "}<b>{pc(F.dki_on_city_median, 1)}</b> —
+            {" "}{f1(F.denominator_lift)} times larger on the average. The spread,
+            meanwhile, hardly budges: {f4(F.spread_region_denominator)} to
+            {" "}{f4(F.spread_city_denominator)}. That asymmetry is the trap. <b>A
+            headline share is decided by its denominator; a headline spread is immune to
+            it — and the two get quoted as though one caveat covered both.</b>
+          </li>
+          <li>
+            <b>The size of the areas.</b> The same travel times, summarised at
+            neighbourhood, sub-district and regency level, give spreads of
+            {" "}{f4(F.maup[0].spread)}, {f4(F.maup[1].spread)} and
+            {" "}{f4(F.maup[2].spread)}. The count of units reaching nothing falls from
+            {" "}<b>{F.maup[0].zero_units}</b> to {F.maup[1].zero_units} to
+            {" "}<b>{F.maup[2].zero_units}</b>. Report this at regency level and the
+            problem vanishes from the table without a single person's journey changing.
+            The neighbourhoods themselves differ in area by a factor of
+            {" "}{n(F.area_ratio)}, from {f3(F.area_min)} to {f1(F.area_max)} square
+            kilometres, which is its own distortion.
+          </li>
+        </ol>
+
+        <h2>The bug in the file this map is drawn from</h2>
+        <p>
+          One of the eleven checks asked whether rounding the published numbers had
+          invented places that reach nothing. It had. At four decimal places
+          {" "}<b>{F.h_published_zero_4dp}</b> neighbourhoods looked like they reached
+          no job-dense floor space; only <b>{F.zero_units_true}</b> truly do. The other
+          {" "}<b>{F.h_quantised}</b> — {n(F.h_quantised_pop)} people,
+          {" "}{pc(F.h_quantised_pop_share, 1)} of the region — had been rounded there,
+          and the map painted them as reaching nothing at all.
+        </p>
+        <p>
+          The file was rewritten at six decimals, which is where it stands now. It is
+          still not enough. The published file this page's map is drawn from holds
+          {" "}<b>{F.zero_units_file}</b> exact zeros where the check counts
+          {" "}{F.zero_units_true}: <b>{F.zero_units_extra} neighbourhoods</b> and
+          {" "}<b>{n(F.zero_pop_extra)} people</b> are still rounded down to nothing on
+          the map above. That is why its darkest band is labelled <em>essentially
+          nothing</em> rather than <em>nothing</em>, and why the count in its legend
+          ({T.j60[0].units}) is larger than the {F.zero_units_true} in the prose. The
+          same two numbers are why the third view highlights
+          {" "}{F.dd_units_file} neighbourhoods while the text above says
+          {" "}{F.dd_units_record}: two of the nine fall in the poorest fifth.
+        </p>
+        <p>
+          It is a small error and it is left visible on purpose. A rounding decision
+          three stages upstream of a colour is exactly the kind of thing that reaches a
+          reader as a fact about their neighbourhood.
+        </p>
+
+        <h2>All eleven checks, and how each came out</h2>
+        <div class="checks">
+          {(P.checks as any[]).map((c) => (
+            <details class:list={["chk", c.flag]}>
+              <summary>
+                <span class="ck">{c.k}</span>
+                <span class="cq">{c.q}</span>
+                <span class="cv">{c.v}</span>
+              </summary>
+              <p>{c.t}</p>
+            </details>
+          ))}
+        </div>
+        <p>
+          Two more limits belong here rather than in a footnote. The train times are
+          hand-typed: no operator publishes a machine-readable timetable (GTFS) for the
+          KRL, MRT or LRT, so their headways were entered from published figures and
+          carry a stated {F.rail_caveat_pct}% uncertainty; across the lines the schedule
+          is optimistic by about {pc(F.rail_optimism)} against observed running times.
+          And the router found no destination whatsoever from
+          {" "}{F.unreachable_units} of the {n(F.n_units)} origins —
+          {" "}{n(F.unreachable_pop)} people, {F.unreachable_mainland} of them on the
+          mainland — which is a gap in the walking network, not a fact about those
+          places.
+        </p>
+
+        <h2>What a government or an NGO can actually do with this</h2>
+        <p>Three things follow, and the first surprises most people.</p>
+        <ol class="acts">
+          <li>
+            <b>Buses do the distributional work, and it is not close.</b> Adding the bus
+            network moves the spread of access by {f3(P.fig.transit_spread_delta)};
+            adding rail moves it by {f3(P.fig.rail_spread_delta)} — roughly
+            {" "}{Math.round(P.fig.transit_spread_delta / P.fig.rail_spread_delta)} times
+            less. Rail's gains land {pc(P.fig.rail_top_decile, 0)} in the top decile of
+            areas against {pc(P.fig.transit_top_decile, 0)} for buses, and buses improve
+            {" "}{n(P.fig.units_gaining_bus)} areas against
+            {" "}{n(P.fig.units_gaining_rail)}. That does not make rail wrong — it makes
+            it a different instrument, bought for capacity rather than for equity — and a
+            programme justified on fairness should say which one it is buying.
+          </li>
+          <li>
+            <b>Count the people reached, not the kilometres built.</b> The median
+            resident of this region reaches {pc(P.fig.median_share, 2)} of its job-dense
+            floorspace in an hour. Inside Jakarta the median is
+            {" "}{pc(P.fig.dki_median, 1)} — about
+            {" "}{Math.round(P.fig.dki_median / P.fig.median_share)} times more. Length
+            of line and access per resident rank projects differently, and only the
+            second describes what a passenger gets.
+          </li>
+          <li>
+            <b>Look hardest at who is outside the surface.</b>
+            {" "}{pc(P.fig.transit_dki_share, 1)} of the gain from transit lands inside
+            DKI, and {pc(P.fig.dark_pop_share, 0)} of the region's people reach almost
+            nothing in an hour. A regional programme cannot borrow this evidence without
+            checking whether it holds beyond the capital: the people the map leaves blank
+            are the ones an equity argument is actually about.
+          </li>
+        </ol>
+
+        <div class="callout warn misuse">
+          <p>
+            <b>What you must not conclude from this map.</b> Not that a bright
+            neighbourhood is a good place to live, or a matte one a bad one: this
+            measures reachable workplace floor space, which is neither jobs nor wages
+            nor whether anyone there wants a job in the centre. Not that anyone's
+            commute takes the time shown — these are timetables, and a scheduled bus is
+            not an arriving bus. Not that a place with no colour has no economy; a
+            village with work in it needs to reach nothing. And <b>not that the trains
+            are wasted money</b> — the finding is about who their benefit currently
+            reaches, measured against a denominator this page had to choose, on one
+            morning's schedule. Above all, do not quote a single spread figure from this
+            work without saying which time budget, which denominator and which
+            administrative level produced it. Three sections up is what happens if you
+            do.
+          </p>
+        </div>
+
+        <h2>If you want the detail</h2>
+        <p>
+          The methods, the {(P.checks as any[]).length} checks in full, the travel-time
+          matrix behind them and everything still uncertain are on
+          {" "}<a href={`${CASE_BASE}/article/`}>the technical article</a>, and the
+          {" "}<a href={`${CASE_BASE}/`}>technical dashboard</a> carries the whole access surface,
+          the {n(F.n_dest_cells)} destination cells and the route network. Every figure
+          here is read from the same records as those, so the two cannot drift apart.
+        </p>
+
+        {__glossary.length > 0 && (
+          <details class="glossary">
+            <summary>
+              <span>Words on this page, in plain language</span>
+              <span class="gcount">{__glossary.length} terms</span>
+            </summary>
+            <dl>
+              {__glossary.map((g) => (
+                <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+              ))}
+            </dl>
+          </details>
+        )}
+
+        <p class="onward">
+          <a href="/work/">All questions</a> ·
+          <a href="/">openstudy.id</a>
+        </p>
+        <p class="foot">
+          Travel times from published timetables plus the open street network, for a
+          weekday departure between {P.window.from} and {P.window.to}, taken at the
+          middle of the window. Floor space and population from the European
+          Commission's global settlement layers ({P.licences.floorspace}); hospitals
+          from Healthsites ({P.licences.hospitals}); outlines from the humanitarian
+          boundary set ({P.licences.outlines}); the street and rail network from
+          OpenStreetMap ({P.licences.network}). Data vintage {P.vintage}. Outlines
+          simplified to {n(G.tolerance_m)} m for the web, {n(G.points_before)} points
+          reduced to {n(G.points_after)}, from the same geometry the analysis used; no
+          neighbourhood was dropped. Written to be read without a background in
+          transport modelling; nothing was rounded to make a point, and the one place
+          rounding did damage has a section of its own.
+        </p>
+      </article>
+    </main>
+
+    <script
+      is:inline
+      define:vars={{
+        ROWS,
+        BANDS,
+        PAL,
+        VIEWS: VIEWS.map((v) => ({ band: v.band, clock: v.clock, cap: v.cap })),
+        CLOCKS,
+        LABS: LAB,
+        DEFAULT_I,
+        DEFAULT_CLOCK: P.cutoff_min,
+        BUS_URL,
+        MAINPROJ: [lo0, la0, lo1, la1, VW, VH],
+        MEDIAN: F.median_by_cutoff,
+      }}>
+      // Field offsets into a ROWS entry. Rows are addressed by position — the same
+      // integer every shape carries in data-i — so there is no identifier column.
+      const C = {
+        name: 0, kec: 1, reg: 2, dki: 3, pop: 4,
+        j30: 5, j45: 6, j60: 7,
+        km30: 8, km45: 9, km60: 10,
+        rail: 11, bus: 12, nh: 13, hosp: 14, pov: 15, dd: 16,
+      };
+      const JCOL = { 30: C.j30, 45: C.j45, 60: C.j60 };
+      const KCOL = { 30: C.km30, 45: C.km45, 60: C.km60 };
+
+      const byName = new Map(ROWS.map((r, i) => [r[C.name].toLowerCase(), i]));
+      const $ = (id) => document.getElementById(id);
+      const shapes = Array.from(document.querySelectorAll("#shapes path"));
+      const hits = Array.from(document.querySelectorAll("#isleHits circle"));
+      const targets = shapes.concat(hits);
+      const nf = (x) => (x === null || x === undefined ? "—" : Math.round(x).toLocaleString("en-US"));
+
+      let view = 0;
+      let clock = DEFAULT_CLOCK;
+      let pinned = null;      // an index into ROWS, or null
+      let pick = "";
+      let kab = "";
+      let busLoaded = false;
+
+      // Same equirectangular frame the frontmatter used, handed over rather than
+      // retyped, so the lines fetched at runtime cannot land off the map.
+      const [LO0, LA0, LO1, LA1, MW, MH] = MAINPROJ;
+      const mx = (lon) => ((lon - LO0) / (LO1 - LO0)) * MW;
+      const my = (lat) => ((LA1 - lat) / (LA1 - LA0)) * MH;
+
+      // ── what the colours mean, per state ─────────────────────────────────────
+      // Seven precomputed band tables: three time budgets for view 1, three for view 2,
+      // one for view 3. Switching a view is a fill swap over an integer lookup, and
+      // because the two glow layers are <use> of the live group they relight for free.
+      const bandKey = () => (VIEWS[view].band === "dd" ? "dd" : VIEWS[view].band + String(clock));
+
+      function paint() {
+        const b = BANDS[bandKey()];
+        const pal = PAL[view];
+        for (const p of shapes) p.style.fill = pal[b[+p.dataset.i]];
+        for (const c of hits) c.style.stroke = pal[b[+c.dataset.i]];
+      }
+
+      function show(i) {
+        const row = ROWS[i];
+        if (!row) return;
+        $("c-name").textContent = row[C.name];
+        $("c-where").textContent = ` — ${row[C.kec]}, ${row[C.reg]}`;
+
+        const band = BANDS[bandKey()][i];
+        const pill = $("c-pill");
+        pill.textContent = view === 2 ? LABS.dd[band] : view === 1 ? LABS.rail[band] : LABS.jobs[band];
+        pill.style.background = PAL[view][band];
+        pill.style.color = band <= 1 ? "#E9EAED" : "#12141A";
+        const tag = $("c-tag");
+        tag.textContent = row[C.dki] ? "DKI Jakarta" : "outside DKI";
+        tag.dataset.dki = row[C.dki] ? "1" : "0";
+
+        const j = row[JCOL[clock]];
+        $("c-reach").textContent = `${row[KCOL[clock]].toFixed(3)} km² of workplace floor`;
+        $("c-share").textContent = `${(j * 100).toFixed(3)}% in ${clock} min`;
+        const rl = row[C.rail];
+        $("c-rail").textContent = rl > 0
+          ? `+${(rl * 100).toFixed(3)} of the region, in the hour`
+          : "nothing — the trains do not change this place";
+        const nh = row[C.nh];
+        $("c-hosp").textContent = nh === null || nh === undefined
+          ? "none reachable in the window"
+          : `${nh} min · ${nf(row[C.hosp])} within reach`;
+        $("c-pop").textContent = nf(row[C.pop]);
+        $("c-pov").textContent = `${row[C.pov].toFixed(2)}% of its sub-district`;
+
+        const cmp = $("c-cmp");
+        if (j <= 0) {
+          cmp.textContent = "The published file holds an exact zero here. Most of these are "
+            + "places the network genuinely never reaches in the window; nine of them are "
+            + "values rounded down on the way out of the pipeline, and this page cannot "
+            + "tell you which is which.";
+        } else if (j >= MEDIAN[String(clock)]) {
+          cmp.textContent = "Better than the region's middle neighbourhood at this time budget.";
+        } else {
+          cmp.textContent = "Worse than the region's middle neighbourhood at this time budget.";
+        }
+        for (const el of targets) el.classList.toggle("sel", +el.dataset.i === i);
+      }
+
+      // ── the address bar is the state ─────────────────────────────────────────
+      // The view, the clock, the highlighted group and the chosen neighbourhood all
+      // live in the address, so a reader can send someone their own street rather than
+      // a link to the top of an article — and so "look at the rail view" is one link
+      // instead of three instructions.
+      function writeHash() {
+        const p = new URLSearchParams();
+        if (view) p.set("v", String(view));
+        if (clock !== DEFAULT_CLOCK) p.set("c", String(clock));
+        if (pick) p.set("g", pick);
+        if (kab) p.set("k", kab);
+        if (pinned !== null && ROWS[pinned]) p.set("n", ROWS[pinned][C.name]);
+        const s = p.toString();
+        history.replaceState(null, "", s ? "#" + s : location.pathname);
+      }
+
+      function setView(i) {
+        view = i;
+        for (const b of document.querySelectorAll(".vbtn")) {
+          const on = b.dataset.view === String(i);
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+        for (const l of document.querySelectorAll(".legend"))
+          l.classList.toggle("on", l.dataset.legend === String(i));
+        $("cap").textContent = VIEWS[i].cap;
+        $("clockwrap").hidden = !VIEWS[i].clock;
+        // The rail lines are the explanation for view 2 and clutter everywhere else.
+        const railOn = i === 1;
+        $("rail").classList.toggle("on", railOn);
+        $("railkey").hidden = !railOn;
+        paint();
+        show(pinned === null ? DEFAULT_I : pinned);
+        writeHash();
+      }
+
+      function setClock(c) {
+        clock = c;
+        for (const b of document.querySelectorAll(".cbtn")) {
+          const on = b.dataset.clock === String(c);
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+        paint();
+        show(pinned === null ? DEFAULT_I : pinned);
+        writeHash();
+      }
+
+      // ── highlighting a group, or one city ────────────────────────────────────
+      function inGroup(row) {
+        if (pick === "zero") return row[C.j60] <= 0;
+        if (pick === "rail") return row[C.rail] > 0;
+        if (pick === "dd") return row[C.dd] === 3;
+        return true;
+      }
+      function applyFilter() {
+        for (const el of targets) {
+          const row = ROWS[+el.dataset.i];
+          const off = (pick && !inGroup(row)) || (kab && row[C.reg] !== kab);
+          el.classList.toggle("dim", !!off);
+        }
+        for (const b of document.querySelectorAll("[data-pick]"))
+          b.classList.toggle("on", !!pick && b.dataset.pick === pick);
+        writeHash();
+      }
+
+      // ── the bus network, fetched only if asked for ───────────────────────────
+      // 240 lines and 4,845 points: worth having, not worth making every reader
+      // download. A second press toggles what is already here rather than refetching.
+      async function loadBus() {
+        const btn = $("busbtn");
+        const g = $("bus");
+        if (busLoaded) {
+          const on = !g.classList.contains("on");
+          g.classList.toggle("on", on);
+          btn.setAttribute("aria-pressed", on ? "true" : "false");
+          btn.textContent = on
+            ? "Hide the bus and minibus network"
+            : "Draw the bus and minibus network";
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = "Loading the network…";
+        try {
+          const r = await fetch(BUS_URL);
+          if (!r.ok) throw new Error(String(r.status));
+          const d = await r.json();
+          const ns = "http://www.w3.org/2000/svg";
+          for (const ln of d.lines) {
+            let x = ln.c[0];
+            let y = ln.c[1];
+            let cx = Math.round(mx(x / d.scale));
+            let cy = Math.round(my(y / d.scale));
+            let path = `M${cx} ${cy}`;
+            for (let k = 2; k < ln.c.length; k += 2) {
+              x += ln.c[k];
+              y += ln.c[k + 1];
+              const nx = Math.round(mx(x / d.scale));
+              const ny = Math.round(my(y / d.scale));
+              if (nx === cx && ny === cy) continue;
+              path += `l${nx - cx} ${ny - cy}`;
+              cx = nx;
+              cy = ny;
+            }
+            const el = document.createElementNS(ns, "path");
+            el.setAttribute("d", path);
+            el.setAttribute("data-mode", ln.m);
+            el.style.stroke = d.modes[ln.m];
+            g.appendChild(el);
+          }
+          g.classList.add("on");
+          busLoaded = true;
+          btn.textContent = "Hide the bus and minibus network";
+          btn.setAttribute("aria-pressed", "true");
+        } catch (e) {
+          btn.textContent = "The network file did not load";
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      // ── wiring ───────────────────────────────────────────────────────────────
+      for (const el of targets) {
+        const i = +el.dataset.i;
+        el.addEventListener("mouseenter", () => { if (pinned === null) show(i); });
+        el.addEventListener("focus", () => show(i));
+        const take = () => {
+          pinned = i;
+          $("q").value = ROWS[i][C.name];
+          show(i);
+          writeHash();
+        };
+        el.addEventListener("click", take);
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); take(); }
+        });
+      }
+      // Leaving the map falls back to whatever the reader chose, or to the opening
+      // example — never to a blank box, which is what made the first draft feel dead.
+      document.querySelector(".canvas").addEventListener("mouseleave", () => {
+        show(pinned === null ? DEFAULT_I : pinned);
+      });
+
+      // The datalist is the browser's own autocomplete over the same rows the card
+      // reads; built here rather than served as 1,511 elements nobody sees.
+      const dl = $("names");
+      const frag = document.createDocumentFragment();
+      for (const r of ROWS) {
+        const o = document.createElement("option");
+        o.value = r[C.name];
+        o.textContent = `${r[C.kec]}, ${r[C.reg]}`;
+        frag.appendChild(o);
+      }
+      dl.appendChild(frag);
+
+      $("q").addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) {
+          pinned = null;
+          for (const el of targets) el.classList.remove("sel");
+          writeHash();
+          return;
+        }
+        let hit = byName.has(q) ? byName.get(q) : -1;
+        if (hit < 0) hit = ROWS.findIndex((r) => r[C.name].toLowerCase().startsWith(q));
+        if (hit < 0 && q.length >= 3) hit = ROWS.findIndex((r) => r[C.name].toLowerCase().includes(q));
+        if (hit >= 0) { pinned = hit; show(hit); writeHash(); }
+      });
+      for (const b of document.querySelectorAll(".vbtn"))
+        b.addEventListener("click", () => setView(Number(b.dataset.view)));
+      for (const b of document.querySelectorAll(".cbtn"))
+        b.addEventListener("click", () => setClock(Number(b.dataset.clock)));
+      for (const b of document.querySelectorAll("[data-pick]"))
+        b.addEventListener("click", () => {
+          pick = b.dataset.pick === pick ? "" : b.dataset.pick;
+          applyFilter();
+        });
+      $("kab").addEventListener("change", (e) => { kab = e.target.value; applyFilter(); });
+      $("busbtn").addEventListener("click", loadBus);
+      for (const a of document.querySelectorAll("[data-jump]"))
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          setView(Number(a.dataset.jump));
+          $("viz").scrollIntoView({ block: "start", behavior: "smooth" });
+        });
+
+      // ── the address wins over the opening example ────────────────────────────
+      const H = new URLSearchParams(location.hash.replace(/^#/, ""));
+      const hv = Number(H.get("v"));
+      const hc = Number(H.get("c"));
+      const hg = H.get("g");
+      const hk = H.get("k");
+      const hn = (H.get("n") || "").trim().toLowerCase();
+      if (CLOCKS.includes(hc) && hc !== DEFAULT_CLOCK) setClock(hc);
+      if (Number.isInteger(hv) && hv > 0 && hv < VIEWS.length) setView(hv);
+      if (hg && ["zero", "rail", "dd"].includes(hg)) { pick = hg; applyFilter(); }
+      if (hk && Array.from($("kab").options).some((o) => o.value === hk)) {
+        kab = hk;
+        $("kab").value = hk;
+        applyFilter();
+      }
+      if (byName.has(hn)) {
+        pinned = byName.get(hn);
+        $("q").value = ROWS[pinned][C.name];
+      }
+      // Paint unconditionally: the shapes are server-rendered for view 1 at the default
+      // budget, the island locator rings are not, and a hash may have set neither
+      // setView nor setClock.
+      paint();
+      $("clockwrap").hidden = !VIEWS[view].clock;
+      show(pinned === null ? DEFAULT_I : pinned);
+    </script>
+
+    <style is:global>
+      body {
+        margin: 0;
+        background: var(--ground, #101216);
+        color: var(--ink, #E9EAED);
+        font-family: "Newsreader", Georgia, serif;
+      }
+      .bar {
+        display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+        padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--hairline, #272C36);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem;
+      }
+
+  /* The bar is full-bleed so its border spans the window, but its contents — the
+     openstudy.id link, the back link, the stamp — have to line up with the page's own
+     74rem frame or the brand ends up alone in the top-left corner while the
+     writing starts a few hundred pixels inboard. `main` carries 1.4rem of horizontal
+     padding and the frame is centred inside it, so the content's true left edge is
+     exactly (100% - 74rem) / 2. The max() collapses it to 1.4rem once the window is
+     narrower than the frame. Each case sets its own width, hence a per-case value. */
+  .bar {
+    padding-left: max(1.4rem, calc((100% - 74rem) / 2));
+    padding-right: max(1.4rem, calc((100% - 74rem) / 2));
+  }
+      .bar a { color: var(--accent, #E4562E); text-decoration: none; }
+      .stamp { color: var(--ink-muted, #989DA8); letter-spacing: 0.08em; text-transform: uppercase; }
+      main { padding: 1.7rem 1.4rem 5rem; }
+      /* The hero shares the map's width so the headline sits over the map rather than
+         in a narrow column beside empty space. */
+      .hero { max-width: 74rem; margin: 0 auto; }
+      .hero .standfirst { max-width: 44rem; }
+      .col { max-width: 41rem; margin: 0 auto; }
+      .eyebrow {
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--accent, #E4562E); margin: 0 0 1rem;
+      }
+      /* Deliberately restrained: this page's job is to get a reader onto the map, and a
+         four-line headline pushes it below the fold. */
+      h1 {
+        font-size: clamp(1.7rem, 3.3vw, 2.35rem); line-height: 1.16; font-weight: 600;
+        letter-spacing: -0.008em; margin: 0 0 0.8rem; text-wrap: balance;
+      }
+      h2 { font-size: 1.45rem; line-height: 1.22; font-weight: 600; margin: 2.8rem 0 0.7rem; }
+      .standfirst { font-size: 1.2rem; line-height: 1.6; margin: 0 0 1.6rem; }
+      p, li, td, th { font-size: 1.06rem; line-height: 1.7; color: #CDD3DA; }
+      p b, li b, td b { color: var(--ink, #E9EAED); font-weight: 600; }
+      a { color: var(--accent, #E4562E); }
+      em { font-style: italic; }
+
+      /* ── the figure ──────────────────────────────────────────────────────────── */
+      .mapwrap { max-width: 74rem; margin: 0 auto 2.8rem; }
+      .controls {
+        display: flex; flex-wrap: wrap; gap: 0.7rem 1.2rem;
+        justify-content: space-between; align-items: flex-end; margin: 0 0 0.7rem;
+        font-family: "IBM Plex Sans", sans-serif;
+      }
+      .controls.two { margin-bottom: 1rem; align-items: center; }
+      .views { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+      .vbtn, .cbtn {
+        font: inherit; font-size: 0.8rem; padding: 0.42rem 0.8rem; cursor: pointer;
+        color: var(--ink-muted, #989DA8); background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--hairline, #2B3340); border-radius: 2px;
+      }
+      .cbtn { font-size: 0.75rem; padding: 0.32rem 0.62rem; }
+      .vbtn:hover, .cbtn:hover { color: var(--ink, #E9EAED); border-color: var(--accent, #E4562E); }
+      .vbtn.on, .cbtn.on {
+        color: #240800; background: var(--accent, #E4562E);
+        border-color: var(--accent, #E4562E); font-weight: 600;
+      }
+      .vbtn:focus-visible, .cbtn:focus-visible, .lnk:focus-visible,
+      input:focus-visible, select:focus-visible {
+        outline: 2px solid var(--accent, #E4562E); outline-offset: 2px;
+      }
+      .clockwrap { display: flex; align-items: center; gap: 0.55rem; }
+      .clockwrap[hidden] { display: none; }
+      .clabel {
+        font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase;
+        color: var(--ink-muted, #989DA8);
+      }
+      .clocks { display: flex; gap: 0.25rem; }
+      .finder { flex: 1 1 20rem; min-width: 0; }
+      .finder input {
+        width: 100%; box-sizing: border-box; padding: 0.5rem 0.7rem; font: inherit;
+        font-size: 0.92rem; color: var(--ink, #E9EAED); background: rgba(0, 0, 0, 0.34);
+        border: 1px solid var(--hairline, #2B3340); border-radius: 2px;
+        font-family: "IBM Plex Sans", sans-serif;
+      }
+      .picks {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.85rem;
+        font-size: 0.8rem; color: var(--ink-muted, #989DA8); margin: 0;
+        font-family: "IBM Plex Sans", sans-serif;
+      }
+      .picks .sel { display: flex; align-items: center; gap: 0.4rem; }
+      .picks .sel span {
+        font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase;
+      }
+      .picks select {
+        font: inherit; font-size: 0.8rem; padding: 0.26rem 0.4rem;
+        color: var(--ink, #E9EAED); background: rgba(0, 0, 0, 0.34);
+        border: 1px solid var(--hairline, #2B3340); border-radius: 2px;
+      }
+
+      /* Visible only when it has focus: it is for keyboard users and nobody else. */
+      .skip {
+        position: absolute; left: -9999px; font-family: "IBM Plex Sans", sans-serif;
+        font-size: 0.78rem;
+      }
+      .skip:focus {
+        position: static; display: inline-block; margin: 0 0 0.6rem;
+        outline: 2px solid var(--accent, #E4562E); outline-offset: 2px;
+      }
+      .stage {
+        display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr);
+        gap: 1.3rem; align-items: start;
+      }
+      @media (max-width: 60rem) { .stage { grid-template-columns: 1fr; } }
+      .canvas { min-width: 0; }
+      /* Near-black with a cool vignette, so the bloom has something to bloom against.
+         A flat mid-dark ground raises the black floor and the saturated fills stop
+         reading as light sources at all. */
+      svg.map {
+        width: 100%; height: auto; display: block; border: 1px solid #1A1F27;
+        background: radial-gradient(115% 85% at 42% 8%, #0A0E15 0%, #05070B 56%, #020305 100%);
+      }
+      svg.map .bloom { mix-blend-mode: screen; pointer-events: none; }
+      svg.map .bloom.wide { opacity: 0.92; }
+      svg.map .bloom.tight { opacity: 0.82; }
+      /* Stroke widths are in the map's own user units, and there are 2,000 of them
+         across its width — so every one of these is twice what it would be on a
+         1,000-unit frame. Change VW and these change with it. */
+      svg.map #shapes path {
+        stroke: #05070B; stroke-width: 1; cursor: pointer;
+        transition: opacity 130ms linear;
+      }
+      svg.map #shapes .isles path { stroke-width: 0.8; pointer-events: none; }
+      svg.map #shapes path:hover { stroke: #fff; stroke-width: 3.2; }
+      svg.map #shapes path:focus { outline: none; stroke: #fff; stroke-width: 4.2; }
+      svg.map #shapes path.sel {
+        stroke: #FFD24A; stroke-width: 4.8;
+        filter: drop-shadow(0 0 12px rgba(255, 210, 74, 0.85));
+      }
+      svg.map #shapes path.dim { opacity: 0.09; }
+      /* Island locator rings: outside #shapes so they do not bloom, but they carry the
+         unit's own colour so the panel is legible at a glance. */
+      svg.map #isleHits circle {
+        fill: transparent; stroke-width: 2.8; opacity: 0.75; cursor: pointer;
+      }
+      svg.map #isleHits circle:hover, svg.map #isleHits circle:focus {
+        outline: none; stroke: #fff; opacity: 1;
+      }
+      svg.map #isleHits circle.sel { stroke: #FFD24A; stroke-width: 4.4; opacity: 1; }
+      svg.map #isleHits circle.dim { opacity: 0.12; }
+      svg.map .net { display: none; }
+      svg.map .net.on { display: block; }
+      svg.map .net path { fill: none; stroke-width: 3; opacity: 0.85; pointer-events: none; }
+      svg.map .net path[data-mode="mikrotrans"] { stroke-width: 1.8; opacity: 0.5; }
+      svg.map .net path[data-mode="brt"] { stroke-width: 2.2; opacity: 0.7; }
+      svg.map .inset rect {
+        fill: rgba(255, 255, 255, 0.018); stroke: #2A313C; stroke-width: 2;
+      }
+      svg.map .inset text {
+        fill: #7E8794; font-family: "IBM Plex Sans", sans-serif; font-size: 22px;
+        letter-spacing: 0.12em;
+      }
+      svg.map .inset text.sub { font-size: 18px; letter-spacing: 0.04em; }
+      svg.map .scalebar line { stroke: #6D7684; stroke-width: 2.8; }
+      svg.map .scalebar text {
+        fill: #6D7684; font-family: "IBM Plex Sans", sans-serif; font-size: 20px;
+      }
+      /* The bloom is decoration; a reader who asked for less motion gets a calmer
+         image, and the crisp layer alone is fully legible. */
+      @media (prefers-reduced-motion: reduce) {
+        svg.map .bloom.wide { opacity: 0.4; }
+        svg.map .bloom.tight { opacity: 0.45; }
+      }
+      .cap {
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem; line-height: 1.55;
+        color: var(--ink-muted, #989DA8); margin: 0.55rem 0 0;
+      }
+      .netline {
+        display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center;
+        margin: 0.55rem 0 0; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem;
+      }
+      .railkey, .ckey { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; }
+      /* A class-set display beats the UA's [hidden] rule, so say it explicitly or the
+         rail key stays visible on every view. */
+      .railkey[hidden] { display: none; }
+      .rk {
+        display: inline-flex; align-items: center; gap: 0.35rem;
+        color: var(--ink-muted, #989DA8); font-size: 0.72rem;
+      }
+      .rk i { width: 0.8rem; height: 0.28rem; border-radius: 1px; display: inline-block; }
+
+      .side { font-family: "IBM Plex Sans", sans-serif; min-width: 0; position: sticky; top: 1rem; }
+      @media (max-width: 60rem) { .side { position: static; } }
+      .legend { display: none; list-style: none; margin: 0 0 1rem; padding: 0; gap: 0.3rem; }
+      .legend.on { display: grid; }
+      .legend li {
+        display: grid; grid-template-columns: 0.95rem 1fr auto; align-items: baseline;
+        gap: 0.5rem; font-size: 0.8rem; line-height: 1.4; color: var(--ink-muted, #989DA8);
+      }
+      .legend i {
+        width: 0.95rem; height: 0.95rem; border-radius: 2px; position: relative; top: 0.15rem;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .legend .ln { font-variant-numeric: tabular-nums; opacity: 0.7; font-size: 0.72rem; }
+      .card {
+        border: 1px solid var(--hairline, #2B3340); background: rgba(0, 0, 0, 0.3);
+        padding: 0.9rem 1rem;
+      }
+      .card .hint {
+        font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase;
+        color: var(--ink-muted, #989DA8); margin: 0 0 0.6rem; padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--hairline, #2B3340);
+      }
+      .cname { margin: 0 0 0.45rem; font-size: 1.05rem; font-family: "Newsreader", Georgia, serif; }
+      .cname span { color: var(--ink-muted, #989DA8); font-size: 0.88rem; }
+      .cverdict { margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+      .pill {
+        display: inline-block; padding: 0.16rem 0.55rem; border-radius: 999px;
+        font-size: 0.66rem; font-weight: 600; letter-spacing: 0.03em;
+        background: rgba(255, 255, 255, 0.1); color: var(--ink, #E9EAED);
+      }
+      .tag {
+        font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase;
+        padding: 0.16rem 0.45rem; border-radius: 2px; color: var(--ink-muted, #989DA8);
+        border: 1px solid var(--hairline, #2B3340);
+      }
+      .tag[data-dki="1"] { color: #FFC98A; border-color: #5A3A22; }
+      .cnote { margin: 0 0 0.7rem; font-size: 0.84rem; line-height: 1.55; color: var(--ink-muted, #989DA8); }
+      .cfacts {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+        gap: 0.7rem 0.9rem; margin: 0 0 0.8rem;
+      }
+      .cfacts dt {
+        font-size: 0.62rem; font-weight: 600; letter-spacing: 0.07em;
+        text-transform: uppercase; color: var(--ink-muted, #989DA8);
+      }
+      .cfacts dd {
+        margin: 0.15rem 0 0; font-size: 0.9rem; color: var(--ink, #E9EAED);
+        font-variant-numeric: tabular-nums;
+      }
+      .ccmp {
+        margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--hairline, #2B3340);
+        font-size: 0.82rem; line-height: 1.55; color: var(--ink-muted, #989DA8);
+      }
+      .share { font-size: 0.72rem; line-height: 1.55; color: var(--ink-muted, #989DA8); margin: 0.8rem 0 0; opacity: 0.82; }
+      button.lnk, a.lnk {
+        background: none; border: 0; padding: 0; font: inherit;
+        color: var(--accent, #E4562E); cursor: pointer; text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      button.lnk.on { color: #FFC857; font-weight: 600; }
+      button.lnk[disabled] { opacity: 0.6; cursor: progress; }
+
+      /* ── prose ───────────────────────────────────────────────────────────────── */
+      .output {
+        border: 1px solid var(--hairline, #272C36); background: rgba(255, 255, 255, 0.025);
+        padding: 1.1rem 1.3rem; margin: 0 0 1.9rem;
+      }
+      .output p { margin: 0 0 0.75rem; font-size: 1.04rem; }
+      .output p:last-child { margin-bottom: 0; }
+      .callout {
+        border-left: 3px solid var(--accent, #E4562E); background: rgba(255, 255, 255, 0.03);
+        padding: 1rem 1.2rem; margin: 1.9rem 0;
+      }
+      .callout.warn { border-left-color: #E0A63F; }
+      .callout p { margin: 0; font-size: 1.02rem; }
+      .tw { overflow-x: auto; margin: 1.2rem 0 1rem; }
+      table { border-collapse: collapse; width: 100%; font-family: "IBM Plex Sans", sans-serif; }
+      th, td {
+        text-align: left; padding: 0.55rem 0.9rem 0.55rem 0;
+        border-bottom: 1px solid var(--hairline, #272C36); font-size: 0.92rem;
+      }
+      th {
+        font-size: 0.68rem; letter-spacing: 0.07em; text-transform: uppercase;
+        color: var(--ink-muted, #989DA8);
+      }
+      td .sub { color: var(--ink-muted, #989DA8); font-size: 0.8rem; }
+      .num { text-align: right; font-variant-numeric: tabular-nums; }
+      tr.hot td { background: rgba(255, 46, 136, 0.08); }
+      ol.acts { padding-left: 1.3rem; }
+      ol.acts li { margin: 0 0 1rem; }
+
+      figure.chart { margin: 1.8rem 0; }
+      figure.chart svg { width: 100%; height: auto; display: block; }
+      figure.chart svg text {
+        fill: var(--ink-muted, #989DA8); font-family: "IBM Plex Sans", sans-serif; font-size: 15px;
+      }
+      figcaption {
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; line-height: 1.6;
+        color: var(--ink-muted, #989DA8); margin-top: 0.7rem;
+        display: grid; gap: 0.55rem;
+      }
+
+      .checks { display: grid; gap: 0.35rem; margin: 1.2rem 0 1.4rem; }
+      details.chk {
+        border: 1px solid var(--hairline, #272C36); background: rgba(255, 255, 255, 0.02);
+      }
+      details.chk > summary {
+        cursor: pointer; padding: 0.6rem 0.85rem; list-style: none;
+        display: grid; grid-template-columns: 1.4rem 1fr; gap: 0.2rem 0.6rem;
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.88rem;
+      }
+      details.chk > summary::-webkit-details-marker { display: none; }
+      details.chk .ck {
+        grid-row: 1 / 3; font-weight: 600; color: var(--accent, #E4562E);
+        font-variant-numeric: tabular-nums;
+      }
+      details.chk .cq { color: var(--ink, #E9EAED); }
+      details.chk .cv { font-size: 0.78rem; color: var(--ink-muted, #989DA8); }
+      details.chk.fail .cv { color: #FF7E5A; font-weight: 600; }
+      details.chk.fail { border-left: 3px solid #FF7E5A; }
+      details.chk.warn .cv { color: #E0A63F; }
+      details.chk.warn { border-left: 3px solid #E0A63F; }
+      details.chk p { margin: 0; padding: 0 0.85rem 0.85rem 2.9rem; font-size: 0.92rem; }
+
+      .glossary {
+        border: 1px solid var(--hairline, #272C36); margin: 2.4rem 0 0;
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .glossary > summary {
+        cursor: pointer; padding: 0.85rem 1.1rem; display: flex; flex-wrap: wrap;
+        gap: 0.2rem 0.8rem; align-items: baseline; font-weight: 600; list-style: none;
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.92rem;
+      }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent, #E4562E); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.78rem; font-weight: 400; color: var(--ink-muted, #989DA8); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.6; color: var(--ink-muted, #989DA8); }
+      .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600;
+        letter-spacing: -0.01em; margin-right: auto; padding-right: 1rem; }
+      .bar .home span { opacity: 0.6; }
+      .onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem;
+        margin: 2.4rem 0 0; }
+
+      .foot {
+        margin-top: 2.6rem; padding-top: 1.1rem; border-top: 1px solid var(--hairline, #272C36);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem; line-height: 1.65;
+        color: var(--ink-muted, #989DA8);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { scroll-behavior: auto !important; transition: none !important; }
+      }
+    </style>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+  </body>
+</html>

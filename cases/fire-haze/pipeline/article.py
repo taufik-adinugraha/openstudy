@@ -204,9 +204,25 @@ def main() -> int:
             "median_agreement": _r(T["attribution"]["singapore"]["median_agreement"]),
             "top_share_over_half": _r(T["attribution"]["singapore"]["top_share_over_half"]),
             "provinces": [{"p": v["province"], "days": v["days"],
-                           "share": _r(v["share_of_days"])}
+                           "share": _r(v["share_of_days"]),
+                           "country": v.get("country")}
                           for v in T["attribution"]["singapore"]["top_provinces"]],
+            # share of episode days whose top-ranked province sits in each country.
+            # Empty until review.py has been re-run with the country column, so the
+            # page must treat a missing key as "not measured" rather than as zero.
+            "first_by_country": {k: _r(v) for k, v in
+                                 T["attribution"]["singapore"]
+                                  .get("first_by_country", {}).items()},
         },
+        # The tolerance and the target were nowhere in this record: the tolerance
+        # survived only inside the FIELD NAME "within_30", and the 70% target existed
+        # only in config and a docstring. So the plain-language page typed both by hand
+        # — "they agree within 30 degrees" and "the target was 70%" — which are the
+        # pre-registered threshold and the result it is judged against, the two figures
+        # this case's credibility most depends on. A5 never caught it because 30 and 70
+        # both collide with a pool of 44,157 numbers.
+        "bearing_tol_deg": G["G-J3"]["threshold"]["within_deg"],
+        "bearing_target": G["G-J3"]["threshold"]["min_share"],
         "bearing": {"rows": T["bearing"]["rows"], "within_30": _r(T["bearing"]["within_30"]),
                     "median": _r(T["bearing"]["median_diff"], 2),
                     "p90": _r(T["bearing"]["p90_diff"], 2),

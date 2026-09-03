@@ -12,25 +12,31 @@ const eventsLast = summary.eventsLast ?? "pending";
 // wherever it would otherwise invite a reader to hear "attention" and think "the world".
 const chg = (v) => (v == null ? "—" : `${v > 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(0)}%`);
 const nInt = (v) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
-// The review's own numbers, read from the same file the review article draws on, so
+// The review's own numbers, read from the same file the technical article draws on, so
 // the two pages can never disagree. (pipeline/article.py writes it.)
 const rv = (await import("../data/article.json").catch(() => null))?.default ?? null;
 const flipped = rv
   ? rv.attr.anchor_foreign.filter((a) => (a.published_api_ratio >= 1.5) !== (a.foreign.ratio >= 1.5)).length
   : null;
+// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
+// before concatenation. Used by the view switcher at the foot of the page.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 ---
 <html lang="en" data-case="narrative" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A decade of GDELT news coverage about Indonesia — who is paying attention, in what tone, on which themes. Volume and sentiment move differently, and the distinction changes what the numbers mean." />
     <title>Indonesia in the Global Narrative</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
+    <a class="skip" href="#content">Skip to content</a>
     <header class="stamp-bar">
       <span class="stamp">INDONESIA IN THE GLOBAL NARRATIVE</span>
       <span class="stamp dim" id="vintage">GDELT · API THROUGH {apiLast} · EVENTS THROUGH {eventsLast}</span>
     </header>
+    <main id="content">
 
     <section class="hero">
       <div class="hero-top">
@@ -65,7 +71,7 @@ const flipped = rv
       {nInt(summary.idnLast)} — while everything it monitored fell {chg(summary.monitoredChange)}.
       The share rose {chg(summary.shareChange)} because the second fell faster than the first.
       <b>These are five regimes of what Indonesia’s slice looked like, not five regimes of how much the
-      world was watching</b> — a distinction the review article takes apart in detail.</p>
+      world was watching</b> — a distinction the technical article takes apart in detail.</p>
       <div id="eras" class="era-grid"></div>
     </section>
 
@@ -112,13 +118,13 @@ const flipped = rv
       <p class="footnote">Two cautions on this chapter. The intensity below is <b>not size-controlled</b>:
       a country GDELT barely indexes can float to the top on a handful of articles, so read the large
       neighbours and ignore the tail. And this measure cannot tell you who supplies the bulk of the
-      coverage. Counting publishers directly in the event layer — which the review article does — shows
+      coverage. Counting publishers directly in the event layer — which the technical article does — shows
       that {summary.translatedShare ? `${Math.round(summary.translatedShare * 100)}%` : "most"} of the
       kept events come from the translated feed and that the great majority of all Indonesia coverage
       here is published in Indonesia. This is substantially Indonesia’s own press, not the world’s.</p>
       <div id="sources-heat" class="chart"></div>
       <div class="two-up">
-        <div><h3>Foreign vs domestic press</h3><p class="footnote">Share of Indonesia coverage published outside Indonesia (<code>-sourcecountry:ID</code>). This is the query the API refuses most often, so the curve is still pending; the review article builds the same split from the event layer instead, and finds foreign-published coverage of Indonesia <em>falling</em> across the decade while the share above rises.</p><div id="press-chart" class="chart"></div></div>
+        <div><h3>Foreign vs domestic press</h3><p class="footnote">Share of Indonesia coverage published outside Indonesia (<code>-sourcecountry:ID</code>). This is the query the API refuses most often, so the curve is still pending; the technical article builds the same split from the event layer instead, and finds foreign-published coverage of Indonesia <em>falling</em> across the decade while the share above rises.</p><div id="press-chart" class="chart"></div></div>
         <div><h3>Languages</h3><p class="footnote">Intensity of Indonesia coverage by language — the world’s narrative is not only the English one.</p><div id="lang-bars" class="chart"></div></div>
       </div>
       <div id="outlets" class="two-up"></div>
@@ -154,7 +160,7 @@ const flipped = rv
     </section>
 
     <section class="chapter review-cta">
-      <span class="eyebrow">06 · Review</span>
+      <span class="eyebrow">06 · Technical article</span>
       <h2>Audited adversarially, by its own author.</h2>
       <p>A second read of the same archive against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It finds that
       {rv ? `${Math.round(rv.crawl.elasticity.attributable * 100)}%` : "most"} of the decade’s apparent
@@ -165,7 +171,7 @@ const flipped = rv
       rebuilds the anchor test on foreign publishers only, which changes {flipped ?? "five"} of
       {rv ? rv.attr.anchor_foreign.length : "nine"} verdicts. The corrections it asked for have been
       applied to this page.</p>
-      <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the review article →</a>
+      <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
     </section>
 
     <footer class="method">
@@ -187,7 +193,7 @@ const flipped = rv
       <div id="norm-chart" class="chart"></div>
       <h3>Sources, coding, cadence</h3>
       <p class="muted"><b>Data source and terms.</b> All figures on this page derive from
-      <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener">The GDELT
+      <a href="https://www.gdeltproject.org/">The GDELT
       Project</a> — the DOC 2.0 API and the raw 15-minute <code>export</code> feed — used
       under GDELT's own published terms of use, which permit unrestricted use with
       attribution. Nothing here redistributes GDELT's data: the pipeline fetches it, and only
@@ -956,9 +962,7 @@ const flipped = rv
       </style>
       <div>
         <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/people/#taufik-adi-nugraha" style="color:inherit">Taufik Adi Nugraha</a></b>
-        <br /><span class="sm">ORCID <a href="https://orcid.org/0009-0006-0753-4496"
-        style="color:inherit">0009-0006-0753-4496</a></span></p>
+        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
         Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
@@ -970,5 +974,55 @@ const flipped = rv
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
+    </main>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

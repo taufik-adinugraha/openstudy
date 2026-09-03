@@ -1,0 +1,902 @@
+---
+// Jakarta, in plain language — map first.
+//
+// The first draft of this page led with prose and offered a search box. The verdict on
+// it was fair: "reading text is boring, interact with data with beautiful visualization
+// engages the people." A search box is not a visualization, and a reader who wants to
+// know about their own street should not have to read six paragraphs to find out how.
+//
+// So the map is the page, and the prose supports it. The technical dashboard at ./
+// keeps the statistics and the methodology; this is the public face of the same record.
+//
+// The three views are the argument, not decoration:
+//
+//   1  how fast the ground is falling      the thing everyone thinks they know
+//   2  how low the ground already is       what actually decides exposure
+//   3  where it has actually flooded       the honest limit, made visible
+//
+// Switching between 1 and 3 shows they do not line up. That is gate G-C5, which this
+// case set in advance and failed: subsidence ranking against observed flood events,
+// 0.164 against a 0.5 threshold. A paragraph saying so is easy to skip. A reader who
+// clicks between two maps and sees the pattern move has understood it.
+//
+// Every figure is imported from the same records the technical pages read; the geometry
+// is pipeline/shapes.py output, 227,487 points reduced to 7,893.
+// `ops/article check jakarta-sinking` enforces the numbers.
+import "../styles/tokens.css";
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./plain.astro?raw";
+import A from "../data/article.json";
+import N from "../data/neighbourhoods.json";
+import S from "../data/shapes.json";
+
+const n = (x: number) => x.toLocaleString("en-US");
+const f2 = (x: number) => x.toFixed(2);
+
+const T = N.tally as Record<string, number>;
+const P = N.pop_by_verdict as Record<string, number>;
+const D = N.derived;
+const clock = A.clock;
+const est = A.estimator.estimators;
+const decay = A.decay;
+const decel = A.decel;
+const flood = A.flood;
+
+// ── projection ──────────────────────────────────────────────────────────────────
+// Equirectangular with a cos(lat) correction. At 6°S over 32 km the difference from a
+// proper Mercator is under a tenth of a percent — far below the 25 m simplification
+// tolerance — so a projection library would add weight and change nothing visible.
+const [lo0, la0, lo1, la1] = S.bbox;
+const VW = 1000;
+const cosMid = Math.cos((((la0 + la1) / 2) * Math.PI) / 180);
+const VH = Math.round((VW * ((la1 - la0) * 110574)) / ((lo1 - lo0) * 111320 * cosMid));
+const px = (lon: number) => ((lon - lo0) / (lo1 - lo0)) * VW;
+const py = (lat: number) => ((la1 - lat) / (la1 - la0)) * VH;
+const pathOf = (rings: number[][][]) =>
+  rings.map((r) => "M" + r.map(([x, y]) => `${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join("L") + "Z").join("");
+
+// ── the three ramps ─────────────────────────────────────────────────────────────
+// View 1 is discrete by verdict rather than a continuous rate scale: a reader is
+// asking which bucket they are in, and six named colours answer that faster than a
+// gradient. Blue for rising is doing real work — a quarter of the city is going up and
+// a one-directional "danger" ramp would hide that.
+// Tuned for the glow layer, which composites with mix-blend-mode: screen. That makes
+// the palette self-regulating: a dark fill adds almost no light and stays matte, a
+// saturated one blooms. So the 149 "sinking slowly" kelurahan can keep the map's
+// ground tone without washing the whole city out, and the bands that matter light up
+// without needing a per-shape filter.
+// Three electric ramps, each in its own hue family so the views stay distinguishable:
+//
+//   rate       electric blue  ←→  violet, magenta, pink
+//   elevation  electric aqua ramp
+//   floods     electric coral ramp
+//
+// The rate ramp moved off coral, which is where it naturally wanted to go. This case's
+// export_web.py reserves coral for flood exposure — "never shares a hue with
+// subsidence" — and the technical dashboard already draws floods that way, so putting
+// the rate view's danger end on coral too would have made the one comparison this page
+// exists for (rate vs floods) a comparison between two coral maps. Magenta is both
+// more electric and unambiguous.
+//
+// The two matte bands are not an oversight. Screen-blending means a fill's brightness
+// decides how hard it glows, and "sinking slowly" alone is 149 of 261 kelurahan: make
+// that electric and 57% of the map blooms, which is the same as none of it blooming.
+const V1: Record<string, string> = {
+  "already below": "#FF2E88",
+  "sinking fast": "#DE2BD9",
+  "sinking": "#9D4EFF",
+  // The two matte bands sit on the same diverging axis as the lit ones — "sinking
+  // slowly" leaning to the violet end, "stable" to the blue — so the six read as one
+  // continuous scale rather than four colours plus two greys. At #33364A and #24303E
+  // they were both dark blue-grey and their legend swatches were indistinguishable.
+  "sinking slowly": "#3A3350",
+  "stable": "#1F2E3E",
+  "rising": "#1F8AFF",
+  "not measured": "#1A1F27",
+};
+// Brightest at the waterline. Only the lowest two bands carry enough light to bloom,
+// which is the finding: exposure is coastal.
+const groundColour = (g: number | null) =>
+  g === null ? "#1A1F27" : g <= 0 ? "#3DFFF2" : g <= 1 ? "#00CFEA" : g <= 2 ? "#0B82C4" : g <= 4 ? "#0C4370" : "#07172A";
+const floodColour = (e: number | null) =>
+  !e ? "#111825" : e <= 2 ? "#6E2A2E" : e <= 5 ? "#C13A31" : e <= 10 ? "#FF5E33" : "#FF8F4D";
+
+const shapes = N.kel
+  .filter((k: any) => S.rings[k.id])
+  .map((k: any) => ({
+    id: k.id,
+    name: k.name,
+    verdict: k.verdict,
+    d: pathOf(S.rings[k.id]),
+    c0: V1[k.verdict] ?? V1["not measured"],
+    c1: groundColour(k.ground_p10),
+    c2: floodColour(k.fl_ev),
+    label: `${k.name}, ${k.kota}: ${k.verdict}`,
+  }));
+
+// The card opened empty, which left a blank box beside the map and made the reader
+// guess what clicking would do. It now opens on the fastest-sinking of the fourteen
+// already under the line — the case that matters most, and a working demonstration of
+// the interaction. Shown, not pinned, so hovering still takes over immediately.
+const DEFAULT_ID = [...N.kel]
+  .filter((k: any) => k.verdict === "already below")
+  .sort((a: any, b: any) => (a.v_med ?? 0) - (b.v_med ?? 0))[0]?.id ?? null;
+
+const ROWS = N.kel.map((k: any) => [
+  k.name, k.kec, k.kota, k.verdict, k.v_med, k.v_p10, k.ground_p10,
+  k.pop, k.low1, k.clk_0m, k.fl_ev, k.fl_depth, k.id,
+]);
+const VERDICT_NOTE: Record<string, string> = {
+  "already below": "The lowest tenth of this neighbourhood's ground is already at or below the reference line. A measurement of today, not a forecast.",
+  "sinking fast": "Ground here is falling faster than two centimetres a year — among the fastest in the city.",
+  "sinking": "Ground here is falling between one and two centimetres a year.",
+  "sinking slowly": "Ground here is falling, but slowly — under a centimetre a year. This is most of Jakarta.",
+  "stable": "Ground here is not measurably moving.",
+  "rising": "Ground here is going up, not down.",
+};
+const VIEWS = [
+  { key: "How fast the ground is falling", cap: "Six bands, from ground that is rising to ground already under the line. Most of Jakarta is the muted middle." },
+  { key: "How low the ground already is", cap: "Brightest is at or below the reference line. This — not the rate — is what decides who is exposed first." },
+  { key: "Where it has actually flooded", cap: "Recorded flood events. Compare this with the first view: they do not line up, and that mismatch is a published failed check." },
+];
+// Swatch colours are read back out of the same ramp functions rather than retyped, so
+// a legend cannot come to disagree with the map it explains.
+const LEGENDS = [
+  ["already below", "sinking fast", "sinking", "sinking slowly", "stable", "rising"]
+    .map((k) => ({ c: V1[k], t: k === "already below" ? "already below the line" : k })),
+  [[-1, "at or below the line"], [0.5, "under 1 m above"], [1.5, "1–2 m"], [3, "2–4 m"], [9, "more than 4 m"]]
+    .map(([v, t]) => ({ c: groundColour(v as number), t })),
+  [[0, "none on record"], [1, "1–2 floods"], [4, "3–5"], [8, "6–10"], [40, "more than 10"]]
+    .map(([v, t]) => ({ c: floodColour(v as number), t })),
+];
+const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)));
+// The dashboard and the technical page are linked ABSOLUTELY, from BASE_URL.
+// They were relative — href={`${CASE_BASE}/`} and href={`${CASE_BASE}/article/`} — and both were wrong from a
+// page served at /<case>/plain/: "./" resolved to the plain page itself, so every
+// "back to the dashboard" link pointed at the page you were already on and returned
+// 200 while going nowhere, and "./article/" resolved to /<case>/plain/article/, which
+// is a 404 on all ten cases. BASE_URL carries no trailing slash in these apps, hence
+// the strip.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+---
+
+<html lang="en" data-case="jakarta" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Is your neighbourhood sinking? — Jakarta's ground, in plain language</title>
+    <meta
+      name="description"
+      content="Jakarta is not sinking evenly. Fourteen neighbourhoods are already below the line and a quarter of the city is rising. Find yours on the map."
+    />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/">openstudy<span>.id</span></a>
+      <a class="back" href={`${CASE_BASE}/`}>← Dashboard</a>
+      <span class="stamp">PLAIN LANGUAGE · <a href={`${CASE_BASE}/article/`}>technical article</a></span>
+    </header>
+
+    <main id="content">
+      <section class="hero">
+        <p class="eyebrow">Jakarta's ground · written for anyone</p>
+        <h1>Jakarta is not sinking. Fourteen of its neighbourhoods already have.</h1>
+        <p class="standfirst">
+          Radar measured the ground itself between {A.window.replace("–", " and ")}. It
+          says something more useful than the story everyone knows, and much less even.
+          <b>Find your neighbourhood.</b>
+        </p>
+      </section>
+
+      {/* The map is the page. Server-rendered paths, coloured by three precomputed
+           palettes; the script only swaps fills and fills in the card, because Astro
+           scopes styles per component and nodes created at runtime inherit none. */}
+      <section class="mapwrap" id="viz">
+        <div class="controls">
+          <div class="views" role="group" aria-label="What the colours show">
+            {VIEWS.map((v, i) => (
+              <button type="button" class:list={["vbtn", { on: i === 0 }]} data-view={i}
+                      aria-pressed={i === 0 ? "true" : "false"}>{v.key}</button>
+            ))}
+          </div>
+          <div class="finder">
+            <input id="q" type="search" list="names" autocomplete="off" spellcheck="false"
+                   aria-label="Find a neighbourhood by name"
+                   placeholder={`Search ${N.n} neighbourhoods — Pluit, Tambora, Cengkareng Barat…`} />
+            <datalist id="names">
+              {N.kel.map((k: any) => <option value={k.name}>{k.kec}, {k.kota}</option>)}
+            </datalist>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="canvas">
+            <svg viewBox={`0 0 ${VW} ${VH}`} class="map" id="map" aria-label="Map of Jakarta's neighbourhoods">
+              <defs>
+                {/* Two stages, which is what makes it read as light rather than as
+                     blur: a wide halo for the spill and a tight one for the hot core. */}
+                <filter id="bloomWide" x="-10%" y="-10%" width="120%" height="120%"
+                        color-interpolation-filters="sRGB">
+                  <feGaussianBlur stdDeviation="11" />
+                </filter>
+                <filter id="bloomTight" x="-4%" y="-4%" width="108%" height="108%"
+                        color-interpolation-filters="sRGB">
+                  <feGaussianBlur stdDeviation="2.6" />
+                </filter>
+              </defs>
+              {/* Each glow is one <use> of the real group, not a second copy of 7,893
+                   points: it costs nothing in bytes, and because a <use> shadow tree
+                   mirrors the live element, swapping fills for a view change or adding
+                   .dim relights both blooms for free with no extra script. Painted
+                   first so they sit behind, and screen-blended so dark bands stay
+                   matte while saturated ones bloom. */}
+              <use href="#shapes" class="bloom wide" filter="url(#bloomWide)" aria-hidden="true" />
+              <use href="#shapes" class="bloom tight" filter="url(#bloomTight)" aria-hidden="true" />
+              <g id="shapes">
+                {shapes.map((s) => (
+                  <path d={s.d} data-id={s.id} data-v={s.verdict} data-name={s.name}
+                        data-c0={s.c0} data-c1={s.c1} data-c2={s.c2}
+                        style={`fill:${s.c0}`} tabindex="0" role="button" aria-label={s.label} />
+                ))}
+              </g>
+            </svg>
+            <p class="cap" id="cap">{VIEWS[0].cap}</p>
+          </div>
+
+          <aside class="side">
+            {LEGENDS.map((L, i) => (
+              <ul class:list={["legend", { on: i === 0 }]} data-legend={i}>
+                {L.map((k) => (
+                  <li><i style={`background:${k.c}`} aria-hidden="true"></i>{k.t}</li>
+                ))}
+              </ul>
+            ))}
+
+            <div class="card" id="card">
+              <p class="empty" id="empty" hidden>
+                Tap or hover a neighbourhood — or search by name.
+              </p>
+              <p class="hint">Hover or tap any neighbourhood · or search above</p>
+              <div id="detail">
+                <p class="cname"><b id="c-name"></b><span id="c-where"></span></p>
+                <p class="cverdict"><span class="pill" id="c-pill"></span></p>
+                <p class="cnote" id="c-note"></p>
+                <dl class="cfacts">
+                  <div><dt>Ground movement</dt><dd id="c-rate"></dd></div>
+                  <div><dt>Low ground height</dt><dd id="c-ground"></dd></div>
+                  <div><dt>People living there</dt><dd id="c-pop"></dd></div>
+                  <div><dt>Recorded floods</dt><dd id="c-flood"></dd></div>
+                </dl>
+                <p class="cclock" id="c-clock"></p>
+              </div>
+            </div>
+
+            <p class="picks">
+              Show me:
+              <button type="button" class="lnk" data-pick="already below">the {T["already below"]} already below</button>
+              <button type="button" class="lnk" data-pick="sinking fast">the {T["sinking fast"]} sinking fastest</button>
+              <button type="button" class="lnk" data-pick="rising">the {T["rising"]} rising</button>
+              <button type="button" class="lnk" data-pick="">everything</button>
+            </p>
+            <p class="share">
+              The view and the neighbourhood you pick are kept in this page's address —
+              copy it to send someone their own street.
+            </p>
+          </aside>
+        </div>
+      </section>
+
+      <article class="col">
+        <div class="output">
+          <p>
+            <b>What this gives you:</b> an answer for one neighbourhood — how fast its
+            ground is moving, whether its low ground is already under the reference line,
+            and how often it has actually flooded.
+          </p>
+          <p>
+            <b>What it does not give you:</b> a flood forecast. Sinking and flooding turn
+            out to be only loosely related here, and the check that tested it
+            <b>failed</b>. Switch the map to its third view and you can see that for
+            yourself.
+          </p>
+        </div>
+
+        <h2>What the whole city looks like, counted</h2>
+        <p>
+          Of {N.n} neighbourhoods on the mainland — the {N.n_outside_field} islands of
+          Kepulauan Seribu sit outside the radar's view and are left off the map rather
+          than guessed at — this is how they divide:
+        </p>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>Ground here is…</th><th class="num">Neighbourhoods</th><th class="num">People</th></tr>
+            </thead>
+            <tbody>
+              {["already below", "sinking fast", "sinking", "sinking slowly", "stable", "rising"].map((k) => (
+                <tr class={k === "already below" || k === "sinking fast" ? "hot" : undefined}>
+                  <td><i class="sw" style={`background:${V1[k]}`} aria-hidden="true"></i>
+                      <b>{k === "already below" ? "already below the line" : k}</b></td>
+                  <td class="num">{T[k]}</td>
+                  <td class="num">{n(P[k])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          So <b>{D.sinking_kel} neighbourhoods</b> are either already under the line or
+          losing a centimetre or more of ground a year, and <b>{D.steady_kel}</b> are
+          stable or rising outright. The city's middle neighbourhood is falling
+          {f2(Math.abs(A.velocity.med_q.p50))} centimetres a year — about the thickness of
+          two coins. <b>{n(P["already below"])} people</b> live in the fourteen where the
+          low ground has already gone under, and that is a measurement, not a projection.
+        </p>
+
+        <div class="callout">
+          <p>
+            <b>"Already below" needs saying precisely.</b> It means the lowest tenth of
+            that neighbourhood's ground sits at or under the reference line — not that the
+            neighbourhood is underwater, and not that anyone's house is. Land below the
+            line stays dry as long as something keeps the water out. What it loses is the
+            margin.
+          </p>
+        </div>
+
+        <h2>Why there is no year on this page</h2>
+        <p>
+          The obvious thing to build here is a countdown: pick a neighbourhood, get the
+          year it goes under. This case can compute that, and the reason it is not the
+          headline is that the honest version is almost empty.
+        </p>
+        <p>
+          At the rate the radar measured, of the {N.n} neighbourhoods with a reading,
+          <b>{clock.already_below} are already below</b>,
+          <b>{clock.within_horizon} crosses the line within the next {clock.horizon} years</b>,
+          {D.clock_between} cross it later this century, and
+          <b>{clock.beyond_century} would not cross it for over a century</b>.
+          The remaining {clock.no_clock} have no countdown at all, because their ground is
+          steady or rising. A countdown clock would show a blank for almost everyone who
+          typed their name into it.
+        </p>
+
+        <h2 class="limits">The number that moves elevenfold before anyone forecasts anything</h2>
+        <p>
+          Here is the part a government or an NGO should read before quoting any figure
+          from work like this — including this work.
+        </p>
+        <p>
+          "How many people live on land below one metre" sounds like a count. It is a
+          count plus a decision, and the decision does more work than the data. A
+          neighbourhood is not one height; it is thousands of small patches at different
+          heights. If you take each patch's <em>lowest</em> point you get
+          <b>{n(est.min["1m"]["2025"])} people</b> below the one-metre line today. If you
+          take each patch's <em>average</em> you get <b>{n(est.mean["1m"]["2025"])}</b>.
+        </p>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>Counting each patch by its…</th><th class="num">Below 1 m, 2025</th><th class="num">Below 1 m, 2050</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>lowest point</b> — the cautious reading</td><td class="num">{n(est.min["1m"]["2025"])}</td><td class="num">{n(est.min["1m"]["2050"])}</td></tr>
+              <tr><td><b>lower quarter</b></td><td class="num">{n(est.q25["1m"]["2025"])}</td><td class="num">{n(est.q25["1m"]["2050"])}</td></tr>
+              <tr><td><b>average</b> — the flattering reading</td><td class="num">{n(est.mean["1m"]["2025"])}</td><td class="num">{n(est.mean["1m"]["2050"])}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Same radar, same year, same city: the count differs by a factor of
+          <b>{f2(A.estimator.min_vs_mean_1m_2025)}</b> on one methodological choice, with
+          no forecasting involved. This page and its map use the cautious reading
+          throughout and say so. <b>Any headline number of this kind that does not tell
+          you which choice it made is not a number you can regulate on.</b>
+        </p>
+        <p>
+          The projection to 2050 then sits on top of that. It assumes the ground keeps
+          falling at the rate it fell during {A.window}, in a straight line. Ground does
+          not do that. Assume instead that subsidence halves every
+          {f2(decay.halving_years)} years — what happens when groundwater extraction is
+          curbed — and the 2050 figure below one metre is <b>{n(decay.pop_1m_2050)}</b>
+          rather than <b>{n(decay.linear_1m[decay.linear_1m.length - 1])}</b>. Neither is
+          a prediction. Both are arithmetic on an assumption someone picked.
+        </p>
+
+        <h2>And it is not a flood map</h2>
+        <p>
+          Before this work was built, one of the checks written down in advance was
+          whether the sinking ranking matches where Jakarta has actually flooded.
+          It does not. Compared against recorded flood events across the same
+          {flood.n} neighbourhoods, the two rankings line up at
+          <b>{f2(flood.rho_index_vs_flood_events)}</b>, where 1.0 would be perfect
+          agreement and 0 would be none. The check required {f2(flood.threshold)}.
+          <b>It failed, and it is published as failed.</b>
+        </p>
+        <p>
+          Counted in neighbourhoods rather than in correlations, the mismatch is starker.
+          Of the {D.below_n} whose low ground is already under the line, only
+          <b>{D.below_with_any_flood}</b> have any recorded flood at all. And of the
+          {D.below_n} neighbourhoods that have flooded <em>most</em> often,
+          <b>not one</b> is among them.
+        </p>
+        <p>
+          You can see it rather than take it on trust: put the map on
+          <em>how fast the ground is falling</em>, then on <em>where it has actually
+          flooded</em>. The bright areas move to different places.
+          <a class="lnk" data-jump="2">Show me that on the map</a>.
+        </p>
+        <p>
+          That result is not a defect in the measurement — the ground movement itself
+          agrees with the published literature to {f2(A.replication_max_err)} centimetres
+          a year, and with independent ground stations. It is a fact about flooding: what
+          floods in Jakarta is decided by drainage, rivers, rainfall and sea walls, and
+          subsidence is one slow input among them. <b>Sinking ground raises the long-run
+          risk. It does not tell you which street floods next season.</b>
+        </p>
+
+        <h2>What a government or an NGO can actually do with this</h2>
+        <p>Three things follow, and the third is uncomfortable.</p>
+        <ol class="acts">
+          <li>
+            <b>Target, do not blanket.</b> The problem is concentrated:
+            {" "}{D.priority_kel} neighbourhoods carry {n(D.priority_pop)} people, and
+            {" "}{T["rising"]} neighbourhoods are rising. Money spent evenly across the
+            city is mostly spent where the ground is fine.
+          </li>
+          <li>
+            <b>The lever is groundwater, and the effect size is knowable.</b> Curbing
+            extraction is what turns the straight line into a curve, and the difference
+            between those two arithmetics is {n(D.decay_saving_1m_2050)} people by 2050
+            — a benefit worth costing against a regulation.
+          </li>
+          <li>
+            <b>There is no evidence yet that it is working city-wide.</b> Ground stations
+            were split before and after {decel.split.toFixed(0)} and compared:
+            of {decel.n_paired} stations, only <b>{decel.n_slower}</b> slowed down. West
+            Jakarta's {decel.west.n} stations all slowed; the {decel.east.n} in the east
+            got faster on average. Whatever is being done is either not reaching the east
+            or has not reached it yet. That is the finding a regulator most needs and
+            least wants.
+          </li>
+        </ol>
+
+        <div class="callout warn misuse">
+          <p>
+            <b>What you must not do with this map.</b> Do not use it to value a house, to
+            tell a family their home will be underwater, or to argue a neighbourhood
+            should be abandoned. It reports how fast ground moved over a {A.window}
+            window and how low that ground is — not what will happen to a building, a
+            street, or a person. It is also not a flood map, as its own failed check
+            shows, and using it as one would put attention on the wrong streets.
+          </p>
+        </div>
+
+        <h2>If you want the detail</h2>
+        <p>
+          The methods, the {Object.keys(A.gates).length} checks set in advance and how
+          each came out, the comparison against ground stations and against the published
+          literature, and everything still uncertain are on
+          <a href={`${CASE_BASE}/article/`}>the technical article</a>, and the
+          <a href={`${CASE_BASE}/`}>technical dashboard</a> carries the full velocity field and the
+          statistics behind it. Every figure here is read from the same record as those,
+          so they cannot drift apart.
+        </p>
+
+        {__glossary.length > 0 && (
+          <details class="glossary">
+            <summary>
+              <span>Words on this page, in plain language</span>
+              <span class="gcount">{__glossary.length} terms</span>
+            </summary>
+            <dl>
+              {__glossary.map((g) => (
+                <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+              ))}
+            </dl>
+          </details>
+        )}
+
+        <p class="onward">
+          <a href="/work/">All questions</a> ·
+          <a href="/">openstudy.id</a>
+        </p>
+        <p class="foot">
+          Ground movement from {A.source}. Data vintage {A.vintage}. Outlines simplified
+          to {S.tolerance_m} m for the web from the same geometry the analysis used.
+          Written to be read without a background in radar or statistics; nothing was
+          rounded to make a point.
+        </p>
+      </article>
+    </main>
+
+    <script is:inline define:vars={{ ROWS, VERDICT_NOTE, DEFAULT_ID, CAPS: VIEWS.map((v) => v.cap) }}>
+      const F = { name: 0, kec: 1, kota: 2, verdict: 3, v_med: 4, v_p10: 5,
+                  ground: 6, pop: 7, low1: 8, clk: 9, fl_ev: 10, fl_depth: 11, id: 12 };
+      const byId = new Map(ROWS.map((r) => [r[F.id], r]));
+      const byName = new Map(ROWS.map((r) => [r[F.name].toLowerCase(), r]));
+      const $ = (id) => document.getElementById(id);
+      const paths = Array.from(document.querySelectorAll("#shapes path"));
+      const nf = (x) => (x === null || x === undefined ? "—" : x.toLocaleString("en-US"));
+      let pinned = null;
+      let view = 0;
+
+      // A minus sign is the whole point of this page, so the words carry the direction
+      // rather than leaving a reader to notice it on a number.
+      function rateWords(v) {
+        if (v === null || v === undefined) return "not measured";
+        const cm = Math.abs(v).toFixed(2);
+        if (v > 0.05) return `rising ${cm} cm per year`;
+        if (v >= -0.05) return "not measurably moving";
+        return `falling ${cm} cm per year`;
+      }
+
+      function show(row) {
+        $("empty").hidden = true;
+        $("detail").hidden = false;
+        $("c-name").textContent = row[F.name];
+        $("c-where").textContent = ` — ${row[F.kec]}, ${row[F.kota]}`;
+        const v = row[F.verdict];
+        const pill = $("c-pill");
+        pill.textContent = v === "already below" ? "already below the line" : v;
+        pill.dataset.v = v.replace(/ /g, "-");
+        $("c-note").textContent = VERDICT_NOTE[v] || "";
+        $("c-rate").textContent = rateWords(row[F.v_med]);
+        const g = row[F.ground];
+        $("c-ground").textContent = g === null || g === undefined
+          ? "not measured"
+          : `${g.toFixed(2)} m above the line (lowest tenth)`;
+        $("c-pop").textContent = nf(row[F.pop]);
+        const ev = row[F.fl_ev], d = row[F.fl_depth];
+        $("c-flood").textContent = !ev
+          ? "none on record"
+          : `${nf(ev)} recorded${d ? `, deepest ${nf(d)} cm` : ""}`;
+
+        const c = row[F.clk], el = $("c-clock");
+        if (c === 0)
+          el.textContent = "Its low ground is already under the line — there is no countdown to give.";
+        else if (c === null || c === undefined)
+          el.textContent = "No countdown: at this rate its ground is not heading below the line.";
+        else if (c > 100)
+          el.textContent = `At exactly this rate its low ground would reach the line in about ${Math.round(c)} years — beyond a century, far longer than a straight-line rate can honestly be projected.`;
+        else
+          el.textContent = `At exactly this rate its low ground would reach the line in about ${Math.round(c)} years. Arithmetic on today's rate, not a forecast.`;
+
+        for (const p of paths) p.classList.toggle("sel", p.dataset.id === row[F.id]);
+      }
+
+      // The view and the chosen neighbourhood live in the address, so a reader can send
+      // someone their own street rather than a link to the top of an article — and so
+      // "look at the flood map" is one link instead of three instructions.
+      function writeHash() {
+        const p = new URLSearchParams();
+        if (view) p.set("view", String(view));
+        if (pinned && byId.has(pinned)) p.set("n", byId.get(pinned)[F.name]);
+        const s = p.toString();
+        history.replaceState(null, "", s ? "#" + s : location.pathname);
+      }
+
+      function setView(i) {
+        view = i;
+        for (const p of paths) p.style.fill = p.dataset["c" + i];
+        for (const b of document.querySelectorAll(".vbtn")) {
+          const on = b.dataset.view === String(i);
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+        for (const l of document.querySelectorAll(".legend"))
+          l.classList.toggle("on", l.dataset.legend === String(i));
+        $("cap").textContent = CAPS[i];
+        writeHash();
+      }
+
+      function filter(kind) {
+        for (const p of paths) p.classList.toggle("dim", !!kind && p.dataset.v !== kind);
+        for (const b of document.querySelectorAll("[data-pick]"))
+          b.classList.toggle("on", b.dataset.pick === kind);
+      }
+
+      for (const p of paths) {
+        const row = () => byId.get(p.dataset.id);
+        p.addEventListener("mouseenter", () => { if (!pinned) show(row()); });
+        p.addEventListener("focus", () => show(row()));
+        const pick = () => {
+          pinned = p.dataset.id;
+          $("q").value = p.dataset.name;
+          show(row());
+          writeHash();
+        };
+        p.addEventListener("click", pick);
+        p.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
+        });
+      }
+      // Leaving the map falls back to whatever the reader chose, or to the opening
+      // example — never to a blank box, which is what made the first version feel dead.
+      document.querySelector(".canvas").addEventListener("mouseleave", () => {
+        const back = pinned || DEFAULT_ID;
+        if (back && byId.has(back)) show(byId.get(back));
+      });
+      // An address wins over the opening example, so a shared link lands where it says.
+      const H = new URLSearchParams(location.hash.replace(/^#/, ""));
+      const hv = Number(H.get("view"));
+      const hn = H.get("n");
+      const hit = hn ? byName.get(hn.trim().toLowerCase()) : null;
+      if (Number.isInteger(hv) && hv >= 0 && hv < CAPS.length && hv !== 0) setView(hv);
+      if (hit) {
+        pinned = hit[F.id];
+        $("q").value = hit[F.name];
+        show(hit);
+      } else if (DEFAULT_ID && byId.has(DEFAULT_ID)) {
+        show(byId.get(DEFAULT_ID));
+      }
+
+      $("q").addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) {
+          pinned = null;
+          for (const p of paths) p.classList.remove("sel");
+          writeHash();
+          return;
+        }
+        const hit = byName.get(q)
+          || ROWS.find((r) => r[F.name].toLowerCase().startsWith(q))
+          || (q.length >= 3 ? ROWS.find((r) => r[F.name].toLowerCase().includes(q)) : null);
+        if (hit) { pinned = hit[F.id]; show(hit); writeHash(); }
+      });
+      for (const b of document.querySelectorAll(".vbtn"))
+        b.addEventListener("click", () => setView(Number(b.dataset.view)));
+      for (const b of document.querySelectorAll("[data-pick]"))
+        b.addEventListener("click", () => filter(b.dataset.pick));
+      for (const a of document.querySelectorAll("[data-jump]"))
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          setView(Number(a.dataset.jump));
+          $("viz").scrollIntoView({ block: "start", behavior: "smooth" });
+        });
+    </script>
+
+    <style is:global>
+      body { margin: 0; background: var(--bg, #0b0f14); color: var(--fg, #e7edf2);
+        font-family: "Newsreader", Georgia, serif; }
+      .bar { display: flex; justify-content: space-between; align-items: baseline;
+        gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--rule, #223);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; }
+
+  /* The bar is full-bleed so its border spans the window, but its contents — the
+     openstudy.id link, the back link, the stamp — have to line up with the page's own
+     68rem frame or the brand ends up alone in the top-left corner while the
+     writing starts a few hundred pixels inboard. `main` carries 1.4rem of horizontal
+     padding and the frame is centred inside it, so the content's true left edge is
+     exactly (100% - 68rem) / 2. The max() collapses it to 1.4rem once the window is
+     narrower than the frame. Each case sets its own width, hence a per-case value. */
+  .bar {
+    padding-left: max(1.4rem, calc((100% - 68rem) / 2));
+    padding-right: max(1.4rem, calc((100% - 68rem) / 2));
+  }
+      .bar a { color: var(--accent, #35C6E0); text-decoration: none; }
+      .stamp { color: var(--muted, #8fa1ad); letter-spacing: 0.08em; text-transform: uppercase; }
+      main { padding: 1.7rem 1.4rem 5rem; }
+      /* The hero shares the map's width so the headline sits over the map rather than
+         in a narrow column beside empty space. */
+      .hero { max-width: 68rem; margin: 0 auto; }
+      .hero .standfirst { max-width: 42rem; }
+      .col { max-width: 40rem; margin: 0 auto; }
+      .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem;
+        font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--accent, #35C6E0); margin: 0 0 1rem; }
+      /* Smaller than the other plain articles, deliberately: this page's job is to get
+         a reader to the map, and a four-line headline pushed it below the fold. */
+      h1 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); line-height: 1.16; font-weight: 600;
+        letter-spacing: -0.008em; margin: 0 0 0.8rem; text-wrap: balance; }
+      h2 { font-size: 1.45rem; line-height: 1.22; font-weight: 600; margin: 2.7rem 0 0.7rem;
+        text-wrap: balance; }
+      .standfirst { font-size: 1.2rem; line-height: 1.6; margin: 0 0 1.8rem; }
+      p, li, td, th { font-size: 1.06rem; line-height: 1.7; color: var(--muted-fg, #cdd8e0); }
+      p b, li b, td b { color: var(--fg, #e7edf2); font-weight: 600; }
+      a { color: var(--accent, #35C6E0); }
+
+      /* ── map ───────────────────────────────────────────────────────────────── */
+      .mapwrap { max-width: 68rem; margin: 0 auto 2.6rem; }
+      .controls { display: flex; flex-wrap: wrap; gap: 0.7rem 1.2rem;
+        justify-content: space-between; align-items: flex-end; margin: 0 0 0.9rem;
+        font-family: "IBM Plex Sans", sans-serif; }
+      .views { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+      .vbtn { font: inherit; font-size: 0.8rem; padding: 0.42rem 0.8rem; cursor: pointer;
+        color: var(--muted, #8fa1ad); background: rgba(255,255,255,0.04);
+        border: 1px solid var(--rule, #2b3a45); border-radius: 2px; }
+      .vbtn:hover { color: var(--fg, #e7edf2); border-color: var(--accent, #35C6E0); }
+      .vbtn.on { color: #06131a; background: var(--accent, #35C6E0);
+        border-color: var(--accent, #35C6E0); font-weight: 600; }
+      .vbtn:focus-visible, .lnk:focus-visible, input:focus-visible {
+        outline: 2px solid var(--accent, #35C6E0); outline-offset: 2px; }
+      .finder { flex: 1 1 17rem; min-width: 0; }
+      .finder input { width: 100%; box-sizing: border-box; padding: 0.5rem 0.7rem;
+        font: inherit; font-size: 0.92rem; color: var(--fg, #e7edf2);
+        background: rgba(0,0,0,0.3); border: 1px solid var(--rule, #2b3a45);
+        border-radius: 2px; }
+
+      .stage { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+        gap: 1.3rem; align-items: start; }
+      @media (max-width: 56rem) { .stage { grid-template-columns: 1fr; } }
+      .canvas { min-width: 0; }
+      /* Near-black with a cool vignette, so the bloom has something to bloom against.
+         A flat mid-dark ground swallows the glow. */
+      /* Darker than before: neon needs an unlit ground. A mid-dark background raises
+         the black floor and the saturated fills stop reading as light sources. */
+      svg.map { width: 100%; height: auto; display: block;
+        border: 1px solid #141d28;
+        background:
+          radial-gradient(120% 90% at 50% 6%, #08101a 0%, #04070c 58%, #020407 100%); }
+      svg.map .bloom { mix-blend-mode: screen; pointer-events: none; }
+      svg.map .bloom.wide { opacity: 0.95; }
+      svg.map .bloom.tight { opacity: 0.85; }
+      svg.map path { stroke: #05080c; stroke-width: 0.6; cursor: pointer;
+        transition: opacity 130ms linear; }
+      svg.map path:hover { stroke: #fff; stroke-width: 1.7; }
+      svg.map path:focus { outline: none; stroke: #fff; stroke-width: 2.2; }
+      svg.map path.sel { stroke: #FFD24A; stroke-width: 2.6;
+        filter: drop-shadow(0 0 6px rgba(255, 210, 74, 0.85)); }
+      svg.map path.dim { opacity: 0.1; }
+      /* The bloom is decoration; a reader who asked for less motion also gets a
+         calmer image, and the crisp layer alone is fully legible. */
+      @media (prefers-reduced-motion: reduce) {
+        svg.map .bloom.wide { opacity: 0.45; }
+        svg.map .bloom.tight { opacity: 0.5; }
+      }
+      .cap { font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem;
+        line-height: 1.55; color: var(--muted, #8fa1ad); margin: 0.55rem 0 0; }
+
+      /* Jakarta is taller than it is wide, so the map runs to ~1.04:1 and the side
+         column would otherwise be a column of dead space beside its lower half.
+         Sticky keeps the legend and the card next to whatever part of the map the
+         reader is looking at. */
+      .side { font-family: "IBM Plex Sans", sans-serif; min-width: 0;
+        position: sticky; top: 1rem; }
+      @media (max-width: 56rem) { .side { position: static; } }
+      .legend { display: none; list-style: none; margin: 0 0 1rem; padding: 0;
+        gap: 0.3rem; }
+      .legend.on { display: grid; }
+      .legend li { display: flex; align-items: center; gap: 0.5rem;
+        font-size: 0.82rem; line-height: 1.4; color: var(--muted, #8fa1ad); }
+      .legend i { width: 0.95rem; height: 0.95rem; flex: 0 0 auto; border-radius: 2px;
+        border: 1px solid rgba(255,255,255,0.14); }
+      .card { border: 1px solid var(--rule, #2b3a45); background: rgba(0,0,0,0.28);
+        padding: 0.9rem 1rem; }
+      .empty { font-size: 0.9rem; color: var(--muted, #8fa1ad); margin: 0; }
+      .card .hint { font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase;
+        color: var(--muted, #8fa1ad); margin: 0 0 0.6rem; padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--rule, #2b3a45); }
+      .cname { margin: 0 0 0.5rem; font-size: 1.05rem; font-family: "Newsreader", Georgia, serif; }
+      .cname span { color: var(--muted, #8fa1ad); font-size: 0.9rem; }
+      .cverdict { margin: 0 0 0.5rem; }
+      .cnote { margin: 0 0 0.8rem; font-size: 0.85rem; line-height: 1.55;
+        color: var(--muted, #8fa1ad); }
+      .pill { display: inline-block; padding: 0.16rem 0.55rem; border-radius: 999px;
+        font-size: 0.7rem; font-weight: 600; letter-spacing: 0.05em;
+        text-transform: uppercase; white-space: nowrap;
+        background: rgba(255,255,255,0.1); color: var(--fg, #e7edf2); }
+      /* Keyed to the map's own ramp so the card badge and the shape agree. Text colour
+         is picked per background for contrast, not inherited. */
+      .pill[data-v="already-below"] { background: #FF2E88; color: #1a0410; }
+      .pill[data-v="sinking-fast"] { background: #DE2BD9; color: #1a0419; }
+      .pill[data-v="sinking"] { background: #9D4EFF; color: #f6efff; }
+      .pill[data-v="sinking-slowly"] { background: #3A3350; color: #e6e0f2; }
+      .pill[data-v="stable"] { background: #1F2E3E; color: #dfe6f0; }
+      .pill[data-v="rising"] { background: #1F8AFF; color: #02101f; }
+      .cfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+        gap: 0.7rem 0.9rem; margin: 0 0 0.8rem; }
+      .cfacts dt { font-size: 0.64rem; font-weight: 600; letter-spacing: 0.07em;
+        text-transform: uppercase; color: var(--muted, #8fa1ad); }
+      .cfacts dd { margin: 0.15rem 0 0; font-size: 0.92rem; color: var(--fg, #e7edf2);
+        font-variant-numeric: tabular-nums; }
+      .cclock { margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--rule, #2b3a45);
+        font-size: 0.84rem; line-height: 1.55; color: var(--muted, #8fa1ad); }
+      .picks { font-size: 0.82rem; line-height: 1.9; color: var(--muted, #8fa1ad);
+        margin: 0.9rem 0 0; }
+      .share { font-size: 0.74rem; line-height: 1.55; color: var(--muted, #8fa1ad);
+        margin: 0.6rem 0 0; opacity: 0.82; }
+      button.lnk, a.lnk { background: none; border: 0; padding: 0; font: inherit;
+        color: var(--accent, #35C6E0); cursor: pointer; text-decoration: underline;
+        text-underline-offset: 2px; }
+      button.lnk { margin-right: 0.7rem; }
+      button.lnk.on { color: #FFC857; font-weight: 600; }
+
+      /* ── prose ─────────────────────────────────────────────────────────────── */
+      .output { border: 1px solid var(--rule, #223); background: rgba(255,255,255,0.025);
+        padding: 1.1rem 1.3rem; margin: 0 0 1.9rem; }
+      .output p { margin: 0 0 0.75rem; font-size: 1.04rem; }
+      .output p:last-child { margin-bottom: 0; }
+      .callout { border-left: 3px solid var(--accent, #35C6E0);
+        background: rgba(255,255,255,0.03); padding: 1rem 1.2rem; margin: 1.9rem 0; }
+      .callout.warn { border-left-color: var(--alert, #F26D5B); }
+      .callout p { margin: 0; font-size: 1.02rem; }
+      .tw { overflow-x: auto; margin: 1.2rem 0 1rem; }
+      table { border-collapse: collapse; width: 100%; font-family: "IBM Plex Sans", sans-serif; }
+      th, td { text-align: left; padding: 0.55rem 0.9rem 0.55rem 0;
+        border-bottom: 1px solid var(--rule, #223); font-size: 0.95rem; }
+      th { font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase;
+        color: var(--muted, #8fa1ad); }
+      .num { text-align: right; font-variant-numeric: tabular-nums; }
+      tr.hot td { background: rgba(240,101,79,0.07); }
+      i.sw { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px;
+        margin-right: 0.5rem; border: 1px solid rgba(255,255,255,0.14); }
+      ol.acts { padding-left: 1.3rem; }
+      ol.acts li { margin: 0 0 0.9rem; }
+
+      .glossary { border: 1px solid var(--rule, #223); margin: 2.4rem 0 0;
+        background: rgba(255,255,255,0.02); }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex;
+        flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; font-weight: 600;
+        list-style: none; font-family: "IBM Plex Sans", sans-serif; font-size: 0.92rem; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent, #35C6E0); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.78rem; font-weight: 400; color: var(--muted, #8fa1ad); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.6; color: var(--muted, #8fa1ad); }
+      .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600;
+        letter-spacing: -0.01em; margin-right: auto; padding-right: 1rem; }
+      .bar .home span { opacity: 0.6; }
+      .onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem;
+        margin: 2.4rem 0 0; }
+
+      .foot { margin-top: 2.6rem; padding-top: 1.1rem; border-top: 1px solid var(--rule, #223);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; color: var(--muted, #8fa1ad); }
+      @media (prefers-reduced-motion: reduce) {
+        * { scroll-behavior: auto !important; transition: none !important; }
+      }
+    </style>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+  </body>
+</html>

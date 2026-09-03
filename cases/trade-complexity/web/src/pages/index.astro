@@ -4,6 +4,15 @@
 // Product space renders in 3-D (Three.js); the third axis can be the force
 // layout's depth or the product's complexity (PCI) — "altitude".
 import "../styles/tokens.css";
+import A from "../data/article.json";
+
+// The hero used to type "216 PARTNERS ... 2023" beside a 2023 dollar figure. 216 is the
+// 2024 partner count; 2023's is 213. The two had drifted apart because only one of them
+// was ever updated by hand. Both now come from the record and are keyed off the SAME
+// year, so the label and the two figures cannot disagree again.
+const gapYear = A.gap.year;
+const gapRow = A.conc.rows.find((r) => r.year === gapYear) ?? {};
+const usdB = (v) => (v == null ? "—" : `US$${(v / 1e9).toFixed(1)}B`);
 const summary = (await import("../data/summary.json").catch(() => null))?.default ?? {
   latestYear: 2024, totalExports: 0, idnRank: {}, nCountries: 0, peers: [] };
 const latest = summary.latestYear;
@@ -41,19 +50,25 @@ const at = rv?.atlas ?? null;
 const gb1 = rv?.gateB1 ?? null;
 const dens = rv?.density ?? null;
 const x1 = (v) => (v == null ? "—" : `${v.toFixed(1)}×`);
+// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
+// before concatenation. Used by the view switcher at the foot of the page.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 ---
 <html lang="en" data-case="trade" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Indonesia's export basket against 30 years of world trade, and what economic-complexity methods actually recommend it make next. The honest shortlist is uncomfortable, and the reason is in the method rather than the data." />
     <title>Indonesia in the Global Trade Network</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
+    <a class="skip" href="#content">Skip to content</a>
     <header class="stamp-bar">
       <span class="stamp">INDONESIA IN THE GLOBAL TRADE NETWORK</span>
       <span class="stamp dim">BACI 202601 · TRADE DATA THROUGH {latest} · GOODS ONLY</span>
     </header>
+    <main id="content">
 
     <section class="hero">
       <svg id="hero-globe" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -193,7 +208,8 @@ const x1 = (v) => (v == null ? "—" : `${v.toFixed(1)}×`);
         <p>{summary.nCountries ? `${summary.nCountries} economies` : "The world"}, ~1,200 products, thirty years of
         bilateral trade, distilled into one map. Copper marks what Indonesia exports
         competitively.</p>
-        <span class="stamp dim" id="hero-status">US$259.5B EXPORTED TO 216 PARTNERS · UN COMTRADE 2023</span>
+        <span class="stamp dim" id="hero-status">{usdB(A.gap.comtrade)} EXPORTED TO {A.gap.nPartners} PARTNERS · UN COMTRADE {gapYear}</span>
+        <a class="plainlink" href="./plain/">Or read it without the jargon &rarr;</a>
       </div>
     </section>
 
@@ -493,7 +509,7 @@ const x1 = (v) => (v == null ? "—" : `${v.toFixed(1)}×`);
       spread across chapters rather than sitting in one product, and it is not caused by
       aggregate or “nes” partner codes — every destination in the file is a real economy. The
       leading explanation is that BACI is a <em>mirror-reconciled reconstruction</em>: it
-      harmonises what Indonesia says it shipped against what its 213 partners say they
+      harmonises what Indonesia says it shipped against what its {A.gap.nPartners} partners say they
       received, and for Indonesia the partners consistently report receiving more. That gap
       is a well-documented feature of Indonesian commodity trade, not a bug in this pipeline
       — and our totals reproduce the case’s existing export figures to nine significant
@@ -502,13 +518,13 @@ const x1 = (v) => (v == null ? "—" : `${v.toFixed(1)}×`);
       structural reason: economic complexity is computed from revealed comparative advantage,
       which is a ratio of <em>shares</em>. A level difference that is roughly proportional
       across products cancels in the numerator and denominator. It does matter for any
-      statement about levels — which is why the hero quotes UN Comtrade’s US$259.5B for 2023
+      statement about levels — which is why the hero quotes UN Comtrade’s {usdB(A.gap.comtrade)} for {gapYear}
       and not BACI’s figure, and why every dollar total in chapters 07–10 is labelled as
       BACI’s.</p>
     </section>
 
     <section class="chapter review-cta">
-      <span class="eyebrow">Review</span>
+      <span class="eyebrow">Technical article</span>
       <h2>Audited adversarially, by its own author.</h2>
       <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It runs the rank
       correlation against the Harvard Atlas that this repository registered and never computed —
@@ -519,7 +535,7 @@ const x1 = (v) => (v == null ? "—" : `${v.toFixed(1)}×`);
       material for {x1(nk?.value)} the money. And it corrects three claims this page used to
       make — about the neighbours' decade, about the supplier side, and about the arithmetic of
       the nickel gain.</p>
-      <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the review article →</a>
+      <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
     </section>
 
     <footer class="method">
@@ -1988,6 +2004,12 @@ const x1 = (v) => (v == null ? "—" : `${v.toFixed(1)}×`);
       .hero-copy { position: absolute; left: 6vw; bottom: 12vh; max-width: 36rem; display: flex; flex-direction: column; gap: 14px; z-index: 2; }
       .hero-copy h1 { font-size: clamp(1.8rem, 4.2vw, 3rem); margin: 0; line-height: 1.1; letter-spacing: -0.015em; }
       .hero-copy p { margin: 0; color: var(--ink-muted); font-size: 1.05rem; max-width: 32rem; }
+      /* Entry layer: the plain-language page answers "what could Indonesia make next?"
+         without any of this page's vocabulary, so it needs a way in from the top. */
+      .plainlink { font-size: 0.85rem; color: var(--accent); text-decoration: none;
+        border-bottom: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+        align-self: flex-start; padding-bottom: 2px; }
+      .plainlink:hover { border-bottom-color: var(--accent); }
 
       .chapter { max-width: 46rem; margin: 0 auto; padding: 14vh 24px 0; display: flex; flex-direction: column; gap: 18px; }
       .chapter h2 { font-size: 1.7rem; margin: 0; }
@@ -2168,9 +2190,7 @@ const x1 = (v) => (v == null ? "—" : `${v.toFixed(1)}×`);
       </style>
       <div>
         <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/people/#taufik-adi-nugraha" style="color:inherit">Taufik Adi Nugraha</a></b>
-        <br /><span class="sm">ORCID <a href="https://orcid.org/0009-0006-0753-4496"
-        style="color:inherit">0009-0006-0753-4496</a></span></p>
+        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
         Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
@@ -2182,5 +2202,55 @@ const x1 = (v) => (v == null ? "—" : `${v.toFixed(1)}×`);
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
+    </main>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

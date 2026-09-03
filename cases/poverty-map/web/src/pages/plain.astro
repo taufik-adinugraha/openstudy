@@ -1,0 +1,861 @@
+---
+// Poverty, in plain language. The third article to the ops/article standard, and the
+// hardest, because there is no redirection to soften it with: the honest output is that
+// this should not be used for the decision people would most want to use it for.
+//
+// A negative result is the most easily distorted kind of finding once it leaves its
+// method, which is why A6 — naming the misuse — carries more weight here than anywhere.
+// The temptation is "promising early results"; the truth is "0.40, not 0.65, and near
+// zero where the decision is actually made".
+//
+// Numbers imported from data/article.json, the record the technical page reads.
+//
+// A map was added in front of the prose, which was previously a wall of text with a
+// verdict a reader had to take on trust. Two things it forced, both worth recording:
+//
+// The obvious third view — predicted minus official, per regency — does not exist. The
+// published kecamatan estimates are benchmarked to the official regency rate, so that
+// map is 514 zeros; checked before drawing it, and the largest gap across all 514 is
+// 0.03 of a percentage point. The honest substitute is the per-province offset, which
+// is better anyway: it renders as provincial bands, which IS the finding on this page.
+//
+// And the 7,061 kecamatan estimates are not inlined. They are a quarter of a megabyte
+// and wanted only once a reader has picked a regency, so they are fetched then.
+import "../styles/tokens.css";
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./plain.astro?raw";
+import A from "../data/article.json";
+import P from "../data/plain.json";
+
+const pcshare = (r2: number) => `${Math.round(r2 * 100)}%`;
+const f1 = (x: number) => x.toFixed(1);
+const f2 = (x: number) => x.toFixed(2);
+const nfmt = (x: number) => x.toLocaleString("en-US");
+
+const S = A.skill;
+const D = A.decomposition;
+const V = A.variance;
+const C = A.coverage;
+const DIS = P.disaggregation;
+
+// ── projection ────────────────────────────────────────────────────────────────
+// Indonesia is 46° wide and 17° tall, so the map is a broad strip. Equirectangular
+// with a cos(lat) correction; a projection library would add weight and, at this
+// scale against a 2.5 km simplification tolerance, change nothing visible.
+const [lo0, la0, lo1, la1] = P.bbox;
+const VW = 1000;
+const cosMid = Math.cos((((la0 + la1) / 2) * Math.PI) / 180);
+const VH = Math.round((VW * ((la1 - la0) * 110574)) / ((lo1 - lo0) * 111320 * cosMid));
+const px = (x: number) => ((x - lo0) / (lo1 - lo0)) * VW;
+const py = (y: number) => ((la1 - y) / (la1 - la0)) * VH;
+const pathOf = (rings: number[][][]) =>
+  rings.map((r) => "M" + r.map(([x, y]) => `${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join("L") + "Z").join("");
+
+// ── three ramps, three hue families ───────────────────────────────────────────
+// Electric on near-black, and screen-blended, so a dark band adds no light and a
+// saturated one blooms. Separate hues per view so a reader switching between them
+// cannot carry a meaning across.
+const rateColour = (v: number | null) =>
+  v === null ? "#1B1F26"
+    : v < 5 ? "#2C2A18" : v < 10 ? "#6B5216" : v < 15 ? "#B3801A"
+    : v < 20 ? "#EDA828" : v < 30 ? "#FFC24A" : "#FFE884";
+const spreadColour = (v: number | null) =>
+  v === null ? "#1B1F26"
+    : v < 3 ? "#14232A" : v < 6 ? "#1B4C56" : v < 10 ? "#1F8493"
+    : v < 15 ? "#27C6D8" : "#6CF4FF";
+const offsetColour = (v: number | null) =>
+  v === null ? "#1B1F26"
+    : v <= -6 ? "#FF3DAE" : v <= -3 ? "#C0378F" : v < 0 ? "#5A2A4E"
+    : v < 3 ? "#24402D" : v < 6 ? "#41A45F" : "#63FFA4";
+
+const shapes = P.regencies
+  .filter((r: any) => (P.rings as any)[r.id])
+  .map((r: any) => ({
+    id: r.id,
+    d: pathOf((P.rings as any)[r.id]),
+    c0: rateColour(r.official),
+    c1: spreadColour(r.spread),
+    c2: offsetColour(r.prov_offset),
+    label: `${r.name}, ${r.prov}: ${r.official === null ? "no published rate" : f1(r.official) + " per cent in poverty"}`,
+  }));
+
+const ROWS = P.regencies.map((r: any) => [
+  r.name, r.prov, r.official, r.spread, r.prov_offset, r.n_sub, r.pop, r.kota, r.id,
+]);
+const VIEWS = [
+  { key: "How poor it is",
+    cap: "The official survey rate, regency by regency. Measured by people visiting households — the satellite plays no part in this view." },
+  { key: "What the satellite adds",
+    cap: "How far apart the satellite puts the sub-districts inside one regency. Bright means it is claiming big differences within a single regency." },
+  { key: "Where it goes wrong",
+    cap: "How far the model's own estimate sits from the survey, averaged over each province. The colour changes at provincial borders rather than where poverty changes — that is the finding, not an artefact." },
+];
+const LEGENDS = [
+  [[2, "under 5% in poverty"], [7, "5–10%"], [12, "10–15%"], [17, "15–20%"], [25, "20–30%"], [35, "over 30%"]]
+    .map(([v, t]) => ({ c: rateColour(v as number), t })),
+  [[1, "under 3 points apart"], [4, "3–6 points"], [8, "6–10"], [12, "10–15"], [20, "over 15 points"]]
+    .map(([v, t]) => ({ c: spreadColour(v as number), t })),
+  [[-8, "reads 6+ points too low"], [-4, "3–6 too low"], [-1, "slightly low"],
+   [1, "slightly high"], [4, "3–6 too high"], [8, "6+ too high"]]
+    .map(([v, t]) => ({ c: offsetColour(v as number), t })),
+];
+const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)));
+
+// the same model, scored three ways — the whole point of the piece
+const SPLITS = [
+  ["Split the map at random", S.random.r2,
+   "the quick way, and the way most results are reported"],
+  ["Keep neighbours apart, 200 km blocks", S.block.r2,
+   "so a regency cannot be predicted from the one next door"],
+  ["Hold out a whole province", S.lopo.r2,
+   "predicting somewhere the model has never seen — the honest number"],
+];
+// The dashboard and the technical page are linked ABSOLUTELY, from BASE_URL.
+// They were relative — href={`${CASE_BASE}/`} and href={`${CASE_BASE}/article/`} — and both were wrong from a
+// page served at /<case>/plain/: "./" resolved to the plain page itself, so every
+// "back to the dashboard" link pointed at the page you were already on and returned
+// 200 while going nowhere, and "./article/" resolved to /<case>/plain/article/, which
+// is a 404 on all ten cases. BASE_URL carries no trailing slash in these apps, hence
+// the strip.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+---
+
+<html lang="en" data-case="poverty" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Can you see poverty from space? — in plain language</title>
+    <meta
+      name="description"
+      content="Satellite images are increasingly used to estimate where poor people live. This tested whether that works in Indonesia, and found it does not work where the decision is actually made."
+    />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/">openstudy<span>.id</span></a>
+      <a class="back" href={`${CASE_BASE}/`}>← Dashboard</a>
+      <span class="stamp">PLAIN LANGUAGE · <a href={`${CASE_BASE}/article/`}>the technical article</a></span>
+    </header>
+
+    <main id="content">
+      <section class="hero">
+        <p class="eyebrow">Poverty mapping from space · written for anyone</p>
+        <h1>Can a satellite tell you which districts are poor?</h1>
+        <p class="standfirst">
+          Mostly it tells you which <em>province</em> you are in. That is a real answer,
+          and a much smaller one than this idea is usually sold as.
+          <b>Find your district on the map.</b>
+        </p>
+      </section>
+
+      {/* Server-rendered paths; the script only swaps fills and fills the card, and the
+           styles are is:global so nodes it creates at runtime are styled too. */}
+      <section class="mapwrap" id="viz">
+        <div class="controls">
+          <div class="views" role="group" aria-label="What the colours show">
+            {VIEWS.map((v, i) => (
+              <button type="button" class:list={["vbtn", { on: i === 0 }]} data-view={i}
+                      aria-pressed={i === 0 ? "true" : "false"}>{v.key}</button>
+            ))}
+          </div>
+          <div class="finder">
+            <input id="q" type="search" list="names" autocomplete="off" spellcheck="false"
+                   aria-label="Find a regency or city by name"
+                   placeholder={`Search ${P.n_regencies} regencies and cities…`} />
+            <datalist id="names">
+              {P.regencies.map((r: any) => <option value={r.name}>{r.prov}</option>)}
+            </datalist>
+          </div>
+        </div>
+
+        <div class="stage">
+          <div class="canvas">
+            <svg viewBox={`0 0 ${VW} ${VH}`} class="map" id="map"
+                 aria-label="Map of every Indonesian regency and city">
+              <defs>
+                <filter id="bloomWide" x="-6%" y="-16%" width="112%" height="132%"
+                        color-interpolation-filters="sRGB">
+                  <feGaussianBlur stdDeviation="6" />
+                </filter>
+                <filter id="bloomTight" x="-3%" y="-8%" width="106%" height="116%"
+                        color-interpolation-filters="sRGB">
+                  <feGaussianBlur stdDeviation="1.8" />
+                </filter>
+              </defs>
+              <use href="#shapes" class="bloom wide" filter="url(#bloomWide)" aria-hidden="true" />
+              <use href="#shapes" class="bloom tight" filter="url(#bloomTight)" aria-hidden="true" />
+              <g id="shapes">
+                {shapes.map((s: any) => (
+                  <path d={s.d} data-id={s.id} data-c0={s.c0} data-c1={s.c1} data-c2={s.c2}
+                        style={`fill:${s.c0}`} tabindex="0" role="button" aria-label={s.label} />
+                ))}
+              </g>
+            </svg>
+            <p class="cap" id="cap">{VIEWS[0].cap}</p>
+          </div>
+
+          <aside class="side">
+            {LEGENDS.map((L, i) => (
+              <ul class:list={["legend", { on: i === 0 }]} data-legend={i}>
+                {L.map((k: any) => (
+                  <li><i style={`background:${k.c}`} aria-hidden="true"></i>{k.t}</li>
+                ))}
+              </ul>
+            ))}
+            <div class="card" id="card">
+              <p class="hint">Hover or tap any district · or search above</p>
+              <p class="cname"><b id="c-name"></b><span id="c-where"></span></p>
+              <p class="cverdict"><span class="pill" id="c-pill"></span></p>
+              <dl class="cfacts">
+                <div><dt>Official poverty rate</dt><dd id="c-rate"></dd></div>
+                <div><dt>People living there</dt><dd id="c-pop"></dd></div>
+                <div><dt>Sub-districts</dt><dd id="c-nsub"></dd></div>
+                <div><dt>Satellite spread</dt><dd id="c-spread"></dd></div>
+              </dl>
+              <div class="bars" id="bars" hidden>
+                <p class="btitle" id="b-title"></p>
+                <div id="b-rows"></div>
+                <p class="bnote" id="b-note"></p>
+              </div>
+              <p class="cnote" id="c-note"></p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <article class="col">
+        <p class="standfirst intro">
+          Indonesia's official poverty rate is published for {C.adm2_units} regencies and
+          cities, once a year, from a household survey. Below that there is nothing
+          official. So a tempting idea has taken hold, here and in many countries: look
+          down from orbit — at roofs, at night-time lights, at how much ground is built
+          on — and fill in the gaps. Governments and aid agencies are already doing it.
+          This is a test of whether it works.
+        </p>
+
+        <div class="output">
+          <p>
+            <b>What this gives you:</b> an honest measurement of how well it works, and
+            a warning. Predicting a province the model has never seen, it accounts for
+            about <b>{pcshare(S.lopo.r2)}</b> of the differences between regencies. That
+            is real signal, and it is far less than the same model appears to have if you
+            test it carelessly.
+          </p>
+          <p>
+            <b>What it does not give you:</b> a way to decide who gets help. Within a
+            single province — which is where the choosing actually happens — it accounts
+            for about <b>{pcshare(D.within_province_r2)}</b> of the differences between
+            neighbouring regencies. On cities it is <b>worse than simply assuming the
+            national average</b>. Do not use this to allocate anything.
+          </p>
+          <p class="turn">
+            <b>Both halves are the finding.</b> The number is not zero, and the number
+            is not good enough. Publishing only the first half is how a map like this
+            ends up deciding something it cannot support.
+          </p>
+        </div>
+
+        <h2>The same model, tested three ways</h2>
+        <p>
+          Nothing about the model changes between these three rows. Only the way it is
+          marked does — and it is the same exam paper, graded honestly or leniently.
+        </p>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>How it was tested</th><th class="num">Differences explained</th><th>What that test means</th></tr>
+            </thead>
+            <tbody>
+              {SPLITS.map(([label, r2, note], i) => (
+                <tr class={i === SPLITS.length - 1 ? "keep" : ""}>
+                  <td><b>{label}</b></td>
+                  <td class="num big">{pcshare(r2 as number)}</td>
+                  <td class="dim">{note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The first row is the number a hurried write-up would report, and it is
+          <b>{Math.round((S.random.r2 - S.lopo.r2) * 100)} points</b> too generous. The
+          reason is simple: poor places sit next to poor places. If you scatter the test
+          across the whole country, almost every regency you are trying to predict has a
+          near neighbour in the training set, and the model is half remembering rather
+          than inferring.
+        </p>
+
+        <h2>The fairest test, and the one least often run</h2>
+        <p>
+          Take the satellite away completely. Give every regency its own province's
+          poverty rate — one number repeated across all of it — and score that. Then
+          score the satellite model on the same {nfmt(DIS.n)} regencies.
+        </p>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>Way of estimating a regency's rate</th><th class="num">Differences explained</th><th class="num">Typical error</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Just use the province's rate</b> — no satellite at all</td>
+                <td class="num big">{pcshare(DIS.flat_parent_rate.r2)}</td>
+                <td class="num">{f1(DIS.flat_parent_rate.mae)} pts</td>
+              </tr>
+              <tr class="keep">
+                <td><b>The satellite model</b></td>
+                <td class="num big">{pcshare(DIS.benchmarked_model.r2)}</td>
+                <td class="num">{f1(DIS.benchmarked_model.mae)} pts</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The satellite is closer to the truth on <b>{Math.round(DIS.win_rate * 100)}%</b>
+          of regencies — better than a coin toss, and not by much — and it improves the
+          typical error by {f1(DIS.mae_reduction_pp)} of a percentage point. <b>That is
+          the honest answer to the question in the headline.</b> Most of what looks like
+          seeing poverty from orbit is knowing which province you are looking at, and the
+          household survey already told you that.
+        </p>
+
+        <h2 class="limits">Why it fails exactly where it would be used</h2>
+        <p>
+          A national figure hides the thing that matters. Three checks show where the
+          apparent skill actually comes from.
+        </p>
+        <ul>
+          <li>
+            <b>Most of it is knowing which province you are in.</b> About
+            {pcshare(V.between_share)} of Indonesia's variation in poverty is between
+            provinces rather than within them — and the official survey already tells you
+            that. Strip it out and the satellite explains about
+            {pcshare(D.within_province_r2)} of what is left, across
+            {D.provinces_scored} provinces.
+          </li>
+          <li>
+            <b>More than half the error is a single wrong number per province.</b>
+            {pcshare(D.offset_share_of_sse)} of the total error is the model being
+            consistently too high or too low across an entire province at once. It is
+            partly re-learning each province's own offset, not seeing poverty.
+          </li>
+          <li>
+            <b>On cities it is worse than a coin toss dressed as a guess.</b> Across the
+            {S.lopo_kota.n} cities it performs worse than someone who simply assumed the
+            national average for every one, while on the {S.lopo_kabupaten.n} rural
+            regencies it explains about {pcshare(S.lopo_kabupaten.r2)}. Roofs and lights
+            mean something different in a dense city than in a village.
+          </li>
+        </ul>
+
+        <h2>One more trap, and it is an easy one to fall into</h2>
+        <p>
+          Test it by training on earlier years and predicting {A.latest_year} and it looks
+          superb — about {pcshare(S.temporal_2025.r2)} of the differences explained.
+          Almost all of that is an illusion: a regency's poverty rate barely moves from
+          one year to the next, so the model is largely repeating what it was told about
+          the same place a year earlier. Remove that and the same test gives about
+          {pcshare(S.temporal_strict_2025.r2)}.
+        </p>
+        <p>
+          Both numbers are published, because the first is the one most write-ups would
+          print.
+        </p>
+
+        <h2>What a government or an NGO can actually do with this</h2>
+        <p>Three things follow, and the first is the only safe use.</p>
+        <ol class="acts">
+          <li>
+            <b>Use it to decide where to survey next, not who receives a benefit.</b>
+            On the fairest split — a whole province held out — the model explains
+            {pcshare(P.skill.lopo.r2)} of the variation with a typical error of
+            {" "}{f1(P.skill.lopo.rmse)} percentage points of poverty rate. That is
+            accurate enough to rank where enumerators should go next, and nowhere near
+            accurate enough to decide a household transfer. Targeting fieldwork is cheap
+            and reversible; targeting money is neither.
+          </li>
+          <li>
+            <b>Read the interval before the estimate, and notice which split produced
+            it.</b> The same model scores {pcshare(P.skill.random.r2)} when neighbouring
+            districts help train it and {pcshare(P.skill.lopo.r2)} when a province is
+            held out whole. The gap between those two numbers is the honest measure of
+            how far it travels, and the second is the one that matches how it would
+            actually be used. Two districts whose intervals overlap cannot be ranked
+            against each other however different their central estimates look.
+          </li>
+          <li>
+            <b>Benchmark against the official survey rather than replacing it.</b> The
+            bar set before the analysis ran was to account for
+            {" "}{pcshare(A.thresholds.r2)} of the variation between districts; the
+            honest split reached {pcshare(P.skill.lopo.r2)}, so the check is published as
+            a failure rather than quietly relaxed. BPS remains the authority on the rate.
+            What this adds is coverage between survey rounds — presenting it as a rival
+            number invites a fight it would deserve to lose.
+          </li>
+        </ol>
+
+        <div class="callout warn misuse">
+          <p>
+            <b>What you must not conclude.</b> Not that satellites are useless for this —
+            they carry real information, and this model does find some. And not that the
+            official survey is wrong; it is the thing being measured against. What you
+            must not do is take a map built this way and use it to decide which
+            neighbourhood, village or family receives assistance. At the level where that
+            choice is made, the evidence here says the map does not know.
+          </p>
+        </div>
+
+        <h2>If you want the detail</h2>
+        <p>
+          The features, every fold design, the failed checks and the things still
+          uncertain are on <a href={`${CASE_BASE}/article/`}>the technical article</a>, and you can move
+          the controls yourself on <a href={`${CASE_BASE}/`}>the dashboard</a>. Every figure above is
+          read from the same record, so they cannot drift apart.
+        </p>
+
+        {__glossary.length > 0 && (
+          <details class="glossary">
+            <summary>
+              <span>Words on this page, in plain language</span>
+              <span class="gcount">{__glossary.length} terms</span>
+            </summary>
+            <dl>
+              {__glossary.map((g) => (
+                <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+              ))}
+            </dl>
+          </details>
+        )}
+
+        <p class="onward">
+          <a href="/work/">All questions</a> ·
+          <a href="/">openstudy.id</a>
+        </p>
+        <p class="foot">
+          Data vintage {A.vintage}. Covers {C.adm2_units} regencies and cities,
+          {C.years[0]}–{C.years[C.years.length - 1]}. Written to be read without a
+          background in statistics; nothing was rounded to make a point.
+        </p>
+      </article>
+    </main>
+
+    <script is:inline define:vars={{
+      ROWS,
+      CAPS: VIEWS.map((v) => v.cap),
+      // BASE_URL is "/poverty" here with no trailing slash, so plain concatenation
+      // produced "/povertydata/plain-kecamatan.json" — a 404 that would have failed
+      // silently, costing the interval strip and nothing louder. Normalise both ends.
+      KEC_URL: `${import.meta.env.BASE_URL.replace(/\/+$/, "")}/data/plain-kecamatan.json`,
+      NSEP: P.n_separable,
+      NREG: P.n_regencies,
+    }}>
+      const F = { name: 0, prov: 1, official: 2, spread: 3, offset: 4, nsub: 5,
+                  pop: 6, kota: 7, id: 8 };
+      const byId = new Map(ROWS.map((r) => [r[F.id], r]));
+      const byName = new Map(ROWS.map((r) => [r[F.name].toLowerCase(), r]));
+      const $ = (id) => document.getElementById(id);
+      const paths = Array.from(document.querySelectorAll("#shapes path"));
+      const nf = (x) => (x === null || x === undefined ? "—" : x.toLocaleString("en-US"));
+      let pinned = null, view = 0, KEC = null, pending = null;
+
+      // Fetched on the first pick, then kept. The map, the search and every figure on
+      // the page work without it, so a failed fetch costs the interval strip and
+      // nothing else.
+      function kecamatan() {
+        if (KEC) return Promise.resolve(KEC);
+        if (!pending) {
+          pending = fetch(KEC_URL)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => (KEC = j))
+            .catch(() => null);
+        }
+        return pending;
+      }
+
+      function verdict(row) {
+        if (row[F.kota])
+          return ["a city", "On cities this model does worse than simply assuming the national average, so treat the satellite's contribution here as uninformative."];
+        if (row[F.spread] === null)
+          return ["no estimate", "No sub-district estimates published for this one."];
+        if (row[F.spread] >= 10)
+          return ["wide claim", "The satellite puts this regency's sub-districts a long way apart. Very few such claims survive a test of whether they can be told apart at all."];
+        return ["between provinces only", "Informative compared with other provinces. Not for choosing between the sub-districts inside it."];
+      }
+
+      function writeHash() {
+        const p = new URLSearchParams();
+        if (view) p.set("view", String(view));
+        if (pinned && byId.has(pinned)) p.set("d", byId.get(pinned)[F.name]);
+        const s = p.toString();
+        history.replaceState(null, "", s ? "#" + s : location.pathname);
+      }
+
+      function strip(row, data) {
+        const bars = $("bars");
+        const subs = data && data[row[F.id]];
+        if (!subs || subs.length < 2) { bars.hidden = true; return; }
+        const lo = Math.min(...subs.map((s) => s[2]));
+        const hi = Math.max(...subs.map((s) => s[3]));
+        const span = Math.max(0.001, hi - lo);
+        const top = subs.slice().sort((a, b) => b[1] - a[1]).slice(0, 12);
+        $("b-title").textContent =
+          `Its ${subs.length} sub-districts, each with the range the satellite allows`;
+        const host = $("b-rows");
+        host.textContent = "";
+        for (const [nm, e, l, h] of top) {
+          const r = document.createElement("div");
+          r.className = "brow";
+          const lab = document.createElement("span");
+          lab.className = "blab";
+          lab.textContent = nm;
+          const track = document.createElement("span");
+          track.className = "btrack";
+          const bar = document.createElement("span");
+          bar.className = "bbar";
+          bar.style.left = `${(100 * (l - lo)) / span}%`;
+          bar.style.width = `${Math.max(1.5, (100 * (h - l)) / span)}%`;
+          const dot = document.createElement("span");
+          dot.className = "bdot";
+          dot.style.left = `${(100 * (e - lo)) / span}%`;
+          track.appendChild(bar);
+          track.appendChild(dot);
+          const val = document.createElement("span");
+          val.className = "bval";
+          val.textContent = `${e.toFixed(1)}%`;
+          r.appendChild(lab); r.appendChild(track); r.appendChild(val);
+          host.appendChild(r);
+        }
+        $("b-note").textContent =
+          (subs.length > top.length ? `The ${top.length} highest of ${subs.length}. ` : "")
+          + `Where the bars overlap, the satellite cannot tell those sub-districts apart — `
+          + `and across all ${NREG} regencies only ${NSEP} have a highest and lowest that `
+          + `can be separated at all.`;
+        bars.hidden = false;
+      }
+
+      function show(row) {
+        $("c-name").textContent = row[F.name];
+        $("c-where").textContent = ` — ${row[F.prov]}`;
+        const [label, note] = verdict(row);
+        const pill = $("c-pill");
+        pill.textContent = label;
+        pill.dataset.v = label.replace(/ /g, "-");
+        $("c-note").textContent = note;
+        $("c-rate").textContent = row[F.official] === null
+          ? "—" : `${row[F.official].toFixed(1)}% in poverty`;
+        $("c-pop").textContent = nf(row[F.pop]);
+        $("c-nsub").textContent = nf(row[F.nsub]);
+        $("c-spread").textContent = row[F.spread] === null
+          ? "—" : `${row[F.spread].toFixed(1)} points`;
+        for (const p of paths) p.classList.toggle("sel", p.dataset.id === row[F.id]);
+        kecamatan().then((d) => {
+          // a later hover may have replaced the selection while the fetch was in flight
+          if ($("c-name").textContent === row[F.name]) strip(row, d);
+        });
+      }
+
+      function setView(i) {
+        view = i;
+        for (const p of paths) p.style.fill = p.dataset["c" + i];
+        for (const b of document.querySelectorAll(".vbtn")) {
+          const on = b.dataset.view === String(i);
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+        for (const l of document.querySelectorAll(".legend"))
+          l.classList.toggle("on", l.dataset.legend === String(i));
+        $("cap").textContent = CAPS[i];
+        writeHash();
+      }
+
+      // Opens on the regency whose internal spread is widest — the card is populated
+      // from the start, and the opening example is the one that most needs the caveat.
+      const DEFAULT_ID = ROWS.slice()
+        .sort((a, b) => (b[F.spread] ?? 0) - (a[F.spread] ?? 0))[0][F.id];
+
+      for (const p of paths) {
+        const row = () => byId.get(p.dataset.id);
+        p.addEventListener("mouseenter", () => { if (!pinned) show(row()); });
+        p.addEventListener("focus", () => show(row()));
+        const pick = () => {
+          pinned = p.dataset.id;
+          $("q").value = row()[F.name];
+          show(row());
+          writeHash();
+        };
+        p.addEventListener("click", pick);
+        p.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }
+        });
+      }
+      document.querySelector(".canvas").addEventListener("mouseleave", () => {
+        const back = pinned || DEFAULT_ID;
+        if (byId.has(back)) show(byId.get(back));
+      });
+
+      $("q").addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) { pinned = null; for (const p of paths) p.classList.remove("sel"); writeHash(); return; }
+        const hit = byName.get(q)
+          || ROWS.find((r) => r[F.name].toLowerCase().startsWith(q))
+          || (q.length >= 3 ? ROWS.find((r) => r[F.name].toLowerCase().includes(q)) : null);
+        if (hit) { pinned = hit[F.id]; show(hit); writeHash(); }
+      });
+      for (const b of document.querySelectorAll(".vbtn"))
+        b.addEventListener("click", () => setView(Number(b.dataset.view)));
+      for (const a of document.querySelectorAll("[data-jump]"))
+        a.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          setView(Number(a.dataset.jump));
+          $("viz").scrollIntoView({ block: "start", behavior: "smooth" });
+        });
+
+      const H = new URLSearchParams(location.hash.replace(/^#/, ""));
+      const hv = Number(H.get("view"));
+      const hd = H.get("d");
+      const hit = hd ? byName.get(hd.trim().toLowerCase()) : null;
+      if (Number.isInteger(hv) && hv > 0 && hv < CAPS.length) setView(hv);
+      if (hit) { pinned = hit[F.id]; $("q").value = hit[F.name]; show(hit); }
+      else show(byId.get(DEFAULT_ID));
+    </script>
+
+    <style is:global>
+  .acts { padding-left: 1.3rem; }
+  .acts li { margin: 0 0 0.9rem; }
+
+      body { margin: 0; background: var(--bg, #0b0d10); color: var(--fg, #e8ebef);
+        font-family: "Newsreader", Georgia, serif; }
+      .bar { display: flex; justify-content: space-between; align-items: baseline;
+        gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--rule, #223);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; }
+
+  /* The bar is full-bleed so its border spans the window, but its contents — the
+     openstudy.id link, the back link, the stamp — have to line up with the page's own
+     68rem frame or the brand ends up alone in the top-left corner while the
+     writing starts a few hundred pixels inboard. `main` carries 1.4rem of horizontal
+     padding and the frame is centred inside it, so the content's true left edge is
+     exactly (100% - 68rem) / 2. The max() collapses it to 1.4rem once the window is
+     narrower than the frame. Each case sets its own width, hence a per-case value. */
+  .bar {
+    padding-left: max(1.4rem, calc((100% - 68rem) / 2));
+    padding-right: max(1.4rem, calc((100% - 68rem) / 2));
+  }
+      .bar a { color: var(--accent, #7ad); text-decoration: none; }
+      .stamp { color: var(--muted, #8a9); letter-spacing: 0.08em; text-transform: uppercase; }
+      main { padding: 1.7rem 1.4rem 5rem; }
+      .hero { max-width: 68rem; margin: 0 auto; }
+      .hero .standfirst { max-width: 42rem; }
+      .col { max-width: 40rem; margin: 0 auto; }
+      /* The old standfirst is now background rather than the opening line, so it sits
+         back a little from the headline's weight. */
+      .standfirst.intro { font-size: 1.1rem; color: var(--muted, #8a9); }
+
+      /* ── the map ─────────────────────────────────────────────────────────── */
+      .mapwrap { max-width: 68rem; margin: 0 auto 2.4rem; }
+      .controls { display: flex; flex-wrap: wrap; gap: 0.7rem 1.2rem;
+        justify-content: space-between; align-items: flex-end; margin: 0 0 0.9rem;
+        font-family: "IBM Plex Sans", sans-serif; }
+      .views { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+      .vbtn { font: inherit; font-size: 0.8rem; padding: 0.42rem 0.8rem; cursor: pointer;
+        color: var(--muted, #8a9); background: rgba(255,255,255,0.04);
+        border: 1px solid var(--rule, #2b3340); border-radius: 2px; }
+      .vbtn:hover { color: var(--fg, #e8ebef); border-color: #FFC24A; }
+      .vbtn.on { color: #17120a; background: #FFC24A; border-color: #FFC24A;
+        font-weight: 600; }
+      .vbtn:focus-visible, .lnk:focus-visible, input:focus-visible {
+        outline: 2px solid #FFC24A; outline-offset: 2px; }
+      .finder { flex: 1 1 16rem; min-width: 0; }
+      .finder input { width: 100%; box-sizing: border-box; padding: 0.5rem 0.7rem;
+        font: inherit; font-size: 0.92rem; color: var(--fg, #e8ebef);
+        background: rgba(0,0,0,0.32); border: 1px solid var(--rule, #2b3340);
+        border-radius: 2px; }
+      /* Indonesia is a broad strip, so on a wide screen the card sits beside the map
+         and on a narrow one below it. */
+      .stage { display: grid; grid-template-columns: 1fr; gap: 1.1rem; }
+      @media (min-width: 64rem) {
+        .stage { grid-template-columns: minmax(0, 1fr) minmax(18rem, 23rem); }
+      }
+      .canvas { min-width: 0; }
+      svg.map { width: 100%; height: auto; display: block; border: 1px solid #17202b;
+        background: radial-gradient(125% 150% at 50% 45%, #08101a 0%, #04070c 62%, #020407 100%); }
+      svg.map .bloom { mix-blend-mode: screen; pointer-events: none; }
+      svg.map .bloom.wide { opacity: 0.9; }
+      svg.map .bloom.tight { opacity: 0.8; }
+      svg.map path { stroke: #05080c; stroke-width: 0.3; cursor: pointer; }
+      svg.map path:hover { stroke: #fff; stroke-width: 1.1; }
+      svg.map path:focus { outline: none; stroke: #fff; stroke-width: 1.5; }
+      svg.map path.sel { stroke: #fff; stroke-width: 1.7;
+        filter: drop-shadow(0 0 5px rgba(255,255,255,0.85)); }
+      .cap { font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem;
+        line-height: 1.55; color: var(--muted, #8a9); margin: 0.55rem 0 0; }
+
+      .side { font-family: "IBM Plex Sans", sans-serif; min-width: 0; }
+      .legend { display: none; list-style: none; margin: 0 0 1rem; padding: 0; gap: 0.3rem; }
+      .legend.on { display: grid; }
+      .legend li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem;
+        line-height: 1.4; color: var(--muted, #8a9); }
+      .legend i { width: 0.95rem; height: 0.95rem; flex: 0 0 auto; border-radius: 2px;
+        border: 1px solid rgba(255,255,255,0.14); }
+      .card { border: 1px solid var(--rule, #2b3340); background: rgba(0,0,0,0.3);
+        padding: 0.9rem 1rem; }
+      .card .hint { font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase;
+        color: var(--muted, #8a9); margin: 0 0 0.6rem; padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--rule, #2b3340); }
+      .cname { margin: 0 0 0.5rem; font-size: 1.05rem; }
+      .cname span { color: var(--muted, #8a9); font-size: 0.9rem; }
+      .cverdict { margin: 0 0 0.6rem; }
+      .pill { display: inline-block; padding: 0.16rem 0.55rem; border-radius: 999px;
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.68rem; font-weight: 600;
+        letter-spacing: 0.05em; text-transform: uppercase;
+        background: rgba(255,255,255,0.1); color: var(--fg, #e8ebef); }
+      .pill[data-v="a-city"] { background: #FF3DAE; color: #1a0413; }
+      .pill[data-v="wide-claim"] { background: #6CF4FF; color: #041418; }
+      .pill[data-v="between-provinces-only"] { background: #41A45F; color: #04120a; }
+      .cfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+        gap: 0.7rem 0.9rem; margin: 0 0 0.8rem; }
+      .cfacts dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.64rem;
+        font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+        color: var(--muted, #8a9); }
+      .cfacts dd { margin: 0.15rem 0 0; font-family: "IBM Plex Sans", sans-serif;
+        font-size: 0.92rem; color: var(--fg, #e8ebef); font-variant-numeric: tabular-nums; }
+      .cnote { margin: 0; padding-top: 0.7rem; border-top: 1px solid var(--rule, #2b3340);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; line-height: 1.55;
+        color: var(--muted, #8a9); }
+
+      /* The interval strip. Overlap is the whole message, so the ranges are translucent
+         and the estimate is a bright dot laid over them. */
+      .bars { margin: 0 0 0.8rem; padding-top: 0.7rem;
+        border-top: 1px solid var(--rule, #2b3340); }
+      .btitle { font-family: "IBM Plex Sans", sans-serif; font-size: 0.7rem;
+        letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted, #8a9);
+        margin: 0 0 0.5rem; }
+      .brow { display: grid; grid-template-columns: 6.8rem 1fr 2.6rem;
+        align-items: center; gap: 0.5rem; margin: 0 0 0.22rem;
+        font-family: "IBM Plex Sans", sans-serif; }
+      .blab { font-size: 0.73rem; color: var(--muted, #8a9); overflow: hidden;
+        text-overflow: ellipsis; white-space: nowrap; }
+      .btrack { position: relative; height: 0.6rem; background: rgba(255,255,255,0.05);
+        border-radius: 2px; }
+      .bbar { position: absolute; top: 0; bottom: 0; background: rgba(108,244,255,0.28);
+        border-radius: 2px; }
+      .bdot { position: absolute; top: 50%; width: 0.34rem; height: 0.34rem;
+        margin: -0.17rem 0 0 -0.17rem; border-radius: 50%; background: #6CF4FF; }
+      .bval { font-size: 0.72rem; text-align: right; color: var(--fg, #e8ebef);
+        font-variant-numeric: tabular-nums; }
+      .bnote { font-family: "IBM Plex Sans", sans-serif; font-size: 0.71rem;
+        line-height: 1.55; color: var(--muted, #8a9); margin: 0.5rem 0 0; }
+      button.lnk, a.lnk { background: none; border: 0; padding: 0; font: inherit;
+        color: #FFC24A; cursor: pointer; text-decoration: underline;
+        text-underline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) {
+        svg.map .bloom.wide { opacity: 0.45; }
+        svg.map .bloom.tight { opacity: 0.5; }
+      }
+      .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem;
+        font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--accent, #7ad); margin: 0 0 1rem; }
+      h1 { font-size: clamp(2rem, 5.2vw, 2.8rem); line-height: 1.14; font-weight: 600;
+        letter-spacing: -0.008em; margin: 0 0 1.2rem; text-wrap: balance; }
+      h2 { font-size: 1.42rem; line-height: 1.2; font-weight: 600; margin: 2.6rem 0 0.7rem; }
+      .standfirst { font-size: 1.2rem; line-height: 1.62; margin: 0 0 1.6rem; }
+      p, li, td, th { font-size: 1.06rem; line-height: 1.7; color: var(--muted-fg, #ced6dd); }
+      p b, li b, td b { color: var(--fg, #e8ebef); font-weight: 600; }
+      ul { padding-left: 1.2rem; }
+      li { margin: 0 0 0.9rem; }
+      a { color: var(--accent, #7ad); }
+      .output { border: 1px solid var(--rule, #223); background: rgba(255,255,255,0.025);
+        padding: 1.1rem 1.3rem; margin: 0 0 1.9rem; }
+      .output p { margin: 0 0 0.75rem; font-size: 1.04rem; }
+      .output p:last-child { margin-bottom: 0; }
+      .output .turn { padding-top: 0.75rem; border-top: 1px solid var(--rule, #223); }
+      .callout { border-left: 3px solid var(--accent, #7ad);
+        background: rgba(255,255,255,0.03); padding: 1rem 1.2rem; margin: 1.9rem 0; }
+      .callout.warn { border-left-color: var(--alert, #f87); }
+      .callout p { margin: 0; font-size: 1.02rem; }
+      .tw { overflow-x: auto; margin: 1.2rem 0 1rem; }
+      table { border-collapse: collapse; width: 100%;
+        font-family: "IBM Plex Sans", sans-serif; }
+      th, td { text-align: left; padding: 0.6rem 0.9rem 0.6rem 0;
+        border-bottom: 1px solid var(--rule, #223); font-size: 0.94rem; }
+      th { font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase;
+        color: var(--muted, #8a9); }
+      .num { text-align: right; font-variant-numeric: tabular-nums; }
+      .big { font-weight: 600; font-size: 1.05rem; color: var(--fg, #e8ebef); }
+      tr.keep .big { color: var(--accent, #7ad); }
+      .dim { color: var(--muted, #8a9); }
+      .glossary { border: 1px solid var(--rule, #223); margin: 2.4rem 0 0;
+        background: rgba(255,255,255,0.02); }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex;
+        flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; font-weight: 600;
+        list-style: none; font-family: "IBM Plex Sans", sans-serif; font-size: 0.92rem; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent, #7ad); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.78rem; font-weight: 400; color: var(--muted, #8a9); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem;
+        font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.6;
+        color: var(--muted, #8a9); }
+      .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600;
+        letter-spacing: -0.01em; margin-right: auto; padding-right: 1rem; }
+      .bar .home span { opacity: 0.6; }
+      .onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem;
+        margin: 2.4rem 0 0; }
+
+      .foot { margin-top: 2.6rem; padding-top: 1.1rem; border-top: 1px solid var(--rule, #223);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; color: var(--muted, #8a9); }
+    </style>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+  </body>
+</html>

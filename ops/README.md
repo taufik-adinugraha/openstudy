@@ -84,6 +84,44 @@ other undo.
 file and renames, Astro's dev watcher fires on a path that no longer exists, throws
 ENOENT, and serves an error overlay where the page should be.
 
+## ops/gates
+
+The site makes two promises about its numbers, and this counts both.
+
+The first is pre-registration: every finding is gated by a check written down before the
+analysis ran. The ten cases express a verdict six different ways, so this reader is
+explicit about shape and **refuses to guess** — anything it cannot classify raises,
+because a counter that silently skips what it does not understand is how the site came
+to understate its own failure count.
+
+The second is that **no figure is typed where the record already holds it**, so a number
+in a chart and the same number in a sentence cannot drift. Nothing enforced that until
+one had already drifted in public: trade-complexity's hero paired a 2023 dollar figure
+with the 2024 partner count and labelled it 2023, because only one of the two was ever
+updated by hand. The eleventh check compares page prose against each case's own records
+and reports any figure that is a hand-typed rounding of a value already on disk.
+
+| command | |
+|---|---|
+| `ops/gates` | the audit, per case and in total, typed figures included |
+| `ops/gates typed` | just the typed-figure check, with file, line and record path |
+| `ops/gates write` | write `openstudy/src/data/gates.json` for the pages to import |
+| `ops/gates check` | exit non-zero on an unreadable record, a disagreeing tally, a typed figure, or a stale allowance |
+
+It is tuned for **precision over recall**, deliberately: a gate that cries wolf gets
+switched off, which is worse than no gate. Figures must carry three significant figures
+before a match counts — trailing zeros do not count, which is what separates a real
+measurement from a `100 m` grid or `1,000-odd` mills. Grid resolutions, coordinates,
+DOIs, statutes, product names, citation page numbers and axis labels are excluded by
+context. The handful of values quoted from other people's papers that still collide with
+an unrelated record entry are listed one by one in `ALLOWED`, with the reason and a
+nearby phrase rather than a line number; an allowance that stops matching is reported as
+stale, so the list cannot quietly rot.
+
+A figure the pipeline does not emit cannot be flagged, which makes this a to-do list as
+well as a gate: when a pipeline starts recording something a page had to state by hand,
+the check begins flagging that literal, which is exactly the reminder to delete it.
+
 ## ops/serve-static
 
 Twelve Astro dev servers cost 4,579 MB between them — a file watcher, a Vite graph and

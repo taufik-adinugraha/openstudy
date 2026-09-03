@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Screenshot a URL headlessly, and ALWAYS clean up after itself.
+#
+#   openstudy/tools/shot <url> <out.png> [width] [height]
+#
+# WHY THIS EXISTS. Chrome 151 does not exit after `--screenshot`, exactly as it does
+# not exit after `--print-to-pdf`. Taking screenshots ad hoc with
+#
+#     ( chrome --headless=new --screenshot=x.png URL & ) ; sleep 12
+#
+# therefore leaves a live browser behind every single time. Twenty-five visual checks
+# during one session left 168 resident processes holding 910 MB — six times the user's
+# actual browser — plus 54 abandoned profile directories in /var/folders, and the
+# laptop slowed to the point where they asked what was running. The bug was not the
+# renderer; it was backgrounding a process that never ends and walking away.
+#
+# So: the browser is bounded, killed whether or not it produced anything, and its
+# profile directory is removed on every exit path including a failure or an interrupt.
+# Use this rather than calling Chrome directly.
+set -euo pipefail
+
+URL="${1:?usage: shot <url> <out.png> [width] [height]}"
+OUT="${2:?usage: shot <url> <out.png> [width] [height]}"
+W="${3:-1400}"
+H="${4:-900}"
+
+CHROME=""
+for c in \
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  "/Applications/Chromium.app/Contents/MacOS/Chromium" \
+  "$(command -v chromium || true)" \
+  "$(command -v google-chrome || true)"
+do
+  [ -n "$c" ] && [ -x "$c" ] && CHROME="$c" && break
+done
+[ -n "$CHROME" ] || { echo "  no Chrome or Chromium found" >&2; exit 1; }
+
+TMP="$(mktemp -d)"
+CPID=""
+cleanup() {
+  [ -n "$CPID" ] && kill "$CPID" 2>/dev/null || true
+  sleep 0.4
+  [ -n "$CPID" ] && kill -9 "$CPID" 2>/dev/null || true
+  # any child renderer that outlived its parent, identified by this run's profile
+  pkill -9 -f "user-data-dir=$TMP" 2>/dev/null || true
+  rm -rf "$TMP"
+}
+trap cleanup EXIT INT TERM
+
+rm -f "$OUT"
+"$CHROME" --headless=new --disable-gpu --hide-scrollbars \
+  --no-first-run --no-default-browser-check \
+  --user-data-dir="$TMP" --window-size="$W,$H" \
+  --virtual-time-budget=5000 --screenshot="$OUT" "$URL" >/dev/null 2>&1 &
+CPID=$!
+
+# Wait for the file, then stop waiting. Never `wait` on the browser itself.
+for _ in $(seq 1 40); do
+  sleep 1
+  [ -s "$OUT" ] && sleep 1 && break
+done
+
+[ -s "$OUT" ] || { echo "  no image produced at $OUT" >&2; exit 1; }
+printf "  wrote %s  (%s KB, %sx%s)\n" "$OUT" "$(( $(wc -c <"$OUT") / 1024 ))" "$W" "$H"

@@ -3,7 +3,7 @@ import Page from "../layouts/Page.astro";
 ---
 
 <Page
-  title="Publishing, DOIs and versions"
+  title="Publishing and corrections"
   description="Three publication states with what each one costs, when a DOI is offered, how editing works, and what happens when the data changes."
   current="/publishing/"
 >
@@ -12,6 +12,23 @@ import Page from "../layouts/Page.astro";
     Three states, one direction, and a rule about editing. Everything here is written so
     that nobody discovers a constraint after they have committed to it.
   </p>
+
+  {/* WHO THIS IS FOR, stated on arrival. This page carries sixteen mentions of DOI and
+      nine of "journal", which is right for the reader it was written for and badly
+      misleading for the one the site now mostly gets: somebody at a ministry or an NGO
+      who wants analysis built. Landing here cold, they could reasonably conclude this
+      is an academic publishing service. One sentence redirects them instead of letting
+      the page answer a question they never asked. The DOI machinery stays, because for
+      a contributor it is exactly the right answer. */}
+  <div class="callout">
+    <p>
+      <b>This page is for someone contributing a case.</b> It describes how work gets
+      published on this site, corrected, and cited. If you are commissioning analysis
+      rather than publishing it here, none of it applies — the relevant pages are
+      <a href="/rights/">rights and licences</a> for who owns what, and
+      <a href="/about/">the commercial arrangement</a>.
+    </p>
+  </div>
 
   <section class="sec">
     <div class="rail">States<span>you choose</span></div>
@@ -73,47 +90,6 @@ import Page from "../layouts/Page.astro";
   </section>
 
   <section class="sec">
-    <div class="rail">DOIs<span>on request</span></div>
-    <div class="col">
-      <h2>No DOI by default</h2>
-      <p>
-        A DOI is a promise of permanence, and most instruments do not need one. An
-        instrument with no domain author is a demonstration and an invitation — a URL is
-        enough. When someone puts their name and their interpretation on it, permanence
-        starts to matter, and then it is offered.
-      </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Situation</th><th>DOI</th><th>Why</th></tr></thead>
-          <tbody>
-            <tr><td>Instrument published, no domain author yet</td><td class="dim">no</td>
-              <td>A demonstration. Nothing depends on it being permanent.</td></tr>
-            <tr><td><b>An instrument built on your already-published paper</b></td>
-              <td class="dim">not needed</td>
-              <td>The paper is the citable record and it already has a DOI. The instrument
-                cites it and is not a separate claim — so there is nothing here that needs
-                minting, and nothing about your record changes.</td></tr>
-            <tr><td><b>…unless the rebuild produced a finding</b></td>
-              <td class="yes">offered</td>
-              <td>A re-analysis that recovers or contradicts something is a new result, and
-                a result that people may cite or dispute should be permanent and versioned.
-                See <a href="/contribute/#credit">how credit works on that path</a>.</td></tr>
-            <tr><td>You write the interpretation and take lead credit</td>
-              <td class="yes">offered</td>
-              <td>You may want to cite it later, and now you have something at stake</td></tr>
-            <tr><td>The instrument <em>is</em> the record — no paper behind it</td>
-              <td class="yes">yes</td><td>Nothing else holds its identity</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>
-        Where a DOI is minted, the record is archived independently of this site — so if
-        the site stops, your work does not. That is the main reason to take one.
-      </p>
-    </div>
-  </section>
-
-  <section class="sec">
     <div class="rail">Editing<span>after publication</span></div>
     <div class="col">
       <h2>Allowed — and the ceremony scales with the change</h2>
@@ -153,38 +129,36 @@ import Page from "../layouts/Page.astro";
   </section>
 
   <section class="sec">
-    <div class="rail">Journals<span>publishing elsewhere</span></div>
+    <div class="rail">Two shorter answers<span>DOIs, and journals</span></div>
     <div class="col">
-      <h2>You can still publish in a journal</h2>
+      {/* CUT FROM TWO FULL SECTIONS TO TWO PARAGRAPHS, about 2,300 characters and two
+          decision tables removed.
+
+          Both had real substance, so neither was deleted outright — the DOI policy is
+          what explains the offer /contribute/ makes ("a DOI if you want one"), and the
+          preprint warning protects a contributor from a genuine risk. What went was the
+          apparatus: a situation-by-situation DOI table, a risk table for publication
+          order, and a recommendation to check Sherpa Romeo, which the page itself
+          admitted it "cannot track" — advice a site should not carry if it will not
+          maintain it. The two facts that survive are the two a contributor acts on. */}
+      <h2>A DOI when a name is on it, and a preprint warning</h2>
       <p>
-        If the instrument goes up before your paper, it is functionally a <b>preprint</b>,
-        and what governs is your target journal's preprint policy. Most journals accept
-        preprints; policies vary by publisher and by field, and this site cannot track
-        them. Check <span class="dim">Sherpa Romeo</span> and your journal's own author
-        guidelines before posting.
+        <b>No DOI by default.</b> A DOI is a promise of permanence and most cases do not
+        need one: with no domain author, a case is a demonstration and a URL is enough.
+        When somebody puts their name and their interpretation on it — or when a rebuild
+        recovers or contradicts a published finding — that becomes a result others may
+        cite or dispute, and a DOI is offered.
+        <a href="/contribute/">How credit works on that path</a>.
       </p>
-      <div class="tw">
-        <table>
-          <thead><tr><th>Order</th><th>Risk</th></tr></thead>
-          <tbody>
-            <tr><td><b>Journal first</b>, instrument afterwards</td>
-              <td class="yes">None. The paper is the record; this is the companion.</td></tr>
-            <tr><td>Instrument first, journal later</td>
-              <td class="no">Real, and field-dependent. Check first.</td></tr>
-          </tbody>
-        </table>
-      </div>
       <p>
-        Two framing choices reduce the risk to almost nothing, and both are permanent
-        policy here: <b>this site never claims peer review of record</b>, and each case is
-        presented as a research artifact rather than as a paper.
+        <b>Publishing here does not replace a paper, and does not claim peer review.</b>
+        If a case goes up before your paper it functions as a preprint, so your target
+        journal's preprint policy is what governs — check it before posting, because
+        policies vary by publisher and by field and this site is not going to track them
+        for you. Copyright is worth being clear about separately: it constrains you
+        wherever you publish, not just here.
+        <a href="/rights/">What binds, and what does not</a>.
       </p>
-      <div class="aside">
-        Copyright is worth being clear about: it constrains <em>you</em>, wherever you
-        publish. A figure you cannot reuse here is one you cannot reuse on your own site
-        either. In practice this rarely bites, because instruments are built from the data
-        and the code — not from a publisher's typeset PDF. See <a href="/rights/">rights</a>.
-      </div>
     </div>
   </section>
 </Page>

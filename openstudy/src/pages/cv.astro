@@ -1,0 +1,727 @@
+---
+// The CV, for the reader who has just asked "who is this guy, and can he do the thing?"
+//
+// Everything is read from data/cv.js so no figure here can drift from the one beside it.
+import Page from "../layouts/Page.astro";
+import { ME, THESIS, ERAS, ROLES, CAPABILITIES, PUBS, REPOS, DAKWAH } from "../data/cv.js";
+import G from "../data/gates.json";
+import { CASES } from "../data/cases.js";
+
+const n = (x) => x.toLocaleString("en-US");
+
+// Anything running to the end of the data is open-ended. Printing "2024 – 2026" for a
+// current role reads as a job that finished this year.
+const OPEN = 2026.7;
+const span = (r) => {
+  const a = Math.floor(r.span[0]);
+  if (r.span[1] >= OPEN) return `${a} – now`;
+  const b = Math.floor(r.span[1]);
+  // A role inside one calendar year reads "2024", not "2024 – 2024". The latter is how
+  // a four-month engagement came to look like a two-year one.
+  return a === b ? `${a}` : `${a} – ${b}`;
+};
+
+// ---------------------------------------------------------------- timeline geometry
+// Drawn at build time from the same ROLES the list below reads, so a bar cannot point
+// at a different year than its caption. Overlaps are real — the KedaiKOPI engagement
+// sits inside the Telkom period because it was freelance work taken on alongside it,
+// and the three current projects run together — and they are drawn as overlaps rather
+// than tidied into a queue.
+const T0 = 2005;
+const T1 = 2027;
+const TW = 920;
+const ROW = 26;
+const PADL = 20;   // room for the 2005 tick label, which is centred on the axis
+                   // and was printing as "005" against the viewBox edge
+const PADT = 26;
+const TH = PADT + ROLES.length * ROW + 10;
+const xAt = (y) => PADL + ((y - T0) / (T1 - T0)) * (TW - PADL * 2);
+const TICKS = [2005, 2010, 2015, 2020, 2025];
+
+// A role may be DISCONTINUOUS, and then it is drawn discontinuous. `span` stays as the
+// outer envelope for the row's date label; `segments`, when present, is what gets
+// painted. The KedaiKOPI engagement is the reason this exists: drawn as one solid bar
+// from late 2023 to late 2024 it claimed a year of work that was really a build phase,
+// a pause, and two polling days. The prose underneath had to apologise for the bar.
+// Drawing the gaps is better than explaining them.
+const bars = ROLES.map((r, i) => ({
+  ...r,
+  segs: (r.segments ?? [r.span]).map(([a, b]) => ({
+    x: xAt(a),
+    w: Math.max(xAt(b) - xAt(a), 2.5),
+  })),
+  y: PADT + i * ROW,
+  delay: (i * 0.07).toFixed(2),
+}));
+
+const eraOf = Object.fromEntries(ERAS.map((e) => [e.key, e]));
+const ORDER = ["physics", "telkom", "quickcount", "bati"];
+// `lead` first, then by the era a capability was first used in, then by name. The lead
+// row is named in the prose below and read from here rather than typed, because the
+// first draft sorted alphabetically, put "High-performance and parallel computing" at
+// the top, and left the paragraph confidently describing a different row.
+const caps = [...CAPABILITIES].sort(
+  (a, b) =>
+    Number(!!b.lead) - Number(!!a.lead) ||
+    ORDER.indexOf(a.since) - ORDER.indexOf(b.since) ||
+    a.name.localeCompare(b.name),
+);
+const LEAD = caps[0].name.toLowerCase();
+
+// There was a row of institutional monograms here — ITB, OU, MPIE, TI, KK, BL — set
+// as typographic marks rather than downloaded logos, because only Osaka's symbol is on
+// Wikimedia Commons under a free licence and reproducing a trademark on a page that
+// solicits paid work is a different act from doing it on a LinkedIn profile.
+//
+// REMOVED at the author's decision: a set where some institutions read as real marks
+// and others plainly do not is worse than no set at all, and he is right. If logos are
+// ever wanted here they have to be the real files, all of them, supplied deliberately
+// — not a mixture that draws attention to the gaps.
+
+const journal = PUBS.filter((p) => p.kind === "journal");
+const corrections = PUBS.filter((p) => p.kind === "correction");
+const confs = PUBS.filter((p) => p.kind === "conference");
+---
+
+<Page
+  title="CV"
+  description="Taufik Adi Nugraha — computational physicist turned data scientist. Sixteen years of first-principles simulation, then IoT at a national telco, an election-day quick count, and AI systems in production. The work, with dates and sources."
+  current="/cv/"
+>
+  <h1>{ME.name}<br /><em>{ME.role}</em></h1>
+
+  {/* Print only. On screen this would duplicate the contact section at the foot of the
+      page; on paper the reader needs it in the first inch. */}
+  <p class="phead">
+    {ME.city}, {ME.country} · {ME.email} · {ME.github.replace(/^https?:\/\//, "")}
+  </p>
+
+  <p class="lead">{THESIS}</p>
+
+  {/* The PDF is this page printed, not a separately maintained document — see the
+      print rules at the bottom of this file and openstudy/tools/make-cv-pdf. Keeping
+      one source means the paper CV cannot fall behind the web one, which is the usual
+      fate of a CV that exists in two places. */}
+  <p class="dl">
+    <a class="dlbtn" href="/cv.pdf" download="Taufik-Adi-Nugraha-CV.pdf">
+      Download as PDF
+    </a>
+    <span class="dlnote">Same content, set for A4 — generated from this page.</span>
+  </p>
+
+  <section class="sec">
+    <div class="rail">The short version<span>if you read nothing else</span></div>
+    <div class="col">
+      <p>
+        Sixteen years computing the behaviour of materials from first principles — at
+        <b>Institut Teknologi Bandung</b>, <b>The University of Osaka</b>, and for eight
+        years at the <b>Max-Planck-Institut für Eisenforschung GmbH</b> in Düsseldorf. Then a
+        deliberate change of subject: <b>Head of Data for the IoT division of Telkom
+        Indonesia</b>, sensing the physical world instead of simulating it. Then an
+        <b>election-day quick-count platform</b>, built alone, carrying thousands of
+        polling stations to national media within hours of the polls closing. Now <b>advanced analytics and
+        AI systems</b> at Bati Labs, and {CASES.length} public-data cases on this site.
+      </p>
+      {/* This was only in the Publications section, seven sections down. A paper in
+          Nature Communications is the strongest single item on the page and it was
+          below the fold — an error of emphasis, and the author was right to ask where
+          it had gone. It is read from PUBS so it cannot disagree with the full entry. */}
+      <p class="hilite">
+        <b>Part of the doctoral research was published in Nature Communications</b> —
+        {journal[0].venue} ({journal[0].year}),
+        <em>"{journal[0].title}"</em> — a combined experiment-and-theory study, in
+        which he is <b>first-named of the two authors who carried out the DFT
+        calculations</b>, the first-principles half of the work. Cited
+        {" "}{journal[0].cited} times.
+        <a href="#pubs">The full record</a>, conference contributions included.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="timeline">
+    <div class="rail">Twenty-one years<span>drawn to scale</span></div>
+    <div class="col wide">
+      <h2>Where the time went</h2>
+      <p class="note story">
+        Bars are to scale on a single axis and nothing is tidied into a queue. The gaps
+        are real too: the KedaiKOPI row breaks into two short segments because the work
+        did — about two months into the February 2024 elections, and two more into the
+        regional elections that November — and it sits inside the Telkom bar because
+        both were freelance projects taken on alongside that job.
+      </p>
+      <div class="tlwrap">
+        <svg class="tl" viewBox={`0 0 ${TW} ${TH}`} role="img"
+             aria-label="Timeline of roles from 2005 to 2026, drawn to scale">
+          {TICKS.map((t) => (
+            <g>
+              <line class="grid" x1={xAt(t)} x2={xAt(t)} y1={PADT - 12} y2={TH - 8} />
+              <text class="tick" x={xAt(t)} y={PADT - 17}>{t}</text>
+            </g>
+          ))}
+          {bars.map((b) => (
+            <g class={`bar t-${eraOf[b.era].tone}`} style={`--d:${b.delay}s`}>
+              {/* A hairline joins the segments of a broken row, so the eye reads one
+                  engagement with gaps rather than three unrelated slivers. */}
+              {b.segs.length > 1 && (
+                <line class="link"
+                      x1={b.segs[0].x} x2={b.segs[b.segs.length - 1].x + b.segs[b.segs.length - 1].w}
+                      y1={b.y + 5.5} y2={b.y + 5.5} />
+              )}
+              {b.segs.map((g) => (
+                <>
+                  <rect class="glow" x={g.x} y={b.y} width={g.w} height="11" rx="5.5" />
+                  <rect class="core" x={g.x} y={b.y} width={g.w} height="11" rx="5.5" />
+                </>
+              ))}
+            </g>
+          ))}
+        </svg>
+      </div>
+      <ol class="roles">
+        {ROLES.map((r) => (
+          <li class={`t-${eraOf[r.era].tone}`}>
+            <span class="dot" aria-hidden="true"></span>
+            <div>
+              <p class="rorg">{r.url ? <a href={r.url}>{r.org}</a> : r.org} <span class="ryr">{span(r)}{r.worked && <em class="rwork"> · {r.worked}</em>}</span></p>
+              <p class="rwhat">{r.what}</p>
+              <p class="rnote">{r.note}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec wide" id="argument">
+    <div class="rail">The argument<span>what actually transferred</span></div>
+    <div class="col wide">
+      <h2>One skill, four places</h2>
+      <p>
+        A CV that runs physics → telecommunications → elections → AI looks like four
+        unrelated careers. It is not, and this is the evidence. Each row is a capability,
+        lit in every era that used it. <b>Read it left to right:</b> the rows that begin
+        in the physics column mostly do not stop there, and the one at the top
+        — <b>{LEAD}</b>, putting a computed answer beside a measured one and accounting
+        for the gap — runs the entire width.
+      </p>
+      <div class="mx">
+        <div class="mxhead">
+          <span></span>
+          {ERAS.map((e) => (
+            <span class={`mxcol t-${e.tone}`}>{e.label}<i>{e.years.replace(/ /g, "")}</i></span>
+          ))}
+        </div>
+        {caps.map((c, i) => (
+          <div class="mxrow">
+            <button type="button" class="mxname" aria-expanded="false" aria-controls={`cap-${i}`}>
+              {c.name}
+            </button>
+            {ERAS.map((e) => (
+              <span class={`cell t-${e.tone} ${c.eras.includes(e.key) ? "on" : "off"}`}
+                    aria-label={`${c.name}: ${c.eras.includes(e.key) ? "used" : "not used"} in ${e.label}`}>
+              </span>
+            ))}
+            <p class="mxnote" id={`cap-${i}`} hidden>{c.note}</p>
+          </div>
+        ))}
+      </div>
+      <p class="note screenonly">Tap any capability for where it was used.</p>
+    </div>
+  </section>
+
+  {ERAS.map((e) => (
+    <section class="sec era">
+      <div class="rail">{e.label}<span>{e.years}</span></div>
+      <div class="col">
+        <h2>{e.headline}</h2>
+        <p class="where">{e.where}</p>
+        {/* Bodies carry a blank line where a paragraph break belongs; one <p> would
+            run them together into a slab. */}
+        {e.body.split("\n\n").map((para) => <p class="story">{para}</p>)}
+        {e.key === "quickcount" && (
+          <div class="aside story">
+            For scale, from the institute's own published record: its 2019 legislative
+            quick count tabulated 354,264 votes from 1,982 polling stations across 34
+            provinces; a single 2024 gubernatorial race used a 400-station sample.
+          </div>
+        )}
+        {e.key === "bati" && (
+          <div class="aside story">
+            <b>dakwah-lens.id</b>, a non-profit project, watches {DAKWAH.outlets} Indonesian
+            news outlets and {DAKWAH.platforms} social platforms — {n(DAKWAH.signals)} signals
+            in the last {DAKWAH.window} — and drafts material for Islamic educators with
+            every citation retrieved from a verified corpus ({DAKWAH.corpus}). The model is
+            forbidden from inventing a reference. It is the same rule this site runs on.
+          </div>
+        )}
+      </div>
+    </section>
+  ))}
+
+  <section class="sec wide">
+    <div class="rail" id="pubs">Publications<span>labelled precisely</span></div>
+    <div class="col wide">
+      <h2>The record</h2>
+      <p>
+        Separated by kind rather than pooled, because a conference contribution is not a
+        peer-reviewed paper and a CV that blurs the two invites the doubt it is trying to
+        settle.
+      </p>
+
+      <p class="pkind">Peer-reviewed journal article</p>
+      {journal.map((p) => (
+        <div class="pub">
+          <p class="pau">{p.authors}</p>
+          <p class="ptitle">{p.title}</p>
+          <p class="pven">
+            <b>{p.venue}</b> ({p.year}) ·
+            <a href={`https://doi.org/${p.doi}`}>{p.doi}</a> ·
+            cited {p.cited} times<span class="dim"> (OpenAlex, September 2026)</span>
+          </p>
+          <p class="pmine">{p.mine}</p>
+          {p.quote && <p class="pquote">Author contributions, verbatim: “{p.quote}”</p>}
+        </div>
+      ))}
+      {corrections.map((p) => (
+        <div class="pub thin">
+          <p class="ptitle">{p.title}</p>
+          <p class="pven">
+            {p.venue} ({p.year}) · <a href={`https://doi.org/${p.doi}`}>{p.doi}</a>
+          </p>
+        </div>
+      ))}
+
+      <p class="pkind">First-author conference contributions · 3C-SiC/SiO₂ interfaces for silicon-carbide nanofibre solar cells</p>
+      {confs.map((p) => (
+        <div class="pub thin">
+          <p class="ptitle">{p.title} <span class="ryr">{p.year}</span></p>
+          <p class="pau">{p.authors}</p>
+        </div>
+      ))}
+      <p class="note">
+        The conference items carry no DOI and no Crossref record, which is what
+        identifies them as meeting contributions rather than proceedings papers. They are
+        listed because they are first-author work on the SiC half of the doctoral
+        research, not because they are journal articles.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide">
+    <div class="rail">Code<span>public repositories</span></div>
+    <div class="col wide">
+      <h2>Things that run</h2>
+      <p>
+        Three, from <a href={ME.github}>github.com/taufik-adinugraha</a>. The third is
+        the one worth a second look: a working speech-recognition system for Qur'an
+        recitation, trained on around 600 hours of audio from some forty reciters and
+        served from a Django application — first committed in <b>September 2021</b>,
+        which is a year before OpenAI released Whisper and made that class of thing a
+        weekend project. It was not one in 2021.
+      </p>
+      <ul class="repos">
+        {REPOS.map((r) => (
+          <li>
+            <a href={`${ME.github}/${r.name}`}><code>{r.name}</code></a>
+            <span class="rl">{r.lang}</span>
+            <span class="rw">{r.what}{r.note && <em class="rnote2"> {r.note}</em>}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="contact">
+    <div class="rail">Contact<span>how to start</span></div>
+    <div class="col">
+      <h2>What a first message should say</h2>
+      <p class="story">
+        The useful one names the decision and the data:
+        <span class="say">&ldquo;we have to choose where to put X, we hold Y, and we
+        cannot tell whether Y is good enough to decide on.&rdquo;</span>
+        That is enough to answer yes, no, or
+        <span class="say">&ldquo;here is what could honestly be built from that.&rdquo;</span>
+      </p>
+      <ul class="contact">
+        <li><b>Email</b> · <a href={`mailto:${ME.email}`}>{ME.email}</a></li>
+        <li><b>GitHub</b> · <a href={ME.github}>{ME.github.replace(/^https?:\/\//, "")}</a></li>
+        {ME.linkedin && <li><b>LinkedIn</b> · <a href={ME.linkedin}>{ME.linkedin.replace(/^https?:\/\//, "")}</a></li>}
+        <li><b>Based in</b> · {ME.city ? `${ME.city}, ${ME.country}` : ME.country}</li>
+      </ul>
+      <p class="dim">
+        <a href="/work/">The {CASES.length} cases</a> ·
+        <a href="/people/"> decisions and corrections</a> ·
+        <a href="/about/"> the commercial arrangement, stated openly</a>
+      </p>
+    </div>
+  </section>
+</Page>
+
+<style>
+  .note { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); max-width: 60ch; }
+  /* Reported speech — the words a reader might actually say. Kept visually separate
+     from <em>, which on this page marks publication titles. Both were italic-in-quotes
+     and ran together with the prose around them. */
+  .say { font-style: italic; color: var(--locus); }
+  .hilite {
+    border-left: 2px solid var(--locus); padding: 0.15rem 0 0.15rem 0.9rem;
+    margin: 1.1rem 0 0; font-size: 0.95rem;
+  }
+  .hilite em { color: var(--ink); }
+  .phead { display: none; }
+  .dl { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin: 1.4rem 0 0; }
+  .dlbtn {
+    display: inline-block; padding: 0.55rem 1.05rem;
+    border: 1px solid var(--accent); color: var(--accent);
+    font-family: var(--sans); font-size: 0.78rem; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none;
+    box-shadow: 0 0 22px var(--glow-soft); transition: background 0.18s, color 0.18s;
+  }
+  .dlbtn:hover, .dlbtn:focus-visible { background: var(--accent); color: var(--ground); }
+  .dlnote { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
+  .where {
+    font-family: var(--sans); font-size: 0.7rem; font-weight: 600;
+    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent);
+    text-shadow: 0 0 16px var(--glow); margin: -0.3rem 0 0.9rem;
+  }
+
+  /* Tone classes carry the era colour to every element that needs it, so a bar, a
+     matrix cell and a list bullet for the same era cannot fall out of step. */
+  .t-teal  { --tone: var(--accent); --tglow: var(--glow); }
+  .t-amber { --tone: var(--locus); --tglow: color-mix(in srgb, var(--locus) 40%, transparent); }
+  .t-coral { --tone: var(--flag);  --tglow: var(--glow-flag); }
+
+  /* ------------------------------------------------------------------ timeline */
+  .tlwrap { overflow-x: auto; margin: 1.2rem 0 0.4rem; }
+  .tl { display: block; width: 100%; min-width: 34rem; height: auto; }
+  .tl .grid { stroke: var(--rule); stroke-width: 1; }
+  .tl .tick {
+    fill: var(--faint); font-family: var(--sans); font-size: 11px;
+    text-anchor: middle; letter-spacing: 0.06em;
+  }
+  .tl .bar rect { transform-origin: left center; }
+  .tl .bar .core { fill: var(--tone); }
+  .tl .bar .glow { fill: var(--tone); opacity: 0.5; filter: blur(6px); }
+  .tl .bar .link { stroke: var(--tone); stroke-width: 1; opacity: 0.3;
+                   stroke-dasharray: 2 3; }
+  @media (prefers-reduced-motion: no-preference) {
+    .tl .bar rect { animation: grow 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d) both; }
+    @keyframes grow { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); } }
+  }
+
+  .roles { list-style: none; padding: 0; margin: 1.4rem 0 0; }
+  .roles li {
+    display: grid; grid-template-columns: 0.9rem 1fr; gap: 0.7rem;
+    border-top: 1px solid var(--rule); padding: 0.85rem 0;
+  }
+  .roles .dot {
+    width: 9px; height: 9px; border-radius: 50%; margin-top: 0.42rem;
+    background: var(--tone); box-shadow: 0 0 12px var(--tglow);
+  }
+  .rorg { margin: 0; font-weight: 600; }
+  .rorg a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .ryr {
+    font-family: var(--mono); font-size: 0.74rem; color: var(--muted);
+    font-weight: 400; margin-left: 0.35rem; white-space: nowrap;
+  }
+  /* For a role whose calendar envelope overstates the work, the worked total sits
+     beside the years so the two are never read apart. */
+  .rwork { font-style: normal; color: var(--locus); }
+  .rwhat { margin: 0.12rem 0 0; font-family: var(--sans); font-size: 0.84rem; color: var(--ink); }
+  .rnote { margin: 0.12rem 0 0; font-family: var(--sans); font-size: 0.78rem; color: var(--muted); }
+
+  /* ------------------------------------------------------------------ matrix */
+  .mx { margin: 1.4rem 0 0.6rem; border-top: 1px solid var(--rule); }
+  .mxhead, .mxrow {
+    display: grid; grid-template-columns: minmax(9rem, 1fr) repeat(4, 3.4rem);
+    align-items: center; gap: 0.3rem;
+  }
+  .mxhead { padding: 0.5rem 0; }
+  .mxcol {
+    font-family: var(--sans); font-size: 0.62rem; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; text-align: center;
+    color: var(--tone); display: flex; flex-direction: column; line-height: 1.25;
+  }
+  .mxcol i { font-style: normal; font-size: 0.56rem; color: var(--faint); letter-spacing: 0.02em; }
+  .mxrow { border-top: 1px solid var(--rule); position: relative; }
+  .mxname {
+    all: unset; cursor: pointer; padding: 0.62rem 0;
+    font-family: var(--sans); font-size: 0.82rem; color: var(--ink);
+    border-bottom: 1px dotted var(--faint); width: fit-content;
+  }
+  .mxname:hover, .mxname:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+  .mxname:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .cell {
+    justify-self: center; width: 1.5rem; height: 0.62rem; border-radius: 0.31rem;
+    transition: box-shadow 0.2s, background 0.2s;
+  }
+  .cell.on { background: var(--tone); box-shadow: 0 0 14px var(--tglow); }
+  .cell.off { background: var(--rule); }
+  .mxrow[data-open] .cell.on { box-shadow: 0 0 22px var(--tone); }
+  .mxnote {
+    grid-column: 1 / -1; margin: 0 0 0.8rem; padding: 0.7rem 0.85rem;
+    background: var(--panel); border-left: 2px solid var(--accent);
+    font-family: var(--sans); font-size: 0.8rem; color: var(--muted);
+  }
+  @media (max-width: 620px) {
+    .mxhead, .mxrow { grid-template-columns: minmax(6rem, 1fr) repeat(4, 2.2rem); }
+    .cell { width: 1.1rem; }
+  }
+
+  /* ------------------------------------------------------------------ publications */
+  .pkind {
+    font-family: var(--sans); font-size: 0.64rem; font-weight: 700;
+    letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent);
+    margin: 1.8rem 0 0.6rem; padding-bottom: 0.35rem;
+    border-bottom: 1px solid var(--accent); max-width: 62ch;
+  }
+  .pub { border-top: 1px solid var(--rule); padding: 0.95rem 0; }
+  .pub:first-of-type { border-top: none; }
+  .pub.thin { padding: 0.7rem 0; }
+  .pau { margin: 0; font-family: var(--sans); font-size: 0.76rem; color: var(--muted); }
+  .ptitle { margin: 0.2rem 0; font-size: 1.02rem; line-height: 1.35; text-wrap: balance; }
+  .pven { margin: 0.2rem 0 0; font-family: var(--sans); font-size: 0.79rem; color: var(--muted); }
+  .pmine {
+    margin: 0.45rem 0 0; font-family: var(--sans); font-size: 0.8rem;
+    color: var(--ink); border-left: 2px solid var(--locus); padding-left: 0.7rem;
+  }
+
+  /* ------------------------------------------------------------------ repos */
+  .pquote {
+    margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.76rem;
+    color: var(--muted); padding-left: 0.72rem;
+  }
+  .repos { list-style: none; padding: 0; margin: 1.2rem 0 0; }
+  .repos li {
+    display: grid; grid-template-columns: minmax(9rem, auto) 5.5rem 1fr;
+    gap: 0.6rem; align-items: baseline;
+    border-top: 1px solid var(--rule); padding: 0.6rem 0;
+  }
+  .repos code { font-size: 0.84rem; }
+  .rl { font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.06em;
+        text-transform: uppercase; color: var(--faint); }
+  .rw { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); }
+  .rnote2 { color: var(--locus); font-style: normal; }
+  @media (max-width: 620px) {
+    .repos li { grid-template-columns: 1fr; gap: 0.15rem; }
+  }
+
+  .contact { list-style: none; padding: 0; margin: 1rem 0; font-family: var(--sans); font-size: 0.88rem; }
+  .contact li { margin-bottom: 0.4rem; }
+  .contact b {
+    font-size: 0.7rem; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+  }
+</style>
+
+<script>
+  // The matrix rows expand in place. Written against the rendered DOM rather than
+  // creating any, so the scoped styles above apply without needing `is:global`.
+  document.querySelectorAll(".mxname").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const row = btn.closest(".mxrow");
+      const note = row.querySelector(".mxnote");
+      const open = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!open));
+      note.hidden = open;
+      if (open) row.removeAttribute("data-open");
+      else row.setAttribute("data-open", "");
+    });
+  });
+</script>
+
+<style is:global>
+  /* THE PDF IS THIS PAGE. Chrome renders /cv/ with these rules to produce /cv.pdf, so
+     there is exactly one source for both — a paper CV maintained separately from a web
+     one drifts within a month, and this whole site is built around figures that cannot
+     drift.
+
+     The screen design is light-on-dark with glows, none of which survives paper: a dark
+     ground either wastes a toner cartridge or, more often, gets dropped by the print
+     pipeline and takes the light text with it. So print inverts to ink-on-paper and
+     drops every shadow. */
+  /* Margins are tight but not cramped. They were 14/15/16mm, which left the contact
+     block 10mm short of fitting on the last full page and pushed it onto a sheet of
+     its own — a page holding one short section reads as a mistake. */
+  @page { size: A4; margin: 12mm 14mm 13mm; }
+
+  @media print {
+    :root {
+      --ground: #FFFFFF; --panel: #F4F6F5; --ink: #14201C; --muted: #4A5A55;
+      /* #8A9A95 measured 2.94:1 on paper white and failed AA for the small text
+         that uses it — the language chips, the grid sub-labels, the bullets.
+         #6A7773 is 4.67:1. --rule and --grid are hairlines, not text. */
+      --faint: #6A7773; --rule: #C9D4D0; --grid: #DDE5E2;
+      --accent: #0E6F5C; --flag: #B23A22; --locus: #8A5A00;
+      --glow: transparent; --glow-soft: transparent; --glow-flag: transparent;
+    }
+    html, body { background: #FFFFFF !important; color: var(--ink) !important; }
+    body * { text-shadow: none !important; box-shadow: none !important; }
+
+    /* Chrome and the site both offer navigation; paper offers neither. */
+    header, nav, footer, .dl, .glossary, .gcount { display: none !important; }
+
+    /* THE SPLIT. On screen this is a narrative and the length is the point. On paper it
+       has to be a CV, and the first print ran to nine pages — which is not a CV, it is
+       a monograph that no one reaches the end of. So paper keeps every FACT (the
+       timeline, all eleven roles with their notes, the capability grid, the whole
+       publication record, the code, the contact details) and drops the discursive prose
+       that carries the story on screen. Same data, same file, different job. */
+    .story { display: none !important; }
+
+    /* The four era chapters are narrative end to end. With their bodies dropped they
+       printed as four headings with nothing beneath them, which reads as a broken
+       render, so paper drops them whole — the roles list above carries the same facts
+       in the form a CV wants them. */
+    .sec.era, .screenonly { display: none !important; }
+
+    /* THE CONTACT SECTION IS SCREEN-ONLY, because on paper it is already at the top.
+       `.phead` puts city, email and GitHub in the first inch of page 1, which is where
+       a CV belongs — so repeating them at the end duplicates the only three facts that
+       matter and adds a heading, a paragraph of advice about writing a first message,
+       and a row of site navigation, none of which a printed page can use. That block
+       cost roughly 25mm and would not fit after the repositories, so it kept landing
+       on a sheet of its own: first alone, then split mid-sentence with "that." stranded
+       overleaf. Dropping it loses nothing and ends the document where the content
+       ends. */
+    #contact { display: none !important; }
+
+    /* THE TIMELINE IS SCREEN-ONLY. It is the single largest block in the document and
+       it restates what the roles list underneath already says, date for date. On a
+       monitor it earns its space by making the shape of a career legible at a glance;
+       on a CV that someone skims, the dated list is what gets read. Its caption goes
+       with it (marked `story`), and the rail's "drawn to scale" subtitle goes too,
+       since nothing is being drawn any more. */
+    #timeline .tlwrap { display: none !important; }
+    #timeline .rail span { display: none !important; }
+
+    /* Printing every URL after its link is right for a DOI and wrong for a repository
+       whose name is already the link text, where it just doubles the line. */
+    .repos a[href^="http"]::after, .rw a[href^="http"]::after,
+    .contact a[href^="http"]::after, .contact a[href^="mailto"]::after,
+    p a[href^="https://github.com"]::after { content: "" !important; }
+    .phead { display: block !important; font-family: var(--sans); font-size: 9pt;
+             color: var(--muted); margin: 0 0 5mm; }
+
+    /* The rail becomes a heading above its section instead of a column beside it. */
+    .sec, .sec.wide { display: block !important; padding-top: 0; margin-top: 5mm;
+                      border-top: 1px solid var(--rule); }
+    .rail { font-size: 8pt; letter-spacing: 0.1em; color: var(--accent);
+            margin: 0 0 2mm; padding-top: 3mm; }
+    .rail span { display: inline; color: var(--muted); }
+    .rail span::before { content: " — "; }
+
+    /* A print type scale, set explicitly. Everything here previously inherited the
+       screen sizes in rem, which are tuned for reading one column on a monitor and
+       come out a size too large on A4 — the publication titles were the worst of it,
+       arriving at roughly 12pt against 9pt body text. */
+    h1 { font-size: 19pt; margin: 0 0 1.5mm; }
+    h2 { font-size: 11pt; margin: 0 0 1.5mm; }
+    p, li { font-size: 8.5pt; line-height: 1.36; margin: 0 0 1.6mm; }
+    .lead { font-size: 9.5pt; color: var(--ink); max-width: none; }
+    .phead { font-size: 8.5pt !important; }
+    .rail { font-size: 7.5pt; }
+    .note { font-size: 7.5pt; }
+    .roles li { padding: 1.3mm 0 !important; }
+    .repos li { padding: 1.1mm 0 !important; }
+    .rwhat { font-size: 8.5pt !important; }
+    .rnote, .ryr, .rwork { font-size: 7.5pt !important; }
+    .pub { padding: 1.6mm 0 !important; }
+    .pub.thin { padding: 1.2mm 0 !important; }
+    .pkind { margin: 3mm 0 1.2mm !important; font-size: 7.5pt !important; }
+    .ptitle { font-size: 9pt !important; line-height: 1.3 !important; margin: 0.6mm 0 !important; }
+    .pau, .pven, .pquote { font-size: 7.5pt !important; }
+    .pmine { font-size: 8pt !important; margin: 1mm 0 0 !important; }
+    .rl, .rw { font-size: 7.5pt !important; }
+    .contact { font-size: 8.5pt; }
+    .contact li { margin-bottom: 0.8mm; }
+    a[href^="http"]::after, a[href^="mailto"]::after { font-size: 6.5pt; }
+    a { color: var(--ink); text-decoration: none; }
+    a[href^="http"]::after, a[href^="mailto"]::after {
+      content: " (" attr(href) ")"; font-size: 7.5pt; color: var(--muted);
+      word-break: break-all;
+    }
+    /* Internal links would print as bare paths that mean nothing on paper. */
+    a[href^="/"]::after { content: ""; }
+
+    /* Only what reads as a single unit is protected. `.sec` was in this list and it
+       is what turned a four-page CV into seven: a section that would not fit in the
+       remaining space was pushed whole onto the next sheet, so most pages ended
+       half-empty. Sections flow; individual entries do not split. */
+    .pub, .roles li, .repos li, .mxrow, .callout, .aside { break-inside: avoid; }
+    .tlwrap, .mxhead { break-inside: avoid; }
+    h1, h2, .pkind, .rail { break-after: avoid; }
+    p, li { orphans: 2; widows: 2; }
+
+    /* NO LONE ENTRY AT A PAGE EDGE. The first print of this broke a list after its
+       very first item — one role at the foot of page 1 and the remaining nine on page
+       2 — and stranded the last item, openstudy.id, alone at the top of page 3. Both
+       read as a fault rather than as a page turn. Holding the first two and the last
+       two entries together removes the single-orphan case, which is the one that
+       looks wrong; a break in the middle of a long list is just a page turn. */
+    .roles li:first-child, .repos li:first-child { break-after: avoid; }
+    .roles li:last-child,  .repos li:last-child  { break-before: avoid; }
+    .roles li:nth-last-child(2), .repos li:nth-last-child(2) { break-after: avoid; }
+
+    /* A SECTION MUST NOT INTRODUCE ITSELF AT THE FOOT OF A PAGE. Publications printed
+       its rail, its heading and its opening sentence at the bottom of page 3 with the
+       first entry overleaf, which is the worst of the breaks because the reader turns
+       the page mid-thought. These chain: rail → h2 → the sentence under it → the kind
+       label → the first entry, so if the opening cannot fit with its first item, the
+       whole group moves to the next page together. */
+    /* A section's opening sentence never splits across the fold, and never sits at the
+       foot of a page without what it introduces. Both halves matter: `break-inside`
+       stops "…and a CV that" ending a page, and `break-after` stops the sentence being
+       left behind when its first entry moves on. */
+    .col > h2 + p { break-after: avoid; break-inside: avoid; }
+    .pkind + .pub, .mxhead + .mxrow { break-before: avoid; }
+
+    /* The matrix prints as the grid alone. Expanding all eleven notes was the first
+       attempt and it added two pages to say what the lit cells already say. */
+    .mxnote { display: none !important; }
+    /* The matrix travels whole. Letting it break put its column headers and exactly
+       one row at the foot of a page, which is worse than a gap: the point of the grid
+       is the pattern down the columns, and one row shows no pattern. Eleven rows fit
+       inside a page, so `break-inside: avoid` moves it intact — and the heading chain
+       above carries its title and intro sentence along with it rather than leaving
+       them stranded behind. */
+    /* The argument section travels as one piece: its heading, the sentence that tells
+       you how to read the grid, and the grid itself. Letting it flow split that
+       sentence across the page fold — "the rows that begin in the" and then a page
+       turn — which is the one break that actually costs the reader comprehension,
+       because the instruction and the thing it instructs end up on different sheets. */
+    /* The grid MAY break between rows, and its rows never split. Forcing the whole
+       section to travel intact was worse than the break it prevented: it left about
+       90mm empty at the foot of two consecutive pages, which reads as a document that
+       gave up rather than one that turned a page. The first four rows are held together
+       so a fold cannot leave the column headers with a single row under them — four
+       rows is enough to see the pattern the grid exists to show. */
+    .mxhead { break-after: avoid; margin: 0 0 1mm; padding: 0; }
+    .mxrow:nth-child(-n+5) { break-after: avoid; }
+    /* Eleven rows at the screen's touch-target height are 55mm of paper. Nothing here
+       is tapped once printed, so the rows tighten to the height of their own type —
+       which is what let this section fit on the page above rather than costing a
+       fifth sheet to hold it intact. */
+    /* !important IS LOAD-BEARING HERE, not laziness. This block is `is:global`, while
+       `.mxname` etc. are Astro-SCOPED, so their selectors carry a
+       `[data-astro-cid-…]` attribute and outrank a bare class — and `@media print`
+       contributes no specificity of its own. Every geometry override below silently
+       lost the cascade: the rows stayed at their 10.4mm screen height through three
+       attempts to shrink them, which is why the grid would not fit on the page above. */
+    .mxname { padding: 0.4mm 0 !important; font-size: 8pt !important; }
+    .mxrow { min-height: 0 !important; }
+    .cell { height: 2.2mm !important; }
+    .mxcol { font-size: 6.5pt !important; }
+    .mxname { border-bottom: none; }
+    .cell.on { background: var(--accent) !important; }
+    .cell.off { background: var(--rule) !important; }
+    .t-amber .cell.on { background: var(--locus) !important; }
+    .t-coral .cell.on { background: var(--flag) !important; }
+
+    /* The timeline is the one graphic worth the ink. Its blur layer is not. */
+    .tlwrap { overflow: visible !important; }
+    .tl { min-width: 0 !important; width: 100% !important; }
+    .tl .bar .glow { display: none !important; }
+    .tl .bar rect { animation: none !important; transform: none !important; opacity: 1 !important; }
+  }
+</style>

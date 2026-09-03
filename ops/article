@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""House rules for a plain-language article, checked against the rendered page.
+
+Every one of these rules was paid for by a mistake in the first one written.
+
+  A1  THE OUTPUT, IN ONE SENTENCE, NEAR THE TOP.
+      The fire-haze piece described three capabilities and never said what a reader
+      gets. Asked "so we get a model that can predict smoky days?", the honest answer
+      turned out to be no — the risk model forecasts fire, the transport model runs on
+      OBSERVED fires, and the two halves are not chained. An article that cannot state
+      its output in one sentence is describing work rather than delivering it. If there
+      is no usable output yet, that is the sentence.
+
+  A2  OPEN ON A CONSEQUENCE, NOT A QUANTITY.
+      "Imagine processing thousands of satellite images" asks the reader to admire the
+      effort. Scale is for the technical page and for /stack/, where someone is looking
+      for it. The opening belongs to the person whose life the thing touches.
+
+  A3  EVERY METRIC IN PLAIN WORDS BEFORE ITS NAME.
+      "AUC 0.87" is not a fact to most readers. "Given one square that burned and one
+      that did not, it puts them in the right order 87% of the time" is the same fact,
+      and it is what AUC means.
+
+  A4  WHAT IT CANNOT DO, IN THE BODY, BEFORE THE CLOSE.
+      Not a footnote, not an appendix. On this site the failures are usually the most
+      informative part, and an article that hides them contradicts the rest of the site.
+
+  A5  EVERY NUMBER TRACEABLE TO A RECORD.
+      Weak, and knowingly so — see A7, which is the check A5 was trying to be.
+      Checked mechanically, the same way the insight-brief verifier works: each numeric
+      token in the rendered prose must match a number the pipeline computed, allowing
+      for rounding and percent conversion. A typed figure is a figure that will drift.
+
+  A6  NAME THE MISUSE IT FORECLOSES.
+      "It does not identify who lit a fire, and no model can." Plain-language reach is
+      exactly why this matters: the further a finding travels from its method, the more
+      likely someone acts on it wrongly.
+
+A7  NO FIGURE TYPED BY HAND.
+    A5 asks whether a printed number EXISTS somewhere in the records, which sounds like
+    the rule "numbers are imported, not typed" but is not it. Measured against a real
+    case, the pools are 15,000 to 75,000 numbers deep, and at that size 99% of integers
+    below 1000 and 100% of one-decimal values below 100 "trace" by coincidence. A5
+    therefore protects almost nothing in the range where prose figures actually live.
+
+    A7 checks the property directly, at the source. An imported figure appears in the
+    template as {expr}; a typed one appears as a bare digit run. So strip everything
+    that is not rendered prose and look at what digits are left.
+
+    It found four in fire-haze that A5 had passed for years: the 28 km cell size, the
+    30-degree bearing tolerance and the 70% target — the pre-registered threshold and
+    the result it is judged against, the two figures that case's credibility rests on.
+    The tolerance existed only inside the field NAME "within_30"; the target existed
+    only in config.
+
+    Reported, not failed. Years and explanatory constants ("set to 100 so they share one
+    scale", "1.0 would be perfect agreement") are legitimately typed, and a rule that
+    failed a page for those would teach people to ignore the checker — which is how the
+    has_marker bug above got its comment.
+
+A1 to A4 and A6 are structural and checked here. A5 is arithmetic and checked here.
+Whether the story is any good is a judgement and is printed as UNDECIDED, the way
+ops/review handles its J rules — a checker that pretended to score prose quality would
+be worse than one that admits it cannot.
+
+    ops/article check [case...]     check the rendered plain pages
+    ops/article rules               print the standard
+"""
+
+from __future__ import annotations
+
+import decimal
+import glob
+import json
+import pathlib
+import re
+import sys
+from decimal import Decimal
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+TOKEN = re.compile(r"(?<![\w.])(-|−)?\$?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*(%)?")
+SCALE_WORDS = re.compile(
+    r"\b\d[\d,.]*\s*(?:GB|TB|MB|gigabytes?|terabytes?|million|billion|thousands?)\b"
+    r"|\b\d[\d,.]*\s+(?:rows|images|scenes|granules|files|records|cells)\b",
+    re.I)
+ALLOWED_BARE = {Decimal(d) for d in range(0, 13)}          # small counts, dates, leads
+
+
+def rendered(case: str) -> pathlib.Path | None:
+    for p in (ROOT / f"cases/{case}/web/dist/plain/index.html",
+              ROOT / f"cases/{case}/web/dist/plain.html"):
+        if p.exists():
+            return p
+    return None
+
+
+def numbers_in(text: str):
+    out = []
+    for m in TOKEN.finditer(text):
+        neg, whole, frac, pct = m.groups()
+        raw = (whole or "").replace(",", "")
+        if not raw:
+            continue
+        v = Decimal(raw + ("." + frac if frac else ""))
+        out.append((m.group(0).strip(), -v if neg else v, len(frac or ""), bool(pct)))
+    return out
+
+
+# An identifier is not a measurement. A record full of codes like "31.71.01.1001",
+# "ID3174060008" or "G-C5" was contributing 31, 71, 1, 1001, 3174060008 and 5 to the pool
+# of numbers a page is allowed to print, so a figure in prose could be "traceable" purely
+# by colliding with part of an id. That was not hypothetical: a homepage draft passed A5
+# on the number 31 only because every kelurahan id in the record begins with 31.
+#
+# Harvesting is therefore restricted. A JSON number is always admitted — a pipeline that
+# wrote a float meant it. A number inside a STRING is admitted only if the string is not
+# identifier-shaped, because those are the ones that carry real figures ("0.164 against a
+# 0.5 threshold"). Dict KEYS are no longer harvested at all: a key is a name, and
+# "auc_2015" was putting 2015 into the pool of quotable measurements.
+def id_like(t: str) -> bool:
+    """Is this whole string an identifier rather than a figure?
+
+    A prose figure always arrives with words around it — "0.164 against a 0.5
+    threshold" — so anything containing whitespace is treated as prose and harvested.
+    What is left is a single token, and a single token is an identifier if it carries a
+    letter (G-C5, VNP46A4, ID3174060008), if it is a run of numbers joined by
+    separators (31.71.01.1001, 2026-08-30), or if it is a long bare code.
+
+    Erring toward skipping is deliberate. A skipped real figure makes A5 fail, which a
+    person then checks; an admitted identifier lets a wrong figure pass silently.
+    """
+    t = t.strip()
+    if not t or any(c.isspace() for c in t):
+        return False
+    # A number wearing a unit is still a number: $302.6bn, 45km, 12M, 9.3pp. Strip a
+    # leading currency mark and a short trailing unit; if a plain number is left, it is a
+    # figure. Without this the pool lost "302.6" — a real export total the page quotes —
+    # because the record stores it as "$302.6bn" and the token carries letters.
+    bare = re.sub(r"^[$€£]", "", t)
+    bare = re.sub(r"(?i)(bn|bln|m|k|km|km2|ha|pp|pt|pts|cm|mm|yr|%)$", "", bare)
+    # Only short-circuit when a unit or currency was actually removed, and only for a
+    # number with at most ONE decimal separator. Both conditions were learned the hard
+    # way: without the first, a bare "803014" stopped being read as a code; without the
+    # second, "31.71.01.1001" matched a repeated-group pattern and the whole
+    # id-pollution problem came straight back.
+    if bare != t and re.fullmatch(r"-?\d+(?:[.,]\d+)?", bare):
+        return False
+    if any(c.isalpha() for c in t):
+        return any(c.isdigit() for c in t)
+    if len(re.findall(r"[.\-_/]", t)) >= 2:
+        return True
+    return len(re.sub(r"\D", "", t)) >= 6
+
+
+
+def record_numbers(case: str) -> set[Decimal]:
+    """Every number the pipeline wrote, from the extracts the page may import."""
+    pool: set[Decimal] = set()
+
+    def walk(o):
+        if isinstance(o, bool):
+            return
+        if isinstance(o, (int, float)):
+            try:
+                pool.add(Decimal(str(o)))
+            except decimal.InvalidOperation:
+                pass
+        elif isinstance(o, str):
+            if id_like(o):
+                return
+            for _, v, _, _ in numbers_in(o):
+                pool.add(v)
+        elif isinstance(o, dict):
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    for pat in (f"cases/{case}/web/src/data/*.json",
+                f"cases/{case}/web/public/data/*.json",
+                f"cases/{case}/data/stats.json"):
+        for f in glob.glob(str(ROOT / pat)):
+            try:
+                walk(json.loads(pathlib.Path(f).read_text()))
+            except Exception:
+                continue
+    return pool
+
+
+def traceable(v: Decimal, dec: int, pct: bool, pool: set[Decimal]) -> bool:
+    if v in pool or v in ALLOWED_BARE:
+        return True
+    q = Decimal(1).scaleb(-dec)
+    for j in pool:
+        try:
+            if j.quantize(q, rounding=decimal.ROUND_HALF_UP) == v:
+                return True
+            if (j * 100).quantize(q, rounding=decimal.ROUND_HALF_UP) == v:
+                return True
+            if (j / 100).quantize(q, rounding=decimal.ROUND_HALF_UP) == v:
+                return True
+        except (decimal.InvalidOperation, decimal.Overflow):
+            continue
+    return False
+
+
+def has_marker(html: str, token: str) -> bool:
+    """Is `token` one of the classes on any element, or a data- attribute?
+
+    The first version matched the literal string class="misuse", which missed
+    class="callout warn misuse" — a real element, correctly marked, reported as absent.
+    A checker that fails valid work is worse than no checker, because it teaches people
+    to ignore it.
+    """
+    if f"data-{token}" in html:
+        return True
+    return any(token in (m.group(1) or "").split()
+               for m in re.finditer(r'class="([^"]*)"', html))
+
+
+def text_of(html: str) -> str:
+    body = re.sub(r"(?s)<(script|style)[^>]*>.*?</\1>", " ", html)
+    body = re.sub(r"<[^>]+>", " ", body)
+    return re.sub(r"\s+", " ", body).strip()
+
+
+def typed_figures(case: str) -> list[tuple[str, str]]:
+    """Digit literals in the TEXT positions of the case's plain-language template.
+
+    Years and one-token round constants are excluded: those are prose, not measurements.
+    """
+    f = ROOT / f"cases/{case}/web/src/pages/plain.astro"
+    if not f.exists():
+        return []
+    body = f.read_text().split("\n---\n", 1)[-1]
+    body = re.sub(r"(?s)<(style|script)[^>]*>.*?</\1>", " ", body)
+    body = re.sub(r"(?s)\{/\*.*?\*/\}", " ", body)
+    body = re.sub(r"(?s)<!--.*?-->", " ", body)
+    for _ in range(6):
+        nxt = re.sub(r"\{[^{}]*\}", " ", body)
+        if nxt == body:
+            break
+        body = nxt
+    body = re.sub(r"<[^>]+>", " ", body)
+    out = []
+    for m in re.finditer(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?", body):
+        whole, frac = m.group(1).replace(",", ""), m.group(2)
+        val = float(whole + ("." + frac if frac else ""))
+        if frac is None and val <= 12:
+            continue
+        if frac is None and 1900 <= val <= 2100:          # a year is prose
+            continue
+        if val in (100.0, 1.0, 0.0, 10.0, 50.0):          # explanatory constants
+            continue
+        ctx = re.sub(r"\s+", " ", body[max(0, m.start() - 50):m.end() + 40]).strip()
+        out.append((m.group(0), ctx))
+    return out
+
+
+def check_case(case: str) -> tuple[int, list[str]]:
+    p = rendered(case)
+    if p is None:
+        return 1, [f"{case}: no rendered plain page (build the app first)"]
+    html = p.read_text()
+    txt = text_of(html)
+    fails = []
+
+    # A1 — the output stated near the top
+    if not has_marker(html, "output"):
+        fails.append("A1 no element marked class=\"output\": the one-sentence "
+                     "statement of what a reader gets is missing")
+
+    # A2 — the opening must not lead on quantity
+    opening = " ".join(txt.split()[:160])
+    hits = SCALE_WORDS.findall(opening)
+    if hits:
+        fails.append(f"A2 the opening leads on scale ({len(hits)} quantity phrase(s)); "
+                     "scale belongs on the technical page")
+
+    # A3 — metric names must not appear naked IN THE PROSE. A glossary that defines
+    # "precision" in plain words is the remedy this rule asks for, so scanning it as an
+    # offence punishes the fix. The first version did exactly that and failed a page for
+    # explaining itself.
+    prose = re.sub(r"(?s)<details[^>]*class=\"[^\"]*glossary[^\"]*\".*?</details>", " ", html)
+    prose = text_of(prose)
+    for name in ("AUC", "R²", "R2", "precision", "recall", "F1", "p-value"):
+        if re.search(rf"\b{re.escape(name)}\b", prose):
+            fails.append(f"A3 the metric name '{name}' appears in the prose; "
+                         "give the meaning in plain words instead")
+
+    # A4 — a limits section, before the close
+    if not has_marker(html, "limits"):
+        fails.append("A4 no element marked class=\"limits\": what it cannot do "
+                     "must be in the body")
+
+    # A6 — the misuse it forecloses
+    if not has_marker(html, "misuse"):
+        fails.append("A6 no element marked class=\"misuse\": name what a reader must "
+                     "not conclude from this")
+
+    # A5 — every number traceable
+    #
+    # Dates are prose, not measurements. "between 2020-01-01 and 2026-08-23" tokenises
+    # to 2020, 1, 1, 2026, 8, 23, and once identifiers stopped polluting the pool the
+    # year stopped tracing — so the checker failed a page for stating the window its
+    # data covers. Dates are masked before the scan rather than added to the pool,
+    # because a pool entry would also excuse a genuine figure that happened to equal a
+    # year.
+    pool = record_numbers(case)
+    scan = re.sub(r"\b\d{4}-\d{2}(?:-\d{2})?\b", " «date» ", txt)
+    bad = [lit for lit, v, d, pc in numbers_in(scan) if not traceable(v, d, pc, pool)]
+    if bad:
+        fails.append(f"A5 {len(bad)} number(s) do not trace to any record: "
+                     + ", ".join(dict.fromkeys(bad))[:160])
+
+    return (1 if fails else 0), fails
+
+
+def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "rules":
+        print(__doc__)
+        return 0
+    cases = sys.argv[2:] if len(sys.argv) > 2 else [
+        # cases/<case>/web/src/pages/plain.astro -> the case is five from the end
+        p.parts[-5] for p in ROOT.glob("cases/*/web/src/pages/plain.astro")]
+    if not cases:
+        print("  no plain-language articles found")
+        return 0
+    bad = 0
+    for c in sorted(cases):
+        rc, fails = check_case(c)
+        bad += rc
+        print(f"  {c:20} {'FAIL' if fails else 'ok'}")
+        for f in fails:
+            print(f"      {f}")
+    print(f"\n  {len(cases) - bad} of {len(cases)} plain article(s) meet A1-A6")
+
+    typed = {c: typed_figures(c) for c in sorted(cases)}
+    n_typed = sum(len(v) for v in typed.values())
+    if n_typed:
+        print(f"\n  A7 — {n_typed} figure(s) typed into prose rather than imported "
+              "(reported, not failed):")
+        for c, hits in typed.items():
+            for lit, ctx in hits:
+                print(f"      {c:20} {lit:>9}   …{ctx[:74]}…")
+    else:
+        print("\n  A7 — no figure is typed into prose; every one is imported")
+    print("\n  UNDECIDED here, and deliberately — a checker that scored prose would be")
+    print("  worse than one that admits it cannot:")
+    print("    is the opening genuinely interesting to someone outside the field?")
+    print("    would a reader know what to do differently after reading it?")
+    print("    does the plain version ever contradict the technical one?")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

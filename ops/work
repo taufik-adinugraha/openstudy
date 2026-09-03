@@ -1,0 +1,425 @@
+#!/usr/bin/env python3
+"""Pull the figures /work/ quotes out of the pipelines that produced them.
+
+/work/ goes deep on three cases for a reader deciding whether the person who built
+this can do the work. Every number on it therefore has to be the number the pipeline
+actually wrote, not a number somebody remembered — the site has already had a tally,
+a door count and a gate count go stale, and on a page whose whole purpose is
+credibility a stale figure is worse than a missing one.
+
+The case data planes are gitignored (they are R2-synced, not source), so the page
+cannot import them directly or a fresh clone would fail to build. The established
+convention here is a small extract committed under openstudy/src/data/ — which is
+what cascade-cold.json already is. This writes work.json the same way.
+
+Selection is curated: this file decides WHICH figures matter. Extraction is not:
+every value is read from the record, and a missing key is a loud failure rather
+than a silent zero.
+
+    ops/work            write openstudy/src/data/work.json
+    ops/work check      fail if the committed JSON is out of date
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DEST = ROOT / "openstudy/src/data/work.json"
+
+
+class Missing(Exception):
+    pass
+
+
+def load(case: str, name: str) -> dict:
+    p = ROOT / "cases" / case / "data" / name
+    if not p.exists():
+        raise Missing(f"{p.relative_to(ROOT)} — is the data plane synced? (ops/data pull)")
+    return json.loads(p.read_text())
+
+
+def dig(d: dict, *path, default=Missing):
+    """Reach into a record, and complain loudly rather than substituting a zero."""
+    cur = d
+    for k in path:
+        if not isinstance(cur, dict) or k not in cur:
+            if default is Missing:
+                raise Missing("missing key: " + " → ".join(map(str, path)))
+            return default
+        cur = cur[k]
+    return cur
+
+
+def poverty() -> dict:
+    r = load("poverty-map", "review.json")
+    m = load("poverty-map", "model_stats.json")
+    sk = dig(m, "skill")
+    return {
+        "slug": "poverty",
+        "units": dig(m, "n_regencies"),
+        "panel_rows": dig(m, "n_rows"),
+        "features": dig(m, "n_features"),
+        "families": dig(r, "families"),
+        # the same model, scored three ways. This is the whole point of the case.
+        "validation": [
+            {"design": "Random 10-fold",
+             "folds": dig(m, "folds", "random"),
+             "r2": dig(sk, "random", "r2"),
+             "what": "what a default cross_val_score reports"},
+            {"design": "200 km spatial blocks",
+             "folds": dig(m, "folds", "block_200km"),
+             "r2": dig(sk, "block", "r2"),
+             "what": "neighbours can no longer be in both halves"},
+            {"design": "Leave-one-province-out",
+             "folds": dig(m, "folds", "lopo"),
+             "r2": dig(sk, "lopo", "r2"),
+             "what": "predicting a province the model has never seen — the honest number"},
+        ],
+        "ridge_lopo_r2": dig(sk, "lopo_ridge", "r2"),
+        "temporal": {"naive": dig(sk, "temporal_2025", "r2"),
+                     "strict": dig(sk, "temporal_strict_2025", "r2")},
+        "kota_r2": dig(sk, "lopo_kota", "r2"),
+        "kabupaten_r2": dig(sk, "lopo_kabupaten", "r2"),
+        "within_province_r2": dig(r, "within_province", "r2"),
+        "offset_share_of_sse": dig(m, "decomposition", "offset_share_of_sse"),
+        "between_province_share": dig(r, "variance", "between_share"),
+        "params": dig(m, "params"),
+    }
+
+
+def rice() -> dict:
+    a = load("rice-security", "audit.json")
+    bs = load("rice-security", "backscatter_meta.json")
+    man = load("rice-security", "manifest.json")
+    # the record carries a "pooled" row alongside the per-year ones, so the year
+    # field is sometimes a string. Take the latest real year.
+    prf = [r for r in dig(a, "I_prf", "rows") if isinstance(r["year"], int)]
+    latest = max(prf, key=lambda r: r["year"])
+    thin = dig(a, "E_thinning")
+    ladder = thin["ladder"]
+    base = ladder[0]
+    # name the regency rather than saying "one regency": the figures below are one
+    # regency's, and which one is a fact the reader is entitled to
+    one_name = sorted(bs)[0]
+    one = bs[one_name]
+    return {
+        "slug": "rice",
+        "scenes": sum(1 for k in man if k.startswith("sar:")),
+        "regencies": len(bs),
+        "one_regency": one_name,
+        "cells_one_regency": dig(one, "n_cells"),
+        "acquisitions_one_regency": dig(one, "n_acquisitions"),
+        "median_obs_per_cell": dig(one, "median_obs_per_cell"),
+        "first": dig(one, "first"),
+        "last": dig(one, "last"),
+        "precision": latest["precision"],
+        "recall": latest["recall"],
+        "f1": latest["f1"],
+        "prf_year": latest["year"],
+        "prior_rice_cells": dig(a, "I_prf", "prior_rice_cells"),
+        # The controlled experiment, and the reason it is the strongest thing in this
+        # case: same regency, same fields, same detector, same thresholds — only the
+        # number of looks changes. The whole ladder ships, because a dose-response is
+        # a much better argument than a single before-and-after pair.
+        "thinning": {
+            "kabupaten": thin["kabupaten"],
+            "cells": thin["prior_rice_cells"],
+            "seasons": thin["seasons"],
+            "ladder": [
+                {"gap_days": r["median_gap_days"], "acquisitions": r["n_acquisitions"],
+                 "cycles": r["cycles"], "cycles_vs_full": r["cycles_vs_full"],
+                 "extent_recall": r["extent_recall_vs_prior"]}
+                for r in ladder
+            ],
+            "base_gap_days": base["median_gap_days"],
+            "base_cycles": base["cycles"],
+        },
+        "revisit_corr": dig(a, "D_revisit", "corr_gap_vs_extent_recall"),
+        "timing": {
+            "lag_months": dig(a, "G_timing", "median_abs_xcorr_lag_months"),
+            "xcorr_at_lag": dig(a, "G_timing", "median_xcorr_at_lag"),
+            "xcorr_at_zero": dig(a, "G_timing", "median_xcorr_at_zero"),
+        },
+        "calibration": {
+            "uncalibrated_r2": dig(a, "F_calibration", "r2_monthly_uncalibrated"),
+            "in_sample_r2": dig(a, "F_calibration", "r2_in_sample_monthly"),
+            "holdout_r2": dig(a, "F_calibration", "r2_monthly_holdout"),
+        },
+        "benchmark_break_pct": dig(a, "H_benchmark", "break_pct"),
+        "benchmark_break_year": dig(a, "H_benchmark", "break_year"),
+        "record_opens": dig(a, "H_benchmark", "record_opens"),
+    }
+
+
+def haze() -> dict:
+    rm = load("fire-haze", "risk_meta.json")
+    rv = load("fire-haze", "review.json")
+    leads = dig(rm, "leads")
+    return {
+        "slug": "haze",
+        "fwi_rows": dig(rv, "fwi", "total_rows"),
+        "fwi_years": len(dig(rv, "fwi", "years_on_disk")),
+        "cells": dig(rv, "spatial", "n_cells"),
+        "base_rate": dig(rm, "leads", "1", "forecast", "base_rate"),
+        "rounds": dig(rm, "n_rounds"),
+        "neg_sample_rate": dig(rm, "neg_sample_rate"),
+        "leads": [{"days": int(k), "auc": dig(v, "forecast", "auc"),
+                   "n": dig(v, "forecast", "n")}
+                  for k, v in sorted(leads.items(), key=lambda kv: int(kv[0]))],
+        # the naive rival is an operational index, not nothing
+        "vs_fwi": {"model": dig(rm, "fwi", "per_lead", "1", "auc_model"),
+                   "fwi": dig(rm, "fwi", "per_lead", "1", "auc_fwi"),
+                   "n": dig(rm, "fwi", "per_lead", "1", "n")},
+        "anchors": [{"year": int(y), "auc": dig(s, "auc"), "positives": dig(s, "positives")}
+                    for y, s in sorted(dig(rm, "anchor_scores").items())],
+        "spatial": {"block_deg": dig(rv, "spatial", "block_deg"),
+                    "folds": dig(rv, "spatial", "n_spatial_folds"),
+                    "blocks": dig(rv, "spatial", "n_blocks")},
+        "shap_share": dig(rm, "shap_families", "share"),
+        "trajectory": {
+            "parcels": dig(rv, "trajectory", "parcel_rows"),
+            "receptor_days": dig(rv, "trajectory", "receptor_days"),
+            "unattributable": dig(rv, "trajectory", "attribution",
+                                  "no_attributable_source_share"),
+            "stable_at_48h": dig(rv, "trajectory", "truncation", "top_province_same_at_48h"),
+            "bearing_within_30": dig(rv, "trajectory", "bearing", "within_30"),
+        },
+    }
+
+
+def jakarta() -> dict:
+    """Jakarta's figures for the front page.
+
+    This case keeps its records under web/src/data rather than data/, because its
+    pipeline writes straight into the app it feeds — so it needs its own loader rather
+    than load(), which looks in cases/<case>/data.
+
+    Narrower than the other three on purpose: the homepage needs the stakes (how many
+    neighbourhoods, how many people) and the honest limit, not the model figures. It is
+    not on /work/, which carries three worked examples.
+    """
+    web = ROOT / "cases/jakarta-sinking/web/src/data"
+    for f in ("neighbourhoods.json", "article.json"):
+        if not (web / f).exists():
+            raise Missing(f"cases/jakarta-sinking/web/src/data/{f} — run "
+                          "cases/jakarta-sinking/pipeline/lookup.py")
+    nb = json.loads((web / "neighbourhoods.json").read_text())
+    ar = json.loads((web / "article.json").read_text())
+    t, p = nb["tally"], nb["pop_by_verdict"]
+    return {
+        "slug": "jakarta",
+        "kelurahan": nb["n"],
+        "window": ar["window"],
+        "already_below": t.get("already below", 0),
+        "already_below_pop": p.get("already below", 0),
+        "rising": t.get("rising", 0),
+        "rising_pop": p.get("rising", 0),
+        "priority_pop": dig(nb, "derived", "priority_pop"),
+        # the published failed gate, kept next to the claim it qualifies
+        "flood_rho": dig(ar, "flood", "rho_index_vs_flood_events"),
+        "flood_threshold": dig(ar, "flood", "threshold"),
+        "flood_gate_passed": dig(ar, "flood", "pass"),
+        "below_with_any_flood": dig(nb, "derived", "below_with_any_flood"),
+        "below_in_worst_flooded": dig(nb, "derived", "below_in_worst_flooded"),
+    }
+
+
+def transit() -> dict:
+    """Transit's figures for the front page.
+
+    Like jakarta, this case keeps its records under web/src/data rather than data/, so
+    it needs its own loader. Narrow on purpose: the homepage wants the stakes and the
+    one finding a transport ministry would act on, not the accessibility measure.
+
+    The rail incidence is the finding. Comparing dki_share_of_gain against
+    dki_share_of_pop is the whole argument in two numbers, so both travel together —
+    the first is meaningless without the second.
+    """
+    web = ROOT / "cases/transit-equity/web/src/data"
+    if not (web / "article.json").exists():
+        raise Missing("cases/transit-equity/web/src/data/article.json")
+    a = json.loads((web / "article.json").read_text())
+    inc = dig(a, "incidence")
+    return {
+        "slug": "transit",
+        "origins": dig(a, "origins"),
+        "cutoff_min": dig(a, "by_cutoff")[-1]["cutoff"],
+        "pop_total": round(dig(a, "population", "total")),
+        "pop_zero_jobs": round(dig(a, "population", "zero_jobs_pop")),
+        "zero_jobs_share": dig(a, "population", "zero_jobs_pop_share", default=None),
+        # the regressive-incidence finding, and the denominator it must be read against
+        "rail_dki_share_of_gain": dig(inc, "rail", "dki_share_of_gain"),
+        "rail_top_decile_share": dig(inc, "rail", "top_decile_share_of_gain"),
+        # article.json keeps this at the top of `incidence`, not under `rail` (review.json
+        # nests it per mode). It is the denominator the gain share must be read against.
+        "dki_share_of_pop": dig(inc, "dki_pop_share"),
+        "rail_gini_delta": dig(a, "rail_contribution", "gini_delta"),
+        "transit_gini_delta": dig(a, "transit_contribution", "gini_delta"),
+        "poverty_rho": dig(a, "poverty_link", "spearman_rho", default=None),
+    }
+
+
+def gate_audit() -> None:
+    """Report where each case keeps its checks, and where its records disagree.
+
+    This began as a site-wide tally meant to put a computed number on the homepage. It
+    is not published, and the reason is worth keeping: the first two versions of this
+    scan disagreed with each other, and BOTH were wrong.
+
+    A case's `gates` object is not a list of gates. jakarta-sinking's holds five gates
+    as bare verdicts (G-C1..G-C5) alongside three dicts of supporting evidence
+    (gnss, exposure_sanity, flood_plausibility). Counting keys made it eight and
+    produced a confident, false claim that the page under-reported its own checks.
+
+    So a gate is identified by SHAPE, not by living in that object:
+      bare bool / "deferred" / "PASS"      -> a verdict
+      dict carrying an explicit "pass"     -> a verdict with evidence attached
+      dict with no "pass"                  -> evidence, not a gate
+
+    Even with that, three cases keep their checks outside `gates` entirely
+    (air-quality, rice-security, transit-equity — transit's are keyed A..K), so no
+    site-wide total is derivable yet. The homepage says its findings are a selection
+    rather than a tally, which is true and stays true.
+
+        ops/work gates
+    """
+    cases_dir = ROOT / "cases"
+    LOCATIONS = ("data/stats.json", "data/derived/stats.json", "data/partner_stats.json",
+                 "web/src/data/article.json", "web/src/data/summary.json",
+                 "web/src/data/partner_summary.json", "web/public/data/stats.json",
+                 "web/public/data/status.json", "web/public/data/calibration.json")
+
+    def verdicts(gates: dict) -> tuple[int, int, int, int]:
+        """(gates, failed, pending, evidence-blocks-ignored)."""
+        n = failed = pending = evidence = 0
+        for v in gates.values():
+            if isinstance(v, dict):
+                if "pass" not in v:
+                    evidence += 1
+                    continue
+                v = v["pass"]
+            n += 1
+            if v is False:
+                failed += 1
+            elif v is None or (isinstance(v, str) and v.lower() in {"deferred", "pending"}):
+                pending += 1
+        return n, failed, pending, evidence
+
+    for case in sorted(p.name for p in cases_dir.iterdir() if p.is_dir()):
+        seen = {}
+        for rel in LOCATIONS:
+            f = cases_dir / case / rel
+            if not f.exists():
+                continue
+            try:
+                g = (json.loads(f.read_text()) or {}).get("gates")
+            except Exception:
+                continue
+            if isinstance(g, dict) and g:
+                seen[rel] = verdicts(g)
+        if not seen:
+            print(f"  {case:20} no `gates` object — checks are keyed some other way")
+            continue
+        shapes = {v[:3] for v in seen.values()}
+        flag = "   <-- records DISAGREE" if len(shapes) > 1 else ""
+        print(f"  {case}{flag}")
+        for rel, (n, fl, pd, ev) in seen.items():
+            extra = f" (+{ev} evidence block{'s' if ev != 1 else ''}, not counted)" if ev else ""
+            print(f"      {rel:38} {n} gates · {fl} failed · {pd} pending{extra}")
+
+
+def literature() -> dict:
+    """Where this work can be checked against somebody else's published result.
+
+    The most useful credibility evidence for an unknown author is not a claim about
+    themselves; it is a number an outsider can look up. Two exist and neither was on the
+    front page: one case reproduces a published measurement, and another contradicts a
+    published finding and says why. Both are extracted rather than retyped so a citation
+    cannot drift from the figure it supports.
+    """
+    jk = json.loads((ROOT / "cases/jakarta-sinking/web/src/data/article.json").read_text())
+    nl = json.loads((ROOT / "cases/nightlights-pulse/web/src/data/replication.json").read_text())
+    return {
+        "reproduces": {
+            "case": "jakarta",
+            "max_err_cm_yr": dig(jk, "replication_max_err"),
+            "source": dig(jk, "replication_source"),
+            "also": "and agrees with independent GNSS ground stations",
+        },
+        "contradicts": {
+            "case": "nightlights",
+            "published_r2": dig(nl, "gibson", "kabupaten", "r2"),
+            "ours_r2": round(nl["testA"][-1]["kabupaten"]["r2"], 3),
+            "source": dig(nl, "gibson", "source"),
+            "cause": "the sensor product, not a decade of rural electrification — "
+                     "separated by re-running their own specification for every year",
+        },
+    }
+
+
+def main() -> int:
+    try:
+        doc = {
+            "generated": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d"),
+            "note": ("Figures for /work/, extracted by ops/work from the records the "
+                     "pipelines wrote. Which figures appear is a decision in ops/work; "
+                     "what they are is not."),
+            "poverty": poverty(),
+            "rice": rice(),
+            "haze": haze(),
+            "jakarta": jakarta(),
+            "transit": transit(),
+            "literature": literature(),
+        }
+    except Missing as e:
+        print(f"  cannot build: {e}")
+        return 1
+
+    if len(sys.argv) > 1 and sys.argv[1] == "gates":
+        gate_audit()
+        return 0
+    if len(sys.argv) > 1 and sys.argv[1] == "check":
+        if not DEST.exists():
+            print("  work.json missing — run ops/work")
+            return 1
+        a, b = json.loads(DEST.read_text()), dict(doc)
+        a.pop("generated", None)
+        b.pop("generated", None)
+        if a != b:
+            print("  work.json is out of date — run ops/work")
+            return 1
+        print("  work.json matches the pipelines")
+        return 0
+
+    DEST.write_text(json.dumps(doc, indent=1))
+    p, r, h = doc["poverty"], doc["rice"], doc["haze"]
+    print(f"  poverty  {p['units']} units · {p['features']} features · R² "
+          + " → ".join(f"{v['r2']:.3f}" for v in p["validation"]))
+    print(f"  rice     {r['scenes']:,} scenes · precision {r['precision']:.3f} / "
+          f"recall {r['recall']:.3f} · thinning "
+          + " → ".join(f"{l['gap_days']:.0f}d:{100 * l['cycles_vs_full']:.0f}%"
+                       for l in r["thinning"]["ladder"]))
+    print(f"  haze     {h['fwi_rows']:,} rows · AUC "
+          + "/".join(f"{l['auc']:.3f}" for l in h["leads"])
+          + f" vs FWI {h['vs_fwi']['fwi']:.3f}")
+    t = doc["transit"]
+    print(f"  transit  {t['origins']} origins · {t['pop_zero_jobs']:,} reach nothing of "
+          f"{t['pop_total']:,} · rail gain {t['rail_dki_share_of_gain']:.1%} to DKI "
+          f"({t['dki_share_of_pop']:.1%} of people)")
+    L = doc["literature"]
+    print(f"  lit      reproduces a published field to {L['reproduces']['max_err_cm_yr']} cm/yr · "
+          f"contradicts a published fit of {L['contradicts']['published_r2']} with {L['contradicts']['ours_r2']}")
+    j = doc["jakarta"]
+    print(f"  jakarta  {j['kelurahan']} kelurahan · {j['already_below']} already below "
+          f"({j['already_below_pop']:,} people) · {j['rising']} rising · flood gate "
+          f"{'pass' if j['flood_gate_passed'] else 'FAILED'} at {j['flood_rho']:.3f}")
+    print(f"  wrote {DEST.relative_to(ROOT)}  {len(json.dumps(doc)) // 1024} KB")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

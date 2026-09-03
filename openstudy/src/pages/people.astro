@@ -1,150 +1,178 @@
 ---
+// The page a sceptic lands on from the byline, so it has one job: give someone reason
+// to believe the work without asking them to take anything on trust.
+//
+// The material here was already the strongest on the site — six methodological
+// decisions with their reasoning, and three errors published rather than quietly fixed.
+// What was wrong was the frame around it, all of it left over from the journal-shaped
+// version of this project:
+//
+//   * titled "Contributors", plural, listing one person, with a rail reading
+//     "Contributor" — a page implying an institution where there is one person reads
+//     worse than a page that says one person
+//   * a CRediT roles table with a single row ("every instrument"), which is journal
+//     apparatus applied to a solo author
+//   * the strongest content — the decisions and the corrections — placed BELOW that
+//     apparatus, so a reader met the credentials frame first
+//   * a blanket "domain expertise in any of these subjects" disclaimer, which /about/
+//     and the front page had already replaced with the specific, stronger version
+//   * "instrument" throughout, and a visible "LinkedIn · to be added" placeholder
+//
+// So: evidence first, apparatus gone, and a missing fact omitted rather than announced.
 import Page from "../layouts/Page.astro";
-import { INSTRUMENTS } from "../data/instruments.js";
+import { CASES } from "../data/cases.js";
+import G from "../data/gates.json";
 
-// Contributors, and what each has actually done. Roles are recorded per instrument
-// rather than as a standing title: someone who wrote the pipeline for one case and
-// designed the analysis for another is credited differently on each, which is the
-// point of using CRediT at all.
-const PEOPLE = [
+const ME = {
+  name: "Taufik Adi Nugraha",
+  what: "Data science · statistics · ML/AI · interactive visualization · software engineering",
+  email: "taufik@openstudy.id",
+  // ORCID removed at his request, and the reason generalises: the record has no works
+  // attached, so publishing the identifier pointed a reader at an empty page and argued
+  // against the very section it sat in. It was on this page and on all twenty case
+  // pages. Worth restoring once the Nature Communications paper is claimed there.
+  // null until supplied — rendered by omission, never as "to be added". A public page
+  // should not advertise its own gaps.
+  linkedin: null,
+};
+
+// Each of these is a choice that could have gone the other way. Two are from work
+// outside this site and are labelled as such: range matters to someone deciding whether
+// this transfers to their problem.
+const DECISIONS = [
   {
-    slug: "taufik-adi-nugraha",
-    name: "Taufik Adi Nugraha",
-    what: "Data science · statistics · ML/AI · advanced visualization · software engineering",
-    email: "taufik@openstudy.id",
-    orcid: "0009-0006-0753-4496",
-    linkedin: null,   // fill in
-    roles: {
-      "every instrument": "Methodology · Formal analysis · Validation · Software · Data curation · Visualization",
-    },
-    lacks: "Domain expertise in any of these subjects. That is what a collaborating author brings, and why the interpretation sections are open.",
-    judgements: [
-      {
-        case: "nightlights",
-        text: "Re-ran the levels regression on annual composites 2012–2025 rather than accepting the published relationship. Rural R² of 0.825 in 2015 against 0.01 in the benchmark study pointed at the sensor product rather than at electrification — so the case reports the discontinuity instead of the correlation.",
-      },
-      {
-        case: "rice",
-        text: "Calibrated the radar detector to the official survey with an interpretable OLS per kabupaten-month, carrying cropping intensity and observation density, rather than a single national scale factor. A scale factor would have made the headline agree and taught nothing; this keeps the residual structure visible — where detection over- and under-counts, and against what.",
-      },
-      {
-        case: "fire-haze",
-        text: "Required the ignition model to clear both a per-cell day-of-year climatology and the CEMS Fire Weather Index, at every lead, with the climatology fitted on training folds only. A baseline fitted on the full record has seen the test set, which is a common and quiet way to publish skill that is not there.",
-      },
-      {
-        case: "forest-watch",
-        text: "Computed the base rate before believing the headline. Three-quarters of alerted hectares fall inside a mill catchment — but sampling the alertable domain itself gives the share chance alone would produce, which is what makes the number informative or empty.",
-      },
-      {
-        case: "retrieval, elsewhere",
-        text: "Replaced a similarity threshold with a model relevance judgement after measuring that a question about a policy absent from the corpus scored 0.723 — above several answerable questions. No threshold can separate an adjacent topic from an answerable one, so the gate became a reading task and the threshold was demoted to a cost filter.",
-      },
-      {
-        case: "retrieval, elsewhere",
-        text: "Benchmarked five embedding models on the live corpus and found the entire multilingual-e5 family inverts — unanswerable questions outscoring answerable ones at every model size. The cause was range, not capacity. Also found that one hosted model silently returns a single vector for a batch, which had truncated an index to 28 of 1,383 rows.",
-      },
-    ],
-    corrections: [
-      "Published a nowcast that is 41% worse than carrying last year forward, with the 99.5% intercept share stated, instead of dropping the model.",
-      "Replaced a gate tally that read 'one of three passed' with per-gate outcomes, which exposed two failing hard gates that the count had hidden.",
-      "Rewrote a house-rules checker four times after it produced three hundred false findings — a field named 'name' is not personal data, a gate id in an HTML attribute is not visible to a reader, and an outcome recorded as a boolean is still an outcome.",
-    ],
+    where: "night lights",
+    here: true,
+    text: "Re-ran the levels regression on annual composites 2012–2025 rather than accepting the published relationship. Rural fit of 0.825 in 2015 against 0.01 in the benchmark study pointed at the sensor product rather than at electrification — so the case reports the discontinuity instead of the correlation.",
   },
+  {
+    where: "rice",
+    here: true,
+    text: "Calibrated the radar detector to the official survey with an interpretable regression per regency-month, carrying cropping intensity and observation density, rather than a single national scale factor. A scale factor would have made the headline agree and taught nothing; this keeps the residual structure visible — where detection over- and under-counts, and against what.",
+  },
+  {
+    where: "fire and haze",
+    here: true,
+    text: "Required the ignition model to clear both a per-cell day-of-year climatology and the operational Fire Weather Index, at every lead, with the climatology fitted on training folds only. A baseline fitted on the full record has seen the test set, which is a common and quiet way to publish skill that is not there.",
+  },
+  {
+    where: "forest",
+    here: true,
+    text: "Computed the base rate before believing the headline. Three-quarters of alerted hectares fall inside a mill catchment — but sampling the alertable domain itself gives the share chance alone would produce, which is what makes the number informative or empty.",
+  },
+  {
+    where: "retrieval, elsewhere",
+    here: false,
+    text: "Replaced a similarity threshold with a model relevance judgement after measuring that a question about a policy absent from the corpus scored 0.723 — above several answerable questions. No threshold can separate an adjacent topic from an answerable one, so the gate became a reading task and the threshold was demoted to a cost filter.",
+  },
+  {
+    where: "retrieval, elsewhere",
+    here: false,
+    text: "Benchmarked five embedding models on the live corpus and found an entire multilingual family inverts — unanswerable questions outscoring answerable ones at every model size. The cause was range, not capacity. Also found that one hosted model silently returns a single vector for a batch, which had truncated an index to 28 of 1,383 rows.",
+  },
+];
+
+const CORRECTIONS = [
+  "Published a nowcast 41% worse than carrying last year forward, with the 99.5% intercept share stated, instead of dropping the model.",
+  "Replaced a gate tally that read “one of three passed” with per-gate outcomes, which exposed two failing hard gates the count had hidden.",
+  "Rewrote a house-rules checker four times after it produced three hundred false findings — a field named “name” is not personal data, a gate id in an HTML attribute is not visible to a reader, and an outcome recorded as a boolean is still an outcome.",
+  "Counted the site’s own pre-registered checks three times and got three different answers, all wrong, because ten cases express a verdict six different ways. The counter now refuses to guess rather than silently skipping what it cannot read.",
 ];
 ---
 
 <Page
-  title="Contributors"
-  description="Who has worked on these instruments, what they did on each one, and how to reach them."
+  title="Decisions and corrections"
+  description="The methodological decisions behind these cases, the errors that were found and published, and who to write to. Evidence rather than credentials."
   current="/people/"
 >
-  <h1>Contributors</h1>
+  <h1>What I decided,<br /><em>and what I got wrong</em></h1>
   <p class="lead">
-    Roles are recorded per instrument, not as a standing title. What follows is evidence
-    rather than credentials — the methodological decisions actually made, and the ones that
-    had to be corrected. Judge it yourself.
+    One person builds this. Rather than a list of credentials, here is the thing a
+    credential is meant to stand in for: the choices actually made on each case, each of
+    which could have gone the other way, and the ones that had to be corrected in public.
+    Judge it yourself.
   </p>
 
-  {PEOPLE.map((p) => (
-    <>
-      <section class="sec">
-        <div class="rail">Contributor<span>{Object.keys(p.roles).length === 1 ? "all instruments" : "per instrument"}</span></div>
-        <div class="col">
-          <h2 id={p.slug}>{p.name}</h2>
-          <p class="what">{p.what}</p>
+  <section class="sec">
+    <div class="rail">Decisions<span>on the record</span></div>
+    <div class="col">
+      <h2>Choices that could have gone the other way</h2>
+      <p>
+        Each is defensible or attackable on its merits, which is the standard a claim to
+        methodological judgement should be held to. Two are from work outside this site.
+      </p>
+      <ul class="judgements">
+        {DECISIONS.map((d) => (
+          <li>
+            <span class="tag">{d.where}</span>
+            <p>{d.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
 
-          <div class="tw">
-            <table>
-              <thead><tr><th>Instrument</th><th>CRediT roles</th></tr></thead>
-              <tbody>
-                {Object.entries(p.roles).map(([k, v]) => (
-                  <tr><td>{k}</td><td>{v}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+  <section class="sec">
+    <div class="rail">Corrections<span>what went wrong</span></div>
+    <div class="col">
+      <h2>Errors found and published</h2>
+      <p>
+        A page of successes is not evidence of judgement. These are cases where the first
+        answer was wrong and the record says so.
+      </p>
+      <ul>
+        {CORRECTIONS.map((c) => <li>{c}</li>)}
+      </ul>
+      <p>
+        The same discipline runs through the cases themselves: of the {G.checks} checks
+        written down before the analyses ran, <b>{G.failed} failed</b>, and all
+        {" "}{G.failed} are published beside the findings they qualify.
+        <a href="/#caught"> The ones worth reading</a>.
+      </p>
+      <div class="aside">
+        Implementation on these cases was AI-assisted, and that is disclosed on every one.
+        The decisions above — which estimator, which baseline, what counts as failure —
+        are mine, and so is accountability for them.
+      </div>
+    </div>
+  </section>
 
-          <div class="callout warn">
-            <p><b>What this contributor does not have.</b> {p.lacks}</p>
-          </div>
+  <section class="sec">
+    <div class="rail">Limits<span>stated plainly</span></div>
+    <div class="col">
+      <h2>What I am not</h2>
+      <div class="callout warn">
+        <p>
+          <b>I am not a hydrologist, an agronomist or an epidemiologist.</b> On a question
+          inside someone else's field my judgement is not what should persuade anyone —
+          which is why every finding here is gated by checks written before the analysis
+          ran, and why each case states what its answer must not be used for.
+        </p>
+      </div>
+      <p>
+        Where a case would be stronger for a specialist's reading, it says so. The ask is
+        small and the dissent gets published: <a href="/#collaborate">what that involves</a>.
+      </p>
+    </div>
+  </section>
 
-          <h3>Contact</h3>
-          <ul class="contact">
-            <li><b>Email</b> · <a href={`mailto:${p.email}`}>{p.email}</a></li>
-            <li><b>ORCID</b> · {p.orcid
-              ? <a href={`https://orcid.org/${p.orcid}`}>{p.orcid}</a>
-              : <span class="dim">not yet registered</span>}</li>
-            <li><b>LinkedIn</b> · {p.linkedin
-              ? <a href={p.linkedin}>{p.linkedin.replace(/^https?:\/\//, "")}</a>
-              : <span class="dim">to be added</span>}</li>
-          </ul>
-          <p class="dim">
-            If one of the <a href="/">open instruments</a> is your subject, this is the
-            person to write to.
-          </p>
-        </div>
-      </section>
-
-      <section class="sec">
-        <div class="rail">Judgements<span>decisions on the record</span></div>
-        <div class="col">
-          <h2>Methodological decisions, with reasons</h2>
-          <p>
-            Each of these is a choice that could have gone the other way, and each is
-            defensible or attackable on its merits. That is the standard a methods credit
-            should be held to.
-          </p>
-          <ul class="judgements">
-            {p.judgements.map((j) => (
-              <li>
-                <span class="tag">{j.case}</span>
-                <p>{j.text}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section class="sec">
-        <div class="rail">Corrections<span>what went wrong</span></div>
-        <div class="col">
-          <h2>Errors found and published</h2>
-          <p>
-            A page of successes is not evidence of judgement. These are cases where the
-            first answer was wrong and the record says so.
-          </p>
-          <ul>
-            {p.corrections.map((c) => <li>{c}</li>)}
-          </ul>
-          <div class="aside">
-            Implementation on these instruments was AI-assisted, disclosed on every case.
-            The judgements above — which estimator, which baseline, what counts as failure —
-            are the contributor's, and so is accountability for them.
-          </div>
-        </div>
-      </section>
-    </>
-  ))}
+  <section class="sec">
+    <div class="rail">Contact<span>how to reach me</span></div>
+    <div class="col">
+      <h2>{ME.name}</h2>
+      <p class="what">{ME.what}</p>
+      <ul class="contact">
+        <li><b>Email</b> · <a href={`mailto:${ME.email}`}>{ME.email}</a></li>
+        {ME.linkedin && (
+          <li><b>LinkedIn</b> · <a href={ME.linkedin}>{ME.linkedin.replace(/^https?:\/\//, "")}</a></li>
+        )}
+      </ul>
+      <p class="dim">
+        If one of the {CASES.length} questions is in your field, this is the person to
+        write to. <a href="/about/">More about the work and the arrangement</a>.
+      </p>
+    </div>
+  </section>
 </Page>
 
 <style>

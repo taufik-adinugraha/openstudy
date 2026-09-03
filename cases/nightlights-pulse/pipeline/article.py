@@ -52,7 +52,7 @@ def main() -> int:
     pan, gr = d["panel"], d["growth"]
     last = levels[-1]["all"]
     out["ladder"] = [
-        {"k": "Cross-section, one year", "spec": "log PDRB ~ log lights, 514 regencies",
+        {"k": "Cross-section, one year", "spec": f"log PDRB ~ log lights, {d['bps']['n_regencies']} regencies",
          "b": last["slope"], "lo": None, "hi": None, "r2": last["r2"], "removes": "nothing"},
         {"k": "Within regency (well-observed)", "spec": "regency FE, ≥6 observed months",
          "b": pan["annual_fe_regency_wellobs"]["beta"], "lo": pan["annual_fe_regency_wellobs"]["lo"],

@@ -1,0 +1,649 @@
+---
+// Rice, in plain language. Second article written to the ops/article standard.
+//
+// A1 is the hard part here and it is why this case is worth writing plainly at all:
+// the honest output is a REDIRECTION, not a result. We set out to count hectares from
+// space and cannot do it well; what the same data does give, reliably, is the harvest
+// DATE. An article that buried that under "promising results" would be the dishonest
+// version, and it would also be the less useful one — a date you can trust beats an
+// area you cannot.
+//
+// Every number is imported from data/article.json, the same record the technical page
+// reads. ops/article check enforces that mechanically.
+// A moving map was added in front of the prose, and unlike the other three cases the
+// thing worth showing is not a place — it is time. This case's product is a DATE, so a
+// choropleth of "how much rice" would misrepresent exactly the finding the article is
+// about. What the radar actually sees is a paddy flood, green up, ripen and get cut,
+// and that cycle sweeps across Java on a schedule you can watch.
+//
+// wave.json already had it — 218 weeks x 166 kecamatan x 5 stages — at five bytes per
+// kecamatan-week. A reader watching a cycle needs one: which stage is winning. That
+// reduction is in pipeline/plain_extract.py and is a fifth of the size.
+import "../styles/tokens.css";
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./plain.astro?raw";
+import A from "../data/article.json";
+import P from "../data/plain.json";
+
+const pc = (x: number) => `${Math.round(x * 100)}%`;
+const f2 = (x: number) => x.toFixed(2);
+
+// ── projection ────────────────────────────────────────────────────────────────
+// Six regencies strung along Java: 5.5° of longitude against 1.5° of latitude, so the
+// map is a broad shallow strip.
+const [rx0, ry0, rx1, ry1] = P.bbox;
+const VW = 1000;
+const cosMid = Math.cos((((ry0 + ry1) / 2) * Math.PI) / 180);
+const VH = Math.round((VW * ((ry1 - ry0) * 110574)) / ((rx1 - rx0) * 111320 * cosMid));
+const mx = (lon: number) => ((lon - rx0) / (rx1 - rx0)) * VW;
+const my = (lat: number) => ((ry1 - lat) / (ry1 - ry0)) * VH;
+const pathOf = (rings: number[][][]) =>
+  rings.map((r) => "M" + r.map(([x, y]) => `${mx(x).toFixed(1)} ${my(y).toFixed(1)}`).join("L") + "Z").join("");
+
+// The cycle is a loop, so the ramp is too: dark water, through green, to the pale gold
+// of a cut field, and back. Electric on near-black and screen-blended, as on the other
+// three maps.
+const STAGE = [
+  { key: "flood", label: "just flooded", colour: "#1E6BFF" },
+  { key: "veg", label: "growing", colour: "#2ED47A" },
+  { key: "peak", label: "fully grown", colour: "#B6FF3D" },
+  { key: "ripe", label: "ripening", colour: "#FFD426" },
+  { key: "harvest", label: "being cut", colour: "#FF8A3D" },
+  { key: "nodata", label: "no paddy seen", colour: "#171B21" },
+];
+const shapes = P.units.map((u: any, i: number) => ({
+  i,
+  id: u.id,
+  kab: u.kab,
+  kabName: (P.kab_names as Record<string, string>)[u.kab] ?? u.kab,
+  d: pathOf(u.rings),
+}));
+const KABS = Object.entries(P.kab_names as Record<string, string>)
+  .map(([code, name]) => ({ code, name }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+// The week the cycle is most legible: the one with the most kecamatan being cut.
+const LADDER = P.thinning.ladder;
+
+const pooled = A.prf.rows.find((r: any) => r.year === "pooled");
+const thin6 = A.thinning.ladder.find((r: any) => r.median_gap_days === 6);
+const thin12 = A.thinning.ladder.find((r: any) => r.median_gap_days === 12);
+const cyclesLost = 1 - thin12.cycles / thin6.cycles;
+const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)));
+// The dashboard and the technical page are linked ABSOLUTELY, from BASE_URL.
+// They were relative — href={`${CASE_BASE}/`} and href={`${CASE_BASE}/article/`} — and both were wrong from a
+// page served at /<case>/plain/: "./" resolved to the plain page itself, so every
+// "back to the dashboard" link pointed at the page you were already on and returned
+// 200 while going nowhere, and "./article/" resolved to /<case>/plain/article/, which
+// is a 404 on all ten cases. BASE_URL carries no trailing slash in these apps, hence
+// the strip.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+---
+
+<html lang="en" data-case="rice" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>When the rice comes in — reading Java's harvest from radar, in plain language</title>
+    <meta
+      name="description"
+      content="Indonesia's rice harvest is counted by a field survey that reports two months late. A satellite passes every six days. Here is what it can and cannot tell you."
+    />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/">openstudy<span>.id</span></a>
+      <a class="back" href={`${CASE_BASE}/`}>← Dashboard</a>
+      <span class="stamp">PLAIN LANGUAGE · <a href={`${CASE_BASE}/article/`}>the technical article</a></span>
+    </header>
+
+    <main id="content">
+      <section class="hero">
+        <p class="eyebrow">Java's rice harvest · written for anyone</p>
+        <h1>Indonesia counts its rice harvest two months late. Can a satellite do better?</h1>
+        <p class="standfirst lede">
+          For <em>when</em>, yes — you can watch it happen. Press play and the cycle
+          moves across Java: paddies flood, green up, ripen, and get cut.
+          <b>For how much, no.</b>
+        </p>
+      </section>
+
+      <section class="mapwrap" id="viz">
+        <div class="controls">
+          <div class="playbar">
+            <button type="button" id="play" class="pbtn" aria-label="Play the crop cycle">▶ Play</button>
+            <input id="week" type="range" min="0" max={P.n_weeks - 1} value="0" step="1"
+                   aria-label="Week" />
+            <span class="wlabel" id="wlabel"></span>
+          </div>
+          <div class="finder">
+            <label class="flab" for="kab">Regency</label>
+            <select id="kab">
+              <option value="">All six</option>
+              {KABS.map((k) => <option value={k.code}>{k.name}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div class="stage-wrap">
+          <div class="canvas">
+            <svg viewBox={`0 0 ${VW} ${VH}`} class="map" id="map"
+                 aria-label="The rice crop cycle across six regencies of Java">
+              <defs>
+                <filter id="bloomWide" x="-4%" y="-14%" width="108%" height="128%"
+                        color-interpolation-filters="sRGB">
+                  <feGaussianBlur stdDeviation="5" />
+                </filter>
+                <filter id="bloomTight" x="-2%" y="-7%" width="104%" height="114%"
+                        color-interpolation-filters="sRGB">
+                  <feGaussianBlur stdDeviation="1.6" />
+                </filter>
+              </defs>
+              <use href="#units" class="bloom wide" filter="url(#bloomWide)" aria-hidden="true" />
+              <use href="#units" class="bloom tight" filter="url(#bloomTight)" aria-hidden="true" />
+              <g id="units">
+                {shapes.map((s: any) => (
+                  <path d={s.d} data-i={s.i} data-kab={s.kab}
+                        style={`fill:${STAGE[5].colour}`} tabindex="0" role="button"
+                        aria-label={`${s.id}, ${s.kabName}`} />
+                ))}
+              </g>
+            </svg>
+            <ul class="legend">
+              {STAGE.map((s) => (
+                <li><i style={`background:${s.colour}`} aria-hidden="true"></i>{s.label}</li>
+              ))}
+            </ul>
+          </div>
+
+          <aside class="side">
+            <div class="card">
+              <p class="hint" id="htitle">Share of paddy being cut, week by week</p>
+              <svg class="spark" id="spark" viewBox="0 0 300 90" aria-hidden="true"></svg>
+              <p class="snote" id="snote"></p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <article class="col">
+
+        <p class="standfirst">
+          Indonesia knows how much rice was harvested because people go into the fields
+          and check. It is careful work and it reports about two months after the fact.
+          Meanwhile a radar satellite passes over the same fields every
+          {thin6.median_gap_days} days, in daylight or dark, through monsoon cloud that
+          blinds an ordinary camera.
+        </p>
+
+        <div class="output">
+          <p>
+            <b>What this gives you:</b> the harvest <em>timing</em>. Across
+            {A.timing.n} regency-years the satellite's monthly rhythm tracks the official
+            one closely — a correlation of {f2(A.timing.median_xcorr_at_lag)} — once you
+            allow for its being consistently about
+            {A.timing.median_abs_xcorr_lag_months} month early. If you want to know
+            <em>when</em> the rice is coming in, this works, and it works weeks before
+            the survey reports.
+          </p>
+          <p>
+            <b>What it does not give you:</b> the number of hectares. On the cells it
+            flags it agrees with an independent rice map {pc(pooled.precision)} of the
+            time, but it only finds {pc(pooled.recall)} of the fields that map calls
+            rice. Month to month, its area figures barely track the official ones at all
+            — {f2(A.timing.median_xcorr_at_zero)} before you shift for the lag. Do not
+            use this to count a harvest.
+          </p>
+          <p class="turn">
+            <b>So the finding is a redirection.</b> We set out to measure how much and
+            can only tell you when. The date is the more useful product anyway: it is
+            what a mill, a buyer, or a food-reserve office needs in advance, and it is
+            the part the official survey is slowest to deliver.
+          </p>
+        </div>
+
+        <h2>Why radar, and why it half works</h2>
+        <p>
+          A flooded paddy is nearly flat water, and radar bounces off it away from the
+          satellite, so the field reads dark. As the crop grows the stalks scatter the
+          signal back and the field brightens. Flood, grow, harvest, flood again — each
+          cycle leaves a dip and a rise. Count the dips and you have counted harvests.
+        </p>
+        <p>
+          That is the theory, and it is why the timing comes out well: the <em>shape</em>
+          of the cycle is robust even when its exact size is not. Counting fields is
+          harder, because a field only shows up if the satellite happened to look while
+          it was flooded.
+        </p>
+
+        <h2 class="limits">What breaks it, tested rather than argued</h2>
+        <p>
+          The published explanation for missing fields was that the measurement grid is
+          too coarse. That turned out to be wrong, and the way it was shown is the part
+          worth reading.
+        </p>
+        <p>
+          In {A.thinning.kabupaten}, {A.thinning.prior_rice_cells.toLocaleString()} known
+          rice fields were re-examined with nothing changed — same fields, same method,
+          same thresholds — except that satellite passes were thrown away to simulate a
+          satellite that looks less often.
+        </p>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>A pass every…</th><th class="num">Harvests found</th><th class="num">Share of the full record</th></tr>
+            </thead>
+            <tbody>
+              {A.thinning.ladder.map((r: any) => (
+                <tr>
+                  <td><b>{r.median_gap_days} days</b></td>
+                  <td class="num">{r.cycles.toLocaleString()}</td>
+                  <td class="num">{pc(r.cycles_vs_full)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Going from a pass every {thin6.median_gap_days} days to one every
+          {thin12.median_gap_days} loses <b>{pc(cyclesLost)} of the harvests</b>. The
+          limit is not how finely the satellite sees. It is <b>how often it looks</b> —
+          and a flooded field can drain in under a fortnight, so a satellite that visits
+          fortnightly will simply miss it.
+        </p>
+
+        <h2>The check that had to come first</h2>
+        <p>
+          Before blaming the satellite for disagreeing with the official count, the
+          official count had to be cleared. Indonesia changed how it measures rice area
+          in {A.benchmark.break_year}, and the figure moved by
+          {A.benchmark.break_pct}% — a big step. But that change is four years before
+          this satellite record even begins, on {A.benchmark.record_opens}, so it cannot
+          explain the gap. Ruling that out mattered more than any adjustment to the
+          method.
+        </p>
+
+        <h2>What a government or an NGO can actually do with this</h2>
+        <p>Three things follow, and the value is in the first one only.</p>
+        <ol class="acts">
+          <li>
+            <b>Buy time, not a replacement figure.</b> The whole benefit is that the
+            signal arrives while there is still a decision to make — imports, stock
+            releases, procurement — rather than after the harvest it describes. The peak
+            of the season is located to within about
+            {" "}{P.timing.median_abs_argmax_error_months} month. An earlier estimate
+            that is roughly right beats an exact one that arrives too late to act on,
+            and those are different products.
+          </li>
+          <li>
+            <b>Distrust it selectively, using its own residuals.</b> Calibration was done
+            per regency and month rather than by one national factor, and the difference
+            is not marginal: the worst regency error falls from
+            {" "}{f2(A.g1.uncalibrated.worst_abs_diff_pct)}% to
+            {" "}{f2(A.g1.calibrated.worst_abs_diff_pct)}%, and the average across
+            regencies from {f2(A.g1.uncalibrated.kabupaten_mape)}% to
+            {" "}{f2(A.g1.calibrated.kabupaten_mape)}%. Errors that are located can be
+            discounted where they live instead of discrediting the whole map.
+          </li>
+          <li>
+            <b>Let a divergence trigger a check, not a headline.</b> Timing bias is
+            published per regency, so it is knowable in advance which way a place runs:
+            Bojonegoro reads {f2(A.g2.unit_bias_weeks.Bojonegoro)} weeks against the
+            survey and Indramayu {f2(A.g2.unit_bias_weeks.Indramayu)}. An unexpected gap
+            between radar and the official count means one of the two is wrong in a way
+            that matters — that is a reason to send someone to look, and publishing the
+            gap as a finding skips the step that would tell you which.
+          </li>
+        </ol>
+
+        <div class="callout warn misuse">
+          <p>
+            <b>What you must not conclude.</b> Nothing here says the official survey is
+            wrong, and nothing here replaces it. Finding {pc(pooled.recall)} of the
+            fields is not a rival estimate of the harvest — it is a partial view with a
+            known bias, and treating it as a production figure would be a serious error.
+            The claim is narrower and firmer: the <em>timing</em> is recoverable early,
+            and the area is not.
+          </p>
+        </div>
+
+        <h2>If you want the detail</h2>
+        <p>
+          The methods, every failed check and the things still uncertain are on
+          <a href={`${CASE_BASE}/article/`}>the technical article</a>, and you can move the controls
+          yourself on <a href={`${CASE_BASE}/`}>the dashboard</a>. Every figure above is read from the
+          same record as those, so they cannot drift apart.
+        </p>
+
+        {__glossary.length > 0 && (
+          <details class="glossary">
+            <summary>
+              <span>Words on this page, in plain language</span>
+              <span class="gcount">{__glossary.length} terms</span>
+            </summary>
+            <dl>
+              {__glossary.map((g) => (
+                <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+              ))}
+            </dl>
+          </details>
+        )}
+
+        <p class="onward">
+          <a href="/work/">All questions</a> ·
+          <a href="/">openstudy.id</a>
+        </p>
+        <p class="foot">
+          Data vintage {A.vintage}. Written to be read without a background in remote
+          sensing or statistics; nothing was rounded to make a point.
+        </p>
+      </article>
+    </main>
+
+    <script is:inline define:vars={{
+      DOM: P.dom, NW: P.n_weeks, WEEKS: P.weeks, HARVEST: P.harvest,
+      KABNAMES: P.kab_names, COLOURS: STAGE.map((s) => s.colour),
+      LABELS: STAGE.map((s) => s.label), NODATA: P.nodata,
+    }}>
+      const $ = (id) => document.getElementById(id);
+      const paths = Array.from(document.querySelectorAll("#units path"));
+      const nU = paths.length;
+
+      // one byte per kecamatan-week: the stage that was winning
+      const dom = Uint8Array.from(atob(DOM), (c) => c.charCodeAt(0));
+
+      let week = 0, kab = "", timer = null;
+      const fmt = (iso) => {
+        const [y, m, d] = iso.split("-");
+        return `${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m - 1]} ${y}`;
+      };
+
+      function paint() {
+        const base = week * nU;
+        for (let i = 0; i < nU; i++) paths[i].style.fill = COLOURS[dom[base + i]];
+        $("wlabel").textContent = fmt(WEEKS[week]);
+        $("week").value = String(week);
+        drawSpark();
+      }
+
+      // The timeline is drawn rather than charted with a library: one polyline, a
+      // marker for the week on screen, and nothing else to go wrong.
+      function drawSpark() {
+        const svg = $("spark");
+        const series = kab
+          ? HARVEST[kab]
+          : (() => {
+              const keys = Object.keys(HARVEST);
+              return WEEKS.map((_, w) =>
+                keys.reduce((s, k) => s + HARVEST[k][w], 0) / keys.length);
+            })();
+        const max = Math.max(0.0001, ...series);
+        const W = 300, H = 90, pad = 4;
+        const xf = (w) => pad + (w / (NW - 1)) * (W - 2 * pad);
+        const yf = (v) => H - pad - (v / max) * (H - 2 * pad);
+        const pts = series.map((v, w) => `${xf(w).toFixed(1)},${yf(v).toFixed(1)}`).join(" ");
+        svg.textContent = "";
+        const ns = "http://www.w3.org/2000/svg";
+        const area = document.createElementNS(ns, "polyline");
+        area.setAttribute("points", pts);
+        area.setAttribute("class", "sline");
+        svg.appendChild(area);
+        const mark = document.createElementNS(ns, "line");
+        mark.setAttribute("x1", xf(week)); mark.setAttribute("x2", xf(week));
+        mark.setAttribute("y1", pad); mark.setAttribute("y2", H - pad);
+        mark.setAttribute("class", "smark");
+        svg.appendChild(mark);
+        const dot = document.createElementNS(ns, "circle");
+        dot.setAttribute("cx", xf(week)); dot.setAttribute("cy", yf(series[week]));
+        dot.setAttribute("r", "3"); dot.setAttribute("class", "sdot");
+        svg.appendChild(dot);
+        $("htitle").textContent = kab
+          ? `${KABNAMES[kab]} — share of paddy being cut, week by week`
+          : "All six regencies — share of paddy being cut, week by week";
+        const peak = series.indexOf(Math.max(...series));
+        $("snote").textContent =
+          `Now: ${(series[week] * 100).toFixed(1)}% being cut. The busiest week in this `
+          + `record was ${fmt(WEEKS[peak])}. Each peak is one harvest; the gaps between `
+          + `them are the crop calendar.`;
+      }
+
+      function setPlaying(on) {
+        if (on && !timer) {
+          timer = setInterval(() => {
+            week = (week + 1) % NW;
+            paint();
+          }, 110);
+          $("play").textContent = "❚❚ Pause";
+          $("play").setAttribute("aria-label", "Pause the crop cycle");
+        } else if (!on && timer) {
+          clearInterval(timer);
+          timer = null;
+          $("play").textContent = "▶ Play";
+          $("play").setAttribute("aria-label", "Play the crop cycle");
+        }
+      }
+
+      $("play").addEventListener("click", () => setPlaying(!timer));
+      $("week").addEventListener("input", (e) => {
+        setPlaying(false);
+        week = Number(e.target.value);
+        paint();
+      });
+      $("kab").addEventListener("change", (e) => {
+        kab = e.target.value;
+        for (const p of paths) p.classList.toggle("dim", !!kab && p.dataset.kab !== kab);
+        drawSpark();
+      });
+
+      // Start on the week with the most cutting, so a reader who never presses play
+      // still sees a harvest rather than an empty map.
+      let best = 0, bestN = -1;
+      for (let w = 0; w < NW; w++) {
+        let c = 0;
+        for (let i = 0; i < nU; i++) if (dom[w * nU + i] === 4) c++;
+        if (c > bestN) { bestN = c; best = w; }
+      }
+      week = best;
+      paint();
+
+      // Autoplay only if the reader has not asked for less motion.
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true);
+    </script>
+
+    <style is:global>
+  .acts { padding-left: 1.3rem; }
+  .acts li { margin: 0 0 0.9rem; }
+
+      body { margin: 0; background: var(--bg, #0c0e0d); color: var(--fg, #e9ede9);
+        font-family: "Newsreader", Georgia, serif; }
+      .bar { display: flex; justify-content: space-between; align-items: baseline;
+        gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--rule, #223);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; }
+
+  /* The bar is full-bleed so its border spans the window, but its contents — the
+     openstudy.id link, the back link, the stamp — have to line up with the page's own
+     68rem frame or the brand ends up alone in the top-left corner while the
+     writing starts a few hundred pixels inboard. `main` carries 1.4rem of horizontal
+     padding and the frame is centred inside it, so the content's true left edge is
+     exactly (100% - 68rem) / 2. The max() collapses it to 1.4rem once the window is
+     narrower than the frame. Each case sets its own width, hence a per-case value. */
+  .bar {
+    padding-left: max(1.4rem, calc((100% - 68rem) / 2));
+    padding-right: max(1.4rem, calc((100% - 68rem) / 2));
+  }
+      .bar a { color: var(--accent, #8c6); text-decoration: none; }
+      .stamp { color: var(--muted, #9a9); letter-spacing: 0.08em; text-transform: uppercase; }
+      main { padding: 1.7rem 1.4rem 5rem; }
+      .hero { max-width: 68rem; margin: 0 auto; }
+      .hero .standfirst { max-width: 44rem; }
+      .col { max-width: 40rem; margin: 0 auto; }
+      h1 { font-size: clamp(1.8rem, 3.4vw, 2.4rem); }
+
+      /* ── the moving map ──────────────────────────────────────────────────── */
+      .mapwrap { max-width: 68rem; margin: 0 auto 2.4rem; }
+      .controls { display: flex; flex-wrap: wrap; gap: 0.8rem 1.4rem;
+        justify-content: space-between; align-items: flex-end; margin: 0 0 0.9rem;
+        font-family: "IBM Plex Sans", sans-serif; }
+      .playbar { display: flex; align-items: center; gap: 0.7rem; flex: 1 1 22rem;
+        min-width: 0; }
+      .pbtn { font: inherit; font-size: 0.82rem; font-weight: 600; padding: 0.4rem 0.85rem;
+        cursor: pointer; white-space: nowrap; color: #0d1508; background: #B6FF3D;
+        border: 1px solid #B6FF3D; border-radius: 2px; }
+      .pbtn:hover { background: #C9FF6B; }
+      #week { flex: 1 1 auto; min-width: 6rem; accent-color: #B6FF3D; }
+      .wlabel { font-size: 0.78rem; color: var(--fg, #e9ede9); white-space: nowrap;
+        font-variant-numeric: tabular-nums; min-width: 6.6rem; text-align: right; }
+      .finder { flex: 0 1 12rem; min-width: 0; }
+      .flab { display: block; font-size: 0.64rem; font-weight: 600; letter-spacing: 0.07em;
+        text-transform: uppercase; color: var(--muted, #9a9); margin: 0 0 0.3rem; }
+      .finder select { width: 100%; box-sizing: border-box; padding: 0.42rem 0.6rem;
+        font: inherit; font-size: 0.88rem; color: var(--fg, #e9ede9);
+        background: rgba(0,0,0,0.32); border: 1px solid var(--rule, #2b3a33);
+        border-radius: 2px; }
+      .pbtn:focus-visible, select:focus-visible, #week:focus-visible,
+      svg.map path:focus-visible { outline: 2px solid #B6FF3D; outline-offset: 2px; }
+
+      .stage-wrap { display: grid; grid-template-columns: 1fr; gap: 1.1rem; }
+      @media (min-width: 64rem) {
+        .stage-wrap { grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem); }
+      }
+      .canvas { min-width: 0; }
+      svg.map { width: 100%; height: auto; display: block; border: 1px solid #1b2620;
+        background: radial-gradient(120% 190% at 50% 50%, #08120c 0%, #040705 62%, #020403 100%); }
+      svg.map .bloom { mix-blend-mode: screen; pointer-events: none; }
+      svg.map .bloom.wide { opacity: 0.92; }
+      svg.map .bloom.tight { opacity: 0.8; }
+      /* No transition on fill: at 110 ms a frame, a CSS transition would smear the
+         stages into each other and the cycle would read as a wash rather than a wave. */
+      svg.map path { stroke: #040705; stroke-width: 0.3; cursor: pointer; }
+      svg.map path:hover { stroke: #fff; stroke-width: 1.2; }
+      svg.map path.dim { opacity: 0.12; }
+      .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem;
+        margin: 0.6rem 0 0; padding: 0; font-family: "IBM Plex Sans", sans-serif; }
+      .legend li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem;
+        color: var(--muted, #9a9); }
+      .legend i { width: 0.85rem; height: 0.85rem; border-radius: 2px;
+        border: 1px solid rgba(255,255,255,0.14); }
+
+      .side { font-family: "IBM Plex Sans", sans-serif; min-width: 0; }
+      .card { border: 1px solid var(--rule, #2b3a33); background: rgba(0,0,0,0.3);
+        padding: 0.9rem 1rem; }
+      .card .hint { font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase;
+        color: var(--muted, #9a9); margin: 0 0 0.7rem; padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--rule, #2b3a33); line-height: 1.4; }
+      svg.spark { width: 100%; height: auto; display: block; }
+      svg.spark .sline { fill: none; stroke: #FF8A3D; stroke-width: 1.6;
+        stroke-linejoin: round; }
+      svg.spark .smark { stroke: rgba(255,255,255,0.35); stroke-width: 1;
+        stroke-dasharray: 2 2; }
+      svg.spark .sdot { fill: #fff; }
+      .snote { font-size: 0.75rem; line-height: 1.55; color: var(--muted, #9a9);
+        margin: 0.6rem 0 0; }
+      a.lnk, button.lnk { background: none; border: 0; padding: 0; font: inherit;
+        color: #B6FF3D; cursor: pointer; text-decoration: underline;
+        text-underline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) {
+        svg.map .bloom.wide { opacity: 0.45; }
+        svg.map .bloom.tight { opacity: 0.5; }
+      }
+      .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem;
+        font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--accent, #8c6); margin: 0 0 1rem; }
+      h1 { font-size: clamp(2rem, 5.5vw, 2.9rem); line-height: 1.14; font-weight: 600;
+        letter-spacing: -0.008em; margin: 0 0 1.2rem; text-wrap: balance; }
+      h2 { font-size: 1.45rem; line-height: 1.2; font-weight: 600; margin: 2.6rem 0 0.7rem; }
+      .standfirst { font-size: 1.22rem; line-height: 1.6; margin: 0 0 1.6rem; }
+      p, li, td, th { font-size: 1.06rem; line-height: 1.7; color: var(--muted-fg, #d2d8d2); }
+      p b, li b, td b { color: var(--fg, #e9ede9); font-weight: 600; }
+      a { color: var(--accent, #8c6); }
+      .output { border: 1px solid var(--rule, #223); background: rgba(255,255,255,0.025);
+        padding: 1.1rem 1.3rem; margin: 0 0 1.9rem; }
+      .output p { margin: 0 0 0.75rem; font-size: 1.04rem; }
+      .output p:last-child { margin-bottom: 0; }
+      .output .turn { padding-top: 0.75rem; border-top: 1px solid var(--rule, #223); }
+      .callout { border-left: 3px solid var(--accent, #8c6);
+        background: rgba(255,255,255,0.03); padding: 1rem 1.2rem; margin: 1.9rem 0; }
+      .callout.warn { border-left-color: var(--alert, #f87); }
+      .callout p { margin: 0; font-size: 1.02rem; }
+      .tw { overflow-x: auto; margin: 1.2rem 0 1rem; }
+      table { border-collapse: collapse; width: 100%;
+        font-family: "IBM Plex Sans", sans-serif; }
+      th, td { text-align: left; padding: 0.55rem 0.9rem 0.55rem 0;
+        border-bottom: 1px solid var(--rule, #223); font-size: 0.95rem; }
+      th { font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase;
+        color: var(--muted, #9a9); }
+      .num { text-align: right; font-variant-numeric: tabular-nums; }
+      .glossary { border: 1px solid var(--rule, #223); margin: 2.4rem 0 0;
+        background: rgba(255,255,255,0.02); }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex;
+        flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; font-weight: 600;
+        list-style: none; font-family: "IBM Plex Sans", sans-serif; font-size: 0.92rem; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent, #8c6); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.78rem; font-weight: 400; color: var(--muted, #9a9); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.6; color: var(--muted, #9a9); }
+      .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600;
+        letter-spacing: -0.01em; margin-right: auto; padding-right: 1rem; }
+      .bar .home span { opacity: 0.6; }
+      .onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem;
+        margin: 2.4rem 0 0; }
+
+      .foot { margin-top: 2.6rem; padding-top: 1.1rem; border-top: 1px solid var(--rule, #223);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; color: var(--muted, #9a9); }
+    </style>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+  </body>
+</html>

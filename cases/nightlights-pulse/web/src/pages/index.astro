@@ -4,26 +4,43 @@
 import "../styles/tokens.css";
 import "maplibre-gl/dist/maplibre-gl.css";
 import summary from "../data/summary.json";
+import A from "../data/article.json";
+
+// Read from the record rather than typed — see /standards/. The 2020 pair below comes
+// from coverage.rows, found by year rather than by row position: `lights` is the mean of
+// that year's monthly log-growth and `bps` is the published annual figure, which is
+// exactly the comparison the sentence makes.
+const fmtN = (v) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
+const pctN = (v, d = 1) => (v == null ? "—" : `${(v * 100).toFixed(d)}%`);
+const cov2020 = A.coverage.rows.find((r) => r.year === 2020) ?? {};
+// the sentence carries the direction in the verb "fell", so the number is unsigned
+const fell = (v, d = 1) => (v == null ? "—" : `${(Math.abs(v) * 100).toFixed(d)}%`);
 
 const vintage = summary.latestMonth;
 const javaPct = Math.round(summary.javaShareSOL * 100);
 const landPct = (summary.javaLandShare * 100).toFixed(1);
 const maxSol = summary.topSol[0].v;
 const maxMean = summary.topMean[0].v;
+// BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
+// before concatenation. Used by the view switcher at the foot of the page.
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 ---
 <html lang="en" data-case="nightlights" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Monthly night-time radiance for all 514 Indonesian regencies, 2018 onward. Whether the lights are spreading, where they are not, and why a widely cited relationship between night lights and electrification does not survive re-testing." />
     <title>Nighttime-Lights Economic Pulse</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
+    <a class="skip" href="#content">Skip to content</a>
 
     <header class="stamp-bar">
       <span class="stamp">NIGHTTIME-LIGHTS ECONOMIC PULSE</span>
       <span class="stamp dim">DATA THROUGH {vintage} · {summary.monthCount} MONTHS · NASA BLACK MARBLE</span>
     </header>
+    <main id="content">
 
     <section class="hero">
       <img id="hero-still" src={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/hero.jpg`}
@@ -108,14 +125,14 @@ const maxMean = summary.topMean[0].v;
       <span class="eyebrow">04 · Calibration</span>
       <h2>The instrument, calibrated</h2>
       <p>Do the lights actually track the economy? Here the index meets BPS’s
-      regional accounts: real PDRB for all 514 regencies — annual and quarterly.
+      regional accounts: real PDRB for all {A.bps.n_regencies} regencies — annual and quarterly.
       The verdict is two-sided, and both sides are printed. <b>Where</b> activity
       is, lights explain about 70% of the cross-regency variation, every year
       (the location check). <b>When</b> it moves, the short-run link is too weak to use: the
       growth coefficient’s interval contains zero, and out of sample the mapping
       loses to simply assuming last year’s growth. 2020 is usually offered as the
-      proof case; on our own numbers it is not one — lights fell 2.1% and GDP fell
-      2.1%, but satellite coverage collapsed that year too, so signal and artefact
+      proof case; on our own numbers it is not one — lights fell {fell(cov2020.lights)} and GDP fell
+      {fell(cov2020.bps)}, but satellite coverage collapsed that year too, so signal and artefact
       cannot be separated. The uncertainty bands below are that sentence, drawn.</p>
 
       <div class="tiles" id="calib-tiles" hidden>
@@ -194,7 +211,7 @@ const maxMean = summary.topMean[0].v;
         <p class="how-to-read"><b>Total light</b> is the sum of radiance falling inside a regency, so it
         rewards size and breadth — big industrial regencies lead. <b>Intensity</b> is the mean radiance
         per pixel, which is independent of size — dense city cores lead. Darker means dimmer, on a log
-        scale that is <b>fixed across all 103 months</b>, so colours are comparable as the player runs.
+        scale that is <b>fixed across all {A.deseason.months} months</b>, so colours are comparable as the player runs.
         One consequence is worth knowing before you read the animation: a cloudy monsoon month goes dark
         across the whole map because the satellite saw less of it, not because the lights went out. The
         coverage figure below the slider tells you which months those are.</p>
@@ -230,13 +247,13 @@ const maxMean = summary.topMean[0].v;
     <div id="chart-tip" hidden></div>
 
     <section class="chapter review-cta">
-      <span class="eyebrow">06 · Review</span>
+      <span class="eyebrow">06 · Technical article</span>
       <h2>Audited adversarially, by its own author.</h2>
       <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It replicates Gibson
       et al. (2021) on Indonesian kabupaten and finds their rural verdict is a property of the sensor
       product, not of night lights; it explains why the growth nowcast has been withdrawn; and it
       corrects a claim this page used to make about 2020.</p>
-      <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the review article →</a>
+      <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
     </section>
 
     <footer class="method">
@@ -250,8 +267,8 @@ const maxMean = summary.topMean[0].v;
       (ceiling 30 nW/cm²·sr, block-max downsampling) — the two sensors are
       cross-calibrated by NASA but not identical, so read the years, not the brightness.
       <b>This index measures light, not GDP</b> — chapter 04 publishes the calibration against
-      BPS regional accounts (real PDRB ADHK per kabupaten/kota, BPS WebAPI: annual table 2194,
-      quarterly table 2534) with its full fit statistics, including where the fit is weak.
+      BPS regional accounts (real PDRB ADHK per kabupaten/kota, BPS WebAPI: annual table {A.bps.annual_var},
+      quarterly table {A.bps.quarterly_var}) with its full fit statistics, including where the fit is weak.
       Seasonal adjustment is coverage-weighted (monsoon months carry little weight) with a
       Ramadan-overlap regressor on the Hijri calendar. Gas flares are masked with 3&nbsp;km
       buffers around persistent sites from the VIIRS Nightfire global flare survey 2012–2019
@@ -1198,9 +1215,7 @@ const maxMean = summary.topMean[0].v;
       </style>
       <div>
         <h3>Instrument</h3>
-        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/people/#taufik-adi-nugraha" style="color:inherit">Taufik Adi Nugraha</a></b>
-        <br /><span class="sm">ORCID <a href="https://orcid.org/0009-0006-0753-4496"
-        style="color:inherit">0009-0006-0753-4496</a></span></p>
+        <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
         Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
@@ -1208,9 +1223,59 @@ const maxMean = summary.topMean[0].v;
       </div>
       <div>
         <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone who knows Indonesian regional economic statistics. The nowcast is 99.5% intercept and 41% worse than carrying last year forward; the Gibson relationship holds for kota and inverts for kabupaten. What is missing is why it inverts — whether BPS's GRDP methodology explains it, and what nightlights can honestly proxy in a country with this settlement pattern.</p>
+        <p>This instrument has no domain author yet. Someone who knows Indonesian regional economic statistics. The nowcast is {pctN(A.nowcast.constantShare, 1)} intercept and 41% worse than carrying last year forward; the Gibson relationship holds for kota and inverts for kabupaten. What is missing is why it inverts — whether BPS's GRDP methodology explains it, and what nightlights can honestly proxy in a country with this settlement pattern.</p>
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
+    </main>
+    <nav class="viewnav" aria-label="Views of this case">
+      <a class="home" href="/">openstudy.id</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+
+      /* EXTERNAL LINKS OPEN IN A NEW TAB; internal ones never do.
+         Applied here in one place rather than as an attribute on each of the ~76
+         external anchors, because a hand-maintained list of them is wrong the moment
+         somebody adds a link — and 75 of the 76 were inconsistent already, with a
+         single lone `target="_blank"` on one GDELT link.
+         Leaving the site is the one case where a new tab is conventional and helps: the
+         reader keeps their place. Same-site navigation stays in the tab, so the back
+         button keeps working and a reader who wants a tab can still cmd/middle-click.
+         With no JavaScript nothing is marked and every link navigates normally, which
+         is the safe default rather than a broken one.
+         The accessible name gains a warning, because WCAG 3.2.5 asks that a change of
+         context be announced rather than sprung. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        // add noopener without duplicating one the markup already carries
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) {
+          a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
   </body>
 </html>

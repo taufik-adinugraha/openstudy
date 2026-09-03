@@ -1,0 +1,588 @@
+#!/usr/bin/env python3
+"""Every pre-registered check on the site, counted once, in one place.
+
+WHY THIS EXISTS. The site's whole argument is that its findings are gated by checks
+written down before the analysis ran. It could not say how many there were. Three
+attempts to count them gave three different answers, and all three were wrong — not
+because the records are wrong, but because the ten cases express a verdict six
+different ways, and each scan silently mis-read the ones it did not know:
+
+    {G-J1: {"pass": true}}            fire-haze, nightlights-pulse
+    {G-H1: {"status": "pass"}}        forest-watch, poverty-map
+    {G-D1: {"verdict": "PASS"}}       global-narrative (data/stats.json)
+    {G-D1: "PASS"}                    global-narrative (web/public/data/status.json)
+    {G-C1: true, "G-C3": "deferred"}  jakarta-sinking, plus evidence dicts alongside
+    [{"id": "G-E1", "status": "pass"}] air-quality, rice-security  (a LIST, not a dict)
+
+Two false alarms came out of that confusion and are worth recording, because both were
+reported as site bugs before being checked properly:
+
+  * "jakarta-sinking publishes 5 of its 8 checks." It publishes 5 of 5. The other three
+    keys in that object are evidence blocks (gnss, exposure_sanity, flood_plausibility),
+    and two of them carry their own "pass" field, which makes them look like gates to
+    anything counting keys.
+  * "global-narrative's records contradict each other." They agree. One uses
+    {"verdict": "PASS"} and the other a bare "PASS", and a scan that knew neither read
+    the first as one gate and the second as four.
+
+So this reader is explicit about shape and REFUSES TO GUESS. Anything it cannot
+classify raises, and an unrecognised verdict string raises. A counter that silently
+skips what it does not understand is how the site came to understate its own failure
+count — a peculiar way to be dishonest, and the reason this file exists rather than a
+regex.
+
+WHAT IS AUDITED comes from the case register, `openstudy/src/data/cases.js`, and not
+from the directories on disk. The two differ: cascade-cold is built but deliberately
+withdrawn from the site, so scanning disk reported it as a case "with no per-check
+record" on every run — a checker that flags a decision as a fault trains its reader to
+ignore it. Worse, the published tally was only correct by accident. `build()` dropped
+cascade-cold because its records happened to be unreadable; had it carried gate records
+the site's `G.cases` would have quietly become 11 while `CASES.length` stayed 10, and
+/about/ would have claimed pre-registered checks across a case nobody can open. Reading
+the register makes that impossible, and inverts the failure: a case the site PUBLISHES
+with no per-check record is now a hard problem, which is the thing actually worth
+knowing.
+
+    ops/gates            the audit, per case and in total
+    ops/gates write      write openstudy/src/data/gates.json for the pages to import
+    ops/gates check      exit non-zero if any record is unreadable, inconsistent,
+                         or if the written record is out of date
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+REGISTER = ROOT / "openstudy" / "src" / "data" / "cases.js"
+
+
+def published() -> list[str]:
+    """Case directories the site actually publishes, in register order.
+
+    Parsed out of cases.js rather than imported, because this is stdlib-only and runs
+    before any build. `dir` is the field that matters: the slug in a URL is not the
+    directory name for almost any case, and the gate records live under the directory.
+    """
+    # `dir` follows `slug` on the same line, so this cannot be anchored to line start.
+    # Whole-line comments are dropped first (the file explains `dir` in prose right
+    # above the data); a bare `//` split would also cut every https:// in the register.
+    src = "\n".join(
+        "" if ln.lstrip().startswith("//") else ln
+        for ln in REGISTER.read_text().splitlines()
+    )
+    dirs = re.findall(r'\bdir:\s*"([^"]+)"', src)
+    if not dirs:
+        raise Unreadable(f"no `dir:` entries found in {REGISTER.relative_to(ROOT)}")
+    seen = set()
+    if len(set(dirs)) != len(dirs):
+        dupes = sorted({d for d in dirs if d in seen or seen.add(d)})
+        raise Unreadable(f"duplicate dir in register: {', '.join(dupes)}")
+    missing = [d for d in dirs if not (ROOT / "cases" / d).is_dir()]
+    if missing:
+        raise Unreadable(f"register names absent case dir(s): {', '.join(missing)}")
+    return dirs
+
+# Where a case may keep its checks. Several cases carry the same object in more than one
+# record; all are read, and a disagreement between them is a finding, not noise.
+LOCATIONS = (
+    "data/stats.json",
+    "data/derived/stats.json",
+    "data/partner_stats.json",
+    "web/src/data/article.json",
+    "web/src/data/summary.json",
+    "web/src/data/partner_summary.json",
+    "web/public/data/stats.json",
+    "web/public/data/status.json",
+    "web/public/data/calibration.json",
+)
+
+PASS = {"pass", "passed", "ok", "true", "yes"}
+FAIL = {"fail", "failed", "false", "no"}
+PENDING = {"pending", "deferred", "undecided", "not_run", "not evaluated", "not_evaluated",
+           "skipped", "n/a", "na", "none", ""}
+# A fourth state, and a real one. poverty-map's G-F2 is a DISCLOSURE gate: "satisfied by
+# measuring and publishing both sides, and a red value below is a finding, not a gate
+# failure." Folding it into pass would overstate the threshold checks; folding it into
+# fail would misreport a gate that did what it was written to do. It gets its own state.
+DISCLOSED = {"disclosed", "disclosure", "published"}
+
+
+class Unreadable(Exception):
+    """A verdict this reader will not guess at."""
+
+
+def verdict_of(key: str, value) -> str:
+    """'pass' | 'fail' | 'pending', or raise.
+
+    Order matters. A dict is inspected for an explicit verdict field first; only a dict
+    with none of them is evidence. Booleans are checked before strings because
+    `str(True)` would otherwise sail through the string branch.
+    """
+    if isinstance(value, bool):
+        return "pass" if value else "fail"
+    if value is None:
+        return "pending"
+    if isinstance(value, str):
+        v = value.strip().lower()
+        if v in PASS:
+            return "pass"
+        if v in FAIL:
+            return "fail"
+        if v in PENDING:
+            return "pending"
+        if v in DISCLOSED:
+            return "disclosed"
+        raise Unreadable(f"{key}: unrecognised verdict {value!r}")
+    if isinstance(value, (int, float)):
+        # A verdict is never a bare number. transit-equity keeps `passed: 1` and
+        # `hard: 3` inside the same object as its real checks, and global-narrative's
+        # G-D2 carries `pass: 8` — a count of anchors, not a verdict.
+        raise Unreadable(f"{key}: numeric, not a check (count?)")
+    if isinstance(value, dict):
+        # `verdict` and `status` are consulted before `pass`, because `pass` is sometimes
+        # a count (global-narrative's G-D2 carries `pass: 8`, a number of anchors).
+        #
+        # But a field present and NULL means "not stated in this record", not "pending".
+        # Preferring a null `status` over an explicit `pass: true` made every gate in
+        # fire-haze's summary.json read as pending, and produced a confident report that
+        # its four records contradicted each other. They agree exactly. So: take the
+        # first field that carries an actual verdict, and only fall back to pending when
+        # every candidate is absent or null.
+        seen_field = False
+        for field in ("verdict", "status", "result", "pass"):
+            if field not in value:
+                continue
+            seen_field = True
+            v = value[field]
+            if v is None:
+                continue
+            if field == "pass" and isinstance(v, (int, float)) and not isinstance(v, bool):
+                continue
+            return verdict_of(f"{key}.{field}", v)
+        if seen_field:
+            return "pending"
+        raise Unreadable(f"{key}: dict with no pass/status/verdict field (evidence?)")
+    raise Unreadable(f"{key}: cannot read a verdict from {type(value).__name__}")
+
+
+def read_gates(obj) -> tuple[dict[str, str], list[str]]:
+    """Normalise a `gates` value of any supported shape to {id: verdict}.
+
+    Returns the verdicts and the keys deliberately treated as evidence rather than as
+    checks — reported, never silently dropped.
+    """
+    out: dict[str, str] = {}
+    evidence: list[str] = []
+    if isinstance(obj, list):
+        for i, row in enumerate(obj):
+            if not isinstance(row, dict):
+                raise Unreadable(f"gates[{i}]: expected an object")
+            gid = row.get("id") or row.get("gate") or row.get("name") or f"#{i}"
+            out[str(gid)] = verdict_of(str(gid), row)
+        return out, evidence
+    if isinstance(obj, dict):
+        # Every case ids its gates G-<letter><digit> — except transit-equity, whose four
+        # are named (timetable, network, plausibility, external). So when an object
+        # contains G-xx keys, those ARE the checks and anything else beside them is
+        # evidence; when it contains none, every key is a check.
+        #
+        # This is what resolves jakarta-sinking. Its record keeps five gates and three
+        # evidence blocks in one object, and two of those blocks carry their own "pass",
+        # so counting keys made it seven and produced a false report that its published
+        # page dropped two checks.
+        ids = {k for k in obj if re.fullmatch(r"G-[A-Za-z]\d+", k)}
+        for k, v in obj.items():
+            if ids and k not in ids:
+                evidence.append(k)
+                continue
+            try:
+                out[k] = verdict_of(k, v)
+            except Unreadable as e:
+                msg = str(e)
+                if "evidence?" in msg or "count?" in msg:
+                    evidence.append(k)
+                else:
+                    raise
+        return out, evidence
+    raise Unreadable(f"gates: expected a list or object, got {type(obj).__name__}")
+
+
+def case_report(case: str) -> dict:
+    d = ROOT / "cases" / case
+    per_record: dict[str, dict] = {}
+    for rel in LOCATIONS:
+        f = d / rel
+        if not f.exists():
+            continue
+        try:
+            doc = json.loads(f.read_text())
+        except Exception:
+            continue
+        if not isinstance(doc, dict):
+            continue
+        for key in ("gates", "checks"):
+            if key in doc and doc[key]:
+                v, ev = read_gates(doc[key])
+                if v:
+                    per_record[f"{rel}:{key}"] = {"verdicts": v, "evidence": ev}
+                break
+    counts = {r: (len(x["verdicts"]),
+                  sum(1 for s in x["verdicts"].values() if s == "fail"),
+                  sum(1 for s in x["verdicts"].values() if s == "pending"),
+                  sum(1 for s in x["verdicts"].values() if s == "disclosed"))
+              for r, x in per_record.items()}
+    # A case's canonical figures come from whichever record lists the most checks: a web
+    # export is sometimes a subset of what the pipeline computed.
+    best = max(per_record, key=lambda r: len(per_record[r]["verdicts"])) if per_record else None
+    tallies = {c for c in counts.values()}
+    return {
+        "case": case,
+        "records": counts,
+        "evidence": {r: x["evidence"] for r, x in per_record.items() if x["evidence"]},
+        "canonical": best,
+        "verdicts": per_record[best]["verdicts"] if best else {},
+        "consistent": len(tallies) <= 1,
+    }
+
+
+DEST = ROOT / "openstudy/src/data/gates.json"
+
+
+def build() -> dict:
+    """The tally, for the pages. Every PUBLISHED case is counted — see `published()`."""
+    out, problems = {}, []
+    total = failed = pending = disclosed = 0
+    listed = []
+    uncountable = []
+    for case in published():
+        try:
+            r = case_report(case)
+        except Unreadable as e:
+            problems.append(f"{case}: {e}")
+            continue
+        if not r["records"]:
+            uncountable.append(case)
+            problems.append(f"{case}: published but has no per-check record")
+            continue
+        n, fl, pd, ds = r["records"][r["canonical"]]
+        out[case] = {"checks": n, "failed": fl, "pending": pd, "disclosed": ds}
+        total += n; failed += fl; pending += pd; disclosed += ds
+        listed.append(case)
+        if not r["consistent"]:
+            problems.append(f"{case}: records disagree on the tally")
+    return {"cases": len(listed), "checks": total, "failed": failed,
+            "pending": pending, "disclosed": disclosed,
+            "uncountable": uncountable, "problems": problems, "per_case": out}
+
+
+# ══════════════════════════════════════════════════════════════════════════════════
+# THE ELEVENTH CHECK · no figure is typed where the record already holds it
+#
+# The site's second promise, after pre-registration, is on the homepage and /about/:
+# "Every figure on every page is read from a record a pipeline wrote, not typed in by
+# hand" — so a number in a chart and the same number in a sentence CANNOT drift.
+# Nothing enforced it. On 2026-09-03 an audit found roughly forty hand-typed figures
+# across six of the ten cases, and one had already drifted in public: trade-complexity's
+# hero read "US$259.5B EXPORTED TO 216 PARTNERS · UN COMTRADE 2023", pairing a 2023
+# dollar figure with the 2024 partner count, because only one of the two was ever
+# updated by hand. The correct 2023 value was 213.
+#
+# PRECISION OVER RECALL, deliberately. A gate that cries wolf gets ignored, which is
+# worse than no gate. Two ways of getting this wrong cost real time during the audit and
+# are guarded against here:
+#
+#   * Matching prose numbers against every numeric leaf produces almost nothing but
+#     false positives — a case record holds thousands of values, so with any rounding
+#     tolerance some value matches almost any number. The fix is a floor of THREE
+#     significant digits (a thousands separator also qualifies). At three figures,
+#     coincidence across a few thousand leaves is negligible; at two it is the norm.
+#   * A percentage in prose must be compared against `record x 100`, not the record
+#     against the prose divided by 100. Getting that backwards silently hides every
+#     percentage on the site.
+#
+# WHAT IS NOT PROSE is blanked position-preservingly, so reported line numbers stay
+# exact: frontmatter (code), <style>, <script>, comments, {expressions} — which are by
+# definition imported — and tags, including tags spanning several lines, so that SVG
+# path data and attribute values can never masquerade as a sentence.
+#
+# WHAT IS NOT A FIGURE, all of which appeared as apparent violations and were dismissed
+# on inspection: grid resolutions (0.25 deg), coordinates, DOIs, statutes and standards
+# (40 CFR Part 58, a PM2.5 index of 101), other papers' numbers, product names
+# (Open Buildings 2.5D, PM2.5, Sentinel-2), page numbers in citations (p. 1503), WTO
+# dispute numbers (DS592), chart axis labels and definitional bounds (0, 1, 100%).
+#
+# A figure genuinely without a record cannot be flagged by construction: this compares
+# prose against the record, so what the pipeline does not emit raises nothing. That is
+# also the design that makes it a to-do list — fire-haze's Malaysian share is typed
+# today because review.py had not yet been re-run to emit
+# singapore.first_by_country. When it is, this check starts flagging that literal, which
+# is exactly the reminder to delete it.
+#
+#     ops/gates typed      report typed figures, per case
+#     ops/gates check      includes this; exits non-zero on any hit
+# ══════════════════════════════════════════════════════════════════════════════════
+
+PAGES = "web/src/pages"
+RECORD_FILES = ("data/stats.json", "data/derived/stats.json", "data/partner_stats.json",
+                "web/src/data/article.json", "web/src/data/summary.json",
+                "web/src/data/partner_summary.json", "web/public/data/stats.json",
+                "web/public/data/status.json")
+
+# Contexts in which a digit is a name, a citation or a coordinate — never a finding.
+NOT_A_FIGURE = re.compile(
+    r"doi:|10\.\d{4}|CFR|EPSG|WGS|Annex|Regulation|Directive|ISO\s?\d"
+    r"|\u00b0[NSEW]|\u00b0\s|et al\.|\bp\.\s?\d|preprint|benchmark"
+    r"|PM\s?2\.5|PM10|CO2|NO2|SO2|O3|CH4|R\u00b2|Sentinel-[12]|Landsat|MODIS|VIIRS"
+    r"|SRTM|ERA5|CHIRPS|GLO-\d|DS\d{3}|Chapter\s?\d|\u00a7|CC[ -]BY|v\d+\.\d+"
+    r"|Open Buildings|Major TOM", re.I)
+
+TOKEN = re.compile(r"(?<![\d.,\-])(\d{1,3}(?:,\d{3})+|\d+\.\d+|\d{3,})\s*(%?)")
+
+# Numbers that survive every rule above and are still not this case's own figures. Each
+# is a value quoted from someone else's paper that coincides with an unrelated record
+# entry, which no amount of pattern-tightening can separate — the alternative was to keep
+# widening the exclusions until the gate went quiet, which is how a check stops meaning
+# anything. So they are listed one by one, with the reason, and matched on a nearby
+# phrase rather than a line number so ordinary edits do not silently un-allow them.
+# An entry that stops matching is reported as stale, so this list cannot quietly rot.
+ALLOWED = (
+    ("cases/jakarta-sinking/web/src/pages/article.astro", "12.5",
+     "twenty-five years of that",
+     "arithmetic on Ohenhen et al.'s cited 5-7 mm/yr sea-level rate, not a figure this "
+     "pipeline produces; coincides with one reading of the CTGR GNSS series"),
+    ("cases/global-narrative/web/src/pages/article.astro", "0.419",
+     "mobile coverage",
+     "a regression coefficient quoted from the reporting-bias literature; coincides "
+     "with an unrelated attr.anchor_foreign peak"),
+)
+
+
+def _blank(text: str, pattern: str, flags: int = 0) -> str:
+    """Replace a region with spaces, keeping newlines so line numbers survive."""
+    return re.sub(pattern,
+                  lambda m: "".join("\n" if c == "\n" else " " for c in m.group(0)),
+                  text, flags=flags)
+
+
+def _blank_braces(text: str) -> str:
+    """Blank {...} with brace matching — an expression is an imported value."""
+    out, i, n = list(text), 0, len(text)
+    while i < n:
+        if text[i] == "{":
+            depth, j = 1, i + 1
+            while j < n and depth:
+                depth += (text[j] == "{") - (text[j] == "}")
+                j += 1
+            for k in range(i, min(j, n)):
+                if out[k] != "\n":
+                    out[k] = " "
+            i = j
+        else:
+            i += 1
+    return "".join(out)
+
+
+def prose_of(path: pathlib.Path) -> str:
+    s = path.read_text()
+    if s.startswith("---"):
+        end = s.find("\n---", 3)
+        if end != -1:
+            head = "".join("\n" if c == "\n" else " " for c in s[:end + 4])
+            s = head + s[end + 4:]
+    s = _blank(s, r"<style[^>]*>.*?</style>", re.S | re.I)
+    s = _blank(s, r"<script[^>]*>.*?</script>", re.S | re.I)
+    s = _blank(s, r"<!--.*?-->", re.S)
+    s = _blank_braces(s)
+    return _blank(s, r"<[^>]*>", re.S)
+
+
+def _leaves(obj, path: str = ""):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _leaves(v, f"{path}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _leaves(v, f"{path}[{i}]")
+    else:
+        yield path, obj
+
+
+def record_values(case: str) -> list[tuple[str, float]]:
+    out: list[tuple[str, float]] = []
+    for rel in RECORD_FILES:
+        f = ROOT / "cases" / case / rel
+        if not f.exists():
+            continue
+        try:
+            doc = json.loads(f.read_text())
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        for key, val in _leaves(doc):
+            if isinstance(val, bool) or not isinstance(val, (int, float)):
+                continue
+            out.append((rel + key, float(val)))
+    return out
+
+
+def _significant(tok: str) -> int:
+    """Significant figures, so trailing zeros in a round number do not count.
+
+    This distinction is the whole difference between a gate people trust and one they
+    switch off. Counting digits instead made "100", "1,000" and "~130" look like
+    three-figure measurements, and they matched a materiality floor, a bin edge and a
+    bearing percentile respectively — three false alarms out of eight. As significant
+    figures they are 1, 1 and 2, and fall below the floor where they belong.
+    """
+    digits = tok.replace(",", "").replace(".", "").lstrip("0")
+    return len(digits.rstrip("0")) if digits else 0
+
+
+_ALLOW_SEEN: set = set()
+
+
+def stale_allowances() -> list[str]:
+    """Allowlist entries that no longer match anything — a list that has rotted."""
+    return [f"{a[0]} · {a[1]} near \"{a[2]}\" no longer matches; delete the allowance"
+            for a in ALLOWED if a not in _ALLOW_SEEN]
+
+
+def typed_figures(case: str) -> list[str]:
+    """Prose figures that are hand-typed roundings of a value in this case's records."""
+    values = record_values(case)
+    if not values:
+        return []
+    hits: list[str] = []
+    for page in sorted((ROOT / "cases" / case / PAGES).glob("*.astro")):
+        text = prose_of(page)
+        for m in TOKEN.finditer(text):
+            raw, is_pct = m.group(1), m.group(2) == "%"
+            if re.fullmatch(r"(19|20)\d\d", raw):
+                continue              # a year is a label, not a measurement
+            if _significant(raw) < 3:
+                continue              # below three figures, a match is coincidence
+            lo = max(0, m.start() - 100)
+            context = re.sub(r"\s+", " ", text[lo:m.end() + 100]).strip()
+            if NOT_A_FIGURE.search(context):
+                continue
+            rel = str(page.relative_to(ROOT))
+            allowed = next((a for a in ALLOWED
+                            if a[0] == rel and a[1] == raw and a[2] in context), None)
+            if allowed:
+                _ALLOW_SEEN.add(allowed)
+                continue
+            typed = float(raw.replace(",", ""))
+            places = len(raw.split(".")[1]) if "." in raw else 0
+            for key, value in values:
+                # scale the RECORD to the prose's units, never the reverse
+                for candidate in ((value, value * 100.0) if is_pct else (value,)):
+                    if places == 0:
+                        if abs(candidate) >= 100 and abs(candidate - typed) < 0.5:
+                            break
+                    elif abs(round(candidate, places) - typed) < 1e-9:
+                        break
+                else:
+                    continue
+                line = text[:m.start()].count("\n") + 1
+                hits.append(f"{page.relative_to(ROOT)}:{line} typed {raw}"
+                            f"{'%' if is_pct else ''} — the record has it at {key}")
+                break
+    return hits
+
+
+def main() -> int:
+    arg = sys.argv[1] if len(sys.argv) > 1 else ""
+    if arg == "write":
+        doc = build()
+        DEST.write_text(json.dumps(doc, indent=1) + "\n")
+        print(f"  wrote {DEST.relative_to(ROOT)} — {doc['checks']} checks, "
+              f"{doc['failed']} failed, {doc['pending']} pending across {doc['cases']} cases")
+        if doc["problems"]:
+            for p in doc["problems"]:
+                print(f"    problem: {p}")
+            return 1
+        return 0
+    if arg == "typed":
+        found = 0
+        for case in published():
+            hits = typed_figures(case)
+            found += len(hits)
+            print(f"  {case:20} {len(hits)} typed figure(s)"
+                  + ("" if hits else "   ok"))
+            for h in hits:
+                print(f"      {h}")
+        print(f"\n  {found} figure(s) typed where the record already holds the value")
+        for st in stale_allowances():
+            print(f"  stale allowance: {st}")
+        print(f"  {len(ALLOWED)} allowance(s) on record, "
+              f"{len(_ALLOW_SEEN)} still matching")
+        return 1 if found else 0
+    check = arg == "check"
+    if check and DEST.exists():
+        if json.loads(DEST.read_text()) != build():
+            print("  gates.json is out of date — run ops/gates write")
+            return 1
+    cases = published()
+    total = failed = pending = disclosed = 0
+    listed_cases = 0
+    problems: list[str] = []
+    uncountable: list[str] = []
+
+    for case in cases:
+        try:
+            r = case_report(case)
+        except Unreadable as e:
+            problems.append(f"{case}: {e}")
+            print(f"  {case:20} UNREADABLE — {e}")
+            continue
+        if not r["records"]:
+            uncountable.append(case)
+            problems.append(f"{case}: published but has no per-check record")
+            print(f"  {case:20} no per-check record  <-- published without one")
+            continue
+        n, fl, pd, ds = r["records"][r["canonical"]]
+        total += n
+        failed += fl
+        pending += pd
+        disclosed += ds
+        listed_cases += 1
+        flag = "" if r["consistent"] else "   <-- records disagree"
+        extra = f" · {ds} disclosure" if ds else ""
+        print(f"  {case:20} {n:2} checks · {fl} failed · {pd} pending{extra}{flag}")
+        if not r["consistent"]:
+            problems.append(f"{case}: records disagree on the tally")
+            for rec, (a, b, c, d) in r["records"].items():
+                print(f"      {rec:44} {a:2} · {b} failed · {c} pending · {d} disclosure")
+        for rec, ev in r["evidence"].items():
+            print(f"      evidence, not counted: {', '.join(ev)}")
+
+    typed_total = 0
+    for case in cases:
+        hits = typed_figures(case)
+        if hits:
+            typed_total += len(hits)
+            problems.append(f"{case}: {len(hits)} figure(s) typed, not imported")
+            for h in hits:
+                print(f"      typed figure: {h}")
+
+    print(f"\n  {total} pre-registered checks across {listed_cases} cases · "
+          f"{failed} failed · {pending} pending"
+          + (f" · {disclosed} disclosure gate(s)" if disclosed else ""))
+    print(f"  {typed_total} figure(s) typed where the record holds the value"
+          + ("" if typed_total else "   — every figure is imported"))
+    for st in stale_allowances():
+        problems.append(f"stale allowance: {st}")
+    if uncountable:
+        print(f"  {len(uncountable)} PUBLISHED case(s) with no per-check record: {', '.join(uncountable)}")
+    if problems:
+        print(f"\n  {len(problems)} problem(s):")
+        for p in problems:
+            print(f"    {p}")
+    return 1 if (check and problems) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

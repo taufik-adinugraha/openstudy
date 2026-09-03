@@ -1,0 +1,178 @@
+// One entry per case: the question it answers, who for, and the answer in plain words.
+//
+// This is the site's case register, and it exists because the same three sentences were
+// needed by two pages. They lived in index.astro, so /work/ could not reach them and
+// drifted: while the front page was being rewritten around questions, /work/ still
+// carried "Precision 0.90, recall 0.39" as a heading. Adding an eleventh case now means
+// one entry here, not an edit to each page plus remembering the second one.
+//
+// `question` must match the h1 of the case's own plain-language page, so a reader who
+// clicks a question lands on the same sentence they clicked.
+//
+// `dir` is load-bearing and cannot be derived: the URL slug and the repository
+// directory disagree for almost every case (haze -> fire-haze, trade -> trade-complexity).
+// An unmapped slug used to fall through to the technical dashboard silently, which is
+// worse than a broken link because nothing looks wrong.
+
+import { existsSync } from "node:fs";
+import W from "./work.json";
+
+const n = (x) => x.toLocaleString("en-US");
+const pc = (x) => `${Math.round(x * 100)}%`;
+
+// Five cases have an ops/work extract, so their answers carry real figures pulled from
+// the record. The other five have no extract yet and their answers are prose — stated
+// here rather than left implicit, so nobody mistakes a written sentence for a measured
+// one. Extending ops/work to cover them would let those carry figures too.
+export const CASES = [
+  {
+    slug: "jakarta", dir: "jakarta-sinking",
+    question: "Everyone says Jakarta is sinking. Is your neighbourhood?",
+    audience: "If you live there",
+    answer: `${W.jakarta.already_below} neighbourhoods are already below the line, and `
+      + `${n(W.jakarta.already_below_pop)} people live in them. A quarter of the city is `
+      + "rising. Find yours on the map.",
+    // no /work/ deep section, so its methods link goes to its own technical article
+    methods: "/jakarta/article/",
+    dash: "The map",
+  },
+  {
+    slug: "transit", dir: "transit-equity",
+    question: "How much of the city can you reach from home in an hour?",
+    audience: "If you plan where buses and trains go",
+    answer: `${n(W.transit.pop_zero_jobs)} people can reach almost no workplaces at `
+      + `all. The trains barely reach them: ${pc(W.transit.rail_dki_share_of_gain)} of `
+      + `what rail adds lands inside Jakarta, which holds `
+      + `${pc(W.transit.dki_share_of_pop)} of the region's people.`,
+    methods: "/transit/article/",
+  },
+  {
+    slug: "haze", dir: "fire-haze",
+    question: "When the haze arrives, can anyone tell you who caused it?",
+    audience: "If you decide where crews go",
+    answer: "Where fire is likely tomorrow, yes — better than the index in operational "
+      + "use today. Who lit it, no. The check that tried to answer that one failed.",
+    methods: "/haze/article/",
+  },
+  {
+    slug: "poverty", dir: "poverty-map",
+    question: "Can a satellite tell you which districts are poor?",
+    audience: "If you decide where aid goes",
+    answer: "Between provinces, yes. Within one, no — and the usual way of checking "
+      + "such a map makes it look nearly twice as accurate as it is.",
+    methods: "/poverty/article/",
+  },
+  {
+    slug: "rice", dir: "rice-security",
+    question: "Indonesia counts its rice harvest two months late. Can a satellite do better?",
+    audience: "If you buy, mill or store rice",
+    answer: "It can tell you when the harvest lands, weeks early. It cannot tell you "
+      + `how much: halve how often the satellite looks and `
+      + `${pc(1 - W.rice.thinning.ladder[1].cycles_vs_full)} of the harvests disappear. `
+      + "The limit is how often it looks, not how finely it sees.",
+    methods: "/rice/article/",
+  },
+  {
+    slug: "forest", dir: "forest-watch",
+    question: "A clearing alert fired near a palm oil mill. Does that mean anything?",
+    audience: "If you act on deforestation alerts",
+    answer: "A little, and much less than the headline — in the provinces everyone "
+      + "names, almost nothing. Nearly half that forest sits near a mill before a tree "
+      + "comes down.",
+    methods: "/forest/article/",
+  },
+  {
+    slug: "nightlights", dir: "nightlights-pulse",
+    question: "Is your night getting brighter?",
+    audience: "If you care about the night sky",
+    answer: "Almost everywhere, yes. This is the one question these satellites answer "
+      + "without standing in for something else — light pollution is what they measure.",
+    methods: "/nightlights/article/",
+  },
+  {
+    slug: "airquality", dir: "air-quality",
+    question: "Is the air where you live actually being measured?",
+    audience: "If you breathe Jakarta's air",
+    answer: "Almost certainly not. Across the whole of greater Jakarta one instrument "
+      + "was still reporting, and it sent a fraction of the month.",
+    methods: "/airquality/article/",
+  },
+  {
+    slug: "trade", dir: "trade-complexity",
+    question: "What could Indonesia make next?",
+    audience: "If you plan an industry",
+    answer: "The shortlist is bananas and T-shirts. Of 400 candidate products, the ones "
+      + "within reach and worth learning number two.",
+    methods: "/trade/article/",
+  },
+  {
+    slug: "narrative", dir: "global-narrative",
+    question: "Who in the world is actually paying attention to Indonesia?",
+    audience: "If you work on Indonesia's image abroad",
+    answer: "Its neighbours, and very nearly nobody else.",
+    methods: "/narrative/article/",
+  },
+];
+
+export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
+
+/** The plain-language URL for a case, or null if it has no such page yet. */
+export const plainUrl = (slug) => (BY_SLUG[slug] ? `/${slug}/plain/` : null);
+
+/** The interactive dashboard, and what to call the link — a map for some cases. */
+export const dashUrl = (slug) => `/${slug}/`;
+export const dashLabel = (slug) => BY_SLUG[slug]?.dash ?? "Dashboard";
+
+/** Where "how it was checked" should go for this case. */
+// `methods` pointed haze, poverty and rice at /work/#<slug> — the three in-page deep
+// sections on the index — rather than at their technical articles, which all exist and
+// return 200. So "How it was checked →" scrolled the reader down the SAME page instead
+// of taking them to the methods, and on /work/ itself it was a link to nowhere: the
+// audit found it as a page linking to itself. The deep sections are still there and
+// still reachable by scrolling; this label now goes where it says it goes.
+export const methodsUrl = (slug) => BY_SLUG[slug]?.methods ?? `/${slug}/article/`;
+
+/**
+ * The case's card art, or null if it has none.
+ *
+ * Read off the filesystem rather than hand-listed, because a hand-kept list of which
+ * cases have art would drift the moment one is added. All ten are now purpose-drawn
+ * SVGs animated with the phenomenon they measure — nightlights and poverty were the
+ * last two stills and are drawn by openstudy/tools/make_tiles.py from those cases' own
+ * published data. `animated` is still reported rather than assumed, because the next
+ * case added may arrive with a photograph and the pages should degrade rather than lie.
+ *
+ * Both pages had their own copy of this and they returned different shapes — one a
+ * string, one an object — which is how /work/ ended up passing an object straight into
+ * a src attribute.
+ */
+export const tileFor = (slug) => {
+  for (const ext of ["svg", "jpg"]) {
+    if (existsSync(new URL(`../../public/tiles/${slug}.${ext}`, import.meta.url)))
+      return { src: `/tiles/${slug}.${ext}`, animated: ext === "svg" };
+  }
+  return null;
+};
+
+// There was an ANIMATED count here, exported so copy could say "eight of the ten
+// move". Nothing consumes it now that all ten do, and an unused export that encodes a
+// fact about the tiles is exactly the kind of thing that goes quietly wrong: it would
+// keep computing a correct number that no page reads. `tileFor().animated` remains,
+// because it is derived per call and cannot drift.
+
+/**
+ * A count as an English word, for sentences that start with one.
+ *
+ * "10 are answered here" reads as a stray figure; "Ten" reads as prose. This was a
+ * lookup table covering 1-12, which silently degraded to the numeral at 13 — fine, but
+ * only by luck. It now covers any count and falls back to the numeral explicitly, so a
+ * site with thirty cases still reads correctly.
+ */
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
+               "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
+               "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+export const word = (n) => WORDS[n] ?? String(n);
+export const Word = (n) => {
+  const w = word(n);
+  return w[0].toUpperCase() + w.slice(1);
+};
