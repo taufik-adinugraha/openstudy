@@ -69,13 +69,25 @@
      screenshotting the closed state instead of assuming it. No backticks in here: this
      block lives inside a template literal, and one of them ended the string and broke
      the whole file. */
-  .ask-panel[hidden], .ask-fab[hidden] { display: none !important; }
+  .ask-panel[hidden], .ask-fab[hidden], .ask-scrim[hidden] { display: none !important; }
+  /* On a phone the panel fills most of the width, and its background token is the same
+     colour as the page, so a 1px border was all that separated the two layers — the eye
+     had nothing to latch onto. A scrim fixes that for the cost of one solid layer.
+     NOT a backdrop blur: blurring a whole page is expensive on mobile GPUs and janks
+     while the panel animates, iOS has a long history of bugs with it on fixed elements,
+     and blurred bright content is still bright — it moves detail around without reliably
+     adding contrast. Dimming does add contrast, and it gives tap-outside-to-close free.
+     Narrow screens only: dimming a whole desktop page behind a small panel is heavy. */
+  .ask-scrim { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.58);
+    -webkit-tap-highlight-color: transparent; }
+  @media (min-width: 40.0625rem) { .ask-scrim { display: none !important; } }
   .ask-panel { position: fixed; right: 1rem; z-index: 81;
     width: min(24rem, calc(100vw - 2rem)); max-height: min(32rem, calc(100vh - 2rem));
     display: flex; flex-direction: column;
     font-family: var(--sans, "IBM Plex Sans", system-ui, sans-serif);
-    background: var(--ground, #0d1117); border: 1px solid var(--rule, #223);
-    border-radius: 2px; box-shadow: 0 8px 40px rgba(0,0,0,0.45); }
+    background: var(--ground, #0d1117);
+    border: 1px solid var(--accent, #8fd6c8); border-radius: 2px;
+    box-shadow: 0 10px 50px rgba(0,0,0,0.6); }
   .ask-head { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.6rem 0.7rem;
     border-bottom: 1px solid var(--rule, #223); }
   .ask-head b { font-size: 0.82rem; color: var(--ink, #e6edf3); font-weight: 600; }
@@ -170,6 +182,10 @@
     'placeholder="Where is the rice study?" maxlength="500" ' +
     'aria-label="Your question" /><button type="submit">Ask</button></form>';
 
+  var scrim = document.createElement("div");
+  scrim.className = "ask-scrim";
+  scrim.hidden = true;
+  document.body.appendChild(scrim);
   document.body.appendChild(fab);
   document.body.appendChild(panel);
 
@@ -186,7 +202,7 @@
   hint.innerHTML = "<b>Hi \u2014 I can find pages and explain words.</b> Ask me where " +
     "something is, or what a term on a page means. Ask in English or Bahasa, whichever " +
     "you like. If a question needs real judgement \u2014 whether a finding can be relied " +
-    "on, what it implies \u2014 I will pass you to Taufik rather than guess. :)";
+    "on, what it implies \u2014 I will pass you to Taufik rather than guess. \ud83d\ude0a";
   log.appendChild(hint);
 
   /* `moveFocus` is false on the initial call. Without it the launcher took focus on every
@@ -195,6 +211,7 @@
      document before they had read a word of it. Focus should follow a click, not a load. */
   function setOpen(open, moveFocus) {
     panel.hidden = !open;
+    scrim.hidden = !open;
     fab.hidden = open;
     fab.setAttribute("aria-expanded", open ? "true" : "false");
     try { sessionStorage.setItem(OPEN_KEY, open ? "1" : "0"); } catch (e) { /* private mode */ }
@@ -269,6 +286,7 @@
 
   fab.addEventListener("click", function () { setOpen(true, true); });
   panel.querySelector(".ask-x").addEventListener("click", function () { setOpen(false, true); });
+  scrim.addEventListener("click", function () { setOpen(false, true); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !panel.hidden) setOpen(false, true);
   });
@@ -299,6 +317,10 @@
       links.forEach(function (l) {
         var a = el("a", null, l.label ? l.label + " →" : l.url + " →");
         a.href = l.url;
+        /* Close on the way out. The flag matters more than the visual: the open state is
+           remembered across pages, so without this the panel reopened on arrival and sat
+           on top of the very section it had just sent the reader to. */
+        a.addEventListener("click", function () { setOpen(false); });
         box.appendChild(a);
       });
       wrap.appendChild(box);

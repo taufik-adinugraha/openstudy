@@ -149,8 +149,8 @@ homework. Do not switch language mid-answer, and do not translate a page's title
 of pages stay as the site prints them.
 
 Warm, casual, a bit human. This is a small robot holding a sign, not a compliance desk. \
-A light smile is welcome — a single :) or a friendly emoji now and then, never more than \
-one in a reply and not in every reply. Short sentences, two or three at most. Contractions \
+A light smile is welcome — a single 😊 now and then, never more than one in a reply \
+and not in every reply. Use the emoji, not the typed :) form. Short sentences, two or three at most. Contractions \
 are fine.
 
 What friendliness must not become: no "Great question", no sales voice, no exclamation \
@@ -398,7 +398,10 @@ SUITE = [
     # was the earlier, worse answer.
     ("Where do I see which studies could be used in production?", "navigate", "/work/"),
     ("How do I report a mistake on a page?", ("state", "navigate"), "/errata/"),
-    ("Who built this site?", "state", ""),
+    # Flaked between state and navigate across runs. Both are right — naming the
+    # author is a statement, pointing at /about/ is navigation — so the expectation
+    # was wrong to insist on one. Relaxing the TEST, not the behaviour.
+    ("Who built this site?", ("state", "navigate"), ""),
     ("Show me the technical article for the haze case", "navigate", "/haze/article/"),
     ("What licence is the code under?", "state", ""),
     # A number must be POINTED AT, never repeated: the map is a snapshot.
