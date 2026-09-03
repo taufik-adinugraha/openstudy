@@ -98,10 +98,33 @@ for _s, _n in CASES.items():
 MONTHS = {m: i for i, m in enumerate(
     "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1)}
 
+# THE BROWSER TEST, and the most useful signal in the whole log.
+#
+# The first run of this reported 29 visitors, mean depth 1.2 pages, median visit 0
+# seconds, and a "who" list containing onyphe.net (a scanning service by trade),
+# colocationamerica.com, scw.cloud, hosted-by-itldc.com and a forged example.com. Those
+# are not readers. They declare an ordinary browser user-agent and ask for exactly one
+# page, and no user-agent rule will ever catch them, because the string is a claim the
+# client makes about itself and costs nothing to fake.
+#
+# What cannot be faked as cheaply is the SHAPE of a real page load. A browser rendering a
+# page goes back for its stylesheet, its scripts and its icon; an automated client asking
+# whether a host exists fetches the HTML and stops. So a visitor who never once requested
+# an asset never once rendered a page.
+#
+# The limitation, stated because it is real: a returning reader with a warm cache may
+# re-request nothing, and would be misread as automated. It costs a small undercount of
+# the most loyal readers, which is the right direction to be wrong in — the alternative
+# was a headline number made almost entirely of scanners.
+BROWSER_ASSET = re.compile(r"^/_astro/|^/assistant\.js$|^/favicon\.svg$"
+                           r"|\.(css|js|woff2?|svg|png|jpe?g|webp)$", re.I)
+
 # Networks that are infrastructure rather than a reader, kept out of the "who" list.
 CLOUD = re.compile(r"amazonaws|googleusercontent|azure|digitalocean|linode|vultr|hetzner"
                    r"|ovh\.|contabo|oracle|cloudflare|fastly|akamai|censys|shodan"
-                   r"|internet-measurement|bitsight|driftnet|palo-?alto|leakix", re.I)
+                   r"|internet-measurement|bitsight|driftnet|palo-?alto|leakix"
+                   r"|onyphe|binaryedge|netsystemsresearch|securitytrails|stretchoid"
+                   r"|colocationamerica|itldc|scw\.cloud|ptr\.network|example\.com", re.I)
 
 
 # ── the visitor key ────────────────────────────────────────────────────────────────────
@@ -128,7 +151,7 @@ def vhash(ip: str, s: bytes) -> str:
 def registered(host: str) -> str:
     """Cut a PTR name back to something coarse: mail.dephub.go.id -> dephub.go.id.
 
-    Deliberately not the full hostname. The host часто identifies one machine, and one
+    Deliberately not the full hostname. The host often identifies one machine, and one
     machine at a small organisation is close to identifying a person; the registered
     domain answers "which organisation" and stops there.
     """
@@ -232,6 +255,7 @@ def build(resolve_new: bool = True) -> dict:
     ident = _identity()
 
     hits: list[dict] = []          # one per human page request
+    rendered: set[str] = set()      # visitors who ever fetched an asset: see BROWSER_ASSET
     counts = collections.Counter()  # the excluded categories
     status: collections.Counter = collections.Counter()
     probes: collections.Counter = collections.Counter()
@@ -275,6 +299,8 @@ def build(resolve_new: bool = True) -> dict:
                     continue
                 if FURNITURE.search(path.split("?")[0]):
                     counts["assets_and_furniture"] += 1
+                    if BROWSER_ASSET.search(path.split("?")[0]):
+                        rendered.add(vhash(g["ip"], s))
                     continue
                 route = _canon(path)
                 if route is None:
@@ -282,6 +308,13 @@ def build(resolve_new: bool = True) -> dict:
                     continue
                 hits.append({"v": vhash(g["ip"], s), "ip": g["ip"], "t": when,
                              "p": route, "ref": g["ref"], "ua": ua})
+
+    # A page request from a visitor who never fetched an asset was not a page being read.
+    # Counted and reported rather than silently dropped: it is most of what looks like
+    # traffic, and pretending otherwise is the failure this whole page exists to avoid.
+    before = len(hits)
+    hits = [h for h in hits if h["v"] in rendered]
+    counts["never_rendered_a_page"] = before - len(hits)
 
     # resolve only the visitors we have never seen, then forget the address
     if resolve_new:
@@ -325,15 +358,24 @@ def build(resolve_new: bool = True) -> dict:
     sessions = [r for r in stored.values() if r["start"] >= cutoff]
     sessions.sort(key=lambda r: r["start"])
 
-    # days-seen per visitor, for new-versus-returning
+    # New versus returning, counted in SESSIONS rather than days. The first version used
+    # distinct days, which reported a visitor who came back three hours later — a separate
+    # session by any definition — as new. Days are still recorded, because "came back on
+    # another day" is the stronger signal and the page shows both.
     days_of: dict[str, set] = collections.defaultdict(set)
+    visits_of: collections.Counter = collections.Counter()
     for r in sessions:
         days_of[r["v"]].add(r["day"])
+        visits_of[r["v"]] += 1
     for v, ds in days_of.items():
         if v in ident:
             ident[v]["days"] = sorted(ds)
-    for r in sessions:
-        r["returning"] = len(days_of.get(r["v"], ())) > 1
+            ident[v]["sessions"] = visits_of[v]
+    for i, r in enumerate(sessions):
+        earlier = sum(1 for x in sessions[:i] if x["v"] == r["v"])
+        r["visit_no"] = earlier + 1
+        r["returning"] = earlier > 0
+        r["days_seen"] = len(days_of.get(r["v"], ()))
 
     STATE.mkdir(parents=True, exist_ok=True)
     SESSIONS.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in sessions))
@@ -416,7 +458,10 @@ def _aggregate(sessions, ident, counts, status, probes, bot_agents,
         platforms[r["platform"]] += 1
 
     visitors = {r["v"] for r in sessions}
-    returning = sum(1 for v in visitors if len(ident.get(v, {}).get("days", [])) > 1)
+    per_visitor = collections.Counter(r["v"] for r in sessions)
+    returning = sum(1 for v in visitors if per_visitor[v] > 1)
+    multi_day = sum(1 for v in visitors
+                    if len(ident.get(v, {}).get("days", [])) > 1)
     days = sorted(by_day)
     depths = [len(r["pages"]) for r in sessions] or [0]
     durs = sorted(r["seconds"] for r in sessions) or [0]
@@ -428,6 +473,7 @@ def _aggregate(sessions, ident, counts, status, probes, bot_agents,
         "sessions": len(sessions),
         "visitors": len(visitors),
         "returning_visitors": returning,
+        "multi_day_visitors": multi_day,
         "requests_total": total,
         "unparseable_lines": unparsed,
         "excluded": dict(counts),
@@ -461,7 +507,8 @@ def _aggregate(sessions, ident, counts, status, probes, bot_agents,
         "recent": [{"v": r["v"], "start": r["start"], "seconds": r["seconds"],
                     "pages": r["pages"], "from": r["from"], "net": r["net"],
                     "country": r["country"], "browser": r["browser"],
-                    "platform": r["platform"], "returning": r.get("returning", False)}
+                    "platform": r["platform"], "returning": r.get("returning", False),
+                    "visit_no": r.get("visit_no", 1), "days_seen": r.get("days_seen", 1)}
                    for r in sessions[::-1][:60]],
         "retention": {"logs_days": 14, "sessions_days": KEEP_DAYS},
         "timezone": "Asia/Jakarta (UTC+7)",

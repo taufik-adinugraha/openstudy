@@ -12,7 +12,7 @@ import { reportUrl, REPO } from "../data/errata.js";
 const REPORT = reportUrl(Astro.url.pathname);
 const REPORT_EMAIL = "taufik@openstudy.id";
 
-const { title, description, current } = Astro.props;
+const { title, description, current, noindex } = Astro.props;
 
 const NAV = [
   // Four items, for one reader. This was ten, of which Publishing, Rights and
@@ -54,6 +54,11 @@ const NAV = [
     {/* The site answers on three names — the real domain, www, and a dynamic-DNS name
          kept as failover. This tells a crawler which one is authoritative, rather than
          redirecting the failover and defeating its purpose. */}
+    {/* An unlisted page is not a private one: anybody who learns the URL can
+         open it, and a crawler that finds it linked anywhere will index it. This
+         is the difference between not advertising a page and asking for it to be
+         left out of search. */}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={new URL(Astro.url.pathname, "https://openstudy.id").href} />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

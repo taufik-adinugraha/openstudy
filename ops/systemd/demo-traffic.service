@@ -1,0 +1,18 @@
+[Unit]
+Description=Demo Lab - aggregate the request log into the /traffic/ snapshot
+Documentation=file:///home/ubuntu/demo-lab/platform/assistant/api/traffic.py
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=adm
+WorkingDirectory=/home/ubuntu/demo-lab
+ExecStart=/home/ubuntu/demo-lab/ops/traffic build
+# Group=adm is the whole reason this needs no root: /var/log/nginx/access.log is
+# www-data:adm 640, so adm membership is read access and nothing more.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/demo-lab/ops/state

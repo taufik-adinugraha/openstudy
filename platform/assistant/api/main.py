@@ -33,6 +33,7 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import brain  # noqa: E402
 import qlog  # noqa: E402
+import traffic  # noqa: E402
 
 # Twenty questions per visitor, on a ROLLING 24 hours rather than a calendar day: a
 # calendar reset means someone arriving at 23:50 gets twenty questions and then twenty
@@ -138,6 +139,20 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
     out.update(meter)
     return JSONResponse(out)
+
+
+@app.get("/assistant/api/traffic")
+def traffic_snapshot() -> JSONResponse:
+    """The last aggregate ops/traffic wrote. Reads one file and never touches the logs.
+
+    Deliberately not computed here. Parsing the logs takes reverse-DNS lookups, and an
+    endpoint that did that on demand would be a way for anyone to make the box do work —
+    and to make it do that work repeatedly. demo-traffic.timer writes the snapshot every
+    ten minutes; this hands over whatever it last wrote.
+    """
+    d = traffic.snapshot()
+    return JSONResponse(d, status_code=200 if not d.get("error") else 503,
+                        headers={"cache-control": "public, max-age=120"})
 
 
 @app.get("/assistant/api/quota")

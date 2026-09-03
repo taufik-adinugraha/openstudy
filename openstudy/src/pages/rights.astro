@@ -146,9 +146,48 @@ import Page from "../layouts/Page.astro";
         question can be revealing on its own — <em>is our province's figure wrong?</em>
         says who is worried about what — so it is stored with nothing it could be
         attached to. That leaves the log useful for fixing the assistant and useless for
-        identifying anybody. Separately, the web server keeps ordinary access logs, which
-        record IP addresses like every web server does; those are the host's operational
-        logs and are not read for anything else.
+        identifying anybody.
+      </p>
+
+      <h2 id="visits">And the request log</h2>
+      <p>
+        <b>This changed on 3 September 2026, and the previous wording is worth quoting.</b>
+        This section used to say the web server's access logs were "the host's operational
+        logs and are not read for anything else." They are now read for something else:
+        they are aggregated into a dashboard of who reads the site, when, and in what
+        order. Saying so is the whole point of this page.
+      </p>
+      <p>
+        <b>There is still no tracking script on any page here.</b> No beacon, no cookie, no
+        third-party analytics, nothing that runs in your browser or follows you between
+        pages. Everything comes from the log a web server unavoidably writes: the time,
+        the page, the status, the referring link, the browser's self-description, and the
+        address the request came from.
+      </p>
+      <p>
+        What happens to the address: it is hashed with a secret held on the server,
+        resolved to an organisation and a country, and then dropped. The hash is kept so
+        that a run of requests can be recognised as one visit and a returning reader as
+        returning; the address itself is written nowhere. Delete that secret and every
+        stored hash becomes permanently unlinkable to any address, including by whoever
+        holds the files.
+      </p>
+      <p class="dim">
+        <b>That is pseudonymity, not anonymity.</b> A stable hash links one visitor's
+        visits to each other, and a reverse-DNS lookup on an address frequently names an
+        employer — a ministry, a university, a company. Both are kept on purpose, because
+        "somebody at a ministry read the poverty case and then its technical article" is
+        exactly the thing this site is built to find out, and neither is dressed up as
+        less than it is. Kept for ninety days as visits; the server's own log is kept
+        fourteen. What is never kept: the address, the full hostname, the exact browser
+        string, and anything at all about the half of all traffic that is somebody
+        scanning for a vulnerability.
+      </p>
+      <p class="dim">
+        You can read the result. It is not linked from anywhere, because it is operational
+        rather than part of the work, but it is not hidden either — it is at
+        <a href="/traffic/">/traffic/</a>, and it shows the same numbers to you as to
+        anybody else, including how small they are.
       </p>
       <p class="dim">
         A site that publishes its own failed checks and asks strangers to correct it
