@@ -136,8 +136,15 @@ def python_deps() -> list[dict]:
     """Declared, not imported. What a reader can install and re-run."""
     vers: dict[str, set] = collections.defaultdict(set)
     cases: dict[str, set] = collections.defaultdict(set)
-    for p in sorted(walk("cases/*/pyproject.toml")):
-        case = p.parts[len(ROOT.parts) + 1]
+    # Cases AND platform components. The knowledge API is where the site's navigation
+    # assistant lives, so listing only case dependencies left its whole embedding
+    # stack — sentence-transformers, fastapi, the model providers — off the page
+    # that exists to say what this is built with.
+    projects = [(f, f.parts[len(ROOT.parts) + 1])
+                for f in sorted(walk("cases/*/pyproject.toml"))]
+    projects += [(f, "platform/" + f.parts[len(ROOT.parts) + 1])
+                 for f in sorted(walk("platform/*/*/pyproject.toml"))]
+    for p, case in projects:
         m = re.search(r"dependencies\s*=\s*\[(.*?)\]", p.read_text(), re.S)
         if not m:
             continue
@@ -152,12 +159,16 @@ def python_deps() -> list[dict]:
     # RECURSIVE: the deep-learning stages live in cases/*/pipeline/dl/, and a
     # one-level glob missed them entirely — the same mistake that briefly had this
     # repo reporting that no pipeline used a GPU.
-    py = sorted(walk("cases/*/pipeline/**/*.py")) + sorted(walk("shared/pipeline/**/*.py"))
+    py = (sorted(walk("cases/*/pipeline/**/*.py"))
+          + sorted(walk("shared/pipeline/**/*.py"))
+          + sorted(walk("platform/*/api/**/*.py")))
     texts = [(p, p.read_text(errors="ignore")) for p in py]
     for name in vers:
         mod = name.lower().replace("-", "_")
-        alt = {"scikit_learn": "sklearn", "pillow": "PIL", "netcdf4": "netCDF4",
-               "coolprop": "CoolProp"}.get(mod, mod)
+        # one alias map, not two. This lookup kept its own copy, so it could not find a
+        # source file for google-genai, pymupdf or python-docx even while the undeclared
+        # check knew all three: the two maps disagreed silently.
+        alt = DIST_TO_MODULE.get(mod, mod)
         for p, t in texts:
             if re.search(rf"(?m)^\s*(?:import|from)\s+{re.escape(alt)}\b", t):
                 where[name] = str(p.relative_to(ROOT))
@@ -174,7 +185,17 @@ IMPORT_ALIASES = {
     "sklearn": "scikit-learn", "PIL": "pillow", "netCDF4": "netcdf4",
     "CoolProp": "coolprop", "cv2": "opencv-python", "yaml": "pyyaml",
     "dateutil": "python-dateutil", "bs4": "beautifulsoup4",
+    # the assistant's stack imports four packages under names that are not the
+    # distribution's: reporting these as undeclared was the check's own error, not the
+    # project's, and a check that cries wolf is worse than no check.
+    "sentence_transformers": "sentence-transformers", "fitz": "pymupdf",
+    "docx": "python-docx", "google": "google-genai",
 }
+
+# distribution name -> module name, derived by inverting the map above so the two
+# directions cannot drift apart, plus the three that only ever needed the reverse.
+DIST_TO_MODULE = {v.lower().replace("-", "_"): k for k, v in IMPORT_ALIASES.items()}
+DIST_TO_MODULE.update({"pillow": "PIL", "netcdf4": "netCDF4", "coolprop": "CoolProp"})
 
 
 def undeclared() -> list[str]:
@@ -194,14 +215,17 @@ def undeclared() -> list[str]:
     files actually present rather than kept in a hand-written exclusion list.
     """
     out = []
-    for proj in sorted(walk("cases/*/pyproject.toml")):
-        case = proj.parts[len(ROOT.parts) + 1]
+    projects = [(f, ROOT / "cases" / f.parts[len(ROOT.parts) + 1] / "pipeline",
+                 f.parts[len(ROOT.parts) + 1])
+                for f in sorted(walk("cases/*/pyproject.toml"))]
+    projects += [(f, f.parent, "platform/" + f.parts[len(ROOT.parts) + 1])
+                 for f in sorted(walk("platform/*/*/pyproject.toml"))]
+    for proj, root, case in projects:
         m = re.search(r"dependencies\s*=\s*\[(.*?)\]", proj.read_text(), re.S)
         declared = set()
         if m:
             for dep in re.findall(r'"([^"]+)"', m.group(1)):
                 declared.add(re.split(r"[><=!~\[]", dep)[0].strip().lower())
-        root = ROOT / "cases" / case / "pipeline"
         if not root.is_dir():
             continue
         files = sorted(root.rglob("*.py"))
