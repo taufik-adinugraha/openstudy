@@ -35,6 +35,11 @@ do
 done
 [ -n "$CHROME" ] || { echo "  no Chrome or Chromium found" >&2; exit 1; }
 
+# Reap anything a PREVIOUS run — or a Chrome command typed by hand — left behind. The
+# trap below only covers the browser this run starts; a stray from an hour ago is
+# invisible to it, and on 8 GB of RAM a stray is expensive.
+"$(dirname "$0")/reap" >/dev/null 2>&1 || true
+
 TMP="$(mktemp -d)"
 CPID=""
 cleanup() {

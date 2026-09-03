@@ -163,7 +163,85 @@ def main() -> int:
     sub.add_parser("test")
     sub.add_parser("gaps")
     sub.add_parser("table")
+    lg = sub.add_parser("log")
+    lg.add_argument("-n", type=int, default=20)
     args = ap.parse_args()
+
+    if args.cmd == "log":
+        # What real visitors asked. The point of this is the REFUSALS: every `refer` that
+        # should have been an answer is a hole in the index, the glossary or the prompt,
+        # and no written suite will ever find those — the whole reason the log exists is
+        # that a fifty-case suite passed while two real questions found two real faults.
+        import collections
+        # imported here rather than at the top: this subcommand runs before the block that
+        # loads brain, and reading the log needs neither the model key nor the site index
+        sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
+        import qlog
+        recs = qlog.read()
+        if not recs:
+            print("  no questions logged yet")
+            print(f"  (appears at {qlog.PATH.relative_to(ROOT)} once someone asks)")
+            return 0
+
+        kinds = collections.Counter(r.get("kind") for r in recs)
+        langs = collections.Counter(r.get("lang") for r in recs)
+        refused = kinds.get("refer", 0)
+        limited = sum(1 for r in recs if r.get("limited"))
+        glossed = sum(1 for r in recs if r.get("source") == "glossary")
+        lat = sorted(r["ms"] for r in recs if r.get("ms"))
+        print(f"  {len(recs)} question(s), {recs[0].get('at','?')} to {recs[-1].get('at','?')}")
+        print("  verdicts   : " + ", ".join(f"{k} {v}" for k, v in kinds.most_common()))
+        print("  language   : " + ", ".join(f"{k} {v}" for k, v in langs.most_common()))
+        print(f"  refused    : {refused} of {len(recs)} ({refused * 100 // len(recs)}%)")
+        print(f"  no model   : {glossed} answered straight from the glossary, free")
+        print(f"  hit the cap: {limited}")
+        if lat:
+            print(f"  latency    : median {lat[len(lat) // 2]} ms, slowest {lat[-1]} ms")
+
+        # THE GAP FINDER. A definition question that came back `refer` is a term the site
+        # uses without defining — the assistant answers definitions from the glossary
+        # without a model call, so a refusal here means the lookup found nothing. These
+        # are the cheapest fixes on the whole site: one glossary entry each.
+        ask = re.compile(r"(?:what (?:is|are|does)|what'?s|apa itu|apa yang dimaksud)\s+"
+                         r"([A-Za-z0-9][\w.+ -]{0,40}?)\s*[?.!]?$", re.I)
+        missing = collections.Counter()
+        for r in recs:
+            if r.get("kind") != "refer":
+                continue
+            m = ask.search((r.get("q") or "").strip())
+            if m:
+                # "what does KRL mean?" captures "KRL mean" — the verb trails the term
+                term = re.sub(r"\s+(?:mean|means|stand for|stands for|artinya)$", "",
+                              m.group(1).strip(), flags=re.I)
+                if term:
+                    missing[term.lower()] += 1
+        if missing:
+            try:
+                n_terms = len(json.loads(DEST.read_text())["glossary"])
+            except Exception:
+                n_terms = "?"
+            print(f"\n  ASKED FOR A DEFINITION AND REFUSED — undefined terms,"
+                  f" {n_terms} defined so far:")
+            for term, n in missing.most_common(12):
+                print(f"    {n:>3}x  {term}")
+            print("    each of these is one entry in the glossary and the refusal goes away.")
+
+        asked = collections.Counter((r.get("q") or "").strip().lower() for r in recs)
+        rep = [(q, n) for q, n in asked.most_common(8) if n > 1]
+        if rep:
+            print("\n  asked more than once:")
+            for q, n in rep:
+                print(f"    {n:>3}x  {q[:72]}")
+
+        print(f"\n  the last {min(args.n, len(recs))}, newest last:")
+        for r in recs[-args.n:]:
+            flag = "!" if r.get("kind") == "refer" else " "
+            src = " (glossary)" if r.get("source") == "glossary" else ""
+            print(f"    {flag} [{str(r.get('kind')):<8} {r.get('lang','?')}]"
+                  f" {(r.get('q') or '')[:60]}{src}")
+        print("\n  a `refer` that should have been an answer is the thing to look for.")
+        print(f"  kept {qlog.MAX_DAYS} days, max {qlog.MAX_LINES} lines, no IP addresses.")
+        return 0
 
     if args.cmd == "gaps":
         # Terms a reader meets on a written-for-anyone page that the glossary does not

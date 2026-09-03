@@ -1,0 +1,107 @@
+"""The question log: what visitors asked, with nothing about who asked it.
+
+Kept out of main.py for the same reason brain.py is — main.py cannot be imported without
+FastAPI, which is only installed on the server, so anything that lives there cannot be
+exercised by `ops/assistant test` on a laptop. A privacy guarantee that can only be tested
+in production is not a guarantee, so the writer lives here and the test asserts on the
+keys it emits.
+
+WHY THE LOG EXISTS. The assistant passed a fifty-question suite cleanly. Two questions
+from a real reader then found two genuine faults inside a minute: it had invented a reason
+for declining to answer, and its fallback blamed the reader for a failure at this end.
+Neither was in any suite anyone would have thought to write. Real questions find what
+invented ones do not, and unlogged they are gone when the request ends.
+
+WHAT IS DELIBERATELY ABSENT: the IP address, the conversation history, the user agent, the
+referer, and any identifier of any kind — nothing that could join one question to another
+or to a person. On a site read by ministry staff a question is revealing on its own ("is
+our province's figure wrong?" says who is worried about what), so the question is kept and
+the asker is not. Useful for fixing the assistant; useless for identifying anybody.
+
+The widget says so on its face, and /rights/#visitors says it at length. A site that
+publishes its own failed checks and asks strangers to correct it cannot quietly record the
+words of the people reading it.
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+PATH = ROOT / "ops" / "state" / "assistant-queries.jsonl"
+
+MAX_LINES = 5000
+MAX_DAYS = 30
+PRUNE_BYTES = 1_500_000
+
+# The whitelist IS the privacy guarantee. Nothing reaches the file that is not named here,
+# so adding a field is a deliberate edit to this tuple rather than something that can be
+# slipped in by passing a bigger dict. `ops/assistant test` asserts on it.
+FIELDS = ("ts", "at", "q", "kind", "links", "also_refer", "source", "lang", "ms", "limited")
+
+
+def record(q: str, out: dict, ms: int, limited: bool, lang: str) -> dict:
+    """Build the one line that gets written. Pure, so the test can assert on it."""
+    return {
+        "ts": round(time.time()),
+        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "q": (q or "")[:500],
+        "kind": out.get("kind"),
+        "links": len(out.get("links") or []),
+        "also_refer": bool(out.get("also_refer")),
+        "source": out.get("source"),   # "glossary" when answered without calling the model
+        "lang": lang,
+        "ms": ms,
+        "limited": limited,
+    }
+
+
+def prune(path: pathlib.Path | None = None) -> int:
+    """Drop anything older than MAX_DAYS or beyond MAX_LINES. Returns lines kept."""
+    p = path or PATH
+    try:
+        lines = p.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return 0
+    cutoff = time.time() - MAX_DAYS * 86400
+    keep = []
+    for ln in lines[-MAX_LINES:]:
+        try:
+            if json.loads(ln).get("ts", 0) >= cutoff:
+                keep.append(ln)
+        except json.JSONDecodeError:
+            continue          # a torn write is dropped rather than carried forward
+    p.write_text("\n".join(keep) + ("\n" if keep else ""), encoding="utf-8")
+    return len(keep)
+
+
+def write(q: str, out: dict, ms: int, limited: bool, lang: str,
+          path: pathlib.Path | None = None) -> None:
+    """Append one line. Never raises: a broken log must not break an answer."""
+    p = path or PATH
+    try:
+        rec = record(q, out, ms, limited, lang)
+        rec = {k: rec[k] for k in FIELDS}     # the whitelist, enforced at the last moment
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        if p.stat().st_size > PRUNE_BYTES:
+            prune(p)
+    except Exception:
+        pass
+
+
+def read(path: pathlib.Path | None = None) -> list[dict]:
+    p = path or PATH
+    out = []
+    try:
+        for line in p.read_text(encoding="utf-8").splitlines():
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    except OSError:
+        pass
+    return out

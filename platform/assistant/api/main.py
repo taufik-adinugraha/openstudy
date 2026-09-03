@@ -32,6 +32,7 @@ from pydantic import BaseModel, Field
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import brain  # noqa: E402
+import qlog  # noqa: E402
 
 # Twenty questions per visitor, on a ROLLING 24 hours rather than a calendar day: a
 # calendar reset means someone arriving at 23:50 gets twenty questions and then twenty
@@ -69,7 +70,6 @@ _hits: dict[str, collections.deque] = collections.defaultdict(collections.deque)
 _day = {"stamp": time.strftime("%Y-%m-%d"), "n": 0}
 
 app = FastAPI(title="openstudy-assistant", docs_url=None, redoc_url=None)
-
 
 class Turn(BaseModel):
     role: str = Field(default="user", max_length=8)
@@ -117,18 +117,25 @@ def health() -> dict:
 
 @app.post("/assistant/api/ask")
 async def ask(body: Ask, request: Request) -> JSONResponse:
-    # behind nginx, so the real client is in X-Forwarded-For
+    # Behind nginx, so the real client is in X-Forwarded-For. Used for the rolling
+    # allowance and for nothing else: it is never logged, never stored beyond the
+    # in-memory deque of timestamps, and never leaves this function.
     fwd = request.headers.get("x-forwarded-for", "")
     ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+    lang = "id" if brain.is_bahasa(body.q) else "en"
     ok, why, remaining, reset_in = _allow(ip)
     meter = {"remaining": remaining, "limit": PER_IP_PER_DAY, "reset_in": reset_in}
     if not ok:
-        return JSONResponse(
-            {"kind": "refer", "answer": why, "limited": True, **meter,
-             "links": [{"url": "/work/", "label": "Every question, and what came back"},
-                       {"url": "/about/", "label": "How to reach the author"}]},
-            status_code=429)
+        blocked = {"kind": "refer", "answer": why, "limited": True, **meter,
+                   "links": [{"url": "/work/", "label": "Every question, and what came back"},
+                             {"url": "/about/", "label": "How to reach the author"}]}
+        # logged too: a visitor hitting the cap is a fact about the cap, not about them
+        # (qlog.py explains what is kept and what is deliberately not — never the IP above)
+        qlog.write(body.q, blocked, 0, True, lang)
+        return JSONResponse(blocked, status_code=429)
+    t0 = time.monotonic()
     out = brain.answer(body.q, [t.model_dump() for t in body.history])
+    qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
     out.update(meter)
     return JSONResponse(out)
 

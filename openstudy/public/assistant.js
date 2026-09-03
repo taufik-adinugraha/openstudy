@@ -107,7 +107,8 @@
   .ask-x { margin-left: auto; background: none; border: 0; cursor: pointer;
     color: var(--muted, #8a9); font-size: 1rem; line-height: 1; padding: 0 0.2rem; }
   .ask-x:hover, .ask-x:focus-visible { color: var(--ink, #e6edf3); }
-  .ask-log { overflow-y: auto; padding: 0.7rem; display: flex; flex-direction: column;
+  .ask-log { flex: 1 1 auto; min-height: 0;
+    overflow-y: auto; padding: 0.7rem; display: flex; flex-direction: column;
     gap: 0.7rem; font-size: 0.82rem; line-height: 1.55; color: var(--ink, #e6edf3); }
   .ask-hint { color: var(--muted, #8a9); }
   .ask-hint b { color: var(--ink, #e6edf3); font-weight: 600; }
@@ -130,6 +131,13 @@
     color: var(--accent, #8fd6c8); background: transparent;
     border: 1px solid var(--accent, #8fd6c8); border-radius: 8px; cursor: pointer; }
   .ask-form button[disabled] { opacity: 0.5; cursor: default; }
+  /* The disclosure. Small, but permanently on screen rather than in the welcome text that
+     scrolls away after the first answer — a notice a reader has to scroll back to find is
+     not a notice. Sits under the input, where the words are actually typed. */
+  .ask-note { padding: 0 0.7rem 0.6rem; font-size: 0.66rem; line-height: 1.45;
+    color: var(--muted, #8a9); }
+  .ask-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .ask-note a:hover, .ask-note a:focus-visible { color: var(--accent, #8fd6c8); }
   @media print { .ask-fab, .ask-panel { display: none !important; } }
   @media (max-width: 26rem) { .ask-panel { right: 0.5rem; width: calc(100vw - 1rem); }
     .ask-fab { right: 0.5rem; } }
@@ -207,7 +215,10 @@
     '<div class="ask-log" aria-live="polite"></div>' +
     '<form class="ask-form"><input type="text" name="q" autocomplete="off" ' +
     'placeholder="Where is the rice study?" maxlength="500" ' +
-    'aria-label="Your question" /><button type="submit">Ask</button></form>';
+    'aria-label="Your question" /><button type="submit">Ask</button></form>' +
+    '<p class="ask-note">Questions are kept for thirty days to improve this assistant. ' +
+    'Never your IP address or anything identifying \u2014 ' +
+    '<a href="/rights/#visitors">what is recorded</a>.</p>';
 
   var scrim = document.createElement("div");
   scrim.className = "ask-scrim";
@@ -298,7 +309,7 @@
   function place() {
     var t = headerBottom();
     panel.style.top = t + "px";
-    panel.style.maxHeight = Math.max(220, window.innerHeight - t - 16) + "px";
+    panel.style.maxHeight = Math.max(260, window.innerHeight - t - 16) + "px";
     if (narrow()) {
       fab.style.top = "auto";
       fab.style.bottom = aboveTotop() + "px";

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Kill any headless browser left running on this machine, whoever started it.
+#
+#   openstudy/tools/reap          # report and kill
+#   openstudy/tools/reap --dry    # report only
+#
+# WHY THIS EXISTS, AGAIN. `tools/shot` already traps EXIT/INT/TERM and kills the browser
+# it started, and it works. It cannot help with a Chrome command typed straight into a
+# shell, which is how a `--headless` process came to be still resident twenty-three hours
+# after it was started, on a laptop with 8 GB of RAM, until the author asked why
+# everything was slow — for the second time.
+#
+# The wrapper protects the path through the wrapper. This protects the machine. Run it
+# whenever the laptop feels slow, and it runs itself before every screenshot.
+#
+# SAFETY: it matches only processes whose command line contains `--headless`. A person's
+# actual browser is never headless, so their tabs and their session are never at risk.
+set -uo pipefail
+
+DRY=0
+[ "${1:-}" = "--dry" ] && DRY=1
+
+# -f matches the full command line; the user's real Chrome has no --headless on it.
+PIDS="$(pgrep -f -- '--headless' 2>/dev/null | tr '\n' ' ')"
+
+if [ -z "${PIDS// /}" ]; then
+  echo "  no headless browser running"
+  exit 0
+fi
+
+TOTAL=0
+N=0
+for p in $PIDS; do
+  RSS="$(ps -o rss= -p "$p" 2>/dev/null | tr -d ' ')"
+  ET="$(ps -o etime= -p "$p" 2>/dev/null | tr -d ' ')"
+  [ -z "$RSS" ] && continue
+  TOTAL=$((TOTAL + RSS))
+  N=$((N + 1))
+  printf "  pid %-7s %5s MB  up %s\n" "$p" "$((RSS / 1024))" "${ET:-?}"
+done
+
+printf "  %d process(es), %d MB resident\n" "$N" "$((TOTAL / 1024))"
+[ "$DRY" = 1 ] && { echo "  --dry: nothing killed"; exit 0; }
+
+# Kill each one's whole process group: a headless Chrome's renderers are children that
+# outlive it, and killing only the parent is what leaves 168 orphans behind.
+for p in $PIDS; do
+  G="$(ps -o pgid= -p "$p" 2>/dev/null | tr -d ' ')"
+  [ -n "$G" ] && kill -TERM -"$G" 2>/dev/null
+done
+sleep 2
+for p in $PIDS; do
+  G="$(ps -o pgid= -p "$p" 2>/dev/null | tr -d ' ')"
+  [ -n "$G" ] && kill -9 -"$G" 2>/dev/null
+done
+kill -9 $PIDS 2>/dev/null
+
+sleep 1
+LEFT="$(pgrep -f -- '--headless' 2>/dev/null | wc -l | tr -d ' ')"
+if [ "$LEFT" = "0" ]; then
+  echo "  reaped. nothing headless left."
+else
+  echo "  WARNING: $LEFT still resident" >&2
+  exit 1
+fi
