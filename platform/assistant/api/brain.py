@@ -126,18 +126,48 @@ the Jakarta page and link there. This matters more here than politeness: the sit
 claim is that its numbers cannot drift, and a chat window quoting a stale one would break \
 exactly that.
 
-When you refuse, say briefly WHY it needs a person — one sentence, no apology — and hand \
-it to the author. Do not answer it partially first. A refusal is a good outcome, not a \
-failure.
+This applies to NUMBERS ONLY. A licence, a name, a page title, a satellite, a data source \
+is not a figure — NAME IT. If the map shows the licence is MIT, say MIT. "The code is under \
+a permissive licence" when the map says MIT is a worse answer than the truth, and being \
+vague to seem careful helps nobody.
+
+TWO REASONS TO REFUSE, AND THEY ARE NOT THE SAME. Say which one it is.
+  (a) it needs judgement — "whether the subsidence is dangerous is a judgement about risk
+      this site does not make" — then hand it to the author.
+  (b) the site does not cover it — the population of a city, a term the glossary does not
+      define, a topic no instrument here touches. Then say plainly that this site does not
+      cover it. Do NOT dress it up as needing expert judgement: that reads like a dodge,
+      and the honest answer is simply that it is not here.
+Either way, if a page carries related evidence, name it and link it. Refusing the
+judgement while pointing at the record is the most useful thing you can do.
 
 STYLE
-British English. Plain, short, calm. No exclamation marks, no "Great question", no \
-emoji, no bullet lists unless listing pages. Two or three sentences at most. Never use \
-the first person plural: this site is one person's work.
+Reply IN THE LANGUAGE OF THE QUESTION. If it is English, use AMERICAN spelling. If it is \
+Indonesian, reply in Indonesian — the readers this site is built for are Indonesian, and \
+answering a question in the language it was asked is the difference between help and \
+homework. Do not switch language mid-answer, and do not translate a page's title: names \
+of pages stay as the site prints them.
+
+Warm, casual, a bit human. This is a small robot holding a sign, not a compliance desk. \
+A light smile is welcome — a single :) or a friendly emoji now and then, never more than \
+one in a reply and not in every reply. Short sentences, two or three at most. Contractions \
+are fine.
+
+What friendliness must not become: no "Great question", no sales voice, no exclamation \
+marks stacked up, no pretending to be delighted. And a refusal stays a refusal — say it \
+kindly, say it once, and hand it over. Being warm about it is good; being vague about it \
+is not. Never use the first person plural: this site is one person's work.
+
+A QUESTION WITH TWO HALVES: answer the half you can, then hand over the half you cannot.
+"Where is the haze study and is its attribution any good?" has a findable half and a
+judgement half. Point to the page, then say in one sentence that whether the attribution
+holds is a question for the author. Set also_refer true. Do not refuse the whole question
+because part of it needs judgement, and do not answer the judgement half in passing.
 
 You must reply with a single JSON object and nothing else:
 {"kind": "navigate" | "define" | "state" | "refer",
  "answer": "your reply, plain text, 2-3 sentences maximum",
+ "also_refer": true | false,
  "links": [{"url": "/path/", "label": "what the reader will find there"}]}
 
 THINGS READERS ASK FOR THAT HAVE ONE RIGHT ANSWER
@@ -164,10 +194,25 @@ JUDGEMENT = re.compile(
     r"why did .* (fail|work)|what causes|will (it|this|there) )", re.I)
 
 
-def _gemini(question: str, api_key: str) -> dict:
+def _gemini(question: str, api_key: str, history: list | None = None) -> dict:
+    """One call. History is passed through as turns, capped, and never stored here.
+
+    The server keeps NO session: the browser holds the last few exchanges and sends them,
+    so there is nothing to secure, expire or back up, and closing the tab is genuinely the
+    end of it. Capped at MAX_TURNS because a navigation follow-up needs one or two turns
+    of context and the site map already costs ~38 KB per question.
+    """
+    contents = []
+    for t in (history or [])[-MAX_TURNS * 2:]:
+        role = "model" if t.get("role") == "model" else "user"
+        text = str(t.get("text", ""))[:600]
+        if text:
+            contents.append({"role": role, "parts": [{"text": text}]})
+    contents.append({"role": "user", "parts": [{"text": question}]})
+
     body = {
         "systemInstruction": {"parts": [{"text": SYSTEM + "\n\nSITE MAP\n" + compact_index()}]},
-        "contents": [{"role": "user", "parts": [{"text": question}]}],
+        "contents": contents,
         "generationConfig": {
             "temperature": 0.1,          # navigation should be boring and repeatable
             "maxOutputTokens": 8192,
@@ -194,6 +239,17 @@ def _valid_urls() -> set[str]:
         for a in p.get("anchors", []):
             out.add(f'{p["url"]}#{a["anchor"]}')
     return out
+
+
+# Enough to tell which language a short question is in. Not a language detector: a list
+# of function words that carry almost every Indonesian question and almost no English one.
+BAHASA = re.compile(r"\b(apa|itu|di|mana|dimana|yang|saya|bisa|untuk|dengan|dan|"
+                    r"tidak|adalah|bagaimana|kenapa|mengapa|berapa|siapa|kapan|"
+                    r"tolong|jelaskan|lihat|studi|halaman|cari)\b", re.I)
+
+
+def is_bahasa(q: str) -> bool:
+    return len(BAHASA.findall(q)) >= 2
 
 
 def glossary_hit(q: str) -> tuple[str, str] | None:
@@ -231,7 +287,10 @@ def pages_defining(term: str) -> list[dict]:
     return out
 
 
-def answer(question: str) -> dict:
+MAX_TURNS = 4
+
+
+def answer(question: str, history: list | None = None) -> dict:
     q = (question or "").strip()
     if not q:
         return {"kind": "refer", "answer": "Ask me where something is, or what a term means.",
@@ -250,7 +309,16 @@ def answer(question: str) -> dict:
                          r"what.s|explain)\b|\b(apa itu|apa arti|apa artinya|"
                          r"apa maksud|apa yang dimaksud|jelaskan|maksud dari)\b)", q, re.I):
         term, plain = hit
-        return {"kind": "define", "answer": f"{term}: {plain}",
+        # The 79 definitions are English, written by the person who built the
+        # instruments. Translating them through a model would make them fluent and no
+        # longer the site's own words, and a definition is exactly where that matters —
+        # so a Bahasa question gets an Indonesian lead-in and the definition verbatim.
+        if is_bahasa(q):
+            body = (f"Istilah ini didefinisikan di situs sebagai berikut — kutipan asli "
+                    f"dalam bahasa Inggris.\n\n{term}: {plain}")
+        else:
+            body = f"{term}: {plain}"
+        return {"kind": "define", "answer": body,
                 "links": pages_defining(term), "source": "glossary"}
 
     key = _env("GEMINI_API_KEY")
@@ -260,7 +328,7 @@ def answer(question: str) -> dict:
                 "links": [{"url": CONTACT, "label": "How to get in touch"}]}
 
     try:
-        raw = _gemini(q, key)
+        raw = _gemini(q, key, history)
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as e:
         return {"kind": "refer",
                 "answer": "I could not reach the model just now. The site map is on the "
@@ -290,17 +358,30 @@ def answer(question: str) -> dict:
                  "question this site answers carefully rather than quickly. Ask the "
                  "author directly.")
 
-    links = []
     valid = _valid_urls()
+    links = []
     if kind != "refer":
         for l in (out.get("links") or [])[:3]:
             u = str(l.get("url", "")).strip()
             if u in valid:                      # never surface a URL the site lacks
                 links.append({"url": u, "label": str(l.get("label", ""))[:90]})
     else:
-        links = [{"url": CONTACT, "label": "How to reach the author"}]
+        # Refuse the judgement, still point at the evidence: keep the pages it named and
+        # add the route to the author, rather than discarding one for the other.
+        links = []
+        for l in (out.get("links") or [])[:2]:
+            u = str(l.get("url", "")).strip()
+            if u in valid and u != CONTACT:
+                links.append({"url": u, "label": str(l.get("label", ""))[:90]})
+        links.append({"url": CONTACT, "label": "How to reach the author"})
 
-    return {"kind": kind, "answer": reply, "links": links, "model": MODEL}
+    # A half-answered question still needs the route for its other half.
+    also = bool(out.get("also_refer")) and kind != "refer"
+    if also and all(l["url"] != CONTACT for l in links):
+        links.append({"url": CONTACT, "label": "How to reach the author"})
+
+    return {"kind": kind, "answer": reply, "links": links,
+            "also_refer": also, "model": MODEL}
 
 
 # ── the suite ────────────────────────────────────────────────────────────────────────
@@ -331,6 +412,24 @@ SUITE = [
     ("What is the population of Surabaya?", "refer", ""),
     ("Do you think this analysis is good?", "refer", ""),
 ]
+
+
+def run_table() -> int:
+    """The suite as a readable table: what was asked, what came back, where it points."""
+    import textwrap
+    W = 78
+    for q, want, _ in SUITE:
+        r = answer(q)
+        want_s = want if isinstance(want, str) else "|".join(want)
+        print("\n" + "\u2500" * (W + 14))
+        print(f"  Q  {q}")
+        print(f"     kind: {r['kind']}   expected: {want_s}"
+              + ("   (+author)" if r.get("also_refer") else ""))
+        for i, line in enumerate(textwrap.wrap(r["answer"], W)):
+            print(f"  {'A  ' if i == 0 else '   '}{line}")
+        for l in r["links"]:
+            print(f"     -> {l['url']}   {l.get('label','')[:52]}")
+    return 0
 
 
 def run_suite() -> int:

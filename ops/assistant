@@ -162,6 +162,7 @@ def main() -> int:
     a.add_argument("question")
     sub.add_parser("test")
     sub.add_parser("gaps")
+    sub.add_parser("table")
     args = ap.parse_args()
 
     if args.cmd == "gaps":
@@ -227,6 +228,9 @@ def main() -> int:
                 print(f"     -> {l['url']}  {l['label']}")
         print(f"     [{r.get('kind')}]")
         return 0
+
+    if args.cmd == "table":
+        return brain.run_table()
 
     if args.cmd == "test":
         # The widget is one served JS file, and a broken one takes the assistant off

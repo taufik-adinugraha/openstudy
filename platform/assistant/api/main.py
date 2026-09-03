@@ -42,8 +42,16 @@ _day = {"stamp": time.strftime("%Y-%m-%d"), "n": 0}
 app = FastAPI(title="openstudy-assistant", docs_url=None, redoc_url=None)
 
 
+class Turn(BaseModel):
+    role: str = Field(default="user", max_length=8)
+    text: str = Field(default="", max_length=600)
+
+
 class Ask(BaseModel):
     q: str = Field(default="", max_length=500)
+    # The thread lives in the browser and arrives with each question, so this stays
+    # stateless. Capped here as well as there: a client is not to be trusted about size.
+    history: list[Turn] = Field(default_factory=list, max_length=16)
 
 
 def _allow(ip: str) -> tuple[bool, str]:
@@ -84,4 +92,5 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
              "links": [{"url": "/work/", "label": "Every question, and what came back"},
                        {"url": "/about/", "label": "How to reach the author"}]},
             status_code=429)
-    return JSONResponse(brain.answer(body.q))
+    return JSONResponse(brain.answer(
+        body.q, [t.model_dump() for t in body.history]))

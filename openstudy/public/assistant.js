@@ -173,6 +173,7 @@
   document.body.appendChild(fab);
   document.body.appendChild(panel);
 
+  var turns = [];
   var log = panel.querySelector(".ask-log");
   var form = panel.querySelector(".ask-form");
   var input = form.querySelector("input");
@@ -182,9 +183,10 @@
      not do, so nobody spends their first question discovering the limit. */
   var hint = document.createElement("p");
   hint.className = "ask-hint";
-  hint.innerHTML = "<b>I can find pages and define terms.</b> Ask where something is, " +
-    "or what a word on a page means. Anything needing judgement — whether a finding " +
-    "can be relied on, what it implies — goes to the author instead, and I will say so.";
+  hint.innerHTML = "<b>Hi \u2014 I can find pages and explain words.</b> Ask me where " +
+    "something is, or what a term on a page means. Ask in English or Bahasa, whichever " +
+    "you like. If a question needs real judgement \u2014 whether a finding can be relied " +
+    "on, what it implies \u2014 I will pass you to Taufik rather than guess. :)";
   log.appendChild(hint);
 
   /* `moveFocus` is false on the initial call. Without it the launcher took focus on every
@@ -227,11 +229,37 @@
     return Math.max(gap, Math.round(Math.max(0, r.bottom)) + gap);
   }
 
+  /* On a phone the launcher sits above the Top button instead of under the header —
+     asked for, and it keeps the reader's thumb near the other controls rather than making
+     them reach the top of the screen. Measured off .totop, which is fixed and holds its
+     position even while invisible, so the stack is: view-switcher, Top, robot.
+     The PANEL stays anchored under the header on every width. Bottom-anchoring it on a
+     phone would put the input under the on-screen keyboard, which is where it was when
+     this was tried the other way round. */
+  function narrow() {
+    return window.matchMedia("(max-width: 40rem)").matches;
+  }
+
+  function aboveTotop() {
+    var t = document.querySelector(".totop");
+    var gap = 10;
+    if (!t) return gap;
+    var r = t.getBoundingClientRect();
+    if (r.height === 0) return gap;
+    return Math.round(window.innerHeight - r.top + gap);
+  }
+
   function place() {
     var t = headerBottom();
-    fab.style.top = t + "px";
     panel.style.top = t + "px";
     panel.style.maxHeight = Math.max(220, window.innerHeight - t - 16) + "px";
+    if (narrow()) {
+      fab.style.top = "auto";
+      fab.style.bottom = aboveTotop() + "px";
+    } else {
+      fab.style.bottom = "auto";
+      fab.style.top = t + "px";
+    }
   }
 
   place();
@@ -291,15 +319,21 @@
     log.appendChild(thinking);
     log.scrollTop = log.scrollHeight;
 
+    /* The browser keeps the thread, not the server: nothing to secure, nothing to expire,
+       and closing the tab really is the end of it. Four exchanges is enough for "and the
+       technical one?" to make sense and short enough not to bloat every request. */
+    turns.push({ role: "user", text: q });
     fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: q })
+      body: JSON.stringify({ q: q, history: turns.slice(-8) })
     })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         thinking.remove();
-        render(d.answer || "No answer came back.", d.links, d.kind);
+        var a = d.answer || "No answer came back.";
+        turns.push({ role: "model", text: a });
+        render(a, d.links, d.kind);
       })
       .catch(function () {
         thinking.remove();
