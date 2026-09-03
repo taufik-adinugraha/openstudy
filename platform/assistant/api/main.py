@@ -48,10 +48,9 @@ PER_DAY_TOTAL = 1500
 # talked around. Apologetic because the reader has done nothing wrong: they used a thing
 # that was offered to them.
 LIMIT_MSG = (
-    "I am sorry \u2014 that is my twenty questions for today. \U0001F614 I am a small "
-    "helper on one person's site and each answer costs him something, so there is a cap "
-    "to keep me here for everyone. My allowance comes back {reset}. In the meantime every "
-    "page is still where it was, and email always works."
+    "I am sorry \u2014 that is my twenty questions for today \U0001F614. My allowance "
+    "comes back {reset}. In the meantime every page is still where it was, and email "
+    "always works."
 )
 
 
