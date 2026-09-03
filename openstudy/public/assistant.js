@@ -79,10 +79,10 @@
      and blurred bright content is still bright — it moves detail around without reliably
      adding contrast. Dimming does add contrast, and it gives tap-outside-to-close free.
      Narrow screens only: dimming a whole desktop page behind a small panel is heavy. */
-  .ask-scrim { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, 0.58);
+  .ask-scrim { position: fixed; inset: 0; z-index: 95; background: rgba(0, 0, 0, 0.78);
     -webkit-tap-highlight-color: transparent; }
   @media (min-width: 40.0625rem) { .ask-scrim { display: none !important; } }
-  .ask-panel { position: fixed; right: 1rem; z-index: 81;
+  .ask-panel { position: fixed; right: 1rem; z-index: 96;
     width: min(24rem, calc(100vw - 2rem)); max-height: min(32rem, calc(100vh - 2rem));
     display: flex; flex-direction: column;
     font-family: var(--sans, "IBM Plex Sans", system-ui, sans-serif);
