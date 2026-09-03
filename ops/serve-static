@@ -417,8 +417,10 @@ cmd_publish() {
   # the service is restarted, because brain.py caches the index for the process life.
   if [[ -x "$ROOT/ops/assistant" ]]; then
     if "$ROOT/ops/assistant" index >/dev/null 2>&1; then
-      sudo systemctl restart demo-assistant.service 2>/dev/null || true
-      echo "  assistant index rebuilt, service restarted"
+      # No restart: brain.py watches the index file's mtime and reloads it. Restarting
+      # cost a few seconds of 502 for anyone mid-question and wiped every visitor's
+      # rate-limit allowance, which is held in memory.
+      echo "  assistant index rebuilt"
     else
       echo "  WARNING: assistant index not rebuilt — its map is now stale" >&2
     fi

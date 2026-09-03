@@ -54,12 +54,27 @@ def _env(name: str, default: str = "") -> str:
 MODEL = _env("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 _INDEX: dict | None = None
+_INDEX_MTIME = 0.0
+_MAP: str | None = None
 
 
 def index() -> dict:
-    global _INDEX
-    if _INDEX is None:
+    """The index, reloaded when the file on disk changes.
+
+    Watching the mtime rather than caching for the process life means a publish does not
+    need to restart this service. It used to, and the restart cost two things: a few
+    seconds of 502 for anyone mid-question, and everybody's rate-limit allowance, which
+    lives in memory. Neither was worth paying to pick up a new page title.
+    """
+    global _INDEX, _INDEX_MTIME, _MAP
+    try:
+        m = INDEX_PATH.stat().st_mtime
+    except OSError:
+        m = 0.0
+    if _INDEX is None or m != _INDEX_MTIME:
         _INDEX = json.loads(INDEX_PATH.read_text())
+        _INDEX_MTIME = m
+        _MAP = None          # the rendered map is derived from it, so it goes too
     return _INDEX
 
 
@@ -71,8 +86,12 @@ def compact_index() -> str:
     gets titles, descriptions, verdicts and headings — which is what a navigator needs —
     and the excerpts stay on disk for the definitions lookup.
     """
+    global _MAP
+    idx = index()               # may invalidate _MAP as a side effect, so call it first
+    if _MAP is not None:
+        return _MAP
     lines = []
-    for p in index()["pages"]:
+    for p in idx["pages"]:
         bits = [f'{p["url"]} — {p["title"]}']
         if p.get("case"):
             bits.append(f'[{p["case"]}, {p["view"]}]')
@@ -92,7 +111,8 @@ def compact_index() -> str:
                  if h["level"] <= 2 and not h.get("anchor")][:10]
         for t in plain:
             lines.append(f'    § {t}')
-    return "\n".join(lines)
+    _MAP = "\n".join(lines)
+    return _MAP
 
 
 SYSTEM = """You are the navigation assistant for openstudy.id, a site publishing ten \

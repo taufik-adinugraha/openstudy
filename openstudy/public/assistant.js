@@ -93,6 +93,17 @@
     border-bottom: 1px solid var(--rule, #223); }
   .ask-head b { font-size: 0.82rem; color: var(--ink, #e6edf3); font-weight: 600; }
   .ask-head span { font-size: 0.72rem; color: var(--muted, #8a9); }
+  /* The meter says how many questions are left before it matters, not after. A cap a
+     visitor discovers by hitting it feels arbitrary; one they can see is just a rule. */
+  .ask-meter { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.7rem 0.55rem;
+    font-size: 0.7rem; color: var(--muted, #8a9); }
+  .ask-bar { flex: 1 1 auto; height: 3px; border-radius: 2px;
+    background: color-mix(in srgb, var(--muted, #8a9) 28%, transparent); overflow: hidden; }
+  .ask-bar i { display: block; height: 100%; background: var(--accent, #8fd6c8);
+    transition: width 0.3s ease; }
+  .ask-meter[data-low="1"] { color: var(--accent, #8fd6c8); }
+  .ask-meter[data-low="1"] .ask-bar i { background: #e0a33a; }
+  .ask-meter[data-out="1"] .ask-bar i { background: #d1655a; }
   .ask-x { margin-left: auto; background: none; border: 0; cursor: pointer;
     color: var(--muted, #8a9); font-size: 1rem; line-height: 1; padding: 0 0.2rem; }
   .ask-x:hover, .ask-x:focus-visible { color: var(--ink, #e6edf3); }
@@ -191,6 +202,8 @@
   panel.innerHTML =
     '<div class="ask-head"><b>Find something</b><span>pages and words, not opinions</span>' +
     '<button type="button" class="ask-x" aria-label="Close">&times;</button></div>' +
+    '<div class="ask-meter" aria-live="polite"><span class="ask-count"></span>' +
+    '<span class="ask-bar"><i style="width:100%"></i></span></div>' +
     '<div class="ask-log" aria-live="polite"></div>' +
     '<form class="ask-form"><input type="text" name="q" autocomplete="off" ' +
     'placeholder="Where is the rice study?" maxlength="500" ' +
@@ -204,6 +217,9 @@
   document.body.appendChild(panel);
 
   var turns = [];
+  var meter = panel.querySelector(".ask-meter");
+  var count = panel.querySelector(".ask-count");
+  var bar = panel.querySelector(".ask-bar i");
   var log = panel.querySelector(".ask-log");
   var form = panel.querySelector(".ask-form");
   var input = form.querySelector("input");
@@ -298,7 +314,7 @@
   window.addEventListener("orientationchange", place);
   window.addEventListener("scroll", place, { passive: true });
 
-  fab.addEventListener("click", function () { setOpen(true, true); });
+  fab.addEventListener("click", function () { setOpen(true, true); loadQuota(); });
   panel.querySelector(".ask-x").addEventListener("click", function () { setOpen(false, true); });
   scrim.addEventListener("click", function () { setOpen(false, true); });
   document.addEventListener("keydown", function (e) {
@@ -312,9 +328,42 @@
      assistant, and the open state becomes reachable in a screenshot, which is the only
      way the panel's mobile layout can actually be checked rather than assumed. */
   try {
-    if (location.hash === "#ask" || sessionStorage.getItem(OPEN_KEY) === "1") setOpen(true);
+    if (location.hash === "#ask" || sessionStorage.getItem(OPEN_KEY) === "1") { setOpen(true); loadQuota(); }
     else setOpen(false);
   } catch (e) { setOpen(location.hash === "#ask"); }
+
+  function human(sec) {
+    if (!sec || sec <= 90) return "shortly";
+    var m = Math.round(sec / 60);
+    if (m < 60) return "in about " + m + " minutes";
+    var h = Math.round(sec / 3600);
+    return h <= 1 ? "in about an hour" : "in about " + h + " hours";
+  }
+
+  function showMeter(d) {
+    if (!d || typeof d.remaining !== "number") return;
+    var lim = d.limit || 20;
+    var left = Math.max(0, d.remaining);
+    count.textContent = left === 0
+      ? "no questions left \u2014 back " + human(d.reset_in)
+      : left + " of " + lim + " questions left today";
+    bar.style.width = Math.round((left / lim) * 100) + "%";
+    meter.setAttribute("data-low", left > 0 && left <= 5 ? "1" : "0");
+    meter.setAttribute("data-out", left === 0 ? "1" : "0");
+    /* Out of questions: take the field away rather than let someone type into a box
+       that will not answer. */
+    input.disabled = send.disabled = left === 0;
+    if (left === 0) input.placeholder = "back " + human(d.reset_in);
+  }
+
+  /* Asked on open, so the meter is honest before the first question rather than after
+     it. Consumes no allowance of its own. */
+  function loadQuota() {
+    fetch("/assistant/api/quota")
+      .then(function (r) { return r.json(); })
+      .then(showMeter)
+      .catch(function () { count.textContent = ""; });
+  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -370,6 +419,7 @@
         var a = d.answer || "No answer came back.";
         turns.push({ role: "model", text: a });
         render(a, d.links, d.kind);
+        showMeter(d);
       })
       .catch(function () {
         thinking.remove();

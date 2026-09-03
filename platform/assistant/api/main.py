@@ -33,8 +33,38 @@ from pydantic import BaseModel, Field
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import brain  # noqa: E402
 
-PER_IP_PER_HOUR = 20
+# Twenty questions per visitor, on a ROLLING 24 hours rather than a calendar day: a
+# calendar reset means someone arriving at 23:50 gets twenty questions and then twenty
+# more ten minutes later, and someone arriving at 00:05 waits almost a full day. Rolling
+# is what the meter can honestly describe as "resets in about N hours".
+PER_IP_PER_DAY = 20
+WINDOW = 24 * 3600
+
+# A backstop on the whole service, not something a visitor should ever meet. It exists
+# because this endpoint spends money on someone else's behalf.
 PER_DAY_TOTAL = 1500
+
+# Said by the rate limiter, not the model, so the wording cannot drift and cannot be
+# talked around. Apologetic because the reader has done nothing wrong: they used a thing
+# that was offered to them.
+LIMIT_MSG = (
+    "I am sorry \u2014 that is my twenty questions for today. \U0001F614 I am a small "
+    "helper on one person's site and each answer costs him something, so there is a cap "
+    "to keep me here for everyone. My allowance comes back {reset}. In the meantime every "
+    "page is still where it was, and email always works."
+)
+
+
+def _human(seconds: int) -> str:
+    if seconds <= 90:
+        return "in a moment"
+    mins = round(seconds / 60)
+    if mins < 60:
+        return f"in about {mins} minutes"
+    hours = round(seconds / 3600)
+    if hours <= 1:
+        return "in about an hour"
+    return f"in about {hours} hours"
 
 _hits: dict[str, collections.deque] = collections.defaultdict(collections.deque)
 _day = {"stamp": time.strftime("%Y-%m-%d"), "n": 0}
@@ -54,23 +84,29 @@ class Ask(BaseModel):
     history: list[Turn] = Field(default_factory=list, max_length=16)
 
 
-def _allow(ip: str) -> tuple[bool, str]:
+def _quota(ip: str) -> tuple[int, int]:
+    """Questions left for this caller, and seconds until one comes back. Consumes nothing."""
+    now = time.time()
+    q = _hits[ip]
+    while q and now - q[0] > WINDOW:
+        q.popleft()
+    remaining = max(0, PER_IP_PER_DAY - len(q))
+    reset_in = int(WINDOW - (now - q[0])) if q else 0
+    return remaining, reset_in
+
+
+def _allow(ip: str) -> tuple[bool, str, int, int]:
     today = time.strftime("%Y-%m-%d")
     if _day["stamp"] != today:
         _day.update(stamp=today, n=0)
+    remaining, reset_in = _quota(ip)
     if _day["n"] >= PER_DAY_TOTAL:
-        return False, ("The assistant has answered as much as it is budgeted for today. "
-                       "The site map is on the work page, and email always works.")
-    now = time.time()
-    q = _hits[ip]
-    while q and now - q[0] > 3600:
-        q.popleft()
-    if len(q) >= PER_IP_PER_HOUR:
-        return False, ("That is a lot of questions in one hour. Take a look around the "
-                       "site, or email — the address is on the about page.")
-    q.append(now)
+        return False, LIMIT_MSG.format(reset="tomorrow"), remaining, reset_in
+    if remaining <= 0:
+        return False, LIMIT_MSG.format(reset=_human(reset_in)), 0, reset_in
+    _hits[ip].append(time.time())
     _day["n"] += 1
-    return True, ""
+    return True, "", remaining - 1, (reset_in or WINDOW)
 
 
 @app.get("/assistant/api/health")
@@ -85,12 +121,23 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     # behind nginx, so the real client is in X-Forwarded-For
     fwd = request.headers.get("x-forwarded-for", "")
     ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
-    ok, why = _allow(ip)
+    ok, why, remaining, reset_in = _allow(ip)
+    meter = {"remaining": remaining, "limit": PER_IP_PER_DAY, "reset_in": reset_in}
     if not ok:
         return JSONResponse(
-            {"kind": "refer", "answer": why,
+            {"kind": "refer", "answer": why, "limited": True, **meter,
              "links": [{"url": "/work/", "label": "Every question, and what came back"},
                        {"url": "/about/", "label": "How to reach the author"}]},
             status_code=429)
-    return JSONResponse(brain.answer(
-        body.q, [t.model_dump() for t in body.history]))
+    out = brain.answer(body.q, [t.model_dump() for t in body.history])
+    out.update(meter)
+    return JSONResponse(out)
+
+
+@app.get("/assistant/api/quota")
+def quota(request: Request) -> dict:
+    """What the meter shows before a visitor has asked anything. Consumes no allowance."""
+    fwd = request.headers.get("x-forwarded-for", "")
+    ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+    remaining, reset_in = _quota(ip)
+    return {"remaining": remaining, "limit": PER_IP_PER_DAY, "reset_in": reset_in}
