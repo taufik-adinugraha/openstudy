@@ -162,6 +162,35 @@ public remote. Credentials are passed on the command line rather than written to
 credentials still being empty. If GCS is the one that gets credentials, delete the R2
 script rather than maintaining two paths that both claim to be the backup.
 
+## ops/stack
+
+Generates `openstudy/src/data/stack.json` from the repository, so `/stack/` cannot claim
+a library the code does not install or a data source no pipeline reads.
+
+It checks **both directions**, which it did not always. Declared-but-no-source-found was
+reported from the start. Used-but-undeclared was not, and that is the direction that
+breaks a reader: **torch** was imported by four files across two cases and declared in no
+`pyproject.toml` and no lockfile, so `uv sync` produced an environment that could not run
+`pipeline/dl` at all — and `/stack/` left out the framework behind two of the ten
+instruments. Four more followed once the check existed: numpy in two cases, shapely, and
+pyproj, each imported while relying on another package to pull it in.
+
+Two implementation notes, both learned the hard way:
+
+- The source scan is **recursive**. A one-level `cases/*/pipeline/*.py` glob missed
+  `pipeline/dl/` entirely, which is also why torch had no clickable file once declared —
+  and the same one-level mistake once had this repo reporting that no pipeline used a GPU.
+- Imports are read with **`ast`, not a regex**. A regex over source lines reported
+  `equity`, `ingest`, `network` and `matrix` — sibling modules in the same directory — and
+  once reported a package called `the`, having matched "from the record" inside a
+  docstring. Sibling names are derived from the files present rather than kept in a
+  hand-written exclusion list.
+
+Several packages are declared **unpinned**, and the page says so rather than inventing a
+floor: the versions actually in use are not recorded anywhere. `rice-security`'s DL run
+now stamps `torch.__version__` into its own record, so the next run makes torch pinnable
+from evidence instead of a guess.
+
 ## ops/readiness
 
 "Could this run in daily operations?" is the question a ministry or an NGO actually asks,

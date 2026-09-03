@@ -6,11 +6,11 @@
  "code": {
   "python": {
    "files": 137,
-   "lines": 40986
+   "lines": 40994
   },
   "astro": {
    "files": 43,
-   "lines": 51595
+   "lines": 51717
   },
   "javascript": {
    "files": 13,
@@ -18,6 +18,24 @@
   }
  },
  "python": [
+  {
+   "name": "numpy",
+   "spec": ">=1.26, unpinned",
+   "cases": [
+    "air-quality",
+    "fire-haze",
+    "forest-watch",
+    "global-narrative",
+    "jakarta-sinking",
+    "nightlights-pulse",
+    "poverty-map",
+    "rice-security",
+    "trade-complexity",
+    "transit-equity"
+   ],
+   "n_cases": 10,
+   "file": "cases/air-quality/pipeline/export_web.py"
+  },
   {
    "name": "pandas",
    "spec": ">=2.2",
@@ -52,7 +70,7 @@
     "transit-equity"
    ],
    "n_cases": 10,
-   "file": "cases/fire-haze/pipeline/review.py"
+   "file": "cases/fire-haze/pipeline/dl/raster.py"
   },
   {
    "name": "requests",
@@ -71,22 +89,6 @@
    ],
    "n_cases": 10,
    "file": "cases/air-quality/pipeline/ingest_firms.py"
-  },
-  {
-   "name": "numpy",
-   "spec": ">=1.26",
-   "cases": [
-    "air-quality",
-    "fire-haze",
-    "forest-watch",
-    "global-narrative",
-    "jakarta-sinking",
-    "poverty-map",
-    "rice-security",
-    "transit-equity"
-   ],
-   "n_cases": 8,
-   "file": "cases/air-quality/pipeline/export_web.py"
   },
   {
    "name": "duckdb",
@@ -149,6 +151,21 @@
    "file": "cases/fire-haze/pipeline/ingest_indices.py"
   },
   {
+   "name": "shapely",
+   "spec": ">=2.0, unpinned",
+   "cases": [
+    "fire-haze",
+    "forest-watch",
+    "jakarta-sinking",
+    "nightlights-pulse",
+    "poverty-map",
+    "rice-security",
+    "transit-equity"
+   ],
+   "n_cases": 7,
+   "file": "cases/jakarta-sinking/pipeline/fuse.py"
+  },
+  {
    "name": "exactextract",
    "spec": ">=0.2",
    "cases": [
@@ -161,20 +178,6 @@
    ],
    "n_cases": 6,
    "file": "cases/nightlights-pulse/pipeline/replicate.py"
-  },
-  {
-   "name": "shapely",
-   "spec": ">=2.0",
-   "cases": [
-    "fire-haze",
-    "forest-watch",
-    "jakarta-sinking",
-    "poverty-map",
-    "rice-security",
-    "transit-equity"
-   ],
-   "n_cases": 6,
-   "file": "cases/jakarta-sinking/pipeline/fuse.py"
   },
   {
    "name": "pillow",
@@ -299,6 +302,16 @@
    "file": "cases/poverty-map/pipeline/model.py"
   },
   {
+   "name": "torch",
+   "spec": "unpinned",
+   "cases": [
+    "fire-haze",
+    "rice-security"
+   ],
+   "n_cases": 2,
+   "file": "cases/fire-haze/pipeline/dl/net.py"
+  },
+  {
    "name": "ecomplexity",
    "spec": ">=0.5",
    "cases": [
@@ -333,6 +346,15 @@
    ],
    "n_cases": 1,
    "file": "cases/trade-complexity/pipeline/complexity.py"
+  },
+  {
+   "name": "pyproj",
+   "spec": "unpinned",
+   "cases": [
+    "rice-security"
+   ],
+   "n_cases": 1,
+   "file": "cases/rice-security/pipeline/ingest_aux.py"
   },
   {
    "name": "r5py",

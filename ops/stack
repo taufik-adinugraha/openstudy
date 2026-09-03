@@ -25,6 +25,7 @@ import collections
 import datetime as _dt
 import json
 import pathlib
+import ast
 import re
 import sys
 
@@ -148,7 +149,10 @@ def python_deps() -> list[dict]:
 
     # one real file per package, so every row on the page is clickable
     where: dict[str, str] = {}
-    py = sorted(walk("cases/*/pipeline/*.py")) + sorted(walk("shared/pipeline/*.py"))
+    # RECURSIVE: the deep-learning stages live in cases/*/pipeline/dl/, and a
+    # one-level glob missed them entirely — the same mistake that briefly had this
+    # repo reporting that no pipeline used a GPU.
+    py = sorted(walk("cases/*/pipeline/**/*.py")) + sorted(walk("shared/pipeline/**/*.py"))
     texts = [(p, p.read_text(errors="ignore")) for p in py]
     for name in vers:
         mod = name.lower().replace("-", "_")
@@ -163,6 +167,69 @@ def python_deps() -> list[dict]:
          "n_cases": len(cases[n]), "file": where.get(n)}
         for n in sorted(vers, key=lambda n: (-len(cases[n]), n))
     ]
+
+
+# module name -> distribution name, for imports whose package is spelled differently
+IMPORT_ALIASES = {
+    "sklearn": "scikit-learn", "PIL": "pillow", "netCDF4": "netcdf4",
+    "CoolProp": "coolprop", "cv2": "opencv-python", "yaml": "pyyaml",
+    "dateutil": "python-dateutil", "bs4": "beautifulsoup4",
+}
+
+
+def undeclared() -> list[str]:
+    """Packages a case's pipeline imports without declaring them.
+
+    The declared-but-unused direction was already reported. This is the direction that
+    breaks a reader: torch was imported by four files across two cases and declared in no
+    pyproject and no lockfile, so `uv sync` produced an environment that could not run
+    pipeline/dl at all, and /stack/ — the page that says what this is built with — left
+    out the framework behind two of the ten instruments. Nothing caught it because the
+    check only ever looked the other way.
+
+    Imports are read with `ast`, not a regex. A regex over source lines reported `equity`,
+    `ingest`, `network` and `matrix` — sibling modules in the same directory — and once
+    reported a package called `the`, having matched the words "from the record" inside a
+    docstring. The parser sees only real imports, and sibling names are derived from the
+    files actually present rather than kept in a hand-written exclusion list.
+    """
+    out = []
+    for proj in sorted(walk("cases/*/pyproject.toml")):
+        case = proj.parts[len(ROOT.parts) + 1]
+        m = re.search(r"dependencies\s*=\s*\[(.*?)\]", proj.read_text(), re.S)
+        declared = set()
+        if m:
+            for dep in re.findall(r'"([^"]+)"', m.group(1)):
+                declared.add(re.split(r"[><=!~\[]", dep)[0].strip().lower())
+        root = ROOT / "cases" / case / "pipeline"
+        if not root.is_dir():
+            continue
+        files = sorted(root.rglob("*.py"))
+        # anything importable from within the tree: module stems and package directories
+        local = {f.stem for f in files} | {d.name for d in root.rglob("*") if d.is_dir()}
+        seen: set[str] = set()
+        for f in files:
+            try:
+                tree = ast.parse(f.read_text(errors="ignore"))
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    mods = [a.name.split(".")[0] for a in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    mods = [] if node.level else [(node.module or "").split(".")[0]]
+                else:
+                    continue
+                for mod in mods:
+                    if not mod or mod in local or mod in seen:
+                        continue
+                    if mod in sys.stdlib_module_names:
+                        continue
+                    dist = IMPORT_ALIASES.get(mod, mod).lower()
+                    if dist not in declared:
+                        seen.add(mod)
+                        out.append(f"{case}: imports {mod} but does not declare it")
+    return out
 
 
 def js_deps() -> list[dict]:
@@ -347,6 +414,11 @@ def main() -> int:
     unlinked = [d["name"] for d in doc["python"] if not d["file"]]
     if unlinked:
         print(f"  no source file found for: {', '.join(unlinked)}")
+    miss = undeclared()
+    if miss:
+        print(f"  {len(miss)} undeclared import(s) — `uv sync` would not install these:")
+        for m in miss:
+            print(f"    {m}")
     print(f"  wrote {DEST.relative_to(ROOT)}")
     return 0
 

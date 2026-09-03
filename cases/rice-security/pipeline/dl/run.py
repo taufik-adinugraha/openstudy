@@ -112,6 +112,8 @@ def host_profile(dev) -> dict:
             prof["gpu_name"] = torch.cuda.get_device_name(0)
             prof["gpu_vram_gb"] = round(
                 torch.cuda.get_device_properties(0).total_memory / (1 << 30), 1)
+        # the framework version, so pyproject can stop declaring torch unpinned
+        prof["torch"] = torch.__version__
     except Exception:
         pass
     try:
