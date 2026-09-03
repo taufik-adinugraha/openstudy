@@ -542,7 +542,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/">openstudy<span>.id</span></a>
-      <span class="stamp dim">TECHNICAL ARTICLE · DATA VINTAGE {A.vintage}</span>
+      <span class="stamp dim">TECHNICAL ARTICLE · DATA VINTAGE <span class="nb">{A.vintage}</span></span>
     </header>
 
     <main id="content">
@@ -1114,6 +1114,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         font-size: 0.9rem; letter-spacing: 0.02em;   /* matches .brand on the site pages */
         margin-right: auto; padding-right: 1rem; }
       .bar .home span { opacity: 0.6; }
+      .bar .nb { white-space: nowrap; }
+      @media (max-width: 30rem) { .bar { font-size: 0.72rem; } }
 
   /* The bar is full-bleed so its background spans the window, but its CONTENTS
      have to line up with the article column — otherwise the back-link floats in

@@ -276,6 +276,10 @@ code, .data, .stamp { font-family: var(--font-data); font-variant-numeric: tabul
   display: flex; flex-wrap: wrap; gap: 0.45rem;
   font-family: var(--font-data, ui-monospace, monospace);
   font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 0.4rem;
+  background: color-mix(in srgb, var(--ground) 90%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1px solid var(--rule, #223); border-radius: 12px;
 }
 .viewnav a {
   padding: 0.55rem 0.9rem;
@@ -457,3 +461,12 @@ code, .data, .stamp { font-family: var(--font-data); font-variant-numeric: tabul
   color: var(--muted, #8a9); max-width: var(--prose-width, 68ch); }
 .fixme b { color: var(--ink, inherit); }
 .fixme a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ── room for the fixed furniture at the foot of the page ────────────────────────────
+   The view switcher is fixed to the bottom at EVERY width, and nothing reserved space
+   for it — so the last thing on the page sat underneath it. It was the "Found something
+   wrong on this page?" line that showed it, half hidden behind the pills on a desktop.
+   On a phone two more things stack above the switcher, the Top button and the
+   assistant's launcher, so the reservation has to be deeper there. */
+body { padding-bottom: 5.5rem; }
+@media (max-width: 40rem) { body { padding-bottom: 12rem; } }
