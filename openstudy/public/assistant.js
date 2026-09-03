@@ -42,6 +42,7 @@
   .ask-robot { transform-origin: 50% 90%; }
   .ask-eye { transform-origin: center; }
   .ask-board { transform-origin: 46px 30px; }
+  .ask-fab:hover .ask-specs, .ask-fab:focus-visible .ask-specs { stroke-width: 3; }
   .ask-fab:hover .ask-plate, .ask-fab:focus-visible .ask-plate {
     fill: var(--accent, #8fd6c8); }
   .ask-fab:hover .ask-word, .ask-fab:focus-visible .ask-word {
@@ -156,10 +157,23 @@
     // head, with a visor the eyes sit on
     '<rect x="22" y="44" width="42" height="30" rx="9"',
     ' fill="var(--ground, #0d1117)" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"/>',
-    '<circle class="ask-eye" cx="34" cy="58" r="3.4" fill="var(--accent, #8fd6c8)"/>',
-    '<circle class="ask-eye" cx="52" cy="58" r="3.4" fill="var(--accent, #8fd6c8)"/>',
+    // eyes, sitting inside the glasses. They keep the blink class; the lenses do not,
+    // so the frames stay put while the eyes blink behind them.
+    '<circle class="ask-eye" cx="34" cy="57" r="3.2" fill="var(--accent, #8fd6c8)"/>',
+    '<circle class="ask-eye" cx="52" cy="57" r="3.2" fill="var(--accent, #8fd6c8)"/>',
+    // big round glasses: two lenses, a bridge, and short temples to the head edges.
+    // r=7.5 is as large as fits — the lenses span 26 to 60 inside a head of 22 to 64,
+    // and the eyes moved up a point so the frames clear the smile below.
+    '<g class="ask-specs" fill="none" stroke="var(--accent, #8fd6c8)"',
+    ' stroke-width="2.4" stroke-linecap="round">',
+    '<circle cx="34" cy="57" r="7.5"/>',
+    '<circle cx="52" cy="57" r="7.5"/>',
+    '<path d="M41.5 56 L44.5 56"/>',
+    '<path d="M26.5 55 L22 53"/>',
+    '<path d="M59.5 55 L64 53"/>',
+    '</g>',
     // a small smile, so it reads as friendly rather than as a warning icon
-    '<path d="M37 66 Q43 70 49 66" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"',
+    '<path d="M38 69 Q43 72.5 48 69" stroke="var(--accent, #8fd6c8)" stroke-width="2.4"',
     ' stroke-linecap="round" fill="none"/>',
     // body and feet
     '<rect x="27" y="76" width="32" height="12" rx="4"',
