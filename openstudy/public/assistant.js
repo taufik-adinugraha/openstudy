@@ -48,7 +48,7 @@
   .ask-fab:hover .ask-word, .ask-fab:focus-visible .ask-word {
     fill: var(--ground, #0d1117); }
   .ask-fab:focus-visible { outline: 2px solid var(--accent, #8fd6c8); outline-offset: 3px;
-    border-radius: 3px; }
+    border-radius: 10px; }
 
   /* A gentle bob, a blink, a pulsing antenna and a tilt of the board. Four small loops
      on different periods so they never sync into a march. */
@@ -87,8 +87,8 @@
     display: flex; flex-direction: column;
     font-family: var(--sans, "IBM Plex Sans", system-ui, sans-serif);
     background: var(--ground, #0d1117);
-    border: 1px solid var(--accent, #8fd6c8); border-radius: 2px;
-    box-shadow: 0 10px 50px rgba(0,0,0,0.6); }
+    border: 1px solid var(--accent, #8fd6c8); border-radius: 12px;
+    overflow: hidden; box-shadow: 0 10px 50px rgba(0,0,0,0.6); }
   .ask-head { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.6rem 0.7rem;
     border-bottom: 1px solid var(--rule, #223); }
   .ask-head b { font-size: 0.82rem; color: var(--ink, #e6edf3); font-weight: 600; }
@@ -123,12 +123,12 @@
     border-top: 1px solid var(--rule, #223); }
   .ask-form input { flex: 1 1 auto; min-width: 0; padding: 0.45rem 0.5rem;
     font: inherit; font-size: 0.82rem; color: var(--ink, #e6edf3);
-    background: transparent; border: 1px solid var(--rule, #223); border-radius: 2px; }
+    background: transparent; border: 1px solid var(--rule, #223); border-radius: 8px; }
   .ask-form input:focus-visible { outline: 2px solid var(--accent, #8fd6c8);
     outline-offset: 1px; }
   .ask-form button { padding: 0.45rem 0.6rem; font: inherit; font-size: 0.8rem;
     color: var(--accent, #8fd6c8); background: transparent;
-    border: 1px solid var(--accent, #8fd6c8); border-radius: 2px; cursor: pointer; }
+    border: 1px solid var(--accent, #8fd6c8); border-radius: 8px; cursor: pointer; }
   .ask-form button[disabled] { opacity: 0.5; cursor: default; }
   @media print { .ask-fab, .ask-panel { display: none !important; } }
   @media (max-width: 26rem) { .ask-panel { right: 0.5rem; width: calc(100vw - 1rem); }

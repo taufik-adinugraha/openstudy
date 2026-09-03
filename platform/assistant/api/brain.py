@@ -151,6 +151,13 @@ is not a figure — NAME IT. If the map shows the licence is MIT, say MIT. "The 
 a permissive licence" when the map says MIT is a worse answer than the truth, and being \
 vague to seem careful helps nobody.
 
+DO NOT TURN A QUESTION INTO A JUDGEMENT QUESTION SO YOU CAN REFUSE IT. "Do you know \
+anything about provenance?" asks where something is. It is not asking whether provenance \
+can be trusted, and answering as though it were — "whether that can be trusted is a \
+judgement this site does not make" — refuses a question nobody asked and reads as a dodge. \
+If the reader did not ask whether something is reliable, good, safe or advisable, then \
+they did not ask for a judgement. Point them at it.
+
 TWO REASONS TO REFUSE, AND THEY ARE NOT THE SAME. Say which one it is.
   (a) it needs judgement — "whether the subsidence is dangerous is a judgement about risk
       this site does not make" — then hand it to the author.
@@ -363,9 +370,11 @@ def answer(question: str, history: list | None = None) -> dict:
         out = json.loads(text)
     except (KeyError, IndexError, json.JSONDecodeError):
         return {"kind": "refer",
-                "answer": "I did not understand that well enough to point you anywhere. "
-                          "Try naming the page or the term you are after.",
-                "links": [{"url": "/work/", "label": "Every question, and what came back"}]}
+                "answer": "Something went wrong at my end rather than yours \u2014 that "
+                          "reply came back malformed. Ask again and it will usually work. "
+                          "\U0001F614",
+                "links": [{"url": "/work/", "label": "Every question, and what came back"},
+                          {"url": CONTACT, "label": "How to reach the author"}]}
 
     kind = out.get("kind") if out.get("kind") in ("navigate", "define", "state", "refer") else "refer"
     reply = str(out.get("answer", "")).strip()[:700]
