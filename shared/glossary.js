@@ -352,9 +352,75 @@ export const GLOSSARY = {
   },
 };
 
+/**
+ * Drop the parts of an .astro source that are definitively not prose.
+ *
+ * Callers hand this the whole source, and it was matching terms out of the stylesheet
+ * and out of HTML attributes. Sixteen definitions across ten pages were for terms the
+ * reader never meets:
+ *
+ *   "baseline"  from `align-items: baseline` — any page with a flex row, so most
+ *   "a look"    from `class="look"`
+ *   "F1 score"  from an "F1" inside markup rather than text
+ *
+ * A glossary that defines terms the reader never met is worse than a missing one: on a
+ * plain-language page it reintroduces exactly the jargon the page was written to avoid.
+ *
+ * A further nine came from property names inside interpolations — `{pooled.precision}`
+ * and `{pooled.recall}` put both words in the rice article's glossary, on the one page
+ * written specifically to state those two ideas without naming them.
+ *
+ * So brace groups are dropped too, but only those holding no markup. The distinction
+ * matters: `{cond && (<p>…</p>)}` is a paragraph wrapped in braces, and a blanket
+ * brace-strip deletes the paragraph along with the condition. Angle brackets are what
+ * separates the two, which is why this runs before tags are removed.
+ *
+ * <script> is deliberately kept. fire-haze/index.astro builds real panel prose in a
+ * template literal, and its only mentions of "Brier score" and "ERA5" live there;
+ * stripping scripts silently removed two definitions a reader does need. Learned by
+ * measuring the two variants against the rendered pages, not by reasoning about them.
+ *
+ * The honest limit: what a reader sees is the rendered page, and this only ever sees
+ * the source. ops/review checks the rendered output against MUST_DEFINE, which is the
+ * half of the problem source-scanning cannot reach.
+ */
+function proseOf(text) {
+  let s = String(text)
+    // A DEVELOPER'S NOTE IS NOT PROSE A READER MEETS. This was found by a reader asking
+    // why GDELT — a news-event database belonging to another case entirely — was defined
+    // on the rice page. Its only mention there is inside a /* … */ comment in an inline
+    // <script>, explaining why external links open in a new tab and citing "one GDELT
+    // link" as the inconsistency that prompted the rule. <script> is deliberately kept
+    // (see below), so the note's text reached the matcher and the glossary offered a
+    // reader a definition for a word that appears nowhere on the page.
+    //
+    // Block comments are stripped everywhere; line comments only where "//" opens a line,
+    // because "https://" is a "//" in the middle of one and stripping to end-of-line
+    // would eat the rest of every sentence containing a URL.
+    // The lookbehind matters. rice-security/index.astro contains the live path
+    // `web/public/data/*`, and a bare /\/\*/ treats that as a comment opener and
+    // swallows the 205 characters up to the next */ — real prose, deleted from the
+    // haystack, so a term mentioned in it would silently lose its definition. A genuine
+    // opener is always preceded by whitespace, a brace or the start of a line.
+    .replace(/(?<![A-Za-z0-9])\/\*[\s\S]*?\*\//g, " ")     // JS and Astro block comments
+    .replace(/^[ \t]*\/\/.*$/gm, " ")                     // whole-line JS comments
+    .replace(/<!--[\s\S]*?-->/g, " ")                    // HTML comments
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, " ");    // CSS declarations
+  // Innermost-first, so nesting unwraps; three passes covers every page here and the
+  // loop stops as soon as a pass changes nothing.
+  for (let i = 0; i < 3; i++) {
+    const next = s.replace(/\{[^{}<>]*\}/g, " ");        // a brace group with no markup is code
+    if (next === s) break;
+    s = next;
+  }
+  return s
+    .replace(/<[^>]+>/g, " ")                            // tags, and every attribute with them
+    .replace(/\s+/g, " ");
+}
+
 /** Terms this text actually uses, in the order they are defined. */
 export function glossaryFor(text) {
-  const hay = String(text);
+  const hay = proseOf(text);
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return Object.values(GLOSSARY).filter((e) => {
     const keys = Object.keys(GLOSSARY).filter((k) => GLOSSARY[k] === e);

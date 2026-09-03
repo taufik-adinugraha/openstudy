@@ -228,6 +228,33 @@
   document.body.appendChild(panel);
 
   var turns = [];
+
+  /* THE THREAD SURVIVES NAVIGATION, which it did not before. A reader asked why the
+     conversation vanished when they came back to it, and the cause was not the close
+     button: closing and reopening on the same page kept everything, because the log was
+     DOM and `turns` was a local. What lost it was FOLLOWING A LINK — a new page loads a
+     fresh copy of this script — and since links also close the panel, the two actions
+     looked identical from the outside. Their reason for wanting it back is the obvious
+     one: to re-check a link they had already been given.
+
+     sessionStorage, not localStorage: per tab, and gone when the tab closes, which is
+     what /rights/#visitors already describes ("the browser holds the last few
+     exchanges"). Capped, because a transcript is unbounded and the quota is not. */
+  var THREAD_KEY = "openstudy.ask.thread";
+  var THREAD_MAX = 24;
+
+  function saveThread(entries) {
+    try {
+      sessionStorage.setItem(THREAD_KEY, JSON.stringify(entries.slice(-THREAD_MAX)));
+    } catch (e) { /* private mode, or full — the thread is a convenience, not the feature */ }
+  }
+  function readThread() {
+    try {
+      var v = JSON.parse(sessionStorage.getItem(THREAD_KEY) || "[]");
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  var thread = readThread();
   var meter = panel.querySelector(".ask-meter");
   var count = panel.querySelector(".ask-count");
   var bar = panel.querySelector(".ask-bar i");
@@ -327,6 +354,25 @@
   fab.addEventListener("click", function () { setOpen(true, true); loadQuota(); });
   panel.querySelector(".ask-x").addEventListener("click", function () { setOpen(false, true); });
   scrim.addEventListener("click", function () { setOpen(false, true); });
+
+  /* CLICK AWAY TO CLOSE, at every width. The scrim already did this below 40rem, but the
+     scrim is display:none above it — so on a desktop the panel could only be dismissed by
+     the × or Escape, and a reader who clicked back onto the page reasonably expected it to
+     go. It was reported as an inconsistency between mobile and desktop, which is exactly
+     what it was.
+
+     pointerdown, not click, and the difference matters: a gesture that STARTS inside the
+     panel and ends outside it — dragging a text selection out of the log to copy an
+     answer — fires a click whose target is outside, and would dismiss the panel in the
+     middle of selecting from it.
+
+     No focus argument, so dismissing this way does not pull focus to the launcher: the
+     reader was clicking at something else and that is where they should stay. */
+  document.addEventListener("pointerdown", function (e) {
+    if (panel.hidden) return;
+    if (panel.contains(e.target) || fab.contains(e.target)) return;
+    setOpen(false);
+  });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !panel.hidden) setOpen(false, true);
   });
@@ -337,6 +383,7 @@
   /* #ask opens it on arrival. Two reasons: a link can point a reader straight at the
      assistant, and the open state becomes reachable in a screenshot, which is the only
      way the panel's mobile layout can actually be checked rather than assumed. */
+  restoreThread();
   try {
     if (location.hash === "#ask" || sessionStorage.getItem(OPEN_KEY) === "1") { setOpen(true); loadQuota(); }
     else setOpen(false);
@@ -403,6 +450,22 @@
     log.scrollTop = log.scrollHeight;
   }
 
+  /* Replay what this tab has already been told, so a reader who followed a link can still
+     find it. Rendered through the same render() as a live answer, so a restored exchange
+     cannot drift in appearance from a fresh one. */
+  function restoreThread() {
+    if (!thread.length) return;
+    if (hint && hint.parentNode) hint.remove();
+    log.appendChild(el("p", "ask-kind", "earlier in this visit"));
+    thread.forEach(function (t) {
+      log.appendChild(el("p", "ask-q", t.q));
+      render(t.a, t.links, t.kind);
+      turns.push({ role: "user", text: t.q });
+      turns.push({ role: "model", text: t.a });
+    });
+    log.scrollTop = log.scrollHeight;
+  }
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var q = input.value.trim();
@@ -429,6 +492,8 @@
         var a = d.answer || "No answer came back.";
         turns.push({ role: "model", text: a });
         render(a, d.links, d.kind);
+        thread.push({ q: q, a: a, links: d.links || [], kind: d.kind });
+        saveThread(thread);
         showMeter(d);
       })
       .catch(function () {

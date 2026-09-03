@@ -632,6 +632,39 @@ def case_shape() -> list[str]:
     return problems
 
 
+def glossary_drift() -> list[str]:
+    """Case copies of the glossary that disagree with shared/glossary.js.
+
+    WHY THIS IS A GATE, AND WHY THE DIRECTION MATTERS. ops/glossary copies shared/ over
+    every case's copy, verbatim. shared/ had fallen fifty lines behind what the ten cases
+    were actually running — the copies had been improved and shared/ never updated — so
+    `ops/glossary sync`, which looks like a tidying command, silently DOWNGRADED all ten.
+    It was run in good faith and did exactly that.
+
+    A stale source of truth is only dangerous while nothing notices, so this notices. It
+    reports drift without guessing which side is right, because that judgement needs a
+    human: the fix is either to sync, or to bring shared/ up to the copies first.
+    """
+    src = ROOT / "shared" / "glossary.js"
+    if not src.exists():
+        return ["shared/glossary.js is missing, so ops/glossary has nothing to copy"]
+    want = src.read_text()
+    problems: list[str] = []
+    for case in sorted(published()):
+        dest = ROOT / "cases" / case / "web" / "src" / "data" / "glossary.js"
+        if not dest.exists():
+            problems.append(f"{case}: no glossary copy")
+        elif dest.read_text() != want:
+            problems.append(f"{case}: glossary copy differs from shared/ — check WHICH is "
+                            f"newer before running ops/glossary sync, which overwrites "
+                            f"the copy")
+    site = ROOT / "openstudy" / "src" / "data" / "glossary.js"
+    if site.exists() and site.read_text() != want:
+        problems.append("openstudy/src/data/glossary.js differs from shared/ — the site's "
+                        "own copy is not managed by ops/glossary and can drift unnoticed")
+    return problems
+
+
 def main() -> int:
     arg = sys.argv[1] if len(sys.argv) > 1 else ""
     if arg == "write":
@@ -644,6 +677,13 @@ def main() -> int:
                 print(f"    problem: {p}")
             return 1
         return 0
+    if arg == "glossary":
+        problems = glossary_drift()
+        for x in problems:
+            print(f"  {x}")
+        print(f"\n  {len(problems)} glossary copy(ies) adrift"
+              + ("" if problems else "   — every copy matches shared/glossary.js"))
+        return 1 if problems else 0
     if arg == "shape":
         problems = case_shape()
         for x in problems:
@@ -729,6 +769,11 @@ def main() -> int:
             for h in hits:
                 print(f"      typed figure: {h}")
 
+    gloss = glossary_drift()
+    for x in gloss:
+        print(f"      glossary: {x}")
+        problems.append(x)
+
     shape = case_shape()
     for x in shape:
         print(f"      shape: {x}")
@@ -755,6 +800,8 @@ def main() -> int:
           + ("" if stray else "   — every correction line shares its page's measure"))
     print(f"  {len(shape)} case(s) off the three-part standard"
           + ("" if shape else "   — every case is a dashboard, a plain page and an article"))
+    print(f"  {len(gloss)} glossary copy(ies) adrift from shared/"
+          + ("" if gloss else "   — every copy matches its source"))
     for st in stale_allowances():
         problems.append(f"stale allowance: {st}")
     if uncountable:

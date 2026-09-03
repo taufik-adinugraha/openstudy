@@ -1,241 +1,468 @@
 ---
-import Page from "../layouts/Page.astro";
-
-// UNLISTED, NOT SECRET, and the page says so itself rather than pretending otherwise.
-// It is absent from the nav, absent from every footer, and Disallow-ed in robots.txt with
-// a noindex header — but anyone who learns the URL can open it. That is a deliberate
-// choice on a site whose argument is about method: the traffic is small and saying so
-// costs less than being caught rounding it up.
+// A MONITORING DASHBOARD, which is what the first version was not.
+//
+// It used the site's Page layout: a prose column, a left rail, a 66ch measure and an
+// editorial rhythm built for reading top to bottom. A dashboard is scanned and operated,
+// not read — so numbers sat paragraphs apart, tables had no shape, and there was nothing
+// legible at a glance. The author called it ugly and was right.
+//
+// So this page carries its own layout: full width, a dense panel grid, every figure drawn
+// rather than listed, and the summary before the detail. It keeps the site's palette and
+// typefaces so it is recognisably the same site, and it uses three colours SEMANTICALLY
+// rather than decoratively — teal for readers, coral for things probing for a way in,
+// amber for machines that are neither. That split is the honest headline here, so it is
+// the first thing drawn.
+//
+// Deliberately NOT layouts/Page.astro: no nav, no footer, no assistant widget. This is
+// operational, unlisted and noindex, and the site's furniture would only get in the way of
+// a console. The method and the limits are still here, in a collapsed panel at the foot —
+// present for anyone who wants to check the claims, not competing with the data.
 //
 // Everything is fetched at runtime from /assistant/api/traffic, which serves the snapshot
-// `ops/traffic build` writes every ten minutes. Nothing is baked in at build time, because
-// a dashboard that only updates when the site is rebuilt is a screenshot.
+// ops/traffic writes every ten minutes. Nothing is baked in at build time, because a
+// dashboard that only changes when the site is rebuilt is a screenshot.
+import "../styles/tokens.css";
 ---
 
-<Page
-  title="Traffic"
-  description="What the site's own request log says about who reads it, when, and in what order — with no tracking script on any page."
-  noindex={true}
->
-  <h1>Traffic<br /><em>from the request log alone</em></h1>
-  <p class="lead">
-    Who arrived, when, and which pages they read in what order — reconstructed from the
-    log the web server already writes. There is no tracking script on any page of this
-    site: no beacon, no cookie, no third-party analytics, nothing that runs in your
-    browser. This is what a server unavoidably knows, and nothing beyond it.
-  </p>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Traffic · openstudy.id</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="The site's own request log, aggregated. No tracking script on any page."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="/">openstudy<span>.id</span></a>
+      <span class="sep">/</span>
+      <h1>Traffic</h1>
+      <span class="tag" id="win">—</span>
+      <div class="grow"></div>
+      <span class="live" id="live"><i></i><span id="ago">connecting</span></span>
+      <button type="button" id="refresh" title="Refresh now" aria-label="Refresh">↻</button>
+    </header>
 
-  <section class="sec">
-    <div class="rail">Right now<span>refreshed every ten minutes</span></div>
-    <div class="col">
-      <div id="t-state" class="note">Loading the snapshot…</div>
+    <div id="err" class="err" hidden></div>
+    <div id="boot" class="boot">Reading the snapshot…</div>
 
-      <div id="t-head" hidden>
-        <div class="kpis" id="t-kpis"></div>
-        <p class="dim" id="t-window"></p>
+    <main id="board" hidden>
+      <section class="kpis" id="kpis"></section>
 
-        <h2>What was excluded, and why the numbers are small</h2>
-        <p>
-          Half of all traffic to this host is somebody scanning for a vulnerability, and
-          most of the rest never reaches a page at all. Every one of those categories is
-          counted and shown here rather than folded into a headline — a site that
-          publishes its own failed checks does not get to round its own audience up.
+      <section class="panel wide">
+        <div class="ph">
+          <h2>What the traffic is made of</h2>
+          <span class="sub" id="comp-total"></span>
+        </div>
+        <div class="stack" id="comp"></div>
+        <div class="legend" id="comp-legend"></div>
+        <p class="foot-note">
+          Half of everything arriving here is somebody scanning for a way in, and most of
+          the rest never reaches a page. Shown in full rather than folded into a total.
         </p>
-        <div class="tw"><table id="t-excluded"></table></div>
+      </section>
+
+      <div class="grid">
+        <section class="panel span7">
+          <div class="ph">
+            <h2>Page views by day</h2><span class="sub" id="days-sub"></span>
+          </div>
+          <div class="chart" id="spark"></div>
+        </section>
+
+        <section class="panel span5">
+          <div class="ph"><h2>When visits start</h2><span class="sub">Asia/Jakarta</span></div>
+          <div class="hours" id="hours"></div>
+          <div class="hourlab">
+            <span>00</span><span>06</span><span>12</span><span>18</span><span>23</span>
+          </div>
+          <div class="wk" id="wk"></div>
+        </section>
+
+        <section class="panel span7 tall">
+          <div class="ph">
+            <h2>Visits</h2>
+            <span class="sub">newest first · a run with no 30-minute gap</span>
+          </div>
+          <div class="feed" id="feed"></div>
+        </section>
+
+        <div class="span5 stackcol">
+          <section class="panel">
+            <div class="ph"><h2>Who</h2><span class="sub">reverse DNS · organisation</span></div>
+            <div class="rows" id="nets"></div>
+          </section>
+          <section class="panel">
+            <div class="ph"><h2>Where from</h2><span class="sub">country · referrer</span></div>
+            <div class="chips" id="countries"></div>
+            <div class="rows" id="refs"></div>
+          </section>
+          <section class="panel">
+            <div class="ph"><h2>On what</h2></div>
+            <div class="chips" id="tech"></div>
+          </section>
+        </div>
+
+        <section class="panel span6">
+          <div class="ph"><h2>Most read</h2><span class="sub">page views</span></div>
+          <div class="rows" id="pages"></div>
+        </section>
+        <section class="panel span6">
+          <div class="ph">
+            <h2>Entered through</h2><span class="sub">first page of a visit</span>
+          </div>
+          <div class="rows" id="entries"></div>
+        </section>
+
+        <section class="panel span12">
+          <div class="ph">
+            <h2>What the scanners asked for</h2>
+            <span class="sub" id="probe-sub"></span>
+          </div>
+          <div class="probes" id="probes"></div>
+        </section>
       </div>
-    </div>
-  </section>
 
-  <section class="sec" id="t-when-sec" hidden>
-    <div class="rail">When<span>Asia/Jakarta</span></div>
-    <div class="col">
-      <h2>Time of day</h2>
-      <p class="dim">
-        Sessions by the hour they started, on the reader's likely clock rather than the
-        server's — the server runs in UTC and the audience is seven hours ahead of it.
-      </p>
-      <div class="hours" id="t-hours"></div>
-      <h2>Day by day</h2>
-      <div class="tw"><table id="t-days"></table></div>
-    </div>
-  </section>
+      <details class="method">
+        <summary>How this is measured, and what it cannot see</summary>
+        <div class="mcols">
+          <div>
+            <h3>No tracking script</h3>
+            <p>
+              Nothing runs in your browser: no beacon, no cookie, no third-party
+              analytics, nothing that follows a reader between pages. Every figure here
+              comes from the log the web server already writes.
+            </p>
+            <h3>How a visitor is identified</h3>
+            <p>
+              The IP address is hashed with a secret held on the server, resolved to an
+              organisation and a country, then dropped. The hash is what makes a session a
+              session and a returning reader recognisable; the address is written nowhere.
+              Delete the secret and every stored hash becomes permanently unlinkable to
+              any address.
+            </p>
+            <p class="dim">
+              That is pseudonymity, not anonymity. A stable hash links one visitor's
+              visits to each other, and a reverse-DNS name often names an employer. Both
+              are kept on purpose and neither is dressed up as less than it is.
+            </p>
+          </div>
+          <div>
+            <h3>The filter doing most of the work</h3>
+            <p>
+              The first run reported 29 visitors — mean depth 1.2 pages, median visit zero
+              seconds, and an organisation list including a company whose business is
+              scanning the internet. They send an ordinary browser user-agent, which is a
+              claim about themselves that costs nothing to forge.
+            </p>
+            <p>
+              Harder to forge is the shape of a real page load: a browser that renders a
+              page comes back for the stylesheet, the scripts and the icon. A visitor who
+              never requested an asset never rendered a page. That took 29 to 2.
+            </p>
+            <p class="dim">
+              It undercounts in one way, stated because it is real: a returning reader
+              whose browser has everything cached re-requests nothing, and reads as
+              automated.
+            </p>
+          </div>
+          <div>
+            <h3>What it cannot measure</h3>
+            <p>
+              Movement between pages is visible; behaviour inside one is not. Which chart
+              tab was opened, how far anyone scrolled, whether the assistant was used,
+              whether a paragraph was read or merely loaded — none of that reaches the
+              server, so none of it is here.
+            </p>
+            <h3>Three honest limits</h3>
+            <p class="dim">
+              A shared office address makes several people look like one visitor; a phone
+              moving between wifi and mobile data makes one person look like several. So
+              <b>visitors</b> counts addresses, not humans. The server's log is kept 14
+              days and visits derived from it 90. Questions asked of the assistant are
+              counted separately and separately disclosed —
+              <a href="/rights/#visitors">what is recorded</a>.
+            </p>
+          </div>
+        </div>
+      </details>
+    </main>
+  </body>
+</html>
 
-  <section class="sec" id="t-who-sec" hidden>
-    <div class="rail">Who<span>by organisation, never by person</span></div>
-    <div class="col">
-      <h2>Networks</h2>
-      <p>
-        A reverse-DNS lookup on the address often names the network a visitor is on — a
-        ministry, a university, a company — which is the useful answer to "who" for work
-        aimed at government and NGO readers. It is cut back to the registered domain, so
-        it names an organisation and not a machine. Cloud providers and scanning services
-        are left out: they are infrastructure, not readers.
-      </p>
-      <div class="tw"><table id="t-networks"></table></div>
-      <h2>Countries</h2>
-      <div class="chips" id="t-countries"></div>
-      <h2>Arrived from</h2>
-      <div class="tw"><table id="t-referrers"></table></div>
-      <h2>On what</h2>
-      <div class="chips" id="t-tech"></div>
-    </div>
-  </section>
+<style is:global>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  <section class="sec" id="t-read-sec" hidden>
-    <div class="rail">What<span>read, and entered through</span></div>
-    <div class="col">
-      <h2>Most read</h2>
-      <div class="tw"><table id="t-pages"></table></div>
-      <h2>Where visits started</h2>
-      <div class="tw"><table id="t-entries"></table></div>
-    </div>
-  </section>
+  /* ── top bar ─────────────────────────────────────────────────────────────── */
+  .bar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+    padding: 0.7rem clamp(0.8rem, 2vw, 1.6rem);
+    background: color-mix(in srgb, var(--ground) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .brand { font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; color: var(--ink); }
+  .brand span { color: var(--accent); }
+  .bar .sep { color: var(--faint); }
+  .bar h1 { font-size: 0.9rem; letter-spacing: 0.02em; }
+  .bar .tag {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border: 1px solid var(--rule); border-radius: 3px; padding: 0.15rem 0.4rem;
+  }
+  .grow { flex: 1 1 auto; }
+  .live {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+  }
+  .live i {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    animation: pulse 2.6s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 var(--glow); }
+    70% { box-shadow: 0 0 0 7px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .live[data-stale="1"] i { background: var(--locus); animation: none; }
+  #refresh {
+    background: transparent; border: 1px solid var(--rule); border-radius: 4px;
+    color: var(--muted); font-size: 0.85rem; line-height: 1; cursor: pointer;
+    padding: 0.28rem 0.45rem;
+  }
+  #refresh:hover { color: var(--accent); border-color: var(--accent); }
+  #refresh[data-spin="1"] { animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .live i, #refresh[data-spin="1"] { animation: none !important; }
+    .stack i { transition: none !important; }
+  }
 
-  <section class="sec" id="t-visits-sec" hidden>
-    <div class="rail">Visits<span>most recent first</span></div>
-    <div class="col">
-      <h2>The last sixty</h2>
-      <p class="dim">
-        One row per session — a run of requests from the same visitor with no gap longer
-        than thirty minutes. The arrow shows the order pages were opened.
-      </p>
-      <div id="t-sessions" class="visits"></div>
-    </div>
-  </section>
+  main { padding: clamp(0.8rem, 2vw, 1.4rem); max-width: 108rem; margin: 0 auto; }
+  .boot, .err {
+    margin: clamp(0.8rem, 2vw, 1.4rem); padding: 1rem 1.1rem;
+    border: 1px solid var(--rule); border-radius: 6px;
+    color: var(--muted); font-family: var(--mono); font-size: 0.8rem;
+  }
+  .err { border-color: var(--flag); color: var(--flag); }
 
-  <section class="sec" id="t-scan-sec" hidden>
-    <div class="rail">Scanners<span>what bots ask for</span></div>
-    <div class="col">
-      <h2>What they were looking for</h2>
-      <p class="dim">
-        Not noise worth hiding — it is most of the traffic, and it is a reasonable picture
-        of what an unremarkable public host is asked for every day.
-      </p>
-      <div class="tw"><table id="t-probes"></table></div>
-    </div>
-  </section>
+  /* ── panels ──────────────────────────────────────────────────────────────── */
+  .panel {
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 7px;
+    padding: 0.85rem 1rem 1rem; min-width: 0;
+  }
+  .ph { display: flex; align-items: baseline; gap: 0.6rem; margin-bottom: 0.8rem; }
+  .ph h2 { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .ph .sub {
+    font-family: var(--mono); font-size: 0.66rem; color: var(--faint);
+    margin-left: auto; text-align: right;
+  }
+  .foot-note {
+    margin: 0.85rem 0 0; font-size: 0.76rem; color: var(--faint); max-width: 64ch;
+  }
 
-  <section class="sec">
-    <div class="rail">Method<span>and what it cannot see</span></div>
-    <div class="col">
-      <h2>How a visitor is identified</h2>
-      <p>
-        The IP address is hashed with a secret salt held on the server, resolved to an
-        organisation and a country, and then dropped. The hash is what makes a session a
-        session and a returning reader recognisable; the address itself is written
-        nowhere. Delete the salt and every stored hash becomes permanently unlinkable to
-        any address, including by whoever holds the files.
-      </p>
-      <p>
-        <b>That is pseudonymity, not anonymity, and the difference matters.</b> A stable
-        hash links one visitor's sessions to each other, and a reverse-DNS name can
-        identify an employer. Both are kept deliberately and neither is dressed up as
-        less than it is. What is not kept: the address, the full hostname, the exact
-        user-agent string, and anything at all about people who only triggered a redirect
-        or a scanner rule.
-      </p>
-      <h2>The filter that does most of the work</h2>
-      <p>
-        The first run of this reported twenty-nine visitors. It was wrong, and the way it
-        was wrong is worth showing: mean depth was 1.2 pages, the median visit lasted zero
-        seconds, and the list of organisations included a company whose actual business is
-        scanning the internet. They announce an ordinary browser, ask for exactly one
-        page, and no user-agent rule will ever catch them — the user-agent is a claim the
-        client makes about itself and costs nothing to forge.
-      </p>
-      <p>
-        What is harder to fake is the shape of a real page load. A browser that renders a
-        page comes back for the stylesheet, the scripts and the icon; a client checking
-        whether a host exists takes the HTML and leaves. So a visitor who never once
-        requested an asset never once rendered a page, and is counted in the excluded
-        table above rather than in the headline.
-      </p>
-      <p class="dim">
-        This undercounts in one specific way, and it is the honest trade: a returning
-        reader whose browser has everything cached may request nothing but the page, and
-        will be read as automated. That loses a few of the most loyal readers from the
-        count. The alternative was a headline made almost entirely of scanners.
-      </p>
+  /* ── KPI strip: the summary, before any detail ───────────────────────────── */
+  .kpis {
+    display: grid; gap: 0.7rem; margin-bottom: 0.7rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 7px;
+    padding: 0.75rem 0.9rem 0.8rem 1.05rem; position: relative; overflow: hidden;
+  }
+  /* State encoded in form as well as number: the stripe says which of these is a
+     measurement of readers and which is a measurement of the internet. */
+  .kpi::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+    background: var(--accent);
+  }
+  .kpi[data-tone="mute"]::before { background: var(--grid); }
+  .kpi[data-tone="warn"]::before { background: var(--flag); }
+  .kpi b {
+    display: block; font-size: 1.75rem; line-height: 1.05; font-weight: 600;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+  }
+  .kpi span {
+    display: block; margin-top: 0.3rem; font-size: 0.66rem; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .kpi em {
+    display: block; margin-top: 0.25rem; font-size: 0.72rem; font-style: normal;
+    color: var(--faint);
+  }
 
-      <h2>What this method cannot measure</h2>
-      <p>
-        Movement between pages is visible; behaviour inside a page is not. Which chart tab
-        someone opened, how far down they scrolled, whether they asked the assistant
-        anything, whether they read a paragraph or merely loaded it — none of that reaches
-        the server, so none of it is here. Measuring it would mean putting code in a
-        reader's browser, which is the one thing this deliberately does not do.
-      </p>
-      <p class="dim">
-        Two more honest limits. A shared office address makes several people look like one
-        visitor, and a phone moving between wifi and mobile data makes one person look
-        like several — so <b>visitors</b> is a count of addresses, not of humans. And the
-        server's log is kept for fourteen days, so anything older than that survives only
-        as the aggregate sessions already derived from it.
-      </p>
-      <h2>Questions the assistant was asked</h2>
-      <p>
-        Counted separately, and separately disclosed — those are on
-        <a href="/rights/#visitors">what is recorded</a>, along with everything on this
-        page.
-      </p>
-    </div>
-  </section>
-</Page>
+  /* ── the composition bar ─────────────────────────────────────────────────── */
+  .stack {
+    display: flex; height: 2.1rem; border-radius: 4px; overflow: hidden;
+    background: var(--ground);
+  }
+  .stack i { display: block; min-width: 3px; transition: flex-grow 0.4s ease; }
+  /* The readers are 0.15% of arrivals, so their segment is a hairline. It is the one
+     segment anybody came here to find, so it is given a floor and a glow rather than
+     being left to disappear into the noise it is being compared against. */
+  .stack i[data-mine="1"] {
+    min-width: 7px; box-shadow: 0 0 0 1px var(--ground), 0 0 10px 1px var(--glow);
+    position: relative; z-index: 1;
+  }
+  .legend .mine b, .legend .mine s { color: var(--accent); }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin-top: 0.75rem; }
+  .legend div {
+    display: flex; align-items: center; gap: 0.4rem; font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .legend u { width: 9px; height: 9px; border-radius: 2px; text-decoration: none; }
+  .legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .legend s {
+    text-decoration: none; color: var(--faint); font-family: var(--mono);
+    font-size: 0.68rem;
+  }
 
-<style>
-  .note { padding: 0.8rem 1rem; border: 1px solid var(--rule, #223);
-    font-size: 0.9rem; color: var(--muted, #8a9); }
-  .kpis { display: grid; gap: 0.9rem; margin: 0 0 1rem;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-  .kpi { border: 1px solid var(--rule, #223); padding: 0.7rem 0.8rem; }
-  .kpi b { display: block; font-family: "IBM Plex Sans", sans-serif; font-size: 1.6rem;
-    font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .kpi span { display: block; margin-top: 0.25rem; font-size: 0.72rem;
-    letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted, #8a9); }
-  .kpi em { display: block; margin-top: 0.3rem; font-size: 0.75rem; font-style: normal;
-    color: var(--muted, #8a9); }
+  /* ── grid ────────────────────────────────────────────────────────────────── */
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 0.7rem; }
+  .wide { margin-bottom: 0.7rem; }
+  .span5 { grid-column: span 5; }
+  .span6 { grid-column: span 6; }
+  .span7 { grid-column: span 7; }
+  .span12 { grid-column: span 12; }
+  .stackcol { display: grid; gap: 0.7rem; align-content: start; min-width: 0; }
+  .tall .feed { max-height: 32rem; overflow-y: auto; }
+  @media (max-width: 70rem) {
+    .span5, .span6, .span7 { grid-column: span 12; }
+  }
 
-  /* Twenty-four columns of equal width, so the shape is readable without a chart library
-     and without a single pixel of layout depending on JavaScript having succeeded. */
-  .hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px;
-    align-items: end; height: 6.5rem; margin: 0.6rem 0 0.4rem; }
-  .hours i { display: block; background: var(--accent, #8fd6c8); min-height: 2px;
-    border-radius: 1px 1px 0 0; }
-  .hours i[data-zero="1"] { background: var(--rule, #223); }
-  .hourlab { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px;
-    font-size: 0.6rem; color: var(--muted, #8a9); font-variant-numeric: tabular-nums; }
-  .hourlab span { text-align: center; }
+  /* ── sparkline ───────────────────────────────────────────────────────────── */
+  .chart svg { display: block; width: 100%; height: 9.5rem; overflow: visible; }
+  .chart .gl { stroke: var(--grid); stroke-width: 1; }
+  .chart .ar { fill: var(--glow-soft); }
+  .chart .ln {
+    fill: none; stroke: var(--accent); stroke-width: 2;
+    stroke-linejoin: round; stroke-linecap: round;
+  }
+  .chart .dot { fill: var(--accent); }
+  .chart .last { fill: var(--ground); stroke: var(--accent); stroke-width: 2; }
+  .chart text { font-family: var(--mono); font-size: 9px; fill: var(--muted); }
+  .chart .vlab { fill: var(--ink); font-size: 10px; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0; }
-  .chip { border: 1px solid var(--rule, #223); padding: 0.25rem 0.55rem;
-    font-size: 0.78rem; font-family: "IBM Plex Sans", sans-serif; }
-  .chip b { font-variant-numeric: tabular-nums; }
+  /* ── hours and weekdays ──────────────────────────────────────────────────── */
+  .hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }
+  .hours i { display: block; height: 2.6rem; border-radius: 2px; background: var(--accent); }
+  .hourlab {
+    display: flex; justify-content: space-between; margin-top: 0.3rem;
+    font-family: var(--mono); font-size: 0.62rem; color: var(--faint);
+  }
+  .wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 1.1rem; }
+  .wk div {
+    display: flex; flex-direction: column; justify-content: flex-end; text-align: center;
+    font-family: var(--mono); font-size: 0.62rem; color: var(--faint);
+  }
+  .wk i { display: block; background: var(--accent); border-radius: 2px; margin-bottom: 0.25rem; }
 
-  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-  th, td { text-align: left; padding: 0.35rem 0.5rem 0.35rem 0;
-    border-bottom: 1px solid var(--rule, #223); vertical-align: top; }
-  th { font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase;
-    color: var(--muted, #8a9); font-weight: 500; }
-  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums;
-    white-space: nowrap; }
-  /* The bar is drawn in the cell's own background so a long label can never push it out
-     of the row, and so the table still reads correctly with styles disabled. */
-  td.bar { width: 40%; padding-right: 0; }
-  td.bar i { display: block; height: 0.55rem; background: var(--accent, #8fd6c8); }
+  /* ── ranked rows ─────────────────────────────────────────────────────────── */
+  .rows { display: grid; gap: 0.3rem; }
+  .row {
+    position: relative; display: flex; align-items: baseline; gap: 0.6rem;
+    padding: 0.3rem 0.5rem; border-radius: 3px; overflow: hidden;
+  }
+  .row i {
+    position: absolute; inset: 0 auto 0 0; background: var(--glow-soft); border-radius: 3px;
+  }
+  .row span {
+    position: relative; flex: 1 1 auto; min-width: 0; font-size: 0.8rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .row b {
+    position: relative; font-family: var(--mono); font-size: 0.76rem;
+    font-variant-numeric: tabular-nums; color: var(--ink);
+  }
 
-  .visits { display: grid; gap: 0.55rem; }
-  .visit { border: 1px solid var(--rule, #223); padding: 0.55rem 0.7rem;
-    font-size: 0.82rem; }
-  .visit .vh { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem;
-    align-items: baseline; color: var(--muted, #8a9); font-size: 0.75rem; }
-  .visit .vh b { color: var(--ink, #e6edf3); font-family: "IBM Plex Sans", sans-serif; }
-  .visit .ret { color: var(--accent, #8fd6c8); }
-  .visit .path { margin-top: 0.35rem; font-family: "IBM Plex Sans", sans-serif;
-    font-size: 0.8rem; line-height: 1.7; }
-  .visit .path a { text-decoration: none; border-bottom: 1px solid transparent; }
-  .visit .path a:hover { border-bottom-color: currentColor; }
-  .visit .path span { color: var(--muted, #8a9); }
-  .tw { overflow-x: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .chips + .rows { margin-top: 0.6rem; }
+  .chip {
+    display: inline-flex; align-items: baseline; gap: 0.3rem;
+    border: 1px solid var(--rule); border-radius: 3px; padding: 0.18rem 0.45rem;
+    font-size: 0.74rem; color: var(--muted);
+  }
+  .chip b { font-family: var(--mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* ── the visit feed: the centrepiece ─────────────────────────────────────── */
+  .feed { display: grid; gap: 0.4rem; }
+  .visit {
+    border: 1px solid var(--rule); border-radius: 5px; padding: 0.5rem 0.6rem;
+    border-left: 2px solid var(--grid);
+  }
+  .visit[data-ret="1"] { border-left-color: var(--accent); }
+  .vh {
+    display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; align-items: baseline;
+    font-family: var(--mono); font-size: 0.68rem; color: var(--faint);
+  }
+  .vh b { color: var(--ink); }
+  .vh .ret { color: var(--accent); }
+  .vh .who { color: var(--muted); }
+  .path {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.35rem;
+    margin-top: 0.4rem; font-size: 0.78rem;
+  }
+  .path em { font-style: normal; color: var(--grid); }
+  .path a { border-bottom: 1px solid transparent; }
+  .path a:hover { border-bottom-color: currentColor; text-decoration: none; }
+
+  /* ── scanner targets ────────────────────────────────────────────────────── */
+  .probes {
+    display: grid; gap: 0.3rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  }
+  .probe {
+    display: flex; align-items: baseline; gap: 0.5rem; padding: 0.25rem 0.45rem;
+    border-radius: 3px; background: color-mix(in srgb, var(--flag) 7%, transparent);
+  }
+  .probe span {
+    flex: 1 1 auto; min-width: 0; font-family: var(--mono); font-size: 0.72rem;
+    color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .probe b {
+    font-family: var(--mono); font-size: 0.72rem; color: var(--flag);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── method, collapsed ───────────────────────────────────────────────────── */
+  .method {
+    margin-top: 0.7rem; background: var(--panel); border: 1px solid var(--rule);
+    border-radius: 7px; padding: 0.7rem 1rem;
+  }
+  .method summary {
+    cursor: pointer; font-size: 0.78rem; letter-spacing: 0.06em;
+    text-transform: uppercase; font-weight: 600; color: var(--muted);
+  }
+  .method summary:hover { color: var(--ink); }
+  .method[open] summary { margin-bottom: 0.9rem; }
+  .mcols {
+    display: grid; gap: 1.4rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  }
+  .mcols h3 { font-size: 0.8rem; margin: 0 0 0.35rem; }
+  .mcols h3 ~ h3 { margin-top: 1rem; }
+  .mcols p { margin: 0 0 0.6rem; font-size: 0.8rem; color: var(--muted); max-width: 46ch; }
+  .mcols p.dim { color: var(--faint); }
+
+  .empty { font-family: var(--mono); font-size: 0.72rem; color: var(--faint); padding: 0.3rem 0; }
 </style>
 
 <script is:inline>
@@ -246,176 +473,247 @@ import Page from "../layouts/Page.astro";
         return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
       });
     };
-    var human = function (s) {
+    var dur = function (s) {
       if (!s) return "0s";
       if (s < 60) return s + "s";
       var m = Math.floor(s / 60);
-      return m + "m " + String(s % 60).padStart(2, "0") + "s";
+      return m + "m" + (s % 60 ? " " + (s % 60) + "s" : "");
+    };
+    var fetched = 0;
+
+    /* Colour used as MEANING. Teal is a reader, coral is something probing for a way in,
+       and the greys between are machines that are neither. Semantic, and separate from
+       any decorative use of the accent. */
+    var TONE = {
+      views: "var(--accent)",
+      never_rendered_a_page: "var(--grid)",
+      declared_bots: "var(--locus)",
+      redirects: "#3b4a46",
+      client_errors: "#5a4a44",
+      assets_and_furniture: "#26332f",
+      off_site_paths: "#26332f",
+      scanner_probes: "var(--flag)",
+    };
+    var LABEL = {
+      views: "Page views",
+      never_rendered_a_page: "Never rendered a page",
+      declared_bots: "Declared bots",
+      redirects: "Redirected, never arrived",
+      client_errors: "Asked for what is not here",
+      assets_and_furniture: "Assets, favicon, robots.txt",
+      off_site_paths: "Paths not published here",
+      scanner_probes: "Scanning for a way in",
     };
 
-    function rows(el, head, data, cells) {
-      // An empty table used to hide its wrapper and leave the heading above it stranded
-      // over nothing. Saying "none yet" is both tidier and more honest than a gap that
-      // could be read as a rendering failure.
+    function rank(el, data, key, val, opts) {
+      opts = opts || {};
       if (!data || !data.length) {
-        el.closest(".tw").outerHTML =
-          '<p class="dim">Nothing to show here yet.</p>';
+        el.innerHTML = '<div class="empty">nothing yet</div>';
         return;
       }
-      var top = Math.max.apply(null, data.map(function (d) { return cells(d).v || 0; }));
-      var html = "<thead><tr>" + head.map(function (h) {
-        return '<th' + (h.n ? ' class="n"' : "") + ">" + esc(h.t) + "</th>";
-      }).join("") + "</tr></thead><tbody>";
-      data.forEach(function (d) {
-        var c = cells(d);
-        html += "<tr><td>" + c.label + '</td><td class="n">' + c.v + "</td>" +
-          '<td class="bar"><i style="width:' +
-          (top ? Math.max(2, Math.round((c.v / top) * 100)) : 0) + '%"></i></td></tr>';
-      });
-      el.innerHTML = html + "</tbody>";
+      var top = data.reduce(function (m, d) { return Math.max(m, d[val] || 0); }, 0) || 1;
+      el.innerHTML = data.map(function (d) {
+        var pct = Math.max(1.5, ((d[val] || 0) / top) * 100);
+        var label = opts.link && d.path
+          ? '<a href="' + esc(d.path) + '">' + esc(d[key]) + "</a>"
+          : esc(d[key]);
+        return '<div class="row"><i style="width:' + pct + '%"></i><span>' + label +
+          "</span><b>" + (d[val] || 0) + "</b></div>";
+      }).join("");
     }
 
-    fetch("/assistant/api/traffic", { headers: { accept: "application/json" } })
-      .then(function (r) {
-        if (!r.ok) throw new Error("the snapshot is not ready yet (" + r.status + ")");
-        return r.json();
-      })
-      .then(function (d) {
-        if (d.error) throw new Error(d.error);
-        $("t-state").hidden = true;
-        ["t-head", "t-when-sec", "t-who-sec", "t-read-sec", "t-visits-sec", "t-scan-sec"]
-          .forEach(function (id) { $(id).hidden = false; });
+    /* Drawn by hand rather than with a charting library: it is one series, and a library
+       for it would outweigh the entire page. */
+    function sparkline(el, series) {
+      if (!series || series.length < 2) {
+        el.innerHTML = '<div class="empty">not enough days yet to draw a line</div>';
+        return;
+      }
+      var W = 700, H = 150, P = { t: 14, r: 30, b: 20, l: 30 };
+      var max = series.reduce(function (m, d) { return Math.max(m, d.views); }, 0) || 1;
+      var iw = W - P.l - P.r, ih = H - P.t - P.b;
+      var x = function (i) { return P.l + (i / (series.length - 1)) * iw; };
+      var y = function (v) { return P.t + ih - (v / max) * ih; };
+      var pts = series.map(function (d, i) { return x(i) + "," + y(d.views); });
+      var grid = "";
+      [0, Math.round(max / 2), max].forEach(function (t) {
+        grid += '<line class="gl" x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + y(t) +
+          '" y2="' + y(t) + '"/><text x="' + (P.l - 6) + '" y="' + (y(t) + 3) +
+          '" text-anchor="end">' + t + "</text>";
+      });
+      var lab = "", step = Math.ceil(series.length / 7);
+      series.forEach(function (d, i) {
+        if (i % step === 0 || i === series.length - 1) {
+          lab += '<text x="' + x(i) + '" y="' + (H - 4) + '" text-anchor="middle">' +
+            esc(d.day.slice(5)) + "</text>";
+        }
+      });
+      var L = series.length - 1;
+      el.innerHTML =
+        '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" ' +
+        'aria-label="Page views by day">' + grid +
+        '<path class="ar" d="M' + pts.join("L") + "L" + x(L) + "," + y(0) + "L" + x(0) +
+        "," + y(0) + 'Z"/><path class="ln" d="M' + pts.join("L") + '"/>' +
+        series.map(function (d, i) {
+          return i === L ? "" :
+            '<circle class="dot" cx="' + x(i) + '" cy="' + y(d.views) + '" r="2"/>';
+        }).join("") +
+        '<circle class="last" cx="' + x(L) + '" cy="' + y(series[L].views) + '" r="3.5"/>' +
+        '<text class="vlab" x="' + (x(L) + 8) + '" y="' + (y(series[L].views) + 3) + '">' +
+        series[L].views + "</text>" + lab + "</svg>";
+    }
 
-        // ── the headline ────────────────────────────────────────────────────────────
-        var kpi = [
-          ["Page views", d.views, ""],
-          ["Visits", d.sessions, "a run with no 30-minute gap"],
-          ["Visitors", d.visitors, "distinct addresses, not people"],
-          ["Came back", d.returning_visitors,
-            d.multi_day_visitors + " on more than one day"],
-          ["Pages per visit", d.depth.mean, d.depth.one_page + " read only one"],
-          ["Typical visit", human(d.duration.median_engaged), "of those that moved"],
-        ];
-        $("t-kpis").innerHTML = kpi.map(function (k) {
-          return '<div class="kpi"><b>' + esc(k[1]) + "</b><span>" + esc(k[0]) +
-            "</span>" + (k[2] ? "<em>" + esc(k[2]) + "</em>" : "") + "</div>";
-        }).join("");
-        $("t-window").textContent =
-          "Snapshot " + d.generated + ". Sessions from " + (d.window.from || "—") +
-          " to " + (d.window.to || "—") + ", kept " + d.retention.sessions_days +
-          " days; the server's own log is kept " + d.retention.logs_days + ".";
+    function render(d) {
+      $("boot").hidden = true;
+      $("err").hidden = true;
+      $("board").hidden = false;
+      $("win").textContent = (d.window.from || "—") + " → " + (d.window.to || "—");
 
-        // ── excluded ────────────────────────────────────────────────────────────────
-        var names = {
-          scanner_probes: "Scanning for vulnerabilities",
-          redirects: "Redirected, never reached a page",
-          declared_bots: "Bots and crawlers that said so",
-          client_errors: "Asked for something that is not here",
-          assets_and_furniture: "Images, scripts, favicon, robots.txt",
-          off_site_paths: "Paths this site does not publish",
-          never_rendered_a_page: "Asked for a page but never fetched its CSS or JS",
-        };
-        var ex = Object.keys(names).filter(function (k) { return d.excluded[k]; })
-          .map(function (k) { return { k: names[k], v: d.excluded[k] }; });
-        ex.push({ k: "Lines the parser could not read", v: d.unparseable_lines });
-        ex.push({ k: "Counted as a page view", v: d.views });
-        rows($("t-excluded"), [{ t: "Of " + d.requests_total + " requests" },
-          { t: "n", n: true }, { t: "" }], ex,
-          function (r) { return { label: esc(r.k), v: r.v }; });
+      var kpi = [
+        ["Page views", d.views, "", ""],
+        ["Visits", d.sessions, "no 30-minute gap", ""],
+        ["Visitors", d.visitors, "addresses, not people", ""],
+        ["Came back", d.returning_visitors, d.multi_day_visitors + " on another day",
+          d.returning_visitors ? "" : "mute"],
+        ["Pages per visit", d.depth.mean, d.depth.one_page + " read only one", ""],
+        ["Typical visit", dur(d.duration.median_engaged), "of those that moved", ""],
+        ["Scanner probes", d.excluded.scanner_probes || 0, "excluded from all of the above",
+          "warn"],
+      ];
+      $("kpis").innerHTML = kpi.map(function (k) {
+        return '<div class="kpi"' + (k[3] ? ' data-tone="' + k[3] + '"' : "") + "><b>" +
+          esc(k[1]) + "</b><span>" + esc(k[0]) + "</span>" +
+          (k[2] ? "<em>" + esc(k[2]) + "</em>" : "") + "</div>";
+      }).join("");
 
-        // ── when ────────────────────────────────────────────────────────────────────
-        var peak = Math.max.apply(null, d.by_hour.map(function (h) { return h.sessions; }));
-        $("t-hours").innerHTML = d.by_hour.map(function (h) {
-          var pc = peak ? Math.round((h.sessions / peak) * 100) : 0;
-          return '<i style="height:' + Math.max(2, pc) + '%" data-zero="' +
-            (h.sessions ? 0 : 1) + '" title="' + h.hour + ":00 — " + h.sessions +
-            ' visit(s)"></i>';
-        }).join("");
-        var lab = document.createElement("div");
-        lab.className = "hourlab";
-        lab.innerHTML = d.by_hour.map(function (h) {
-          return "<span>" + (h.hour % 3 === 0 ? String(h.hour).padStart(2, "0") : "") +
-            "</span>";
-        }).join("");
-        $("t-hours").after(lab);
+      var parts = [{ k: "views", v: d.views }];
+      Object.keys(LABEL).forEach(function (k) {
+        if (k !== "views" && d.excluded[k]) parts.push({ k: k, v: d.excluded[k] });
+      });
+      var tot = parts.reduce(function (s, p) { return s + p.v; }, 0) || 1;
+      $("comp").innerHTML = parts.map(function (p) {
+        return '<i' + (p.k === "views" ? ' data-mine="1"' : "") + ' style="flex:' + p.v +
+          " 0 0;background:" + TONE[p.k] + '" title="' + esc(LABEL[p.k]) + ": " + p.v +
+          '"></i>';
+      }).join("");
+      /* A share that rounds to zero but is not zero reads as a broken chart rather than
+         as a small number, and page views are 0.15% of everything arriving here — the
+         single most important figure on the page. */
+      var share = function (v) {
+        var pc = (v / tot) * 100;
+        if (v === 0) return "0%";
+        // Written as an entity on purpose: this string goes through innerHTML, where a
+        // bare "<1%" survives only because "<1" is not a valid tag name. Relying on that
+        // is relying on error recovery.
+        if (pc < 1) return "&lt;1%";
+        return Math.round(pc) + "%";
+      };
+      $("comp-legend").innerHTML = parts.map(function (p) {
+        return '<div' + (p.k === "views" ? ' class="mine"' : "") + '><u style="background:' +
+          TONE[p.k] + '"></u>' + esc(LABEL[p.k]) + " <b>" + p.v + "</b> <s>" +
+          share(p.v) + "</s></div>";
+      }).join("");
+      $("comp-total").textContent = d.requests_total + " requests in the log";
 
-        rows($("t-days"), [{ t: "Day" }, { t: "Views", n: true }, { t: "" }],
-          d.by_day.slice(-21).reverse(), function (r) {
-            return {
-              label: esc(r.day) + ' <span class="dim">· ' + r.sessions + " visit(s), " +
-                r.visitors + " visitor(s), " + r.requests + " requests</span>",
-              v: r.views,
-            };
-          });
+      sparkline($("spark"), d.by_day.slice(-21));
+      $("days-sub").textContent = d.by_day.length + " day(s) with a visit";
 
-        // ── who ─────────────────────────────────────────────────────────────────────
-        rows($("t-networks"), [{ t: "Network" }, { t: "Visits", n: true }, { t: "" }],
-          d.networks, function (r) { return { label: esc(r.net), v: r.sessions }; });
-        $("t-countries").innerHTML = d.countries.length
-          ? d.countries.map(function (c) {
-            return '<span class="chip">' + esc(c.code) + " <b>" + c.sessions +
-              "</b></span>";
-          }).join("")
-          : '<span class="chip">not resolved for any visit yet</span>';
-        rows($("t-referrers"), [{ t: "Came from" }, { t: "Visits", n: true }, { t: "" }],
-          d.referrers, function (r) { return { label: esc(r.host), v: r.sessions }; });
-        $("t-tech").innerHTML = d.platforms.concat(d.browsers).map(function (x) {
-          return '<span class="chip">' + esc(x.name) + " <b>" + x.sessions +
-            "</b></span>";
-        }).join("");
+      var peak = d.by_hour.reduce(function (m, h) { return Math.max(m, h.sessions); }, 0) || 1;
+      $("hours").innerHTML = d.by_hour.map(function (h) {
+        return '<i style="opacity:' + (h.sessions ? 0.25 + (h.sessions / peak) * 0.75 : 0.07) +
+          '" title="' + h.hour + ":00 — " + h.sessions + ' visit(s)"></i>';
+      }).join("");
+      var wp = d.by_weekday.reduce(function (m, w) { return Math.max(m, w.sessions); }, 0) || 1;
+      $("wk").innerHTML = d.by_weekday.map(function (w) {
+        return '<div><i style="height:' + (0.35 + (w.sessions / wp) * 1.9) + "rem;opacity:" +
+          (w.sessions ? 0.3 + (w.sessions / wp) * 0.7 : 0.08) + '" title="' + w.sessions +
+          ' visit(s)"></i>' + esc(w.day) + "</div>";
+      }).join("");
 
-        // ── what ────────────────────────────────────────────────────────────────────
-        rows($("t-pages"), [{ t: "Page" }, { t: "Views", n: true }, { t: "" }],
-          d.top_pages, function (r) {
-            return {
-              label: '<a href="' + esc(r.path) + '">' + esc(r.name) + "</a>",
-              v: r.views,
-            };
-          });
-        rows($("t-entries"), [{ t: "Entered through" }, { t: "Visits", n: true },
-          { t: "" }], d.entry_pages, function (r) {
-          return {
-            label: '<a href="' + esc(r.path) + '">' + esc(r.name) + "</a>",
-            v: r.sessions,
-          };
-        });
+      rank($("nets"), d.networks, "net", "sessions");
+      rank($("refs"), d.referrers, "host", "sessions");
+      $("countries").innerHTML = d.countries.length
+        ? d.countries.map(function (c) {
+          return '<span class="chip">' + esc(c.code) + " <b>" + c.sessions + "</b></span>";
+        }).join("")
+        : '<span class="chip">no country resolved yet</span>';
+      $("tech").innerHTML = d.platforms.concat(d.browsers).map(function (t) {
+        return '<span class="chip">' + esc(t.name) + " <b>" + t.sessions + "</b></span>";
+      }).join("") || '<span class="chip">nothing yet</span>';
 
-        // ── visits ──────────────────────────────────────────────────────────────────
-        var names2 = {};
-        d.top_pages.concat(d.entry_pages).forEach(function (p) {
-          names2[p.path] = p.name;
-        });
-        $("t-sessions").innerHTML = d.recent.map(function (r) {
+      rank($("pages"), d.top_pages.slice(0, 14), "name", "views", { link: true });
+      rank($("entries"), d.entry_pages.slice(0, 14), "name", "sessions", { link: true });
+
+      var names = {};
+      d.top_pages.concat(d.entry_pages).forEach(function (p) { names[p.path] = p.name; });
+      $("feed").innerHTML = d.recent.length
+        ? d.recent.map(function (r) {
           var when = new Date(r.start * 1000).toLocaleString("en-GB", {
             timeZone: "Asia/Jakarta", day: "2-digit", month: "short",
             hour: "2-digit", minute: "2-digit", hour12: false,
           });
           var who = r.net || (r.country ? "network not named" : "unknown network");
-          var head = "<b>" + esc(when) + "</b>" +
-            "<span>" + esc(human(r.seconds)) + "</span>" +
-            "<span>" + esc(r.country || "??") + " · " + esc(who) + "</span>" +
-            "<span>" + esc(r.platform) + " / " + esc(r.browser) + "</span>" +
+          var head = "<b>" + esc(when) + "</b><span>" + esc(dur(r.seconds)) + "</span>" +
+            '<span class="who">' + esc(r.country || "??") + " · " + esc(who) + "</span>" +
+            "<span>" + esc(r.platform) + "/" + esc(r.browser) + "</span>" +
             (r.returning
               ? '<span class="ret">visit #' + r.visit_no +
-                (r.days_seen > 1 ? ", " + r.days_seen + " days" : "") + "</span>"
+                (r.days_seen > 1 ? " · " + r.days_seen + " days" : "") + "</span>"
               : "<span>first visit</span>") +
-            (r.from ? "<span>from " + esc(r.from) + "</span>" : "");
-          var path = r.pages.map(function (p) {
-            return '<a href="' + esc(p) + '">' + esc(names2[p] || p) + "</a>";
-          }).join(' <span>&rarr;</span> ');
-          return '<div class="visit"><div class="vh">' + head + "</div>" +
-            '<div class="path">' + path + "</div></div>";
-        }).join("");
+            (r.from ? "<span>← " + esc(r.from) + "</span>" : "");
+          return '<div class="visit" data-ret="' + (r.returning ? 1 : 0) +
+            '"><div class="vh">' + head + '</div><div class="path">' +
+            r.pages.map(function (p) {
+              return '<a href="' + esc(p) + '">' + esc(names[p] || p) + "</a>";
+            }).join(' <em>→</em> ') + "</div></div>";
+        }).join("")
+        : '<div class="empty">no visits recorded yet</div>';
 
-        // ── scanners ────────────────────────────────────────────────────────────────
-        rows($("t-probes"), [{ t: "Asked for" }, { t: "Times", n: true }, { t: "" }],
-          d.top_probes, function (r) { return { label: esc(r.path), v: r.n }; });
-      })
-      .catch(function (e) {
-        $("t-state").textContent =
-          "Could not load the snapshot: " + e.message +
-          ". It is written every ten minutes by ops/traffic; if this persists the timer " +
-          "is not running.";
-      });
+      $("probes").innerHTML = d.top_probes.length
+        ? d.top_probes.map(function (p) {
+          return '<div class="probe"><span>' + esc(p.path) + "</span><b>" + p.n + "</b></div>";
+        }).join("")
+        : '<div class="empty">none in the retained log</div>';
+      $("probe-sub").textContent = (d.excluded.scanner_probes || 0) + " probe(s) · " +
+        Math.round(((d.excluded.scanner_probes || 0) / (d.requests_total || 1)) * 100) +
+        "% of all traffic";
+
+      fetched = Date.now();
+      tick();
+    }
+
+    function tick() {
+      if (!fetched) return;
+      var s = Math.round((Date.now() - fetched) / 1000);
+      $("ago").textContent = s < 60 ? "updated " + s + "s ago"
+        : "updated " + Math.round(s / 60) + "m ago";
+      $("live").dataset.stale = s > 900 ? "1" : "0";
+    }
+
+    function load() {
+      $("refresh").dataset.spin = "1";
+      fetch("/assistant/api/traffic", { headers: { accept: "application/json" } })
+        .then(function (r) {
+          if (!r.ok) throw new Error("snapshot not ready (HTTP " + r.status + ")");
+          return r.json();
+        })
+        .then(function (d) {
+          if (d.error) throw new Error(d.error);
+          render(d);
+        })
+        .catch(function (e) {
+          $("boot").hidden = true;
+          $("err").hidden = false;
+          $("err").textContent = "Could not load the snapshot: " + e.message +
+            " — it is written every ten minutes by ops/traffic. If this persists, the " +
+            "timer is not running.";
+        })
+        .then(function () { $("refresh").dataset.spin = "0"; });
+    }
+
+    $("refresh").addEventListener("click", load);
+    setInterval(tick, 10000);
+    setInterval(load, 120000);
+    load();
   })();
 </script>
