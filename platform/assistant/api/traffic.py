@@ -80,7 +80,7 @@ FURNITURE = re.compile(r"^/(favicon\.ico|robots\.txt|sitemap\.xml|manifest\.webm
 SITE_PAGES = {
     "/": "Home", "/work/": "Every question", "/about/": "About", "/cv/": "CV",
     "/stack/": "Stack", "/standards/": "Standards",
-    "/publishing/": "Publishing and corrections", "/contribute/": "Contribute",
+    "/contribute/": "Contribute",
     "/people/": "People", "/rights/": "Rights and licences", "/errata/": "Errata",
     "/traffic/": "This page",
 }

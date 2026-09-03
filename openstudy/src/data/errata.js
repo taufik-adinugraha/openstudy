@@ -1,8 +1,9 @@
 /**
  * Corrections made to published work, newest first.
  *
- * WHY THIS FILE IS EMPTY, AND WHY THAT IS THE POINT. /publishing/ has always said that a
- * correction means a new version with a visible supersession trail. It was a promise with
+ * WHY THIS FILE IS EMPTY, AND WHY THAT IS THE POINT. The site has always said that a
+ * correction means a new version with a visible supersession trail — a rule that now
+ * lives on the page this file feeds, having moved off /publishing/ when that was deleted. It was a promise with
  * no visible instance anywhere on the site, so a reader could not check whether it had
  * ever been kept. An empty list is a CHECKABLE claim — nothing has been corrected yet —
  * where the promise alone was not.
