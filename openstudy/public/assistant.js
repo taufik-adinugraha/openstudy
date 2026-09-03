@@ -229,10 +229,9 @@
      not do, so nobody spends their first question discovering the limit. */
   var hint = document.createElement("p");
   hint.className = "ask-hint";
-  hint.innerHTML = "<b>Hi \u2014 I can find pages and explain words.</b> Ask me where " +
-    "something is, or what a term on a page means. Ask in English or Bahasa, whichever " +
-    "you like. If a question needs real judgement \u2014 whether a finding can be relied " +
-    "on, what it implies \u2014 I will pass you to Taufik rather than guess. \ud83d\ude0a";
+  hint.innerHTML = "<b>Hi \u2014 I can help you to find pages and explain words.</b> " +
+    "If a question needs real judgement, I will pass you to Taufik rather than guess. " +
+    "\ud83d\ude0a";
   log.appendChild(hint);
 
   /* `moveFocus` is false on the initial call. Without it the launcher took focus on every
