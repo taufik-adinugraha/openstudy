@@ -23,6 +23,7 @@
 // integer lattice deltas — 37,374 source points reduced to 16,587.
 // `ops/article check transit-equity` enforces the numbers.
 import "../styles/tokens.css";
+import OPS from "../data/operational.json";
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
 import P from "../data/plain.json";
@@ -889,6 +890,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             do.
           </p>
         </div>
+
+        <h2 id="operations">Could this run in daily operations?</h2>
+        <p>
+          <span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span> — {OPS.scope}
+        </p>
+        <p>{OPS.preamble}</p>
+        <p><b>What stops it.</b> {OPS.blocker}</p>
+        <p><b>What it would need.</b> {OPS.needs}</p>
 
         <h2>If you want the detail</h2>
         <p>

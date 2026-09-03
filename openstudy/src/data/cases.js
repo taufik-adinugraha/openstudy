@@ -34,6 +34,14 @@ export const CASES = [
       + "rising. Find yours on the map.",
     // no /work/ deep section, so its methods link goes to its own technical article
     methods: "/jakarta/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "deployable with limits",
+      scope: "the map of which neighbourhoods sit below the line — not flood prediction",
+      blocker: "G-C5, subsidence ranking against observed flood events, failed. G-C3 is still pending.",
+      needs: "nothing for the descriptive map, which is a measurement rather than a forecast. Ranking flood risk with it needs the failed check to pass first.",
+    },
     dash: "The map",
   },
   {
@@ -45,6 +53,14 @@ export const CASES = [
       + `what rail adds lands inside Jakarta, which holds `
       + `${pc(W.transit.dki_share_of_pop)} of the region's people.`,
     methods: "/transit/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "none of it yet",
+      blocker: "two of four checks failed, on the timetable and on the network. The external comparison never ran — it needs live Google Routes calls that were not authorised.",
+      needs: "the two failed checks passing, and an authorised routing comparison. GTFS feeds change without notice, so operational use also needs feed-drift monitoring nobody has built.",
+    },
   },
   {
     slug: "haze", dir: "fire-haze",
@@ -53,6 +69,14 @@ export const CASES = [
     answer: "Where fire is likely tomorrow, yes — better than the index in operational "
       + "use today. Who lit it, no. The check that tried to answer that one failed.",
     methods: "/haze/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "deployable with limits",
+      scope: "next-day ignition risk. NOT attribution — where the smoke came from must not be used to name a province.",
+      blocker: "G-J3, the attribution check, agrees on 61.3% of episode days against a registered 70%. G-J5, the seasonal replay, also failed.",
+      needs: "a rebuilt ingest. Today it backfills whole seasons, and a queue bug in this pipeline once cost three years of data before anyone noticed.",
+    },
   },
   {
     slug: "poverty", dir: "poverty-map",
@@ -61,6 +85,14 @@ export const CASES = [
     answer: "Between provinces, yes. Within one, no — and the usual way of checking "
       + "such a map makes it look nearly twice as accurate as it is.",
     methods: "/poverty/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "none — the model surface is deliberately not published",
+      blocker: "G-F1 is a hard fail: leave-one-province-out skill. A random fold on the same rows reaches R² 0.65, which is the inflation a non-spatial fold buys rather than skill.",
+      needs: "out-of-sample skill measured the way it would be used, predicting a province the model has never seen. Until then the page ships the official figures and no surface of its own.",
+    },
   },
   {
     slug: "rice", dir: "rice-security",
@@ -71,6 +103,14 @@ export const CASES = [
       + `${pc(1 - W.rice.thinning.ladder[1].cycles_vs_full)} of the harvests disappear. `
       + "The limit is how often it looks, not how finely it sees.",
     methods: "/rice/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "none",
+      blocker: "all five checks failed, including both blocking ones. The decisive one is the temporal hold-out: does this work on a season it has not seen.",
+      needs: "more than a pipeline. Continuous ingest would ask the question this model already fails, weekly and in public. The reconciliation that looks strongest, R² 0.82, appears only after fitting to the same official statistics it is meant to predict.",
+    },
   },
   {
     slug: "forest", dir: "forest-watch",
@@ -80,6 +120,14 @@ export const CASES = [
       + "names, almost nothing. Nearly half that forest sits near a mill before a tree "
       + "comes down.",
     methods: "/forest/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "deployable with limits",
+      scope: "the alert stream and the mill-pressure ranking",
+      blocker: "G-H1 failed on a 5.9% worst-case deviation against a 5% tolerance — but 99.7% of 335 comparisons sit inside it, and across the 324 units above the 100 ha materiality floor it passes at 3.9%. The failure is on an immaterial unit, and it is published rather than waived.",
+      needs: "the least of any case here: RADD alerts already arrive weekly, so the ingest is closest to operational. What is missing is alerting and an on-call owner, not science.",
+    },
   },
   {
     slug: "nightlights", dir: "nightlights-pulse",
@@ -88,6 +136,14 @@ export const CASES = [
     answer: "Almost everywhere, yes. This is the one question these satellites answer "
       + "without standing in for something else — light pollution is what they measure.",
     methods: "/nightlights/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "none",
+      blocker: "G-A2 failed: the mapping beats simply assuming last year's growth in only 44% of provinces, against a registered 60%. It was also scored on one out-of-sample year rather than the rolling backtest the spec asked for.",
+      needs: "a mapping that beats the naive baseline. Nothing about the ingest is the constraint here.",
+    },
   },
   {
     slug: "airquality", dir: "air-quality",
@@ -96,6 +152,14 @@ export const CASES = [
     answer: "Almost certainly not. Across the whole of greater Jakarta one instrument "
       + "was still reporting, and it sent a fraction of the month.",
     methods: "/airquality/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "blocked by inputs",
+      scope: "none, and the model is not the reason",
+      blocker: "four of six checks failed, but the one that decides it is G-E4: three stations at 80% hourly completeness over 90 days. Only 2 of 24 registered public sensors still report, and two last published thousands of days ago.",
+      needs: "a working sensor network. That is a procurement and maintenance problem rather than a modelling one — a production system on this feed would have degraded silently.",
+    },
   },
   {
     slug: "trade", dir: "trade-complexity",
@@ -104,6 +168,14 @@ export const CASES = [
     answer: "The shortlist is bananas and T-shirts. Of 400 candidate products, the ones "
       + "within reach and worth learning number two.",
     methods: "/trade/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "none",
+      blocker: "the export reconciliation against UN Comtrade failed, and so did the nickel capital-goods test.",
+      needs: "reconciliation inside tolerance first. Trade statistics are revised for years after publication, so anything operational also needs a revision policy.",
+    },
   },
   {
     slug: "narrative", dir: "global-narrative",
@@ -111,6 +183,14 @@ export const CASES = [
     audience: "If you work on Indonesia's image abroad",
     answer: "Its neighbours, and very nearly nobody else.",
     methods: "/narrative/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "unproven",
+      scope: "none yet — and nothing here has failed",
+      blocker: "no check failed, but two of four have not run. Unrun is not passed, so it cannot be called deployable either way.",
+      needs: "the two pending checks run. Its feeds are already near-real-time, so of everything here this is the one whose readiness is a question of evidence rather than engineering.",
+    },
   },
 ];
 

@@ -162,6 +162,36 @@ public remote. Credentials are passed on the command line rather than written to
 credentials still being empty. If GCS is the one that gets credentials, delete the R2
 script rather than maintaining two paths that both claim to be the backup.
 
+## ops/readiness
+
+"Could this run in daily operations?" is the question a ministry or an NGO actually asks,
+and the site answered it nowhere — the gate tallies were on the page, but a reader had to
+work out for themselves what four failed checks meant for deployment.
+
+The answer is a **judgement, not a derived number**, and that is why it is not computed
+from the gate counts: fire-haze's next-day ignition forecast is deployable while its
+attribution is not, and both sit behind the same five gates. So it is written once in
+`openstudy/src/data/cases.js`, beside the rest of the register, and distributed from
+there — because each case is its own Astro app with its own root and cannot import the
+register. Trying that broke all ten builds once. This follows `ops/glossary`: one source,
+ten generated copies, `verify` failing on drift.
+
+| command | |
+|---|---|
+| *(no flag)* | write `cases/<dir>/web/src/data/operational.json` for every case |
+| `verify` | exit non-zero if a copy is missing or has drifted from the register |
+| `show` | print the verdicts as a table, writing nothing |
+
+The verdicts are a **closed set** — `deployable`, `deployable with limits`,
+`feasibility only`, `blocked by inputs`, `unproven` — and an unrecognised one is a hard
+error rather than a new category, so the vocabulary cannot quietly expand case by case.
+Every segment also carries one shared sentence: all ten pipelines are batch backfills
+today, so anything operational means rebuilding the ingest whatever the verdict says.
+
+It renders in two places from the same field: a section on each plain page above "If you
+want the detail", and a one-line verdict per case on `/work/`, so a buyer comparing ten
+cases need not open ten pages.
+
 ## ops/serve-static
 
 Twelve Astro dev servers cost 4,579 MB between them — a file watcher, a Vite graph and

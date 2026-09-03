@@ -24,6 +24,7 @@
 // is pipeline/shapes.py output, 227,487 points reduced to 7,893.
 // `ops/article check jakarta-sinking` enforces the numbers.
 import "../styles/tokens.css";
+import OPS from "../data/operational.json";
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
 import A from "../data/article.json";
@@ -472,6 +473,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             shows, and using it as one would put attention on the wrong streets.
           </p>
         </div>
+
+        <h2 id="operations">Could this run in daily operations?</h2>
+        <p>
+          <span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span> — {OPS.scope}
+        </p>
+        <p>{OPS.preamble}</p>
+        <p><b>What stops it.</b> {OPS.blocker}</p>
+        <p><b>What it would need.</b> {OPS.needs}</p>
 
         <h2>If you want the detail</h2>
         <p>

@@ -21,6 +21,7 @@
 // Every figure is imported from pipeline/plain_extract.py, which reads the same records
 // the technical pages read. `ops/article check air-quality` enforces that.
 import "../styles/tokens.css";
+import OPS from "../data/operational.json";
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
 import P from "../data/plain.json";
@@ -812,6 +813,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             unverifiable. Pairing is how a network stays checkable.
           </li>
         </ol>
+
+        <h2 id="operations">Could this run in daily operations?</h2>
+        <p>
+          <span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span> — {OPS.scope}
+        </p>
+        <p>{OPS.preamble}</p>
+        <p><b>What stops it.</b> {OPS.blocker}</p>
+        <p><b>What it would need.</b> {OPS.needs}</p>
 
         <h2>If you want the detail</h2>
         <p>

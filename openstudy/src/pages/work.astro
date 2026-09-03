@@ -77,6 +77,17 @@ const deepSet = new Set(DEEP);
             <p class="qfor">{c.audience}</p>
             <h3><a href={plainUrl(c.slug) ?? dashUrl(c.slug)}>{c.question}</a></h3>
             <p class="qans">{c.answer}</p>
+                {/* The operational verdict, so someone comparing ten cases need not open
+                    ten pages to find which are deployable. Same register field the plain
+                    pages render, distributed to them by ops/readiness. */}
+                {c.operational && (
+                  <p class="qops">
+                    <span class="stamp">{c.operational.verdict.toUpperCase()}</span>
+                    {" · "}
+                    <a href={`${plainUrl(c.slug) ?? dashUrl(c.slug)}#operations`}
+                      >in daily operations<span aria-hidden="true"> →</span></a>
+                  </p>
+                )}
             <p class="qlinks">
               {plainUrl(c.slug) && <a href={plainUrl(c.slug)}>Read the answer<span aria-hidden="true"> →</span></a>}
               <a href={dashUrl(c.slug)}>{dashLabel(c.slug)}<span aria-hidden="true"> →</span></a>
@@ -438,4 +449,8 @@ const deepSet = new Set(DEEP);
     border-top: 1px solid var(--rule); font-family: var(--sans);
     font-size: 0.79rem; font-style: normal; line-height: 1.5;
     color: var(--muted); opacity: 0.9; }
+
+  /* the operational verdict line under each case answer */
+  .qops { margin: 0.35rem 0 0; font-size: 12px; letter-spacing: 0.02em; }
+  .qops .stamp { color: var(--faint); }
 </style>
