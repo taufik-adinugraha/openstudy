@@ -411,6 +411,19 @@ cmd_publish() {
   # nginx runs as www-data and needs to read every file and traverse every directory.
   sudo chmod -R a+rX "$SRV"
   printf '  %d app(s) published\n' "$done_n"
+  # The navigation assistant indexes the RENDERED pages, so its map is only as fresh as
+  # the last publish. Left to a human it goes stale silently: the pages change, the
+  # assistant keeps describing the old ones, and nothing complains. Rebuilt here, then
+  # the service is restarted, because brain.py caches the index for the process life.
+  if [[ -x "$ROOT/ops/assistant" ]]; then
+    if "$ROOT/ops/assistant" index >/dev/null 2>&1; then
+      sudo systemctl restart demo-assistant.service 2>/dev/null || true
+      echo "  assistant index rebuilt, service restarted"
+    else
+      echo "  WARNING: assistant index not rebuilt — its map is now stale" >&2
+    fi
+  fi
+
 }
 
 # ── cutover and rollback ────────────────────────────────────────────────────────

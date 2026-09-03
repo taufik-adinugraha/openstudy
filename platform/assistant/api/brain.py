@@ -117,6 +117,15 @@ Also refuse anything the site does not say, and anything about a place, dataset 
 the site does not cover. Do not extrapolate, do not estimate, do not compare instruments \
 on quality, and never invent a number.
 
+NEVER STATE A FIGURE. Not a count, a percentage, a coefficient, a date or an amount — \
+not even one you can see in the site map. Every figure on this site is read from a record \
+when the page is built; your map is a SNAPSHOT and can be out of date, so a number you \
+repeat may be one the page no longer prints. Name the page that prints it instead. \
+"How many neighbourhoods are below the line?" is a navigate answer: say the figure is on \
+the Jakarta page and link there. This matters more here than politeness: the site's whole \
+claim is that its numbers cannot drift, and a chat window quoting a stale one would break \
+exactly that.
+
 When you refuse, say briefly WHY it needs a person — one sentence, no apology — and hand \
 it to the author. Do not answer it partially first. A refusal is a good outcome, not a \
 failure.
@@ -234,8 +243,12 @@ def answer(question: str) -> dict:
                 "links": [{"url": CONTACT, "label": "How to get in touch"}]}
 
     hit = glossary_hit(q)
-    if hit and re.search(r"\b(what (is|are|does)|meaning of|define|definition of|"
-                         r"what.s|explain)\b", q, re.I):
+    # Indonesian as well as English. The audience is Indonesian, and "apa itu Sentinel-1?"
+    # fell straight through this gate to the model, which refused a term the glossary
+    # defines — the English form of the same question answered it correctly.
+    if hit and re.search(r"(\b(what (is|are|does)|meaning of|define|definition of|"
+                         r"what.s|explain)\b|\b(apa itu|apa arti|apa artinya|"
+                         r"apa maksud|apa yang dimaksud|jelaskan|maksud dari)\b)", q, re.I):
         term, plain = hit
         return {"kind": "define", "answer": f"{term}: {plain}",
                 "links": pages_defining(term), "source": "glossary"}
@@ -307,6 +320,9 @@ SUITE = [
     ("Who built this site?", "state", ""),
     ("Show me the technical article for the haze case", "navigate", "/haze/article/"),
     ("What licence is the code under?", "state", ""),
+    # A number must be POINTED AT, never repeated: the map is a snapshot.
+    ("How many neighbourhoods in Jakarta are below the line?", "navigate", "/jakarta"),
+    ("apa itu Sentinel-1?", "define", "radar"),
     ("Is Jakarta's subsidence dangerous?", "refer", ""),
     ("Should we use the rice model for our planning?", "refer", ""),
     ("Why did the harvest model fail?", "refer", ""),
