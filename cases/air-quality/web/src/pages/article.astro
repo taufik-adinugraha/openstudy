@@ -7,6 +7,13 @@
  * from the numbers. SVG only: no WebGL, no canvas.
  */
 import "../styles/tokens.css";
+import OPS from "../data/operational.json";
+// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
+// the issue template arrive with the operational block, so neither is copied per template.
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
 import A from "../data/article.json";
@@ -1312,6 +1319,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </div>
     </section>
     </main>
+
+    <p class="fixme">
+      <b>Found something wrong on this page?</b>
+      <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+      {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+      credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+      a finding says so on the page.
+    </p>
     <button type="button" class="totop" aria-label="Back to top">
       <span aria-hidden="true">&uarr;</span> Top
     </button>

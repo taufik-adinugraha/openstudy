@@ -23,6 +23,12 @@
 // gates, made clickable.
 import "../styles/tokens.css";
 import OPS from "../data/operational.json";
+// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
+// the issue template arrive with the operational block, so neither is copied per template.
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import A from "../data/article.json";
 // the FWI comparison lives in skill.json, not in the article extract
 import S from "../../public/data/skill.json";
@@ -698,6 +704,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       .foot { margin-top: 2.6rem; padding-top: 1.1rem; border-top: 1px solid var(--rule, #223);
         font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; color: var(--muted, #8a9); }
     </style>
+
+    <p class="fixme">
+      <b>Found something wrong on this page?</b>
+      <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+      {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+      credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+      a finding says so on the page.
+    </p>
     <button type="button" class="totop" aria-label="Back to top">
       <span aria-hidden="true">&uarr;</span> Top
     </button>

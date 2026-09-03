@@ -1,0 +1,133 @@
+---
+import Page from "../layouts/Page.astro";
+import { ERRATA, REPO } from "../data/errata.js";
+import { CASES, word, Word } from "../data/cases.js";
+import G from "../data/gates.json";
+
+// Every entry is read from data/errata.js, so the count in the prose and the rows in the
+// table cannot disagree — and an empty list renders as a claim rather than a blank page.
+const changed = ERRATA.filter((e) => e.changed_finding).length;
+const fmt = (iso) =>
+  new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB",
+    { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+---
+
+<Page
+  title="Errata"
+  description="Every correction made to published work on this site, who found it, and whether it changed a finding."
+  current="/errata/"
+>
+  <h1>Errata<br /><em>and who caught them</em></h1>
+  <p class="lead">
+    Every correction made to work published here, newest first, with the name of whoever
+    found it and whether it changed a finding or only the prose.
+  </p>
+
+  <section class="sec">
+    <div class="rail">The record<span>{ERRATA.length} to date</span></div>
+    <div class="col">
+      {ERRATA.length === 0 ? (
+        <>
+          <h2>Nothing has been corrected yet</h2>
+          <p>
+            That is a statement about this page's age, not about the work.
+            {Word(CASES.length)} instruments are published here, {word(G.failed)} of their
+            pre-registered checks failed, and no outside reader has yet found an error in
+            what survived. The honest reading is that not many people have looked.
+          </p>
+          <p>
+            <b>This page existing empty is the point.</b> Elsewhere the site promises that
+            a correction means a new version with a visible supersession trail. Until this
+            page, that was a promise with nothing to inspect — you could not tell whether
+            it had ever been kept, or ever been tested. An empty list is at least a claim
+            you can check, and it commits the site to filling it in.
+          </p>
+          <p>
+            The first entry will be worth more than any finding on the site. Work that
+            publishes its own failed checks is auditing itself; work that also publishes
+            what a stranger caught is being audited.
+          </p>
+        </>
+      ) : (
+        <>
+          <h2>
+            {ERRATA.length} correction{ERRATA.length === 1 ? "" : "s"}, {changed} of which
+            changed a finding
+          </h2>
+          <div class="tw">
+            <table>
+              <thead>
+                <tr>
+                  <th>When</th><th>Page</th><th>What was wrong</th>
+                  <th>Found by</th><th>Changed the finding</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ERRATA.map((e) => (
+                  <tr>
+                    <td>{fmt(e.date)}</td>
+                    <td><a href={e.page}>{e.page}</a></td>
+                    <td>
+                      {e.why}
+                      <span class="dim"> Was: “{e.was}” Now: “{e.now}”.</span>
+                    </td>
+                    <td>
+                      {e.found_by}
+                      {e.affiliation && <span class="dim">, {e.affiliation}</span>}
+                      {e.issue != null && (
+                        <> — <a href={`${REPO}/issues/${e.issue}`}>issue {e.issue}</a></>
+                      )}
+                    </td>
+                    <td>{e.changed_finding ? "Yes" : "No"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="rail">How it works<span>and what it costs you</span></div>
+    <div class="col">
+      <h2>Reporting one</h2>
+      <p>
+        Every page on this site carries a line at the foot of it that opens a pre-filled
+        issue naming that page. You do not need to know which figure is wrong, or why —
+        “the second chart does not match the number in the sentence above it” is a
+        complete and useful report. If you would rather not use GitHub, email works and
+        costs you nothing in visibility.
+      </p>
+      <p>
+        <b>You are not expected to be right.</b> A report that turns out to be mistaken
+        costs a reply and nothing else, and it is not published anywhere. That asymmetry
+        is deliberate: the cost of a wrong report should be near zero, because the cost of
+        an unreported error is a page that stays wrong.
+      </p>
+      <h2>What happens next</h2>
+      <p>
+        A correction is a new version with the old one still reachable, never a silent
+        edit — the rule is on <a href="/publishing/">publishing and corrections</a>. If
+        the correction changes a finding, the page says so where the finding is, not only
+        here. If it changes only the prose, it appears here and nowhere else.
+      </p>
+      <p>
+        <b>You are credited by name unless you ask not to be</b>, and the credit sits
+        beside the correction rather than in a list of acknowledgements nobody reads.
+        Affiliation is only shown if you supply one; several of these instruments
+        recalculate figures that somebody defends professionally, and
+        <a href="/contribute/">the cost of putting your name to that</a> is yours to
+        weigh, not mine.
+      </p>
+      <h2>What this page is not</h2>
+      <p>
+        It is not a changelog. Ordinary revisions — a redrawn chart, a clearer sentence, a
+        new month of data — are visible in
+        <a href={REPO}>the repository's history</a> and do not appear here. This page is
+        only for the case where something published was <em>wrong</em>.
+      </p>
+    </div>
+  </section>
+</Page>

@@ -7,6 +7,13 @@
 // chart, so the page can be built and reviewed while ingest is still streaming. No number
 // on this page is invented in the browser — all of them come from the pipeline's JSON.
 import "../styles/tokens.css";
+import OPS from "../data/operational.json";
+// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
+// the issue template arrive with the operational block, so neither is copied per template.
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import "maplibre-gl/dist/maplibre-gl.css";
 import A from "../data/article.json";
 
@@ -2509,6 +2516,14 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
       <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
     </nav>
+
+    <p class="fixme">
+      <b>Found something wrong on this page?</b>
+      <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+      {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+      credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+      a finding says so on the page.
+    </p>
     <button type="button" class="totop" aria-label="Back to top">
       <span aria-hidden="true">&uarr;</span> Top
     </button>

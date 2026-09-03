@@ -3,6 +3,13 @@
 // the clock → who is exposed → validation → methodology. Identity: bathymetric blue → cyan
 // for subsidence, coral reserved for flood exposure (spec §C6).
 import "../styles/tokens.css";
+import OPS from "../data/operational.json";
+// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
+// the issue template arrive with the operational block, so neither is copied per template.
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import "maplibre-gl/dist/maplibre-gl.css";
 const S = (await import("../data/summary.json").catch(() => null))?.default ?? null;
 // review findings (pipeline/review.py → pipeline/article.py). Corrections made to this
@@ -1060,6 +1067,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Written for anyone</span><span class="vn-sm">For anyone</span></a>
       <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
     </nav>
+
+    <p class="fixme">
+      <b>Found something wrong on this page?</b>
+      <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+      {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+      credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+      a finding says so on the page.
+    </p>
     <button type="button" class="totop" aria-label="Back to top">
       <span aria-hidden="true">&uarr;</span> Top
     </button>

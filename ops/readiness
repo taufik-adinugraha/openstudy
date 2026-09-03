@@ -54,6 +54,31 @@ PREAMBLE = ("Every pipeline here is a batch backfill: it fetches a season or an 
 
 FIELDS = ("verdict", "scope", "blocker", "needs")
 
+# Where a reader reports a mistake. This travels with the operational block because a
+# case app cannot import the site register, and this file is already how per-case page
+# data crosses that boundary — the alternative was the repository URL and the whole issue
+# template inlined into thirty templates, which is thirty copies to drift. The page
+# supplies its own path; everything else is the same everywhere.
+REPORT = {
+    "repo": "https://github.com/taufik-adinugraha/openstudy",
+    "email": "taufik@openstudy.id",
+    "errata": "/errata/",
+    "body": "\n".join([
+        "Page: {PAGE}",
+        "",
+        "**What looks wrong**",
+        "",
+        "**What it should say instead**",
+        "",
+        "**How you know** — a source, a record, or the arithmetic. A hunch is welcome",
+        "too; say so and it will be checked rather than dismissed.",
+        "",
+        "---",
+        "Corrections are credited by name at https://openstudy.id/errata/ unless you ask",
+        "otherwise. If one changes a finding, the page says so and says who found it.",
+    ]),
+}
+
 
 class Unreadable(Exception):
     pass
@@ -102,6 +127,7 @@ def payload(rec: dict) -> dict:
                  "edit this file: `ops/readiness verify` fails when it drifts from the "
                  "register, and the next write overwrites it."),
         "preamble": PREAMBLE,
+        "report": REPORT,
         **{f: rec[f] for f in FIELDS},
     }
 
@@ -145,7 +171,7 @@ def main() -> int:
                 problems.append(f"{c['slug']}: {d.relative_to(ROOT)} unreadable — {e}")
                 continue
             want = payload(c)
-            drift = [f for f in ("preamble", *FIELDS) if have.get(f) != want[f]]
+            drift = [f for f in ("preamble", "report", *FIELDS) if have.get(f) != want[f]]
             if drift:
                 problems.append(f"{c['slug']}: drifted from the register on "
                                 f"{', '.join(drift)} — run ops/readiness")
