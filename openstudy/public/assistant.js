@@ -272,12 +272,23 @@
     ' stroke="var(--accent, #8fd6c8)" stroke-width="2.5" stroke-linecap="round"/>',
     '</g>',
     // three z's drifting off the head, OUTSIDE the bobbing group so they rise straight
-    // up rather than inheriting the bob and wobbling sideways
+    // up rather than inheriting the bob and wobbling sideways.
+    //
+    // SIZE GROWS WITH HEIGHT: 7 nearest the head, then 9, then 11. It was the other way
+    // round, which read as a z shrinking into the distance — the wrong metaphor. These
+    // are not receding, they are a breath expanding as it leaves, so the one furthest out
+    // is the largest. The per-z scale in ask-drift then grows each one along its own
+    // travel as well, so the two effects agree instead of cancelling.
+    //
+    // The top z is at x=69 rather than 71: at font-size 11 its glyph reaches about x=76,
+    // and the drift adds 7 more, which would sit past the 86-unit viewBox. It still
+    // renders (the svg is overflow:visible) but the button is pinned 1rem from the
+    // viewport edge, so there is not much room to spend.
     '<g fill="var(--accent, #8fd6c8)"',
     ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-weight="700">',
-    '<text class="ask-float" x="64" y="46" font-size="11">z</text>',
-    '<text class="ask-float ask-float2" x="68" y="40" font-size="9">z</text>',
-    '<text class="ask-float ask-float3" x="71" y="35" font-size="7">z</text>',
+    '<text class="ask-float" x="64" y="46" font-size="7">z</text>',
+    '<text class="ask-float ask-float2" x="67" y="40" font-size="9">z</text>',
+    '<text class="ask-float ask-float3" x="69" y="33" font-size="11">z</text>',
     '</g>',
     '</svg>'
   ].join("");
