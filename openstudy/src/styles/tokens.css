@@ -116,10 +116,22 @@ body::before {
   flex-wrap: wrap;
 }
 .brand {
+  display: inline-flex; align-items: center; gap: 0.5rem;
   font-family: var(--sans); font-weight: 600; font-size: 0.9rem;
   letter-spacing: 0.02em; text-decoration: none; color: var(--ink);
 }
-.brand span { color: var(--accent); text-shadow: 0 0 14px var(--glow); }
+.brand-mark { display: block; flex: 0 0 auto; }
+/* Was `.brand span`, which now also matches the wrapper the words sit in and would tint
+   the whole wordmark. Scoped to the top-level domain, which is the only part that is
+   ever the accent colour. */
+.brand .tld { color: var(--accent); text-shadow: 0 0 14px var(--glow); }
+/* THE WORDS GO, THE MARK STAYS. Below 700px the header has five nav items to fit and the
+   name is already in the tab title and the page title; the mark alone is enough to say
+   where home is. This is the page's decision and not the asset's: a media query inside an
+   SVG measures that file's own rendered width, not the device's. */
+@media (max-width: 700px) {
+  .brand .words { display: none; }
+}
 .nav { display: flex; gap: 1.15rem; flex-wrap: wrap; margin-left: auto; }
 .nav a {
   font-family: var(--sans); font-size: 0.78rem; letter-spacing: 0.05em;
