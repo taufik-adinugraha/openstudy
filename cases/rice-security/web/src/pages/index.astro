@@ -360,6 +360,14 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
          Each of these lands on the section that answers it. */
       .curious { margin: 1.6rem 0 0; padding: 1rem 1.2rem;
         border: 1px solid var(--rule, #223); background: rgba(255,255,255,0.025); }
+      /* FULL WIDTH, NOT ONE COLUMN. .hero-top is a two-column grid holding the
+         headline and the lede, and this card is its third child — so auto-placement
+         dropped it into column one of a new row and left column two empty beside it.
+         The questions are the entry point for a reader who wants their own question
+         answered rather than a tour, and they were being shown in a half-width
+         single file. Spanning both columns lets the auto-fit grid inside it lay them
+         out three across, as the haze case already does. */
+      .hero-top .curious { grid-column: 1 / -1; }
       .curious-head { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem;
         align-items: baseline; margin: 0 0 0.7rem; font-size: 0.95rem; }
       .curious ul { list-style: none; margin: 0; padding: 0; display: grid;
