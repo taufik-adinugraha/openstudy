@@ -1179,16 +1179,36 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
 # wants_the_article() sees a question that is not plainly navigation and sends it to be
 # explained; and when the day's long answers were spent, a reader asking where they stood
 # got "I cannot explain or discuss today". The assistant knew exactly where they were.
+def _plain(q: str) -> str:
+    """Normalise contractions before matching.
+
+    THE FIRST VERSION OF THIS PATTERN MISSED BY ONE APOSTROPHE. It accepted "i'm" and
+    "i am" and was asked "do you know what im reading now?" — so the reader got a list of
+    three unrelated pages from the router, twice, for a question the server could answer
+    from the request it was already holding. Typing "im" is not a variant worth enumerating
+    inside a pattern; it is one worth removing before the pattern runs.
+    """
+    t = q.lower().replace("’", "'")
+    t = re.sub(r"\bi'?m\b", "i am", t)
+    t = re.sub(r"\bwe'?re\b", "we are", t)
+    t = re.sub(r"\b(what|where|which|that)'?s\b", r"\1 is", t)
+    return re.sub(r"\s+", " ", t)
+
+
 WHERE_AM_I = re.compile(
-    r"(what|which)\s+(page|case|study|article|view)\s+(is\s+this|am\s+i|are\s+we)|"
-    r"\bwhat\s+(am|are)\s+(i|we)\s+(reading|looking\s+at|on)\b|"
-    r"\bwhere\s+(am|are)\s+(i|we)\b|"
-    r"\bdo\s+you\s+know\s+what\s+(i|we)\s*('m|\s+am|\s+are)?\s*(reading|looking)\b|"
-    r"\bwhat\s+(is|s)\s+this\s+(page|case|article)\b|"
-    r"\bthis\s+page\b.*\bwhat\b|"
-    r"\b(halaman|kasus)\s+apa\s+(ini|yang)\b|"
-    r"\bsaya\s+(sedang\s+)?(baca|membaca|lihat)\s+apa\b|"
-    r"\bini\s+halaman\s+apa\b", re.I)
+    # Both word orders, because a direct question and an embedded one differ: "what am i
+    # reading" against "do you know what i am reading".
+    r"\bwhat\s+(?:(?:am|are)\s+(?:i|we)|(?:i|we)\s+(?:am|are))\s+"
+    r"(?:currently\s+)?(?:reading|looking|viewing|on|at)\b|"
+    r"\b(?:what|which)\s+(?:page|case|study|article|view)\s+"
+    r"(?:is\s+this|am\s+i(?:\s+on)?|are\s+we(?:\s+on)?)\b|"
+    r"\bwhat\s+is\s+this\s+(?:page|case|article|study)\b|"
+    r"\bwhere\s+(?:am|are)\s+(?:i|we)\b|"
+    r"\bam\s+i\s+(?:on|reading|looking\s+at)\s+the\b|"
+    r"\b(?:halaman|kasus)\s+apa\s+(?:ini|yang)\b|"
+    r"\bini\s+halaman\s+apa\b|"
+    r"\bsaya\s+(?:sedang\s+)?(?:baca|membaca|lihat|melihat)\s+apa\b|"
+    r"\bsedang\s+(?:baca|membaca)\s+apa\b", re.I)
 
 VIEW_NAME = {
     "dashboard": ("the interactive dashboard", "dasbor interaktif"),
@@ -1385,7 +1405,7 @@ def plan(q: str, path: str | None, allow_claude: bool,
     if definition_hit(q, path):
         return "none", "definition: the glossary has the site's own words"
 
-    if WHERE_AM_I.search(q) and page_here(path):
+    if WHERE_AM_I.search(_plain(q)) and page_here(path):
         return "none", "location: the server was told the path"
 
     if EVALUATIVE.search(q) or JUDGEMENT.search(q):
@@ -1573,7 +1593,7 @@ def free_answer(q: str, path: str | None = None,
     # Above the router, because the router would answer "what am I reading?" by scoring
     # the words against the site map and offering three plausible pages — a guess, when
     # the answer arrived with the request.
-    if WHERE_AM_I.search(q):
+    if WHERE_AM_I.search(_plain(q)):
         here = where_answer(path, q)
         if here:
             return here
@@ -1869,6 +1889,56 @@ JUDGEMENT_MUST_ANSWER = (
     "apa yang bisa saya lihat di situs ini?",
     "di mana halaman tentang kemiskinan?",
 )
+
+
+# A reader asking where they stand should never be answered by the router guessing. This
+# list exists because the pattern missed twice — once on "do you know what i'm reading",
+# once on the same sentence typed "im" — and each miss surfaced as three unrelated pages.
+LOCATION_MUST_MATCH = (
+    "do you know what im reading now?",
+    "do you know what i'm reading now?",
+    "do you know what i’m reading now?",
+    "what am i reading?",
+    "what page is this?",
+    "what page am i on",
+    "which case is this?",
+    "which page am i on?",
+    "what is this page?",
+    "what's this page",
+    "where am i?",
+    "what am i looking at",
+    "am i on the haze page?",
+    "ini halaman apa?",
+    "halaman apa ini",
+    "saya sedang baca apa?",
+    "sedang baca apa",
+)
+
+# Questions that mention the reader or the page but are asking something else entirely.
+LOCATION_MUST_NOT_MATCH = (
+    "what is peat?",
+    "where is the rice case?",
+    "why did the direction check fail?",
+    "what am i supposed to do with this number?",
+    "what does the 90th percentile mean?",
+    "is it useful?",
+    "di mana halaman kemiskinan?",
+    "apa itu Sentinel-1?",
+    "what data does this use?",
+)
+
+
+def check_location_guard() -> list[str]:
+    """Misses and false positives in WHERE_AM_I. Empty means clean. No model, no cost."""
+    bad = []
+    for q in LOCATION_MUST_MATCH:
+        if not WHERE_AM_I.search(_plain(q)):
+            bad.append(f"NOT RECOGNISED AS A LOCATION QUESTION: {q}")
+    for q in LOCATION_MUST_NOT_MATCH:
+        m = WHERE_AM_I.search(_plain(q))
+        if m:
+            bad.append(f"WRONGLY TREATED AS ONE: {q}   (matched {m.group(0)!r})")
+    return bad
 
 
 def check_judgement_guard() -> list[str]:

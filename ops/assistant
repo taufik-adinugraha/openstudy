@@ -567,7 +567,7 @@ def main() -> int:
 
             print(f"  {js.relative_to(ROOT)} parses")
         # Free, and it runs before the paid suite so a broken guard costs nothing to find.
-        gaps = brain.check_judgement_guard()
+        gaps = brain.check_judgement_guard() + brain.check_location_guard()
         if gaps:
             print(f"  THE JUDGEMENT GUARD HAS {len(gaps)} PROBLEM(S) — these are questions "
                   f"the site promises never to answer:")
@@ -576,6 +576,8 @@ def main() -> int:
             return 1
         print(f"  judgement guard: {len(brain.JUDGEMENT_MUST_REFUSE)} refused, "
               f"{len(brain.JUDGEMENT_MUST_ANSWER)} still answered")
+        print(f"  location guard:  {len(brain.LOCATION_MUST_MATCH)} recognised, "
+              f"{len(brain.LOCATION_MUST_NOT_MATCH)} correctly ignored")
         return brain.run_suite()
 
     ap.print_help()
