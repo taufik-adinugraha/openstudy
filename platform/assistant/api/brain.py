@@ -1037,6 +1037,40 @@ i you he she they we me him her them my your our their us does case study site p
 data analysis result results check checks number figure section article paper""".split())
 
 
+# READERS AND ARTICLES USE DIFFERENT WORDS FOR THE SAME THING, and lexical retrieval is
+# blind to it. Measured on paraphrase probes: 100% of questions naming a figure retrieved
+# the right section, but only 80% of questions written in a reader's own words. Both
+# misses were vocabulary, not meaning — "is it just memorising which DISTRICT is which"
+# against an article that says REGENCY, and "what did you compare it against" against one
+# that says BASELINE.
+#
+# This is the cheap half of what a sentence-embedding index would buy, and it fits the
+# shape of the gap: the corpus is ten articles in one specialism, so the vocabulary that
+# needs bridging is small, closed, and known. An embedding model would also blur the exact
+# figures that lexical matching gets right every time.
+#
+# Kept deliberately one-directional and narrow. Expanding "model" or "data" would match
+# every section of every case and make the ranking worse, which is the failure mode a
+# thesaurus invites.
+SYNONYMS = {
+    "district": ("regency", "kabupaten"), "districts": ("regency", "kabupaten"),
+    "regional": ("regency",), "province": ("provinsi",), "village": ("desa", "regency"),
+    "compare": ("baseline", "benchmark"), "compared": ("baseline", "benchmark"),
+    "comparison": ("baseline", "benchmark"), "against": ("baseline",),
+    "memorising": ("constants", "intercept"), "memorizing": ("constants", "intercept"),
+    "memorise": ("constants",), "memorize": ("constants",),
+    "overfit": ("constants", "generalis"), "overfitting": ("constants", "generalis"),
+    "guess": ("predict",), "guessing": ("predict",),
+    "wrong": ("error", "fail"), "bad": ("fail", "error"), "broken": ("fail", "defect"),
+    "trustworthy": ("reliab",), "accuracy": ("error", "auc", "rmse"),
+    "sensor": ("station", "receptor"), "sensors": ("station", "receptor"),
+    "money": ("gdp", "income", "expenditure"), "rich": ("income", "expenditure"),
+    "poor": ("poverty", "income"), "cut": ("loss", "clear"), "cloudy": ("cloud",),
+    "smoke": ("haze", "trajector"), "blame": ("attribut", "origin"),
+    "timing": ("harvest", "date", "phenolog"), "yield": ("harvest", "hectare"),
+}
+
+
 def _terms(q: str) -> list[str]:
     """Content words from a question, plus any numeric literal it contains.
 
@@ -1045,7 +1079,13 @@ def _terms(q: str) -> list[str]:
     stronger locator than any word in the sentence.
     """
     words = re.findall(r"[A-Za-z][A-Za-z0-9'’\-]+|\d+(?:[.,]\d+)?%?", q.lower())
-    return [w for w in words if w not in _DULL and len(w) > 2]
+    kept = [w for w in words if w not in _DULL and len(w) > 2]
+    # Expansions are appended, never substituted: the reader's own word still scores, so a
+    # synonym can only add a way to find the right section, not take one away.
+    out = list(kept)
+    for w in kept:
+        out.extend(SYNONYMS.get(w, ()))
+    return out
 
 
 def _score(sec: dict, terms: list[str]) -> int:
