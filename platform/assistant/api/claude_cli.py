@@ -28,6 +28,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import threading
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent.parent
@@ -42,6 +43,44 @@ MODELS = ("haiku", "sonnet", "opus")
 TIMEOUT = int(os.environ.get("CLAUDE_TIMEOUT", "150") or 150)
 
 CWD = ROOT / "ops" / "state" / "claude-cwd"
+
+# ONE AT A TIME, BY DEFAULT.
+#
+# Nothing bounded concurrency before this: the endpoint is async and hands brain.answer to
+# Starlette's threadpool, which is forty threads wide, so forty simultaneous questions
+# would have started forty `claude` processes. Three ways that goes wrong, in order of how
+# quickly it bites:
+#
+#   1. Memory. Each process measured ~235 MB resident, and they are children inside the
+#      service cgroup, whose MemoryMax is 1200M. Five at once exceeds it, and the kernel
+#      kills whatever it likes inside that cgroup — including uvicorn, which takes the
+#      whole assistant down for everyone, not just the questions that caused it.
+#   2. The account. Many simultaneous subscription requests are exactly the shape that
+#      trips rate limiting, and the limit lands on the person, not the process.
+#   3. Cost, if the model is one of the expensive ones and something retries in a loop.
+#
+# A semaphore rather than a queue: a caller that cannot get a slot within WAIT gives up
+# and the answer falls back to the free router path, which is instant. Waiting behind
+# somebody else's 15-second Opus call is a worse answer than a fast, honest, cheaper one.
+#
+# Module-level, so it is shared by every request in this process. It does NOT span
+# processes: run uvicorn with more than one worker and each gets its own semaphore, which
+# is why the unit deliberately has no --workers flag.
+# WAIT + TIMEOUT MUST STAY UNDER NGINX'S proxy_read_timeout, WHICH IS 180s.
+#
+# A queued question spends up to WAIT waiting and then up to TIMEOUT running, and if the
+# total exceeds what nginx will hold, the reader gets a 504 instead of an answer — after
+# waiting the whole time for it. 20 + 150 = 170 leaves ten seconds of margin. Raising
+# either one means raising nginx too, in ops/serve-static's site config.
+#
+# The consequence of a WAIT this modest is that a question queued behind two slow ones
+# gives up and is answered by the free router instead. That is a silent downgrade in
+# quality, not an error, and it is the accepted trade: for one author typing into a widget
+# a deep queue barely happens, and holding an HTTP connection for minutes to avoid it
+# would be worse.
+MAX_CONCURRENT = max(1, int(os.environ.get("CLAUDE_MAX_CONCURRENT", "1") or 1))
+WAIT = float(os.environ.get("CLAUDE_QUEUE_WAIT", "20") or 20)
+_slots = threading.BoundedSemaphore(MAX_CONCURRENT)
 
 
 def binary() -> str | None:
@@ -101,6 +140,12 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None) -> di
               "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"):
         env.pop(k, None)
 
+    # Wait for a slot, or decline. Declining is not a failure the reader sees: the caller
+    # treats an error dict as "fall back to the free path", which answers immediately.
+    if not _slots.acquire(timeout=WAIT):
+        return {"error": f"{MAX_CONCURRENT} question(s) already running; waited {WAIT:.0f}s",
+                "busy": True, "model": model}
+
     t0 = time.monotonic()
     try:
         p = subprocess.run(
@@ -112,6 +157,13 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None) -> di
         return {"error": f"claude timed out after {timeout or TIMEOUT}s", "model": model}
     except OSError as e:
         return {"error": f"could not run claude: {e}", "model": model}
+    finally:
+        # RELEASED IN finally, NOT AFTER THE CALL. A timeout or an OSError returns from
+        # inside the except branches above, so a release placed after them would be
+        # skipped and the semaphore would leak a slot per failure — with MAX_CONCURRENT=1
+        # that means one timeout disables the Claude path until the service restarts,
+        # silently, with every later question quietly answered by the free router.
+        _slots.release()
     ms = round((time.monotonic() - t0) * 1000)
 
     if p.returncode != 0:
