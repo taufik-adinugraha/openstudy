@@ -23,6 +23,15 @@
 // gates, made clickable.
 import "../styles/tokens.css";
 import OPS from "../data/operational.json";
+import { glossaryFor } from "../data/glossary.js";
+// ?raw gives this file's SOURCE as a string. readFileSync(import.meta.url) does not: at
+// build time that resolves to the compiled module with the definitions bundled in, so
+// every term matches itself and all of them render.
+import __src from "./plain.astro?raw";
+// This page had NO glossary at all while the other nine plain pages did — the one page
+// in the set written for a reader who does not know the vocabulary, and the only one that
+// offered no help with it. The operational prose is appended because it arrives from
+// operational.json and so never appears in this file's source.
 // Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
 // the issue template arrive with the operational block, so neither is copied per template.
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
@@ -113,6 +122,11 @@ const gatesFailed = pub.gates_total - pub.gates_passed;
 // is a 404 on all ten cases. BASE_URL carries no trailing slash in these apps, hence
 // the strip.
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const __glossary = glossaryFor(
+  __src.slice(__src.indexOf("\n---", 3)) + " " +
+  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
+);
+const __gcount = `${__glossary.length} ${__glossary.length === 1 ? "term" : "terms"}`;
 ---
 
 <html lang="en" data-case="haze" data-theme="dark">
@@ -409,6 +423,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           Data vintage {A.vintage}. Written to be read without a background in remote
           sensing or statistics; nothing was rounded to make a point.
         </p>
+        {__glossary.length > 0 && (
+          <details class="glossary">
+            <summary>
+              <span>Words on this page, in plain language</span>
+              <span class="gcount">{__gcount}</span>
+            </summary>
+            <dl>
+              {__glossary.map((g) => (
+                <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+              ))}
+            </dl>
+          </details>
+        )}
+
         <p class="fixme">
           <b>Found something wrong on this page?</b>
           <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
@@ -711,6 +739,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       .foot { margin-top: 2.6rem; padding-top: 1.1rem; border-top: 1px solid var(--rule, #223);
         font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; color: var(--muted, #8a9); }
+      .glossary { border: 1px solid var(--rule, #223); margin: 2.4rem 0 0;
+        background: rgba(255,255,255,0.02); }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex;
+        flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; font-weight: 600;
+        list-style: none; font-family: "IBM Plex Sans", sans-serif; font-size: 0.92rem; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent, #E2569E); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.78rem; font-weight: 400; color: var(--muted, #8a9); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem;
+        font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.9rem; line-height: 1.6;
+        color: var(--muted, #8a9); }
     </style>
 
     

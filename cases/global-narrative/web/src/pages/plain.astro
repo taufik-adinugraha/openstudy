@@ -179,9 +179,16 @@ const SERIES = [
 // came to use "RADD" in a sentence a reader sees while the page offered no definition
 // for it: the word lives in the imported JSON, not in the markup. The four prose fields
 // are appended to what gets scanned.
+// This page's event table and gate reasons come from plain.json, so their text is not in
+// this file's source either — "PDNS ransomware attack" is an event label, and a reader who
+// meets it there was offered no definition. Only the reader-visible fields are appended:
+// stringifying the whole record would feed key names to the matcher and define terms
+// nobody saw.
 const __glossary = glossaryFor(
   __src.slice(__src.indexOf("\n---", 3)) + " " +
-  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
+  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ") + " " +
+  (P.events || []).map((e) => e.label).join(" ") + " " +
+  (P.gates || []).map((g) => g.why).join(" ")
 );
 
 // Passed to the script rather than re-derived there, so the card and the figure cannot

@@ -630,6 +630,17 @@ def case_shape() -> list[str]:
             problems.append(f"{case}: has {', '.join(extra)} beyond the three standard "
                             f"pages; either it is part of the standard or it should not "
                             f"be in pages/")
+
+        # THE PLAIN PAGE MUST OFFER A GLOSSARY. It is the page written for the reader who
+        # does not know the vocabulary, so it is the one page where the glossary is not
+        # optional. fire-haze/plain.astro shipped without one and nine others had it; the
+        # gap survived because nothing looked, and because an audit that grepped for the
+        # variable name `__glossary` also mis-reported trade-complexity, which had a
+        # glossary under the name `glossary`. This tests for the rendered element instead.
+        plain = d / "plain.astro"
+        if plain.exists() and 'class="glossary"' not in _markup(plain):
+            problems.append(f"{case}: plain.astro renders no glossary, and it is the page "
+                            f"written for the reader least likely to know the words")
     return problems
 
 

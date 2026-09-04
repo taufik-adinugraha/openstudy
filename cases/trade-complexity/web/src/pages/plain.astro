@@ -66,7 +66,14 @@ const VIEWS = [
 // One row per product, in the order they are drawn — biggest markets first, so the
 // small dots end up on top and stay clickable.
 const ROWS = P.products;
-const glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)));
+// The operational block renders from operational.json, so its prose is not in this
+// file's source and a source scan cannot see it. Appended here for the same reason as on
+// the other nine plain pages — this one was missed on the first pass because it names the
+// variable `glossary` rather than `__glossary`, and the edit matched on the name.
+const glossary = glossaryFor(
+  __src.slice(__src.indexOf("\n---", 3)) + " " +
+  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
+);
 // The dashboard and the technical page are linked ABSOLUTELY, from BASE_URL.
 // They were relative — href={`${CASE_BASE}/`} and href={`${CASE_BASE}/article/`} — and both were wrong from a
 // page served at /<case>/plain/: "./" resolved to the plain page itself, so every
