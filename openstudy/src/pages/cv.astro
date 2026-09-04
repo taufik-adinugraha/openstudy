@@ -92,8 +92,16 @@ const confs = PUBS.filter((p) => p.kind === "conference");
 
   {/* Print only. On screen this would duplicate the contact section at the foot of the
       page; on paper the reader needs it in the first inch. */}
+  {/* PLAIN TEXT BEFORE THIS, WHICH IS A WASTE ON BOTH MEDIA. On screen an address you
+      cannot click is one you have to select and copy; in a PDF, Chrome turns a real anchor
+      into a link annotation, so these become clickable in the file people are actually
+      sent. openstudy.id joins them because the site is the CV's strongest evidence and it
+      was the one address not on the page. */}
   <p class="phead">
-    {ME.city}, {ME.country} · {ME.email} · {ME.github.replace(/^https?:\/\//, "")}
+    {ME.city}, {ME.country} ·
+    <a href={`mailto:${ME.email}`}>{ME.email}</a> ·
+    <a href="https://openstudy.id">openstudy.id</a> ·
+    <a href={ME.github}>{ME.github.replace(/^https?:\/\//, "")}</a>
   </p>
 
   <p class="lead">{THESIS}</p>
@@ -129,7 +137,7 @@ const confs = PUBS.filter((p) => p.kind === "conference");
           it had gone. It is read from PUBS so it cannot disagree with the full entry. */}
       <p class="hilite">
         <b>Part of the doctoral research was published in Nature Communications</b> —
-        {journal[0].venue} ({journal[0].year}),
+        <a href={`https://doi.org/${journal[0].doi}`}>{journal[0].venue}</a> ({journal[0].year}),
         <em>"{journal[0].title}"</em> — a combined experiment-and-theory study, in
         which he is <b>first-named of the two authors who carried out the DFT
         calculations</b>, the first-principles half of the work. Cited
@@ -314,7 +322,6 @@ const confs = PUBS.filter((p) => p.kind === "conference");
     <div class="rail">Code<span>public repositories</span></div>
     <div class="col wide">
       <h2>Things that run</h2>
-      <p>
       {/* THE ITEMS SAY THIS ALREADY. This paragraph used to single out the third
           repository and describe it — 600 hours, forty reciters, a Django application,
           first committed September 2021, before Whisper — every one of which is in that
@@ -327,7 +334,10 @@ const confs = PUBS.filter((p) => p.kind === "conference");
           moved into the note, where it sits against the fact it qualifies rather than a
           section away from it. What is left is the only thing the items cannot say for
           themselves — whose account they are on. */}
-      <p>
+      {/* Screen keeps it because the repository names there are links whose address is
+          not visible; on paper each row now carries its own full URL, so this line only
+          repeats the handle three times over. */}
+      <p class="screenonly">
         Three, from <a href={ME.github}>github.com/taufik-adinugraha</a>.
       </p>
       <ul class="repos">
@@ -569,7 +579,15 @@ const confs = PUBS.filter((p) => p.kind === "conference");
   /* Margins are tight but not cramped. They were 14/15/16mm, which left the contact
      block 10mm short of fitting on the last full page and pushed it onto a sheet of
      its own — a page holding one short section reads as a mistake. */
-  @page { size: A4; margin: 12mm 14mm 13mm; }
+  /* 18mm TOP, MEASURED RATHER THAN CHOSEN. At 12mm the margin was being applied
+     correctly and still looked absent from page 2 onward: page 1 has the name and role
+     block above its first content, so 40mm of air, while page 2 opens with a section rule
+     flush against the top of the content box. The link rectangles in the printed file put
+     page 1's first mark at 39.7mm and page 2's at 14.1mm — the same 12mm margin, reading
+     as none. 18mm is inside the 15-20mm a CV is normally set at, and costs no page.
+     Verified honoured, not assumed: a 100mm probe took the document from three pages to
+     four, which is the proof that @page reaches Chrome's print-to-pdf at all. */
+  @page { size: A4; margin: 18mm 14mm 14mm; }
 
   @media print {
     :root {
@@ -643,7 +661,13 @@ const confs = PUBS.filter((p) => p.kind === "conference");
        whose name is already the link text, where it just doubles the line. */
     .repos a[href^="http"]::after, .rw a[href^="http"]::after,
     .contact a[href^="http"]::after, .contact a[href^="mailto"]::after,
+    .phead a::after,
     p a[href^="https://github.com"]::after { content: "" !important; }
+    /* .hilite carries font-size: 0.95rem for the screen, and a class beats the bare
+       `p` rule above, so on paper it printed half again the size of the text around it. */
+    .hilite { font-size: 8.5pt !important; padding-left: 3mm !important;
+              margin: 2mm 0 0 !important; }
+
     .phead { display: block !important; font-family: var(--sans); font-size: 9pt;
              color: var(--muted); margin: 0 0 5mm; }
 
@@ -676,7 +700,19 @@ const confs = PUBS.filter((p) => p.kind === "conference");
     .ptitle { font-size: 9pt !important; line-height: 1.3 !important; margin: 0.6mm 0 !important; }
     .pau, .pven, .pquote { font-size: 7.5pt !important; }
     .pmine { font-size: 8pt !important; margin: 1mm 0 0 !important; }
-    .rl, .rw { font-size: 7.5pt !important; }
+    .rw { font-size: 7.5pt !important; }
+
+    /* THE REPOSITORY LINES, ON PAPER.
+       The address is set in code type and at 0.84rem it printed as large as the prose
+       beside it, which inverts the emphasis: the URL is how you find the thing, the
+       description is the thing. 7pt puts it under the sentence it labels.
+       The language column goes. "ASTRO · PYTHON" beside "ten public-data cases with
+       their pipelines, models and evaluation" is a stack list next to a sentence that
+       already implies the stack, and it was spending a third of the row's width to say
+       so. Two columns now, and the description gets that width back. */
+    .repos code { font-size: 7pt !important; }
+    .repos .rl { display: none !important; }
+    .repos li { grid-template-columns: auto 1fr !important; gap: 0.4rem !important; }
     .contact { font-size: 8.5pt; }
     .contact li { margin-bottom: 0.8mm; }
     a[href^="http"]::after, a[href^="mailto"]::after { font-size: 6.5pt; }
