@@ -225,8 +225,8 @@ export const CAPABILITIES = [
   {
     name: "Computer vision",
     since: "physics",
-    eras: ["physics", "telkom", "quickcount"],
-    note: "Interpreting atomic microscopy images in the physics work; crowd analytics, traffic and vehicle detection, livestock monitoring, segmentation models on edge hardware at Telkom; and OCR to read the surat suara — the ballot forms — during the quick count.",
+    eras: ["physics", "telkom", "quickcount", "bati"],
+    note: "Interpreting atomic microscopy images in the physics work; crowd analytics, traffic and vehicle detection, livestock monitoring, segmentation models on edge hardware at Telkom; OCR to read the surat suara — the ballot forms — during the quick count; and image embeddings in the AI systems since.",
   },
   {
     name: "IoT, sensors and edge inference",
