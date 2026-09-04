@@ -254,8 +254,8 @@ export const CAPABILITIES = [
   },
   {
     name: "Data engineering and cloud",
-    since: "telkom",
-    eras: ["telkom", "quickcount", "bati"],
+    since: "physics",
+    eras: ["physics", "telkom", "quickcount", "bati"],
     note: "AWS (EC2, S3, ECS, Kafka), GCP and Azure; Debezium for change capture, Airflow for orchestration, GitHub Actions for CI/CD.",
   },
   {
