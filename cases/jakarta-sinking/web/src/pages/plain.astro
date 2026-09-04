@@ -247,6 +247,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         <div class="stage">
           <div class="canvas">
+            <p class="cap" id="cap">{VIEWS[0].cap}</p>
             <svg viewBox={`0 0 ${VW} ${VH}`} class="map" id="map" aria-label="Map of Jakarta's neighbourhoods">
               <defs>
                 {/* Two stages, which is what makes it read as light rather than as
@@ -276,7 +277,6 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 ))}
               </g>
             </svg>
-            <p class="cap" id="cap">{VIEWS[0].cap}</p>
           </div>
 
           <aside class="side">
@@ -803,7 +803,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         svg.map .bloom.tight { opacity: 0.5; }
       }
       .cap { font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem;
-        line-height: 1.55; color: var(--muted, #8fa1ad); margin: 0.55rem 0 0; }
+        line-height: 1.55; color: var(--muted, #8fa1ad); margin: 0 0 0.7rem; }
 
       /* Jakarta is taller than it is wide, so the map runs to ~1.04:1 and the side
          column would otherwise be a column of dead space beside its lower half.

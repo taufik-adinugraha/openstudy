@@ -170,6 +170,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         <div class="stage">
           <div class="canvas">
+            <p class="cap" id="cap">{VIEWS[0].cap}</p>
             <svg
               viewBox={`0 0 ${V.vw} ${V.vh}`}
               class="plot"
@@ -262,17 +263,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 ))}
               </g>
             </svg>
-            <p class="cap" id="cap">{VIEWS[0].cap}</p>
-          </div>
-
-          <aside class="side">
-            {P.views.map((v: any, i: number) => (
+                      {P.views.map((v: any, i: number) => (
               <ul class:list={["legend", { on: i === 0 }]} data-legend={i}>
                 {v.legend.map((k: any) => (
                   <li><i style={`background:${k.c}`} aria-hidden="true"></i>{k.t}</li>
                 ))}
               </ul>
             ))}
+</div>
+
+          <aside class="side">
 
             <div class="card" id="card">
               <p class="hint">Hover, tap or tab to any product · or search above</p>
@@ -876,12 +876,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         paint-order: stroke; stroke: rgba(3, 5, 10, 0.85); stroke-width: 3px;
         pointer-events: none; }
       .cap { font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem;
-        line-height: 1.55; color: var(--ink-muted, #99A2AE); margin: 0.55rem 0 0; }
+        line-height: 1.55; color: var(--ink-muted, #99A2AE); margin: 0 0 0.7rem; }
 
       .side { font-family: "IBM Plex Sans", sans-serif; min-width: 0; }
       .legend { display: none; list-style: none; margin: 0 0 1rem; padding: 0;
-        gap: 0.3rem; }
-      .legend.on { display: grid; }
+        gap: 0.3rem; font-family: "IBM Plex Sans", sans-serif; }
+      /* ACROSS, NOT DOWN. Under the map this has the whole figure
+         width; six keys stacked there would be a column of air. */
+      .legend.on { display: flex; flex-wrap: wrap;
+        align-items: baseline; column-gap: 1.15rem; }
       .legend li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem;
         line-height: 1.4; color: var(--ink-muted, #99A2AE); }
       .legend i { width: 0.95rem; height: 0.95rem; flex: 0 0 auto; border-radius: 50%;

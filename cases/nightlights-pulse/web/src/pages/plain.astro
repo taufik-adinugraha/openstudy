@@ -303,6 +303,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         <div class="stage">
           <div class="canvas">
+            <p class="cap" id="cap">{VIEWS[0].cap}</p>
             <svg viewBox={`0 0 ${VW} ${VH}`} class="map" id="map"
                  aria-label="Map of Indonesia's 514 regencies by how much light escapes upwards at night">
               <defs>
@@ -342,11 +343,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 ))}
               </g>
             </svg>
-            <p class="cap" id="cap">{VIEWS[0].cap}</p>
-          </div>
-
-          <aside class="side">
-            {LEGENDS.map((L, i) => (
+                      {LEGENDS.map((L, i) => (
               <ul class:list={["legend", { on: i === 0 }]} data-legend={i}>
                 {L.map((k: any) => (
                   <li>
@@ -360,6 +357,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               Brightness is in the satellite's own units, which only matter as
               multiples: the brightest regency is {B.max_vs_median} times the middle one.
             </p>
+</div>
+
+          <aside class="side">
 
             <div class="card" id="card">
               <p class="hint">Hover or tap any regency · or search above</p>
@@ -1074,14 +1074,17 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         svg.map .bloom.tight { opacity: 0.45; }
       }
       .cap { font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem;
-        line-height: 1.55; color: var(--muted, #8fa1ad); margin: 0.55rem 0 0; }
+        line-height: 1.55; color: var(--muted, #8fa1ad); margin: 0 0 0.7rem; }
 
       .side { font-family: "IBM Plex Sans", sans-serif; min-width: 0;
         position: sticky; top: 1rem; }
       @media (max-width: 56rem) { .side { position: static; } }
       .legend { display: none; list-style: none; margin: 0 0 0.6rem; padding: 0;
-        gap: 0.3rem; }
-      .legend.on { display: grid; }
+        gap: 0.3rem; font-family: "IBM Plex Sans", sans-serif; }
+      /* ACROSS, NOT DOWN. Under the map this has the whole figure
+         width; six keys stacked there would be a column of air. */
+      .legend.on { display: flex; flex-wrap: wrap;
+        align-items: baseline; column-gap: 1.15rem; }
       .legend li { display: flex; align-items: flex-start; gap: 0.5rem;
         font-size: 0.82rem; line-height: 1.35; color: var(--muted, #8fa1ad); }
       .legend i { width: 0.95rem; height: 0.95rem; flex: 0 0 auto; border-radius: 2px;

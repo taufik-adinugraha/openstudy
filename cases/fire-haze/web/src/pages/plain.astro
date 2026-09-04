@@ -199,6 +199,7 @@ const __gcount = `${__glossary.length} ${__glossary.length === 1 ? "term" : "ter
 
         <div class="stage">
           <div class="canvas">
+            <p class="cap" id="cap">{VIEWS[0].cap}</p>
             <svg viewBox={`0 0 ${VW} ${VH}`} class="map" id="map"
                  aria-label="Map of the fire grid across Sumatra, Kalimantan and peninsular Malaysia">
               <defs>
@@ -235,17 +236,16 @@ const __gcount = `${__glossary.length} ${__glossary.length === 1 ? "term" : "ter
                 ))}
               </g>
             </svg>
-            <p class="cap" id="cap">{VIEWS[0].cap}</p>
-          </div>
-
-          <aside class="side">
-            {LEGENDS.map((L, i) => (
+                      {LEGENDS.map((L, i) => (
               <ul class:list={["legend", { on: i === 0 }]} data-legend={i}>
                 {L.map((k: any) => (
                   <li><i style={`background:${k.c}`} aria-hidden="true"></i>{k.t}</li>
                 ))}
               </ul>
             ))}
+</div>
+
+          <aside class="side">
             <div class="card">
               <p class="hint" id="ctitle">Every episode, newest last</p>
               <div class="eplist" id="eplist"></div>
@@ -691,11 +691,14 @@ const __gcount = `${__glossary.length} ${__glossary.length === 1 ? "term" : "ter
       svg.map .rec.on .dot { fill: #FF8A2B; }
       svg.map .rec.on text { fill: #FFB067; }
       .cap { font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem;
-        line-height: 1.55; color: var(--muted, #8a9); margin: 0.55rem 0 0; }
+        line-height: 1.55; color: var(--muted, #8a9); margin: 0 0 0.7rem; }
 
       .side { font-family: "IBM Plex Sans", sans-serif; min-width: 0; }
-      .legend { display: none; list-style: none; margin: 0 0 1rem; padding: 0; gap: 0.3rem; }
-      .legend.on { display: grid; }
+      .legend { display: none; list-style: none; margin: 0 0 1rem; padding: 0; gap: 0.3rem; font-family: "IBM Plex Sans", sans-serif; }
+      /* ACROSS, NOT DOWN. Under the map this has the whole figure
+         width; six keys stacked there would be a column of air. */
+      .legend.on { display: flex; flex-wrap: wrap;
+        align-items: baseline; column-gap: 1.15rem; }
       .legend li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem;
         line-height: 1.4; color: var(--muted, #8a9); }
       .legend i { width: 0.95rem; height: 0.95rem; flex: 0 0 auto; border-radius: 2px;
