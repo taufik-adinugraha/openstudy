@@ -174,7 +174,15 @@ const SERIES = [
   { key: "share_idx", c: "#3DFFF2", t: "the same articles as a share", end: LS.share_change_pct },
 ];
 
-const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)));
+// The operational block is rendered from operational.json, so its prose never appears
+// in this file's source and a source scan cannot see it. That is how the forest case
+// came to use "RADD" in a sentence a reader sees while the page offered no definition
+// for it: the word lives in the imported JSON, not in the markup. The four prose fields
+// are appended to what gets scanned.
+const __glossary = glossaryFor(
+  __src.slice(__src.indexOf("\n---", 3)) + " " +
+  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
+);
 
 // Passed to the script rather than re-derived there, so the card and the figure cannot
 // disagree about a country.

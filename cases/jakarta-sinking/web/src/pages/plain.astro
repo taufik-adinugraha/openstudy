@@ -156,7 +156,15 @@ const LEGENDS = [
   [[0, "none on record"], [1, "1–2 floods"], [4, "3–5"], [8, "6–10"], [40, "more than 10"]]
     .map(([v, t]) => ({ c: floodColour(v as number), t })),
 ];
-const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)));
+// The operational block is rendered from operational.json, so its prose never appears
+// in this file's source and a source scan cannot see it. That is how the forest case
+// came to use "RADD" in a sentence a reader sees while the page offered no definition
+// for it: the word lives in the imported JSON, not in the markup. The four prose fields
+// are appended to what gets scanned.
+const __glossary = glossaryFor(
+  __src.slice(__src.indexOf("\n---", 3)) + " " +
+  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
+);
 // The dashboard and the technical page are linked ABSOLUTELY, from BASE_URL.
 // They were relative — href={`${CASE_BASE}/`} and href={`${CASE_BASE}/article/`} — and both were wrong from a
 // page served at /<case>/plain/: "./" resolved to the plain page itself, so every

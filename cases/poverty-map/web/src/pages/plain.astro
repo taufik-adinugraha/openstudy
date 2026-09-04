@@ -106,7 +106,15 @@ const LEGENDS = [
    [1, "slightly high"], [4, "3–6 too high"], [8, "6+ too high"]]
     .map(([v, t]) => ({ c: offsetColour(v as number), t })),
 ];
-const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)));
+// The operational block is rendered from operational.json, so its prose never appears
+// in this file's source and a source scan cannot see it. That is how the forest case
+// came to use "RADD" in a sentence a reader sees while the page offered no definition
+// for it: the word lives in the imported JSON, not in the markup. The four prose fields
+// are appended to what gets scanned.
+const __glossary = glossaryFor(
+  __src.slice(__src.indexOf("\n---", 3)) + " " +
+  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
+);
 
 // the same model, scored three ways — the whole point of the piece
 const SPLITS = [

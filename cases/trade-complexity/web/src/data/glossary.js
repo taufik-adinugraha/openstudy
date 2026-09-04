@@ -333,6 +333,58 @@ export const GLOSSARY = {
     plain: "Letting every place or year have its own baseline level, so the model compares within a place over time rather than between places. It removes differences it cannot see, and also removes the ability to say anything about them.",
   },
 
+  // ── the eleven ops/assistant gaps found, September 2026 ─────────────────
+  // A reader asked the assistant what RADD meant. It refused, correctly — the word was
+  // nowhere in this file — and in refusing it pointed at a real hole: the forest case
+  // used the acronym in published prose and never said what it stood for. Running the
+  // check properly surfaced ten more of the same kind. Every one is an acronym a reader
+  // meets on a written-for-anyone page, which is the page written for the person least
+  // likely to already know it.
+  RADD: {
+    term: "RADD",
+    plain: "Radar for Detecting Deforestation — a forest-loss alert built from radar rather than ordinary photography, so it keeps working through cloud and smoke, which is when forest is most often cleared. Alerts are published weekly.",
+  },
+  CAMS: {
+    term: "CAMS",
+    plain: "The Copernicus Atmosphere Monitoring Service, Europe's public service for the composition of the air. Where no ground sensor exists, what it offers is a model's estimate rather than a measurement — a different kind of number, and one worth labelling as such.",
+  },
+  EAC4: {
+    term: "EAC4",
+    plain: "CAMS's reanalysis of atmospheric composition: a physics model run over past years and pulled towards whatever observations existed at the time, producing a complete gridded record where real measurements are patchy. Complete is not the same as measured.",
+  },
+  FIRMS: {
+    term: "FIRMS",
+    plain: "NASA's Fire Information for Resource Management System, a near-real-time feed of hotspots detected from orbit. It records where a satellite saw heat — not what was burning, and not who lit it.",
+  },
+  DAAC: {
+    term: "ORNL DAAC",
+    plain: "One of NASA's subject archives, run at Oak Ridge National Laboratory, holding biogeochemical and land data. A citation ending in a DAAC is naming the archive that stores a dataset, not the instrument that produced it.",
+  },
+  HDX: {
+    term: "HDX",
+    plain: "The Humanitarian Data Exchange, run by the UN's humanitarian affairs office, where agencies publish datasets for a crisis or a country. It stores and versions other people's data rather than producing any of its own.",
+  },
+  "COD-AB": {
+    term: "COD-AB",
+    plain: "Common Operational Dataset – Administrative Boundaries: the boundary set humanitarian agencies agree to share for a country so that everybody's maps line up. It is chosen so figures can be compared, which is not always the same as being the most current boundary.",
+  },
+  KRL: {
+    term: "KRL",
+    plain: "Kereta Rel Listrik, Greater Jakarta's electric commuter rail. The oldest and by far the longest of the region's rail networks, reaching well past the city into Bogor, Bekasi and Tangerang, and the only one most commuters can actually reach.",
+  },
+  MRT: {
+    term: "MRT",
+    plain: "Jakarta's metro, opened in 2019. Newer and far shorter than the commuter rail, so the number of people living near it is small next to the size of the region.",
+  },
+  LRT: {
+    term: "LRT",
+    plain: "Light rail — two separate short systems in Greater Jakarta, one run by the city and one by the national operator. Smaller again in reach than the metro.",
+  },
+  PDNS: {
+    term: "PDNS",
+    plain: "Pusat Data Nasional Sementara, Indonesia's interim national data centre. It appears here as the subject of a June 2024 ransomware attack, which is one of the news events this case measures coverage of.",
+  },
+
   // ── Indonesian administrative units ─────────────────────────────────────
   kabupaten: {
     term: "kabupaten",

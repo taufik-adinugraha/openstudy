@@ -260,7 +260,15 @@ const GH2 = P.gates.find((g: any) => g.id === "G-H2");
 const GH3 = P.gates.find((g: any) => g.id === "G-H3");
 // Only one term matches, which is the point of writing it this way rather than a
 // compliment to the glossary — but "1 terms" is still wrong on the page.
-const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)));
+// The operational block is rendered from operational.json, so its prose never appears
+// in this file's source and a source scan cannot see it. That is how the forest case
+// came to use "RADD" in a sentence a reader sees while the page offered no definition
+// for it: the word lives in the imported JSON, not in the markup. The four prose fields
+// are appended to what gets scanned.
+const __glossary = glossaryFor(
+  __src.slice(__src.indexOf("\n---", 3)) + " " +
+  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
+);
 const __gcount = `${__glossary.length} ${__glossary.length === 1 ? "term" : "terms"}`;
 // The dashboard and the technical page are linked ABSOLUTELY, from BASE_URL.
 // They were relative — href={`${CASE_BASE}/`} and href={`${CASE_BASE}/article/`} — and both were wrong from a

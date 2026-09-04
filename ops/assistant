@@ -252,11 +252,56 @@ def main() -> int:
         # prose — scanning those found the "PLAIN LANGUAGE" view stamp and nothing else.
         # This fetches the pages in full instead; it is an occasional command, not a
         # per-request path.
+        # Not every capitalised token is jargon, and a list that mixes real gaps with
+        # noise stops being read. Three kinds are excluded, each for its own reason.
         FURNITURE = {"PLAIN", "LANGUAGE", "NGO", "GDP", "AND", "THE", "NOT", "TOP",
                      "ALL", "CSV", "PDF", "API", "URL", "MIT", "DOI", "ISO", "USD",
                      "OPENSTUDY", "NOTE", "WHAT", "WHO", "HOW", "WHY", "YES", "NO"}
-        gloss = {g.lower() for g in build_index()["glossary"]} if not DEST.exists() else \
-                {g.lower() for g in json.loads(DEST.read_text())["glossary"]}
+        # 1. THE SITE'S OWN VOCABULARY. Gate verdicts and the operational readiness
+        #    labels are set out at length on the pages that use them; a glossary entry
+        #    would define the site to itself. "DEPLOYABLE WITH LIMITS" is a heading.
+        #    The readiness verdicts are READ from ops/readiness rather than copied, so a
+        #    sixth verdict added there does not reappear here as three false gaps —
+        #    which is exactly what happened when this list was written by hand and
+        #    "DEPLOYABLE", "WITH" and "LIMITS" came back on the next run.
+        FURNITURE |= {"PASS", "PASSED", "FAIL", "FAILED", "PENDING", "DEFERRED",
+                      "DISCLOSED", "SUPERSEDED", "ERRATA"}
+        try:
+            rd = (ROOT / "ops" / "readiness").read_text()
+            block = re.search(r"VERDICTS\s*=\s*\((.*?)\)", rd, re.S)
+            for phrase in re.findall(r'"([^"]+)"', block.group(1) if block else ""):
+                FURNITURE |= {w.upper() for w in phrase.split()}
+        except OSError:
+            pass
+        # 2. ORDINARY ENGLISH SET IN CAPS FOR EMPHASIS. transit-equity contrasts "a
+        #    headline SHARE" with "a headline SPREAD"; both are the plainest possible
+        #    words, capitalised to carry the argument.
+        FURNITURE |= {"SHARE", "SPREAD", "COUNT", "LEVEL", "TOTAL", "RATE", "BOTH",
+                      "EVERY", "NONE", "ONE", "TWO", "SAME", "MORE", "LESS", "MOST"}
+        # 3. NAMES ALREADY GLOSSED WHERE THEY APPEAR. The narrative page says "ANTARA is
+        #    the national news agency, not a town in Aceh" in the sentence that uses it,
+        #    and the transit page annotates "KEPULAUAN SERIBU six island kelurahan of DKI
+        #    Jakarta". Defining these again would be redundant, and a reader who met them
+        #    was never left guessing.
+        #    ORNL and COD are covered by the ORNL DAAC and COD-AB entries, which is how
+        #    they actually appear in the prose.
+        #    ORNL and COD need no entry of their own: they are carried by the ORNL DAAC
+        #    and COD-AB entries, and the token split below reaches them.
+        FURNITURE |= {"ANTARA", "KEPULAUAN", "SERIBU", "ASEAN", "UAE", "IGO",
+                      "JABODETABEK", "DKI", "NASA", "ESA", "UN", "COVID-19", "COVID"}
+        # A MULTI-WORD TERM HAS TO COVER ITS OWN PARTS. "ORNL DAAC" is one entry, so a
+        # set of whole term names does not contain "DAAC", and the check went on
+        # reporting DAAC as undefined after it had just been defined. Terms are indexed
+        # whole AND split, so an entry answers for every word a reader could ask about.
+        names = list(build_index()["glossary"]) if not DEST.exists() else \
+                list(json.loads(DEST.read_text())["glossary"])
+        gloss = set()
+        for g in names:
+            gloss.add(g.lower())
+            for part in re.split(r"[\s/()\-\u2013\u2014]+", g.lower()):
+                part = part.strip(".,")
+                if len(part) >= 2:
+                    gloss.add(part)
         seen: dict[str, set] = {}
         for c in CASES:
             h = fetch(f"{c}/plain/")
