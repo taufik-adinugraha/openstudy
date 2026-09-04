@@ -253,7 +253,9 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     author = _is_author(request)
     used, reset_in = _claude_used(ip)
     remaining = max(0, CLAUDE_PER_DAY - used)
-    meter = {"remaining": remaining, "limit": CLAUDE_PER_DAY, "reset_in": reset_in}
+    metered = author and "claude" in brain.tiers()
+    meter = ({"metered": True, "remaining": remaining, "limit": CLAUDE_PER_DAY,
+              "reset_in": reset_in} if metered else {"metered": False})
 
     # A LOOSE CAP ON THE FREE PATH TOO, which is not the meter the reader sees. Unmetered
     # does not mean unlimited: the router still parses, scores and ranks on every call, and
@@ -293,8 +295,8 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
         _claude_hits[ip].append(time.time())
         _day["n"] += 1
         used, reset_in = _claude_used(ip)
-        meter = {"remaining": max(0, CLAUDE_PER_DAY - used), "limit": CLAUDE_PER_DAY,
-                 "reset_in": reset_in}
+        meter = {"metered": True, "remaining": max(0, CLAUDE_PER_DAY - used),
+                 "limit": CLAUDE_PER_DAY, "reset_in": reset_in}
 
     qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
     out.update(meter)
@@ -361,10 +363,22 @@ def quota(request: Request) -> dict:
     """
     fwd = request.headers.get("x-forwarded-for", "")
     ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+
+    # A METER ONLY MAKES SENSE TO SOMEONE WHO CAN SPEND IT. Reporting CLAUDE_PER_DAY to
+    # every caller told a visitor "5 of 5 long answers left today" when a visitor cannot
+    # have one at all — the free path is all they get, by design, and it is unmetered. The
+    # number was a promise the server had no intention of keeping, and it read as a fault
+    # when the long answer never came.
+    #
+    # Unmetered is reported as unmetered. The widget hides the bar, and the launcher does
+    # not fall asleep: nothing is exhausted, there is simply nothing to count.
+    if not (_is_author(request) and "claude" in brain.tiers()):
+        return {"metered": False}
+
     used, reset_in = _claude_used(ip)
     remaining = max(0, CLAUDE_PER_DAY - used)
-    out = {"remaining": remaining, "limit": CLAUDE_PER_DAY, "reset_in": reset_in,
-           "author": _is_author(request)}
+    out = {"metered": True, "remaining": remaining, "limit": CLAUDE_PER_DAY,
+           "reset_in": reset_in, "author": True}
     if remaining <= 0:
         out["message"] = LIMIT_MSG["en"].format(reset=_human(reset_in, "en"))
         out["message_id"] = LIMIT_MSG["id"].format(reset=_human(reset_in, "id"))

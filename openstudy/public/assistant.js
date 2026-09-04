@@ -581,8 +581,19 @@
   }
 
   function showMeter(d) {
-    if (!d || typeof d.remaining !== "number") return;
-    var lim = d.limit || 20;
+    if (!d) return;
+    /* UNMETERED: hide the bar and stay awake. A visitor gets the free path only, which
+       has nothing to count — and a meter reading "5 of 5 long answers" to someone who
+       cannot have one is worse than no meter at all. */
+    if (d.metered === false) {
+      meter.hidden = true;
+      input.disabled = send.disabled = false;
+      setAsleep(false);
+      return;
+    }
+    meter.hidden = false;
+    if (typeof d.remaining !== "number") return;
+    var lim = d.limit || 5;
     var left = Math.max(0, d.remaining);
     /* IT COUNTS LONG ANSWERS, NOT QUESTIONS. Definitions and page lookups are free and
        unmetered, so "questions left" overstated the limit in the reader's favour and then

@@ -1173,6 +1173,67 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
     ), chosen
 
 
+# "WHAT AM I READING?" IS NOT A QUESTION FOR A MODEL. The server is told the path with
+# every request, and the index holds that page's title, case, view and verdict — so the
+# whole answer is a lookup. It was reaching the article tier instead, because
+# wants_the_article() sees a question that is not plainly navigation and sends it to be
+# explained; and when the day's long answers were spent, a reader asking where they stood
+# got "I cannot explain or discuss today". The assistant knew exactly where they were.
+WHERE_AM_I = re.compile(
+    r"(what|which)\s+(page|case|study|article|view)\s+(is\s+this|am\s+i|are\s+we)|"
+    r"\bwhat\s+(am|are)\s+(i|we)\s+(reading|looking\s+at|on)\b|"
+    r"\bwhere\s+(am|are)\s+(i|we)\b|"
+    r"\bdo\s+you\s+know\s+what\s+(i|we)\s*('m|\s+am|\s+are)?\s*(reading|looking)\b|"
+    r"\bwhat\s+(is|s)\s+this\s+(page|case|article)\b|"
+    r"\bthis\s+page\b.*\bwhat\b|"
+    r"\b(halaman|kasus)\s+apa\s+(ini|yang)\b|"
+    r"\bsaya\s+(sedang\s+)?(baca|membaca|lihat)\s+apa\b|"
+    r"\bini\s+halaman\s+apa\b", re.I)
+
+VIEW_NAME = {
+    "dashboard": ("the interactive dashboard", "dasbor interaktif"),
+    "written for anyone": ("the plain-language version", "versi bahasa sederhana"),
+    "technical article": ("the technical article", "artikel teknis"),
+}
+
+
+def where_answer(path: str | None, q: str = "") -> dict:
+    """Name the page the reader is on, from the index. No model, no cost.
+
+    In the reader's language, like every other string the server writes: an Indonesian
+    "ini halaman apa?" answered in English is the exact fault that was fixed everywhere
+    the model writes and then kept reappearing in the strings that never go near it.
+    """
+    rec = page_here(path)
+    if not rec:
+        return {}
+    idn = is_bahasa(q)
+    title = rec.get("title", "").split(" — ")[0].split(" · ")[0].strip()
+    case, view = rec.get("case"), rec.get("view")
+    bits = [(f"Anda sedang di {rec['url']} — “{title}”." if idn
+             else f"You are on {rec['url']} — “{title}”.")]
+    links = []
+    if case and view:
+        name = VIEW_NAME.get(view, (view, view))[1 if idn else 0]
+        bits.append(f"Ini {name} dari kasus {case}." if idn
+                    else f"That is {name} of the {case} case.")
+        # the other two views of the same case, which is what a reader who has just
+        # established where they are almost always wants next
+        for other in ("", "plain/", "article/"):
+            url = f"/{case}/{other}"
+            if url == rec["url"]:
+                continue
+            sib = page_here(url)
+            if sib:
+                links.append({"url": url,
+                              "label": sib.get("title", url).split(" — ")[0][:90]})
+    if rec.get("operational_verdict"):
+        bits.append(f"Putusan operasionalnya {rec['operational_verdict']}." if idn
+                    else f"Its operational verdict is {rec['operational_verdict']}.")
+    return {"kind": "state", "source": "location", "answer": " ".join(bits),
+            "links": links, "tier": "none"}
+
+
 def page_here(path: str | None) -> dict | None:
     """The indexed record for the page the reader is looking at, or None."""
     if not path:
@@ -1323,6 +1384,9 @@ def plan(q: str, path: str | None, allow_claude: bool,
 
     if definition_hit(q, path):
         return "none", "definition: the glossary has the site's own words"
+
+    if WHERE_AM_I.search(q) and page_here(path):
+        return "none", "location: the server was told the path"
 
     if EVALUATIVE.search(q) or JUDGEMENT.search(q):
         # Only the map path is bound by all of JUDGEMENT; on a case page an explanatory
@@ -1505,6 +1569,14 @@ def free_answer(q: str, path: str | None = None,
     canned = social(q)
     if canned:
         return canned
+
+    # Above the router, because the router would answer "what am I reading?" by scoring
+    # the words against the site map and offering three plausible pages — a guess, when
+    # the answer arrived with the request.
+    if WHERE_AM_I.search(q):
+        here = where_answer(path, q)
+        if here:
+            return here
 
     # Refused here, in the right words. Keeps whatever pages the router can name, because
     # declining the judgement is not a reason to withhold the evidence.
