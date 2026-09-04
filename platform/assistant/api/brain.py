@@ -1247,9 +1247,18 @@ def where_answer(path: str | None, q: str = "") -> dict:
             if sib:
                 links.append({"url": url,
                               "label": sib.get("title", url).split(" — ")[0][:90]})
-    if rec.get("operational_verdict"):
-        bits.append(f"Putusan operasionalnya {rec['operational_verdict']}." if idn
-                    else f"Its operational verdict is {rec['operational_verdict']}.")
+    # THE OPERATIONAL VERDICT IS NOT VOLUNTEERED HERE, though the index holds it and the
+    # first version of this function announced it on every reply.
+    #
+    # The reader asked where they were standing. A verdict is an answer to a different
+    # question, and "DEPLOYABLE WITH LIMITS" said without the limits is the claim with its
+    # qualification removed — in capitals, unprompted, from the site's own assistant. This
+    # site publishes failed checks in red precisely so that a badge cannot travel without
+    # its conditions; repeating the badge and dropping the conditions undoes that.
+    #
+    # It is also already on the page as a stamp, a few centimetres from the panel. And if
+    # a reader does want it, asking is one line and gets it in context — from the article,
+    # with the limits attached.
     return {"kind": "state", "source": "location", "answer": " ".join(bits),
             "links": links, "tier": "none"}
 
@@ -1287,7 +1296,14 @@ def where_line(path: str | None) -> str:
         bits.append(f'This is the {rec.get("view", "page")} view of the '
                     f'{rec["case"]} case, so its other two views are siblings of it.')
     if rec.get("operational_verdict"):
-        bits.append(f'Its operational verdict is {rec["operational_verdict"]}.')
+        # CONTEXT, NOT AN ANNOUNCEMENT. Stated as a fact for the model to have, with the
+        # instruction not to broadcast it, because a verdict quoted without its limits is
+        # the badge travelling without its conditions — and this site publishes its failed
+        # checks in red precisely so that cannot happen.
+        bits.append(f'Its operational verdict is {rec["operational_verdict"]} — which you '
+                    f'know so that you can find it when asked, NOT to volunteer. Unasked, '
+                    f'it is a claim with its qualifications stripped off; the page carries '
+                    f'it as a stamp already, and the article carries the limits with it.')
     bits.append('When they say "this page", "this case", "here" or ask what they are '
                 'reading, that is what they mean. You may name the page.')
     return "\n\n" + " ".join(bits)
