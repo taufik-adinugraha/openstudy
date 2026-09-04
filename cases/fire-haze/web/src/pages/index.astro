@@ -314,6 +314,19 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                    overflow-x: auto; max-width: var(--content-width); margin: 0 auto;
                    scrollbar-width: none; min-width: 0; }
       nav.toc ol::-webkit-scrollbar { display: none; }
+      /* ON A PHONE IT WRAPS INSTEAD OF SCROLLING. Ten chapters in a row 375px wide
+         overflow, and the scrollbar-width: none above removes the only cue that there
+         is more to the right — so the content was reachable only by a gesture the
+         design gave no hint of. Eight of the ten dashboards already wrap their nav, and
+         the poverty one does it with eight links while sticky, which is evidence this
+         works rather than a guess that it will.
+         The padding tightens because the cost of wrapping is vertical space and this bar
+         is sticky: three rows at 11px padding would hold a third of a phone's viewport
+         for the whole scroll. */
+      @media (max-width: 40rem) {
+        nav.toc ol { flex-wrap: wrap; overflow-x: visible; justify-content: center; }
+        nav.toc a { padding: 7px 9px; }
+      }
       nav.toc li { flex: 0 0 auto; }
       nav.toc a { display: block; padding: 11px 14px; font-family: var(--font-data); font-size: 12px;
                   letter-spacing: 0.06em; color: var(--ink-muted); text-decoration: none; white-space: nowrap; }

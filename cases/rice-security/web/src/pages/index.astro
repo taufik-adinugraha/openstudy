@@ -324,6 +324,13 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
       .nav .wrap { display: flex; gap: 4px; align-items: center; overflow-x: auto;
                    padding-top: 8px; padding-bottom: 8px; scrollbar-width: none; }
       .nav .wrap::-webkit-scrollbar { display: none; }
+      /* Wraps on a phone rather than scrolling behind a hidden scrollbar — see the note
+         on the same change in the haze dashboard. Nine links here. */
+      @media (max-width: 40rem) {
+        .nav .wrap { flex-wrap: wrap; overflow-x: visible; row-gap: 2px;
+                     justify-content: center; }
+        .nav a { padding: 4px 7px; }
+      }
       .nav a { font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.06em;
                text-transform: uppercase; color: var(--ink-muted); text-decoration: none;
                padding: 5px 9px; border-radius: 4px; white-space: nowrap; }
