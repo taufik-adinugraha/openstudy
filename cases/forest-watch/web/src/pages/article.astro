@@ -431,6 +431,21 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
          openstudy app serves the icon at the host root, so an absolute path reaches it
          from any case base. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Open Graph. Without these, sharing a case link showed a bare grey box in
+         WhatsApp: there was nothing to render. Each case already ships a screenshot named
+         for its slug, so the card shows the instrument itself. Absolute URL and a raster
+         file, because a chat app will not rasterise SVG. -->
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content="An adversarial review of radar deforestation alerts linked to palm-mill catchments in Indonesia: base rates, size floors, and what spatial coincidence can and cannot support." />
+    <meta name="twitter:description" content="An adversarial review of radar deforestation alerts linked to palm-mill catchments in Indonesia: base rates, size floors, and what spatial coincidence can and cannot support." />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content="Does a Mill Catchment Tell You Anything?" />
     <title>Does a Mill Catchment Tell You Anything?</title>
     <meta name="description" content="An adversarial review of radar deforestation alerts linked to palm-mill catchments in Indonesia: base rates, size floors, and what spatial coincidence can and cannot support." />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

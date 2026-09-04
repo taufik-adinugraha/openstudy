@@ -224,6 +224,21 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
          openstudy app serves the icon at the host root, so an absolute path reaches it
          from any case base. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Open Graph. Without these, sharing a case link showed a bare grey box in
+         WhatsApp: there was nothing to render. Each case already ships a screenshot named
+         for its slug, so the card shows the instrument itself. Absolute URL and a raster
+         file, because a chat app will not rasterise SVG. -->
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content="Indonesia's night light has almost doubled in eight years, and 430 of its 514 regencies are still brightening. A satellite measures the light that escapes upwards — not wealth, not power lines. Find your regency." />
+    <meta name="twitter:description" content="Indonesia's night light has almost doubled in eight years, and 430 of its 514 regencies are still brightening. A satellite measures the light that escapes upwards — not wealth, not power lines. Find your regency." />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content="Is your night getting brighter? — Indonesia's night light, in plain language" />
     <title>Is your night getting brighter? — Indonesia's night light, in plain language</title>
     <meta
       name="description"

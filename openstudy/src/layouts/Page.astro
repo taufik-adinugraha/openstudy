@@ -12,7 +12,16 @@ import { reportUrl, REPO } from "../data/errata.js";
 const REPORT = reportUrl(Astro.url.pathname);
 const REPORT_EMAIL = "taufik.adi@openstudy.id";
 
-const { title, description, current, noindex } = Astro.props;
+const { title, description, current, noindex, image } = Astro.props;
+
+// WHY THESE EXIST. Sharing any link to WhatsApp produced a bare grey box: the pages had a
+// <title> and a description and NO Open Graph tags at all, so there was nothing for a chat
+// app, Slack, LinkedIn or a search preview to render. The og:image has to be an absolute
+// URL and a RASTER file — WhatsApp does not rasterise SVG, so the favicon could never have
+// served as a preview no matter how it was referenced.
+const SITE = "https://openstudy.id";
+const OG_IMAGE = new URL(image ?? "/og.jpg", SITE).href;
+const OG_URL = new URL(Astro.url.pathname, SITE).href;
 
 const NAV = [
   // Four items, for one reader. This was ten, of which Publishing, Rights and
@@ -60,7 +69,23 @@ const NAV = [
          left out of search. */}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="canonical" href={new URL(Astro.url.pathname, "https://openstudy.id").href} />
+    <link rel="canonical" href={OG_URL} />
+
+    {/* 1200x630 and 84 KB as a JPEG: WhatsApp gets unreliable past a few hundred
+        kilobytes, and silently shows nothing rather than reporting a problem. */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={OG_URL} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={OG_IMAGE} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="openstudy.id — hard questions about Indonesia, answered from public data" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={OG_IMAGE} />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"

@@ -80,6 +80,21 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
          openstudy app serves the icon at the host root, so an absolute path reaches it
          from any case base. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Open Graph. Without these, sharing a case link showed a bare grey box in
+         WhatsApp: there was nothing to render. Each case already ships a screenshot named
+         for its slug, so the card shows the instrument itself. Absolute URL and a raster
+         file, because a chat app will not rasterise SVG. -->
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content="A 24–72 hour PM2.5 forecast for Greater Jakarta from ERA5 meteorology, NASA FIRMS fire hotspots and OpenAQ ground sensors — validated against persistence." />
+    <meta name="twitter:description" content="A 24–72 hour PM2.5 forecast for Greater Jakarta from ERA5 meteorology, NASA FIRMS fire hotspots and OpenAQ ground sensors — validated against persistence." />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content="Jabodetabek Air Quality Nowcast" />
     <title>Jabodetabek Air Quality Nowcast</title>
     <meta name="description" content="A 24–72 hour PM2.5 forecast for Greater Jakarta from ERA5 meteorology, NASA FIRMS fire hotspots and OpenAQ ground sensors — validated against persistence." />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
