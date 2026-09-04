@@ -104,7 +104,17 @@
   .ask-meter[data-low="1"] { color: var(--accent, #8fd6c8); }
   .ask-meter[data-low="1"] .ask-bar i { background: #e0a33a; }
   .ask-meter[data-out="1"] .ask-bar i { background: #d1655a; }
-  .ask-x { margin-left: auto; background: none; border: 0; cursor: pointer;
+  /* THE THREAD SURVIVES NAVIGATION, so a reader needs a way to end it. Without this
+     the only way to clear a conversation is to close the tab — which matters most on a
+     shared or borrowed computer, where the previous person's questions would otherwise
+     still be sitting there. Hidden until there is something to clear, so it never
+     advertises itself on an empty panel. */
+  .ask-clear { margin-left: auto; background: none; border: 0; cursor: pointer;
+    color: var(--muted, #8a9); font-family: inherit; font-size: 0.7rem;
+    letter-spacing: 0.03em; padding: 0 0.35rem; }
+  .ask-clear:hover, .ask-clear:focus-visible { color: var(--accent, #8fd6c8); }
+  .ask-clear[hidden] { display: none !important; }
+  .ask-x { background: none; border: 0; cursor: pointer;
     color: var(--muted, #8a9); font-size: 1rem; line-height: 1; padding: 0 0.2rem; }
   .ask-x:hover, .ask-x:focus-visible { color: var(--ink, #e6edf3); }
   .ask-log { flex: 1 1 auto; min-height: 0;
@@ -209,6 +219,7 @@
   panel.hidden = true;
   panel.innerHTML =
     '<div class="ask-head"><b>Find something</b><span>where things are, and what words mean</span>' +
+    '<button type="button" class="ask-clear" hidden>Clear</button>' +
     '<button type="button" class="ask-x" aria-label="Close">&times;</button></div>' +
     '<div class="ask-meter" aria-live="polite"><span class="ask-count"></span>' +
     '<span class="ask-bar"><i style="width:100%"></i></span></div>' +
@@ -265,11 +276,17 @@
 
   /* The opening line does the work a placeholder cannot: it says what this will and will
      not do, so nobody spends their first question discovering the limit. */
-  var hint = document.createElement("p");
-  hint.className = "ask-hint";
-  hint.innerHTML = "<b>Hi \u2014 I can find pages and explain terms.</b> " +
-    "I know the site's map rather than its contents, so for what a finding means I "
-    + "will point you at the section that says it. \ud83d\ude0a";
+  /* Built by a function rather than once, because clearing the conversation has to put
+     the welcome back and a node that has been removed cannot be re-appended blind. */
+  function welcome() {
+    var el = document.createElement("p");
+    el.className = "ask-hint";
+    el.innerHTML = "<b>Hi \u2014 I can find pages and explain terms.</b> " +
+      "I know the site's map rather than its contents, so for what a finding means I " +
+      "will point you at the section that says it. \ud83d\ude0a";
+    return el;
+  }
+  var hint = welcome();
   log.appendChild(hint);
 
   /* `moveFocus` is false on the initial call. Without it the launcher took focus on every
@@ -353,6 +370,27 @@
 
   fab.addEventListener("click", function () { setOpen(true, true); loadQuota(); });
   panel.querySelector(".ask-x").addEventListener("click", function () { setOpen(false, true); });
+
+  /* CLEARING MEANS CLEARING. The rendered log, the stored transcript and the turns sent
+     to the model as context all go — leaving any one of them behind would mean a
+     conversation that looks gone and still shapes the next answer. Focus returns to the
+     input, because a reader who just cleared is about to type. */
+  var clearBtn = panel.querySelector(".ask-clear");
+  function showClear() {
+    clearBtn.hidden = thread.length === 0;
+  }
+  function clearThread() {
+    thread.length = 0;
+    turns.length = 0;
+    try { sessionStorage.removeItem(THREAD_KEY); } catch (e) { /* private mode */ }
+    log.innerHTML = "";
+    hint = welcome();
+    log.appendChild(hint);
+    showClear();
+    input.value = "";
+    input.focus();
+  }
+  clearBtn.addEventListener("click", clearThread);
   scrim.addEventListener("click", function () { setOpen(false, true); });
 
   /* CLICK AWAY TO CLOSE, at every width. The scrim already did this below 40rem, but the
@@ -384,6 +422,7 @@
      assistant, and the open state becomes reachable in a screenshot, which is the only
      way the panel's mobile layout can actually be checked rather than assumed. */
   restoreThread();
+  showClear();
   try {
     if (location.hash === "#ask" || sessionStorage.getItem(OPEN_KEY) === "1") { setOpen(true); loadQuota(); }
     else setOpen(false);
@@ -494,6 +533,7 @@
         render(a, d.links, d.kind);
         thread.push({ q: q, a: a, links: d.links || [], kind: d.kind });
         saveThread(thread);
+        showClear();
         showMeter(d);
       })
       .catch(function () {
