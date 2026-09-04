@@ -223,10 +223,19 @@
     ' font-weight="700" fill="var(--accent, #8fd6c8)">ask me</text>',
     // the same board, asleep. Two texts rather than one rewritten in JS, so the swap
     // is a class on the button and needs no DOM surgery at the moment it happens.
-    '<text x="43" y="20" text-anchor="middle" class="ask-zzz"',
-    ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-size="17"',
+    // EACH z BIGGER THAN THE LAST, which needs three tspans: font-size on the <text>
+    // sets one size for the whole string, so "zzz" as a single run can only ever be
+    // uniform. The tspans share the parent's baseline, so the letters grow upward from a
+    // common line — 19 with its baseline at 21 reaches y=7 inside a board that starts at
+    // y=2, which is the tallest that fits.
+    '<text x="43" y="21" text-anchor="middle" class="ask-zzz"',
+    ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)"',
     ' font-weight="700" letter-spacing="1.5"',
-    ' fill="var(--accent, #8fd6c8)">zzz</text>',
+    ' fill="var(--accent, #8fd6c8)">',
+    '<tspan font-size="11">z</tspan>',
+    '<tspan font-size="15">z</tspan>',
+    '<tspan font-size="19">z</tspan>',
+    '</text>',
     '</g>',
     '<path d="M30 40 L30 31" stroke="var(--accent, #8fd6c8)" stroke-width="3"',
     ' stroke-linecap="round" fill="none"/>',
@@ -566,16 +575,24 @@
     if (!d || typeof d.remaining !== "number") return;
     var lim = d.limit || 20;
     var left = Math.max(0, d.remaining);
+    /* IT COUNTS LONG ANSWERS, NOT QUESTIONS. Definitions and page lookups are free and
+       unmetered, so "questions left" overstated the limit in the reader's favour and then
+       broke its own promise: the box went dead while the assistant could still have found
+       them a page. The label names the thing that is actually scarce. */
     count.textContent = left === 0
-      ? "no questions left \u2014 back " + human(d.reset_in)
-      : left + " of " + lim + " questions left today";
+      ? "no long answers left \u2014 back " + human(d.reset_in) + ", lookups still work"
+      : left + " of " + lim + " long answers left today";
     bar.style.width = Math.round((left / lim) * 100) + "%";
-    meter.setAttribute("data-low", left > 0 && left <= 5 ? "1" : "0");
+    meter.setAttribute("data-low", left > 0 && left <= 2 ? "1" : "0");
     meter.setAttribute("data-out", left === 0 ? "1" : "0");
-    /* Out of questions: take the field away rather than let someone type into a box
-       that will not answer. */
-    input.disabled = send.disabled = left === 0;
-    if (left === 0) input.placeholder = "back " + human(d.reset_in);
+    /* THE FIELD STAYS OPEN AT ZERO, which is the opposite of what it used to do. Running
+       out of long answers is not running out of the assistant: "where is the rice case?"
+       and "what is peat?" still work, and disabling the box hid a service that was still
+       there. */
+    input.disabled = send.disabled = false;
+    input.placeholder = left === 0
+      ? "ask for a page or a term"
+      : "Where is\u2026 / what does\u2026 mean?";
     setAsleep(left === 0, limitText(d));
   }
 

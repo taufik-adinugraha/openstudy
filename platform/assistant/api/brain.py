@@ -1161,7 +1161,15 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         f"If the answer is not in what follows, DO NOT say the article is silent on it. "
         f"Name the section from the list above where it most likely sits, and link it as "
         f"/{case}/article/#<anchor>. \"The article does not say\" requires having read the "
-        f"whole article, and you have not.\n\n{body}"
+        f"whole article, and you have not.\n"
+        f"SPEAK ONLY ABOUT THE ARTICLE, NEVER ABOUT YOUR OWN ACCESS TO IT. Every sentence "
+        f"should be about the case, its sections and its findings. How much of the text you "
+        f"were handed is plumbing: the reader asked about peat, not about how you were "
+        f"assembled, and a reply that opens by accounting for its own reading is a reply "
+        f"about the wrong subject.\n"
+        f"So when something sits outside these sections, say where it sits and move on — "
+        f"§12 is where the disjoint years are set out — and let that be the whole of it. "
+        f"Name the section, link it, answer what you can.\n\n{body}"
     ), chosen
 
 

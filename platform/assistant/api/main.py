@@ -41,8 +41,21 @@ import traffic  # noqa: E402
 # calendar reset means someone arriving at 23:50 gets twenty questions and then twenty
 # more ten minutes later, and someone arriving at 00:05 waits almost a full day. Rolling
 # is what the meter can honestly describe as "resets in about N hours".
-PER_IP_PER_DAY = 20
+# WHAT THE ALLOWANCE IS FOR, AFTER BEING REDEFINED. Five ANSWERS FROM CLAUDE per visitor
+# per rolling day. Not five questions: definitions come from the glossary and lookups from
+# the router, both free and both unmetered, so a reader can use the assistant all day and
+# only spend the allowance when they ask something that needs an article read to them.
+#
+# Five rather than twenty because the unit changed. Twenty questions of which most were
+# free is roughly five paid ones, so this is the same money with an honest label — and the
+# label is what the reader sees, so it had better describe what is actually scarce.
+CLAUDE_PER_DAY = int(os.environ.get("ASSISTANT_CLAUDE_PER_DAY", "5") or 5)
 WINDOW = 24 * 3600
+
+# The free path is unmetered but not unbounded: the router parses, scores and ranks on
+# every call. This is an abuse ceiling, deliberately far above any real reading session,
+# and it is not the meter the reader is shown.
+FREE_PER_DAY = int(os.environ.get("ASSISTANT_FREE_PER_DAY", "200") or 200)
 
 # A backstop on the whole service, not something a visitor should ever meet. It exists
 # because this endpoint spends money on someone else's behalf.
@@ -60,13 +73,27 @@ PER_DAY_TOTAL = 1500
 # question answered with an English apology, which is the exact fault that had just been
 # fixed everywhere the MODEL writes. It was still here because this string never goes near
 # the model, so no prompt rule and no suite case could reach it.
+# REWRITTEN WHEN THE ALLOWANCE CHANGED MEANING. It used to say "that is my twenty
+# questions for today", which was true when every question was metered. Now only the
+# explaining is: lookups and definitions still work when this fires, and a message that
+# says otherwise sends the reader away from an assistant that could still have helped
+# them. The old wording would have been the most expensive kind of stale string \u2014 correct
+# grammar, wrong facts, and no test could tell.
 LIMIT_MSG = {
-    "en": ("I am sorry \u2014 that is my twenty questions for today \U0001F614. My "
-           "allowance comes back {reset}. In the meantime every page is still where it "
-           "was, and email always works."),
-    "id": ("Maaf \u2014 dua puluh pertanyaan saya untuk hari ini sudah habis "
-           "\U0001F614. Kuota saya kembali {reset}. Sementara itu semua halaman tetap "
-           "di tempatnya, dan email selalu bisa."),
+    "en": ("I am sorry \u2014 that is the five long answers I can give today "
+           "\U0001F614, and they come back {reset}. I can still find you a page or tell "
+           "you what a term means, and email always works."),
+    "id": ("Maaf \u2014 lima jawaban panjang saya untuk hari ini sudah habis "
+           "\U0001F614, dan kuotanya kembali {reset}. Saya masih bisa mencarikan "
+           "halaman atau menjelaskan arti istilah, dan email selalu bisa."),
+}
+
+# Said only when even the free path is exhausted, which a real reader should never see.
+FLOOD_MSG = {
+    "en": ("That is a great many questions in one day. Give it a few hours \u2014 every "
+           "page is still where it was."),
+    "id": ("Itu sangat banyak pertanyaan dalam satu hari. Coba beberapa jam lagi "
+           "\u2014 semua halaman tetap di tempatnya."),
 }
 
 
@@ -89,7 +116,10 @@ def _human(seconds: int, lang: str = "en") -> str:
         return "in about an hour"
     return f"in about {hours} hours"
 
+# Two counters, two meanings: _hits is the abuse ceiling on everything, and
+# _claude_hits is the allowance the reader is actually shown.
 _hits: dict[str, collections.deque] = collections.defaultdict(collections.deque)
+_claude_hits: dict[str, collections.deque] = collections.defaultdict(collections.deque)
 _day = {"stamp": time.strftime("%Y-%m-%d"), "n": 0}
 
 app = FastAPI(title="openstudy-assistant", docs_url=None, redoc_url=None)
@@ -122,18 +152,16 @@ class Ask(BaseModel):
 # It is a cookie and not a header because the point is to use the site normally — open a
 # case page, ask the widget a question, judge the answer in place. Set once, then invisible.
 DEV_COOKIE = "os_author"
-DEV_PER_DAY = int(os.environ.get("ASSISTANT_DEV_PER_DAY", "60") or 60)
-_dev_day = {"stamp": time.strftime("%Y-%m-%d"), "n": 0}
 
 
 def _is_author(request: Request) -> bool:
     """Does this request carry the author's key? CONSUMES NOTHING.
 
-    Split out from _dev() because _dev() spends a unit of the daily budget, and the meter
-    needs to know who is asking without charging them for loading a page. The widget's
-    "N of N questions left today" read 20 for the author while /ask reported 60 — the two
-    endpoints disagreeing about the same person — and the naive fix, calling _dev() from
-    the meter, would have billed a question per page view.
+    Deliberately free of side effects. An earlier version of the gate spent a unit of
+    the daily budget the moment it recognised the cookie, which meant the meter could not
+    call it without charging for a page view, and the two endpoints ended up reporting
+    different numbers for the same person. Recognition and billing are separate now:
+    this identifies, and the counter is appended to only when Claude has answered.
     """
     want = (os.environ.get("ASSISTANT_DEV_KEY") or "").strip()
     if len(want) < 16:
@@ -144,54 +172,55 @@ def _is_author(request: Request) -> bool:
     return bool(got) and secrets.compare_digest(got, want)
 
 
-def _dev_left() -> int:
-    today = time.strftime("%Y-%m-%d")
-    if _dev_day["stamp"] != today:
-        _dev_day.update(stamp=today, n=0)
-    return max(0, DEV_PER_DAY - _dev_day["n"])
+def _roll(dq, now: float) -> None:
+    """Drop timestamps older than the rolling window."""
+    while dq and now - dq[0] > WINDOW:
+        dq.popleft()
 
 
-def _dev(request: Request) -> bool:
-    """Is this the author, with budget left today? Consumes one unit of that budget."""
-    if not _is_author(request):
-        return False
-    today = time.strftime("%Y-%m-%d")
-    if _dev_day["stamp"] != today:
-        _dev_day.update(stamp=today, n=0)
-    # A CAP ON THE AUTHOR TOO. Not to ration them, but because a stuck retry loop in the
-    # widget would otherwise spend a subscription's whole daily allowance overnight with
-    # nobody watching.
-    if _dev_day["n"] >= DEV_PER_DAY:
-        return False
-    _dev_day["n"] += 1
-    return True
+def _claude_used(ip: str) -> tuple[int, int]:
+    """Claude answers this caller has had, and seconds until the oldest expires.
+
+    CONSUMES NOTHING, which is why it can be called from the meter as well as from the
+    request path. The counter it reads is appended to only after a Claude answer is
+    actually delivered.
+    """
+    now = time.time()
+    q = _claude_hits[ip]
+    _roll(q, now)
+    reset_in = int(WINDOW - (now - q[0])) if q else 0
+    return len(q), reset_in
 
 
-def _quota(ip: str) -> tuple[int, int]:
-    """Questions left for this caller, and seconds until one comes back. Consumes nothing."""
+def _allow_free(ip: str, lang: str = "en") -> tuple[bool, str]:
+    """The abuse ceiling on the unmetered path. Consumes one unit."""
     now = time.time()
     q = _hits[ip]
-    while q and now - q[0] > WINDOW:
-        q.popleft()
-    remaining = max(0, PER_IP_PER_DAY - len(q))
-    reset_in = int(WINDOW - (now - q[0])) if q else 0
-    return remaining, reset_in
+    _roll(q, now)
+    if len(q) >= FREE_PER_DAY:
+        return False, FLOOD_MSG.get(lang, FLOOD_MSG["en"])
+    q.append(now)
+    return True, ""
 
 
-def _allow(ip: str, lang: str = "en") -> tuple[bool, str, int, int]:
+def _claude_allowed(ip: str, lang: str = "en") -> tuple[bool, str]:
+    """May this caller have another Claude answer? Consumes nothing.
+
+    Replaces _allow(), which counted requests and read a _quota() that no longer exists.
+    The daily service-wide backstop stays: it is not there to ration a reader, it is there
+    because a loop somewhere should not be able to spend a whole day's usage overnight.
+    """
     today = time.strftime("%Y-%m-%d")
     if _day["stamp"] != today:
         _day.update(stamp=today, n=0)
-    remaining, reset_in = _quota(ip)
     msg = LIMIT_MSG.get(lang, LIMIT_MSG["en"])
     if _day["n"] >= PER_DAY_TOTAL:
         tomorrow = "besok" if lang == "id" else "tomorrow"
-        return False, msg.format(reset=tomorrow), remaining, reset_in
-    if remaining <= 0:
-        return False, msg.format(reset=_human(reset_in, lang)), 0, reset_in
-    _hits[ip].append(time.time())
-    _day["n"] += 1
-    return True, "", remaining - 1, (reset_in or WINDOW)
+        return False, msg.format(reset=tomorrow)
+    used, reset_in = _claude_used(ip)
+    if used >= CLAUDE_PER_DAY:
+        return False, msg.format(reset=_human(reset_in, lang))
+    return True, ""
 
 
 @app.get("/assistant/api/health")
@@ -210,23 +239,26 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
     lang = "id" if brain.is_bahasa(body.q) else "en"
 
-    # THE AUTHOR IS NOT A VISITOR, and asked once per request rather than twice: _dev()
-    # consumes a unit of the daily dev budget, so calling it again below would bill every
-    # question twice and halve the allowance.
+    # THE ALLOWANCE COUNTS WHAT COSTS SOMETHING, AND NOTHING ELSE.
     #
-    # The rolling twenty is a spending limit on a shared endpoint. Applying it to the
-    # person testing the endpoint made live evaluation impossible after twenty questions —
-    # and pointlessly, since ASSISTANT_DEV_PER_DAY already bounds this path at 60. Two
-    # caps were in force and the tighter one was the one that did not need to be.
-    author = _dev(request)
-    if author:
-        ok, why = True, ""
-        remaining, reset_in = max(0, DEV_PER_DAY - _dev_day["n"]), 0
-        limit = DEV_PER_DAY
-    else:
-        ok, why, remaining, reset_in = _allow(ip, lang)
-        limit = PER_IP_PER_DAY
-    meter = {"remaining": remaining, "limit": limit, "reset_in": reset_in}
+    # It used to count requests. Every one of them: _dev() incremented the author's budget
+    # the moment the cookie was recognised, before anything had been decided, so asking
+    # "what is peat?" — answered by the glossary, in the site's own words, at zero cost —
+    # spent a unit of the same budget as a 17,000-token article question. A meter that
+    # charges for free answers is not measuring the thing it is there to protect.
+    #
+    # So the counter is consulted BEFORE the question is planned (to decide whether the
+    # expensive tier may be offered at all) and incremented AFTER it is answered (only if
+    # the expensive tier actually answered it). Lookups and definitions are unmetered.
+    author = _is_author(request)
+    used, reset_in = _claude_used(ip)
+    remaining = max(0, CLAUDE_PER_DAY - used)
+    meter = {"remaining": remaining, "limit": CLAUDE_PER_DAY, "reset_in": reset_in}
+
+    # A LOOSE CAP ON THE FREE PATH TOO, which is not the meter the reader sees. Unmetered
+    # does not mean unlimited: the router still parses, scores and ranks on every call, and
+    # an endpoint with no ceiling at all is a compute proxy for whoever finds it.
+    ok, why = _allow_free(ip, lang)
     if not ok:
         labels = ({"work": "Setiap pertanyaan, dan hasilnya",
                    "about": "Cara menghubungi penulis"} if lang == "id"
@@ -245,9 +277,25 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     # a 17,000-token article prompt. Awaiting it directly in an async endpoint blocks the
     # single event loop, which would have frozen /assistant/api/quota, the traffic snapshot
     # and every other visitor's question for the whole of that half-minute.
+    #
+    # allow_claude is the author's key AND budget together. When the budget is gone the
+    # ladder degrades rather than stopping: plan() sees no accurate tier available, and
+    # lookups and definitions carry on working while explanations do not. That is a better
+    # end to the day than a widget that refuses everything.
     out = await run_in_threadpool(
         brain.answer, body.q, [t.model_dump() for t in body.history],
-        body.path or None, author)
+        body.path or None, author and remaining > 0)
+
+    # CHARGED ON DELIVERY. brain.answer stamps the tier it actually used, so a question
+    # that was planned for Claude and then fell through — CLI not logged in, queue full,
+    # a malformed reply — costs the reader nothing. Only a real Claude answer is billed.
+    if out.get("tier") == "claude":
+        _claude_hits[ip].append(time.time())
+        _day["n"] += 1
+        used, reset_in = _claude_used(ip)
+        meter = {"remaining": max(0, CLAUDE_PER_DAY - used), "limit": CLAUDE_PER_DAY,
+                 "reset_in": reset_in}
+
     qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
     out.update(meter)
     return JSONResponse(out)
@@ -268,7 +316,7 @@ def unlock(request: Request, k: str = "") -> JSONResponse:
         # already has the .env file.
         return JSONResponse({"ok": False}, status_code=403)
     r = JSONResponse({"ok": True, "model": os.environ.get("CLAUDE_MODEL", "sonnet"),
-                      "cli": brain.claude_cli.available(), "per_day": DEV_PER_DAY})
+                      "cli": brain.claude_cli.available(), "per_day": CLAUDE_PER_DAY})
     # 400 days is the ceiling: Chrome clamps any longer max-age to 400, so asking for more
     # is silently truncated. It was 180 for no reason at all, and the expiry is not doing
     # security work in any case — the cookie's value IS the key, so anyone holding the
@@ -304,23 +352,19 @@ def traffic_snapshot() -> JSONResponse:
 
 @app.get("/assistant/api/quota")
 def quota(request: Request) -> dict:
-    """What the meter shows before a visitor has asked anything. Consumes no allowance."""
+    """What the meter shows before anything has been asked. Consumes no allowance.
+
+    ONE MEANING FOR EVERYONE. It used to branch: the author saw a dev budget, visitors saw
+    the per-IP request count, and the two numbers were different units — which is how the
+    widget came to show "20 of 20" while /ask reported a limit of 60 to the same request.
+    Now there is a single scarce thing, Claude answers, and this reports it.
+    """
     fwd = request.headers.get("x-forwarded-for", "")
     ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
-    if _is_author(request):
-        # The author's meter counts the dev budget, not the visitor allowance, and does
-        # not consume either by being read.
-        return {"remaining": _dev_left(), "limit": DEV_PER_DAY, "reset_in": 0,
-                "author": True}
-    remaining, reset_in = _quota(ip)
-    out = {"remaining": remaining, "limit": PER_IP_PER_DAY, "reset_in": reset_in}
-    # WHY THE MESSAGE COMES FROM HERE. The widget needs to explain, on the launcher and
-    # before any question is asked, why it cannot help — and the reason includes a time
-    # ("comes back in about four hours") that only the server knows. Writing that sentence
-    # in JavaScript would put the rate limiter's wording in two places, which is how the
-    # English-only apology survived for months after every model-written string had been
-    # fixed: it never went near the model, so no prompt rule reached it. One wording, both
-    # languages, served.
+    used, reset_in = _claude_used(ip)
+    remaining = max(0, CLAUDE_PER_DAY - used)
+    out = {"remaining": remaining, "limit": CLAUDE_PER_DAY, "reset_in": reset_in,
+           "author": _is_author(request)}
     if remaining <= 0:
         out["message"] = LIMIT_MSG["en"].format(reset=_human(reset_in, "en"))
         out["message_id"] = LIMIT_MSG["id"].format(reset=_human(reset_in, "id"))
