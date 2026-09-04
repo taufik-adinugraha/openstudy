@@ -299,7 +299,7 @@ JUDGEMENT = re.compile(
 
 
 def _gemini(question: str, api_key: str, history: list | None = None,
-            _retry: bool = False) -> dict:
+            _retry: bool = False, path: str | None = None) -> dict:
     """One call. History is passed through as turns, capped, and never stored here.
 
     The server keeps NO session: the browser holds the last few exchanges and sends them,
@@ -330,6 +330,7 @@ def _gemini(question: str, api_key: str, history: list | None = None,
 
     body = {
         "systemInstruction": {"parts": [{"text": SYSTEM + directive
+                                         + where_line(path)
                                          + "\n\nSITE MAP\n" + compact_index()}]},
         "contents": contents,
         "generationConfig": {
@@ -965,6 +966,45 @@ LLM_OFF_MSG = {
 }
 
 
+def page_here(path: str | None) -> dict | None:
+    """The indexed record for the page the reader is looking at, or None."""
+    if not path:
+        return None
+    p = path if path.endswith("/") else path + "/"
+    for rec in index().get("pages", []):
+        if rec.get("url") == p:
+            return rec
+    return None
+
+
+def where_line(path: str | None) -> str:
+    """Tell the model which page the reader is on.
+
+    WITHOUT THIS, `path` WAS DOING ONLY HALF ITS JOB. It arrived from the widget and was
+    used to pick reader mode, then thrown away — so on the site-map branch the model was
+    never told where the reader was standing. Asked "do you know what i'm reading now?" it
+    answered, accurately and a little sadly, that it could not see the page and only knew
+    the map of the site. The reader had every reason to read that as a limitation of the
+    assistant; it was a missing line in a prompt.
+
+    It matters for plain navigation too, not just for politeness: "where is the technical
+    version of this?" and "is there a plain-language page for this?" are exactly the
+    questions the map is for, and neither can be answered without knowing what "this" is.
+    """
+    rec = page_here(path)
+    if not rec:
+        return ""
+    bits = [f'THE READER IS ON {rec["url"]} — "{rec.get("title", "")}"']
+    if rec.get("case"):
+        bits.append(f'This is the {rec.get("view", "page")} view of the '
+                    f'{rec["case"]} case, so its other two views are siblings of it.')
+    if rec.get("operational_verdict"):
+        bits.append(f'Its operational verdict is {rec["operational_verdict"]}.')
+    bits.append('When they say "this page", "this case", "here" or ask what they are '
+                'reading, that is what they mean. You may name the page.')
+    return "\n\n" + " ".join(bits)
+
+
 def claude_answer(q: str, history: list | None = None, path: str | None = None,
                   model: str | None = None) -> dict:
     """The same question, the same prompts, answered by the local Claude CLI.
@@ -1018,8 +1058,9 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
     if turns:
         turns = f"\n\nEARLIER IN THIS CONVERSATION{turns}"
 
-    got = claude_cli.run(f"{system}{directive}{shape}{turns}\n\nREADER'S QUESTION\n{q}",
-                         model=model)
+    got = claude_cli.run(
+        f"{system}{directive}{where_line(path)}{shape}{turns}"
+        f"\n\nREADER'S QUESTION\n{q}", model=model)
     if got.get("error") or not got.get("text"):
         return {}
 
@@ -1150,7 +1191,7 @@ def answer(question: str, history: list | None = None, path: str | None = None,
                 "links": [{"url": CONTACT, "label": "How to get in touch"}]}
 
     try:
-        raw = _gemini(q, key, history)
+        raw = _gemini(q, key, history, path=path)
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as e:
         return {"kind": "refer",
                 "answer": "I could not reach the model just now. The site map is on the "
@@ -1174,7 +1215,7 @@ def answer(question: str, history: list | None = None, path: str | None = None,
     out = _parse_reply(raw)
     if out is None:
         try:
-            out = _parse_reply(_gemini(q, key, history, _retry=True))
+            out = _parse_reply(_gemini(q, key, history, _retry=True, path=path))
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError):
             out = None
     if out is None:
