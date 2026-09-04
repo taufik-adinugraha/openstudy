@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import html
 import re
 import subprocess
 import sys
@@ -744,7 +745,14 @@ def view_labels() -> list[str]:
     # project name reads as an admission that the work is a demo.
     for f in sorted(ROOT.glob("cases/*/web/src/pages/*.astro")):
         body = _markup(f)          # comments stripped: the term is fine in source notes
-        for m in re.finditer(r"demo[\s\-]?lab", body, re.I):
+        # ENTITIES DECODED FIRST, AND EVERY SEPARATOR ALLOWED. The poverty dashboard's
+        # wordmark read DEMO&nbsp;LAB, and a pattern of demo[\s-]?lab cannot match it:
+        # in the markup there is no whitespace between the words, there is the literal
+        # text "&nbsp;". Two scans and this gate all reported the site clean while the
+        # words sat in a header. A check that only finds the spelling you thought of is
+        # not a check.
+        body = html.unescape(body)
+        for m in re.finditer(r"demo[\s\u00a0_.\-]{0,3}lab", body, re.I):
             bad.append(f"{f.relative_to(ROOT)}: says {m.group(0)!r}, "
                        f"which is what this site was called before it was openstudy.id")
 

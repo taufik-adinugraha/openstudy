@@ -65,7 +65,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <a class="skip" href="#main">Skip to the content</a>
 
     <header class="topbar">
-      <a class="wordmark" href="/"><span class="dot" aria-hidden="true"></span>DEMO&nbsp;LAB</a>
+      {/* The wordmark links to the site root, so it carries the site's name. It said
+          DEMO&nbsp;LAB — the working title from before this was openstudy.id — and the
+          non-breaking entity is why two scans and a gate all reported it clean: in the
+          HTML there is no whitespace between the words, there is the literal text
+          "&nbsp;", so a pattern of demo[\s-]?lab could never match it. */}
+      <a class="wordmark" href="/"><span class="dot" aria-hidden="true"></span>openstudy.id</a>
       <nav aria-label="Chapters">
         <a href="#ch1">01 Official</a>
         <a href="#ch2">02 Skill</a>
