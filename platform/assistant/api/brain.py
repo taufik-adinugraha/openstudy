@@ -774,17 +774,37 @@ def route(q: str) -> dict:
     idx = index()
 
     # 1. an explicit case name beats everything else, and a view word picks the page.
-    cases = [ALIAS[w] for w in toks if w in ALIAS]
+    # A PHRASE BEATS ITS WORDS. "kebakaran hutan" is a forest FIRE, which is the haze
+    # case; matching the two words separately gave kebakaran->haze and hutan->forest, a
+    # tie broken arbitrarily, and a reader asking about fire was handed deforestation.
+    ql = " " + " ".join(toks) + " "
+    for phrase, slug in (("kebakaran hutan", "haze"), ("forest fire", "haze"),
+                         ("asap kebakaran", "haze"), ("air quality", "airquality"),
+                         ("kualitas udara", "airquality"), ("night lights", "nightlights"),
+                         ("public transport", "transit"), ("transportasi umum", "transit")):
+        if f" {phrase} " in ql:
+            cases = [slug]
+            break
+    else:
+        cases = [ALIAS[w] for w in toks if w in ALIAS]
+
     if cases:
-        slug = max(set(cases), key=cases.count)
+        counts = {c: cases.count(c) for c in cases}
+        top = max(counts.values())
+        winners = [c for c in dict.fromkeys(cases) if counts[c] == top]
         view = next((VIEW_WORDS[w] for w in toks if w in VIEW_WORDS), None)
-        pages = [p for p in idx["pages"] if p["url"].startswith(f"/{slug}/")]
-        if view is not None:
-            want = f"/{slug}/{view}"
-            pages.sort(key=lambda p: p["url"] != want)
-        return {"kind": "navigate", "source": "router",
-                "links": [{"url": p["url"], "label": p.get("title", p["url"])[:70]}
-                          for p in pages[:3]]}
+        links = []
+        # On a genuine tie, offer every case that tied instead of picking one. Two honest
+        # options beat one confident guess, and the reader can see which they meant.
+        per = 3 if len(winners) == 1 else 1
+        for slug in winners[:3]:
+            pages = [p for p in idx["pages"] if p["url"].startswith(f"/{slug}/")]
+            if view is not None:
+                want = f"/{slug}/{view}"
+                pages.sort(key=lambda p: p["url"] != want)
+            links += [{"url": p["url"], "label": p.get("title", p["url"])[:70]}
+                      for p in pages[:per]]
+        return {"kind": "navigate", "source": "router", "links": links[:3]}
 
     # 2. otherwise score every page and every anchored heading on word overlap.
     scored = []
@@ -860,11 +880,15 @@ def answer(question: str, history: list | None = None, path: str | None = None) 
         lang = language_of(q) or "en"
         msg = LLM_OFF_MSG.get(lang, LLM_OFF_MSG["en"])
         if got.get("links"):
-            lead = ("Ini yang paling mendekati:" if lang == "id"
-                    else "Here is the closest I can place:")
+            # A SUCCESSFUL ANSWER MUST NOT APOLOGISE. The first version appended the
+            # degraded-mode caveat to every placement, so finding the right page read as
+            # "here it is, but I cannot help you" — a correct answer hedged into sounding
+            # like a failure. The caveat belongs on the refusal below, where it is true.
+            lead = ("Ini yang paling cocok." if lang == "id"
+                    else "Here is what that points at.")
             # keep whichever path actually placed it, or the log cannot tell them apart
             return {"kind": "navigate", "source": got.get("source", "router"),
-                    "answer": f"{lead} {msg}", "links": got["links"]}
+                    "answer": lead, "links": got["links"]}
         return {"kind": "refer", "source": "router", "answer": msg,
                 "links": [{"url": "/work/", "label": "Every question, and what came back"},
                           {"url": CONTACT, "label": "How to reach the author"}]}
