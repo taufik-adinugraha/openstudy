@@ -1586,15 +1586,22 @@ def plan(q: str, path: str | None, allow_claude: bool,
     if WHERE_AM_I.search(_plain(q)) and page_here(path):
         return "none", "location: the server was told the path"
 
+    # BEFORE THE JUDGEMENT GATE, because "how should I cite this?" is procedural and the
+    # gate catches it on "should i" — refusing a question whose answer is a page on this
+    # site, with the wording reserved for questions that need the author's opinion.
+    if SITE_QUESTION.search(q) and intent(q):
+        return "none", "site question: the intent table has the page"
+
     if EVALUATIVE.search(q) or JUDGEMENT.search(q):
         # Only the map path is bound by all of JUDGEMENT; on a case page an explanatory
         # "why did it fail" is answerable, so it is not refused here.
         if EVALUATIVE.search(q) or not case_of(path):
             return "none", "judgement is refused at every tier"
 
-    if SITE_QUESTION.search(q) and intent(q):
-        return "none", "site question: the intent table has the page"
-
+    # Declared before the branches that may or may not set it. It was assigned only inside
+    # the article branch, so a question with no case at all reached the check below unbound
+    # and raised — which the endpoint turns into a 500, and the widget into silence.
+    thin = False
     case = case_of(path)
     if not case and wants_the_article(q) and not already_asked(history):
         # ASK RATHER THAN GUESS WHICH INSTRUMENT IS MEANT.
@@ -1609,6 +1616,10 @@ def plan(q: str, path: str | None, allow_claude: bool,
         # So an ambiguous case is a question back, at the free tier, costing nothing. One
         # question only: already_asked() stops it looping.
         found = cases_in(q)
+        # ZERO MATCHES AND TWO MATCHES ARE BOTH HANDLED BY ASKING, and letting zero fall
+        # through instead was tried and reverted: an off-topic question on a non-case page
+        # then reached the paid tier, and a genuinely under-specified one stopped being
+        # clarified. The real fix is not here — see the note on SITE_PAGES below.
         if len(found) != 1:
             return "none", "ambiguous: which case is not clear"
         case = found[0]
