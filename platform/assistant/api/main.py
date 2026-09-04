@@ -250,7 +250,12 @@ def unlock(request: Request, k: str = "") -> JSONResponse:
         return JSONResponse({"ok": False}, status_code=403)
     r = JSONResponse({"ok": True, "model": os.environ.get("CLAUDE_MODEL", "sonnet"),
                       "cli": brain.claude_cli.available(), "per_day": DEV_PER_DAY})
-    r.set_cookie(DEV_COOKIE, want, max_age=180 * 24 * 3600, httponly=True,
+    # 400 days is the ceiling: Chrome clamps any longer max-age to 400, so asking for more
+    # is silently truncated. It was 180 for no reason at all, and the expiry is not doing
+    # security work in any case — the cookie's value IS the key, so anyone holding the
+    # cookie can re-unlock indefinitely. Rotating ASSISTANT_DEV_KEY in .env is the only
+    # revocation, and it invalidates every browser at once.
+    r.set_cookie(DEV_COOKIE, want, max_age=400 * 24 * 3600, httponly=True,
                  secure=True, samesite="lax", path="/")
     return r
 
