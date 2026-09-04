@@ -44,8 +44,11 @@ PRUNE_BYTES = 1_500_000
 # identify or follow a reader, and which model priced a question at what does neither.
 # They are here because the alternative was pricing conversations from modelled token
 # counts in ops/assistant cost, when the CLI reports the real figure on every call.
+# "chars" is the length of the answer, added because a reader twice saw the widget's
+# "No answer came back." and the log could not distinguish that from a good reply:
+# kind, source and links were all populated, and the empty answer left no trace.
 FIELDS = ("ts", "at", "q", "kind", "links", "also_refer", "source", "lang", "ms",
-          "limited", "model", "cost_usd")
+          "limited", "model", "cost_usd", "chars")
 
 
 def record(q: str, out: dict, ms: int, limited: bool, lang: str) -> dict:
@@ -63,6 +66,7 @@ def record(q: str, out: dict, ms: int, limited: bool, lang: str) -> dict:
         "limited": limited,
         "model": out.get("model"),
         "cost_usd": out.get("cost_usd"),
+        "chars": len(str(out.get("answer") or "")),
     }
 
 

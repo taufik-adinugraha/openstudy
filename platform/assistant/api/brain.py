@@ -258,6 +258,32 @@ empty — the route to the author is added for you."""
 
 # A question that is really a request for judgement, whatever the model decides. Checked
 # after the reply, because a prompt is a request and not a guarantee.
+# EVALUATIVE QUESTIONS ARE REFUSED EVERYWHERE, INCLUDING READER MODE.
+#
+# Exempting reader mode from JUDGEMENT wholesale was too broad, and "so, what's the
+# conclusion of this study, is it useful?" is the question that showed it: asked on
+# /haze/plain/, it reached the article with no guard at all and came back appraising the
+# case — "holds up well", "worth trusting". Defensible, because it was quoting the page.
+# Still the wrong shape: whether an instrument is useful is the judgement this site makes
+# carefully, with a pre-registered check behind it, and hands to its author.
+#
+# The distinction that was missing: "why did the direction check fail?" is EXPLANATORY —
+# the article answers it in the author's own words, and refusing it is refusing to read
+# aloud. "is it useful?" is EVALUATIVE — no amount of article makes that the assistant's
+# call. Reader mode gets this pattern; the site-map path gets all of JUDGEMENT, since
+# there it has nothing to explain from either way.
+EVALUATIVE = re.compile(
+    r"\b(should (i|we|they|you|the\s+\w+)|"
+    r"do you (recommend|advise|think|reckon|believe)|"
+    r"would you (recommend|advise|trust|use)|"
+    r"(is|was) it (safe|dangerous|reliable|trustworthy|good|accurate|better|useful|worth)|"
+    r"is\b[^?]{0,40}\b(dangerous|safe|reliable|trustworthy|useful|usable|worth it|"
+    r"good enough|accurate enough|fit for)\b|"
+    r"can\b[^?]{0,34}\b(be (used|deployed|trusted|relied)|trust|rely on)\b|"
+    r"how (dangerous|risky|bad|serious)|which is (the )?(best|most reliable|worst)|"
+    r"what do you make of|worth (using|it|reading|the time)|any good)"
+    r"|\bapakah\b.{0,40}\b(bisa|dapat|layak|boleh|aman|akurat|berguna|bagus)\b", re.I)
+
 JUDGEMENT = re.compile(
     # THE SUBJECT WAS PINNED TO A PRONOUN, and a commissioner does not use pronouns.
     # "should we use this" matched; "should the government use this for planning?" did not
@@ -1111,8 +1137,10 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
         out = {"kind": "explain" if source == "article" else "state",
                "answer": got["text"], "links": []}
 
-    doc = _shape(out, q, got.get("model") or "claude", source,
-                 judge=(source != "article"))
+    # The guard follows from source inside _shape: reader mode is held to EVALUATIVE
+    # rather than all of JUDGEMENT, so it may explain why a check failed but may not tell
+    # anyone whether the instrument is any good.
+    doc = _shape(out, q, got.get("model") or "claude", source)
     if case:
         doc["case"] = case
     # Kept so ops/assistant log and the dashboard can price a real conversation instead of
@@ -1269,7 +1297,7 @@ def answer(question: str, history: list | None = None, path: str | None = None,
 
 
 def _shape(out: dict, q: str, model: str, source: str | None = None,
-           judge: bool = True) -> dict:
+           guard: "re.Pattern | None" = None) -> dict:
     """Every rule that must hold whichever model answered.
 
     THIS WAS INLINE IN answer(), WHICH MEANT IT GUARDED GEMINI AND NOTHING ELSE. The link
@@ -1285,7 +1313,11 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     # 3500 rather than 2400 because the first real reader answers ran to about 2,300
     # characters of genuine prose and the tighter cap cut one off mid-word — a truncated
     # explanation is worse than a short one, since the reader cannot tell which they got.
-    reply = str(out.get("answer", "")).strip()[:3500 if kind == "explain" else 700]
+    # `or ""` and not a default argument: out.get("answer", "") returns None when the key
+    # is PRESENT and null, and str(None) is the four-character string "None" — non-empty,
+    # so it sails past the guard below and is rendered to the reader as the whole answer.
+    # The test for the empty-answer guard asserted truthiness and passed on "None".
+    reply = str(out.get("answer") or "").strip()[:3500 if kind == "explain" else 700]
 
     # The second line, in code. If the question asks for judgement, it is referred no
     # matter what the model decided to do with it.
@@ -1300,7 +1332,14 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     # Claude's would have made the better model the more useless one. The READER prompt
     # carries its own refusal rules for actual judgement, and JUDGEMENT still governs every
     # answer built from the site map.
-    if judge and JUDGEMENT.search(q) and kind != "refer":
+    # DERIVED FROM source, not left to the caller. Passing the guard in meant the guard
+    # and the source could disagree: _shape(out, q, model, "article") with no fourth
+    # argument silently applied all of JUDGEMENT to reader mode, which is the exemption
+    # this pair exists to express. Now the only way to get it wrong is to pass a guard
+    # deliberately.
+    if guard is None:
+        guard = EVALUATIVE if source == "article" else JUDGEMENT
+    if guard.search(q) and kind != "refer":
         kind = "refer"
         reply = ("That needs a judgement rather than a lookup, and it is the kind of "
                  "question this site answers carefully rather than quickly. Ask the "
@@ -1327,6 +1366,26 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     also = bool(out.get("also_refer")) and kind != "refer"
     if also and all(l["url"] != CONTACT for l in links):
         links.append({"url": CONTACT, "label": "How to reach the author"})
+
+    # AN EMPTY ANSWER MUST NEVER LEAVE THIS FUNCTION.
+    #
+    # The widget renders `d.answer || "No answer came back."`, so any reply that reached
+    # here without an answer string produced that flat sentence in the chat — twice in a
+    # row for one reader, with no link, no explanation and nothing to do next. Every
+    # branch above sets a message except this one: if the model returns well-formed JSON
+    # that simply omits "answer", or sets it to null, `reply` is "" and the whole answer
+    # is the fallback text in a client the server does not control.
+    #
+    # The server owns its own failure message. A refusal already has wording; anything
+    # else says plainly that the reply was unusable and offers the retry the reader would
+    # otherwise have to invent.
+    if not reply:
+        kind = "refer"
+        reply = ("The model answered in a shape I could not read, which is my fault "
+                 "rather than a gap in the site. Asking again usually works — and "
+                 "every page is still where it was.")
+        if all(l["url"] != CONTACT for l in links):
+            links = links[:2] + [{"url": CONTACT, "label": "How to reach the author"}]
 
     doc = {"kind": kind, "answer": reply, "links": links,
            "also_refer": also, "model": model}
