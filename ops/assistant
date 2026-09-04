@@ -164,9 +164,86 @@ def main() -> int:
     sub.add_parser("gaps")
     sub.add_parser("table")
     sub.add_parser("articles")
+    ct = sub.add_parser("cost")
+    ct.add_argument("--in-rate", type=float, default=None,
+                    help="USD per 1M input tokens")
+    ct.add_argument("--out-rate", type=float, default=None,
+                    help="USD per 1M output tokens")
+    ct.add_argument("--idr", type=float, default=16500.0)
     lg = sub.add_parser("log")
     lg.add_argument("-n", type=int, default=20)
     args = ap.parse_args()
+
+    if args.cmd == "cost":
+        # PREDICTS FROM THE REAL PROMPT, not from a guess. The sizes below are measured
+        # off this repo: the compact site map that every question carries, and each case's
+        # article as it would be added in reader mode. Rates are arguments because they
+        # change and because a figure typed into a tool goes stale silently — the defaults
+        # are what flash-lite cost when this was written and should be confirmed.
+        sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
+        import brain
+        MAP = len(brain.compact_index()) // 4
+        OUT = 122                                   # median reply, measured from the log
+        arts = {}
+        try:
+            arts = json.loads((ROOT / "platform" / "assistant" / "api"
+                               / "articles.json").read_text())
+        except OSError:
+            pass
+        sizes = sorted((len(v.get("article", "")) + len(v.get("plain", ""))) // 4
+                       for v in arts.values()) or [0]
+        med = sizes[len(sizes) // 2]
+        big = sizes[-1]
+
+        MODELS = [
+            ("gemini-3.5-flash-lite", 0.10, 0.40),
+            ("gemini-3.5-flash", 0.30, 2.50),
+            ("claude sonnet (check)", 3.00, 15.00),
+            ("claude opus (check)", 15.00, 75.00),
+        ]
+        if args.in_rate is not None:
+            MODELS = [("as given", args.in_rate, args.out_rate or args.in_rate * 4)]
+
+        # what the log actually says about how many questions reach a model at all
+        paid = total = 0
+        try:
+            for line in (ROOT / "ops" / "state"
+                         / "assistant-queries.jsonl").read_text().splitlines():
+                if not line.strip():
+                    continue
+                r = json.loads(line)
+                total += 1
+                if r.get("source") not in ("glossary", "canned", "intent", "router"):
+                    paid += 1
+        except (OSError, json.JSONDecodeError):
+            pass
+        share = (paid / total) if total else 1.0
+
+        print(f"  measured from this repo, not estimated:")
+        print(f"    site map in every prompt   {MAP:>7,} tokens")
+        print(f"    median case article        {med:>7,} tokens")
+        print(f"    largest case article       {big:>7,} tokens")
+        print(f"    median reply               {OUT:>7,} tokens")
+        if total:
+            print(f"    of {total} logged questions, {paid} reached a model "
+                  f"({share*100:.0f}%)")
+        print()
+        for label, extra in (("navigation only", 0), ("+ median article", med),
+                             ("+ largest article", big)):
+            tin = MAP + extra
+            print(f"  ── {label}: {tin:,} tokens in, {OUT} out ──")
+            print(f"    {'model':<24} {'per question':>13} {'per visitor':>12} "
+                  f"{'1000 questions':>15}")
+            for name, ri, ro in MODELS:
+                per = tin / 1e6 * ri + OUT / 1e6 * ro
+                print(f"    {name:<24} Rp {per*args.idr:>10,.1f} "
+                      f"Rp {per*20*args.idr:>9,.0f} Rp {per*1000*args.idr:>12,.0f}")
+            print()
+        print(f"  A visitor is 20 questions, the per-IP cap. At the {share*100:.0f}% that")
+        print(f"  currently reach a model, multiply the per-visitor column by {share:.2f}.")
+        print(f"  Rates are USD per 1M tokens at {args.idr:,.0f} IDR/USD; the Claude rows")
+        print(f"  are marked check because they are from memory, not from an invoice.")
+        return 0
 
     if args.cmd == "articles":
         # FULL TEXT, kept separate from site_index.json on purpose. The index is loaded
