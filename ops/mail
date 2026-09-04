@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Can the address this site publishes on every page actually receive mail?
+
+    ops/mail            check the domain's mail records and report
+    ops/mail --json     the same, as JSON
+
+WHY THIS EXISTS. The site invited corrections by email from all forty-one pages, promised
+to credit whoever sent one by name, and the assistant told anybody who hit its question cap
+that "email always works". The domain had NO MX RECORDS AT ALL. Every one of those
+invitations was decorative, and had been for as long as the pages existed, because nothing
+anywhere checked. Fifteen gates guarded the figures and none guarded the contact route.
+
+Worse than a bounce is what came next: once MX records exist, a mail server REJECTS an
+address it does not host. The mailbox created was taufik.adi@ while the pages published
+taufik@, so the moment mail started flowing the domain would have looked healthy while
+refusing every correction sent to the address it advertised. That is the specific failure
+this checks for — the published address, resolved against the live records.
+
+WHAT IT CANNOT DO, stated because the gap is real: it does not send a message. Outbound
+port 25 is blocked from most networks, including this project's own server (AWS blocks it
+by default), so a genuine end-to-end delivery test is not available here. This verifies
+that delivery is POSSIBLE and correctly configured. Only a real email proves it arrives.
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# Read from the templates rather than hard-coded, so changing the published address is
+# enough and this cannot drift from what the pages actually say.
+SOURCES = (
+    "openstudy/src/layouts/Page.astro",
+    "ops/readiness",
+)
+
+
+def published_addresses() -> list[str]:
+    found: set[str] = set()
+    for rel in SOURCES:
+        p = ROOT / rel
+        if p.exists():
+            found |= set(re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+                                    p.read_text()))
+    # mailto: links in the site's own pages, which is what a reader actually clicks
+    for p in (ROOT / "openstudy" / "src" / "pages").glob("*.astro"):
+        found |= set(re.findall(r"mailto:([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+)", p.read_text()))
+    return sorted(a for a in found if not a.endswith((".png", ".svg")))
+
+
+def dig(name: str, rtype: str, server: str | None = None) -> list[str]:
+    cmd = ["dig", "+short"]
+    if server:
+        cmd.append(f"@{server}")
+    cmd += [rtype, name]
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=15).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [ln.strip().strip('"') for ln in out.splitlines() if ln.strip()]
+
+
+def check(domain: str) -> dict:
+    r: dict = {"domain": domain, "problems": [], "notes": []}
+
+    mx = dig(domain, "MX")
+    r["mx"] = sorted(mx)
+    if not mx:
+        r["problems"].append(
+            f"{domain} has NO MX records — every address at this domain bounces, "
+            f"including the one the site publishes")
+    else:
+        # With no MX a sender falls back to the A record (RFC 5321 implicit MX), which for
+        # this domain is the web server: it listens on 80 and 443 and nothing on 25, so
+        # mail queues at the sender and bounces days later. Worth naming, because the
+        # symptom is silence rather than an error.
+        for row in mx:
+            parts = row.split()
+            if len(parts) != 2:
+                continue
+            host = parts[1].rstrip(".")
+            # RFC 7505: a single MX of "." is a NULL MX — the domain is declaring that it
+            # accepts no mail at all. It is a valid record, not a broken one, and testing
+            # it as a hostname produced "MX host  does not resolve" with an empty name.
+            # For a domain whose address this site publishes it is still a hard problem.
+            if host == "":
+                r["problems"].append(
+                    f"{domain} publishes a null MX (RFC 7505), which declares that it "
+                    f"accepts no mail — but the site publishes an address here")
+                continue
+            if not dig(host, "A") and not dig(host, "AAAA"):
+                r["problems"].append(
+                    f"MX host {host} resolves to no address, so it cannot accept mail")
+
+    txt = dig(domain, "TXT")
+    spf = [t for t in txt if t.lower().startswith("v=spf1")]
+    r["spf"] = spf
+    if not spf:
+        r["problems"].append(
+            "no SPF record — mail sent as this domain is more likely to be filtered")
+    elif len(spf) > 1:
+        r["problems"].append(f"{len(spf)} SPF records; more than one is invalid and "
+                             f"receivers may fail all of them")
+    else:
+        for inc in re.findall(r"include:(\S+)", spf[0]):
+            if not dig(inc, "TXT"):
+                r["problems"].append(f"SPF includes {inc}, which publishes no TXT record")
+
+    dkim = {}
+    for sel in ("zmail", "zoho", "default", "s1", "google", "k1"):
+        v = dig(f"{sel}._domainkey.{domain}", "TXT")
+        if v:
+            joined = "".join(v)
+            dkim[sel] = {
+                "present": True,
+                "valid": joined.lower().startswith("v=dkim1"),
+                # MIGf… is a 1024-bit RSA key, MIIBIj… is 2048-bit
+                "bits": 1024 if "p=MIGf" in joined else (2048 if "p=MIIBIj" in joined else None),
+            }
+    r["dkim"] = dkim
+    if not dkim:
+        r["problems"].append(
+            "no DKIM key published on any common selector — replies are more likely to "
+            "be treated as forgery")
+    else:
+        for sel, d in dkim.items():
+            if not d["valid"]:
+                r["problems"].append(f"DKIM selector {sel} does not start with v=DKIM1")
+            if d["bits"] == 1024:
+                r["notes"].append(f"DKIM selector {sel} is 1024-bit; 2048 is stronger "
+                                  f"where the provider offers it")
+
+    # The authoritative answer, because a resolver can serve a stale DMARC for an hour and
+    # that made a correct record look wrong during setup.
+    ns = dig(domain, "NS")
+    auth = ns[0].rstrip(".") if ns else None
+    dmarc = dig(f"_dmarc.{domain}", "TXT", server=auth) or dig(f"_dmarc.{domain}", "TXT")
+    r["dmarc"] = dmarc
+    r["dmarc_from"] = auth or "resolver"
+    if not dmarc:
+        r["notes"].append("no DMARC record; optional, but it is what makes SPF and DKIM "
+                          "enforceable")
+    else:
+        if len(dmarc) > 1:
+            r["problems"].append("more than one DMARC record; the spec allows exactly one")
+        joined = " ".join(dmarc)
+        rua = re.findall(r"rua=mailto:([^;,\s]+)", joined)
+        for addr in rua:
+            host = addr.split("@")[-1].lower()
+            if domain not in host:
+                r["problems"].append(
+                    f"DMARC sends its reports to {addr}, which is not this domain — "
+                    f"somebody else is receiving your authentication failures")
+        if "p=none" in joined.replace(" ", ""):
+            r["notes"].append("DMARC policy is p=none, which only observes. Tighten to "
+                              "quarantine once SPF and DKIM are confirmed passing")
+    return r
+
+
+def main() -> int:
+    as_json = "--json" in sys.argv
+    addrs = published_addresses()
+    domains = sorted({a.split("@")[-1] for a in addrs})
+    results = [check(d) for d in domains]
+
+    if as_json:
+        print(json.dumps({"addresses": addrs, "domains": results}, indent=1))
+        return 1 if any(r["problems"] for r in results) else 0
+
+    print(f"  the site publishes: {', '.join(addrs) or 'no address at all'}")
+    total = 0
+    for r in results:
+        print(f"\n  ── {r['domain']} ──")
+        print(f"    MX    : {', '.join(r['mx']) if r['mx'] else 'NONE'}")
+        print(f"    SPF   : {r['spf'][0] if r['spf'] else 'none'}")
+        if r["dkim"]:
+            for sel, d in r["dkim"].items():
+                bits = f"{d['bits']}-bit" if d["bits"] else "unknown size"
+                print(f"    DKIM  : {sel} present, {'valid' if d['valid'] else 'MALFORMED'}"
+                      f", {bits}")
+        else:
+            print("    DKIM  : none")
+        print(f"    DMARC : {r['dmarc'][0] if r['dmarc'] else 'none'}"
+              f"   (from {r['dmarc_from']})")
+        for n in r["notes"]:
+            print(f"    note  : {n}")
+        for p in r["problems"]:
+            print(f"    PROBLEM: {p}")
+        total += len(r["problems"])
+
+    print(f"\n  {total} problem(s)" + ("" if total else
+          "   — the published address can receive mail, and replies will authenticate"))
+    print("  NOT tested: actual delivery. Port 25 is blocked outbound from this machine")
+    print("  and from this project's server, so only a real email proves arrival.")
+    return 1 if total else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

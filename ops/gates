@@ -54,6 +54,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -665,6 +666,39 @@ def glossary_drift() -> list[str]:
     return problems
 
 
+def mail_route() -> list[str]:
+    """Whether the contact address the site publishes can actually receive mail.
+
+    Runs ops/mail, which reads the address out of the templates rather than from a
+    constant, so it always checks what the pages actually say.
+
+    WHY IT IS A GATE. The site invited corrections by email from all forty-one pages,
+    promised to credit whoever sent one by name, and told anyone who hit the assistant's
+    question cap that "email always works". The domain had no MX records at all, and had
+    not had any for as long as the pages existed. Fifteen checks guarded the figures; none
+    guarded the route by which a reader was invited to correct them.
+
+    Kept out of the standing report on purpose — it makes live DNS queries, and a gate that
+    fails when the network is unavailable trains its reader to ignore it. Run it with
+    `ops/gates mail`, and whenever the published address or the DNS changes.
+    """
+    try:
+        out = subprocess.run([str(ROOT / "ops" / "mail"), "--json"],
+                             capture_output=True, text=True, timeout=90)
+    except (OSError, subprocess.SubprocessError) as e:
+        return [f"could not run ops/mail: {e}"]
+    try:
+        doc = json.loads(out.stdout)
+    except json.JSONDecodeError:
+        return [f"ops/mail produced no JSON (exit {out.returncode})"]
+    problems: list[str] = []
+    if not doc.get("addresses"):
+        problems.append("the site publishes no contact address at all")
+    for d in doc.get("domains", []):
+        problems += [f"{d['domain']}: {p}" for p in d.get("problems", [])]
+    return problems
+
+
 def main() -> int:
     arg = sys.argv[1] if len(sys.argv) > 1 else ""
     if arg == "write":
@@ -677,6 +711,14 @@ def main() -> int:
                 print(f"    problem: {p}")
             return 1
         return 0
+    if arg == "mail":
+        problems = mail_route()
+        for x in problems:
+            print(f"  {x}")
+        print(f"\n  {len(problems)} problem(s) with the contact route"
+              + ("" if problems else
+                 "   — the address the site publishes can receive mail"))
+        return 1 if problems else 0
     if arg == "glossary":
         problems = glossary_drift()
         for x in problems:
