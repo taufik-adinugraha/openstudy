@@ -763,6 +763,32 @@ def view_labels() -> list[str]:
     if '"plain language": (' not in brain:
         bad.append("brain.py VIEW_NAME has no key for 'plain language' — the index value "
                    "and the phrase map have drifted apart")
+
+    # THE MARK REACHED TWENTY PAGES OUT OF THIRTY. The logo was drawn after the cases were
+    # built, and it went into the two page types that share a template — plain and article.
+    # The dashboard is each case's own file, so nine of them carried no brand at all and a
+    # tenth carried a hand-drawn 9px disc. The entry page of the portfolio was the one page
+    # that did not say whose portfolio it was. Cases are separate Astro roots and cannot
+    # import from each other, so nothing but a check like this holds the mark in place.
+    #
+    # Compared as PATH DATA, not as a class name: /rice/ and /forest/ both had an element
+    # with class="home" while showing no mark, because the footer's "All cases" link
+    # carries the same class and no svg. Matching the class is what made an earlier count
+    # of mine report a page as done when it was not.
+    marks = {}
+    for f in sorted(ROOT.glob("cases/*/web/src/pages/*.astro")):
+        m = re.search(r'<a class="home" href="/"[^>]*>\s*<svg.*?</svg>', f.read_text(errors="ignore"), re.S)
+        if not m:
+            bad.append(f"{f.relative_to(ROOT)}: no openstudy.id mark — the drawn one, not "
+                       f"a .home link with words in it")
+        else:
+            marks.setdefault(tuple(re.findall(r'd="([^"]+)"', m.group(0))), []).append(
+                str(f.relative_to(ROOT)))
+    if len(marks) > 1:
+        drifted = sorted(sum(sorted(marks.values(), key=len)[:-1], []))
+        bad.append(f"the mark has been redrawn on {len(drifted)} page(s) and no longer "
+                   f"matches the rest: {', '.join(drifted[:4])}"
+                   + (" …" if len(drifted) > 4 else ""))
     return bad
 
 

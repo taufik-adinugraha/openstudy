@@ -146,6 +146,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               min-width: 0; }
       .stamp { font-family: var(--font-data); font-size: 12px; letter-spacing: 0.14em;
                text-transform: uppercase; color: var(--accent); display: block; }
+      /* THE MARK LEADS THE STAMP. Same treatment as the other nine dashboards: the mark
+         takes the head of the hero's stamp row, so it aligns with the copy column and
+         needs no absolute positioning or stacking context of its own. */
+      .brandrow { display: inline-flex; align-items: center; gap: 9px; }
+      .brandrow .home { display: inline-flex; align-items: center; text-decoration: none; }
+      .brandrow .home .mark { display: block; flex: 0 0 auto; }
+      .brandrow .home .words { display: none; }
       .muted { color: var(--ink-muted); }
       h1 { font-family: var(--font-display); font-size: clamp(2.1rem, 6vw, 4rem); margin: var(--space-3) 0;
            letter-spacing: -0.025em; line-height: 1.02; text-wrap: balance; font-weight: 800; }
@@ -429,7 +436,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <main id="content">
       {/* ══════════════════════════ HERO ══════════════════════════ */}
       <section class="hero wrap" id="top">
-        <span class="stamp">Indonesia → Singapore · {pending ? "pipeline not yet run" : "live"}</span>
+        <span class="brandrow"><a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a><span class="stamp">Indonesia → Singapore · {pending ? "pipeline not yet run" : "live"}</span></span>
         <h1>The smoke that closed Singapore's schools — where was that air three days earlier, and what was burning under it?</h1>
         <p class="lede">
           Indonesia's haze is not weather. It is a land-use decision plus a wind, and the two

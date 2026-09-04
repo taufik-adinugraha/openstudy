@@ -210,6 +210,12 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
       }
       header.hero > * { position: relative; }
       .kicker { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+      /* THE MARK REPLACES THE WORDMARK. This kicker used to open with the words
+         openstudy.id set as a .stamp; the drawn mark says the same thing, so it takes
+         that slot rather than being added beside it. The row is already flex. */
+      .kicker .home { display: inline-flex; align-items: center; text-decoration: none; }
+      .kicker .home .mark { display: block; flex: 0 0 auto; }
+      .kicker .home .words { display: none; }
       .tag { font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.12em;
              text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
              border: 1px solid var(--hairline); color: var(--ink-muted); background: var(--surface); }
@@ -383,7 +389,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
     <header class="hero" id="top">
       <div class="wrap">
         <div class="kicker">
-          <span class="stamp">openstudy.id</span>
+          <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
           <span class="tag">Sentinel-1 RTC γ⁰ · 10 m</span>
           <span class="tag">{fmt(totalAcq)} acquisitions</span>
           <span class="tag">Benchmarked against BPS KSA</span>
