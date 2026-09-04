@@ -137,7 +137,7 @@
   /* The meter says how many questions are left before it matters, not after. A cap a
      visitor discovers by hitting it feels arbitrary; one they can see is just a rule. */
   .ask-meter { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.7rem 0.55rem;
-    font-size: 0.7rem; color: var(--muted, #8a9); }
+    font-size: 9.5px; color: var(--muted, #8a9); }
   .ask-bar { flex: 1 1 auto; height: 3px; border-radius: 2px;
     background: color-mix(in srgb, var(--muted, #8a9) 28%, transparent); overflow: hidden; }
   .ask-bar i { display: block; height: 100%; background: var(--accent, #8fd6c8);
@@ -151,16 +151,25 @@
      still be sitting there. Hidden until there is something to clear, so it never
      advertises itself on an empty panel. */
   .ask-clear { margin-left: auto; background: none; border: 0; cursor: pointer;
-    color: var(--muted, #8a9); font-family: inherit; font-size: 0.7rem;
+    color: var(--muted, #8a9); font-family: inherit; font-size: 10px;
     letter-spacing: 0.03em; padding: 0 0.35rem; }
   .ask-clear:hover, .ask-clear:focus-visible { color: var(--accent, #8fd6c8); }
   .ask-clear[hidden] { display: none !important; }
   .ask-x { background: none; border: 0; cursor: pointer;
-    color: var(--muted, #8a9); font-size: 1rem; line-height: 1; padding: 0 0.2rem; }
+    color: var(--muted, #8a9); font-size: 15px; line-height: 1; padding: 0 0.2rem; }
   .ask-x:hover, .ask-x:focus-visible { color: var(--ink, #e6edf3); }
+  /* SIZED IN px, NOT rem, AND THAT IS DELIBERATE. rem is a multiple of the root font
+     size, which the reader's browser can raise — and the panel then grows with it while
+     nothing else here is designed to. Two reductions in rem produced no visible change at
+     all, which is the signature of a value that is not the one being rendered. px is the
+     size asked for.
+
+     11px against the page's 17.28px prose. The panel is a narrow column of interface
+     text, not an article: it is read in glances, it sits over the writing rather than
+     among it, and matching the prose made it shout. */
   .ask-log { flex: 1 1 auto; min-height: 0;
     overflow-y: auto; padding: 0.7rem; display: flex; flex-direction: column;
-    gap: 0.7rem; font-size: 0.74rem; line-height: 1.5; color: var(--ink, #e6edf3); }
+    gap: 0.6rem; font-size: 11px; line-height: 1.5; color: var(--ink, #e6edf3); }
   .ask-hint { color: var(--muted, #8a9); }
   .ask-hint b { color: var(--ink, #e6edf3); font-weight: 600; }
   .ask-q { color: var(--muted, #8a9); }
@@ -168,24 +177,24 @@
   .ask-a { white-space: pre-wrap; }
   .ask-links { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.35rem; }
   .ask-links a { color: var(--accent, #8fd6c8); text-decoration: underline;
-    text-underline-offset: 2px; font-size: 0.72rem; }
-  .ask-kind { font-size: 0.62rem; letter-spacing: 0.04em; text-transform: uppercase;
+    text-underline-offset: 2px; font-size: 10.5px; }
+  .ask-kind { font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase;
     color: var(--muted, #8a9); }
   .ask-form { display: flex; gap: 0.4rem; padding: 0.6rem 0.7rem;
     border-top: 1px solid var(--rule, #223); }
   .ask-form input { flex: 1 1 auto; min-width: 0; padding: 0.45rem 0.5rem;
-    font: inherit; font-size: 0.76rem; color: var(--ink, #e6edf3);
+    font: inherit; font-size: 11.5px; color: var(--ink, #e6edf3);
     background: transparent; border: 1px solid var(--rule, #223); border-radius: 8px; }
   .ask-form input:focus-visible { outline: 2px solid var(--accent, #8fd6c8);
     outline-offset: 1px; }
-  .ask-form button { padding: 0.45rem 0.6rem; font: inherit; font-size: 0.74rem;
+  .ask-form button { padding: 0.45rem 0.6rem; font: inherit; font-size: 11px;
     color: var(--accent, #8fd6c8); background: transparent;
     border: 1px solid var(--accent, #8fd6c8); border-radius: 8px; cursor: pointer; }
   .ask-form button[disabled] { opacity: 0.5; cursor: default; }
   /* The disclosure. Small, but permanently on screen rather than in the welcome text that
      scrolls away after the first answer — a notice a reader has to scroll back to find is
      not a notice. Sits under the input, where the words are actually typed. */
-  .ask-note { padding: 0 0.7rem 0.6rem; font-size: 0.62rem; line-height: 1.45;
+  .ask-note { padding: 0 0.7rem 0.6rem; font-size: 9px; line-height: 1.45;
     color: var(--muted, #8a9); }
   .ask-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   .ask-note a:hover, .ask-note a:focus-visible { color: var(--accent, #8fd6c8); }
