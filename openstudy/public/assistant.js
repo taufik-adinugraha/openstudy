@@ -66,10 +66,17 @@
 
   /* ASLEEP. The allowance is used up, and the launcher says so before it is clicked
      rather than after a question is typed and refused. Open eyes become lids, the board
-     reads zzz, the bob slows to breathing, and the antenna stops pulsing and dims: an
-     object that is off, not an object that is broken. */
+     reads zzz, the mouth goes slack, the legs are tucked away, the bob slows to breathing
+     and the antenna stops pulsing and dims: an object that is off, not one that is broken.
+
+     A LYING-DOWN POSE WAS TRIED AND REVERTED. It was a second full drawing, horizontal,
+     with its own head, torso, board and ground shadow — more faithful to sleep and much
+     more markup, and it changed the launcher's silhouette so completely that the button
+     stopped being recognisably the same object between its two states. Standing still,
+     minus the legs, reads as settled without redrawing the robot. */
   .ask-fab.ask-asleep .ask-word,
   .ask-fab.ask-asleep .ask-eye,
+  .ask-fab.ask-asleep .ask-feet,
   .ask-fab.ask-asleep .ask-smile { display: none; }
   .ask-lid, .ask-zzz, .ask-float { display: none; }
   .ask-fab.ask-asleep .ask-lid,
@@ -261,8 +268,8 @@
     // body and feet
     '<rect x="27" y="76" width="32" height="12" rx="4"',
     ' fill="var(--ground, #0d1117)" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"/>',
-    '<path d="M33 88 L33 91 M53 88 L53 91" stroke="var(--accent, #8fd6c8)"',
-    ' stroke-width="2.5" stroke-linecap="round"/>',
+    '<path class="ask-feet" d="M33 88 L33 91 M53 88 L53 91"',
+    ' stroke="var(--accent, #8fd6c8)" stroke-width="2.5" stroke-linecap="round"/>',
     '</g>',
     // three z's drifting off the head, OUTSIDE the bobbing group so they rise straight
     // up rather than inheriting the bob and wobbling sideways
