@@ -195,6 +195,16 @@
   /* Two classes, so these keep their own sizes against the .ask-panel p rule above. */
   .ask-panel .ask-kind { font-size: 9.5px; letter-spacing: 0.04em; text-transform: uppercase;
     color: var(--muted, #8a9); }
+  /* The running dots. Sequenced by delay rather than by three separate keyframes, so
+     the cadence is in one place if it needs changing. Under prefers-reduced-motion they
+     stop and stay visible: the ellipsis still reads as waiting, it just does not move. */
+  @keyframes ask-dot { 0%, 60%, 100% { opacity: 0.2 } 30% { opacity: 1 } }
+  .ask-think i { font-style: normal; opacity: 0.2;
+    animation: ask-dot 1.4s ease-in-out infinite; }
+  .ask-think i:nth-of-type(2) { animation-delay: 0.2s; }
+  .ask-think i:nth-of-type(3) { animation-delay: 0.4s; }
+  @media (prefers-reduced-motion: reduce) {
+    .ask-think i { animation: none; opacity: 1; } }
   .ask-panel .ask-note { font-size: 9.5px; line-height: 1.45; color: var(--muted, #8a9); }
   .ask-form { display: flex; gap: 0.4rem; padding: 0.6rem 0.7rem;
     border-top: 1px solid var(--rule, #223); }
@@ -726,7 +736,11 @@
     log.appendChild(el("p", "ask-q", q));
     input.value = "";
     input.disabled = send.disabled = true;
-    var thinking = el("p", "ask-kind", "looking…");
+    /* "looking…" was a static line, and a widget that takes seven seconds to answer
+       needs to look alive while it does. The dots run instead: the word is set once and
+       three spans fade in sequence, which costs three elements and no timer. */
+    var thinking = el("p", "ask-kind ask-think");
+    thinking.innerHTML = "thinking<i>.</i><i>.</i><i>.</i>";
     log.appendChild(thinking);
     log.scrollTop = log.scrollHeight;
 
