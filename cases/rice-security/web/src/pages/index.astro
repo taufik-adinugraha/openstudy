@@ -326,9 +326,19 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
       .nav .wrap::-webkit-scrollbar { display: none; }
       /* Wraps on a phone rather than scrolling behind a hidden scrollbar — see the note
          on the same change in the haze dashboard. Nine links here. */
+      .tocd > summary { display: none; }
       @media (max-width: 40rem) {
+        .tocd > summary {
+          display: block; list-style: none; cursor: pointer; padding: 7px 0;
+          font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.06em;
+          text-transform: uppercase; color: var(--ink-muted);
+        }
+        .tocd > summary::-webkit-details-marker { display: none; }
+        .tocd > summary::after { content: " \25be"; }
+        .tocd[open] > summary::after { content: " \25b4"; }
+        .tocd > summary:hover, .tocd > summary:focus-visible { color: var(--ink); }
         .nav .wrap { flex-wrap: wrap; overflow-x: visible; row-gap: 2px;
-                     justify-content: center; }
+                     justify-content: flex-start; }
         .nav a { padding: 4px 7px; }
       }
       .nav a { font-family: var(--font-data); font-size: 0.75rem; letter-spacing: 0.06em;
@@ -359,11 +369,15 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
 
   <body>
     <a class="skip" href="#content">Skip to content</a>
+    {/* Collapses on a phone — see the note on the same change in the haze dashboard. */}
     <nav class="nav" aria-label="Chapters">
-      <div class="wrap">
-        <a href="#top" class="here">Probe</a>
-        {CHAPTERS.map(([n, t, href]) => <a href={href}>{n} · {t}</a>)}
-      </div>
+      <details class="tocd" open>
+        <summary>Chapters</summary>
+        <div class="wrap">
+          <a href="#top" class="here">Probe</a>
+          {CHAPTERS.map(([n, t, href]) => <a href={href}>{n} · {t}</a>)}
+        </div>
+      </details>
     </nav>
 
     <header class="hero" id="top">
@@ -2069,6 +2083,26 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
         });
       }
     </script>
-    <script src="/assistant.js" defer></script>
+    <script src="/assistant.js" defer>
+    /* <details> HAS NO CSS WAY TO BE FORCED OPEN, so the state is set from the same media
+       query the styles use. Above 40rem it is open and its summary is hidden, which is the
+       row that was always there; below, it starts closed. Written once on load and again on
+       every change, so rotating a phone does not leave a desktop-width page collapsed. */
+    (function () {
+      var d = document.querySelector(".tocd");
+      if (!d || !window.matchMedia) return;
+      var mq = window.matchMedia("(max-width: 40rem)");
+      function sync() { d.open = !mq.matches; }
+      sync();
+      if (mq.addEventListener) mq.addEventListener("change", sync);
+      else if (mq.addListener) mq.addListener(sync);
+      /* Tapping a chapter closes it again: on a phone the list has done its job the moment
+         a link is followed, and leaving seven rows open over the destination is the fault
+         this replaces. */
+      d.addEventListener("click", function (e) {
+        if (mq.matches && e.target.closest("a")) d.open = false;
+      });
+    })();
+</script>
   </body>
 </html>
