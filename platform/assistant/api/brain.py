@@ -966,6 +966,37 @@ LLM_OFF_MSG = {
 }
 
 
+# Questions the SITE MAP answers better than the article does: they want a destination,
+# not an explanation, and loading 17,000 tokens of method to answer "where is the rice
+# case" is slower, dearer and no more correct.
+PLAINLY_NAVIGATION = re.compile(
+    r"\b(where (is|are|can i|do i)|show me|take me|link to|"
+    r"which page|what page|list (of|all)|index of|table of contents|"
+    r"di mana|dimana|tunjukkan|halaman mana)\b", re.I)
+
+
+def wants_the_article(q: str) -> bool:
+    """Should this question be answered from the technical article?
+
+    WANTS_EXPLAINING WAS AN ALLOWLIST, AND ITS OWN COMMENT DESCRIBED A DENYLIST. The
+    comment said: "deliberately generous: on a case page, anything that is not plainly a
+    navigation or definition request is better served by the text than by the site map."
+    The regex did the opposite — it enumerated the ways of asking for an explanation, so a
+    question had to contain why / how / explain / difference to qualify. "what is the
+    sample size for the trade analysis?" and "what does the 90th percentile of 106 degrees
+    mean?" are method questions in anybody's reading and matched none of those words, so
+    they were answered from titles and headings while the answer sat in the article.
+
+    Inverted to match the intent. A bare definition has already been served by the
+    glossary before this is reached, so the only thing left to exclude is a request for a
+    destination.
+    """
+    if PLAINLY_NAVIGATION.search(q):
+        return False
+    # Two words is a search box, not a question; the map is the better answer.
+    return len(q.split()) >= 3
+
+
 def page_here(path: str | None) -> dict | None:
     """The indexed record for the page the reader is looking at, or None."""
     if not path:
@@ -1018,8 +1049,16 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
     like it measured the right one.
     """
     case = case_of(path)
+    # NO CASE IN THE PATH, BUT THE QUESTION NAMES ONE. "what was the AUC of the rice
+    # model?" asked from the homepage routed correctly to /rice/ and was then answered from
+    # titles and headings, because the article was only ever loaded from the path. The
+    # router already knows which case the question is about; it just was not asked.
+    if not case:
+        got = route(q)
+        for l in (got.get("links") or [])[:1]:
+            case = case_of(l.get("url"))
     rec = (articles().get(case) or {}) if case else {}
-    if case and rec.get("article") and WANTS_EXPLAINING.search(q):
+    if case and rec.get("article") and wants_the_article(q):
         system = READER + "\n\n" + (
             f"TECHNICAL ARTICLE for the case at /{case}/article/\n{rec['article']}\n\n"
             f"THE SITE'S OWN PLAIN-LANGUAGE PAGE for the same case, as the register to "
