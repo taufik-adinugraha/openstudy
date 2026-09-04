@@ -400,13 +400,42 @@
   function welcome() {
     var el = document.createElement("p");
     el.className = "ask-hint";
-    el.innerHTML = "<b>Hi \u2014 I can find pages and explain terms.</b> " +
-      "I know the site's map rather than its contents, so for what a finding means I " +
-      "will point you at the section that says it. \ud83d\ude0a";
+    /* THE GREETING HAS TO MATCH WHAT THIS READER CAN ACTUALLY GET, and for a while it
+       described a capability the assistant had outgrown. "I know the site's map rather
+       than its contents" was written when that was all there was; reader mode now
+       retrieves a case's technical article and answers from it. But it is still exactly
+       true for a visitor, who gets the free tier only — so promising explanations to
+       everyone would be the same fault in the other direction.
+
+       canExplain comes from /assistant/api/quota, which reports whether this browser has
+       long answers available. Until it answers, the modest version is shown: claiming
+       less than you can do costs a reader one question, claiming more costs them their
+       trust in the answer they get. */
+    el.innerHTML = canExplain
+      ? "<b>Hi \u2014 ask me about this case, or where to find something.</b> " +
+        "I can read the technical article behind a page and explain what a finding " +
+        "means, in whatever depth you want. \ud83d\ude0a"
+      : "<b>Hi \u2014 I can find pages and explain terms.</b> " +
+        "For what a finding means I will point you at the section that says it, in the " +
+        "author's own words rather than mine. \ud83d\ude0a";
     return el;
   }
   var hint = welcome();
   log.appendChild(hint);
+
+  function setCanExplain(on) {
+    if (canExplain === !!on) return;
+    canExplain = !!on;
+    /* REWRITTEN ONLY WHILE IT IS STILL THE ONLY THING IN THE PANEL. The quota call
+       resolves after the greeting is drawn, so the sentence has to be replaceable — but
+       swapping it while the reader is part-way through an answer above it would be worse
+       than leaving one stale line at the top of a conversation they have moved past. */
+    if (hint && hint.parentNode === log && log.children.length === 1) {
+      var fresh = welcome();
+      log.replaceChild(fresh, hint);
+      hint = fresh;
+    }
+  }
 
   /* `moveFocus` is false on the initial call. Without it the launcher took focus on every
      page load — which drew a focus ring around the robot on a page nobody had touched,
@@ -579,6 +608,9 @@
      deliberately kept in one place on the server. So the widget holds the sentence it was
      last given and shows it; it never writes its own. */
   var asleepMsg = "";
+  /* Whether this browser can get a long answer. Starts false so the panel never promises
+     what it cannot deliver before the server has been asked. */
+  var canExplain = false;
 
   function setAsleep(on, msg) {
     if (msg) asleepMsg = msg;
@@ -604,9 +636,11 @@
       meter.hidden = true;
       input.disabled = send.disabled = false;
       setAsleep(false);
+      setCanExplain(false);
       return;
     }
     meter.hidden = false;
+    setCanExplain((d.remaining || 0) > 0);
     if (typeof d.remaining !== "number") return;
     var lim = d.limit || 5;
     var left = Math.max(0, d.remaining);
