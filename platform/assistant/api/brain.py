@@ -1803,6 +1803,8 @@ def free_answer(q: str, path: str | None = None,
     the floor of the ladder instead: a tier that plan() can select for one question while
     a model answers the next.
     """
+    lang = language_of(q) or "en"
+
     canned = social(q)
     if canned:
         return canned
@@ -1815,6 +1817,18 @@ def free_answer(q: str, path: str | None = None,
         if here:
             return here
 
+    # THE SAME PRECEDENCE AS plan(), AND IT HAS TO BE. plan() decided this was a site
+    # question and returned the free tier; free_answer then re-tested the judgement gate
+    # on its own and refused it anyway, so "how should I cite this?" was routed correctly
+    # and answered wrongly. Two copies of an ordering is one copy too many: this is the
+    # executor, so it follows the same order the planner used.
+    if SITE_QUESTION.search(q):
+        got = intent(q)
+        if got:
+            got["answer"] = ("Ini yang paling cocok." if lang == "id"
+                             else "Here is what that points at.")
+            return got
+
     # Refused here, in the right words. Keeps whatever pages the router can name, because
     # declining the judgement is not a reason to withhold the evidence.
     if (EVALUATIVE if case_of(path) else JUDGEMENT).search(q):
@@ -1824,8 +1838,6 @@ def free_answer(q: str, path: str | None = None,
                                                 else "How to reach the author")})
         return {"kind": "refer", "source": "judgement",
                 "answer": JUDGEMENT_MSG.get(lang, JUDGEMENT_MSG["en"]), "links": links}
-
-    lang = language_of(q) or "en"
 
     # Out of scope is a FACT, not a degraded state. The router's own fallback says "I
     # cannot explain or discuss today", which claims a temporary limit for a question the
