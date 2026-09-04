@@ -666,6 +666,17 @@ const confs = PUBS.filter((p) => p.kind === "conference");
     #timeline .rail { display: none !important; }
     #timeline .col > h2 { display: none !important; }
 
+    /* AND THE DIVIDER THAT HEADING WAS SITTING IN. Two rules are drawn back to back here:
+       `.sec` takes a border-top in print, and `.roles li` takes one on every item
+       including the first. With the rail and h2 between them it read as rule, heading,
+       rule. With them gone it is rule, empty band, rule — a double divider with nothing
+       in it, which looks like a rendering fault rather than a section break.
+       The section's own rule is the divider, so the first item drops its own; and the
+       gap above the list closes to 3mm, since the 1.4rem it carries was leaving room for
+       a heading that is no longer there. */
+    #timeline .roles { margin-top: 3mm !important; }
+    #timeline .roles li:first-child { border-top: none !important; }
+
     /* Printing every URL after its link is right for a DOI and wrong for a repository
        whose name is already the link text, where it just doubles the line. */
     .repos a[href^="http"]::after, .rw a[href^="http"]::after,
