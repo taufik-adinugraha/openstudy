@@ -1164,6 +1164,109 @@ def where_line(path: str | None) -> str:
     return "\n\n" + " ".join(bits)
 
 
+# ── which tier answers which question ───────────────────────────────────────────────
+#
+# ASSISTANT_TIERS names the tiers that are switched on, cheapest first:
+#
+#     ASSISTANT_TIERS=none               the router and glossary only, nothing paid
+#     ASSISTANT_TIERS=none,gemini        the old behaviour
+#     ASSISTANT_TIERS=none,gemini,claude all three
+#
+# THE LADDER IS NOT "TRY CHEAP, THEN ESCALATE", AND THAT IS THE WHOLE DESIGN. Escalation
+# needs a way to detect that the cheap answer was bad, and the failure that matters here is
+# undetectable by machine: flash-lite answered a question about this site's own haze case by
+# inventing "three passed and two failed", a figure that appears nowhere. It was fluent,
+# well-formed, correctly shaped JSON, and wrong. Nothing downstream could have caught it.
+#
+# So questions are routed by WHAT IT COSTS TO BE WRONG:
+#
+#   definitions      -> glossary. The site's own words, verbatim, free, and unimprovable.
+#   navigation       -> router; a cheap model only if the router is unsure. A wrong link is
+#                       visible in one click and costs the reader a moment.
+#   analysis         -> the most accurate tier available, or none at all. A wrong figure is
+#                       invisible, quotable, and lands in the reader's own report. This is
+#                       the one place a cheap model must not be used to save money.
+#   evaluative       -> refused. No tier.
+#
+# A tier being enabled is therefore not permission to use it everywhere.
+DEFINITION_ASKED = re.compile(
+    r"(\b(what (is|are|does)|meaning of|define|definition of|what.s|explain)\b|"
+    r"\b(apa itu|apa arti|apa artinya|apa maksud|apa yang dimaksud|jelaskan|"
+    r"maksud dari)\b)", re.I)
+
+
+def definition_hit(q: str, path: str | None = None) -> tuple[str, str] | None:
+    """The glossary term this question is asking for, or None.
+
+    ONE DEFINITION OF THE RULE, because there were two. answer() applied the length test
+    and the interrogative test inline, while plan() knew neither — so plan() reported
+    "what is peat?" as an analysis question bound for the expensive tier, which was
+    harmless only because answer() happened to intercept it three lines earlier. A routing
+    table that cannot be trusted when tested on its own is not a routing table.
+    """
+    hit = glossary_hit(q)
+    if not hit:
+        return None
+    # A definition request is short; anything longer is asking about the instrument, and
+    # is better served by the article when there is one to fall through to.
+    if len(q.split()) > 6:
+        rec = articles().get(case_of(path) or "") or {}
+        if rec.get("article"):
+            return None
+    return hit if DEFINITION_ASKED.search(q) else None
+
+
+def tiers() -> list[str]:
+    raw = _env("ASSISTANT_TIERS")
+    if not raw:
+        # Back-compatible with the old two-value switch: ASSISTANT_LLM=off meant the
+        # router only, anything else meant Gemini.
+        off = _env("ASSISTANT_LLM").lower() in ("off", "0", "false", "no")
+        return ["none"] if off else ["none", "gemini"]
+    got = [t.strip().lower() for t in raw.split(",") if t.strip()]
+    return ["none"] + [t for t in got if t in ("gemini", "claude")]
+
+
+def plan(q: str, path: str | None, allow_claude: bool) -> tuple[str, str]:
+    """(tier, why) for one question. Pure, so the routing table can be tested for free."""
+    on = tiers()
+    have_claude = "claude" in on and allow_claude and claude_cli.available()
+    have_gemini = "gemini" in on and bool(_env("GEMINI_API_KEY"))
+
+    if definition_hit(q, path):
+        return "none", "definition: the glossary has the site's own words"
+
+    if EVALUATIVE.search(q) or JUDGEMENT.search(q):
+        # Only the map path is bound by all of JUDGEMENT; on a case page an explanatory
+        # "why did it fail" is answerable, so it is not refused here.
+        if EVALUATIVE.search(q) or not case_of(path):
+            return "none", "judgement is refused at every tier"
+
+    case = case_of(path)
+    if not case:
+        for l in (route(q).get("links") or [])[:1]:
+            case = case_of(l.get("url"))
+    if case and wants_the_article(q):
+        if have_claude:
+            return "claude", "analysis: the accurate tier, or none"
+        # DELIBERATELY NOT FALLING BACK TO GEMINI HERE when claude is enabled but
+        # unavailable — a cheap model on an analysis question is the exact failure this
+        # ladder exists to prevent. Gemini answers analysis only when it is the best tier
+        # switched on, i.e. the operator chose it knowingly.
+        if have_gemini and "claude" not in on:
+            return "gemini", "analysis: gemini is the best tier enabled"
+        return "none", "analysis needs an accurate tier and none is available"
+
+    got = route(q)
+    if got.get("links"):
+        return "none", "navigation: the router placed it confidently"
+    if have_gemini:
+        return "gemini", "navigation: router unsure, a cheap model is fine here"
+    if have_claude:
+        return "claude", "navigation: router unsure and gemini is off"
+    return "none", "navigation: router unsure, nothing else enabled"
+
+
 def claude_answer(q: str, history: list | None = None, path: str | None = None,
                   model: str | None = None) -> dict:
     """The same question, the same prompts, answered by the local Claude CLI.
@@ -1269,6 +1372,63 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
     return doc
 
 
+# THE JUDGEMENT REFUSAL, IN ONE PLACE. It was a string literal inside _shape(), so the
+# free tier could not reach it: once plan() started routing judgement questions to the
+# free tier — correctly, since no model should answer them — "is it useful?" came back
+# "I cannot explain or discuss today". That says the assistant is temporarily degraded.
+# The truth is the opposite: this is a question the site declines permanently and on
+# principle, and dressing a standard up as an outage misrepresents the site to the reader.
+JUDGEMENT_MSG = {
+    "en": ("That needs a judgement rather than a lookup, and it is the kind of question "
+           "this site answers carefully rather than quickly. Ask the author directly."),
+    "id": ("Itu perlu penilaian, bukan pencarian — dan pertanyaan seperti ini dijawab "
+           "situs ini dengan hati-hati, bukan dengan cepat. Silakan tanyakan langsung "
+           "kepada penulisnya."),
+}
+
+
+def free_answer(q: str, path: str | None = None) -> dict:
+    """Everything the site can answer with no model at all: canned social replies, the
+    intent table, and the router. It answered 85-91% of real logged questions.
+
+    Lifted out of answer(), where it was the body of an `if ASSISTANT_LLM == off` branch
+    and therefore reachable only when the paid path was switched OFF ENTIRELY. That made
+    the cheapest correct answer unreachable whenever a model was enabled, and it is now
+    the floor of the ladder instead: a tier that plan() can select for one question while
+    a model answers the next.
+    """
+    canned = social(q)
+    if canned:
+        return canned
+
+    # Refused here, in the right words. Keeps whatever pages the router can name, because
+    # declining the judgement is not a reason to withhold the evidence.
+    if (EVALUATIVE if case_of(path) else JUDGEMENT).search(q):
+        lang = language_of(q) or "en"
+        links = [l for l in (route(q).get("links") or [])[:2] if l["url"] != CONTACT]
+        links.append({"url": CONTACT, "label": ("Cara menghubungi penulis" if lang == "id"
+                                                else "How to reach the author")})
+        return {"kind": "refer", "source": "judgement",
+                "answer": JUDGEMENT_MSG.get(lang, JUDGEMENT_MSG["en"]), "links": links}
+
+    got = intent(q) or route(q)
+    lang = language_of(q) or "en"
+    msg = LLM_OFF_MSG.get(lang, LLM_OFF_MSG["en"])
+    if got.get("links"):
+        # A SUCCESSFUL ANSWER MUST NOT APOLOGISE. The first version appended the
+        # degraded-mode caveat to every placement, so finding the right page read as
+        # "here it is, but I cannot help you" — a correct answer hedged into sounding
+        # like a failure. The caveat belongs on the refusal below, where it is true.
+        lead = ("Ini yang paling cocok." if lang == "id"
+                else "Here is what that points at.")
+        # keep whichever path actually placed it, or the log cannot tell them apart
+        return {"kind": "navigate", "source": got.get("source", "router"),
+                "answer": lead, "links": got["links"]}
+    return {"kind": "refer", "source": "router", "answer": msg,
+            "links": [{"url": "/work/", "label": "Every question, and what came back"},
+                      {"url": CONTACT, "label": "How to reach the author"}]}
+
+
 def answer(question: str, history: list | None = None, path: str | None = None,
            allow_claude: bool = False) -> dict:
     q = (question or "").strip()
@@ -1281,30 +1441,8 @@ def answer(question: str, history: list | None = None, path: str | None = None,
                           "put the detail in an email.",
                 "links": [{"url": CONTACT, "label": "How to get in touch"}]}
 
-    hit = glossary_hit(q)
-    # A DEFINITION REQUEST IS SHORT, AND THIS ONE WAS NOT.
-    #
-    # "what does the peat depth variable actually do in the model?" — asked on
-    # /haze/article/, where the answer is written out at length — came back as the
-    # dictionary entry for "peatland". Every gate did its job: glossary_hit matched "peat"
-    # by prefix, the question contained "what does", and the shortcut fired before reader
-    # mode was ever reached. The shortcut is right for "what is peat?" and wrong here, and
-    # nothing in it could tell the two apart.
-    #
-    # Length is the discriminator, chosen over anything cleverer because it is predictable:
-    # a bare definition request is a handful of words. It applies only where there is an
-    # article to fall through TO, so the public site-map path is unchanged — and the worst
-    # case is a reader who wanted three lines getting three paragraphs that contain them.
-    if hit and len(q.split()) > 6:
-        rec = articles().get(case_of(path) or "") or {}
-        if rec.get("article"):
-            hit = None
-    # Indonesian as well as English. The audience is Indonesian, and "apa itu Sentinel-1?"
-    # fell straight through this gate to the model, which refused a term the glossary
-    # defines — the English form of the same question answered it correctly.
-    if hit and re.search(r"(\b(what (is|are|does)|meaning of|define|definition of|"
-                         r"what.s|explain)\b|\b(apa itu|apa arti|apa artinya|"
-                         r"apa maksud|apa yang dimaksud|jelaskan|maksud dari)\b)", q, re.I):
+    hit = definition_hit(q, path)
+    if hit:
         term, plain = hit
         # The 79 definitions are English, written by the person who built the
         # instruments. Translating them through a model would make them fluent and no
@@ -1315,46 +1453,30 @@ def answer(question: str, history: list | None = None, path: str | None = None,
                     f"dalam bahasa Inggris.\n\n{term}: {plain}")
         else:
             body = f"{term}: {plain}"
-        return {"kind": "define", "answer": body,
+        return {"kind": "define", "answer": body, "tier": "none",
                 "links": pages_defining(term), "source": "glossary"}
 
-    # THE AUTHOR'S OWN PATH, and only the author's. allow_claude is decided in main.py by
-    # comparing a cookie against a key that lives in .env; it is False for every visitor,
-    # so a Claude subscription is never spending itself on anonymous traffic. It sits below
-    # the glossary — a definition in the site's own words beats any model, and is free —
-    # and above the kill switch, so the public can stay on the no-LLM path while the author
-    # is testing Opus on the same page at the same time.
-    if allow_claude and claude_cli.available():
+    # THE LADDER. plan() has already decided which tier may answer this question and why;
+    # this only carries the decision out. The free tier is the floor, not a failure mode:
+    # it answers most questions correctly and it is where an analysis question lands when
+    # no accurate tier is available, rather than being handed to a cheap one.
+    tier, why = plan(q, path, allow_claude)
+
+    if tier == "claude":
         got = claude_answer(q, history, path)
         if got:
+            got["tier"] = "claude"
             return got
-        # fell through: the CLI is not logged in, timed out, or returned nothing. The
-        # reader gets the ordinary answer rather than an error.
+        # Enabled but gave nothing — not logged in, busy, or timed out. Drop to the free
+        # tier rather than to Gemini: if this was an analysis question, plan() has already
+        # decided that a cheap model must not answer it, and that holds when the accurate
+        # tier is merely absent rather than switched off.
+        tier, why = "none", "claude enabled but returned nothing"
 
-    # THE KILL SWITCH. ASSISTANT_LLM=off routes in Python and never calls a model. The
-    # glossary has already had its turn above; whatever the router can place, it places,
-    # and the rest says plainly that it cannot explain today rather than pretending the
-    # question was out of scope.
-    if _env("ASSISTANT_LLM").lower() in ("off", "0", "false", "no"):
-        canned = social(q)
-        if canned:
-            return canned
-        got = intent(q) or route(q)
-        lang = language_of(q) or "en"
-        msg = LLM_OFF_MSG.get(lang, LLM_OFF_MSG["en"])
-        if got.get("links"):
-            # A SUCCESSFUL ANSWER MUST NOT APOLOGISE. The first version appended the
-            # degraded-mode caveat to every placement, so finding the right page read as
-            # "here it is, but I cannot help you" — a correct answer hedged into sounding
-            # like a failure. The caveat belongs on the refusal below, where it is true.
-            lead = ("Ini yang paling cocok." if lang == "id"
-                    else "Here is what that points at.")
-            # keep whichever path actually placed it, or the log cannot tell them apart
-            return {"kind": "navigate", "source": got.get("source", "router"),
-                    "answer": lead, "links": got["links"]}
-        return {"kind": "refer", "source": "router", "answer": msg,
-                "links": [{"url": "/work/", "label": "Every question, and what came back"},
-                          {"url": CONTACT, "label": "How to reach the author"}]}
+    if tier == "none":
+        out = free_answer(q, path)
+        out["tier"] = "none"
+        return out
 
     # READER MODE. The glossary shortcut above still wins for a bare definition — it is
     # free, instant and in the site's own words. Everything else asked on a case page goes
@@ -1458,9 +1580,7 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
         guard = EVALUATIVE if source == "article" else JUDGEMENT
     if guard.search(q) and kind != "refer":
         kind = "refer"
-        reply = ("That needs a judgement rather than a lookup, and it is the kind of "
-                 "question this site answers carefully rather than quickly. Ask the "
-                 "author directly.")
+        reply = JUDGEMENT_MSG.get(language_of(q) or "en", JUDGEMENT_MSG["en"])
 
     valid = _valid_urls()
     links = []
