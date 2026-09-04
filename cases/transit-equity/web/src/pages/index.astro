@@ -57,6 +57,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
     <a class="skip" href="#content">Skip to content</a>
     {/* ───────────────────────── HERO ───────────────────────── */}
     <header class="hero" id="hero">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
       <div class="hero-canvas" id="hero-map">
         <canvas id="hero-c"></canvas>
         <div class="hero-scrim"></div>
@@ -1120,6 +1121,13 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
 
       /* ── hero ── */
       .hero { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: hidden; }
+      /* THE MARK OVER THE HERO. This dashboard opens on a full-viewport canvas with no bar
+         to put a brand in, and .hero is already position:relative, so the mark sits in its
+         corner rather than costing a row above it. Words hidden, as everywhere else. */
+      .hero .home { position: absolute; top: 14px; left: 18px; z-index: 3;
+                    display: flex; align-items: center; text-decoration: none; }
+      .hero .home .mark { display: block; flex: 0 0 auto; }
+      .hero .home .words { display: none; }
       .hero-canvas { position: absolute; inset: 0; }
       .hero-canvas canvas { width: 100%; height: 100%; display: block; }
       .hero-scrim { position: absolute; inset: 0; pointer-events: none;

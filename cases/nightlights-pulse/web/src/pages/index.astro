@@ -64,6 +64,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <a class="skip" href="#content">Skip to content</a>
 
     <header class="stamp-bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
       <span class="stamp">NIGHTTIME-LIGHTS ECONOMIC PULSE</span>
       <span class="stamp dim">DATA THROUGH {vintage} · {summary.monthCount} MONTHS · NASA BLACK MARBLE</span>
     </header>
@@ -1052,6 +1053,21 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       .stamp-bar { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; justify-content: space-between;
         padding: 12px 20px; background: linear-gradient(color-mix(in srgb, var(--ground) 82%, transparent), transparent); pointer-events: none; }
+      /* THE MARK, WHICH THE DASHBOARDS NEVER GOT. It was drawn after the cases were
+         built and went into the two page types that share a template — plain and article
+         — while each dashboard kept whatever brand it had hand-rolled, which for nine of
+         them was nothing and for the poverty one was a plain accent dot. Case apps are
+         separate Astro roots and cannot import from each other, which is the same
+         constraint that put the assistant in a single served file.
+         Words hidden, mark only, exactly as on the plain and article pages. */
+      .stamp-bar .home { display: flex; align-items: center; margin-right: auto;
+                         padding-right: 1rem; text-decoration: none; }
+      .stamp-bar .home .mark { display: block; flex: 0 0 auto; }
+      .stamp-bar .home .words { display: none; }
+      /* Three children now where there were two, and this bar is fixed: on a narrow
+         screen the stamps must be allowed to fall below the mark rather than squeeze it. */
+      .stamp-bar { flex-wrap: wrap; row-gap: 2px; }
+
 
       .hero { position: relative; height: 100vh; overflow: hidden; background: #05070F; }
       .hero img { width: 100%; height: 100%; object-fit: cover; opacity: 0; animation: fadeup 2.8s ease-out 0.4s forwards; }

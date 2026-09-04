@@ -65,12 +65,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <a class="skip" href="#main">Skip to the content</a>
 
     <header class="topbar">
-      {/* The wordmark links to the site root, so it carries the site's name. It said
-          DEMO&nbsp;LAB — the working title from before this was openstudy.id — and the
-          non-breaking entity is why two scans and a gate all reported it clean: in the
-          HTML there is no whitespace between the words, there is the literal text
-          "&nbsp;", so a pattern of demo[\s-]?lab could never match it. */}
-      <a class="wordmark" href="/"><span class="dot" aria-hidden="true"></span>openstudy.id</a>
+      {/* THE MARK, NOT A DOT. This header had a 9px accent disc where the logo belongs —
+          drawn before the logo existed and never revisited, and the only dashboard of
+          the ten with any brand at all. The block is the one the plain and article
+          pages use, verbatim, so all thirty case pages now carry the same mark. */}
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
       <nav aria-label="Chapters">
         <a href="#ch1">01 Official</a>
         <a href="#ch2">02 Skill</a>
@@ -2162,8 +2161,10 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         backdrop-filter: blur(12px); border-bottom: 1px solid var(--hairline); }
       .wordmark { display: flex; align-items: center; gap: 8px; font-family: var(--font-data);
         font-size: 13px; font-weight: 600; letter-spacing: 0.18em; color: var(--ink); text-decoration: none; }
-      .wordmark .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent);
-        box-shadow: 0 0 12px 2px color-mix(in srgb, var(--accent) 60%, transparent); }
+      .topbar .home { display: flex; align-items: center; margin-right: auto;
+                      padding-right: 1rem; text-decoration: none; }
+      .topbar .home .mark { display: block; flex: 0 0 auto; }
+      .topbar .home .words { display: none; }
       .topbar nav { display: flex; gap: 16px; margin-left: auto; flex-wrap: wrap; }
       .topbar nav a { font-family: var(--font-data); font-size: 12px; letter-spacing: 0.08em;
         text-transform: uppercase; color: var(--ink-muted); text-decoration: none; padding: 4px 2px;
