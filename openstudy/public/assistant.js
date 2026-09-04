@@ -89,10 +89,16 @@
     background: var(--ground, #0d1117);
     border: 1px solid var(--accent, #8fd6c8); border-radius: 12px;
     overflow: hidden; box-shadow: 0 10px 50px rgba(0,0,0,0.6); }
-  .ask-head { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.6rem 0.7rem;
+  /* Padding trimmed with the title: 0.6rem was sized to sit around two lines of text,
+     and left behind an empty band once they went. The rules for the bold and span
+     elements went with them rather than lingering as dead selectors.
+     NOTE: no backticks in this file's CSS comments, ever. The whole stylesheet is a
+     JavaScript template literal, so a backtick here terminates it and the widget stops
+     loading on all 41 pages. This is the second time; the first is why ops/assistant
+     test runs node --check at all. */
+  .ask-head { display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.35rem 0.5rem 0.35rem 0.7rem;
     border-bottom: 1px solid var(--rule, #223); }
-  .ask-head b { font-size: 0.82rem; color: var(--ink, #e6edf3); font-weight: 600; }
-  .ask-head span { font-size: 0.72rem; color: var(--muted, #8a9); }
   /* The meter says how many questions are left before it matters, not after. A cap a
      visitor discovers by hitting it feels arbitrary; one they can see is just a rule. */
   .ask-meter { display: flex; align-items: center; gap: 0.4rem; padding: 0 0.7rem 0.55rem;
@@ -218,7 +224,12 @@
   panel.setAttribute("aria-label", "Find something on this site");
   panel.hidden = true;
   panel.innerHTML =
-    '<div class="ask-head"><b>Find something</b><span>where things are, and what words mean</span>' +
+    /* NO TITLE AND NO SUBTITLE. The panel is unmistakably a chat panel, and the
+       welcome line below already says what it can and cannot do — a heading plus a
+       subtitle plus the meter plus the welcome was four rows of explanation before a
+       reader could type. The accessible name is set on the panel itself, so a screen
+       reader still announces it. */
+    '<div class="ask-head">' +
     '<button type="button" class="ask-clear" hidden>Clear</button>' +
     '<button type="button" class="ask-x" aria-label="Close">&times;</button></div>' +
     '<div class="ask-meter" aria-live="polite"><span class="ask-count"></span>' +

@@ -361,6 +361,25 @@ cmd_install() {
 # ── publish: put the built output where nginx can read it ───────────────────────
 
 cmd_publish() {
+  # ASSISTANT.JS IS A GATE ON PUBLISHING, because it has shipped broken twice and both
+  # times the same way: a backtick inside a CSS comment. The whole stylesheet lives in a
+  # JavaScript template literal spanning one range of the file, so a backtick inside that
+  # range terminates it and the widget stops loading on all 41 pages. Astro copies
+  # public/ byte for byte without parsing it, the build succeeds, the publish succeeds,
+  # and nothing anywhere notices. So this refuses to publish rather than reporting.
+  local aj="$ROOT/openstudy/public/assistant.js"
+  if [ -f "$aj" ]; then
+    if command -v node >/dev/null 2>&1 && ! node --check "$aj" 2>&1; then
+      echo "  REFUSING TO PUBLISH: openstudy/public/assistant.js is not valid JavaScript" >&2
+      echo "  (a backtick inside the css template literal is the usual cause)" >&2
+      return 1
+    fi
+    # the same fault, named precisely: a backtick between the literal's own delimiters
+    if awk '/var css = `/{f=1;next} f&&/^  `;/{f=0} f&&/`/{found=1} END{exit !found}' "$aj"; then
+      echo "  REFUSING TO PUBLISH: a backtick appears inside the css template literal" >&2
+      return 1
+    fi
+  fi
   need_manifest
   local want=("$@") done_n=0
   echo "copying built output into $WEB"
