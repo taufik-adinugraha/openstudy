@@ -461,9 +461,19 @@ const confs = PUBS.filter((p) => p.kind === "conference");
 
   /* ------------------------------------------------------------------ matrix */
   .mx { margin: 1.4rem 0 0.6rem; border-top: 1px solid var(--rule); }
+  /* THE ERA COLUMNS WERE FIXED AND THE NAME COLUMN TOOK EVERYTHING ELSE. At 3.4rem —
+     2.2rem on a phone — the widest label, "AI SYSTEMS 2024-NOW", had less room than it
+     needs and wrapped into two cramped lines against its neighbour, while
+     `minmax(9rem, 1fr)` on the names absorbed every spare pixel to the left of them.
+     Each era column now has a floor wide enough for its own label and shares the
+     leftover space, so the headers expand leftward into what the names were hoarding.
+     4.6rem is measured off the longest: ten uppercase characters at 0.62rem with 0.08em
+     of tracking. */
   .mxhead, .mxrow {
-    display: grid; grid-template-columns: minmax(9rem, 1fr) repeat(4, 3.4rem);
-    align-items: center; gap: 0.3rem;
+    display: grid;
+    grid-template-columns: minmax(6rem, 1.3fr) repeat(4, minmax(4.6rem, 1fr));
+    align-items: center; gap: 0.4rem;
+  }
   }
   .mxhead { padding: 0.5rem 0; }
   .mxcol {
@@ -493,7 +503,15 @@ const confs = PUBS.filter((p) => p.kind === "conference");
     font-family: var(--sans); font-size: 0.8rem; color: var(--muted);
   }
   @media (max-width: 620px) {
-    .mxhead, .mxrow { grid-template-columns: minmax(6rem, 1fr) repeat(4, 2.2rem); }
+    /* The name column drops to a 4rem floor here: on a phone the labels along the top
+       are what make the grid readable at all, and a truncated capability name can be
+       recovered by tapping it while a mangled column header cannot. */
+    .mxhead, .mxrow {
+      grid-template-columns: minmax(4rem, 1fr) repeat(4, minmax(3.9rem, 1fr));
+      gap: 0.3rem;
+    }
+    .mxcol { font-size: 0.56rem; }
+    .mxcol i { font-size: 0.52rem; }
     .cell { width: 1.1rem; }
   }
 
@@ -810,6 +828,11 @@ const confs = PUBS.filter((p) => p.kind === "conference");
        attempts to shrink them, which is why the grid would not fit on the page above. */
     .mxname { padding: 0.4mm 0 !important; font-size: 8pt !important; }
     .mxrow { min-height: 0 !important; }
+    /* Set in mm, not rem: in print the root font size is Chrome's to decide, so a rem
+       template is a guess. 17mm holds "AI SYSTEMS / 2024-NOW" at 7.5pt without wrapping,
+       and the names take the rest of the content width. */
+    .mxhead, .mxrow { grid-template-columns: 1fr repeat(4, 17mm) !important;
+                      gap: 1.5mm !important; }
     .cell { height: 2.2mm !important; }
     .mxcol { font-size: 6.5pt !important; }
     .mxname { border-bottom: none; }
