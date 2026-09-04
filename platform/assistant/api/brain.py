@@ -1470,6 +1470,40 @@ ASK_WIDE = {
 }
 
 
+OFFTOPIC_MSG = {
+    "en": ("That is not something this site covers — it is ten data-analysis cases about "
+           "Indonesian public data. Here is everything that is here."),
+    "id": ("Itu bukan hal yang dibahas situs ini — isinya sepuluh kasus analisis data "
+           "publik Indonesia. Ini daftar lengkapnya."),
+}
+
+# RETRIEVAL ALREADY KNOWS AN UNANSWERABLE QUESTION WHEN IT SEES ONE, and nothing was
+# asking it. On a case page, wants_the_article() sends anything that is not plainly
+# navigation to the expensive tier — so "what is the capital of France?" asked on
+# /haze/article/ spent one of the day's five answers and loaded 4,600 tokens of peat
+# science to answer a geography question. Five of six off-topic questions did.
+#
+# The signal is free and already computed. Scored against the haze article, off-topic
+# questions top out at 0, 1 or 2 while fifteen real ones ran from 5 to 60. The floor sits
+# at 3: it blocks seven of eight off-topic questions and rejects none of the fifteen, with
+# a clear margin below the lowest real score rather than a threshold squeezed between two
+# touching ranges.
+#
+# Deliberately conservative. A false rejection costs a reader their long answer on a
+# question that deserved one, which is worse than the waste it prevents — so the floor is
+# set well below where real questions live, and lets a borderline case through.
+RELEVANCE_FLOOR = 3
+
+
+def best_section_score(case: str, q: str) -> int:
+    """How well the best section of this case's article matches the question. No cost."""
+    secs = (articles().get(case) or {}).get("sections") or []
+    if not secs:
+        return RELEVANCE_FLOOR      # cannot judge without sections; do not block
+    terms = _terms(q)
+    return max((_score(s, terms) for s in secs), default=0)
+
+
 def cases_in(q: str) -> list[str]:
     """Every case the router associates with this question, best first, no repeats."""
     seen: list[str] = []
@@ -1546,6 +1580,11 @@ def plan(q: str, path: str | None, allow_claude: bool,
         for l in (route(q).get("links") or [])[:1]:
             case = case_of(l.get("url"))
     if case and wants_the_article(q):
+        # Asked before spending, not after: if the article's best section barely matches
+        # the question, the model would be handed irrelevant text and the answer would be
+        # no better than the router's — at the price of one of the day's five.
+        if best_section_score(case, q) < RELEVANCE_FLOOR:
+            return "none", "off topic: nothing in this case's article matches"
         if have_claude:
             return "claude", "analysis: the accurate tier, or none"
         # DELIBERATELY NOT FALLING BACK TO GEMINI HERE when claude is enabled but
@@ -1602,7 +1641,7 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
         cut = max(plain.rfind(". "), plain.rfind("? "), plain.rfind("! "))
         if cut > PLAIN_SAMPLE // 2:
             plain = plain[:cut + 1]
-        system = READER + "\n\n" + (
+        context = (
             f"TECHNICAL ARTICLE for the case at /{case}/article/\n{picked}\n\n"
             f"HOW THIS SITE TALKS TO NON-SPECIALISTS — the opening of the same case's own "
             f"plain-language page, supplied as a REGISTER SAMPLE and not as evidence. Match "
@@ -1610,7 +1649,7 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
             f"support.\n{plain}")
         source = "article"
     else:
-        system = SYSTEM + "\n\nSITE MAP\n" + compact_index()
+        context = "SITE MAP\n" + compact_index()
         source = "map"
         case = None
         # REFUSE BEFORE PAYING, NOT AFTER. _shape would have caught this anyway, but only
@@ -1642,9 +1681,15 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
     if turns:
         turns = f"\n\nEARLIER IN THIS CONVERSATION{turns}"
 
-    got = claude_cli.run(
-        f"{system}{directive}{where_line(path)}{shape}{turns}"
-        f"\n\nREADER'S QUESTION\n{q}", model=model)
+    # SPLIT AT THE CACHE BOUNDARY. Everything byte-identical across questions — the
+    # SYSTEM or READER rules, the shape instruction — goes to --system-prompt, where the
+    # CLI can cache it. Everything that varies with the question — the language directive,
+    # the reader's location, the retrieved sections, the turns, the question — stays in the
+    # user turn, because it could never be cached and putting it in the system prompt would
+    # break the cache for the part that can.
+    fixed = (READER if source == "article" else SYSTEM) + shape
+    varying = f"{context}{directive}{where_line(path)}{turns}\n\nREADER'S QUESTION\n{q}"
+    got = claude_cli.run(varying, model=model, system=fixed)
     if got.get("error") or not got.get("text"):
         return {}
 
@@ -1687,7 +1732,7 @@ JUDGEMENT_MSG = {
 
 
 def free_answer(q: str, path: str | None = None,
-                ambiguous: bool = False) -> dict:
+                ambiguous: bool = False, offtopic: bool = False) -> dict:
     """Everything the site can answer with no model at all: canned social replies, the
     intent table, and the router. It answered 85-91% of real logged questions.
 
@@ -1720,6 +1765,16 @@ def free_answer(q: str, path: str | None = None,
                 "answer": JUDGEMENT_MSG.get(lang, JUDGEMENT_MSG["en"]), "links": links}
 
     lang = language_of(q) or "en"
+
+    # Out of scope is a FACT, not a degraded state. The router's own fallback says "I
+    # cannot explain or discuss today", which claims a temporary limit for a question the
+    # site will never answer, and sends the reader away thinking the assistant is broken.
+    if offtopic:
+        return {"kind": "refer", "source": "offtopic",
+                "answer": OFFTOPIC_MSG.get(lang, OFFTOPIC_MSG["en"]),
+                "links": [{"url": "/work/", "label": (
+                    "Sepuluh kasus, dan hasilnya" if lang == "id"
+                    else "All ten cases, and what came back")}]}
 
     if ambiguous:
         found = cases_in(q)
@@ -1801,7 +1856,8 @@ def answer(question: str, history: list | None = None, path: str | None = None,
         tier, why = "none", "claude enabled but returned nothing"
 
     if tier == "none":
-        out = free_answer(q, path, ambiguous=why.startswith("ambiguous"))
+        out = free_answer(q, path, ambiguous=why.startswith("ambiguous"),
+                          offtopic=why.startswith("off topic"))
         out["tier"] = "none"
         return out
 

@@ -106,7 +106,24 @@ def available() -> bool:
     return binary() is not None
 
 
-def run(prompt: str, model: str | None = None, timeout: int | None = None) -> dict:
+# TOOLS THIS TASK NEVER USES, AND SHOULD NOT HAVE.
+#
+# Two reasons, and the second is the better one. Cost: their definitions are about 9,500
+# tokens of every prompt, measured by denying them and watching the cacheable prefix fall
+# from 17,001 to 7,503. Safety: the spawned process runs as the same user as the service,
+# and a reader's question is untrusted text arriving from the internet. Nothing in these
+# prompts invites tool use and -p mode grants no permissions by default, but a text-
+# answering job has no business holding a shell either way. Denied is simpler to reason
+# about than permitted-but-unused.
+NO_TOOLS = ("Bash Read Write Edit MultiEdit NotebookEdit Glob Grep WebFetch WebSearch "
+            "Task TodoWrite KillShell BashOutput SlashCommand")
+
+# low | medium | high | xhigh | max. Unset means the CLI's own default.
+EFFORT = (os.environ.get("CLAUDE_EFFORT") or "").strip().lower()
+
+
+def run(prompt: str, model: str | None = None, timeout: int | None = None,
+        system: str | None = None, effort: str | None = None) -> dict:
     """One non-interactive call. Never raises: every failure comes back as {"error": ...}
     so the endpoint can fall back to the free path instead of returning a 500."""
     exe = binary()
@@ -148,9 +165,21 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None) -> di
 
     t0 = time.monotonic()
     try:
+        # THE FIXED RULES GO IN --system-prompt AND THE QUESTION IN -p, which is not
+        # tidiness — it is what makes the cache work. The CLI's default system prompt
+        # carries per-machine sections that change between calls, so 8,519 tokens were
+        # rewritten every time; a system prompt that is byte-identical across calls is
+        # read from cache instead, and the same trivial call fell from Rp 635 to Rp 72.
+        # The article sections stay in the user turn because they change per question and
+        # could never cache anyway.
+        argv = [exe, "-p", prompt, "--model", model, "--output-format", "json",
+                "--disallowed-tools", NO_TOOLS]
+        if system:
+            argv += ["--system-prompt", system]
+        if effort or EFFORT:
+            argv += ["--effort", effort or EFFORT]
         p = subprocess.run(
-            [exe, "-p", prompt, "--model", model, "--output-format", "json"],
-            capture_output=True, text=True, timeout=timeout or TIMEOUT,
+            argv, capture_output=True, text=True, timeout=timeout or TIMEOUT,
             cwd=str(CWD), env=env, stdin=subprocess.DEVNULL,
         )
     except subprocess.TimeoutExpired:
