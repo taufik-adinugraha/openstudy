@@ -313,4 +313,15 @@ def quota(request: Request) -> dict:
         return {"remaining": _dev_left(), "limit": DEV_PER_DAY, "reset_in": 0,
                 "author": True}
     remaining, reset_in = _quota(ip)
-    return {"remaining": remaining, "limit": PER_IP_PER_DAY, "reset_in": reset_in}
+    out = {"remaining": remaining, "limit": PER_IP_PER_DAY, "reset_in": reset_in}
+    # WHY THE MESSAGE COMES FROM HERE. The widget needs to explain, on the launcher and
+    # before any question is asked, why it cannot help — and the reason includes a time
+    # ("comes back in about four hours") that only the server knows. Writing that sentence
+    # in JavaScript would put the rate limiter's wording in two places, which is how the
+    # English-only apology survived for months after every model-written string had been
+    # fixed: it never went near the model, so no prompt rule reached it. One wording, both
+    # languages, served.
+    if remaining <= 0:
+        out["message"] = LIMIT_MSG["en"].format(reset=_human(reset_in, "en"))
+        out["message_id"] = LIMIT_MSG["id"].format(reset=_human(reset_in, "id"))
+    return out

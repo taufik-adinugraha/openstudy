@@ -63,8 +63,36 @@
   .ask-eye   { animation: ask-blink 5.1s ease-in-out infinite; }
   .ask-ant   { animation: ask-pulse 2.3s ease-in-out infinite; }
   .ask-board { animation: ask-tilt 4.7s ease-in-out infinite; }
+
+  /* ASLEEP. The allowance is used up, and the launcher says so before it is clicked
+     rather than after a question is typed and refused. Open eyes become lids, the board
+     reads zzz, the bob slows to breathing, and the antenna stops pulsing and dims: an
+     object that is off, not an object that is broken. */
+  .ask-fab.ask-asleep .ask-word,
+  .ask-fab.ask-asleep .ask-eye,
+  .ask-fab.ask-asleep .ask-smile { display: none; }
+  .ask-lid, .ask-zzz, .ask-float { display: none; }
+  .ask-fab.ask-asleep .ask-lid,
+  .ask-fab.ask-asleep .ask-zzz,
+  .ask-fab.ask-asleep .ask-float { display: block; }
+  .ask-fab.ask-asleep .ask-robot { animation-duration: 5.4s; }
+  .ask-fab.ask-asleep .ask-ant { animation: none; opacity: 0.3; }
+  .ask-fab.ask-asleep .ask-board { animation-duration: 7.5s; }
+  /* The plate dims so the sleeping state reads at a glance even where the eyes are too
+     small to see. */
+  .ask-fab.ask-asleep .ask-plate { opacity: 0.55; }
+  .ask-fab.ask-asleep:hover .ask-plate { opacity: 1; }
+  @keyframes ask-drift { 0%   { opacity: 0; transform: translate(0, 0) scale(0.7) }
+                         25%  { opacity: 0.9 }
+                         100% { opacity: 0; transform: translate(7px, -16px) scale(1.15) } }
+  .ask-float { animation: ask-drift 3.6s ease-out infinite; }
+  .ask-float2 { animation-delay: 1.2s; }
+  .ask-float3 { animation-delay: 2.4s; }
   @media (prefers-reduced-motion: reduce) {
-    .ask-robot, .ask-eye, .ask-ant, .ask-board { animation: none !important; } }
+    .ask-robot, .ask-eye, .ask-ant, .ask-board { animation: none !important; }
+    /* The drifting z's are the one animation here that carries meaning, so they are
+       not removed outright — they stop moving and stay visible instead. */
+    .ask-float { animation: none !important; opacity: 0.75 !important; } }
   /* An author rule setting display:flex OUTRANKS the UA stylesheet's [hidden] rule, so
      setting panel.hidden did nothing and the panel was open on every page load. Found by
      screenshotting the closed state instead of assuming it. No backticks in here: this
@@ -186,6 +214,12 @@
     '<text x="43" y="19" text-anchor="middle" class="ask-word"',
     ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-size="16"',
     ' font-weight="700" fill="var(--accent, #8fd6c8)">ask me</text>',
+    // the same board, asleep. Two texts rather than one rewritten in JS, so the swap
+    // is a class on the button and needs no DOM surgery at the moment it happens.
+    '<text x="43" y="20" text-anchor="middle" class="ask-zzz"',
+    ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-size="17"',
+    ' font-weight="700" letter-spacing="1.5"',
+    ' fill="var(--accent, #8fd6c8)">zzz</text>',
     '</g>',
     '<path d="M30 40 L30 31" stroke="var(--accent, #8fd6c8)" stroke-width="3"',
     ' stroke-linecap="round" fill="none"/>',
@@ -212,14 +246,33 @@
     '<path d="M59.5 55 L64 53"/>',
     '</g>',
     // a small smile, so it reads as friendly rather than as a warning icon
-    '<path d="M38 69 Q43 72.5 48 69" stroke="var(--accent, #8fd6c8)" stroke-width="2.4"',
+    // closed lids for the sleeping state, drawn where the eyes are so the glasses
+    // still frame them
+    '<g class="ask-lid" fill="none" stroke="var(--accent, #8fd6c8)"',
+    ' stroke-width="2.4" stroke-linecap="round">',
+    '<path d="M30.5 57.5 Q34 60 37.5 57.5"/>',
+    '<path d="M48.5 57.5 Q52 60 55.5 57.5"/>',
+    '</g>',
+    // asleep, the mouth is a slack line rather than a smile
+    '<path class="ask-lid" d="M39.5 70 L46.5 70" stroke="var(--accent, #8fd6c8)"',
+    ' stroke-width="2.4" stroke-linecap="round" fill="none"/>',
+    '<path class="ask-smile" d="M38 69 Q43 72.5 48 69" stroke="var(--accent, #8fd6c8)" stroke-width="2.4"',
     ' stroke-linecap="round" fill="none"/>',
     // body and feet
     '<rect x="27" y="76" width="32" height="12" rx="4"',
     ' fill="var(--ground, #0d1117)" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"/>',
     '<path d="M33 88 L33 91 M53 88 L53 91" stroke="var(--accent, #8fd6c8)"',
     ' stroke-width="2.5" stroke-linecap="round"/>',
-    '</g></svg>'
+    '</g>',
+    // three z's drifting off the head, OUTSIDE the bobbing group so they rise straight
+    // up rather than inheriting the bob and wobbling sideways
+    '<g fill="var(--accent, #8fd6c8)"',
+    ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-weight="700">',
+    '<text class="ask-float" x="64" y="46" font-size="11">z</text>',
+    '<text class="ask-float ask-float2" x="68" y="40" font-size="9">z</text>',
+    '<text class="ask-float ask-float3" x="71" y="35" font-size="7">z</text>',
+    '</g>',
+    '</svg>'
   ].join("");
 
   var panel = document.createElement("div");
@@ -383,7 +436,26 @@
   window.addEventListener("orientationchange", place);
   window.addEventListener("scroll", place, { passive: true });
 
-  fab.addEventListener("click", function () { setOpen(true, true); loadQuota(); });
+  fab.addEventListener("click", function () {
+    setOpen(true, true);
+    loadQuota();
+    /* ASLEEP, AND CLICKED: say why, and apologise, before anything else in the log. The
+       reader clicked a robot that is visibly asleep — the one thing they are owed is the
+       reason, not an empty panel with a disabled box and no explanation. */
+    if (fab.classList.contains("ask-asleep") && asleepMsg) {
+      render(asleepMsg, [
+        { url: "/work/", label: "Every question, and what came back" },
+        { url: "/about/", label: "How to reach the author" }
+      ], "refer");
+    }
+  });
+
+  /* ASKED ON LOAD, NOT ONLY ON OPEN. The whole point of a sleeping launcher is that it
+     answers "can this help me?" before it is clicked, so the state has to be known before
+     the first click. One request, no allowance consumed, and it fails silently: a robot
+     that looks awake when it is asleep is a smaller fault than a page that breaks because
+     a status call did not come back. */
+  loadQuota();
   panel.querySelector(".ask-x").addEventListener("click", function () { setOpen(false, true); });
 
   /* CLEARING MEANS CLEARING. The rendered log, the stored transcript and the turns sent
@@ -451,6 +523,27 @@
     return h <= 1 ? "in about an hour" : "in about " + h + " hours";
   }
 
+  /* WHY THE REASON IS STORED RATHER THAN COMPOSED. The apology names a time the browser
+     does not know ("back in about four hours"), and the rate limiter's wording is
+     deliberately kept in one place on the server. So the widget holds the sentence it was
+     last given and shows it; it never writes its own. */
+  var asleepMsg = "";
+
+  function setAsleep(on, msg) {
+    if (msg) asleepMsg = msg;
+    fab.classList.toggle("ask-asleep", !!on);
+    fab.setAttribute("aria-label", on
+      ? "Out of questions for today \u2014 open to see why"
+      : "Ask me \u2014 find a page or a definition on this site");
+  }
+
+  /* Picked from what the server sent, not translated here: the Indonesian apology is the
+     rate limiter's own, and a page in Indonesian should get it. */
+  function limitText(d) {
+    var id = (document.documentElement.lang || "").toLowerCase().indexOf("id") === 0;
+    return (id && d.message_id) ? d.message_id : (d.message || d.answer || "");
+  }
+
   function showMeter(d) {
     if (!d || typeof d.remaining !== "number") return;
     var lim = d.limit || 20;
@@ -465,6 +558,7 @@
        that will not answer. */
     input.disabled = send.disabled = left === 0;
     if (left === 0) input.placeholder = "back " + human(d.reset_in);
+    setAsleep(left === 0, limitText(d));
   }
 
   /* Asked on open, so the meter is honest before the first question rather than after
