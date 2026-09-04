@@ -190,8 +190,24 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     fwd = request.headers.get("x-forwarded-for", "")
     ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
     lang = "id" if brain.is_bahasa(body.q) else "en"
-    ok, why, remaining, reset_in = _allow(ip, lang)
-    meter = {"remaining": remaining, "limit": PER_IP_PER_DAY, "reset_in": reset_in}
+
+    # THE AUTHOR IS NOT A VISITOR, and asked once per request rather than twice: _dev()
+    # consumes a unit of the daily dev budget, so calling it again below would bill every
+    # question twice and halve the allowance.
+    #
+    # The rolling twenty is a spending limit on a shared endpoint. Applying it to the
+    # person testing the endpoint made live evaluation impossible after twenty questions —
+    # and pointlessly, since ASSISTANT_DEV_PER_DAY already bounds this path at 60. Two
+    # caps were in force and the tighter one was the one that did not need to be.
+    author = _dev(request)
+    if author:
+        ok, why = True, ""
+        remaining, reset_in = max(0, DEV_PER_DAY - _dev_day["n"]), 0
+        limit = DEV_PER_DAY
+    else:
+        ok, why, remaining, reset_in = _allow(ip, lang)
+        limit = PER_IP_PER_DAY
+    meter = {"remaining": remaining, "limit": limit, "reset_in": reset_in}
     if not ok:
         labels = ({"work": "Setiap pertanyaan, dan hasilnya",
                    "about": "Cara menghubungi penulis"} if lang == "id"
@@ -212,7 +228,7 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     # and every other visitor's question for the whole of that half-minute.
     out = await run_in_threadpool(
         brain.answer, body.q, [t.model_dump() for t in body.history],
-        body.path or None, _dev(request))
+        body.path or None, author)
     qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
     out.update(meter)
     return JSONResponse(out)
