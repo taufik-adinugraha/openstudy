@@ -65,23 +65,16 @@
   .ask-board { animation: ask-tilt 4.7s ease-in-out infinite; }
 
   /* ASLEEP. The allowance is used up, and the launcher says so before it is clicked
-     rather than after a question is typed and refused. Open eyes become lids, the board
-     reads zzz, the bob slows to breathing, and the antenna stops pulsing and dims: an
-     object that is off, not an object that is broken. */
-  .ask-fab.ask-asleep .ask-word,
-  .ask-fab.ask-asleep .ask-eye,
-  .ask-fab.ask-asleep .ask-smile { display: none; }
-  .ask-lid, .ask-zzz, .ask-float { display: none; }
-  .ask-fab.ask-asleep .ask-lid,
-  .ask-fab.ask-asleep .ask-zzz,
+     rather than after a question is typed and refused. The whole pose swaps: the robot is
+     lying down with the board put aside, so it reads as off rather than as broken.
+     One class on the button exchanges two drawn groups — no DOM surgery at the moment it
+     happens, and no transform to get wrong. */
+  .ask-lying, .ask-float { display: none; }
+  .ask-fab.ask-asleep .ask-standing { display: none; }
+  .ask-fab.ask-asleep .ask-lying,
   .ask-fab.ask-asleep .ask-float { display: block; }
+  /* The bob becomes breathing: same motion, slow enough to read as sleep. */
   .ask-fab.ask-asleep .ask-robot { animation-duration: 5.4s; }
-  .ask-fab.ask-asleep .ask-ant { animation: none; opacity: 0.3; }
-  .ask-fab.ask-asleep .ask-board { animation-duration: 7.5s; }
-  /* The plate dims so the sleeping state reads at a glance even where the eyes are too
-     small to see. */
-  .ask-fab.ask-asleep .ask-plate { opacity: 0.55; }
-  .ask-fab.ask-asleep:hover .ask-plate { opacity: 1; }
   @keyframes ask-drift { 0%   { opacity: 0; transform: translate(0, 0) scale(0.7) }
                          25%  { opacity: 0.9 }
                          100% { opacity: 0; transform: translate(7px, -16px) scale(1.15) } }
@@ -206,6 +199,9 @@
   fab.innerHTML = [
     '<svg width="60" height="64" viewBox="0 0 86 92" role="img" aria-hidden="true" focusable="false">',
     '<g class="ask-robot">',
+
+    // ── AWAKE: standing, holding the board up ────────────────────────────────────
+    '<g class="ask-standing">',
     // the board it holds up, and the arm holding it
     '<g class="ask-board">',
     '<rect x="8" y="2" width="70" height="26" rx="4"',
@@ -214,12 +210,6 @@
     '<text x="43" y="19" text-anchor="middle" class="ask-word"',
     ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-size="16"',
     ' font-weight="700" fill="var(--accent, #8fd6c8)">ask me</text>',
-    // the same board, asleep. Two texts rather than one rewritten in JS, so the swap
-    // is a class on the button and needs no DOM surgery at the moment it happens.
-    '<text x="43" y="20" text-anchor="middle" class="ask-zzz"',
-    ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-size="17"',
-    ' font-weight="700" letter-spacing="1.5"',
-    ' fill="var(--accent, #8fd6c8)">zzz</text>',
     '</g>',
     '<path d="M30 40 L30 31" stroke="var(--accent, #8fd6c8)" stroke-width="3"',
     ' stroke-linecap="round" fill="none"/>',
@@ -246,17 +236,7 @@
     '<path d="M59.5 55 L64 53"/>',
     '</g>',
     // a small smile, so it reads as friendly rather than as a warning icon
-    // closed lids for the sleeping state, drawn where the eyes are so the glasses
-    // still frame them
-    '<g class="ask-lid" fill="none" stroke="var(--accent, #8fd6c8)"',
-    ' stroke-width="2.4" stroke-linecap="round">',
-    '<path d="M30.5 57.5 Q34 60 37.5 57.5"/>',
-    '<path d="M48.5 57.5 Q52 60 55.5 57.5"/>',
-    '</g>',
-    // asleep, the mouth is a slack line rather than a smile
-    '<path class="ask-lid" d="M39.5 70 L46.5 70" stroke="var(--accent, #8fd6c8)"',
-    ' stroke-width="2.4" stroke-linecap="round" fill="none"/>',
-    '<path class="ask-smile" d="M38 69 Q43 72.5 48 69" stroke="var(--accent, #8fd6c8)" stroke-width="2.4"',
+    '<path d="M38 69 Q43 72.5 48 69" stroke="var(--accent, #8fd6c8)" stroke-width="2.4"',
     ' stroke-linecap="round" fill="none"/>',
     // body and feet
     '<rect x="27" y="76" width="32" height="12" rx="4"',
@@ -264,13 +244,68 @@
     '<path d="M33 88 L33 91 M53 88 L53 91" stroke="var(--accent, #8fd6c8)"',
     ' stroke-width="2.5" stroke-linecap="round"/>',
     '</g>',
-    // three z's drifting off the head, OUTSIDE the bobbing group so they rise straight
-    // up rather than inheriting the bob and wobbling sideways
+
+    // ── ASLEEP: lying down, board put aside ──────────────────────────────────────
+    // A SEPARATE POSE RATHER THAN A ROTATION OF THE FIRST. Rotating the standing group
+    // by 90 degrees takes the board with it: the sign ends up vertical and unreadable,
+    // and counter-rotating it compounds two transform-origins into a position that has
+    // to be found by trial. It also swings the board off the right-hand edge, and this
+    // button is pinned to the right of the viewport, so that half would be clipped away.
+    // Drawn horizontally instead, everything is where it is placed.
+    '<g class="ask-lying">',
+    // the ground it is lying on, so the pose reads as down rather than as floating
+    '<ellipse cx="44" cy="87" rx="35" ry="3.4" fill="var(--accent, #8fd6c8)"',
+    ' opacity="0.22"/>',
+    // the board, put down and leaning against the torso, still readable
+    '<g transform="rotate(-7 23 49)">',
+    '<rect x="3" y="38" width="40" height="22" rx="4" class="ask-plate"',
+    ' fill="var(--ground, #0d1117)" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"/>',
+    '<text x="23" y="53" text-anchor="middle" class="ask-word"',
+    ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-size="16"',
+    ' font-weight="700" letter-spacing="1.5"',
+    ' fill="var(--accent, #8fd6c8)">zzz</text>',
+    '</g>',
+    // torso on the left, head on the right, both resting on the same ground line at 84
+    '<rect x="11" y="62" width="32" height="22" rx="6"',
+    ' fill="var(--ground, #0d1117)" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"/>',
+    '<path d="M43 73 L45 73" stroke="var(--accent, #8fd6c8)" stroke-width="3"',
+    ' stroke-linecap="round"/>',
+    // feet, sticking out sideways rather than down
+    '<path d="M11 68 L4 65 M11 78 L4 81" stroke="var(--accent, #8fd6c8)"',
+    ' stroke-width="2.5" stroke-linecap="round" fill="none"/>',
+    // the head keeps its face upright, the cartoon convention for lying down: a true
+    // profile would hide one eye and one lens and stop reading as the same robot
+    '<rect x="45" y="54" width="36" height="30" rx="9"',
+    ' fill="var(--ground, #0d1117)" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"/>',
+    // antenna, drooping off the top of the head
+    '<path d="M74 54 L78 48" stroke="var(--accent, #8fd6c8)" stroke-width="2.6"',
+    ' stroke-linecap="round" fill="none"/>',
+    '<circle cx="79" cy="46" r="3" fill="var(--accent, #8fd6c8)" opacity="0.35"/>',
+    // closed lids where the eyes would be, 18 apart so the lenses keep the same 3-unit
+    // gap they have standing
+    '<g fill="none" stroke="var(--accent, #8fd6c8)" stroke-width="2.4"',
+    ' stroke-linecap="round">',
+    '<path d="M51.5 68 Q55 70.5 58.5 68"/>',
+    '<path d="M69.5 68 Q73 70.5 76.5 68"/>',
+    '<circle cx="55" cy="68" r="7.5"/>',
+    '<circle cx="73" cy="68" r="7.5"/>',
+    '<path d="M62.5 67 L65.5 67"/>',
+    '<path d="M47.5 66 L45 64"/>',
+    '<path d="M80.5 66 L81 64"/>',
+    // a slack mouth rather than a smile
+    '<path d="M60 79 L68 79"/>',
+    '</g>',
+    '</g>',
+
+    '</g>',
+    // three z's drifting up, OUTSIDE the bobbing group so they rise straight rather than
+    // inheriting the bob and wobbling sideways. Placed above the head, which is in the
+    // same corner in both poses.
     '<g fill="var(--accent, #8fd6c8)"',
     ' font-family="var(--sans, IBM Plex Sans, system-ui, sans-serif)" font-weight="700">',
-    '<text class="ask-float" x="64" y="46" font-size="11">z</text>',
-    '<text class="ask-float ask-float2" x="68" y="40" font-size="9">z</text>',
-    '<text class="ask-float ask-float3" x="71" y="35" font-size="7">z</text>',
+    '<text class="ask-float" x="60" y="44" font-size="11">z</text>',
+    '<text class="ask-float ask-float2" x="65" y="37" font-size="9">z</text>',
+    '<text class="ask-float ask-float3" x="69" y="31" font-size="7">z</text>',
     '</g>',
     '</svg>'
   ].join("");
