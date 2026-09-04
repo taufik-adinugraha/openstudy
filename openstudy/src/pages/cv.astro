@@ -120,7 +120,8 @@ const confs = PUBS.filter((p) => p.kind === "conference");
         Indonesia</b>, sensing the physical world instead of simulating it. Then an
         <b>election-day quick-count platform</b>, built alone, carrying thousands of
         polling stations to national media within hours of the polls closing. Now <b>advanced analytics and
-        AI systems</b> at Bati Labs, and {CASES.length} public-data cases on this site.
+        AI systems</b> at Bati Labs, and {CASES.length} public-data cases on
+        <span class="screenonly">this site</span><span class="printonly">openstudy.id</span>.
       </p>
       {/* This was only in the Publications section, seven sections down. A paper in
           Nature Communications is the strongest single item on the page and it was
@@ -133,7 +134,8 @@ const confs = PUBS.filter((p) => p.kind === "conference");
         which he is <b>first-named of the two authors who carried out the DFT
         calculations</b>, the first-principles half of the work. Cited
         {" "}{journal[0].cited} times.
-        <a href="#pubs">The full record</a>, conference contributions included.
+        <span class="screenonly"><a href="#pubs">The full record</a>, conference contributions included.</span>
+        <span class="printonly">The full record, conference contributions included, is at openstudy.id/cv/.</span>
       </p>
     </div>
   </section>
@@ -251,14 +253,15 @@ const confs = PUBS.filter((p) => p.kind === "conference");
             news outlets and {DAKWAH.platforms} social platforms — {n(DAKWAH.signals)} signals
             in the last {DAKWAH.window} — and drafts material for Islamic educators with
             every citation retrieved from a verified corpus ({DAKWAH.corpus}). The model is
-            forbidden from inventing a reference. It is the same rule this site runs on.
+            forbidden from inventing a reference. It is the same rule
+            <span class="screenonly">this site</span><span class="printonly">openstudy.id</span> runs on.
           </div>
         )}
       </div>
     </section>
   ))}
 
-  <section class="sec wide">
+  <section class="sec wide" id="publications">
     <div class="rail" id="pubs">Publications<span>labelled precisely</span></div>
     <div class="col wide">
       <h2>The record</h2>
@@ -468,6 +471,13 @@ const confs = PUBS.filter((p) => p.kind === "conference");
     .cell { width: 1.1rem; }
   }
 
+  /* THE PAPER SAYS DIFFERENT WORDS WHERE IT HAS TO. .screenonly already drops things
+     from print; this is its mirror, for the few phrases that make sense in only one of
+     the two places. "this site" is the case in point: on screen it is where the reader
+     already is, and on paper it points at nothing, in a document that may well have
+     been forwarded twice before anybody reads it. The fact stays; the deixis changes. */
+  .printonly { display: none; }
+
   /* ------------------------------------------------------------------ publications */
   .pkind {
     font-family: var(--sans); font-size: 0.64rem; font-weight: 700;
@@ -564,16 +574,27 @@ const confs = PUBS.filter((p) => p.kind === "conference");
     /* THE SPLIT. On screen this is a narrative and the length is the point. On paper it
        has to be a CV, and the first print ran to nine pages — which is not a CV, it is
        a monograph that no one reaches the end of. So paper keeps every FACT (the
-       timeline, all eleven roles with their notes, the capability grid, the whole
-       publication record, the code, the contact details) and drops the discursive prose
-       that carries the story on screen. Same data, same file, different job. */
+       timeline, all eleven roles with their notes, the capability grid, the code, the
+       contact details) and drops the discursive prose that carries the story on screen.
+       Same data, same file, different job. */
     .story { display: none !important; }
+
+    /* PUBLICATIONS ARE SCREEN-ONLY NOW, a change of intent rather than of layout: the
+       paragraph above once said paper kept "the whole publication record", and it did.
+       The one item that carries weight — the Nature Communications paper, with its venue,
+       year, title, authorship and citation count — is already in the summary in the first
+       inch of page 1, promoted there because it had been sitting seven sections down.
+       What the section adds beyond that is the conference contributions and the reasoning
+       about why the two kinds are kept apart: a page and a half of a document that has to
+       stay short enough to be read. */
+    #publications { display: none !important; }
 
     /* The four era chapters are narrative end to end. With their bodies dropped they
        printed as four headings with nothing beneath them, which reads as a broken
        render, so paper drops them whole — the roles list above carries the same facts
        in the form a CV wants them. */
     .sec.era, .screenonly { display: none !important; }
+    .printonly { display: inline !important; }
 
     /* THE CONTACT SECTION IS SCREEN-ONLY, because on paper it is already at the top.
        `.phead` puts city, email and GitHub in the first inch of page 1, which is where
