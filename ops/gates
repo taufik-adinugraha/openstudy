@@ -560,6 +560,93 @@ def _markup(path: pathlib.Path) -> str:
     return re.sub(r"<!--.*?-->", "", t, flags=re.S)
 
 
+def doubled_wrappers() -> list[str]:
+    """Elements nested straight inside another element with the same class.
+
+    A LAYOUT THAT SILENTLY HALVED ITSELF. Rearranging the poverty case's figure meant
+    splicing a rebuilt block of markup over a line range, and the range was off by one:
+    the original `<div class="stage">` survived and the replacement added its own, so the
+    grid existed twice, one inside the other. Nothing broke. The page rendered, no build
+    warning, valid HTML — and the inner grid, placed in the outer grid's first track,
+    resolved its own first track to 687.6 − 368 − 17.6 = 302px. The map drew at 302px in a
+    688px column and looked, in a screenshot, merely small.
+
+    That is the whole danger of this mistake: a duplicated wrapper is invisible to every
+    check that reads the page as text and to the eye as anything worse than a styling
+    quibble. It cost a long series of wrong theories — the SVG's intrinsic width, the
+    breakpoint, Astro's scoping, an animation mid-capture — because a screenshot cannot
+    tell you a track width. What settled it was measuring `getBoundingClientRect` against
+    the computed `grid-template-columns`, and the arithmetic then named the cause exactly.
+
+    So the check is structural and deliberately narrow: an element whose class list is
+    identical to its immediate parent's. Legitimate self-nesting exists (nested lists, a
+    .wrap inside a .wrap) but not with a byte-identical class attribute, which is the
+    signature of a copied opening tag rather than a considered one.
+    """
+    import html as _html
+    problems: list[str] = []
+    tag_re = re.compile(r"<(/?)([a-zA-Z][\w-]*)((?:\"[^\"]*\"|'[^']*'|[^>\"'])*?)(/?)>")
+    VOID = {"br", "img", "meta", "link", "input", "hr", "source", "area", "base", "col",
+            "embed", "param", "track", "wbr", "path", "use", "circle", "rect", "line",
+            "polygon", "polyline", "ellipse", "stop", "feGaussianBlur"}
+    roots = sorted((ROOT / "cases").glob("*/web/src/pages/*.astro")) + \
+        sorted((ROOT / "openstudy" / "src").rglob("*.astro"))
+    def _strip(t: str) -> str:
+        """Blank out everything that only LOOKS like markup, keeping offsets intact.
+
+        The first run of this gate reported three doubled wrappers and all three were
+        false. Two came from a comment I had just written that quotes
+        `<header class="hero">` in its prose, which the scanner read as a real opening tag
+        and then blamed the genuine one below it for nesting inside. A checker that cannot
+        tell markup from a sentence about markup is worse than none: it spends the reader's
+        attention on its own artefacts. Offsets are preserved by replacing each stripped
+        region with spaces, so reported line numbers stay true.
+        """
+        def blank(m): return re.sub(r"[^\n]", " ", m.group(0))
+        # THE FRONTMATTER IS NOT MARKUP. A TypeScript generic — Array<case>, Map<k, v> —
+        # matches a tag pattern exactly, and rice's frontmatter left a phantom <case>
+        # open across the whole file on the first run. It changed no verdict here, but a
+        # scanner carrying a bogus ancestor is one bad nesting away from a wrong one.
+        if t.startswith("---"):
+            end = t.find("\n---", 3)
+            if end != -1:
+                t = blank(re.match(r"(?s).*", t[:end])) + t[end:]
+        t = re.sub(r"\{/\*.*?\*/\}", blank, t, flags=re.S)      # Astro/JSX comments
+        t = re.sub(r"<!--.*?-->", blank, t, flags=re.S)          # HTML comments
+        t = re.sub(r"(<style[^>]*>)(.*?)(</style>)",
+                   lambda m: m.group(1) + blank(re.match(r"(?s).*", m.group(2))) + m.group(3),
+                   t, flags=re.S)
+        t = re.sub(r"(<script[^>]*>)(.*?)(</script>)",
+                   lambda m: m.group(1) + blank(re.match(r"(?s).*", m.group(2))) + m.group(3),
+                   t, flags=re.S)
+        return t
+
+    for f in roots:
+        body = _strip(f.read_text(errors="ignore"))
+        stack: list[tuple[str, str, int]] = []
+        for m in tag_re.finditer(body):
+            close, tag, attrs, selfc = m.groups()
+            if tag.lower() in VOID or selfc == "/":
+                continue
+            if close:
+                for i in range(len(stack) - 1, -1, -1):
+                    if stack[i][0] == tag:
+                        del stack[i:]
+                        break
+                continue
+            cm = re.search(r'class="([^"]*)"', attrs)
+            cls = " ".join(_html.unescape(cm.group(1)).split()) if cm else ""
+            if cls and stack and stack[-1][1] == cls:
+                line = body.count("\n", 0, m.start()) + 1
+                problems.append(
+                    f"{f.relative_to(ROOT)}:{line}: <{tag} class=\"{cls}\"> sits directly "
+                    f"inside another element with exactly that class — a spliced-in opening "
+                    f"tag that was never removed")
+            stack.append((tag, cls, m.start()))
+    return problems
+
+
+
 def stray_furniture() -> list[str]:
     """Templates where the correction line sits outside the element that measures the page.
 
@@ -834,6 +921,13 @@ def main() -> int:
         print(f"\n  {len(problems)} label(s) off the standard"
               + ("" if problems else
                  "   — every case names its views Plain language / Technical article"))
+        return 1 if problems else 0
+    if arg == "wrappers":
+        problems = doubled_wrappers()
+        for x in problems:
+            print(f"  {x}")
+        print(f"\n  {len(problems)} doubled wrapper(s)"
+              + ("" if problems else "   — no element repeats its parent's class"))
         return 1 if problems else 0
     if arg == "furniture":
         problems = stray_furniture()

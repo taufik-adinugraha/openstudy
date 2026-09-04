@@ -106,6 +106,35 @@ const LEGENDS = [
    [1, "slightly high"], [4, "3–6 too high"], [8, "6+ too high"]]
     .map(([v, t]) => ({ c: offsetColour(v as number), t })),
 ];
+
+// THE BADGE KEY, AND WHY IT IS COUNTED HERE RATHER THAN WRITTEN OUT. Every regency on the
+// map carries one of these, but a reader only ever meets a badge by landing on a district
+// that happens to have it — so the page was asking them to infer the scheme from samples.
+// The counts are the argument, not decoration: barely half of the 514 units support the
+// between-province reading the map invites, and a fifth are cities where the model is
+// beaten by assuming the national average. That is this piece's finding, in three lines.
+//
+// Counted from P.regencies with the same three tests the client-side verdict() applies, so
+// a change in the data moves both together. Entries with no members are dropped rather
+// than listed: "no estimate" is a real branch in verdict() that fires on nothing in this
+// vintage, and a key advertising a state the map cannot show is a small lie.
+const VERDICTS = (() => {
+  const of = (f: (r: any) => boolean) => P.regencies.filter(f).length;
+  return [
+    { slug: "between-provinces-only", label: "between provinces only",
+      n: of((r: any) => !r.kota && r.spread !== null && r.spread < 10),
+      gloss: "Compare it with other provinces — not with the sub-districts inside it." },
+    { slug: "wide-claim", label: "wide claim",
+      n: of((r: any) => !r.kota && r.spread !== null && r.spread >= 10),
+      gloss: "The satellite puts its sub-districts far apart. Few such claims survive a test of whether they can be told apart at all." },
+    { slug: "a-city", label: "a city",
+      n: of((r: any) => !!r.kota),
+      gloss: "The model does worse here than simply assuming the national average, so treat what the satellite adds as uninformative." },
+    { slug: "no-estimate", label: "no estimate",
+      n: of((r: any) => !r.kota && r.spread === null),
+      gloss: "No sub-district estimates published for this one." },
+  ].filter((v) => v.n > 0).sort((a, b) => b.n - a.n);
+})();
 // The operational block is rendered from operational.json, so its prose never appears
 // in this file's source and a source scan cannot see it. That is how the forest case
 // came to use "RADD" in a sentence a reader sees while the page offered no definition
@@ -206,6 +235,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         <div class="stage">
           <div class="canvas">
+            {/* CAPTION FIRST, THEN THE MAP, THEN ITS KEY. The caption used to sit under
+                the map and the legend in the panel's column, which put the sentence that
+                says what the colours mean below the colours, and the colour key beside
+                something else entirely. It also left the left column empty under a short
+                map while the card ran long. All three now read in the order they are
+                needed: what you are looking at, the thing, what its colours mean. */}
+            <p class="cap" id="cap">{VIEWS[0].cap}</p>
             <svg viewBox={`0 0 ${VW} ${VH}`} class="map" id="map"
                  aria-label="Map of every Indonesian regency and city">
               <defs>
@@ -227,10 +263,6 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 ))}
               </g>
             </svg>
-            <p class="cap" id="cap">{VIEWS[0].cap}</p>
-          </div>
-
-          <aside class="side">
             {LEGENDS.map((L, i) => (
               <ul class:list={["legend", { on: i === 0 }]} data-legend={i}>
                 {L.map((k: any) => (
@@ -238,6 +270,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 ))}
               </ul>
             ))}
+            <ul class="badgekey">
+              {VERDICTS.map((v) => (
+                <li>
+                  <span class="pill" data-v={v.slug}>{v.label}</span>
+                  <b class="bn">{v.n}</b>
+                  <span class="bg">{v.gloss}</span>
+                </li>
+              ))}
+              <li class="bfoot">of {P.n_regencies} regencies and cities · the badge on any
+                  district you open says which of these it is</li>
+            </ul>
+          </div>
+
+          <aside class="side">
             <div class="card" id="card">
               <p class="hint">Hover or tap any district · or search above</p>
               <p class="cname"><b id="c-name"></b><span id="c-where"></span></p>
@@ -746,17 +792,46 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       svg.map path.sel { stroke: #fff; stroke-width: 1.7;
         filter: drop-shadow(0 0 5px rgba(255,255,255,0.85)); }
       .cap { font-family: "IBM Plex Sans", sans-serif; font-size: 0.8rem;
-        line-height: 1.55; color: var(--muted, #8a9); margin: 0.55rem 0 0; }
+        line-height: 1.55; color: var(--muted, #8a9); margin: 0 0 0.7rem; }
 
       .side { font-family: "IBM Plex Sans", sans-serif; min-width: 0; }
-      .legend { display: none; list-style: none; margin: 0 0 1rem; padding: 0; gap: 0.3rem; }
-      .legend.on { display: grid; }
+      /* FONT DECLARED, NOT INHERITED. This lived in .side, which sets the sans face,
+         and picked it up for free; under the map there is no such ancestor and it fell
+         back to the body serif. Same trap as the assistant panel: what a rule inherits
+         is only as stable as where the element sits. */
+      .legend { display: none; list-style: none; margin: 0.7rem 0 0; padding: 0;
+        gap: 0.35rem 1.15rem; font-family: "IBM Plex Sans", sans-serif; }
+      /* ACROSS, NOT DOWN. In the panel's column this was a 23rem-wide stack; under the
+         map it has the whole figure width, and six keys in a vertical list there would
+         be a column of air. Wrapping is deliberate rather than scrolling: a key that
+         runs off the edge is one the reader cannot use. */
+      .legend.on { display: flex; flex-wrap: wrap; align-items: baseline; }
       .legend li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem;
         line-height: 1.4; color: var(--muted, #8a9); }
       .legend i { width: 0.95rem; height: 0.95rem; flex: 0 0 auto; border-radius: 2px;
         border: 1px solid rgba(255,255,255,0.14); }
       .card { border: 1px solid var(--rule, #2b3340); background: rgba(0,0,0,0.3);
         padding: 0.9rem 1rem; }
+
+      /* THE BADGE KEY. Three states, counted, ordered by how much of the map each covers —
+         so the reader learns the scheme and its proportions at once rather than meeting a
+         badge for the first time on whichever district they happen to click. The gloss is
+         shortened here; the card still carries the full sentence for the district in hand. */
+      .badgekey { list-style: none; margin: 0.85rem 0 0; padding: 0.85rem 0 0;
+        border-top: 1px solid var(--rule, #2b3340); display: grid; gap: 0.5rem;
+        font-family: "IBM Plex Sans", sans-serif; }
+      .badgekey li { display: grid; grid-template-columns: auto auto 1fr; gap: 0.55rem;
+        align-items: baseline; font-size: 0.8rem; line-height: 1.45; }
+      .badgekey .pill { justify-self: start; }
+      .badgekey .bn { font-family: var(--font-data, ui-monospace, monospace); font-size: 0.78rem;
+        color: var(--fg, #e8ebef); font-variant-numeric: tabular-nums; }
+      .badgekey .bg { color: var(--muted, #8a9); }
+      .badgekey .bfoot { display: block; font-size: 0.72rem; color: var(--muted, #8a9);
+        opacity: 0.8; margin-top: 0.15rem; }
+      @media (max-width: 34rem) {
+        .badgekey li { grid-template-columns: auto auto; }
+        .badgekey .bg { grid-column: 1 / -1; }
+      }
       .card .hint { font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase;
         color: var(--muted, #8a9); margin: 0 0 0.6rem; padding-bottom: 0.5rem;
         border-bottom: 1px solid var(--rule, #2b3340); }
