@@ -111,8 +111,19 @@ def check(domain: str) -> dict:
             if not dig(inc, "TXT"):
                 r["problems"].append(f"SPF includes {inc}, which publishes no TXT record")
 
+    # DKIM SELECTORS CANNOT BE ENUMERATED. There is no DNS query that lists them: you
+    # can only ask whether <selector>._domainkey.<domain> exists, so any checker works
+    # from a guess. This list started as ("zmail", "zoho", "default", "s1", "google",
+    # "k1") and reported "no DKIM key published" the moment the key was regenerated at
+    # 2048 bits under the name zmail2 — a false failure, caused by the very upgrade this
+    # tool had recommended. Numbered variants are now included, and the failure message
+    # says the list is a guess rather than asserting the key is absent.
     dkim = {}
-    for sel in ("zmail", "zoho", "default", "s1", "google", "k1"):
+    selectors = ["zmail", "zoho", "zohomail", "default", "dkim", "mail", "s", "k",
+                 "selector", "google"]
+    selectors += [f"{b}{n}" for b in ("zmail", "zoho", "s", "k", "selector", "dkim")
+                  for n in (1, 2, 3)]
+    for sel in dict.fromkeys(selectors):
         v = dig(f"{sel}._domainkey.{domain}", "TXT")
         if v:
             joined = "".join(v)
@@ -125,8 +136,9 @@ def check(domain: str) -> dict:
     r["dkim"] = dkim
     if not dkim:
         r["problems"].append(
-            "no DKIM key published on any common selector — replies are more likely to "
-            "be treated as forgery")
+            f"no DKIM key found on any of the {len(selectors)} selector names tried — "
+            f"either none is published, or it uses a name this check does not guess. "
+            f"Confirm with the selector shown in the mail provider's console")
     else:
         for sel, d in dkim.items():
             if not d["valid"]:
