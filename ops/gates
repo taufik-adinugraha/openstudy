@@ -738,6 +738,16 @@ def view_labels() -> list[str]:
                     bad.append(f"{f.relative_to(ROOT)}: {cls} says {m.group(1)!r}, "
                                f"not one of {sorted(allowed)}")
     # and the value the index records, which the assistant maps to a phrase
+    # THE NAME THIS PROJECT USED TO HAVE. "Demo Lab" was the working title before it was
+    # openstudy.id, and it survived on two dashboards — the rice case's data line and the
+    # narrative case's source note. On a page a commissioner reads, an old internal
+    # project name reads as an admission that the work is a demo.
+    for f in sorted(ROOT.glob("cases/*/web/src/pages/*.astro")):
+        body = _markup(f)          # comments stripped: the term is fine in source notes
+        for m in re.finditer(r"demo[\s\-]?lab", body, re.I):
+            bad.append(f"{f.relative_to(ROOT)}: says {m.group(0)!r}, "
+                       f"which is what this site was called before it was openstudy.id")
+
     idx = (ROOT / "ops" / "assistant").read_text()
     if '"plain/": "plain language"' not in idx:
         bad.append("ops/assistant no longer records the plain view as 'plain language'")
