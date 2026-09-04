@@ -459,9 +459,23 @@ code, .data, .stamp { font-family: var(--font-data); font-variant-numeric: tabul
 /* Lives INSIDE the page's content column, so it inherits whatever measure that column
    uses — 40rem on the plain pages, 50rem on the articles, a token on the dashboards.
    It sat after </main> for its first outing, which on a wide window left it flush to the
-   viewport's left edge while every other element was centred. No max-width of its own:
-   the rule above it should span the column exactly like the .foot rule does. */
-.fixme { margin: 2.4rem 0 0; padding-top: 1rem; border-top: 1px solid var(--rule, #223);
+   viewport's left edge while every other element was centred.
+
+   THAT FIX RELIED ON THE PARENT, AND THE PARENT WAS NOT ALWAYS THERE. Inheriting the
+   column works on the plain and article pages, where .fixme sits inside .col, and on the
+   haze and rice dashboards, whose .wrap carries a measure. On the other eight dashboards
+   the same <div class="wrap"> has no rule anywhere — a wrapper meant to measure that was
+   never given anything to measure with — so the line ran the full width of the viewport,
+   flush left: exactly the symptom the first fix was for. Measured on /poverty/, .fixme
+   sat at left 0 width 1590 while .foot beside it sat at left 219 width 1152.
+
+   So it now carries its own measure. That is inert wherever the parent is already
+   narrower (40rem and 50rem both beat 72rem) and inert again where the parent already
+   matches, which is why one rule is safe on all thirty pages. The stray_furniture gate
+   was quiet through all of it: it checks that the line sits inside the element that
+   measures the page, not that the element measures anything. */
+.fixme { margin: 2.4rem auto 0; max-width: var(--content-width);
+  padding: 1rem clamp(16px, 4vw, 22px) 0; border-top: 1px solid var(--rule, #223);
   font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; line-height: 1.6;
   color: var(--muted, #8a9); }
 .fixme b { color: var(--ink, inherit); }

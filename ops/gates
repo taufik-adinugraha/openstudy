@@ -677,6 +677,29 @@ def stray_furniture() -> list[str]:
                             f"</main>, so it will not share the page's measure")
     if seen == 0:
         problems.append("no template carries the correction line at all")
+
+    # AND THAT THE WRAPPER ACTUALLY MEASURES SOMETHING. The check above asks where the
+    # correction line SITS. It passed on eight dashboards where the line rendered flush to
+    # the left edge at the full width of the viewport, because it was correctly inside a
+    # <div class="wrap"> — and that div had no CSS rule anywhere, in the page or in
+    # tokens.css. A wrapper meant to measure that was never given anything to measure with
+    # satisfies a placement check perfectly. Measured on /poverty/ before the fix: .fixme
+    # at left 0 width 1590, .foot beside it at left 219 width 1152.
+    #
+    # So .fixme now carries its own max-width in tokens.css, and this asserts it stays
+    # there. Inert where the parent is narrower — 40rem on plain, 50rem on articles, both
+    # inside 72rem — so it costs those pages nothing and rescues the dashboards.
+    for tok in sorted((ROOT / "cases").glob("*/web/src/styles/tokens.css")):
+        css = tok.read_text(errors="ignore")
+        m = re.search(r"^\.fixme \{[^}]*\}", css, re.M | re.S)
+        if not m:
+            problems.append(f"{tok.relative_to(ROOT)}: no .fixme rule at all")
+        elif "max-width" not in m.group(0):
+            problems.append(
+                f"{tok.relative_to(ROOT)}: .fixme has no max-width, so it is measured only "
+                f"by whatever contains it — which on six of the ten dashboards is a "
+                f"<div class=\"wrap\"> with no rule, and the line then spans the viewport")
+
     return problems
 
 
