@@ -163,9 +163,43 @@ def main() -> int:
     sub.add_parser("test")
     sub.add_parser("gaps")
     sub.add_parser("table")
+    sub.add_parser("articles")
     lg = sub.add_parser("log")
     lg.add_argument("-n", type=int, default=20)
     args = ap.parse_args()
+
+    if args.cmd == "articles":
+        # FULL TEXT, kept separate from site_index.json on purpose. The index is loaded
+        # into every single prompt and holds 700-character excerpts for exactly that
+        # reason; the articles run to ten thousand words each and only ONE is ever needed
+        # — whichever page the reader is standing on. Two files, two lifetimes.
+        out = {}
+        for c in CASES:
+            rec = {}
+            for view, key in (("article/", "article"), ("plain/", "plain")):
+                h = fetch(f"{c}/{view}")
+                if not h:
+                    print(f"  COULD NOT FETCH /{c}/{view}", file=sys.stderr)
+                    continue
+                # Drop the furniture that repeats on every page and would otherwise eat
+                # the budget: the view switcher, the correction line, the glossary block
+                # (the assistant answers definitions from the glossary already).
+                body = re.sub(r'<details class="glossary".*?</details>', " ", h, flags=re.S)
+                body = re.sub(r'<nav class="viewnav".*?</nav>', " ", body, flags=re.S)
+                body = re.sub(r'<p class="fixme">.*?</p>', " ", body, flags=re.S)
+                rec[key] = strip(body)
+            if rec:
+                out[c] = rec
+        dest = ROOT / "platform" / "assistant" / "api" / "articles.json"
+        dest.write_text(json.dumps(out, ensure_ascii=False))
+        kb = dest.stat().st_size / 1024
+        print(f"  {len(out)} case(s)")
+        for c, r in sorted(out.items(), key=lambda kv: -len(kv[1].get("article", ""))):
+            aw = len(r.get("article", "").split())
+            pw = len(r.get("plain", "").split())
+            print(f"    {c:<12} article {aw:>6,} words   plain {pw:>6,} words")
+        print(f"  wrote {dest.relative_to(ROOT)}  ({kb:.0f} KB)")
+        return 0
 
     if args.cmd == "log":
         # What real visitors asked. The point of this is the REFUSALS: every `refer` that

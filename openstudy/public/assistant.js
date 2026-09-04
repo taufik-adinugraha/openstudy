@@ -208,7 +208,7 @@
   panel.setAttribute("aria-label", "Find something on this site");
   panel.hidden = true;
   panel.innerHTML =
-    '<div class="ask-head"><b>Find something</b><span>pages and words, not opinions</span>' +
+    '<div class="ask-head"><b>Find something</b><span>where things are, and what words mean</span>' +
     '<button type="button" class="ask-x" aria-label="Close">&times;</button></div>' +
     '<div class="ask-meter" aria-live="polite"><span class="ask-count"></span>' +
     '<span class="ask-bar"><i style="width:100%"></i></span></div>' +
@@ -267,9 +267,9 @@
      not do, so nobody spends their first question discovering the limit. */
   var hint = document.createElement("p");
   hint.className = "ask-hint";
-  hint.innerHTML = "<b>Hi \u2014 I can help you to find pages and explain words.</b> " +
-    "If a question needs real judgement, I will pass you to Taufik rather than guess. " +
-    "\ud83d\ude0a";
+  hint.innerHTML = "<b>Hi \u2014 I can find pages and explain terms.</b> " +
+    "I know the site's map rather than its contents, so for what a finding means I "
+    + "will point you at the section that says it. \ud83d\ude0a";
   log.appendChild(hint);
 
   /* `moveFocus` is false on the initial call. Without it the launcher took focus on every

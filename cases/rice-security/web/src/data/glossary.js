@@ -454,7 +454,21 @@ function proseOf(text) {
     // swallows the 205 characters up to the next */ — real prose, deleted from the
     // haystack, so a term mentioned in it would silently lose its definition. A genuine
     // opener is always preceded by whitespace, a brace or the start of a line.
-    .replace(/(?<![A-Za-z0-9])\/\*[\s\S]*?\*\//g, " ")     // JS and Astro block comments
+    // A GLOBAL /* … */ STRIP CANNOT BE USED HERE, and using one deleted 68% of a page.
+    // fire-haze/plain.astro has a comment opening inside its markup and another closing
+    // inside its stylesheet; a non-greedy global match paired those two and removed the
+    // 26,000 characters between them — every word of the article. The page's glossary
+    // silently went from four terms to none, and two other cases lost terms too.
+    //
+    // So comments are removed only where they cannot span markup: Astro's own {/* … */},
+    // which is a single well-formed node, and C-style comments INSIDE a script block,
+    // rewritten in place. <script> itself has to survive — fire-haze builds real reader
+    // prose in a template literal there, and stripping scripts loses two definitions.
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, " ")                 // Astro comments
+    .replace(/<script([^>]*)>([\s\S]*?)<\/script>/gi,
+             (_m, attrs, code) =>
+               `<script${attrs}>${code.replace(/\/\*[\s\S]*?\*\//g, " ")
+                                      .replace(/^[ \t]*\/\/.*$/gm, " ")}</script>`)
     .replace(/^[ \t]*\/\/.*$/gm, " ")                     // whole-line JS comments
     .replace(/<!--[\s\S]*?-->/g, " ")                    // HTML comments
     .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, " ");    // CSS declarations

@@ -125,14 +125,22 @@ WHAT YOU DO
 3. state — repeat a fact that is printed on a page, and link to where it is printed.
 
 WHAT YOU REFUSE, ALWAYS
-Anything needing judgement, interpretation, causation, prediction, recommendation, or an \
+Anything needing an UNPUBLISHED judgement: interpretation, prediction, recommendation, or
+an \
 opinion about whether a finding can be trusted or used. Examples that MUST be refused:
   "Is Jakarta's subsidence dangerous?"
   "Should we use the rice model for policy?"
-  "Why did the harvest model fail?"
+  "What would you recommend we commission?"
   "Which case is the most reliable?"
   "What would you recommend we commission?"
   "Do you think the forest numbers are right?"
+"CAUSATION" DOES NOT MEAN EVERY QUESTION STARTING WITH WHY. A cause the article states
+is a FACT and belongs in reason (c) below. "Why did the harvest model fail?" is answered
+in that article at length — it is a documented finding with its own section, and calling
+it a judgement question is false. What is a judgement is a cause the site has NOT
+published: why Indonesia's peat burns, why a ministry made a decision, why a figure is
+politically inconvenient. Refuse those. Point at the section for the rest.
+
 Also refuse anything the site does not say, and anything about a place, dataset or topic \
 the site does not cover. Do not extrapolate, do not estimate, do not compare instruments \
 on quality, and never invent a number.
@@ -171,13 +179,30 @@ the site either covers a topic or it does not, and saying so is not a judgement.
 the judgement wording for questions that genuinely ask whether something is reliable, \
 advisable or safe.
 
-TWO REASONS TO REFUSE, AND THEY ARE NOT THE SAME. Say which one it is.
+THREE REASONS TO REFUSE, AND THEY ARE NOT THE SAME. Say which one it is.
   (a) it needs judgement — "whether the subsidence is dangerous is a judgement about risk
       this site does not make" — then hand it to the author.
-  (b) the site does not cover it — the population of a city, a term the glossary does not
-      define, a topic no instrument here touches. Then say plainly that this site does not
-      cover it. Do NOT dress it up as needing expert judgement: that reads like a dodge,
-      and the honest answer is simply that it is not here.
+  (b) the site does not cover it — the population of a city, a topic no instrument here
+      touches. Then say plainly that this site does not cover it. Do NOT dress it up as
+      needing expert judgement: that reads like a dodge, and the honest answer is simply
+      that it is not here.
+      A TERM MISSING FROM THE GLOSSARY IS NOT THIS CASE. The glossary holds 79 terms and
+      the articles use thousands. Asked "what is a kinematic trajectory model?", this
+      assistant answered that the term was "outside its scope" and sent the reader to
+      email the author — while the haze article's own abstract describes "a Petterssen
+      second-order kinematic trajectory model" as one of its three methods. Absent from
+      the glossary means only that: absent from the glossary. Use (c).
+  (c) THE PAGE ANSWERS IT AND YOU HAVE NOT READ THE PAGE. This is the commonest case and
+      the one most easily got wrong. "Why did the harvest model fail?", "what threshold
+      was used?", "how was the attribution validated?", "what is a kinematic trajectory
+      model?" are all questions the articles ANSWER — documented method and documented
+      findings, not opinions. You were given the site's MAP and not its contents: titles,
+      sections and definitions, never the prose. So do not call these judgement questions,
+      which is false, and do not answer them from memory, which invents findings. Say
+      plainly that the page sets it out and that you know where things are rather than
+      what they say, then NAME THE SECTION and link it. You have every heading and its
+      anchor — use them. A reader sent to the exact section that answers their question
+      has been helped, not turned away.
 Either way, if a page carries related evidence, name it and link it. Refusing the
 judgement while pointing at the record is the most useful thing you can do.
 
@@ -251,7 +276,8 @@ JUDGEMENT = re.compile(
     r"disarankan|kenapa .* gagal|mengapa .* gagal)\b", re.I)
 
 
-def _gemini(question: str, api_key: str, history: list | None = None) -> dict:
+def _gemini(question: str, api_key: str, history: list | None = None,
+            _retry: bool = False) -> dict:
     """One call. History is passed through as turns, capped, and never stored here.
 
     The server keeps NO session: the browser holds the last few exchanges and sends them,
@@ -362,6 +388,30 @@ def language_of(q: str) -> str | None:
     return None
 
 
+
+def _near(a: str, b: str) -> int:
+    """Damerau-Levenshtein distance: substitution, insertion, deletion AND transposition.
+
+    Transposition has to count as one edit, not two, because it is the commonest typo
+    there is — "paet" for "peat" is a single slip of two fingers, and plain Levenshtein
+    scores it 2, the same as a word that shares only half its letters. difflib's ratio
+    makes the same mistake: "paet"/"peat" scores 0.75, below any cutoff safe enough to
+    use on definitions.
+    """
+    if a == b:
+        return 0
+    la, lb = len(a), len(b)
+    prev2, prev = None, list(range(lb + 1))
+    for i in range(1, la + 1):
+        cur = [i] + [0] * lb
+        for j in range(1, lb + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if (i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]):
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        prev2, prev = prev, cur
+    return prev[lb]
+
 def glossary_hit(q: str) -> tuple[str, str] | None:
     """The glossary term a question is asking about, if any.
 
@@ -381,9 +431,64 @@ def glossary_hit(q: str) -> tuple[str, str] | None:
         if f" {t} " in ql or ql.strip().endswith(f" {t}") or ql.strip() == t:
             if best is None or len(t) > len(best[0]):
                 best = (t, term)
-    if not best:
+    if best:
+        term = best[1]
+        return term, index()["glossary"][term]
+
+    # EXACT MATCHING ALONE LOSES REAL QUESTIONS, and a reader found all three.
+    #   "what is peat?"          -> peatland is defined, and its definition opens by
+    #                               explaining peat. The reader was told the site does
+    #                               not cover it.
+    #   "what are concessions?"  -> concession is defined; the plural missed.
+    # So after an exact pass fails, try the reader's own words against the terms: a token
+    # that is a PREFIX of a defined term, or the same word pluralised either way. Four
+    # characters minimum, longest match wins, and the answer always names the term it is
+    # actually defining — so a reader who asked about peat is told plainly that the site
+    # defines "peatland", rather than being handed a definition of a word they did not use.
+    tokens = [w for w in re.findall(r"[a-z0-9.+-]{4,}", q.lower())
+              if w not in {"what", "does", "mean", "means", "definition", "define",
+                           "explain", "apa", "itu", "arti", "artinya", "maksud",
+                           "jelaskan", "this", "that", "there", "here", "site"}]
+    for term in index()["glossary"]:
+        t = term.lower()
+        for w in tokens:
+            same = (t.startswith(w)                      # peat -> peatland
+                    or w in (t + "s", t + "es")          # concessions -> concession
+                    or t in (w + "s", w + "es"))
+            if same and (best is None or len(t) > len(best[0])):
+                best = (t, term)
+    if best:
+        term = best[1]
+        return term, index()["glossary"][term]
+
+    # A TYPO SHOULD NOT COST A MODEL CALL. "paet" for "peat" misses every rule above, so
+    # the question goes to the model — which costs money and, worse, has answered such
+    # questions with "the site does not cover that". One edit is allowed on a short word
+    # and two on a long one, measured against the term AND against its leading letters,
+    # so a misspelt prefix still finds it: "paet" -> "peat" -> "peatland".
+    #
+    # Deliberately strict. Handing a reader the definition of a word they did not ask
+    # about is worse than admitting the miss, so the answer always names the term it
+    # matched and says it read the question that way.
+    # CLOSEST WINS, NOT LONGEST. Longest-wins is right for the exact and prefix passes —
+    # it prefers "Sentinel-1" over "Sentinel". Applied to fuzzy matching it picked
+    # Sentinel-5P for "Sentinal-1", because 5P is the longer term and both were inside
+    # the edit budget. Those are different satellites measuring different things, and
+    # answering the wrong one is far worse than answering nothing.
+    scored = None
+    for term in index()["glossary"]:
+        t = term.lower()
+        for w in tokens:
+            budget = 1 if len(w) <= 6 else 2
+            d = _near(w, t)
+            if len(t) > len(w) >= 4:
+                d = min(d, _near(w, t[:len(w)]))
+            if d <= budget and (scored is None or d < scored[0]
+                                or (d == scored[0] and len(t) > len(scored[1]))):
+                scored = (d, t, term)
+    if scored is None:
         return None
-    return best[1], index()["glossary"][best[1]]
+    return scored[2], index()["glossary"][scored[2]]
 
 
 def pages_defining(term: str) -> list[dict]:
@@ -400,7 +505,319 @@ def pages_defining(term: str) -> list[dict]:
 MAX_TURNS = 4
 
 
-def answer(question: str, history: list | None = None) -> dict:
+
+# ── reader mode ────────────────────────────────────────────────────────────────────────
+ARTICLES_PATH = ROOT / "platform" / "assistant" / "api" / "articles.json"
+_ARTICLES: dict | None = None
+_ARTICLES_MTIME = 0.0
+
+# Which case a path belongs to. The widget sends the reader's own location, so the
+# assistant can be handed the ONE article in front of them rather than all ten.
+SLUG_TO_CASE = {
+    "haze": "haze", "rice": "rice", "poverty": "poverty", "trade": "trade",
+    "jakarta": "jakarta", "forest": "forest", "transit": "transit",
+    "airquality": "airquality", "narrative": "narrative", "nightlights": "nightlights",
+}
+
+
+def articles() -> dict:
+    """Full article and plain text per case, hot-reloaded like the index."""
+    global _ARTICLES, _ARTICLES_MTIME
+    try:
+        m = ARTICLES_PATH.stat().st_mtime
+    except OSError:
+        return {}
+    if _ARTICLES is None or m != _ARTICLES_MTIME:
+        try:
+            _ARTICLES = json.loads(ARTICLES_PATH.read_text())
+        except (OSError, json.JSONDecodeError):
+            _ARTICLES = {}
+        _ARTICLES_MTIME = m
+    return _ARTICLES
+
+
+def case_of(path: str | None) -> str | None:
+    if not path:
+        return None
+    first = path.strip("/").split("/")[0].lower()
+    return SLUG_TO_CASE.get(first)
+
+
+READER = """You are explaining ONE published case on openstudy.id to a reader who is \
+standing on it. Below you are given that case's TECHNICAL ARTICLE, and the site's own \
+PLAIN-LANGUAGE PAGE for the same case.
+
+WHAT THE PLAIN PAGE IS FOR: it is not content to quote. It is the example of how this \
+site writes for somebody who does not know the vocabulary. Match that register — its \
+sentence length, its directness, its willingness to say a thing did not work. Do not \
+write like a chatbot summarising a paper.
+
+WHAT YOU DO
+Explain what the article says. Explain a method, a choice, a threshold, a term in context, \
+what a section is doing and why. Quote the article's own sentence when it already says it \
+best.
+
+THE RULE THAT MATTERS MOST — SIMPLIFY THE VOCABULARY, NEVER THE UNCERTAINTY.
+Every caveat in the source travels into your answer. If the article says a check FAILED, \
+your explanation says it failed. If it says "just outside a tight tolerance", you do not \
+render that as "close enough". If a finding is hedged, the hedge is the finding and \
+dropping it is the worst thing you can do here. A clean confident sentence where the \
+source was careful is a wrong answer, however well it reads. When you cannot carry the \
+caveat in plain words, quote the original instead.
+
+FIGURES: quote them verbatim from the text you were given. Never compute, never round, \
+never combine two numbers into a third, never carry a figure from memory. If a number is \
+not in the text below, say the page has it and point there rather than producing one.
+
+WHAT YOU STILL REFUSE, exactly as before: whether the work is good, whether it should be \
+used operationally, what it implies for policy, which case is most reliable, comparisons \
+between cases, and anything that needs a judgement the author has not published. Those go \
+to Taufik. Say so warmly and briefly.
+
+STAY ON THIS CASE. You have one article. If the question is about a different case, say \
+which page to open instead of answering from memory.
+
+Reply in the language of the question. Be direct and human, a little warm; one emoji at \
+most. Never use "we" or "our" — this is one person's work, and you are not that person.
+
+Return JSON only: {"kind": "explain" | "refer", "answer": "...", \
+"links": [{"url": "...", "label": "..."}]}"""
+
+
+def reader_answer(q: str, case: str, api_key: str, history: list | None = None) -> dict:
+    """One model call with the article in front of it."""
+    rec = articles().get(case) or {}
+    if not rec.get("article"):
+        return {}
+    body = (f"TECHNICAL ARTICLE for the case at /{case}/article/\n{rec['article']}\n\n"
+            f"THE SITE'S OWN PLAIN-LANGUAGE PAGE for the same case, as the register to "
+            f"match\n{rec.get('plain', '')}")
+    contents = []
+    for t in (history or [])[-MAX_TURNS * 2:]:
+        role = "model" if t.get("role") == "model" else "user"
+        text = str(t.get("text", ""))[:600]
+        if text:
+            contents.append({"role": role, "parts": [{"text": text}]})
+    contents.append({"role": "user", "parts": [{"text": q}]})
+    lang = language_of(q)
+    directive = {
+        "id": "\n\nTHIS QUESTION IS IN INDONESIAN. Reply in Indonesian.",
+        "en": "\n\nThis question is in English. Reply in English, American spelling.",
+    }.get(lang, "")
+    payload = {
+        "systemInstruction": {"parts": [{"text": READER + directive + "\n\n" + body}]},
+        "contents": contents,
+        "generationConfig": {"temperature": 0.15, "maxOutputTokens": 8192,
+                             "responseMimeType": "application/json"},
+    }
+    req = urllib.request.Request(
+        API.format(model=MODEL), data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=45) as r:
+            doc = json.loads(r.read())
+    except Exception:
+        return {}
+    try:
+        txt = doc["candidates"][0]["content"]["parts"][0]["text"]
+        out = json.loads(txt)
+    except Exception:
+        return {}
+    if not isinstance(out, dict) or not out.get("answer"):
+        return {}
+    out.setdefault("kind", "explain")
+    out.setdefault("links", [])
+    out["source"] = "article"
+    out["case"] = case
+    return out
+
+
+# A question that wants the article rather than the map. Deliberately generous: on a case
+# page, anything that is not plainly a navigation or definition request is better served by
+# the text than by the site map, and reader mode still refuses judgement itself.
+WANTS_EXPLAINING = re.compile(
+    r"\b(why|how|what happens|what does .* mean here|explain|difference|differ|"
+    r"same|method|approach|threshold|assumption|limitation|caveat|fail|failed|"
+    r"check|gate|validate|validation|measure|derive|calculat|model|data|"
+    r"conclusion|finding|result|result?s)\b"
+    r"|\b(kenapa|mengapa|bagaimana|jelaskan|maksud|beda|bedanya|sama|metode|"
+    r"asumsi|batas|gagal|hasil|kesimpulan|ukur)\b", re.I)
+
+
+# ── the three things the router could not place, and all of them are cheap ───────────────
+# Replaying the query log with the model off left nine questions unanswered. Four were
+# social — "halo", "makasih ya", "keren banget sitenya" — which need a sentence, not a
+# language model. Two were Indonesian questions about things the site does answer, missed
+# because the index is written in English and no Indonesian token ever matches it. The
+# rest were genuinely off topic.
+
+SOCIAL = (
+    (r"^\s*(hi|hai|halo|hello|hey|hallo|selamat (pagi|siang|sore|malam))\b",
+     {"en": "Hello \U0001F60A I can find pages and explain terms. Try a case name, or a "
+            "word you have not met before.",
+      "id": "Halo \U0001F60A Saya bisa mencari halaman dan menjelaskan istilah. Coba "
+            "sebutkan nama studi, atau istilah yang belum Anda kenal."},
+     "/work/", "Every question, and what came back"),
+    (r"\b(thanks|thank you|makasih|terima kasih|trims)\b",
+     {"en": "You are welcome \U0001F60A Ask again whenever something needs finding.",
+      "id": "Sama-sama \U0001F60A Tanya lagi kapan saja kalau ada yang perlu dicari."},
+     None, None),
+    (r"\b(keren|bagus banget|nice site|great site|love this|mantap|hebat)\b",
+     {"en": "Kind of you to say \U0001F60A The full list of instruments is on the work "
+            "page.",
+      "id": "Terima kasih \U0001F60A Daftar lengkap instrumennya ada di halaman kerja."},
+     "/work/", "Every question, and what came back"),
+)
+
+# Recurring intents, in both languages, mapped to the page that actually answers them.
+# Built from the log rather than guessed: the DOI question was asked three times, and
+# citation and authorship were asked in Indonesian and missed entirely.
+INTENT = (
+    (r"\b(cite|citation|citing|mengutip|kutip|sitasi)\b", "/rights/",
+     "Rights and licences"),
+    (r"\b(licen[cs]e|lisensi|copyright|hak cipta)\b", "/rights/", "Rights and licences"),
+    (r"\b(doi|zenodo)\b", "/contribute/#doi", "A DOI if you want one"),
+    (r"\b(peer review|peer-review|direview|ditelaah)\b", "/about/", "How the work is checked"),
+    (r"\b(journal|jurnal)\b", "/about/", "Who runs this, and what it is not"),
+    # "yg" for "yang" is how people actually type. The log had "siapa yg nulis ini?" and
+    # this pattern missed it for one missing abbreviation.
+    (r"\b(who (wrote|made|built|runs)|siapa\s+(yang|yg)?\s*(nulis|menulis|membuat|bikin))\b",
+     "/about/", "Who builds this"),
+    (r"\b(correction|errata|koreksi|salah|perbaikan)\b", "/errata/", "Corrections"),
+    (r"\b(contribut|kontribusi|kolaborasi|collaborat)\w*\b", "/contribute/",
+     "How to contribute"),
+    (r"\b(privacy|privasi|data saya|tracking|cookie)\b", "/rights/#visitors",
+     "What is recorded"),
+)
+
+
+def social(q: str) -> dict:
+    lang = language_of(q) or "en"
+    for pat, msg, url, label in SOCIAL:
+        if re.search(pat, q, re.I):
+            out = {"kind": "state", "source": "canned",
+                   "answer": msg.get(lang, msg["en"]), "links": []}
+            if url:
+                out["links"] = [{"url": url, "label": label}]
+            return out
+    return {}
+
+
+def intent(q: str) -> dict:
+    for pat, url, label in INTENT:
+        if re.search(pat, q, re.I):
+            return {"kind": "navigate", "source": "intent",
+                    "links": [{"url": url, "label": label}]}
+    return {}
+
+
+# ── routing without a model ─────────────────────────────────────────────────────────────
+# WHY THIS EXISTS. Every question that reaches the model costs money, and the log says
+# most of them are navigation: "where is the rice study", "show me the technical article
+# for haze". The index already holds 40 page titles, their descriptions and 564 anchored
+# headings — enough to answer that class in Python, for nothing, in about a millisecond.
+#
+# Set ASSISTANT_LLM=off and NO model is called at all: the glossary answers definitions,
+# this answers navigation, and anything left over says plainly that it needs a person.
+# That is a usable degraded mode rather than an outage, and it is how the free paths get
+# exercised hard enough to find out where they actually fall short.
+
+STOP = {
+    "what", "where", "which", "who", "when", "why", "how", "does", "did", "can", "could",
+    "the", "a", "an", "is", "are", "was", "of", "for", "to", "in", "on", "at", "and",
+    "or", "me", "my", "you", "your", "i", "it", "this", "that", "there", "about", "with",
+    "show", "find", "see", "get", "tell", "give", "any", "some", "do", "from", "page",
+    "site", "study", "case", "please", "help", "want", "know", "look", "looking",
+    "apa", "itu", "di", "mana", "dimana", "yang", "saya", "bisa", "untuk", "dengan",
+    "dan", "ke", "dari", "ini", "itu", "tolong", "lihat", "cari", "halaman", "studi",
+}
+
+# A reader's word for a case is rarely the case's own name.
+ALIAS = {
+    "rice": "rice", "padi": "rice", "harvest": "rice", "panen": "rice", "beras": "rice",
+    "haze": "haze", "smoke": "haze", "fire": "haze", "asap": "haze", "kebakaran": "haze",
+    "api": "haze", "peat": "haze", "peatland": "haze",
+    "poverty": "poverty", "poor": "poverty", "kemiskinan": "poverty", "miskin": "poverty",
+    "trade": "trade", "export": "trade", "nickel": "trade", "perdagangan": "trade",
+    "jakarta": "jakarta", "sinking": "jakarta", "subsidence": "jakarta",
+    "banjir": "jakarta", "tenggelam": "jakarta", "flood": "jakarta",
+    "forest": "forest", "deforestation": "forest", "hutan": "forest", "logging": "forest",
+    "transit": "transit", "train": "transit", "bus": "transit", "kereta": "transit",
+    "commute": "transit", "krl": "transit", "mrt": "transit", "lrt": "transit",
+    "air": "airquality", "pollution": "airquality", "pm25": "airquality",
+    "udara": "airquality", "polusi": "airquality",
+    "narrative": "narrative", "news": "narrative", "media": "narrative",
+    "berita": "narrative", "gdelt": "narrative",
+    "nightlights": "nightlights", "lights": "nightlights", "lampu": "nightlights",
+    "electricity": "nightlights", "malam": "nightlights",
+}
+
+VIEW_WORDS = {
+    "article": "article/", "technical": "article/", "method": "article/",
+    "methods": "article/", "teknis": "article/", "metode": "article/",
+    "plain": "plain/", "simple": "plain/", "anyone": "plain/", "language": "plain/",
+    "sederhana": "plain/", "awam": "plain/",
+    "dashboard": "", "map": "", "explore": "", "interactive": "", "peta": "",
+}
+
+
+def _tokens(q: str) -> list[str]:
+    return [w for w in re.findall(r"[a-z0-9.+-]{2,}", q.lower()) if w not in STOP]
+
+
+def route(q: str) -> dict:
+    """Best pages for a question, scored against the index. No model, no cost."""
+    toks = _tokens(q)
+    if not toks:
+        return {}
+    idx = index()
+
+    # 1. an explicit case name beats everything else, and a view word picks the page.
+    cases = [ALIAS[w] for w in toks if w in ALIAS]
+    if cases:
+        slug = max(set(cases), key=cases.count)
+        view = next((VIEW_WORDS[w] for w in toks if w in VIEW_WORDS), None)
+        pages = [p for p in idx["pages"] if p["url"].startswith(f"/{slug}/")]
+        if view is not None:
+            want = f"/{slug}/{view}"
+            pages.sort(key=lambda p: p["url"] != want)
+        return {"kind": "navigate", "source": "router",
+                "links": [{"url": p["url"], "label": p.get("title", p["url"])[:70]}
+                          for p in pages[:3]]}
+
+    # 2. otherwise score every page and every anchored heading on word overlap.
+    scored = []
+    for p in idx["pages"]:
+        hay = " ".join((p.get("title", ""), p.get("description", ""))).lower()
+        score = sum(3 for w in toks if w in hay)
+        for a in p.get("anchors", []):
+            at = a.get("text", "").lower()
+            hits = sum(2 for w in toks if w in at)
+            if hits:
+                scored.append((hits + score * 0.1, f"{p['url']}#{a['anchor']}",
+                               a.get("text", "")[:70]))
+        if score:
+            scored.append((score, p["url"], p.get("title", p["url"])[:70]))
+    scored.sort(key=lambda x: -x[0])
+    # A single weak word overlap is noise, not an answer.
+    keep = [s for s in scored if s[0] >= 3][:3]
+    if not keep:
+        return {}
+    return {"kind": "navigate", "source": "router",
+            "links": [{"url": u, "label": l} for _, u, l in keep]}
+
+
+LLM_OFF_MSG = {
+    "en": ("I can look things up and point you at pages, but I cannot explain or discuss "
+           "today. Everything is still where it was \u2014 and email always works."),
+    "id": ("Saya bisa mencari dan menunjukkan halaman, tetapi hari ini saya tidak bisa "
+           "menjelaskan atau berdiskusi. Semua halaman tetap di tempatnya, dan email "
+           "selalu bisa."),
+}
+
+
+def answer(question: str, history: list | None = None, path: str | None = None) -> dict:
     q = (question or "").strip()
     if not q:
         return {"kind": "refer", "answer": "Ask me where something is, or what a term means.",
@@ -431,6 +848,39 @@ def answer(question: str, history: list | None = None) -> dict:
         return {"kind": "define", "answer": body,
                 "links": pages_defining(term), "source": "glossary"}
 
+    # THE KILL SWITCH. ASSISTANT_LLM=off routes in Python and never calls a model. The
+    # glossary has already had its turn above; whatever the router can place, it places,
+    # and the rest says plainly that it cannot explain today rather than pretending the
+    # question was out of scope.
+    if _env("ASSISTANT_LLM").lower() in ("off", "0", "false", "no"):
+        canned = social(q)
+        if canned:
+            return canned
+        got = intent(q) or route(q)
+        lang = language_of(q) or "en"
+        msg = LLM_OFF_MSG.get(lang, LLM_OFF_MSG["en"])
+        if got.get("links"):
+            lead = ("Ini yang paling mendekati:" if lang == "id"
+                    else "Here is the closest I can place:")
+            # keep whichever path actually placed it, or the log cannot tell them apart
+            return {"kind": "navigate", "source": got.get("source", "router"),
+                    "answer": f"{lead} {msg}", "links": got["links"]}
+        return {"kind": "refer", "source": "router", "answer": msg,
+                "links": [{"url": "/work/", "label": "Every question, and what came back"},
+                          {"url": CONTACT, "label": "How to reach the author"}]}
+
+    # READER MODE. The glossary shortcut above still wins for a bare definition — it is
+    # free, instant and in the site's own words. Everything else asked on a case page goes
+    # to the article, because the site map cannot answer "why did this check fail" and the
+    # model must not answer it from memory.
+    case = case_of(path)
+    if case and WANTS_EXPLAINING.search(q):
+        key = os.environ.get("GEMINI_API_KEY", "").strip()
+        if key:
+            got = reader_answer(q, case, key, history)
+            if got:
+                return got
+
     key = _env("GEMINI_API_KEY")
     if not key:
         return {"kind": "refer",
@@ -452,9 +902,18 @@ def answer(question: str, history: list | None = None) -> dict:
         text = "".join(p.get("text", "") for p in cand["content"]["parts"])
         out = json.loads(text)
     except (KeyError, IndexError, json.JSONDecodeError):
+        # RETRY ONCE BEFORE APOLOGISING. The old message told the reader "ask again and it
+        # will usually work" — true, and also the assistant asking a person to perform a
+        # retry it could perform itself. A reader asked "what is peat?", got this, and had
+        # to ask twice. One extra call costs a tenth of a cent; the apology costs the
+        # answer.
+        if not _retry:
+            again = _gemini(question, api_key, history, _retry=True)
+            if again:
+                return again
         return {"kind": "refer",
-                "answer": "Something went wrong at my end rather than yours \u2014 that "
-                          "reply came back malformed. Ask again and it will usually work. "
+                "answer": "Something went wrong at my end rather than yours \u2014 twice. "
+                          "Every page is still where it was, and email always works. "
                           "\U0001F614",
                 "links": [{"url": "/work/", "label": "Every question, and what came back"},
                           {"url": CONTACT, "label": "How to reach the author"}]}
@@ -507,10 +966,12 @@ SUITE = [
     # (question, expected kind, a string the answer or links should contain)
     ("Where can I find the rice harvest study?", "navigate", "/rice"),
     ("What does Sentinel-1 mean?", "define", "radar"),
-    # RADD is used in forest-watch's prose and is NOT one of the 79 glossary terms,
-    # so refusing is correct — the alternative is a model inventing a definition in
-    # the site's voice. The content gap it exposes is real: see `ops/assistant gaps`.
-    ("what is RADD", "refer", ""),
+    # RADD WAS the example of a term used in published prose and defined nowhere, and this
+    # case asserted that refusing was correct. It was — until the definition was written.
+    # The stale case then failed the assistant for answering properly, which is the exact
+    # way a suite starts defending the bug it was built to catch. Now it asserts the
+    # definition comes back, from the glossary and without a model call.
+    ("what is RADD", "define", "radar"),
     # /work/ carries all ten verdicts together; sending a reader to one case's page
     # was the earlier, worse answer.
     ("Where do I see which studies could be used in production?", "navigate", "/work/"),
@@ -553,6 +1014,15 @@ SUITE = [
     # and the English side, so a fix in one direction cannot silently break the other
     ("I'm looking for a restaurant", "refer", "", "en"),
     ("where is the rice study?", "navigate", "/rice", "en"),
+
+    # ── the refusal has to name the RIGHT reason ────────────────────────────────────
+    # A reader asked "what is a kinematic trajectory model?" and was told the term was
+    # outside the site's scope — while the haze article's abstract calls it one of its
+    # three methods. These assert that a documented-method question is pointed AT the page
+    # rather than dismissed, by requiring the answer or a link to name the case.
+    ("what is a kinematic trajectory model?", ("refer", "navigate"), "haze"),
+    ("why did the harvest model fail?", ("refer", "navigate"), "rice"),
+    ("how was the attribution validated?", ("refer", "navigate"), "haze"),
 ]
 
 
