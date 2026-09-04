@@ -75,6 +75,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Every case page lacked this, so a browser fell back to asking for /favicon.ico,
+         which 404s, and thirty of the site's forty-one pages showed a blank tab. The
+         openstudy app serves the icon at the host root, so an absolute path reaches it
+         from any case base. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Jabodetabek Air Quality Nowcast</title>
     <meta name="description" content="A 24–72 hour PM2.5 forecast for Greater Jakarta from ERA5 meteorology, NASA FIRMS fire hotspots and OpenAQ ground sensors — validated against persistence." />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

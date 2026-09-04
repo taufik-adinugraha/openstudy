@@ -36,6 +36,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Every case page lacked this, so a browser fell back to asking for /favicon.ico,
+         which 404s, and thirty of the site's forty-one pages showed a blank tab. The
+         openstudy app serves the icon at the host root, so an absolute path reaches it
+         from any case base. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="description" content="Monthly night-time radiance for all 514 Indonesian regencies, 2018 onward. Whether the lights are spreading, where they are not, and why a widely cited relationship between night lights and electrification does not survive re-testing." />
     <title>Nighttime-Lights Economic Pulse</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />

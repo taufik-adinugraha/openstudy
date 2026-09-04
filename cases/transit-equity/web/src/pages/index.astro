@@ -27,6 +27,11 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Every case page lacked this, so a browser fell back to asking for /favicon.ico,
+         which 404s, and thirty of the site's forty-one pages showed a blank tab. The
+         openstudy app serves the icon at the host root, so an absolute path reaches it
+         from any case base. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>The Hour · Transit Access &amp; Urban Equity in Jabodetabek</title>
     <meta name="description" content="Who can reach work and a hospital within an hour on public transport in Greater Jakarta — and who cannot. TransJakarta, KRL, MRT and LRT on one routing graph." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

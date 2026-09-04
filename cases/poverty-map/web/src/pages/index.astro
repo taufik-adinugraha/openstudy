@@ -34,6 +34,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Every case page lacked this, so a browser fell back to asking for /favicon.ico,
+         which 404s, and thirty of the site's forty-one pages showed a blank tab. The
+         openstudy app serves the icon at the host root, so an absolute path reaches it
+         from any case base. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Poverty Mapping from Space — openstudy.id</title>
     <meta name="description" content="Rooftops, night lights, land cover and population as welfare signals: a gradient-boosted small-area model trained on BPS's official regency poverty rates, spatially cross-validated, and carried down to the kecamatan." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

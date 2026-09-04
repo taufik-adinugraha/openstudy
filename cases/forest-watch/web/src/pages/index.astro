@@ -29,6 +29,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Every case page lacked this, so a browser fell back to asking for /favicon.ico,
+         which 404s, and thirty of the site's forty-one pages showed a blank tab. The
+         openstudy app serves the icon at the host root, so an absolute path reaches it
+         from any case base. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Forest &amp; Commodity Watch — openstudy.id</title>
     <meta name="description" content="Weekly radar deforestation alerts across Indonesia, clustered into events and linked to oil-palm estates, mill catchments, peat and primary forest." />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
