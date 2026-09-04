@@ -1373,6 +1373,32 @@ def where_line(path: str | None) -> str:
                     f'know so that you can find it when asked, NOT to volunteer. Unasked, '
                     f'it is a claim with its qualifications stripped off; the page carries '
                     f'it as a stamp already, and the article carries the limits with it.')
+    # REGISTER FOLLOWS THE VIEW, WHICH IT DID NOT UNTIL NOW. The view was told to the model
+    # and then used for nothing: asked the same question from all three pages of one case,
+    # the answers came back with "R²" and "elasticity" in all of them, and the DASHBOARD
+    # answer was the most technical of the three — "regressing log real GDP on log lights"
+    # offered to a reader looking at a map with sliders. Knowing which page someone is on
+    # is worth nothing if it does not change how they are spoken to.
+    if rec.get("view") == "technical article":
+        bits.append('THIS READER IS ON THE TECHNICAL ARTICLE. Its own vocabulary is the '
+                    'right register here: use the article\'s terms and figures as written. '
+                    'Paraphrasing a precise term into a vaguer one loses this reader '
+                    'information they came for.')
+    elif rec.get("view"):
+        bits.append('THIS READER IS NOT ON THE TECHNICAL PAGE — they are on the '
+                    f'{rec["view"]} view, which carries no statistical notation at all. '
+                    'Write without it: no beta, no R-squared, no "elasticity", no '
+                    '"regressing X on Y". THE NUMBERS STILL TRAVEL — "lights explain about '
+                    '69% of the differences between districts (R-squared 0.686)" carries '
+                    'the finding without requiring the reader to know what R-squared is. '
+                    'CARRY THE ARTICLE\'S OWN FIGURE IN BRACKETS WHENEVER YOUR PLAIN '
+                    'WORDING RESTATES IT, because a plain rendering is usually a rounding '
+                    '— 0.686 becomes "about 69%" — and this site\'s whole claim is that '
+                    'every number on it can be traced back. The bracket is what keeps the '
+                    'restatement checkable. Where a term cannot be put plainly without '
+                    'losing its meaning, use it and say what it means in the same breath. '
+                    'None of this licenses dropping a caveat: simplify the vocabulary, '
+                    'never the uncertainty.')
     bits.append('When they say "this page", "this case", "here" or ask what they are '
                 'reading, that is what they mean. You may name the page.')
     return "\n\n" + " ".join(bits)
