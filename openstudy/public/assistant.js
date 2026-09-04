@@ -170,16 +170,31 @@
   .ask-log { flex: 1 1 auto; min-height: 0;
     overflow-y: auto; padding: 0.7rem; display: flex; flex-direction: column;
     gap: 0.6rem; font-size: 11px; line-height: 1.5; color: var(--ink, #e6edf3); }
-  .ask-hint { color: var(--muted, #8a9); }
-  .ask-hint b { color: var(--ink, #e6edf3); font-weight: 600; }
-  .ask-q { color: var(--muted, #8a9); }
+  /* A DIRECT DECLARATION BEATS INHERITANCE, WHICH IS WHY .ask-log's SIZE NEVER APPLIED.
+     Every case page's stylesheet carries a rule like
+         p,li { font-size: 1.08rem; line-height: 1.72; color: var(--muted-fg) }
+     and the panel's own text is <p class="ask-a">, <p class="ask-q">, <p class="ask-hint">.
+     Setting font-size on .ask-log sizes the CONTAINER; those paragraphs never inherit it,
+     because they have a rule of their own that matches — and no amount of specificity on
+     the container changes that, since inheritance only fills what nothing else declares.
+     So three published reductions moved the meter, the disclosure and the links (which do
+     carry their own sizes) and left the actual answers at the page's prose size, which is
+     also why they changed size from one case to the next: each app sets a different p size.
+     Scoped to .ask-panel so it outranks the page's bare type selector. */
+  .ask-panel p, .ask-panel li { margin: 0; font-size: 11px; line-height: 1.5;
+    color: var(--ink, #e6edf3); }
+  .ask-panel .ask-hint { color: var(--muted, #8a9); }
+  .ask-panel .ask-hint b { color: var(--ink, #e6edf3); font-weight: 600; }
+  .ask-panel .ask-q { color: var(--muted, #8a9); }
   .ask-q::before { content: "you  "; color: var(--accent, #8fd6c8); }
   .ask-a { white-space: pre-wrap; }
   .ask-links { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.35rem; }
   .ask-links a { color: var(--accent, #8fd6c8); text-decoration: underline;
     text-underline-offset: 2px; font-size: 10.5px; }
-  .ask-kind { font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase;
+  /* Two classes, so these keep their own sizes against the .ask-panel p rule above. */
+  .ask-panel .ask-kind { font-size: 9px; letter-spacing: 0.04em; text-transform: uppercase;
     color: var(--muted, #8a9); }
+  .ask-panel .ask-note { font-size: 9px; line-height: 1.45; color: var(--muted, #8a9); }
   .ask-form { display: flex; gap: 0.4rem; padding: 0.6rem 0.7rem;
     border-top: 1px solid var(--rule, #223); }
   .ask-form input { flex: 1 1 auto; min-width: 0; padding: 0.45rem 0.5rem;
