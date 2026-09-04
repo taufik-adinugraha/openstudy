@@ -830,6 +830,14 @@ INTENT = (
     (r"\b(correction|errata|koreksi|salah|perbaikan)\b", "/errata/", "Corrections"),
     (r"\b(contribut|kontribusi|kolaborasi|collaborat)\w*\b", "/contribute/",
      "How to contribute"),
+    # ASKING TO WRITE HERE IS ASKING HOW TO CONTRIBUTE, and nothing in this table said so:
+    # "can i write article here?" matched no pattern, scored zero against the case article
+    # it happened to be asked from, and came back as out of scope — on a site whose
+    # /contribute/ page opens with six ways in, the first being a published paper.
+    (r"\b(write|submit|publish|post|send|propose|pitch|add)\b[^?]{0,30}"
+     r"\b(article|paper|case|stud(y|ies)|piece|paper|work|analysis|paper)\b|"
+     r"\b(tulis|kirim|ajukan|terbitkan)\b[^?]{0,30}\b(artikel|tulisan|makalah|kasus)\b",
+     "/contribute/", "How to contribute"),
     (r"\b(privacy|privasi|data saya|tracking|cookie)\b", "/rights/#visitors",
      "What is recorded"),
 )
@@ -1495,6 +1503,31 @@ OFFTOPIC_MSG = {
 RELEVANCE_FLOOR = 3
 
 
+# QUESTIONS ABOUT THE SITE RATHER THAN ABOUT ITS CONTENTS, and the intent table already
+# has the page for every one of them. Checked BEFORE article retrieval, because an
+# explicit hand-written mapping is worth more than a similarity score: "can I submit a
+# paper?" scores above the relevance floor on any of these articles — "paper" and "study"
+# are all over them — so retrieval would win, hand the model peat sections, and charge for
+# an answer the free tier had exactly right.
+#
+# ONLY THE UNAMBIGUOUS ONES. The full table cannot be hoisted: it maps "correction" and
+# the Indonesian "salah" to /errata/, and both are content words here — "what does the
+# sensor correction do?" is a question about the instrument, not about this site's errata
+# page. Those entries stay below retrieval, where a case page's own meaning wins.
+SITE_QUESTION = re.compile(
+    r"\b(contribut|kontribusi|kolaborasi|collaborat)\w*|"
+    r"\b(write|submit|publish|post|propose|pitch)\b[^?]{0,30}"
+    r"\b(article|paper|stud(y|ies)|piece|analysis|work)\b|"
+    r"\b(tulis|kirim|ajukan|terbitkan)\b[^?]{0,30}\b(artikel|tulisan|makalah|kasus)\b|"
+    r"\b(licen[cs]e|lisensi|copyright|hak cipta)\b|"
+    r"\bhow\s+(do|should|can|would)\s+i\s+cite\b|\bhow\s+to\s+cite\b|"
+    r"\bcit(e|ing)\s+(this|it|you|your|the\s+site|openstudy)\b|"
+    r"\bcitation\s+for\s+(this|it|your)\b|\b(mengutip|sitasi)\b|"
+    r"\b(privacy|privasi|cookie)\b|\btrack\w*\s+(me|my|us|visitors|users|readers)\b|"
+    r"\b(doi|zenodo)\b|"
+    r"\bwho\s+(wrote|made|built|runs)\b", re.I)
+
+
 def best_section_score(case: str, q: str) -> int:
     """How well the best section of this case's article matches the question. No cost."""
     secs = (articles().get(case) or {}).get("sections") or []
@@ -1559,6 +1592,9 @@ def plan(q: str, path: str | None, allow_claude: bool,
         if EVALUATIVE.search(q) or not case_of(path):
             return "none", "judgement is refused at every tier"
 
+    if SITE_QUESTION.search(q) and intent(q):
+        return "none", "site question: the intent table has the page"
+
     case = case_of(path)
     if not case and wants_the_article(q) and not already_asked(history):
         # ASK RATHER THAN GUESS WHICH INSTRUMENT IS MEANT.
@@ -1583,21 +1619,35 @@ def plan(q: str, path: str | None, allow_claude: bool,
         # Asked before spending, not after: if the article's best section barely matches
         # the question, the model would be handed irrelevant text and the answer would be
         # no better than the router's — at the price of one of the day's five.
-        if best_section_score(case, q) < RELEVANCE_FLOOR:
-            return "none", "off topic: nothing in this case's article matches"
-        if have_claude:
-            return "claude", "analysis: the accurate tier, or none"
+        # THE ARTICLE CANNOT ANSWER IT. THAT IS NOT THE SAME AS OFF TOPIC, and the first
+        # version of this treated them as one: "can i write article here?" scored zero
+        # against the haze article — "article" and "here" are both stopwords, so only
+        # "write" survived — and was told the site does not cover that. The site covers it
+        # on /contribute/, which lists six ways in, the first of them a published paper.
+        # Answering a question about the site by denying its subject is the worst of the
+        # available wrong answers.
+        # So the flag defers: the intent table and the router get their turn below, and
+        # off topic is only reported when nothing on the whole site matches either.
+        thin = best_section_score(case, q) < RELEVANCE_FLOOR
+        if not thin:
+            if have_claude:
+                return "claude", "analysis: the accurate tier, or none"
         # DELIBERATELY NOT FALLING BACK TO GEMINI HERE when claude is enabled but
         # unavailable — a cheap model on an analysis question is the exact failure this
         # ladder exists to prevent. Gemini answers analysis only when it is the best tier
         # switched on, i.e. the operator chose it knowingly.
-        if have_gemini and "claude" not in on:
-            return "gemini", "analysis: gemini is the best tier enabled"
-        return "none", "analysis needs an accurate tier and none is available"
+            if have_gemini and "claude" not in on:
+                return "gemini", "analysis: gemini is the best tier enabled"
+            return "none", "analysis needs an accurate tier and none is available"
 
-    got = route(q)
-    if got.get("links"):
-        return "none", "navigation: the router placed it confidently"
+    # intent() AS WELL AS route(). The intent table is a hand-written map from a phrasing
+    # to a page — citation, licence, DOI, corrections, contributing — and plan() was
+    # ignoring it, so a question the free tier could answer perfectly was being priced as
+    # navigation the router had failed at, or worse, called off topic.
+    if intent(q) or route(q).get("links"):
+        return "none", "navigation: the free tier can place it"
+    if thin:
+        return "none", "off topic: nothing in the article or the site map matches"
     if have_gemini:
         return "gemini", "navigation: router unsure, a cheap model is fine here"
     if have_claude:
