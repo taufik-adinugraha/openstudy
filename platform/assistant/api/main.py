@@ -22,13 +22,14 @@ planned.
 from __future__ import annotations
 
 import collections
+import json
 import os
 import secrets
 import sys
 import time
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -314,6 +315,92 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
     out.update(meter)
     return JSONResponse(out)
+
+
+@app.post("/assistant/api/stream")
+async def stream(body: Ask, request: Request):
+    """The same answer as /ask, sent as it is written.
+
+    SERVER-SENT EVENTS OVER POST, not EventSource, because EventSource is GET-only and the
+    question, the thread and the path travel in a body. The widget reads it with fetch and
+    a ReadableStream, which is the same amount of code and puts no 500-character question
+    in a URL that nginx would log.
+
+    THE GATES ARE THE SAME AS /ask AND RUN BEFORE THE FIRST BYTE. plan() decides the tier
+    on the question alone, so a judgement refusal or an off-topic answer never reaches the
+    streaming path at all — it comes back as one `done` event with the finished text, and
+    the widget draws it exactly as it draws a streamed one. One client path, two servers.
+    """
+    fwd = request.headers.get("x-forwarded-for", "")
+    ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+    lang = "id" if brain.is_bahasa(body.q) else "en"
+    author = _is_author(request)
+    used, reset_in = _claude_used(ip)
+    remaining = max(0, CLAUDE_PER_DAY - used)
+    metered = author and "claude" in brain.tiers()
+    meter = ({"metered": True, "remaining": remaining, "limit": CLAUDE_PER_DAY,
+              "reset_in": reset_in} if metered else {"metered": False})
+
+    ok, why = _allow_free(ip, lang)
+    if not ok:
+        return JSONResponse({"kind": "refer", "answer": why, "limited": True, **meter,
+                             "links": [{"url": "/work/", "label": "Every question"}]},
+                            status_code=429)
+
+    path = body.path or None
+    history = [t.model_dump() for t in body.history]
+    tier, _why = brain.plan(body.q, path, author and remaining > 0, history)
+
+    def sse(event: str, data: dict) -> str:
+        return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+    def body_iter():
+        t0 = time.monotonic()
+        if tier != "claude":
+            # Not a streaming question. One event, the same shape, no special case client
+            # side — and no threadpool hop for an answer that took a millisecond.
+            out = brain.answer(body.q, history, path, False)
+            out.update(meter)
+            qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
+            yield sse("done", out)
+            return
+
+        final = None
+        for kind, payload in brain.claude_stream(body.q, history, path):
+            if kind == "delta":
+                yield sse("delta", {"text": payload})
+            elif kind == "error":
+                # Mid-stream failure. The reader may already have seen text, so the
+                # fallback answer replaces it rather than being appended to it.
+                out = brain.answer(body.q, history, path, False)
+                out.update(meter, replaces=True)
+                qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
+                yield sse("done", out)
+                return
+            else:
+                final = payload
+
+        if final is None:
+            final = {"kind": "refer", "answer": "Nothing came back — try again.",
+                     "links": []}
+        if final.get("tier") == "claude":
+            _claude_hits[ip].append(time.time())
+            _day["n"] += 1
+            u, r = _claude_used(ip)
+            meter.update({"metered": True, "remaining": max(0, CLAUDE_PER_DAY - u),
+                          "limit": CLAUDE_PER_DAY, "reset_in": r})
+        final.update(meter)
+        qlog.write(body.q, final, round((time.monotonic() - t0) * 1000), False, lang)
+        yield sse("done", final)
+
+    return StreamingResponse(body_iter(), media_type="text/event-stream", headers={
+        "Cache-Control": "no-cache",
+        # nginx buffers a proxied response by default, which would hold every event until
+        # the generator finished and turn this back into the thing it replaces. The site
+        # config switches buffering off for this location; this header says so again for
+        # any proxy in front that honours it.
+        "X-Accel-Buffering": "no",
+    })
 
 
 @app.get("/assistant/api/unlock")

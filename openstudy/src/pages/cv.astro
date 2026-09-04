@@ -419,6 +419,8 @@ const confs = PUBS.filter((p) => p.kind === "conference");
   .t-teal  { --tone: var(--accent); --tglow: var(--glow); }
   .t-amber { --tone: var(--locus); --tglow: color-mix(in srgb, var(--locus) 40%, transparent); }
   .t-coral { --tone: var(--flag);  --tglow: var(--glow-flag); }
+  .t-iris  { --tone: var(--iris);
+             --tglow: color-mix(in srgb, var(--iris) 40%, transparent); }
 
   /* ------------------------------------------------------------------ timeline */
   .tlwrap { overflow-x: auto; margin: 1.2rem 0 0.4rem; }
@@ -605,6 +607,16 @@ const confs = PUBS.filter((p) => p.kind === "conference");
      as none. 18mm is inside the 15-20mm a CV is normally set at, and costs no page.
      Verified honoured, not assumed: a 100mm probe took the document from three pages to
      four, which is the proof that @page reaches Chrome's print-to-pdf at all. */
+  /* A FOURTH ERA COLOUR, because three tones were doing duty for four eras: physics
+     and AI systems both resolved to --accent, so the first column and the last looked
+     identical in a grid whose entire job is telling the four apart. Iris is distinct
+     from teal, amber and coral on the dark ground and again on paper, where it is set
+     dark enough to hold up as small text on white.
+     AI systems takes it rather than physics: six of eleven rows now begin in the physics
+     column, which is the argument the section is making, and the accent is where the eye
+     should land. */
+  :root { --iris: #9D8CFF; }
+
   @page { size: A4; margin: 18mm 14mm 14mm; }
 
   @media print {
@@ -614,7 +626,7 @@ const confs = PUBS.filter((p) => p.kind === "conference");
          that uses it — the language chips, the grid sub-labels, the bullets.
          #6A7773 is 4.67:1. --rule and --grid are hairlines, not text. */
       --faint: #6A7773; --rule: #C9D4D0; --grid: #DDE5E2;
-      --accent: #0E6F5C; --flag: #B23A22; --locus: #8A5A00;
+      --accent: #0E6F5C; --flag: #B23A22; --locus: #8A5A00; --iris: #4A3C9E;
       --glow: transparent; --glow-soft: transparent; --glow-flag: transparent;
     }
     html, body { background: #FFFFFF !important; color: var(--ink) !important; }
@@ -840,6 +852,7 @@ const confs = PUBS.filter((p) => p.kind === "conference");
     .cell.off { background: var(--rule) !important; }
     .t-amber .cell.on { background: var(--locus) !important; }
     .t-coral .cell.on { background: var(--flag) !important; }
+    .t-iris .cell.on { background: var(--iris) !important; }
 
     /* THE TIMELINE'S PRINT RULES ARE GONE, and they had been dead for some time. Four
        of them styled the graphic for paper — overflow, width, no blur layer, no grow

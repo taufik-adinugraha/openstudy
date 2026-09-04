@@ -389,6 +389,25 @@ def _parse_reply(raw: dict | None) -> dict | None:
     return out if isinstance(out, dict) else None
 
 
+TAIL_MARK = "[[LINKS]]"
+
+
+def split_tail(text: str) -> tuple[str, dict]:
+    """(prose, tail) from a reply written to the prose-then-links contract.
+
+    Falls back to the previous all-JSON shape when the marker is absent, because a model
+    that ignores the format instruction should not cost the reader their answer — that is
+    the same reason _unfence has a repair pass.
+    """
+    i = text.find(TAIL_MARK)
+    if i < 0:
+        got = _unfence(text)
+        if got and got.get("answer"):
+            return str(got.get("answer") or ""), got
+        return text.strip(), {}
+    return text[:i].strip(), (_unfence(text[i + len(TAIL_MARK):]) or {})
+
+
 def _unfence(text: str) -> dict | None:
     """The same thing for a model that speaks prose, not a JSON API.
 
@@ -1666,9 +1685,14 @@ def plan(q: str, path: str | None, allow_claude: bool,
     return "none", "navigation: router unsure, nothing else enabled"
 
 
-def claude_answer(q: str, history: list | None = None, path: str | None = None,
-                  model: str | None = None) -> dict:
-    """The same question, the same prompts, answered by the local Claude CLI.
+def claude_prompt(q: str, history: list | None = None,
+                  path: str | None = None) -> dict:
+    """Everything the model is told, composed once and used by both paths.
+
+    Returns {"fixed", "varying", "source", "case"} — or a finished answer dict, when the
+    question is refused before anything is spent. Extracted from claude_answer so the
+    streaming path cannot drift from the blocking one: two copies of a prompt is two
+    prompts, and a comparison between them measures the wrong thing.
 
     Returns {} on any failure so the caller falls back to the free path rather than
     showing an error: an author testing a model is not a reason for the site to break.
@@ -1727,11 +1751,27 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
         "en": "\n\nThis question is in English. Reply in English, American spelling.",
     }.get(lang, "")
 
-    # Gemini was held to JSON by responseMimeType, which the CLI has no equivalent for, so
-    # the shape has to be asked for in words — and _unfence below assumes it will sometimes
-    # be ignored.
-    shape = ("\n\nOUTPUT: return only the single JSON object your instructions above "
-             "specify. No code fence, no sentence before or after it.")
+    # PROSE FIRST, LINKS LAST, AND THAT ORDER IS THE WHOLE DESIGN.
+    #
+    # It used to ask for one JSON object. That cannot be streamed: the answer arrives
+    # interleaved with braces and escapes, so nothing can be shown until the object
+    # closes, and the reader waits the full seven seconds looking at three dots.
+    #
+    # It also cannot be streamed SAFELY in that shape, which matters more. The link
+    # whitelist is the one guard that inspects model output rather than the question, and
+    # a URL cannot be checked against the site before it has arrived. Prose first means
+    # the sentences stream the moment they exist while the links wait behind the check —
+    # and the judgement gate has already run in plan(), before a token was spent, so
+    # nothing reaching this point can need the answer retracted after the fact.
+    #
+    # The same contract serves the non-streaming path, so there is one format to get
+    # right rather than two that drift.
+    shape = ("\n\nOUTPUT FORMAT. Write the answer as plain prose: no JSON, no code "
+             "fence, no preamble. Then on a final line of its own write " + TAIL_MARK +
+             " followed by one JSON object and nothing at all after it:\n"
+             '{"kind": "...", "links": [{"url": "...", "label": "..."}]}\n'
+             "The prose is what the reader sees. The object is how the links reach them, "
+             "and it is read only after the prose is complete.")
 
     turns = ""
     for t in (history or [])[-MAX_TURNS * 2:]:
@@ -1750,12 +1790,25 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
     # break the cache for the part that can.
     fixed = (READER if source == "article" else SYSTEM) + shape
     varying = f"{context}{directive}{where_line(path)}{turns}\n\nREADER'S QUESTION\n{q}"
-    got = claude_cli.run(varying, model=model, system=fixed)
+    return {"fixed": fixed, "varying": varying, "source": source, "case": case}
+
+
+def claude_answer(q: str, history: list | None = None, path: str | None = None,
+                  model: str | None = None) -> dict:
+    """One question, one call, the whole answer at once. Returns {} on any failure."""
+    plan_ = claude_prompt(q, history, path)
+    if "answer" in plan_:            # the judgement refusal, decided before spending
+        return plan_
+    source, case = plan_["source"], plan_["case"]
+    got = claude_cli.run(plan_["varying"], model=model, system=plan_["fixed"])
     if got.get("error") or not got.get("text"):
         return {}
 
-    out = _unfence(got["text"])
-    if out is None:
+    prose, tail = split_tail(got["text"])
+    out = dict(tail)
+    if prose:
+        out["answer"] = prose
+    if not out.get("answer"):
         # It answered in prose. That is a usable answer, not a failure — but it carries no
         # links, and an unvalidated URL must never reach the page, so it is shaped as an
         # explanation with whatever links the shaper can justify, which is none.
@@ -1783,6 +1836,96 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
 # "I cannot explain or discuss today". That says the assistant is temporarily degraded.
 # The truth is the opposite: this is a question the site declines permanently and on
 # principle, and dressing a standard up as an outage misrepresents the site to the reader.
+def claude_stream(q: str, history: list | None = None, path: str | None = None,
+                  model: str | None = None):
+    """Yield ("delta", text) as the answer is written, then ("done", doc) once vetted.
+
+    THE PROSE IS SHOWN BEFORE THE LINKS ARE CHECKED, AND THAT IS SAFE HERE FOR REASONS
+    WORTH STATING, because "stream it as it comes" is otherwise how a guard gets skipped:
+
+      the judgement gate reads the QUESTION, not the answer, and plan() already ran it
+      before a token was spent — nothing reaching this generator can need its answer
+      retracted afterwards;
+
+      the link whitelist reads model output, and the contract puts links last, so they
+      arrive after the prose and are checked before the reader ever sees one;
+
+      the length cap is enforced while streaming rather than after, by stopping.
+
+    A HOLDBACK BUFFER, because the marker arrives in pieces. Deltas break wherever the
+    model's tokeniser broke them: "[[LIN" can end one chunk and "KS]]" begin the next, so
+    emitting each delta as it lands would print half a marker into the reader's answer.
+    The last len(TAIL_MARK)-1 characters are held until the next chunk proves they are
+    not the start of one.
+    """
+    plan_ = claude_prompt(q, history, path)
+    if "answer" in plan_:
+        yield ("done", plan_)
+        return
+    source, case = plan_["source"], plan_["case"]
+    cap = 1400 if source == "article" else 700
+
+    whole, shown, hold, stopped = "", 0, "", False
+    info = {}
+    for kind, payload in claude_cli.stream(plan_["varying"], model=model,
+                                           system=plan_["fixed"]):
+        if kind == "error":
+            yield ("error", payload)
+            return
+        if kind == "done":
+            info = payload
+            # FLUSH THE HOLDBACK. Without this the last len(TAIL_MARK)-1 characters are
+            # held for a marker that never comes and the reader sees an answer ending
+            # mid-word — invisible in testing, because the final doc carries the whole
+            # text and the widget replaces what it drew. A stream that is only correct
+            # because something later overwrites it is not correct.
+            if hold and not stopped:
+                room = cap - shown
+                if room > 0:
+                    shown += len(hold[:room])
+                    yield ("delta", hold[:room])
+                hold = ""
+            break
+        whole += payload
+        if stopped:
+            continue
+        buf = hold + payload
+        cut = buf.find(TAIL_MARK)
+        if cut >= 0:
+            emit, hold, stopped = buf[:cut], "", True
+        else:
+            keep = len(TAIL_MARK) - 1
+            emit, hold = buf[:-keep] if len(buf) > keep else "", buf[-keep:] if len(buf) > keep else buf
+        if emit:
+            room = cap - shown
+            if room <= 0:
+                stopped = True
+            else:
+                emit = emit[:room]
+                shown += len(emit)
+                yield ("delta", emit)
+
+    prose, tail = split_tail(whole)
+    out = dict(tail)
+    out["answer"] = prose or whole.strip()
+    if not out.get("kind"):
+        out["kind"] = "explain" if source == "article" else "state"
+    doc = _shape(out, q, info.get("model") or "claude", source)
+    if case:
+        doc["case"] = case
+    doc["cost_usd"] = info.get("cost_usd")
+    doc["tokens"] = {"in": info.get("in"), "out": info.get("out"),
+                     "cached": info.get("cached")}
+    doc["ms"] = info.get("ms")
+    doc["tier"] = "claude"
+    # SHOWN vs FINAL. The reader has already seen `shown` characters; doc["answer"] is the
+    # vetted whole. They agree unless _shape rewrote it — which at this point only the
+    # empty-answer guard can do — so the endpoint sends the final text too and the widget
+    # replaces what it drew. Cheap insurance against the two ever disagreeing.
+    doc["streamed_chars"] = shown
+    yield ("done", doc)
+
+
 JUDGEMENT_MSG = {
     "en": ("That needs a judgement rather than a lookup, and it is the kind of question "
            "this site answers carefully rather than quickly. Ask the author directly."),

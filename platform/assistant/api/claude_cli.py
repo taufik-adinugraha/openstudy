@@ -239,3 +239,91 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def stream(prompt: str, model: str | None = None, timeout: int | None = None,
+           system: str | None = None, effort: str | None = None):
+    """Yield ("delta", text) as the model writes, then one ("done", info) at the end.
+
+    Never raises: a failure yields ("error", message) and stops, so the caller can fall
+    back to the free path rather than leaving a half-written answer on the screen.
+
+    THE PROCESS IS KILLED ON EVERY EXIT PATH, including the one that matters most: a
+    reader closing the tab. The endpoint's generator is abandoned mid-iteration when that
+    happens, so GeneratorExit arrives here — and without the finally below, a `claude`
+    would keep running, keep spending, and keep its ~235 MB inside a 1200M cgroup with
+    nobody waiting for the answer. That is exactly how a bare --headless once ran for 23
+    hours on this project's laptop.
+    """
+    exe = binary()
+    if not exe:
+        yield ("error", "claude CLI not found on this machine")
+        return
+    model = (model or os.environ.get("CLAUDE_MODEL") or "sonnet").strip()
+    CWD.mkdir(parents=True, exist_ok=True)
+
+    env = dict(os.environ)
+    env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
+    env.setdefault("HOME", str(pathlib.Path.home()))
+    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
+              "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"):
+        env.pop(k, None)
+
+    if not _slots.acquire(timeout=WAIT):
+        yield ("error", f"{MAX_CONCURRENT} question(s) already running")
+        return
+
+    argv = [exe, "-p", prompt, "--model", model,
+            "--output-format", "stream-json", "--include-partial-messages", "--verbose",
+            "--disallowed-tools", NO_TOOLS]
+    if system:
+        argv += ["--system-prompt", system]
+    if effort or EFFORT:
+        argv += ["--effort", effort or EFFORT]
+
+    t0 = time.monotonic()
+    proc = None
+    try:
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                stdin=subprocess.DEVNULL, text=True, bufsize=1,
+                                cwd=str(CWD), env=env)
+        info = {"model": model}
+        for line in proc.stdout:
+            if time.monotonic() - t0 > (timeout or TIMEOUT):
+                yield ("error", "claude timed out")
+                return
+            line = line.strip()
+            if not line or not line.startswith("{"):
+                continue
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            kind = msg.get("type")
+            if kind == "stream_event":
+                ev = msg.get("event") or {}
+                if ev.get("type") == "content_block_delta":
+                    text = (ev.get("delta") or {}).get("text")
+                    if text:
+                        yield ("delta", text)
+            elif kind == "result" or "total_cost_usd" in msg:
+                # the final record, which carries the price and the token counts
+                usage = msg.get("usage") or {}
+                info.update({"cost_usd": msg.get("total_cost_usd"),
+                             "in": usage.get("input_tokens"),
+                             "out": usage.get("output_tokens"),
+                             "cached": usage.get("cache_read_input_tokens"),
+                             "ms": round((time.monotonic() - t0) * 1000)})
+        info.setdefault("ms", round((time.monotonic() - t0) * 1000))
+        yield ("done", info)
+    except OSError as e:
+        yield ("error", f"could not run claude: {e}")
+    finally:
+        # Order matters: release the slot even if killing the child throws.
+        try:
+            if proc and proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+        except Exception:
+            pass
+        _slots.release()

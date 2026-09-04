@@ -98,7 +98,7 @@ export const ERAS = [
   },
   {
     key: "bati",
-    tone: "teal",
+    tone: "iris",
     label: "AI systems",
     years: "2024 – now",
     span: [2024.95, 2026.75],
