@@ -81,18 +81,22 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None) -> di
     env["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1"
     env.setdefault("HOME", str(pathlib.Path.home()))
 
-    # THE MOST EXPENSIVE LINE IN THIS FILE, and it removes something rather than adding it.
+    # WHY env= IS PASSED AT ALL: to subtract, not to add. Without it the child inherits
+    # everything, and the service is started with EnvironmentFile=.env, which holds
+    # fourteen data-provider keys and, among them, ANTHROPIC_API_KEY.
     #
-    # The service is started with EnvironmentFile=/home/ubuntu/demo-lab/.env, which holds
-    # fourteen data-provider keys and, among them, ANTHROPIC_API_KEY. The CLI prefers an
-    # API key over the logged-in subscription whenever it finds one in the environment. So
-    # a subprocess inheriting this environment would have quietly billed every question to
-    # the pay-as-you-go credit — the one thing the whole subscription route exists to
-    # avoid, at Opus rates, with the reader seeing an ordinary answer either way and the
-    # only evidence arriving on a later invoice.
+    # The CLI prefers an API key over the logged-in subscription whenever it finds one, so
+    # an inherited key would send these questions to the pay-as-you-go credit instead —
+    # the one thing the subscription route exists to avoid, with the reader seeing an
+    # ordinary answer either way and the only evidence arriving on a later invoice.
+    #
+    # MEASURED, NOT ASSUMED: as of 2026-09-04 that variable is present but EMPTY in .env,
+    # so nothing was being mis-billed and this is a guard against a refill rather than a
+    # fix for an observed leak. The first version of this comment claimed otherwise.
     #
     # Removed rather than overridden: an empty string is still a value, and some versions
-    # treat it as an attempt to authenticate rather than as an absence.
+    # treat it as an attempt to authenticate rather than as an absence — which is also why
+    # the current empty value is not something to rely on.
     for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
               "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"):
         env.pop(k, None)
