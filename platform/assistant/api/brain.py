@@ -1094,6 +1094,42 @@ SYNONYMS = {
 }
 
 
+# A FIGURE OR SECTION NUMBER IS THE MOST PRECISE LOCATOR A READER CAN GIVE, and retrieval
+# was blind to it. Asked "what figure 2 imply?", _terms produced nothing usable: "what" is
+# a stopword, "figure" is in _DULL below because the bare word appears in every section,
+# and "2" was dropped by the length filter. Only "imply" survived, so the ranking had no
+# signal and fell back to the opening sections — while "Figure 2" appears exactly once in
+# the article, in the finding it belongs to. The answer guessed at which section might
+# hold it, and had to say so.
+#
+# Extracted as a PHRASE, so the bare word stays noise and "figure 2" becomes a near-unique
+# key. Weighted above everything else in _score for the same reason.
+REF = re.compile(
+    r"\b(?:figures?|figs?|charts?|panels?)\.?\s*(\d{1,2})\b|"
+    r"\b(?:tables?|tabs?)\.?\s*(\d{1,2})\b|"
+    r"\b(?:sections?)\s*(\d{1,2})\b|§\s*(\d{1,2})\b", re.I)
+
+
+def _phrases(q: str) -> list[str]:
+    """Figure, table and section references, in the forms the articles actually write.
+
+    The articles say "Figure 2" (11 such references, no "Fig." at all) and "§5"; a reader
+    may type any of fig 2, fig.2, figure 2, section 5, §5. Both spellings of a section
+    reference are emitted, since one article numbers with § and another spells it out.
+    """
+    out: list[str] = []
+    for m in REF.finditer(q):
+        fig, tab, sec, para = m.groups()
+        if fig:
+            out.append(f"figure {fig}")
+        elif tab:
+            out.append(f"table {tab}")
+        else:
+            n = sec or para
+            out += [f"§{n}", f"section {n}"]
+    return out
+
+
 def _terms(q: str) -> list[str]:
     """Content words from a question, plus any numeric literal it contains.
 
@@ -1108,6 +1144,9 @@ def _terms(q: str) -> list[str]:
     out = list(kept)
     for w in kept:
         out.extend(SYNONYMS.get(w, ()))
+    # References last so they are present regardless of what the stopword list did to the
+    # words around them.
+    out.extend(_phrases(q))
     return out
 
 
@@ -1116,6 +1155,13 @@ def _score(sec: dict, terms: list[str]) -> int:
     text = (sec.get("text") or "").lower()
     total = 0
     for w in terms:
+        # A reference — "figure 2", "§5" — is near-unique in the article, so a section
+        # containing it is almost certainly the one asked about. Weighted to dominate:
+        # a single hit outranks any accumulation of ordinary word matches.
+        if " " in w or w.startswith("§"):
+            if w in text or w in head:
+                total += 60
+            continue
         numeric = w[0].isdigit()
         if w in head:
             total += 14 if numeric else 8
