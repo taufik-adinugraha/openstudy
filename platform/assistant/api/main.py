@@ -126,15 +126,34 @@ DEV_PER_DAY = int(os.environ.get("ASSISTANT_DEV_PER_DAY", "60") or 60)
 _dev_day = {"stamp": time.strftime("%Y-%m-%d"), "n": 0}
 
 
-def _dev(request: Request) -> bool:
-    """Is this the author, with a key that matches, and budget left today?"""
+def _is_author(request: Request) -> bool:
+    """Does this request carry the author's key? CONSUMES NOTHING.
+
+    Split out from _dev() because _dev() spends a unit of the daily budget, and the meter
+    needs to know who is asking without charging them for loading a page. The widget's
+    "N of N questions left today" read 20 for the author while /ask reported 60 — the two
+    endpoints disagreeing about the same person — and the naive fix, calling _dev() from
+    the meter, would have billed a question per page view.
+    """
     want = (os.environ.get("ASSISTANT_DEV_KEY") or "").strip()
     if len(want) < 16:
         # An empty or trivially short key would make every visitor the author. Refusing to
         # honour one is safer than trusting that .env was filled in.
         return False
     got = (request.cookies.get(DEV_COOKIE) or "").strip()
-    if not got or not secrets.compare_digest(got, want):
+    return bool(got) and secrets.compare_digest(got, want)
+
+
+def _dev_left() -> int:
+    today = time.strftime("%Y-%m-%d")
+    if _dev_day["stamp"] != today:
+        _dev_day.update(stamp=today, n=0)
+    return max(0, DEV_PER_DAY - _dev_day["n"])
+
+
+def _dev(request: Request) -> bool:
+    """Is this the author, with budget left today? Consumes one unit of that budget."""
+    if not _is_author(request):
         return False
     today = time.strftime("%Y-%m-%d")
     if _dev_day["stamp"] != today:
@@ -288,5 +307,10 @@ def quota(request: Request) -> dict:
     """What the meter shows before a visitor has asked anything. Consumes no allowance."""
     fwd = request.headers.get("x-forwarded-for", "")
     ip = (fwd.split(",")[0].strip() or (request.client.host if request.client else "?"))
+    if _is_author(request):
+        # The author's meter counts the dev budget, not the visitor allowance, and does
+        # not consume either by being read.
+        return {"remaining": _dev_left(), "limit": DEV_PER_DAY, "reset_in": 0,
+                "author": True}
     remaining, reset_in = _quota(ip)
     return {"remaining": remaining, "limit": PER_IP_PER_DAY, "reset_in": reset_in}

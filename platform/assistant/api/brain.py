@@ -1256,6 +1256,45 @@ def definition_hit(q: str, path: str | None = None) -> tuple[str, str] | None:
     return hit if DEFINITION_ASKED.search(q) else None
 
 
+ASK_MSG = {
+    "en": ("Which of these do you mean? That fits more than one of the ten cases, and the "
+           "answer is different for each."),
+    "id": ("Yang mana yang Anda maksud? Pertanyaan itu cocok untuk lebih dari satu kasus, "
+           "dan jawabannya berbeda untuk masing-masing."),
+}
+ASK_WIDE = {
+    "en": ("Which case are you asking about? There are ten, and a question like that has a "
+           "different answer in each one."),
+    "id": ("Kasus mana yang Anda tanyakan? Ada sepuluh, dan pertanyaan seperti itu punya "
+           "jawaban berbeda di tiap kasus."),
+}
+
+
+def cases_in(q: str) -> list[str]:
+    """Every case the router associates with this question, best first, no repeats."""
+    seen: list[str] = []
+    for l in (route(q).get("links") or []):
+        c = case_of(l.get("url"))
+        if c and c not in seen:
+            seen.append(c)
+    return seen
+
+
+def already_asked(history: list | None) -> bool:
+    """Did the assistant's last turn already ask for clarification?
+
+    Without this the assistant can ask, receive an answer it still cannot place, and ask
+    again — and a chat that only ever asks questions back is worse than one that guesses.
+    One question, then it commits.
+    """
+    for t in reversed(history or []):
+        if t.get("role") == "model":
+            text = str(t.get("text", ""))
+            return any(text.startswith(m[:28]) for m in
+                       (ASK_MSG["en"], ASK_MSG["id"], ASK_WIDE["en"], ASK_WIDE["id"]))
+    return False
+
+
 def tiers() -> list[str]:
     raw = _env("ASSISTANT_TIERS")
     if not raw:
@@ -1267,7 +1306,8 @@ def tiers() -> list[str]:
     return ["none"] + [t for t in got if t in ("gemini", "claude")]
 
 
-def plan(q: str, path: str | None, allow_claude: bool) -> tuple[str, str]:
+def plan(q: str, path: str | None, allow_claude: bool,
+         history: list | None = None) -> tuple[str, str]:
     """(tier, why) for one question. Pure, so the routing table can be tested for free."""
     on = tiers()
     have_claude = "claude" in on and allow_claude and claude_cli.available()
@@ -1283,7 +1323,23 @@ def plan(q: str, path: str | None, allow_claude: bool) -> tuple[str, str]:
             return "none", "judgement is refused at every tier"
 
     case = case_of(path)
-    if not case:
+    if not case and wants_the_article(q) and not already_asked(history):
+        # ASK RATHER THAN GUESS WHICH INSTRUMENT IS MEANT.
+        #
+        # This branch used to take the FIRST router link and answer from that article:
+        # "why did the check fail?" saw poverty and trade, picked poverty, and answered
+        # confidently with poverty's figures. On a site whose whole claim is that every
+        # number is traceable, a correct figure attached to the wrong instrument is the
+        # most damaging answer available — more damaging than an invented one, because it
+        # survives checking. The reader has no way to know which case they were told about.
+        #
+        # So an ambiguous case is a question back, at the free tier, costing nothing. One
+        # question only: already_asked() stops it looping.
+        found = cases_in(q)
+        if len(found) != 1:
+            return "none", "ambiguous: which case is not clear"
+        case = found[0]
+    elif not case:
         for l in (route(q).get("links") or [])[:1]:
             case = case_of(l.get("url"))
     if case and wants_the_article(q):
@@ -1427,7 +1483,8 @@ JUDGEMENT_MSG = {
 }
 
 
-def free_answer(q: str, path: str | None = None) -> dict:
+def free_answer(q: str, path: str | None = None,
+                ambiguous: bool = False) -> dict:
     """Everything the site can answer with no model at all: canned social replies, the
     intent table, and the router. It answered 85-91% of real logged questions.
 
@@ -1451,8 +1508,27 @@ def free_answer(q: str, path: str | None = None) -> dict:
         return {"kind": "refer", "source": "judgement",
                 "answer": JUDGEMENT_MSG.get(lang, JUDGEMENT_MSG["en"]), "links": links}
 
-    got = intent(q) or route(q)
     lang = language_of(q) or "en"
+
+    if ambiguous:
+        found = cases_in(q)
+        idx = {p["url"]: p for p in index().get("pages", [])}
+        links = []
+        for c in found[:3]:
+            rec = idx.get(f"/{c}/") or {}
+            links.append({"url": f"/{c}/", "label": rec.get("title", c)[:90]})
+        if links:
+            return {"kind": "ask", "source": "clarify",
+                    "answer": ASK_MSG.get(lang, ASK_MSG["en"]), "links": links}
+        # The router placed it in no case at all, so there is nothing to offer as a
+        # choice; point at the index rather than list ten links in a chat bubble.
+        return {"kind": "ask", "source": "clarify",
+                "answer": ASK_WIDE.get(lang, ASK_WIDE["en"]),
+                "links": [{"url": "/work/", "label": (
+                    "Setiap pertanyaan, dan hasilnya" if lang == "id"
+                    else "All ten cases, and what came back")}]}
+
+    got = intent(q) or route(q)
     msg = LLM_OFF_MSG.get(lang, LLM_OFF_MSG["en"])
     if got.get("links"):
         # A SUCCESSFUL ANSWER MUST NOT APOLOGISE. The first version appended the
@@ -1500,7 +1576,7 @@ def answer(question: str, history: list | None = None, path: str | None = None,
     # this only carries the decision out. The free tier is the floor, not a failure mode:
     # it answers most questions correctly and it is where an analysis question lands when
     # no accurate tier is available, rather than being handed to a cheap one.
-    tier, why = plan(q, path, allow_claude)
+    tier, why = plan(q, path, allow_claude, history)
 
     if tier == "claude":
         got = claude_answer(q, history, path)
@@ -1514,7 +1590,7 @@ def answer(question: str, history: list | None = None, path: str | None = None,
         tier, why = "none", "claude enabled but returned nothing"
 
     if tier == "none":
-        out = free_answer(q, path)
+        out = free_answer(q, path, ambiguous=why.startswith("ambiguous"))
         out["tier"] = "none"
         return out
 
@@ -1584,7 +1660,7 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     confident invented answer, and a second backend added beside the first would have
     inherited neither. They live in one function now so a third cannot miss them either.
     """
-    kinds = ("navigate", "define", "state", "refer", "explain")
+    kinds = ("navigate", "define", "state", "refer", "explain", "ask")
     kind = out.get("kind") if out.get("kind") in kinds else "refer"
     # An explanation earns room; a navigation answer does not. Three paragraphs in reply
     # to "where is the rice case" is a worse answer than the link would have been.
