@@ -6,7 +6,7 @@
 export const ME = {
   name: "Taufik Adi Nugraha",
   role: "Computational physicist turned data scientist",
-  email: "taufik@openstudy.id",
+  email: "taufik.adi@openstudy.id",
   // No ORCID anywhere on the site now, at his request — the record has no works
   // attached, so the identifier resolved to an empty page. Worth restoring everywhere
   // once the Nature Communications paper is claimed on it.
