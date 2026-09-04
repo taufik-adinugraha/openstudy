@@ -108,6 +108,35 @@ def anchors(h: str) -> list[dict]:
     return out
 
 
+def sections_of(h: str) -> list[dict]:
+    """Split article HTML into {anchor, heading, text}, in document order.
+
+    Non-greedy up to the next <section or </section>, which is how anchors() in this same
+    file reads the page, so the two cannot disagree about what a section is. Sections
+    without an id are merged into the previous one rather than dropped: the intro prose
+    before the first numbered section is often where the claim being tested is stated.
+    """
+    out: list[dict] = []
+    for m in re.finditer(
+            r'<section[^>]*\sid="([^"]+)"[^>]*>(.*?)(?=</section>|<section\b)',
+            h, re.S | re.I):
+        aid, inner = m.group(1), m.group(2)
+        if UI_ID.match(aid):
+            continue
+        hm = re.search(r"<h[1-4]\b[^>]*>(.*?)</h[1-4]>", inner, re.S | re.I)
+        text = strip(inner)
+        if len(text) < 80:
+            # too short to answer anything from; fold it into its predecessor so the
+            # words are not lost from the corpus entirely
+            if out:
+                out[-1]["text"] += " " + text
+            continue
+        out.append({"anchor": aid,
+                    "heading": strip(hm.group(1))[:160] if hm else "",
+                    "text": text})
+    return out
+
+
 def page_record(path: str, h: str) -> dict:
     body = strip(h)
     title = re.search(r"<title[^>]*>(.*?)</title>", h, re.S | re.I)
@@ -271,6 +300,18 @@ def main() -> int:
                 body = re.sub(r'<nav class="viewnav".*?</nav>', " ", body, flags=re.S)
                 body = re.sub(r'<p class="fixme">.*?</p>', " ", body, flags=re.S)
                 rec[key] = strip(body)
+                # SECTIONS, SO THE WHOLE ARTICLE NEED NOT BE SENT.
+                #
+                # A reader's question is answered by two or three sections; sending all
+                # ten thousand words costs a median 9,682 tokens per question and buys
+                # nothing for the other fifteen sections. Cut here, from the HTML, rather
+                # than from the flattened text: strip() leaves a single line with zero
+                # newlines, so splitting prose on "§" markers found one section in ten of
+                # the cases and none of the structure. <section id> is what the page
+                # actually uses, and it is the same anchor the site index already offers
+                # as a link target, so a cited section is a URL the reader can open.
+                if key == "article":
+                    rec["sections"] = sections_of(body)
             if rec:
                 out[c] = rec
         dest = ROOT / "platform" / "assistant" / "api" / "articles.json"

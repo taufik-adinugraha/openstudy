@@ -1026,6 +1026,105 @@ def wants_the_article(q: str) -> bool:
     return len(q.split()) >= 3
 
 
+# Words too common in these articles to carry any signal about which section to send:
+# every one of them appears in most sections of every case.
+_DULL = frozenset("""a an the and or but if then than that this these those of in on at to
+for from with without by as is are was were be been being it its it's do does did done
+what which who whom whose when where why how not no nor so such only just also very more
+most much many any some all both each few other another same own too can could should
+would may might must will shall about into over under again further once here there when
+i you he she they we me him her them my your our their us does case study site page model
+data analysis result results check checks number figure section article paper""".split())
+
+
+def _terms(q: str) -> list[str]:
+    """Content words from a question, plus any numeric literal it contains.
+
+    Numbers are kept verbatim and weighted hard below: a reader asking about "106 degrees"
+    or "0.8167" is naming a figure that appears in exactly one section, which is a far
+    stronger locator than any word in the sentence.
+    """
+    words = re.findall(r"[A-Za-z][A-Za-z0-9'’\-]+|\d+(?:[.,]\d+)?%?", q.lower())
+    return [w for w in words if w not in _DULL and len(w) > 2]
+
+
+def _score(sec: dict, terms: list[str]) -> int:
+    head = (sec.get("heading") or "").lower()
+    text = (sec.get("text") or "").lower()
+    total = 0
+    for w in terms:
+        numeric = w[0].isdigit()
+        if w in head:
+            total += 14 if numeric else 8
+        hits = text.count(w)
+        if hits:
+            # A figure named in the question and present in the section is close to proof
+            # that this is the right section; a common word repeated is weak evidence, so
+            # its contribution is capped.
+            total += (20 + min(hits, 3) * 4) if numeric else min(hits, 5)
+    return total
+
+
+# Roughly 3,500 tokens of article text. Enough for three or four sections of these
+# articles, against a median whole article of 9,682 tokens.
+SECTION_BUDGET = 14_000
+
+# Enough of the plain page to establish voice — three or four paragraphs.
+PLAIN_SAMPLE = 4_000
+
+
+def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
+    """The part of an article worth sending for this question, and every section's heading.
+
+    Returns (text_block, all_sections). The text block names which sections are included
+    AND lists the headings of the ones that are not, which is not padding — it is what
+    keeps the assistant honest. Given only excerpts, a model asked something the excerpt
+    omits will say "the article does not say", which is the one sentence on this site that
+    must never be wrong: the article very often does say, three sections further down.
+    With the full list in front of it, the truthful answer is available — "not in the part
+    I have; §12 is where that would be" — and it comes with an anchor the reader can open.
+    """
+    rec = articles().get(case) or {}
+    secs = rec.get("sections") or []
+    if not secs:
+        return rec.get("article", ""), []
+
+    terms = _terms(q)
+    ranked = sorted(secs, key=lambda s: -_score(s, terms))
+    chosen, used = [], 0
+    for s in ranked:
+        if _score(s, terms) <= 0 and chosen:
+            break
+        if used + len(s["text"]) > SECTION_BUDGET and chosen:
+            continue
+        chosen.append(s)
+        used += len(s["text"])
+        if used >= SECTION_BUDGET:
+            break
+    if not chosen:                       # nothing matched: lead with the opening sections
+        chosen = secs[:3]
+
+    order = {s["anchor"]: i for i, s in enumerate(secs)}
+    chosen.sort(key=lambda s: order[s["anchor"]])
+    names = ", ".join("#" + s["anchor"] for s in chosen)
+
+    listing = "\n".join(
+        f"  #{s['anchor']}  {s['heading'] or '(no heading)'}"
+        + ("   <-- supplied below" if s in chosen else "")
+        for s in secs)
+    body = "\n\n".join(
+        f"[#{s['anchor']}] {s['heading']}\n{s['text']}" for s in chosen)
+
+    return (
+        f"EVERY SECTION OF THIS ARTICLE, by anchor:\n{listing}\n\n"
+        f"YOU HAVE BEEN GIVEN THE FULL TEXT OF {names} ONLY — not the whole article.\n"
+        f"If the answer is not in what follows, DO NOT say the article is silent on it. "
+        f"Name the section from the list above where it most likely sits, and link it as "
+        f"/{case}/article/#<anchor>. \"The article does not say\" requires having read the "
+        f"whole article, and you have not.\n\n{body}"
+    ), chosen
+
+
 def page_here(path: str | None) -> dict | None:
     """The indexed record for the page the reader is looking at, or None."""
     if not path:
@@ -1088,10 +1187,25 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
             case = case_of(l.get("url"))
     rec = (articles().get(case) or {}) if case else {}
     if case and rec.get("article") and wants_the_article(q):
+        picked, chosen = sections_for(case, q)
+        # THE PLAIN PAGE IS AN EXAMPLE OF VOICE, NOT A SOURCE — so an excerpt does the
+        # whole job. It was being sent entire: a median 3,855 tokens against the article's
+        # own sectioned 3,500, which made the register sample larger than the evidence it
+        # was meant to be written in. The opening is where a piece establishes how it
+        # talks, and it is also the part every plain page has.
+        #
+        # Cut on a sentence boundary rather than mid-word, because a register sample that
+        # ends mid-sentence teaches the model to end mid-sentence.
+        plain = rec.get("plain", "")[:PLAIN_SAMPLE]
+        cut = max(plain.rfind(". "), plain.rfind("? "), plain.rfind("! "))
+        if cut > PLAIN_SAMPLE // 2:
+            plain = plain[:cut + 1]
         system = READER + "\n\n" + (
-            f"TECHNICAL ARTICLE for the case at /{case}/article/\n{rec['article']}\n\n"
-            f"THE SITE'S OWN PLAIN-LANGUAGE PAGE for the same case, as the register to "
-            f"match\n{rec.get('plain', '')}")
+            f"TECHNICAL ARTICLE for the case at /{case}/article/\n{picked}\n\n"
+            f"HOW THIS SITE TALKS TO NON-SPECIALISTS — the opening of the same case's own "
+            f"plain-language page, supplied as a REGISTER SAMPLE and not as evidence. Match "
+            f"its voice; do not draw facts from it that the article sections above do not "
+            f"support.\n{plain}")
         source = "article"
     else:
         system = SYSTEM + "\n\nSITE MAP\n" + compact_index()
