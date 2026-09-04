@@ -745,6 +745,8 @@ ALIAS = {
     "forest": "forest", "deforestation": "forest", "hutan": "forest", "logging": "forest",
     "transit": "transit", "train": "transit", "bus": "transit", "kereta": "transit",
     "commute": "transit", "krl": "transit", "mrt": "transit", "lrt": "transit",
+    "traffic": "transit", "macet": "transit", "transport": "transit",
+    "transportasi": "transit", "angkutan": "transit", "lalu": "transit",
     "air": "airquality", "pollution": "airquality", "pm25": "airquality",
     "udara": "airquality", "polusi": "airquality",
     "narrative": "narrative", "news": "narrative", "media": "narrative",
@@ -787,6 +789,14 @@ def route(q: str) -> dict:
             break
     else:
         cases = [ALIAS[w] for w in toks if w in ALIAS]
+        # A PLACE IS WEAKER EVIDENCE THAN A TOPIC. "how many train routes exist in
+        # jakarta?" matched train->transit and jakarta->jakarta, tied, and offered
+        # the subsidence case beside the transit one. Jakarta is the setting of half
+        # these instruments, so as a routing signal it counts only when nothing else
+        # does.
+        topical = [c for c in cases if c != "jakarta"]
+        if topical:
+            cases = topical
 
     if cases:
         counts = {c: cases.count(c) for c in cases}
@@ -807,25 +817,53 @@ def route(q: str) -> dict:
         return {"kind": "navigate", "source": "router", "links": links[:3]}
 
     # 2. otherwise score every page and every anchored heading on word overlap.
+    # A WORD THAT IS EVERYWHERE IDENTIFIES NOTHING. "why satellite cannot see blue
+    # light?" routed to three unrelated cases because "satellite" sits in several
+    # titles, and a title hit was allowed to carry a single-word match on its own.
+    # A token appearing across more than a quarter of the pages is background noise
+    # on this site, not a subject, so it stops counting as evidence by itself.
+    spread = {w: sum(1 for pg in idx["pages"]
+                     if w in (pg.get("title", "") + " "
+                              + (pg.get("description", "") or "")).lower())
+              for w in toks}
+    common = {w for w, n in spread.items() if n > max(3, len(idx["pages"]) // 4)}
+    toks = [w for w in toks if w not in common] or toks
+
     scored = []
     for p in idx["pages"]:
-        hay = " ".join((p.get("title", ""), p.get("description", ""))).lower()
-        score = sum(3 for w in toks if w in hay)
+        title = p.get("title", "").lower()
+        hay = title + " " + (p.get("description", "") or "").lower()
+        matched = {w for w in toks if w in hay}
+        in_title = any(w in title for w in toks)
+        score = 3 * len(matched)
         for a in p.get("anchors", []):
             at = a.get("text", "").lower()
-            hits = sum(2 for w in toks if w in at)
-            if hits:
-                scored.append((hits + score * 0.1, f"{p['url']}#{a['anchor']}",
-                               a.get("text", "")[:70]))
+            ah = {w for w in toks if w in at}
+            if ah:
+                scored.append((2 * len(ah) + score * 0.1,
+                               f"{p['url']}#{a['anchor']}",
+                               a.get("text", "")[:70],
+                               len(ah | matched), in_title))
         if score:
-            scored.append((score, p["url"], p.get("title", p["url"])[:70]))
+            scored.append((score, p["url"], p.get("title", p["url"])[:70],
+                           len(matched), in_title))
     scored.sort(key=lambda x: -x[0])
-    # A single weak word overlap is noise, not an answer.
-    keep = [s for s in scored if s[0] >= 3][:3]
+    # ONE WORD IS NOT A ROUTE, and treating it as one gave two confidently wrong
+    # answers in a single sitting. "who is NASA?" went to the air quality case
+    # because NASA appears once in its description; "why satellite cannot see blue
+    # light?" went to rice and nightlights because "light" appears in one title.
+    # Both read as answers. A page now needs either two DISTINCT question words or
+    # a word in its own title: a description mentioning something in passing is not
+    # what the page is about.
+    keep = [x for x in scored if x[0] >= 3 and (x[3] >= 2 or x[4])][:3]
+    # If every candidate rests on one word, the question was not specific enough to
+    # route: say so rather than offering three pages that share a common noun.
+    if len(keep) > 1 and all(x[3] < 2 for x in keep):
+        return {}
     if not keep:
         return {}
     return {"kind": "navigate", "source": "router",
-            "links": [{"url": u, "label": l} for _, u, l in keep]}
+            "links": [{"url": x[1], "label": x[2]} for x in keep]}
 
 
 LLM_OFF_MSG = {
