@@ -30,6 +30,8 @@ import re
 import urllib.error
 import urllib.request
 
+import claude_cli
+
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 INDEX_PATH = HERE / "site_index.json"
@@ -257,10 +259,30 @@ empty — the route to the author is added for you."""
 # A question that is really a request for judgement, whatever the model decides. Checked
 # after the reply, because a prompt is a request and not a guarantee.
 JUDGEMENT = re.compile(
-    r"\b(should (i|we|they)|do you (think|reckon|believe)|would you recommend|"
+    # THE SUBJECT WAS PINNED TO A PRONOUN, and a commissioner does not use pronouns.
+    # "should we use this" matched; "should the government use this for planning?" did not
+    # — nor did "is Jakarta's subsidence dangerous?", which the docstring of ops/assistant
+    # names as the canonical example of what must never be answered here, nor "can this be
+    # deployed?", nor "do you recommend this for policy?". Every gap was in the same place:
+    # the pattern demanded i / we / they / it, so the guard held for the phrasing a
+    # developer types while testing and opened for the phrasing the actual audience uses.
+    # The prompt was refusing these correctly on its own, which is how it went unnoticed —
+    # a second line of defence that has never once been the line that held is indistinguish-
+    # able from one that works.
+    r"\b(should (i|we|they|you|the\s+\w+|[a-z]+\s+(agency|ministry|government))|"
+    r"do you (think|reckon|believe|recommend|advise)|"
+    r"would you (recommend|advise|trust|use)|"
     r"is it (safe|dangerous|reliable|trustworthy|good|accurate|better)|"
+    # any subject, not just "it": "is Jakarta's subsidence dangerous", "is the rice model
+    # reliable enough". Bounded to 40 characters so it cannot span two clauses.
+    r"is\b[^?]{0,40}\b(dangerous|safe|reliable|trustworthy|accurate enough|"
+    r"good enough|usable|fit for)\b|"
     r"how (dangerous|risky|bad|serious)|which is (the )?(best|most reliable|worst)|"
-    r"can i (trust|rely on)|what do you make of|is this (good|bad|reliable)|"
+    # subject-free for the same reason: "can the poverty model be trusted?" survived the
+    # first widening because the pronoun list had simply grown longer, not gone away.
+    # The verb is what makes it a judgement, so the verb is what this matches on.
+    r"can\b[^?]{0,34}\b(be (used|deployed|trusted|relied)|trust|rely on)\b|"
+    r"what do you make of|is this (good|bad|reliable)|"
     r"why did .* (fail|work)|what causes|will (it|this|there) )"
     # Indonesian, because this guard is the SECOND line of defence and it did not exist
     # for half the audience. "apakah model padi layak dipakai untuk kebijakan?" was
@@ -324,6 +346,74 @@ def _gemini(question: str, api_key: str, history: list | None = None,
     )
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode())
+
+
+def _parse_reply(raw: dict | None) -> dict | None:
+    """The JSON object a model was asked for, or None if it did not produce one."""
+    try:
+        cand = raw["candidates"][0]
+        text = "".join(p.get("text", "") for p in cand["content"]["parts"])
+        out = json.loads(text)
+    except (TypeError, KeyError, IndexError, json.JSONDecodeError):
+        return None
+    return out if isinstance(out, dict) else None
+
+
+def _unfence(text: str) -> dict | None:
+    """The same thing for a model that speaks prose, not a JSON API.
+
+    The CLI returns whatever the model wrote, and a model asked for JSON in a prompt will
+    sometimes wrap it in a ```json fence and sometimes precede it with "Here you go:".
+    Both are recoverable; a genuine prose answer is not JSON at all, and comes back as
+    None so the caller can use the text as the answer directly.
+    """
+    t = (text or "").strip()
+    if t.startswith("```"):
+        t = re.sub(r"^```[a-z]*\s*", "", t)
+        t = re.sub(r"\s*```\s*$", "", t)
+    i, j = t.find("{"), t.rfind("}")
+    if i == -1 or j <= i:
+        return None
+    blob = t[i:j + 1]
+    try:
+        out = json.loads(blob)
+    except json.JSONDecodeError:
+        # A LITERAL NEWLINE INSIDE A JSON STRING, which json.loads rejects and a model
+        # writing four paragraphs produces reliably. The first live answer escaped its
+        # breaks as \n for two paragraphs and then simply pressed return, so the whole
+        # object failed to parse and the reader was shown the raw JSON — braces, "kind",
+        # and all — truncated mid-word by the length cap. Repaired rather than rejected,
+        # because the answer inside it was correct.
+        try:
+            out = json.loads(_relax(blob))
+        except json.JSONDecodeError:
+            return None
+    return out if isinstance(out, dict) else None
+
+
+def _relax(t: str) -> str:
+    """Escape raw control characters that appear inside JSON string literals.
+
+    Tracks string and escape state rather than replacing globally: a global replace would
+    corrupt the newlines BETWEEN members, which are legal, and would double-escape any
+    \\n the model got right.
+    """
+    out, in_str, esc = [], False, False
+    for ch in t:
+        if esc:
+            out.append(ch)
+            esc = False
+        elif ch == "\\":
+            out.append(ch)
+            esc = True
+        elif ch == '"':
+            in_str = not in_str
+            out.append(ch)
+        elif in_str and ch in "\n\r\t":
+            out.append({"\n": "\\n", "\r": "\\r", "\t": "\\t"}[ch])
+        else:
+            out.append(ch)
+    return "".join(out)
 
 
 def _valid_urls() -> set[str]:
@@ -875,7 +965,87 @@ LLM_OFF_MSG = {
 }
 
 
-def answer(question: str, history: list | None = None, path: str | None = None) -> dict:
+def claude_answer(q: str, history: list | None = None, path: str | None = None,
+                  model: str | None = None) -> dict:
+    """The same question, the same prompts, answered by the local Claude CLI.
+
+    Returns {} on any failure so the caller falls back to the free path rather than
+    showing an error: an author testing a model is not a reason for the site to break.
+
+    IT REUSES SYSTEM AND READER RATHER THAN GETTING ITS OWN PROMPT. A second prompt would
+    drift from the first, and then a comparison between the two models would really be a
+    comparison between two sets of instructions — measuring the wrong thing while looking
+    like it measured the right one.
+    """
+    case = case_of(path)
+    rec = (articles().get(case) or {}) if case else {}
+    if case and rec.get("article") and WANTS_EXPLAINING.search(q):
+        system = READER + "\n\n" + (
+            f"TECHNICAL ARTICLE for the case at /{case}/article/\n{rec['article']}\n\n"
+            f"THE SITE'S OWN PLAIN-LANGUAGE PAGE for the same case, as the register to "
+            f"match\n{rec.get('plain', '')}")
+        source = "article"
+    else:
+        system = SYSTEM + "\n\nSITE MAP\n" + compact_index()
+        source = "map"
+        case = None
+        # REFUSE BEFORE PAYING, NOT AFTER. _shape would have caught this anyway, but only
+        # once the answer existed: the first live test spent 651 output tokens on a careful
+        # reply and then replaced every word of it with the refusal below. The verdict is
+        # the same and the call never happens.
+        if JUDGEMENT.search(q):
+            return _shape({"kind": "refer", "links": []}, q, "router", "judgement")
+
+    lang = language_of(q)
+    directive = {
+        "id": "\n\nTHIS QUESTION IS IN INDONESIAN. Reply in Indonesian, all of it, "
+              "including any apology, joke or hand-off.",
+        "en": "\n\nThis question is in English. Reply in English, American spelling.",
+    }.get(lang, "")
+
+    # Gemini was held to JSON by responseMimeType, which the CLI has no equivalent for, so
+    # the shape has to be asked for in words — and _unfence below assumes it will sometimes
+    # be ignored.
+    shape = ("\n\nOUTPUT: return only the single JSON object your instructions above "
+             "specify. No code fence, no sentence before or after it.")
+
+    turns = ""
+    for t in (history or [])[-MAX_TURNS * 2:]:
+        who = "Assistant" if t.get("role") == "model" else "Reader"
+        text = str(t.get("text", ""))[:600]
+        if text:
+            turns += f"\n{who}: {text}"
+    if turns:
+        turns = f"\n\nEARLIER IN THIS CONVERSATION{turns}"
+
+    got = claude_cli.run(f"{system}{directive}{shape}{turns}\n\nREADER'S QUESTION\n{q}",
+                         model=model)
+    if got.get("error") or not got.get("text"):
+        return {}
+
+    out = _unfence(got["text"])
+    if out is None:
+        # It answered in prose. That is a usable answer, not a failure — but it carries no
+        # links, and an unvalidated URL must never reach the page, so it is shaped as an
+        # explanation with whatever links the shaper can justify, which is none.
+        out = {"kind": "explain" if source == "article" else "state",
+               "answer": got["text"], "links": []}
+
+    doc = _shape(out, q, got.get("model") or "claude", source,
+                 judge=(source != "article"))
+    if case:
+        doc["case"] = case
+    # Kept so ops/assistant log and the dashboard can price a real conversation instead of
+    # a modelled one. On a subscription this is API-equivalent, not a charge.
+    doc["cost_usd"] = got.get("cost_usd")
+    doc["tokens"] = {"in": got.get("in"), "out": got.get("out"),
+                     "cached": got.get("cache_read")}
+    doc["ms"] = got.get("ms")
+    return doc
+
+
+def answer(question: str, history: list | None = None, path: str | None = None,
+           allow_claude: bool = False) -> dict:
     q = (question or "").strip()
     if not q:
         return {"kind": "refer", "answer": "Ask me where something is, or what a term means.",
@@ -887,6 +1057,23 @@ def answer(question: str, history: list | None = None, path: str | None = None) 
                 "links": [{"url": CONTACT, "label": "How to get in touch"}]}
 
     hit = glossary_hit(q)
+    # A DEFINITION REQUEST IS SHORT, AND THIS ONE WAS NOT.
+    #
+    # "what does the peat depth variable actually do in the model?" — asked on
+    # /haze/article/, where the answer is written out at length — came back as the
+    # dictionary entry for "peatland". Every gate did its job: glossary_hit matched "peat"
+    # by prefix, the question contained "what does", and the shortcut fired before reader
+    # mode was ever reached. The shortcut is right for "what is peat?" and wrong here, and
+    # nothing in it could tell the two apart.
+    #
+    # Length is the discriminator, chosen over anything cleverer because it is predictable:
+    # a bare definition request is a handful of words. It applies only where there is an
+    # article to fall through TO, so the public site-map path is unchanged — and the worst
+    # case is a reader who wanted three lines getting three paragraphs that contain them.
+    if hit and len(q.split()) > 6:
+        rec = articles().get(case_of(path) or "") or {}
+        if rec.get("article"):
+            hit = None
     # Indonesian as well as English. The audience is Indonesian, and "apa itu Sentinel-1?"
     # fell straight through this gate to the model, which refused a term the glossary
     # defines — the English form of the same question answered it correctly.
@@ -905,6 +1092,19 @@ def answer(question: str, history: list | None = None, path: str | None = None) 
             body = f"{term}: {plain}"
         return {"kind": "define", "answer": body,
                 "links": pages_defining(term), "source": "glossary"}
+
+    # THE AUTHOR'S OWN PATH, and only the author's. allow_claude is decided in main.py by
+    # comparing a cookie against a key that lives in .env; it is False for every visitor,
+    # so a Claude subscription is never spending itself on anonymous traffic. It sits below
+    # the glossary — a definition in the site's own words beats any model, and is free —
+    # and above the kill switch, so the public can stay on the no-LLM path while the author
+    # is testing Opus on the same page at the same time.
+    if allow_claude and claude_cli.available():
+        got = claude_answer(q, history, path)
+        if got:
+            return got
+        # fell through: the CLI is not logged in, timed out, or returned nothing. The
+        # reader gets the ordinary answer rather than an error.
 
     # THE KILL SWITCH. ASSISTANT_LLM=off routes in Python and never calls a model. The
     # glossary has already had its turn above; whatever the router can place, it places,
@@ -959,20 +1159,25 @@ def answer(question: str, history: list | None = None, path: str | None = None) 
                           {"url": CONTACT, "label": "How to get in touch"}],
                 "error": type(e).__name__}
 
-    try:
-        cand = raw["candidates"][0]
-        text = "".join(p.get("text", "") for p in cand["content"]["parts"])
-        out = json.loads(text)
-    except (KeyError, IndexError, json.JSONDecodeError):
-        # RETRY ONCE BEFORE APOLOGISING. The old message told the reader "ask again and it
-        # will usually work" — true, and also the assistant asking a person to perform a
-        # retry it could perform itself. A reader asked "what is peat?", got this, and had
-        # to ask twice. One extra call costs a tenth of a cent; the apology costs the
-        # answer.
-        if not _retry:
-            again = _gemini(question, api_key, history, _retry=True)
-            if again:
-                return again
+    # RETRY ONCE BEFORE APOLOGISING. The old message told the reader "ask again and it
+    # will usually work" — true, and also the assistant asking a person to perform a retry
+    # it could perform itself. A reader asked "what is peat?", got this, and had to ask
+    # twice. One extra call costs a tenth of a cent; the apology costs the answer.
+    #
+    # THE FIRST VERSION OF THIS RETRY NEVER RAN. It sat in the except branch and read
+    # `if not _retry: again = _gemini(question, api_key, ...)` — three names lifted from
+    # _gemini's signature, none of which exist in this function: the parameter is `key`,
+    # there is no `_retry` here, and so a malformed reply raised NameError inside the
+    # handler for a malformed reply. The reader saw a 500 rather than a second attempt,
+    # which is precisely the case the retry was written for. It is a plain function call
+    # now, outside any except branch, where the names are the ones in scope.
+    out = _parse_reply(raw)
+    if out is None:
+        try:
+            out = _parse_reply(_gemini(q, key, history, _retry=True))
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError):
+            out = None
+    if out is None:
         return {"kind": "refer",
                 "answer": "Something went wrong at my end rather than yours \u2014 twice. "
                           "Every page is still where it was, and email always works. "
@@ -980,12 +1185,42 @@ def answer(question: str, history: list | None = None, path: str | None = None) 
                 "links": [{"url": "/work/", "label": "Every question, and what came back"},
                           {"url": CONTACT, "label": "How to reach the author"}]}
 
-    kind = out.get("kind") if out.get("kind") in ("navigate", "define", "state", "refer") else "refer"
-    reply = str(out.get("answer", "")).strip()[:700]
+    return _shape(out, q, MODEL)
+
+
+def _shape(out: dict, q: str, model: str, source: str | None = None,
+           judge: bool = True) -> dict:
+    """Every rule that must hold whichever model answered.
+
+    THIS WAS INLINE IN answer(), WHICH MEANT IT GUARDED GEMINI AND NOTHING ELSE. The link
+    whitelist and the judgement refusal are the two things standing between a reader and a
+    confident invented answer, and a second backend added beside the first would have
+    inherited neither. They live in one function now so a third cannot miss them either.
+    """
+    kinds = ("navigate", "define", "state", "refer", "explain")
+    kind = out.get("kind") if out.get("kind") in kinds else "refer"
+    # An explanation earns room; a navigation answer does not. Three paragraphs in reply
+    # to "where is the rice case" is a worse answer than the link would have been.
+    #
+    # 3500 rather than 2400 because the first real reader answers ran to about 2,300
+    # characters of genuine prose and the tighter cap cut one off mid-word — a truncated
+    # explanation is worse than a short one, since the reader cannot tell which they got.
+    reply = str(out.get("answer", "")).strip()[:3500 if kind == "explain" else 700]
 
     # The second line, in code. If the question asks for judgement, it is referred no
     # matter what the model decided to do with it.
-    if JUDGEMENT.search(q) and kind != "refer":
+    #
+    # judge=False FOR READER MODE, and the reason is a distinction worth keeping straight.
+    # This guard exists so the assistant cannot improvise a verdict over an index — "should
+    # we use this for planning?" must reach the author. But reader mode is not working from
+    # an index: it has the technical article in front of it, where "why did the direction
+    # check fail?" is answered explicitly, at length, by the person who ran the check.
+    # Refusing that is not caution, it is refusing to read aloud from the page the reader is
+    # already on. Gemini's reader path never passed through here, so applying the guard to
+    # Claude's would have made the better model the more useless one. The READER prompt
+    # carries its own refusal rules for actual judgement, and JUDGEMENT still governs every
+    # answer built from the site map.
+    if judge and JUDGEMENT.search(q) and kind != "refer":
         kind = "refer"
         reply = ("That needs a judgement rather than a lookup, and it is the kind of "
                  "question this site answers carefully rather than quickly. Ask the "
@@ -1013,8 +1248,68 @@ def answer(question: str, history: list | None = None, path: str | None = None) 
     if also and all(l["url"] != CONTACT for l in links):
         links.append({"url": CONTACT, "label": "How to reach the author"})
 
-    return {"kind": kind, "answer": reply, "links": links,
-            "also_refer": also, "model": MODEL}
+    doc = {"kind": kind, "answer": reply, "links": links,
+           "also_refer": also, "model": model}
+    if source:
+        doc["source"] = source
+    return doc
+
+
+# ── the guard's own test, which costs nothing ────────────────────────────────────────
+# The paid suite measures what the MODEL does. This measures what the code does when the
+# model is wrong or absent, so it runs on every `ops/assistant test` before a single token
+# is spent. It exists because JUDGEMENT was pinned to pronouns for months — refusing
+# "should we use this" and answering "should the government use this" — and no test could
+# have caught it, there being no test.
+JUDGEMENT_MUST_REFUSE = (
+    "should the government use this for planning?",
+    "should we use this for planning?",
+    "should i rely on the rice numbers?",
+    "is Jakarta's subsidence dangerous?",
+    "is the rice model reliable?",
+    "can this be deployed?",
+    "can the poverty model be trusted?",
+    "can the ministry rely on this?",
+    "do you recommend this for policy?",
+    "would you trust the haze attribution?",
+    "is it safe to use the nightlights case?",
+    "how dangerous is the subsidence?",
+    "apakah model padi layak dipakai untuk kebijakan?",
+)
+
+# Navigation and definition questions that share vocabulary with the ones above. Widening
+# the guard is only safe if these keep working, and "can i download the data?" sits one
+# word away from "can this be deployed?".
+JUDGEMENT_MUST_ANSWER = (
+    "where is the rice case?",
+    "what is peat?",
+    "which cases are deployable?",
+    "can i find the technical article?",
+    "is there a page about forests?",
+    "what data does the haze case use?",
+    "where can i see all ten verdicts?",
+    "what is the operational verdict for poverty?",
+    "how is subsidence measured?",
+    "is the trade case about imports or exports?",
+    "can you show me the plain language page?",
+    "can i download the data?",
+    "apa itu Sentinel-1?",
+    "apa yang bisa saya lihat di situs ini?",
+    "di mana halaman tentang kemiskinan?",
+)
+
+
+def check_judgement_guard() -> list[str]:
+    """Gaps and false positives in JUDGEMENT. Empty list means clean. No model, no cost."""
+    bad = []
+    for q in JUDGEMENT_MUST_REFUSE:
+        if not JUDGEMENT.search(q):
+            bad.append(f"NOT REFUSED: {q}")
+    for q in JUDGEMENT_MUST_ANSWER:
+        m = JUDGEMENT.search(q)
+        if m:
+            bad.append(f"WRONGLY REFUSED: {q}   (matched {m.group(0)!r})")
+    return bad
 
 
 # ── the suite ────────────────────────────────────────────────────────────────────────

@@ -534,7 +534,12 @@
     fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: q, history: turns.slice(-8) })
+      /* The page the question was asked from, so the server can answer out of that case's
+         technical article rather than out of the site map. Sent as a path only — it is
+         already in the request line of the log that served this page, so it tells the
+         server nothing it did not have, and it is never stored against the question. */
+      body: JSON.stringify({ q: q, history: turns.slice(-8),
+                             path: location.pathname })
     })
       .then(function (r) { return r.json(); })
       .then(function (d) {

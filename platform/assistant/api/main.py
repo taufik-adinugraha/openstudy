@@ -23,12 +23,14 @@ from __future__ import annotations
 
 import collections
 import os
+import secrets
 import sys
 import time
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import brain  # noqa: E402
@@ -102,6 +104,48 @@ class Ask(BaseModel):
     # The thread lives in the browser and arrives with each question, so this stays
     # stateless. Capped here as well as there: a client is not to be trusted about size.
     history: list[Turn] = Field(default_factory=list, max_length=16)
+    # WHICH PAGE THE QUESTION WAS ASKED FROM. Reader mode has existed in brain.py for some
+    # time and had never once run, because this field did not exist and the endpoint called
+    # brain.answer(q, history) with no path: case_of(None) returned None on every request,
+    # so the branch that reads the technical article was unreachable in production while
+    # passing its tests locally. A feature is not deployed until something sends it input.
+    path: str = Field(default="", max_length=200)
+
+
+# ── the author's own key ─────────────────────────────────────────────────────────────
+# WHY THIS GATE EXISTS. A Claude subscription is licensed for interactive use by the person
+# holding it, not as a backend serving a website's anonymous visitors. The author wants
+# Opus-quality answers on their own site while they evaluate it; that is fine, and it stays
+# fine only while the visitors are still being served by the free path. So the better model
+# is bound to a key rather than to the endpoint.
+#
+# It is a cookie and not a header because the point is to use the site normally — open a
+# case page, ask the widget a question, judge the answer in place. Set once, then invisible.
+DEV_COOKIE = "os_author"
+DEV_PER_DAY = int(os.environ.get("ASSISTANT_DEV_PER_DAY", "60") or 60)
+_dev_day = {"stamp": time.strftime("%Y-%m-%d"), "n": 0}
+
+
+def _dev(request: Request) -> bool:
+    """Is this the author, with a key that matches, and budget left today?"""
+    want = (os.environ.get("ASSISTANT_DEV_KEY") or "").strip()
+    if len(want) < 16:
+        # An empty or trivially short key would make every visitor the author. Refusing to
+        # honour one is safer than trusting that .env was filled in.
+        return False
+    got = (request.cookies.get(DEV_COOKIE) or "").strip()
+    if not got or not secrets.compare_digest(got, want):
+        return False
+    today = time.strftime("%Y-%m-%d")
+    if _dev_day["stamp"] != today:
+        _dev_day.update(stamp=today, n=0)
+    # A CAP ON THE AUTHOR TOO. Not to ration them, but because a stuck retry loop in the
+    # widget would otherwise spend a subscription's whole daily allowance overnight with
+    # nobody watching.
+    if _dev_day["n"] >= DEV_PER_DAY:
+        return False
+    _dev_day["n"] += 1
+    return True
 
 
 def _quota(ip: str) -> tuple[int, int]:
@@ -161,10 +205,47 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
         qlog.write(body.q, blocked, 0, True, lang)
         return JSONResponse(blocked, status_code=429)
     t0 = time.monotonic()
-    out = brain.answer(body.q, [t.model_dump() for t in body.history])
+    # OFF THE EVENT LOOP. brain.answer is synchronous: it makes a blocking HTTP call to
+    # Gemini and, for the author, waits on a `claude -p` subprocess that took 30 seconds on
+    # a 17,000-token article prompt. Awaiting it directly in an async endpoint blocks the
+    # single event loop, which would have frozen /assistant/api/quota, the traffic snapshot
+    # and every other visitor's question for the whole of that half-minute.
+    out = await run_in_threadpool(
+        brain.answer, body.q, [t.model_dump() for t in body.history],
+        body.path or None, _dev(request))
     qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
     out.update(meter)
     return JSONResponse(out)
+
+
+@app.get("/assistant/api/unlock")
+def unlock(request: Request, k: str = "") -> JSONResponse:
+    """Set the author's cookie, so this browser gets the better model from now on.
+
+    Visited once by hand: /assistant/api/unlock?k=<the key in .env>. The key is compared
+    with compare_digest rather than == so a wrong guess takes the same time as any other,
+    and the response never echoes what was sent.
+    """
+    want = (os.environ.get("ASSISTANT_DEV_KEY") or "").strip()
+    if len(want) < 16 or not k or not secrets.compare_digest(k.strip(), want):
+        # Deliberately identical whether the key is wrong or not configured at all: the
+        # difference is information about the server, and the person entitled to it
+        # already has the .env file.
+        return JSONResponse({"ok": False}, status_code=403)
+    r = JSONResponse({"ok": True, "model": os.environ.get("CLAUDE_MODEL", "sonnet"),
+                      "cli": brain.claude_cli.available(), "per_day": DEV_PER_DAY})
+    r.set_cookie(DEV_COOKIE, want, max_age=180 * 24 * 3600, httponly=True,
+                 secure=True, samesite="lax", path="/")
+    return r
+
+
+@app.get("/assistant/api/lock")
+def lock() -> JSONResponse:
+    """Give the cookie back. The counterpart to unlock, so testing can be ended from the
+    browser rather than by clearing site data."""
+    r = JSONResponse({"ok": True})
+    r.delete_cookie(DEV_COOKIE, path="/")
+    return r
 
 
 @app.get("/assistant/api/traffic")

@@ -39,7 +39,13 @@ PRUNE_BYTES = 1_500_000
 # The whitelist IS the privacy guarantee. Nothing reaches the file that is not named here,
 # so adding a field is a deliberate edit to this tuple rather than something that can be
 # slipped in by passing a bigger dict. `ops/assistant test` asserts on it.
-FIELDS = ("ts", "at", "q", "kind", "links", "also_refer", "source", "lang", "ms", "limited")
+# "model" and "cost_usd" are about the SERVER, not the person asking, which is why they
+# are allowed to join this list: the whitelist exists to keep out anything that could
+# identify or follow a reader, and which model priced a question at what does neither.
+# They are here because the alternative was pricing conversations from modelled token
+# counts in ops/assistant cost, when the CLI reports the real figure on every call.
+FIELDS = ("ts", "at", "q", "kind", "links", "also_refer", "source", "lang", "ms",
+          "limited", "model", "cost_usd")
 
 
 def record(q: str, out: dict, ms: int, limited: bool, lang: str) -> dict:
@@ -55,6 +61,8 @@ def record(q: str, out: dict, ms: int, limited: bool, lang: str) -> dict:
         "lang": lang,
         "ms": ms,
         "limited": limited,
+        "model": out.get("model"),
+        "cost_usd": out.get("cost_usd"),
     }
 
 

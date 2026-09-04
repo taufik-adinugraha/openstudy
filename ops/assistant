@@ -28,6 +28,7 @@ does not exist or a heading that did not render.
 from __future__ import annotations
 
 import argparse
+import time
 import html
 import json
 import pathlib
@@ -170,6 +171,11 @@ def main() -> int:
     ct.add_argument("--out-rate", type=float, default=None,
                     help="USD per 1M output tokens")
     ct.add_argument("--idr", type=float, default=16500.0)
+    cl = sub.add_parser("claude")
+    cl.add_argument("question")
+    cl.add_argument("--path", default="", help="page the question is asked from, e.g. /haze/")
+    cl.add_argument("--models", default="", help="comma-separated: haiku,sonnet,opus")
+    cl.add_argument("--idr", type=float, default=16500.0)
     lg = sub.add_parser("log")
     lg.add_argument("-n", type=int, default=20)
     args = ap.parse_args()
@@ -453,6 +459,45 @@ def main() -> int:
         print(f"  the assistant is not built yet: {e}", file=sys.stderr)
         return 1
 
+    if args.cmd == "claude":
+        # The same question through the local CLI, priced from what it reports rather than
+        # modelled from token counts. --path is what makes it read a technical article
+        # instead of the site map, so `--path /haze/article/` is the interesting case.
+        import claude_cli
+        if not claude_cli.available():
+            print("  claude CLI not found. Set CLAUDE_BIN, or add ~/.npm-global/bin "
+                  "to PATH.")
+            return 1
+        rows = []
+        for model in (args.models.split(",") if args.models else [None]):
+            m = (model or "").strip() or None
+            t0 = time.monotonic()
+            r = brain.claude_answer(args.question, path=args.path or None, model=m)
+            wall = time.monotonic() - t0
+            if not r:
+                print(f"\n  ── {m or 'default'} ── nothing came back "
+                      f"(not logged in, or timed out)")
+                continue
+            tk = r.get("tokens") or {}
+            print(f"\n  ── {r.get('model')} · {r.get('source')} · {wall:.1f}s ──")
+            print(f"  {r['answer']}")
+            for l in r.get("links") or []:
+                print(f"     -> {l['url']}  {l['label']}")
+            rows.append((r.get("model"), tk.get("in"), tk.get("out"),
+                         tk.get("cached"), r.get("cost_usd")))
+        if rows:
+            print(f"\n  {'model':<22} {'in':>8} {'out':>7} {'cached':>8} "
+                  f"{'per q':>10} {'20 q':>12}")
+            for name, tin, tout, cached, usd in rows:
+                # IDR at the rate ops/assistant cost already uses, so the two agree.
+                per = (usd or 0) * args.idr
+                print(f"  {str(name)[:22]:<22} {tin or 0:>8,} {tout or 0:>7,} "
+                      f"{cached or 0:>8,} Rp {per:>7,.0f} Rp {per * 20:>9,.0f}")
+            print("\n  Cost is API-EQUIVALENT. On a subscription these calls are not")
+            print("  charged against the Rp 100K API credit — the figure is what the")
+            print("  same question would cost if the site served it through the API.")
+        return 0
+
     if args.cmd == "ask":
         r = brain.answer(args.question)
         print(f"\n  Q  {args.question}")
@@ -478,7 +523,18 @@ def main() -> int:
             if r.returncode != 0:
                 print(f"  {js.relative_to(ROOT)} DOES NOT PARSE:\n{r.stderr[:400]}")
                 return 1
+
             print(f"  {js.relative_to(ROOT)} parses")
+        # Free, and it runs before the paid suite so a broken guard costs nothing to find.
+        gaps = brain.check_judgement_guard()
+        if gaps:
+            print(f"  THE JUDGEMENT GUARD HAS {len(gaps)} PROBLEM(S) — these are questions "
+                  f"the site promises never to answer:")
+            for g in gaps:
+                print(f"    {g}")
+            return 1
+        print(f"  judgement guard: {len(brain.JUDGEMENT_MUST_REFUSE)} refused, "
+              f"{len(brain.JUDGEMENT_MUST_ANSWER)} still answered")
         return brain.run_suite()
 
     ap.print_help()
