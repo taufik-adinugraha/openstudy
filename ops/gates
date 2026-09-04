@@ -710,6 +710,44 @@ def mail_route() -> list[str]:
     return problems
 
 
+def view_labels() -> list[str]:
+    """Every case names its three views with the same words.
+
+    THE PLAIN VIEW HAD EIGHT NAMES. Counted across the repo: "for anyone" 105 times,
+    "plain-language" 61, "plain language" 54, "written for anyone" 43, "plainly" 39,
+    "plain words" 12, "in plain words" 8, "for everyone" 2 — the last pair added by me,
+    which is how fast it happens. A reader following the switcher from one case to the
+    next met a different name for the same thing, and the assistant's own index recorded a
+    third.
+
+    Standardised on "Plain language", because the URL is /plain/ and the page titles
+    already say "in plain language": a label that disagrees with the address it points at
+    is one more thing for somebody to reconcile.
+
+    This checks the LABELS, not the prose. "Written for anyone, no background assumed" is
+    a good sentence and stays a sentence; it is only wrong as a name.
+    """
+    WANT = {"vn-lg": {"Plain language", "Technical article", "Dashboard", "All cases"},
+            "vn-sm": {"Plain", "Technical", "Dashboard", "All cases"}}
+    bad = []
+    for f in sorted(ROOT.glob("cases/*/web/src/pages/*.astro")):
+        text = f.read_text(errors="ignore")
+        for cls, allowed in WANT.items():
+            for m in re.finditer(rf'<span class="{cls}">([^<]+)</span>', text):
+                if m.group(1) not in allowed:
+                    bad.append(f"{f.relative_to(ROOT)}: {cls} says {m.group(1)!r}, "
+                               f"not one of {sorted(allowed)}")
+    # and the value the index records, which the assistant maps to a phrase
+    idx = (ROOT / "ops" / "assistant").read_text()
+    if '"plain/": "plain language"' not in idx:
+        bad.append("ops/assistant no longer records the plain view as 'plain language'")
+    brain = (ROOT / "platform" / "assistant" / "api" / "brain.py").read_text()
+    if '"plain language": (' not in brain:
+        bad.append("brain.py VIEW_NAME has no key for 'plain language' — the index value "
+                   "and the phrase map have drifted apart")
+    return bad
+
+
 def main() -> int:
     arg = sys.argv[1] if len(sys.argv) > 1 else ""
     if arg == "write":
@@ -744,6 +782,14 @@ def main() -> int:
         print(f"\n  {len(problems)} case(s) off the standard"
               + ("" if problems else
                  f"   — every published case is exactly {', '.join(CASE_PAGES)}"))
+        return 1 if problems else 0
+    if arg == "labels":
+        problems = view_labels()
+        for x in problems:
+            print(f"  {x}")
+        print(f"\n  {len(problems)} label(s) off the standard"
+              + ("" if problems else
+                 "   — every case names its views Plain language / Technical article"))
         return 1 if problems else 0
     if arg == "furniture":
         problems = stray_furniture()
@@ -835,6 +881,11 @@ def main() -> int:
     stray = stray_furniture()
     for x in stray:
         print(f"      furniture: {x}")
+        problems.append(x)
+
+    labels = view_labels()
+    for x in labels:
+        print(f"      labels: {x}")
         problems.append(x)
 
     theme = theme_drift()

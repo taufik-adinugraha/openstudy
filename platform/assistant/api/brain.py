@@ -1308,7 +1308,7 @@ WHERE_AM_I = re.compile(
 
 VIEW_NAME = {
     "dashboard": ("the interactive dashboard", "dasbor interaktif"),
-    "written for anyone": ("the plain-language version", "versi bahasa sederhana"),
+    "plain language": ("the plain-language version", "versi bahasa sederhana"),
     "technical article": ("the technical article", "artikel teknis"),
 }
 
