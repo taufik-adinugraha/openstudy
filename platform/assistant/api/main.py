@@ -126,7 +126,20 @@ app = FastAPI(title="openstudy-assistant", docs_url=None, redoc_url=None)
 
 class Turn(BaseModel):
     role: str = Field(default="user", max_length=8)
-    text: str = Field(default="", max_length=600)
+    # 4000, NOT 600, AND THE 600 WAS A SILENT KILL SWITCH ON EVERY CONVERSATION.
+    #
+    # The widget keeps the thread in the browser and sends the last few turns back with
+    # each question — including its own previous answers, in full. A reader-mode answer
+    # runs to one or two thousand characters, so the moment one arrived, EVERY subsequent
+    # question was rejected 422 by validation before reaching a single line of routing.
+    # The widget renders `d.answer || "No answer came back."`, and a 422 body is valid
+    # JSON with no answer field, so the reader saw that flat sentence and no reason for it.
+    #
+    # The cap was never meant as a rejection. brain.py already truncates each turn to 600
+    # characters when it builds the prompt — that is the real limit, applied where it
+    # belongs. This is only a ceiling against an absurd payload, and it is above anything
+    # the widget can produce.
+    text: str = Field(default="", max_length=4000)
 
 
 class Ask(BaseModel):

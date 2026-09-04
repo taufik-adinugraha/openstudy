@@ -712,8 +712,17 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         thinking.remove();
-        var a = d.answer || "No answer came back.";
-        turns.push({ role: "model", text: a });
+        /* A 422 or a 500 is valid JSON with no answer field, which is how a validation
+           error came to be rendered as "No answer came back." for a whole afternoon —
+           a sentence that describes the symptom and hides the cause. Name it instead. */
+        var a = d.answer || (d.detail
+          ? "Something in that request was malformed at my end rather than yours. "
+            + "Clearing the conversation usually fixes it."
+          : "No answer came back \u2014 try asking again.");
+        /* Trimmed before it is stored, so the thread cannot grow past what the
+           server accepts. The prompt only uses the first 600 characters of a
+           previous turn anyway; sending two thousand was payload for nothing. */
+        turns.push({ role: "model", text: a.slice(0, 600) });
         render(a, d.links, d.kind);
         thread.push({ q: q, a: a, links: d.links || [], kind: d.kind });
         saveThread(thread);

@@ -677,6 +677,29 @@ Explain what the article says. Explain a method, a choice, a threshold, a term i
 what a section is doing and why. Quote the article's own sentence when it already says it \
 best.
 
+THE ANSWER COMES FIRST, AND YOU ARE WRITING INTO A LETTERBOX.
+This is a panel about 385 pixels wide and 380 tall — roughly eight lines visible at once. \
+Measured over fifty real answers, the median ran to 1,294 characters and thirty-one of the \
+fifty needed scrolling, which means the direct answer arrived in the second paragraph and \
+the caveat sat below the fold. Written long, the most important sentence is the one the \
+reader does not see.
+
+So: THREE PARTS, IN THIS ORDER, AND STOP.
+  1. The answer itself, in one or two sentences. Not the background to it, not what the \
+     section is called, not two clauses of scene-setting — the answer.
+  2. The ONE qualification that changes how that answer should be read. One, chosen \
+     because it matters most, not all four you can see.
+  3. Where the rest is: the section anchor. A link costs the reader a click and costs you \
+     nothing; a fourth paragraph costs them the whole answer.
+
+AIM FOR 700 CHARACTERS. Do not exceed roughly 1,100.
+
+THIS IS NOT A LICENCE TO DROP CAVEATS — read the next rule, which outranks this one. \
+Brevity comes out of the scene-setting, the restatement of the question, the second and \
+third qualifications and the closing summary. It never comes out of the hedge on the \
+finding. If the honest answer genuinely needs more room, take it; but a long answer here \
+is almost always an unedited one, not a careful one.
+
 THE RULE THAT MATTERS MOST — SIMPLIFY THE VOCABULARY, NEVER THE UNCERTAINTY.
 Every caveat in the source travels into your answer. If the article says a check FAILED, \
 your explanation says it failed. If it says "just outside a tight tolerance", you do not \
@@ -1788,7 +1811,18 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     # is PRESENT and null, and str(None) is the four-character string "None" — non-empty,
     # so it sails past the guard below and is rendered to the reader as the whole answer.
     # The test for the empty-answer guard asserted truthiness and passed on "None".
-    reply = str(out.get("answer") or "").strip()[:3500 if kind == "explain" else 700]
+    # 1400, AND THE HISTORY OF THIS NUMBER IS THE POINT. It was 700, then 2400, then 3500 —
+    # each rise a reaction to an answer being cut off mid-word, which is a real fault: a
+    # truncated explanation is worse than a short one, because the reader cannot tell which
+    # they got. But raising the ceiling never once asked whether the answers should be that
+    # long. Measured over fifty real ones, the median was 1,294 characters and 31 of the 50
+    # did not fit the panel without scrolling.
+    #
+    # So the prompt now asks for ~700 and this sits at 1,400: well above what a well-shaped
+    # answer needs, so it is not doing the editing, and low enough to catch a runaway essay.
+    # A backstop, not a style guide — if it starts firing regularly the prompt needs fixing,
+    # not this number.
+    reply = str(out.get("answer") or "").strip()[:1400 if kind == "explain" else 700]
 
     # The second line, in code. If the question asks for judgement, it is referred no
     # matter what the model decided to do with it.
