@@ -125,7 +125,7 @@
   .ask-x:hover, .ask-x:focus-visible { color: var(--ink, #e6edf3); }
   .ask-log { flex: 1 1 auto; min-height: 0;
     overflow-y: auto; padding: 0.7rem; display: flex; flex-direction: column;
-    gap: 0.7rem; font-size: 0.82rem; line-height: 1.55; color: var(--ink, #e6edf3); }
+    gap: 0.7rem; font-size: 0.74rem; line-height: 1.5; color: var(--ink, #e6edf3); }
   .ask-hint { color: var(--muted, #8a9); }
   .ask-hint b { color: var(--ink, #e6edf3); font-weight: 600; }
   .ask-q { color: var(--muted, #8a9); }
@@ -133,27 +133,31 @@
   .ask-a { white-space: pre-wrap; }
   .ask-links { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.35rem; }
   .ask-links a { color: var(--accent, #8fd6c8); text-decoration: underline;
-    text-underline-offset: 2px; font-size: 0.8rem; }
-  .ask-kind { font-size: 0.68rem; letter-spacing: 0.04em; text-transform: uppercase;
+    text-underline-offset: 2px; font-size: 0.72rem; }
+  .ask-kind { font-size: 0.62rem; letter-spacing: 0.04em; text-transform: uppercase;
     color: var(--muted, #8a9); }
   .ask-form { display: flex; gap: 0.4rem; padding: 0.6rem 0.7rem;
     border-top: 1px solid var(--rule, #223); }
   .ask-form input { flex: 1 1 auto; min-width: 0; padding: 0.45rem 0.5rem;
-    font: inherit; font-size: 0.82rem; color: var(--ink, #e6edf3);
+    font: inherit; font-size: 0.76rem; color: var(--ink, #e6edf3);
     background: transparent; border: 1px solid var(--rule, #223); border-radius: 8px; }
   .ask-form input:focus-visible { outline: 2px solid var(--accent, #8fd6c8);
     outline-offset: 1px; }
-  .ask-form button { padding: 0.45rem 0.6rem; font: inherit; font-size: 0.8rem;
+  .ask-form button { padding: 0.45rem 0.6rem; font: inherit; font-size: 0.74rem;
     color: var(--accent, #8fd6c8); background: transparent;
     border: 1px solid var(--accent, #8fd6c8); border-radius: 8px; cursor: pointer; }
   .ask-form button[disabled] { opacity: 0.5; cursor: default; }
   /* The disclosure. Small, but permanently on screen rather than in the welcome text that
      scrolls away after the first answer — a notice a reader has to scroll back to find is
      not a notice. Sits under the input, where the words are actually typed. */
-  .ask-note { padding: 0 0.7rem 0.6rem; font-size: 0.66rem; line-height: 1.45;
+  .ask-note { padding: 0 0.7rem 0.6rem; font-size: 0.62rem; line-height: 1.45;
     color: var(--muted, #8a9); }
   .ask-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   .ask-note a:hover, .ask-note a:focus-visible { color: var(--accent, #8fd6c8); }
+  /* iOS Safari zooms the whole page when a focused input is smaller than 16px,
+     so the panel would jump and re-centre on every tap. The phone keeps 16px on
+     the input alone; everything else stays at the smaller desktop size. */
+  @media (max-width: 640px) { .ask-form input { font-size: 16px; } }
   @media print { .ask-fab, .ask-panel { display: none !important; } }
   @media (max-width: 26rem) { .ask-panel { right: 0.5rem; width: calc(100vw - 1rem); }
     .ask-fab { right: 0.5rem; } }
