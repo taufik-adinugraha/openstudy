@@ -654,8 +654,17 @@ const confs = PUBS.filter((p) => p.kind === "conference");
        on a CV that someone skims, the dated list is what gets read. Its caption goes
        with it (marked `story`), and the rail's "drawn to scale" subtitle goes too,
        since nothing is being drawn any more. */
+    /* THE SECTION'S FURNITURE GOES; ITS CONTENT MUST NOT. Hiding #timeline outright was
+       tried first and was badly wrong: the roles list lives INSIDE this section, so it
+       took all eleven roles and their notes off the paper — the single most important
+       thing on a CV, and the very content the split above promises to keep. The page
+       count falling from three to two is what gave it away.
+       So: the rail and its divider go, the "Where the time went" heading goes, and the
+       drawn-to-scale graphic stays hidden as before. What is left under them is the dated
+       list of roles, which is what a skimmed CV is read for. */
     #timeline .tlwrap { display: none !important; }
-    #timeline .rail span { display: none !important; }
+    #timeline .rail { display: none !important; }
+    #timeline .col > h2 { display: none !important; }
 
     /* Printing every URL after its link is right for a DOI and wrong for a repository
        whose name is already the link text, where it just doubles the line. */
@@ -798,10 +807,15 @@ const confs = PUBS.filter((p) => p.kind === "conference");
     .t-amber .cell.on { background: var(--locus) !important; }
     .t-coral .cell.on { background: var(--flag) !important; }
 
-    /* The timeline is the one graphic worth the ink. Its blur layer is not. */
-    .tlwrap { overflow: visible !important; }
-    .tl { min-width: 0 !important; width: 100% !important; }
-    .tl .bar .glow { display: none !important; }
-    .tl .bar rect { animation: none !important; transform: none !important; opacity: 1 !important; }
+    /* THE TIMELINE'S PRINT RULES ARE GONE, and they had been dead for some time. Four
+       of them styled the graphic for paper — overflow, width, no blur layer, no grow
+       animation — under a comment calling it "the one graphic worth the ink", while a
+       rule further up set `#timeline .tlwrap { display: none !important }`. The hide won,
+       so paper got the rail, the divider and the heading "Where the time went" with
+       nothing at all beneath them: a section introducing content that was not there,
+       which reads as a broken render rather than as an omission.
+       The dated roles list carries the same facts in the form a CV wants them, which is
+       the argument the hide was making. It is made once now, by dropping the section
+       whole, instead of twice in contradiction. */
   }
 </style>
