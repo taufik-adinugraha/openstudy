@@ -315,17 +315,33 @@ const confs = PUBS.filter((p) => p.kind === "conference");
     <div class="col wide">
       <h2>Things that run</h2>
       <p>
-        Three, from <a href={ME.github}>github.com/taufik-adinugraha</a>. The third is
-        the one worth a second look: a working speech-recognition system for Qur'an
-        recitation, trained on around 600 hours of audio from some forty reciters and
-        served from a Django application — first committed in <b>September 2021</b>,
-        which is a year before OpenAI released Whisper and made that class of thing a
-        weekend project. It was not one in 2021.
+      {/* THE ITEMS SAY THIS ALREADY. This paragraph used to single out the third
+          repository and describe it — 600 hours, forty reciters, a Django application,
+          first committed September 2021, before Whisper — every one of which is in that
+          item's own description and note, a few centimetres below. Saying a thing twice
+          is not emphasis, it is padding, and on paper it cost a paragraph of a document
+          that has to stay short enough to be read.
+
+          Its one original thought was the judgement after the date: that Whisper later
+          made this class of thing a weekend project, and it was not one in 2021. That
+          moved into the note, where it sits against the fact it qualifies rather than a
+          section away from it. What is left is the only thing the items cannot say for
+          themselves — whose account they are on. */}
+      <p>
+        Three, from <a href={ME.github}>github.com/taufik-adinugraha</a>.
       </p>
       <ul class="repos">
         {REPOS.map((r) => (
           <li>
-            <a href={`${ME.github}/${r.name}`}><code>{r.name}</code></a>
+            {/* The bare name is enough on screen, where it is a link. On paper it is
+                a word: nobody can turn "openstudy" into an address without already
+                knowing the handle, so print spells the whole path out. Derived from
+                ME.github rather than typed, so the handle cannot drift from the one
+                in the paragraph above. */}
+            <a href={`${ME.github}/${r.name}`}>
+              <code class="screenonly">{r.name}</code>
+              <code class="printonly">{ME.github.replace("https://", "")}/{r.name}</code>
+            </a>
             <span class="rl">{r.lang}</span>
             <span class="rw">{r.what}{r.note && <em class="rnote2"> {r.note}</em>}</span>
           </li>
@@ -588,6 +604,13 @@ const confs = PUBS.filter((p) => p.kind === "conference");
        about why the two kinds are kept apart: a page and a half of a document that has to
        stay short enough to be read. */
     #publications { display: none !important; }
+
+    /* THE CORRECTION INVITATION IS SCREEN-ONLY HERE. It reads "Report a correction — it
+       opens a pre-filled issue — or email …", which describes a click, offered to somebody
+       holding a sheet of paper. It comes from the shared layout and is right on all forty
+       other pages; on a printed CV the route it offers cannot be taken, and the email it
+       ends with is already in the first inch of page 1. */
+    .fixme { display: none !important; }
 
     /* The four era chapters are narrative end to end. With their bodies dropped they
        printed as four headings with nothing beneath them, which reads as a broken

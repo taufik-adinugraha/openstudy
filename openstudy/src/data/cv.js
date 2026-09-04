@@ -18,7 +18,7 @@ export const ME = {
 
 /** The spine of the whole page, stated once. */
 export const THESIS =
-  "Every job on this page has been the same job: build the thing that measures " +
+  "Every job in this record has been the same job: build the thing that measures " +
   "something nobody has measured yet, then check it against reality hard enough to " +
   "find out where it breaks.";
 
@@ -157,7 +157,7 @@ export const ROLES = [
     note: "Built solo · two projects of about two months each, four months of work in total · pileg and pilpres on 14 February 2024, pilkada on 27 November 2024 · thousands of polling stations reporting by WhatsApp and SMS, validated on arrival, live dashboard and a feed to national media the same afternoon" },
   { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "Advanced analytics and AI", span: [2024.95, 2026.75], note: "Recommendation engine · semantic search · diagnostic engine · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · AWS, GCP, Azure; Kafka, Debezium, Airflow, GitHub Actions" },
   { era: "bati", org: "dakwah-lens.id", url: "https://dakwah-lens.id", what: "Community project", span: [2025.6, 2026.75], note: "Non-profit media monitoring and generative AI · 27 news outlets and 4 social platforms · every citation retrieved from a verified corpus, never generated" },
-  { era: "bati", org: "openstudy.id", url: "/", what: "This site", span: [2026.2, 2026.75], note: "Ten public-data cases · 42 checks written before the analyses ran, 19 failed and all 19 published" },
+  { era: "bati", org: "openstudy.id", url: "/", what: "Public-data case studies", span: [2026.2, 2026.75], note: "Ten public-data cases · 42 checks written before the analyses ran, 19 failed and all 19 published" },
 ];
 
 /*
@@ -325,7 +325,7 @@ export const REPOS = [
   {
     name: "openstudy",
     lang: "Astro · Python",
-    what: "This site: ten public-data cases with their pipelines, models and evaluation.",
+    what: "openstudy.id: ten public-data cases with their pipelines, models and evaluation.",
   },
   {
     // Labelled "TypeScript" at first, from the GitHub `language` field. That field
@@ -347,7 +347,7 @@ export const REPOS = [
     // September 2021, last February 2022. OpenAI released Whisper in September 2022.
     // Doing this with DeepSpeech, in Django, on self-collected recitation audio, a
     // year before a general speech model made it a weekend project.
-    note: "Begun September 2021 — a year before Whisper was released.",
+    note: "Begun September 2021 — a year before Whisper was released and made this class of thing a weekend project. It was not one in 2021.",
   },
 ];
 
