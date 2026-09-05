@@ -17,6 +17,10 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
 import A from "../data/article.json";
+// Its own file, NOT article.json: that record is rewritten wholesale by the pipeline,
+// which is how the benchmark sections came within one run of being deleted silently.
+// Regenerate with pipeline/auc_ci.py.
+import CI from "../data/auc_ci.json";
 
 /* The case's validated chart palette, unchanged: model / climatology / persistence / CEMS FWI.
    --fire is never used for a series here either, so a hot dot still means "something burned". */
@@ -1056,7 +1060,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         the honest margin at one day is {(FW1.like_for_like.model_auc - FW1.components.bui.auc).toFixed(4)}
         AUC over BUI rather than {(FW1.like_for_like.model_auc - FW1.components.fwi.auc).toFixed(4)}
         over FWI, so "we beat the FWI" should read "we beat the best drought-code member of the
-        FWI family, by a slightly smaller margin". It buys a great deal more. Three independent
+        FWI family, by a slightly smaller margin". That margin carries an interval, and the
+        interval is the part worth stating: <b>{CI.margin.bui.delta.toFixed(4)} AUC, 95% CI
+        {CI.margin.bui.ci95[0].toFixed(4)} to {CI.margin.bui.ci95[1].toFixed(4)}</b>, from a
+        bootstrap that resamples the {CI.cells.toLocaleString("en-US")} grid CELLS rather than
+        the {CI.rows.toLocaleString("en-US")} cell-days. Resampling rows instead would treat each
+        cell's {CI.rows_per_cell_median} observations as independent and report an interval
+        {CI.margin.bui.widening}&#215; narrower than the design supports. Either way the margin is
+        nowhere near zero — which is exactly why the wider number costs this case nothing to
+        publish. It buys a great deal more. Three independent
         lines — a 2007 operational design decision, a 2025 hydrological study over the same box,
         and this case's own held-out data — agree that the composite index published daily by the
         ASEAN Specialised Meteorological Centre and by BMKG is mis-specified for peat, and agree on
