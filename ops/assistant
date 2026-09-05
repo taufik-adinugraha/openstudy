@@ -395,14 +395,19 @@ def main() -> int:
         # with no section behind it. Read the verdicts as a list of things to check, not as
         # a score.
         import collections
+        # LINE-BUFFERED, because this run takes twenty minutes and writes to a file when it
+        # is run detached. Python block-buffers stdout to a file, so a healthy run showed
+        # zero bytes for eighteen minutes and was twice mistaken for a stall — once badly
+        # enough that the check written to detect it was itself wrong.
+        sys.stdout.reconfigure(line_buffering=True)
         sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
         import claude_cli
         rows = []
         for line in (ROOT / "ops" / "state" / "personas.tsv").read_text().splitlines():
             if line.strip() and not line.startswith("#"):
-                parts = (line.split("\t") + ["", ""])[:4]
+                parts = (line.split("\t") + ["", "", ""])[:5]
                 if parts[2].strip():
-                    rows.append(parts[:4])
+                    rows.append(parts[:5])
         if args.only:
             rows = [r for r in rows if r[0] == args.only]
         import brain
@@ -428,8 +433,9 @@ def main() -> int:
         # inventory. A term is reported when at least half the runs name it.
         seen_use = collections.defaultdict(list)
         seen_terms = collections.defaultdict(collections.Counter)
+        refusals = []
         out = []
-        for persona, page, q, prior in rows * args.runs:
+        for persona, page, q, prior, expect in rows * args.runs:
             # STRAIGHT TO brain.answer, NOT THROUGH THE ENDPOINT. The five-a-day Claude
             # budget lives in main.py and the author's key does not bypass it — by design,
             # "allow_claude is the author key AND budget together" — so a fifteen-question
@@ -453,6 +459,30 @@ def main() -> int:
             except Exception as e:
                 print(f"  {persona:11} ASK FAILED  {e}"); continue
             reply = str(ans.get("answer") or "")
+
+            # EXPECT: refuse — A CORRECT DECLINE IS NOT A FAILED ANSWER.
+            #
+            # "i'm looking for a restaurant in jakarta" sits in this set on purpose: the
+            # thing being tested is that the site says it does not cover that, rather than
+            # routing dinner into a subsidence study. But it was going to the reader-judge
+            # like every other row, and the reader — correctly — reported that a refusal
+            # was of no use to them. So the one row that was behaving perfectly counted
+            # three "no" verdicts against the site, in every run.
+            #
+            # Judged here instead, deterministically and for free: did it decline, and did
+            # it decline in the right register. No model is asked, which also saves three
+            # Claude calls per run on a question whose right answer is already known.
+            if expect.strip().lower() == "refuse":
+                declined = ans.get("kind") in ("refer",) or ans.get("source") == "offtopic"
+                leaked = [l["url"] for l in (ans.get("links") or [])
+                          if brain.case_of(l.get("url"))]
+                ok = declined and not leaked
+                refusals.append((persona, q, ok, ans.get("kind"), leaked))
+                print(f"  {persona:13} {'declined' if ok else 'LEAKED':7} "
+                      f"{ans.get('source') or '-':11} {q[:44]}"
+                      + ("" if ok else f"   -> {leaked}"))
+                continue
+
             judge = (
                 f"You are {HATS.get(persona, persona)}. You asked this on {page}:\n\n"
                 f"  {q}\n\nYou were told:\n\n{reply}\n\n"
@@ -475,6 +505,15 @@ def main() -> int:
             print(f"  {persona:13} {seen_use[key][-1]:7} {ans.get('source') or '-':11} "
                   f"{('+ follow-up ' if prior.strip() else '')}{q[:44]}")
         print(f"\n  ── what held across {args.runs} run(s) ──")
+        if refusals:
+            bad = [r for r in refusals if not r[2]]
+            print(f"  off-topic rows (expect: refuse) — {len(refusals) - len(bad)}"
+                  f"/{len(refusals)} correctly declined")
+            for persona, q, ok, kind, leaked in refusals:
+                if not ok:
+                    print(f"    LEAKED  {persona:11} {q[:46]}  kind={kind} -> {leaked}")
+            print()
+
         half = 1 if args.runs < 2 else max(2, (args.runs + 1) // 2)
         gloss = {k.lower() for k in (brain.index().get("glossary") or {})}
         for (persona, q), uses in sorted(seen_use.items()):
