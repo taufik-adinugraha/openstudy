@@ -1417,6 +1417,47 @@ def _plain(q: str) -> str:
     return re.sub(r"\s+", " ", t)
 
 
+# QUESTIONS ABOUT THE AUTHOR'S OWN RECORD GO TO THE AUTHOR.
+#
+# This is not a question for a model, the same way "what am I reading?" is not: it has one
+# right answer, the author gave it, and a lookup delivers it every time for nothing.
+CREDENTIALS = re.compile(
+    r"\b(ph\.?\s?d|doctorate|doctor|doctoral\s+degree|qualifications?|credentials?|"
+    r"gelar|pendidikan\w*|almamater)\b"
+    r"|\bdegrees?\b"
+    r"|\b(academic|education(?:al)?)\s+(background|history|record)\b"
+    r"|\bwhere\s+did\s+\w+\s+(study|graduate)\b",
+    re.I)
+
+
+def about_the_author(q: str, path: str | None) -> bool:
+    """A credential word only asks about a person when a person is in view.
+
+    On /cv/ that is the whole page. Elsewhere it takes a name or a pronoun, so that
+    "degrees of freedom" and "a degree of error" on a case page are left alone.
+    """
+    if (path or "").strip("/").split("/")[0].lower() == "cv":
+        return True
+    return bool(re.search(r"\b(taufik|nugraha|the author|penulis|his|he|him|dia|beliau)\b",
+                          q, re.I))
+
+
+ASK_THE_AUTHOR = {
+    "en": "That is one to ask Taufik directly.",
+    "id": "Itu sebaiknya ditanyakan langsung kepada Taufik.",
+}
+
+
+def credentials_answer(q: str, path: str | None, lang: str) -> dict:
+    links = [{"url": "/cv/#contact", "label": ("Isi pesan pertama yang baik"
+                                               if lang == "id"
+                                               else "What a first message should say")},
+             {"url": CONTACT, "label": ("Cara menghubungi penulis" if lang == "id"
+                                        else "How to reach the author")}]
+    return {"kind": "refer", "source": "credentials",
+            "answer": ASK_THE_AUTHOR.get(lang, ASK_THE_AUTHOR["en"]), "links": links}
+
+
 WHERE_AM_I = re.compile(
     # Both word orders, because a direct question and an embedded one differ: "what am i
     # reading" against "do you know what i am reading".
@@ -1731,6 +1772,9 @@ def plan(q: str, path: str | None, allow_claude: bool,
 
     if WHERE_AM_I.search(_plain(q)) and page_here(path):
         return "none", "location: the server was told the path"
+
+    if CREDENTIALS.search(q) and about_the_author(q, path):
+        return "none", "credentials: the author answers that one himself"
 
     # BEFORE THE JUDGEMENT GATE, because "how should I cite this?" is procedural and the
     # gate catches it on "should i" — refusing a question whose answer is a page on this
@@ -2109,6 +2153,9 @@ def free_answer(q: str, path: str | None = None,
     # Above the router, because the router would answer "what am I reading?" by scoring
     # the words against the site map and offering three plausible pages — a guess, when
     # the answer arrived with the request.
+    if CREDENTIALS.search(q) and about_the_author(q, path):
+        return credentials_answer(q, path, lang)
+
     if WHERE_AM_I.search(_plain(q)):
         here = where_answer(path, q)
         if here:
