@@ -1075,9 +1075,15 @@ def route(q: str) -> dict:
             # below the line?" all still land.
             rest = [w for w in toks if w not in ALIAS]
             if set(cases) == {"jakarta"} and rest:
+                # Title, description and excerpt — the same text the scorer below judges by.
+                # Headings were included at first and let "best coffee in jakarta" through,
+                # because "best" appears in a heading on that case. A word in a heading is
+                # not evidence that the page is about it, and using a different field here
+                # than the scorer uses meant two parts of one router disagreed about what
+                # counts as a match.
                 own = " ".join(
                     (p.get("title", "") + " " + (p.get("description", "") or "") + " "
-                     + " ".join(h.get("text", "") for h in p.get("headings", [])))
+                     + (p.get("excerpt", "") or ""))
                     for p in idx["pages"] if p["url"].startswith("/jakarta/")).lower()
                 if not any(re.search(rf"\b{re.escape(w)}\b", own) for w in rest):
                     cases = []
@@ -1179,6 +1185,13 @@ def route(q: str) -> dict:
         before = q[: m.start()].rstrip()
         if m.start() and not before.endswith((".", "!", "?")):
             caps.add(m.group(1).lower())
+    # ...AND THE PAGE HAS TO ADVERTISE IT. The boost is tested against `strong` — title and
+    # description — not against everything matched. "who won the election in 2024?" routed to
+    # /cv/, because "election" appears on exactly one page and that page is the CV, which
+    # mentions the quick-count work in passing. A rare word in a page's own title or
+    # description is a subject; the same word in its excerpt is a mention, and a mention is
+    # what a coincidence looks like. "attribution" survives this: it is in the haze article's
+    # description, which is precisely the difference.
     unique = {w for w, n in spread.items() if n == 1 and w not in caps}
     # AND NOT WHEN THE READER NAMED SOMETHING THIS SITE HAS NEVER HEARD OF. "What is the
     # population of Surabaya?" routed into the poverty case on the strength of "population",
@@ -1218,10 +1231,10 @@ def route(q: str) -> dict:
                 scored.append((2 * len(ah) + score * 0.1,
                                f"{p['url']}#{a['anchor']}",
                                a.get("text", "")[:70],
-                               len(ah | matched), in_title, bool((ah | matched) & unique)))
+                               len(ah | matched), in_title, bool(strong & unique)))
         if score:
             scored.append((score, p["url"], p.get("title", p["url"])[:70],
-                           len(matched), in_title, bool(matched & unique)))
+                           len(matched), in_title, bool(strong & unique)))
     scored.sort(key=lambda x: -x[0])
     # ONE WORD IS NOT A ROUTE, and treating it as one gave two confidently wrong
     # answers in a single sitting. "who is NASA?" went to the air quality case
@@ -1804,6 +1817,52 @@ def licence_answer(lang: str) -> dict:
                                                     else "Rights and licences")}]}
 
 
+# ── asking for live conditions, which this site never has ────────────────────────────
+#
+# "jakarta weather tomorrow" routed into the air-quality case, and on the face of it that
+# is defensible — there IS a forecasting case about Jakarta's air. It is still the wrong
+# answer. That case asks whether a model beats persistence over a fixed, finished period;
+# it is not a forecast service, and handing it to someone who wants to know whether to go
+# out tomorrow dresses a study up as an app.
+#
+# Every page here is a static snapshot with a stated vintage. A question about today,
+# tomorrow or right now cannot be answered by any of them, and saying so plainly is both
+# true and more useful than a link — it also sends the reader to the agency that does
+# publish live figures, which the glossary already names.
+#
+# Tightly scoped on purpose: BOTH a now-or-soon word AND something being asked the value
+# of. "how current is the data?" is about vintage and belongs to /standards/; "what is the
+# latest finding" is about the work. Neither matches.
+LIVE_NOW = re.compile(
+    r"\b(today|tonight|tomorrow|right now|currently|at the moment|this week|"
+    r"hari ini|besok|sekarang|minggu ini|saat ini)\b", re.I)
+LIVE_WHAT = re.compile(
+    r"\b(weather|forecast|air quality|aqi|pm2\.?5|pm10|haze|smoke|rain|hujan|cuaca|"
+    r"kualitas udara|asap|temperature|suhu|conditions|kondisi|safe to breathe|"
+    r"aman (untuk )?dihirup)\b", re.I)
+
+LIVE_MSG = {
+    "en": ("This site cannot tell you that — every page is a finished snapshot with a "
+           "stated data vintage, not a live feed. For conditions right now, BMKG publishes "
+           "the official figures. What is here is the analysis of a fixed period, and how "
+           "far it can be trusted."),
+    "id": ("Situs ini tidak bisa menjawab itu — setiap halaman adalah cuplikan yang sudah "
+           "selesai, dengan tanggal data yang dinyatakan, bukan data langsung. Untuk "
+           "kondisi saat ini, angka resminya ada di BMKG. Yang ada di sini adalah analisis "
+           "periode tertentu, dan sejauh mana hasilnya bisa dipercaya."),
+}
+
+
+def live_answer(q: str, lang: str) -> dict:
+    if not (LIVE_NOW.search(q) and LIVE_WHAT.search(q)):
+        return {}
+    return {"kind": "refer", "source": "livedata",
+            "answer": LIVE_MSG.get(lang, LIVE_MSG["en"]),
+            "links": [{"url": "/standards/", "label": ("Bagaimana kesegaran data dinyatakan"
+                                                       if lang == "id"
+                                                       else "How freshness is stated")}]}
+
+
 WHERE_AM_I = re.compile(
     # Both word orders, because a direct question and an embedded one differ: "what am i
     # reading" against "do you know what i am reading".
@@ -2161,6 +2220,9 @@ def plan(q: str, path: str | None, allow_claude: bool,
 
     if LICENCE.search(q) and licence_terms():
         return "none", "licence: the rights page states it, element by element"
+
+    if LIVE_NOW.search(q) and LIVE_WHAT.search(q):
+        return "none", "live conditions: every page here is a finished snapshot"
 
     # BEFORE THE JUDGEMENT GATE, because "how should I cite this?" is procedural and the
     # gate catches it on "should i" — refusing a question whose answer is a page on this
@@ -2633,6 +2695,10 @@ def free_answer(q: str, path: str | None = None,
         lic = licence_answer(lang)
         if lic:
             return lic
+
+    live = live_answer(q, lang)
+    if live:
+        return live
 
     if WHERE_AM_I.search(_plain(q)):
         here = where_answer(path, q)
