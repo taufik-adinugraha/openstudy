@@ -314,6 +314,31 @@ def main() -> int:
                     rec["sections"] = sections_of(body)
             if rec:
                 out[c] = rec
+
+        # THE SITE'S OWN PAGES, UNDER AN "@" KEY. A reader standing on /cv/ asked what
+        # "first principles" means — a phrase that page uses five times about its own
+        # author — and was asked which of the ten cases they meant. They were not on a
+        # case, and there is no case in which that question has an answer. The router had
+        # nothing else to offer because only the ten cases were ever fetched here, so the
+        # site's own eleven pages had a title and a 700-character excerpt and no text at
+        # all: even a perfect router had nothing to answer from.
+        #
+        # The "@" prefix cannot collide with a case slug, and articles() is keyed by
+        # string, so sections_for and best_section_score work on these unchanged.
+        for url in SITE_PAGES:
+            h = fetch(url)
+            if not h:
+                print(f"  COULD NOT FETCH {url}", file=sys.stderr)
+                continue
+            body = re.sub(r'<details class="glossary".*?</details>', " ", h, flags=re.S)
+            body = re.sub(r'<nav class="viewnav".*?</nav>', " ", body, flags=re.S)
+            body = re.sub(r'<p class="fixme">.*?</p>', " ", body, flags=re.S)
+            slug = url.strip("/") or "home"
+            rec = {"article": strip(body), "sections": sections_of(body),
+                   "site": "/" + url}
+            if rec["article"]:
+                out["@" + slug] = rec
+
         dest = ROOT / "platform" / "assistant" / "api" / "articles.json"
         dest.write_text(json.dumps(out, ensure_ascii=False))
         kb = dest.stat().st_size / 1024

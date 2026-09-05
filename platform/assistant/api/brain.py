@@ -675,6 +675,35 @@ def articles() -> dict:
     return _ARTICLES
 
 
+def site_key_of(path: str | None) -> str | None:
+    """The articles.json key for one of the site's own pages, or None.
+
+    THE READER WAS ON /cv/ AND WAS ASKED WHICH CASE THEY MEANT. The question was what
+    "first principles" means — a phrase that page uses five times, about its own author —
+    and there is no case in which it has an answer. plan() treated every page that is not
+    a case as a case it could not identify, so the site's own eleven pages could only ever
+    produce the disambiguation question. The note left here said the real fix belonged with
+    SITE_PAGES; SITE_PAGES was the indexer's list and nothing ever read it back.
+
+    Keyed with an "@" prefix so it cannot collide with a case slug, and stored in the same
+    shape, so sections_for() and best_section_score() take it unchanged.
+    """
+    if not path:
+        return None
+    first = path.strip("/").split("/")[0].lower()
+    if case_of(path):
+        return None
+    key = "@" + (first or "home")
+    return key if key in articles() else None
+
+
+def doc_url(key: str) -> str:
+    """Where a reader opens the document behind an articles.json key."""
+    if key.startswith("@"):
+        return (articles().get(key) or {}).get("site") or "/"
+    return f"/{key}/article/"
+
+
 def case_of(path: str | None) -> str | None:
     if not path:
         return None
@@ -1275,6 +1304,11 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
     I have; §12 is where that would be" — and it comes with an anchor the reader can open.
     """
     rec = articles().get(case) or {}
+    base = doc_url(case).rstrip("/")
+    # A CV is not an article. The model repeats whatever noun it is handed, so a reply
+    # about /cv/ opened "the article names the specific tools" — accurate and odd.
+    noun = "PAGE" if case.startswith("@") else "ARTICLE"
+    lower = noun.lower()
     secs = rec.get("sections") or []
     if not secs:
         return rec.get("article", ""), []
@@ -1307,12 +1341,12 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         f"[#{s['anchor']}] {s['heading']}\n{s['text']}" for s in chosen)
 
     return (
-        f"EVERY SECTION OF THIS ARTICLE, by anchor:\n{listing}\n\n"
-        f"YOU HAVE BEEN GIVEN THE FULL TEXT OF {names} ONLY — not the whole article.\n"
-        f"If the answer is not in what follows, DO NOT say the article is silent on it. "
+        f"EVERY SECTION OF THIS {noun}, by anchor:\n{listing}\n\n"
+        f"YOU HAVE BEEN GIVEN THE FULL TEXT OF {names} ONLY — not the whole {lower}.\n"
+        f"If the answer is not in what follows, DO NOT say the {lower} is silent on it. "
         f"Name the section from the list above where it most likely sits, and link it as "
-        f"/{case}/article/#<anchor>. \"The article does not say\" requires having read the "
-        f"whole article, and you have not.\n"
+        f"{base}/#<anchor>. \"The {lower} does not say\" requires having read the "
+        f"whole {lower}, and you have not.\n"
         f"SPEAK ONLY ABOUT THE ARTICLE, NEVER ABOUT YOUR OWN ACCESS TO IT. Every sentence "
         f"should be about the case, its sections and its findings. How much of the text you "
         f"were handed is plumbing: the reader asked about peat, not about how you were "
@@ -1692,7 +1726,27 @@ def plan(q: str, path: str | None, allow_claude: bool,
     # and raised — which the endpoint turns into a 500, and the widget into silence.
     thin = False
     case = case_of(path)
-    if not case and wants_the_article(q) and not already_asked(history):
+
+    # STANDING ON A SITE PAGE IS NOT AN AMBIGUOUS CASE. /cv/, /about/, /stack/ and the rest
+    # are documents with text, and a question asked on one of them is about the page in
+    # front of the reader. Before this, every one of them fell through to "which case are
+    # you asking about?", which is not a clarification — there is no case that answers what
+    # "first principles" means in somebody's CV. The check sits ahead of the case branch
+    # because the answer is unambiguous whenever the reader's own path names the document.
+    site = site_key_of(path)
+    if not case and site and wants_the_article(q):
+        if best_section_score(site, q) >= RELEVANCE_FLOOR:
+            if have_claude:
+                return "claude", f"site page: answer from {doc_url(site)}"
+            if have_gemini and "claude" not in on:
+                return "gemini", f"site page: {doc_url(site)}, gemini is the best tier on"
+            return "none", "site page: needs an accurate tier and none is available"
+
+    # ...and never ask it of a reader who is standing on one. If the branch above could
+    # not answer from the page — too thin a match, or no accurate tier — the right fallback
+    # is the router and the intent table below, which can place a question about the site.
+    # "Which case are you asking about?" is the one answer that is certainly wrong here.
+    if not case and not site and wants_the_article(q) and not already_asked(history):
         # ASK RATHER THAN GUESS WHICH INSTRUMENT IS MEANT.
         #
         # This branch used to take the FIRST router link and answer from that article:
@@ -1782,6 +1836,11 @@ def claude_prompt(q: str, history: list | None = None,
         for l in (got.get("links") or [])[:1]:
             case = case_of(l.get("url"))
     rec = (articles().get(case) or {}) if case else {}
+    if not case:
+        # The reader's own path names the document; see site_key_of().
+        site = site_key_of(path)
+        if site and wants_the_article(q):
+            case, rec = site, (articles().get(site) or {})
     if case and rec.get("article") and wants_the_article(q):
         picked, chosen = sections_for(case, q)
         # THE PLAIN PAGE IS AN EXAMPLE OF VOICE, NOT A SOURCE — so an excerpt does the
@@ -1797,6 +1856,8 @@ def claude_prompt(q: str, history: list | None = None,
         if cut > PLAIN_SAMPLE // 2:
             plain = plain[:cut + 1]
         context = (
+            f"THE PAGE THE READER IS ON, {doc_url(case)}\n{picked}\n\n"
+            if case.startswith("@") else
             f"TECHNICAL ARTICLE for the case at /{case}/article/\n{picked}\n\n"
             f"HOW THIS SITE TALKS TO NON-SPECIALISTS — the opening of the same case's own "
             f"plain-language page, supplied as a REGISTER SAMPLE and not as evidence. Match "
