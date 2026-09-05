@@ -425,6 +425,21 @@
      sessionStorage, not localStorage: per tab, and gone when the tab closes, which is
      what /rights/#visitors already describes ("the browser holds the last few
      exchanges"). Capped, because a transcript is unbounded and the quota is not. */
+  /* THE BLOCK PATTERNS LIVE UP HERE FOR A REASON, and it cost an hour to find it. They
+     used to sit beside rich(), which is further down the file than the init sequence that
+     calls restoreThread() — and `var` hoists the DECLARATION, not the assignment. So a
+     restored thread reached rich() while all three were still undefined: BULLET.exec threw,
+     the render fallback caught it, and the reader saw their previous answer as raw text with
+     the asterisks showing and no links. Live answers were fine, because by then the
+     assignments had run. Reported as "i click, move page, chat window closed, then the
+     response become unrendered again", which is exactly what that is.
+
+     Function declarations hoist whole, which is why rich() and separate() themselves could
+     stay where they read best. Values cannot. */
+  var BULLET = /^\s*[-*\u2022]\s+(.*)$/;
+  var NUMBER = /^\s*\d+[.)]\s+(.*)$/;
+  var HEADING = /^\s*#{1,4}\s+(.*)$/;
+
   var THREAD_KEY = "openstudy.ask.thread";
   var THREAD_MAX = 24;
 
@@ -835,9 +850,6 @@
     if (log.querySelector(".ask-q")) log.appendChild(el("hr", "ask-sep"));
   }
 
-  var BULLET = /^\s*[-*\u2022]\s+(.*)$/;
-  var NUMBER = /^\s*\d+[.)]\s+(.*)$/;
-  var HEADING = /^\s*#{1,4}\s+(.*)$/;
 
   function rich(text, inline) {
     var frag = document.createDocumentFragment();
