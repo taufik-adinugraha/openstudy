@@ -3137,7 +3137,12 @@ PLAIN_MARK = "\nLINKS:"
 # appear in the answer and exist, so the widget can linkify by literal string match without
 # holding an index of its own or trusting model output. A path the model invented stays
 # exactly what it is now — text.
-INLINE_PATH = re.compile(r"/[A-Za-z0-9][A-Za-z0-9/_.#-]*")
+# The lookbehind is not decoration: "jalan/lalu lintas" and "km/jam" both contain
+# something shaped like a path, and without it the scan offers /lalu and /jam for
+# vetting. They fail the whitelist, so nothing broke — but a path is only a path at a
+# word boundary, and relying on the whitelist to clean up after a sloppy match is how
+# the router came to match "am" inside "dampak".
+INLINE_PATH = re.compile(r"(?<![A-Za-z0-9])/[A-Za-z0-9][A-Za-z0-9/_.#-]*")
 
 
 def inline_paths(text: str, limit: int = 12) -> list[str]:
@@ -3145,9 +3150,17 @@ def inline_paths(text: str, limit: int = 12) -> list[str]:
     seen: list[str] = []
     for m in INLINE_PATH.finditer(text or ""):
         u = m.group(0).rstrip(".,;:)!?\"'")
-        for cand in (u, u.split("#")[0], u.rstrip("/") + "/"):
-            if cand in valid and cand not in seen:
-                seen.append(cand)
+        # A #fragment is offered WHOLE when its page is real. Returning the bare page for
+        # "/cv/#argument" made the widget link the "/cv/" half and leave "#argument" as
+        # text beside it — one path rendered as a link and a fragment of punctuation.
+        # Worst case for honouring the fragment is landing at the top of a page that
+        # exists, which is where the bare path would have landed anyway.
+        base = u.split("#")[0]
+        for cand in (u if "#" in u and base in valid else u,
+                     base, base.rstrip("/") + "/"):
+            if cand in valid or (cand is u and "#" in u and base in valid):
+                if cand not in seen:
+                    seen.append(cand)
                 break
         if len(seen) >= limit:
             break
