@@ -1973,6 +1973,15 @@ def methods_answer(lang: str) -> dict:
         return {}
     if not rows:
         return {}
+    # NAME THE CASE AS THE SITE NAMES IT. records.survey() returns directory names —
+    # "rice-security", "fire-haze" — which are internal vocabulary; the reader has never
+    # seen them and they are not what the page is called. The index has the real title, so
+    # the answer says "Java's Rice Harvest, from Radar" and the link says /rice/.
+    titles = {}
+    for pg in (index().get("pages") or []):
+        c = case_of(pg.get("url"))
+        if c and pg.get("url") == f"/{c}/":
+            titles[c] = (pg.get("title") or "").split(" — ")[0].strip()
     ran, prep = [], []
     for r in rows:
         m = _rec.methods(r["case"])
@@ -1987,26 +1996,32 @@ def methods_answer(lang: str) -> dict:
             if sl in parts or sl == c.lower().replace("-", ""):
                 return f"/{sl}/"
         return None
+    def name(c: str) -> str:
+        u = slug(c)
+        return titles.get(u.strip("/"), c) if u else c
+
     if lang == "id":
         bits = []
         if ran:
-            bits.append("sudah dijalankan: " + ", ".join(f"{c} ({d})" for c, d in ran))
+            bits.append("sudah dijalankan: " + ", ".join(f"{name(c)} ({d})" for c, d in ran))
         if prep:
             bits.append("sudah didaftarkan tapi belum dijalankan: "
-                        + ", ".join(c for c, _ in prep))
+                        + ", ".join(name(c) for c, _ in prep))
         msg = ("Dari sepuluh kasus, yang memakai model deep learning — " + "; ".join(bits)
                + ". Sisanya memakai metode lain: gradient boosting, deteksi backscatter, "
                "atau indeks yang sudah diterbitkan.")
     else:
         bits = []
         if ran:
-            bits.append("run and recorded: " + ", ".join(f"{c} ({d})" for c, d in ran))
+            bits.append("run and recorded: "
+                        + ", ".join(f"{name(c)} ({d})" for c, d in ran))
         if prep:
-            bits.append("pre-registered but not yet run: " + ", ".join(c for c, _ in prep))
+            bits.append("pre-registered but not yet run: "
+                        + ", ".join(name(c) for c, _ in prep))
         msg = ("Of the ten cases, these hold a deep learning model — " + "; ".join(bits)
                + ". The rest use other methods: gradient boosting, an unsupervised "
                "backscatter detector, or a published index.")
-    links = [{"url": u, "label": c} for c, u in
+    links = [{"url": u, "label": name(c)} for c, u in
              ((c, slug(c)) for c, _ in ran + prep) if u][:3]
     return {"kind": "state", "source": "records", "answer": msg, "links": links}
 
