@@ -3488,6 +3488,13 @@ def plain_answer(q: str, history: list | None = None, path: str | None = None,
     plan_ = plain_prompt(q, history, path)
     got = route.run(plan_["varying"], model=model, system=plan_["fixed"])
     if got.get("error") or not got.get("text"):
+        # WHY PLAIN MODE GAVE UP, in the log. Returning {} here is correct — the caller
+        # falls back so the reader always gets something — but it was silent, and the
+        # fallback looks like an ordinary answer in the query log: tier=claude, mode
+        # missing, a router's cap on a model's prose. One line turns "the assistant was
+        # odd just then" into a fact.
+        print(f"[assistant] plain mode fell back: {str(got.get('error'))[:160]!r} "
+              f"(text={len(got.get('text') or '')} chars)", flush=True)
         return {}
     text = got["text"].strip()
     _raw_len = len(text)
@@ -3997,7 +4004,13 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     # answers routinely run past 1,400, so the same number stopped being a backstop and
     # started being an editor — cutting real answers mid-word, which is the exact fault the
     # rises from 700 to 2,400 to 3,500 were each reacting to.
-    _cap = (3000 if answer_mode() == "plain" and kind in ("explain", "state")
+    # THE CAP FOLLOWS THE MODE, NOT THE KIND, once a model has written the answer. A reader
+    # asked "any conclusion about light polution?" and got 700 characters ending mid-clause
+    # — "the page says plainly this has ended careers when" — because plain_answer had
+    # failed, the ladder's Claude branch answered instead, the model's own JSON tail carried
+    # a kind of "refer", and refer caps at 700. The prose was a model's and the ceiling was
+    # a router's. In plain mode every model answer gets the same room.
+    _cap = (3000 if answer_mode() == "plain"
             else (1400 if kind == "explain" else 700))
     reply = str(out.get("answer") or "").strip()[:_cap]
 
