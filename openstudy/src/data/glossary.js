@@ -459,10 +459,6 @@ export const GLOSSARY = {
     term: "day-of-year climatology",
     plain: "A baseline that predicts each date from what usually happens on that date \u2014 the average of past years, with no knowledge of this year at all. Beating it is the minimum a forecasting model has to do to be worth running.",
   },
-  "held-out": {
-    term: "held-out",
-    plain: "Data set aside before fitting and never looked at until the end, so a score on it is a test rather than a memory. A model scored on data it was trained on will always look better than it is.",
-  },
   "fire-occurrence": {
     term: "fire occurrence",
     plain: "Whether a fire started in a place on a day \u2014 a yes-or-no event, not an area burned or an amount of smoke. Predicting occurrence and predicting severity are different problems with different baselines.",
@@ -511,15 +507,7 @@ export const GLOSSARY = {
     term: "feature family",
     plain: "A group of inputs of the same kind \u2014 all the night-lights measures, all the land-cover measures. Grouping them shows whether a model leans on one source or genuinely combines several.",
   },
-  "cross-validated": {
-    term: "cross-validation",
-    plain: "Fitting and scoring repeatedly on different splits of the data, so the score is not a fluke of one lucky split. Where places are involved it has to split by place, or neighbouring rows leak the answer to each other.",
-  },
   "rank correlation": {
-    term: "rank correlation",
-    plain: "Agreement about ORDER rather than about values \u2014 whether two measures put the same places at the top, regardless of the numbers attached. Useful when the units are not comparable and only the ranking is being claimed.",
-  },
-  "rank-correlation": {
     term: "rank correlation",
     plain: "Agreement about ORDER rather than about values \u2014 whether two measures put the same places at the top, regardless of the numbers attached. Useful when the units are not comparable and only the ranking is being claimed.",
   },
@@ -709,7 +697,11 @@ function proseOf(text) {
 export function glossaryFor(text) {
   const hay = proseOf(text);
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return Object.values(GLOSSARY).filter((e) => {
+  // UNIQUE BY IDENTITY FIRST. An entry reachable under two keys — "rank correlation" and
+  // "rank-correlation" pointing at one object — appears twice in Object.values, so the
+  // aliases added for the reader's spelling put the same definition on the page twice.
+  const entries = [...new Set(Object.values(GLOSSARY))];
+  return entries.filter((e) => {
     const keys = Object.keys(GLOSSARY).filter((k) => GLOSSARY[k] === e);
     // Word boundaries, or "fold" matches "folder" and "manifold" and every article
     // ends up claiming every term.
@@ -741,5 +733,14 @@ export const WATCHLIST = [
   "kriging", "variogram", "endmember", "NDVI", "albedo", "aerosol optical depth",
   "reanalysis", "Monte Carlo", "prior distribution", "posterior distribution",
 ];
+
+// ALIASES, NOT COPIES. A second entry with the same `term` renders a second <dt> with
+// identical text — the first draft of the new terms did exactly that, and /haze/article/
+// listed "cross-validation" and "rank correlation" twice each. glossaryFor compares
+// entries by IDENTITY when it collects a term's keys, so pointing a spelling at the
+// existing object makes it match the reader's wording and still render once.
+GLOSSARY["cross-validated"] = GLOSSARY["cross-validation"];
+GLOSSARY["rank-correlation"] = GLOSSARY["rank correlation"];
+GLOSSARY["held-out"] = GLOSSARY["hold-out"];
 
 export const TERM_COUNT = Object.keys(GLOSSARY).length;
