@@ -302,6 +302,38 @@ EVALUATIVE = re.compile(
 # deliberately NOT in this list — "should we use this" stays a judgement, because that is
 # the exact phrasing the gate exists for, and a false refusal there costs a reader nothing
 # while a false answer costs the site its one rule.
+# ASKING WHAT THE PAGE SAYS IS A LOOKUP, whatever the page says. Batch 10 of the eval put
+# the same substance to the assistant twice: "so all this work and nothing can be used?" was
+# refused, which is arguable, and "what does the rice case say is its one usable output?"
+# was refused too, which is not — that is a reported-speech question about a section whose
+# title is literally "The one usable output". The gate was not defending the site's rule
+# there; it was declining to read the site aloud.
+#
+# Reported speech is the signal, and it cannot be faked into a verdict request: "should we
+# use this" has no frame, and neither does "can this be deployed". A question that asks what
+# the case SAYS is answerable from the case, and if the answer embarrasses the work, that is
+# the work's business and it is already published.
+REPORTED_ASK = re.compile(
+    r"(?i)\b(?:according\s+to|per)\s+(?:the|this)\s+(?:\w+\s+){0,2}"
+    r"(?:page|case|article|site|study|paper|section|record)\b"
+    r"|\b(?:what|which|where|how|why|does|do|did|is|are)\b[^?]{0,48}?"
+    r"\b(?:the|this)\s+(?:\w+\s+){0,2}"
+    r"(?:page|case|article|site|study|paper|section|record|author)\s+"
+    r"(?:say|says|said|call|calls|called|report|reports|reported|state|states|stated|"
+    r"conclude|concludes|concluded|claim|claims|claimed|list|lists|listed|name|names|"
+    r"named|admit|admits|admitted|find|finds|found|describe|describes)\b")
+
+
+def lookup_exempt(q: str) -> bool:
+    """Is this a practical or reported-speech question rather than a request for a verdict?
+
+    ONE PLACE, because the last one of these took four fixes in the wrong gates. Every
+    judgement guard consults this, so widening or narrowing the exemption is a single edit
+    rather than an audit.
+    """
+    return bool(PRACTICAL_ASK.search(q) or REPORTED_ASK.search(q))
+
+
 PRACTICAL_ASK = re.compile(
     r"(?i)\bshould\s+(?:i|we|one)\b[^?.!]{0,40}?\b("
     r"cite|reference|attribute|credit|"
@@ -2710,7 +2742,7 @@ def plan(q: str, path: str | None, allow_claude: bool,
     if SITE_QUESTION.search(q) and intent(q):
         return "none", "site question: the intent table has the page"
 
-    if (EVALUATIVE.search(q) or JUDGEMENT.search(q)) and not PRACTICAL_ASK.search(q):
+    if (EVALUATIVE.search(q) or JUDGEMENT.search(q)) and not lookup_exempt(q):
         # Only the map path is bound by all of JUDGEMENT; on a case page an explanatory
         # "why did it fail" is answerable, so it is not refused here.
         if EVALUATIVE.search(q) or not case_of(path):
@@ -2914,7 +2946,7 @@ def claude_prompt(q: str, history: list | None = None,
         # once the answer existed: the first live test spent 651 output tokens on a careful
         # reply and then replaced every word of it with the refusal below. The verdict is
         # the same and the call never happens.
-        if JUDGEMENT.search(q) and not PRACTICAL_ASK.search(q):
+        if JUDGEMENT.search(q) and not lookup_exempt(q):
             return _shape({"kind": "refer", "links": []}, q, "router", "judgement")
 
     lang = language_of(q)
@@ -3621,7 +3653,7 @@ def free_answer(q: str, path: str | None = None,
     # declining the judgement is not a reason to withhold the evidence.
     # The practical exemption applies here too — this is the gate a reader actually meets,
     # since free_answer is where a refused question lands.
-    if (EVALUATIVE if case_of(path) else JUDGEMENT).search(q) and not PRACTICAL_ASK.search(q):
+    if (EVALUATIVE if case_of(path) else JUDGEMENT).search(q) and not lookup_exempt(q):
         lang = language_of(q) or "en"
         links = [l for l in (route(q).get("links") or [])[:2] if l["url"] != CONTACT]
         links.append({"url": CONTACT, "label": ("Cara menghubungi penulis" if lang == "id"
@@ -3860,7 +3892,7 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     # exempted — because this is a fifth gate, derived from `source`, and on a case page it
     # is EVALUATIVE rather than JUDGEMENT. Four fixes in the wrong places, and the reader saw
     # no change from any of them.
-    if guard.search(q) and kind != "refer" and not PRACTICAL_ASK.search(q):
+    if guard.search(q) and kind != "refer" and not lookup_exempt(q):
         kind = "refer"
         reply = JUDGEMENT_MSG.get(language_of(q) or "en", JUDGEMENT_MSG["en"])
 
@@ -4012,7 +4044,7 @@ def check_judgement_guard() -> list[str]:
     """Gaps and false positives in JUDGEMENT. Empty list means clean. No model, no cost."""
     bad = []
     for q in JUDGEMENT_MUST_REFUSE:
-        if not JUDGEMENT.search(q) or PRACTICAL_ASK.search(q):
+        if not JUDGEMENT.search(q) or lookup_exempt(q):
             bad.append(f"NOT REFUSED: {q}")
     for q in JUDGEMENT_MUST_ANSWER:
         m = JUDGEMENT.search(q)
