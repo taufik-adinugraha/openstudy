@@ -592,8 +592,17 @@ def glossary_hit(q: str) -> tuple[str, str] | None:
     for term in index()["glossary"]:
         t = term.lower()
         for w in tokens:
-            same = (t.startswith(w)                      # peat -> peatland
-                    or w in (t + "s", t + "es")          # concessions -> concession
+            # PREFIX MATCHING ONLY WITHIN A SINGLE WORD. "peat" -> "peatland" is a
+            # morphological variant; "population" -> "population-weighted" is a different
+            # concept that happens to share a first token. Once forty-eight compound terms
+            # were added — population-weighted, primary-forest, asset index, price level —
+            # the prefix rule started answering "what is the population of Surabaya?" with
+            # a definition of a statistical weighting. Plural matching still applies to
+            # every term, so "cell-days" -> "cell-day" and "concessions" -> "concession"
+            # both survive.
+            single = " " not in t and "-" not in t
+            same = ((single and t.startswith(w))          # peat -> peatland
+                    or w in (t + "s", t + "es")           # concessions -> concession
                     or t in (w + "s", w + "es"))
             if same and (best is None or len(t) > len(best[0])):
                 best = (t, term)
@@ -621,7 +630,13 @@ def glossary_hit(q: str) -> tuple[str, str] | None:
         for w in tokens:
             budget = 1 if len(w) <= 6 else 2
             d = _near(w, t)
-            if len(t) > len(w) >= 4:
+            # The leading-letters trick exists so "paet" still reaches "peatland". It also
+            # scores an EXACT prefix at distance 0, which reinstated across compounds
+            # everything the prefix rule above was just stopped from doing: "population"
+            # against "population-weighted"[:10] is distance 0, and "price" against
+            # "price level"[:5] likewise. Same restriction, same reason — a misspelling
+            # inside one word, not a word that happens to open a compound.
+            if len(t) > len(w) >= 4 and " " not in t and "-" not in t:
                 d = min(d, _near(w, t[:len(w)]))
             if d <= budget and (scored is None or d < scored[0]
                                 or (d == scored[0] and len(t) > len(scored[1]))):
