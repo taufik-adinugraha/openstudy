@@ -33,12 +33,13 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
 import P from "../data/plain.json";
+import BMK from "../data/benchmark.json";
 
 // Cast once. The record is generated, its shape is documented in plain_extract.py, and
 // pinning literal types off a 400 KB JSON import buys nothing but index-signature
 // complaints on every lookup by a computed key.
 const F = P.fig as any;
-const BM = P.benchmark as any;
+const BM = BMK as any;
 const G = P.geo as any;
 const SC = G.scale as number;
 

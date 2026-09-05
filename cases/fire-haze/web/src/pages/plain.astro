@@ -42,6 +42,7 @@ import A from "../data/article.json";
 // the FWI comparison lives in skill.json, not in the article extract
 import S from "../../public/data/skill.json";
 import P from "../data/plain.json";
+import BMK from "../data/benchmark.json";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const f2 = (x: number) => x.toFixed(2);
@@ -109,7 +110,7 @@ const LEGENDS = [
 
 const vsFwi = S.fwi.per_lead["1"];            // same rows for both, so comparable
 const blocked = A.spatial.per_lead["1"].auc;  // the conservative day-ahead figure
-const BM = P.benchmark as any;
+const BM = BMK as any;
 const anchors = { 2015: A.anchors.auc_2015, 2019: A.anchors.auc_2019 };
 const traj = A.traj;
 const attribution = traj.attribution;
