@@ -1106,9 +1106,19 @@ def route(q: str) -> dict:
     # titles, and a title hit was allowed to carry a single-word match on its own.
     # A token appearing across more than a quarter of the pages is background noise
     # on this site, not a subject, so it stops counting as evidence by itself.
+    # WHOLE WORDS, NOT SUBSTRINGS. `w in hay` quietly decided routing: "I am looking for a
+    # restaurant in jakarta" matched "am" inside words like "dampak", which produced a
+    # second apparent match, cleared the two-distinct-words bar below, and sent a question
+    # about dinner into a land-subsidence study. "i'm looking for a restaurant in jakarta"
+    # did not, because it tokenises without "am" — so the same question routed differently
+    # depending on the apostrophe, which is not a distinction anyone intended.
+    #
+    # Not \b: it fails after a superscript, so "R²" would stop matching anything. This is
+    # the same lookaround the glossary uses, for the same reason.
+    word = lambda w, t: re.search(rf"(?<![A-Za-z]){re.escape(w)}(?![A-Za-z])", t) is not None
     spread = {w: sum(1 for pg in idx["pages"]
-                     if w in (pg.get("title", "") + " "
-                              + (pg.get("description", "") or "")).lower())
+                     if word(w, (pg.get("title", "") + " "
+                                 + (pg.get("description", "") or "")).lower()))
               for w in toks}
     common = {w for w, n in spread.items() if n > max(3, len(idx["pages"]) // 4)}
     toks = [w for w in toks if w not in common] or toks
@@ -1117,12 +1127,12 @@ def route(q: str) -> dict:
     for p in idx["pages"]:
         title = p.get("title", "").lower()
         hay = title + " " + (p.get("description", "") or "").lower()
-        matched = {w for w in toks if w in hay}
-        in_title = any(w in title for w in toks)
+        matched = {w for w in toks if word(w, hay)}
+        in_title = any(word(w, title) for w in toks)
         score = 3 * len(matched)
         for a in p.get("anchors", []):
             at = a.get("text", "").lower()
-            ah = {w for w in toks if w in at}
+            ah = {w for w in toks if word(w, at)}
             if ah:
                 scored.append((2 * len(ah) + score * 0.1,
                                f"{p['url']}#{a['anchor']}",
