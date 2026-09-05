@@ -1743,6 +1743,26 @@ def best_section_score(case: str, q: str) -> int:
     return max((_score(s, terms, df, n) for s in secs), default=0)
 
 
+def names_a_case(q: str) -> str | None:
+    """A case the reader NAMED, not one the router associated with the wording.
+
+    cases_in() is the router's own links, so using it to decide whether the reader meant
+    another document just reinstates the guess: "what does high performance computing
+    mean?" pulled up the forest case and would have overridden /cv/ all over again. This
+    matches the case's own word, and nothing else. "the rice model" names rice; a question
+    that happens to share vocabulary with an article names nothing.
+    """
+    t = _plain(q)
+    for slug, case in SLUG_TO_CASE.items():
+        if re.search(rf"\b{re.escape(slug)}\b", t):
+            return case
+    for word, case in (("night lights", "nightlights"), ("air quality", "airquality"),
+                       ("nighttime lights", "nightlights")):
+        if word in t:
+            return case
+    return None
+
+
 def cases_in(q: str) -> list[str]:
     """Every case the router associates with this question, best first, no repeats."""
     seen: list[str] = []
@@ -1913,20 +1933,33 @@ def claude_prompt(q: str, history: list | None = None,
     like it measured the right one.
     """
     case = case_of(path)
-    # NO CASE IN THE PATH, BUT THE QUESTION NAMES ONE. "what was the AUC of the rice
-    # model?" asked from the homepage routed correctly to /rice/ and was then answered from
-    # titles and headings, because the article was only ever loaded from the path. The
+
+    # THE PAGE THE READER IS ON OUTRANKS THE ROUTER'S GUESS ABOUT IT. This lookup sat AFTER
+    # the router fallback below, so it never ran whenever the router matched anything at
+    # all — and the router matches most questions. Asked what "high performance computing"
+    # means on /cv/, the router recognised the phrase from the forest case and the reply
+    # opened by explaining that the forest/palm-oil article does not cover the author's
+    # background: addressed to somebody standing on the CV, about a line that is on the CV.
+    # A reader's location is not a hint to be weighed against a keyword match. It is the
+    # answer to which document is meant, and it is known for certain.
+    # ...unless the question names one, which the homepage case below depends on: "what was
+    # the AUC of the rice model?" asked from / is about rice, not about the homepage the
+    # reader happens to be standing on. Naming a case is the one signal that beats location,
+    # because it is the reader saying which document they mean.
+    site = site_key_of(path)
+    if not case and site and wants_the_article(q) and not names_a_case(q):
+        if (articles().get(site) or {}).get("article"):
+            case = site
+
+    # NO CASE IN THE PATH OR THE PAGE, BUT THE QUESTION NAMES ONE. "what was the AUC of the
+    # rice model?" asked from the homepage routed correctly to /rice/ and was then answered
+    # from titles and headings, because the article was only ever loaded from the path. The
     # router already knows which case the question is about; it just was not asked.
     if not case:
         got = route(q)
         for l in (got.get("links") or [])[:1]:
             case = case_of(l.get("url"))
     rec = (articles().get(case) or {}) if case else {}
-    if not case:
-        # The reader's own path names the document; see site_key_of().
-        site = site_key_of(path)
-        if site and wants_the_article(q):
-            case, rec = site, (articles().get(site) or {})
     if case and rec.get("article") and wants_the_article(q):
         picked, chosen = sections_for(case, q)
         # THE PLAIN PAGE IS AN EXAMPLE OF VOICE, NOT A SOURCE — so an excerpt does the
