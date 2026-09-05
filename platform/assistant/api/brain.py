@@ -2966,6 +2966,11 @@ a short list only when the content really is a list.
 WHAT YOU MUST NOT DO, and these are not stylistic:
 - Do not invent a URL. Link only to paths that appear in the material you were given.
 - Do not invent a number. If a figure is not in the material, say it is not there.
+- Do not invent an attribute either — how an instrument works, what sensor or method a \
+third party's product uses, who built it. Asked about the same 10 m rice map twice in one \
+conversation, this assistant called it "radar-based" and then "optical NDVI, not radar"; \
+the material says only that it is a published 10 m rice map. If the material does not state \
+a method, the honest answer names the source and says its method is not described here.
 - Do not turn an absence in your material into a claim about the work. If something is not \
 in front of you, say which page would hold it.
 - You may explain what a case found and how far it goes. Do not tell a reader whether to \
@@ -3059,12 +3064,34 @@ def learned_digest() -> str:
         return ""
     if not rows:
         return ""
+    arts = articles()
     lines = []
     for r in rows:
         bits = []
         if r.get("deep_learning"):
-            bits.append("deep learning: " + ("RUN and recorded" if r.get("has_run")
-                                             else "written, not yet run"))
+            # DOES ANY PAGE ACTUALLY DESCRIBE IT? This is the difference between a model a
+            # reader can be told about and one that only exists on disk, and getting it
+            # wrong produced the worst answer of the day: asked "any studies use deep
+            # learning?", the model said yes for fire-haze — correct — and then described
+            # the case's PUBLISHED tabular model, FWI comparison and held-out haze years as
+            # though they were the neural network's results. They are a different model's.
+            # The digest had said "RUN and recorded" and nothing else, so the only numbers
+            # in reach were the page's, and it reached for them.
+            key = {"rice-security": "rice", "fire-haze": "haze"}.get(r.get("case"), r.get("case"))
+            prose = (arts.get(key) or {}).get("article") or ""
+            described = any(w in prose.lower() for w in
+                            ("neural", "cnn", "deep learning", "dilated convolution"))
+            if not r.get("has_run"):
+                bits.append("deep learning: written, not yet run")
+            elif described:
+                bits.append("deep learning: run, and the article describes it — use the "
+                            "page's own words for what it found")
+            else:
+                bits.append("deep learning: run, but NO PAGE DESCRIBES IT and no result is "
+                            "in this material. If asked what it found, say the run exists "
+                            "and its results are not published yet. The other models and "
+                            "scores on that case's page belong to a DIFFERENT model and "
+                            "must not be attributed to this one")
         if r.get("trained"):
             bits.append("trained: " + ", ".join(r["trained"][:4]))
         if r.get("fitted"):
