@@ -43,6 +43,7 @@
 #   ops/backup-gcs              bundle the repo, then copy repo + data + deposits
 #   ops/backup-gcs --repo-only  just the git bundle; seconds, and the highest value
 #   ops/backup-gcs --verify     compare local and remote without transferring
+#   ops/backup-gcs --restore-test  fetch the newest bundle and rebuild the repo from it
 #   ops/backup-gcs --prune      mirror deletions too, with a confirmation prompt
 set -uo pipefail
 
@@ -55,10 +56,11 @@ REPO_ONLY=""
 case "${1:-}" in
   --dry-run)   DRY="--dry-run" ;;
   --verify)    MODE="check" ;;
+  --restore-test) MODE="restore" ;;
   --prune)     MODE="sync" ;;
   --repo-only) REPO_ONLY=1 ;;
   "")          ;;
-  *) echo "usage: ops/backup-gcs [--dry-run|--repo-only|--verify|--prune]" >&2; exit 2 ;;
+  *) echo "usage: ops/backup-gcs [--dry-run|--repo-only|--verify|--restore-test|--prune]" >&2; exit 2 ;;
 esac
 
 command -v rclone >/dev/null || { echo "  rclone is not installed" >&2; exit 1; }
@@ -148,6 +150,39 @@ echo "  key file      : $KEYFILE"
 echo "  mode          : $MODE${DRY:+ (dry run)}${REPO_ONLY:+ · repo only}"
 echo
 
+# ── restore test ─────────────────────────────────────────────────────────────────────
+# THE ONLY CHECK THAT ANSWERS THE QUESTION. --verify compares checksums, which proves the
+# bytes arrived; it does not prove they reconstruct anything. This fetches the newest
+# bundle from the bucket, clones it into a temporary directory, and compares the rebuilt
+# repository against this one — commit count and HEAD. A bundle that verifies and does not
+# clone is exactly the failure a backup is supposed to rule out, and the difference is
+# invisible until the day it matters.
+if [ "$MODE" = "restore" ]; then
+  newest="$("${RC[@]}" lsf ":gcs:${BUCKET}/repo/" 2>/dev/null | sort | tail -1)"
+  [ -n "$newest" ] || { echo "  no bundle in gs://$BUCKET/repo/" >&2; exit 1; }
+  tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+  echo "  newest bundle : $newest"
+  "${RC[@]}" copyto ":gcs:${BUCKET}/repo/$newest" "$tmp/$newest" --stats 0 2>&1 | tail -1
+  echo "  size          : $(du -h "$tmp/$newest" | cut -f1)"
+  git bundle verify "$tmp/$newest" >/dev/null 2>&1 \
+    && echo "  bundle verify : ok" || { echo "  bundle verify : FAILED" >&2; exit 1; }
+  git clone -q "$tmp/$newest" "$tmp/clone" 2>/dev/null \
+    || { echo "  clone         : FAILED" >&2; exit 1; }
+  here="$(git -C "$ROOT" rev-list --count HEAD)"
+  there="$(git -C "$tmp/clone" rev-list --count HEAD)"
+  hhead="$(git -C "$ROOT" rev-parse HEAD)"
+  thead="$(git -C "$tmp/clone" rev-parse HEAD)"
+  echo "  commits       : $there restored, $here on this disk"
+  echo "  HEAD          : $([ "$hhead" = "$thead" ] && echo "identical" || echo "DIFFERENT — $thead vs $hhead")"
+  if [ "$here" = "$there" ] && [ "$hhead" = "$thead" ]; then
+    echo "  restore       : the repository rebuilds from the bucket"
+    exit 0
+  fi
+  echo "  restore       : rebuilt, but it does not match this disk — read the two lines above" >&2
+  exit 1
+fi
+
+
 # ── 1. the repository, as one restorable file ────────────────────────────────────────
 # `--all` takes every ref, not just the current branch, which matters here because the
 # server's work sits on server-state-2026-09-03 rather than on main.
@@ -211,6 +246,7 @@ fi
 printf "\n  local total   : %.1f GB\n" "$(echo "$total_local" | awk '{printf "%.1f", $1/1048576}')"
 if [ -z "$DRY" ] && [ "$MODE" != "check" ]; then
   echo "  next          : ops/backup-gcs --verify"
-  echo "  restore repo  : gsutil cp gs://$BUCKET/repo/<newest>.bundle . && git clone <file>"
+  echo "  restore repo  : ops/backup-gcs --restore-test   (or copy the newest"
+  echo "                  bundle from repo/ with rclone and: git clone <file>)"
   echo "  note          : this is a copy, so nothing is ever removed from GCS by a normal run"
 fi
