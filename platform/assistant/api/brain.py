@@ -3835,7 +3835,14 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     # deliberately.
     if guard is None:
         guard = EVALUATIVE if source == "article" else JUDGEMENT
-    if guard.search(q) and kind != "refer":
+    # AND THE PRACTICAL EXEMPTION REACHES HERE TOO, which is where it matters most: this
+    # guard runs AFTER the model has answered and throws the answer away, so a false refusal
+    # here costs the money and the answer both. Batch 6 of the eval kept failing "which one
+    # should i cite in my thesis?" while the router, plan() and claude_prompt had all been
+    # exempted — because this is a fifth gate, derived from `source`, and on a case page it
+    # is EVALUATIVE rather than JUDGEMENT. Four fixes in the wrong places, and the reader saw
+    # no change from any of them.
+    if guard.search(q) and kind != "refer" and not PRACTICAL_ASK.search(q):
         kind = "refer"
         reply = JUDGEMENT_MSG.get(language_of(q) or "en", JUDGEMENT_MSG["en"])
 
