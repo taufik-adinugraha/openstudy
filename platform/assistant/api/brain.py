@@ -1882,6 +1882,37 @@ METHOD_Q = re.compile(
     r"pakai (deep learning|jaringan saraf)|model apa)\b", re.I)
 
 
+def grounded_in_site(q: str, site: str) -> bool:
+    """Does this question use a word the site page itself uses, that is not everywhere?
+
+    THE SITE-PAGE BRANCH WAS BUYING ANSWERS TO OFF-TOPIC QUESTIONS. Standing on /work/,
+    "i'm looking for a restaurant in jakarta" scored 38 against that page's sections and
+    went to the paid tier — because "jakarta" is all over the work page, being the setting
+    of half the instruments. The section score cannot separate that from a real question:
+    "what is first principles?" scores 10 on /cv/ and "what do the verdicts mean?" scores 1
+    on /work/, so any floor high enough to stop the restaurant stops both of those first.
+
+    Grounding does separate them. Place names are excluded, because a place is scenery here
+    and it is what earned the restaurant its score. A word that appears across a quarter of
+    the corpus is background too — that is what let "i need a hotel" through on "need" when
+    the same rule was applied to cases this morning.
+    """
+    rec = articles().get(site) or {}
+    text = re.sub(r"\s+", " ", rec.get("article", "")).lower()
+    if not text:
+        return False
+    toks = [w for w in _tokens(q) if w not in ALIAS and len(w) > 3]
+    docs = [(v.get("article") or "").lower() for v in articles().values()]
+    noise = max(3, len(docs) // 4)
+    for w in toks:
+        pat = rf"(?<![A-Za-z]){re.escape(w)}(?![A-Za-z])"
+        if not re.search(pat, text):
+            continue
+        if sum(1 for d in docs if re.search(pat, d)) <= noise:
+            return True
+    return False
+
+
 def methods_answer(lang: str) -> dict:
     """Which cases hold a learned model, and whether it has actually run."""
     try:
@@ -2319,12 +2350,24 @@ def plan(q: str, path: str | None, allow_claude: bool,
     # because the answer is unambiguous whenever the reader's own path names the document.
     site = site_key_of(path)
     if not case and site and wants_the_article(q):
-        if best_section_score(site, q) >= RELEVANCE_FLOOR:
+        if best_section_score(site, q) >= RELEVANCE_FLOOR and grounded_in_site(q, site):
             if have_claude:
                 return "claude", f"site page: answer from {doc_url(site)}"
             if have_gemini and "claude" not in on:
                 return "gemini", f"site page: {doc_url(site)}, gemini is the best tier on"
             return "none", "site page: needs an accurate tier and none is available"
+
+    # OFF TOPIC WHILE STANDING ON A SITE PAGE, which the check further down cannot reach.
+    # That one is guarded by `not site`, so a reader on /work/ or /cv/ skipped it entirely
+    # and fell through to the "router unsure" rung at the bottom — which hands the question
+    # to a paid tier. "i'm looking for a restaurant in jakarta" asked from /work/ therefore
+    # bought an answer twice over: first through the site-page branch on a section score of
+    # 38, and after that was grounded, through the fallback. Same test as below: no grounding
+    # in the page, nothing in the intent table, nothing the router can place, so there is
+    # nothing here about it.
+    if not case and site and not grounded_in_site(q, site) \
+            and not intent(q) and not route(q).get("links"):
+        return "none", "off topic: nothing on the site matches the question"
 
     # ...and never ask it of a reader who is standing on one. If the branch above could
     # not answer from the page — too thin a match, or no accurate tier — the right fallback
