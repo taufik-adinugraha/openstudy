@@ -217,8 +217,14 @@
   a.ask-inline { color: inherit; text-decoration: underline; text-underline-offset: 2px;
                  text-decoration-thickness: 1px; text-decoration-color: var(--accent, #8fd6c8); }
   a.ask-inline:hover { text-decoration-thickness: 2px; }
-  .ask-sep { height: 0; margin: 0.5rem 0 0.1rem; border: 0;
-    border-top: 1px solid var(--rule, #223); }
+  /* --rule is the panel's BORDER colour, near-black against a near-black ground, which is
+     right for an edge and far too faint for a rule that has to be seen inside the panel.
+     Mixed off --ink instead, so it reads on either theme, and given real space above and
+     below: a separator is mostly whitespace with a line in it, and thickening a line that
+     nobody can see would just make a heavier invisible line. */
+  .ask-sep { height: 0; margin: 0.85rem 0 0.5rem; border: 0;
+    border-top: 1px solid var(--rule, #223);
+    border-top-color: color-mix(in oklab, var(--ink, #e6edf3) 32%, transparent); }
   .ask-links { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.35rem; }
   .ask-links a { color: var(--accent, #8fd6c8); text-decoration: underline;
     text-underline-offset: 2px; font-size: 11.5px; }
