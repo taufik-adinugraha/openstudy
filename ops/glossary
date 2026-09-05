@@ -227,6 +227,13 @@ def _defined_terms() -> set[str]:
     body = src[: src.find("export function")]
     out = {m.group(1).strip('"').lower()
            for m in re.finditer(r'^\s{2}"?([A-Za-z0-9²\- ]+)"?:\s*\{', body, re.M)}
+    # ALIASES COUNT AS DEFINITIONS. Three spellings are attached after the object literal
+    # — GLOSSARY["cross-validated"] = GLOSSARY["cross-validation"] — so that one definition
+    # can answer to the wording a reader actually used. Reading only the literal made this
+    # check report them as newly undefined the moment they were fixed, which is the sort of
+    # false alarm that teaches people to ignore a gate.
+    out |= {m.group(1).lower()
+            for m in re.finditer(r'GLOSSARY\["([^"]+)"\]\s*=\s*GLOSSARY\[', src)}
     wl = re.search(r"export const WATCHLIST = \[(.*?)\];", src, re.S)
     if wl:
         out |= {w.lower() for w in re.findall(r'"([^"]+)"', wl.group(1))}
