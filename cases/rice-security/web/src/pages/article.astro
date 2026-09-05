@@ -49,8 +49,16 @@ const num = (x: number) => Math.round(x).toLocaleString("en-US");
 const LIT = {
   torbick: { area_ha: 6_652_111, r2: 0.78, images: 632, sensor: "Sentinel-1A", country: "Myanmar" },
   riice: { images: 127, footprints: 13, countries: 6, acc_lo: 85, acc_hi: 95, mapped_mha: 1.6 },
+  /* THE SENSORS ARE HERE BECAUSE THE PROSE SAID "a different method" AND NEVER NAMED IT.
+     A reader asked the site's assistant what this product is, twice in one conversation,
+     and got "radar-based" once and "optical NDVI, not radar" the other time. Both wrong,
+     in opposite directions, because the page never said — and a gap in the material is
+     where a confident answer gets invented. Source: the Zenodo record this case ingests
+     (doi:10.5281/zenodo.14627003), which states "the integration of Sentinel-1 and
+     Sentinel-2 data", processed on Google Earth Engine. */
   opensea: { oa: 0.983, kappa: 0.870, f1: 0.879, idn_r2: 0.85, idn_mean_err_ha: 6460,
-             idn_rmse_ha: 11440, sea_r2: 0.92, sea_gap_pct: 4.3 },
+             idn_rmse_ha: 11440, sea_r2: 0.92, sea_gap_pct: 4.3,
+             sensors: "Sentinel-1 and Sentinel-2 together", platform: "Google Earth Engine" },
 };
 
 /* ── derived scalars the prose uses ──────────────────────────────────────────────── */
@@ -710,7 +718,10 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
         <i>single</i>, <i>double</i> or <i>triple</i> crop. Its harvested-area estimates agree with
         official statistics at R² {LIT.opensea.sea_r2} region-wide and R² {LIT.opensea.idn_r2} for
         Indonesia. It is therefore simultaneously an independent extent map <i>and</i> an independent
-        statement about cropping intensity, made by other people, from a different method.</p>
+        statement about cropping intensity, made by other people, from a different method —
+        {LIT.opensea.sensors}, on {LIT.opensea.platform}, where this case uses radar alone.
+        That difference is the point: an independent map built from the same radar we use
+        would not be independent evidence about what radar can see.</p>
         <p>Set against that literature, this case's uncalibrated result — R²
         {A.g1.uncalibrated.kabupaten_r2} against the official survey, and
         {A.g1.uncalibrated.aggregate_by_year[0].diff_pct}% on the {A.g1.uncalibrated.aggregate_by_year[0].year}
@@ -1179,7 +1190,8 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
           <li id="ref-opensea">Ginting, F.I., Rudiyanto, Fatchurachman et al. (2025). Open-SEA-Rice-10:
           high-resolution maps of rice harvested area and cropping intensity in Southeast Asia.
           <i>Scientific Data</i> 12, 1408. doi:10.1038/s41597-025-05722-1. Dataset:
-          doi:{A.mask.doi}</li>
+          doi:{A.mask.doi} — built from {LIT.opensea.sensors} on {LIT.opensea.platform},
+          per the dataset record.</li>
           <li id="ref-bps">BPS-Statistics Indonesia. Luas Panen Padi, Kerangka Sampel Area (KSA) method
           from reference year {A.benchmark.break_year}. WebAPI monthly kabupaten tables for Jawa Barat and
           Jawa Timur; annual for Jawa Tengah. The methodology note attached to the national table states

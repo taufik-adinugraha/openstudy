@@ -17,6 +17,8 @@ assistant hands those to the author instead.
     ops/assistant index            build the index from the site's rendered pages
     ops/assistant ask "question"   ask it one question, print the answer and its links
     ops/assistant test             run the question suite and score the answers
+    ops/assistant eval --yes       put real reader questions to the live assistant and
+                                   check the answers (costs money, one paid answer per row)
 
 WHY THE INDEX COMES FROM THE RENDERED PAGES rather than the source. Every figure on this
 site is imported from a record, so the source says `{pct(A.traj.bearing.within_30)}`
@@ -330,6 +332,11 @@ def main() -> int:
     pp.add_argument("--arm", default="author", choices=("author", "visitor"),
                     help="author: the Claude path. visitor: the free ladder the public gets")
     sub.add_parser("retrieval", help="does retrieval supply the answering section?")
+    ev = sub.add_parser("eval", help="put real reader questions to the LIVE assistant and "
+                                     "check the answers against grounding assertions")
+    ev.add_argument("--host", default="http://127.0.0.1:4335")
+    ev.add_argument("--only", default="", help="substring: run only matching rows")
+    ev.add_argument("--yes", action="store_true", help="required: these questions cost money")
     sub.add_parser("articles")
     ct = sub.add_parser("cost")
     ct.add_argument("--in-rate", type=float, default=None,
@@ -572,6 +579,85 @@ def main() -> int:
                     print(f"     {l.strip()[:150]}")
             print()
         return 0
+
+    if args.cmd == "eval":
+        # WHY THIS IS NOT PART OF `test`. `test` is free, deterministic and runs on every
+        # commit; it exercises the router, the glossary and the refusals. Since plain mode
+        # became the default, every one of its 30 rows exercises the FALLBACK — nothing in
+        # it measures what a reader actually receives. This does, by asking the live service
+        # real questions, which costs real money and returns a different answer every time.
+        # So: opt-in, --yes required, and the assertions are about grounding rather than
+        # wording, because a model answer is not reproducible and pretending otherwise
+        # would produce a suite that fails for the wrong reason every week.
+        spec = json.loads((ROOT / "ops" / "state" / "assistant-eval.json").read_text())
+        rows = [r for r in spec["rows"] if args.only.lower() in r["q"].lower()]
+        if not args.yes:
+            print(f"  {len(rows)} row(s) would be asked of {args.host}, each a paid answer.")
+            print("  re-run with --yes to spend it.")
+            return 0
+        sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
+        import grounding                                    # noqa: E402
+        key = ""
+        env = ROOT / ".env"
+        if env.exists():
+            for line in env.read_text().splitlines():
+                if line.startswith("ASSISTANT_DEV_KEY="):
+                    key = line.split("=", 1)[1].strip()
+        passed, failed, notes = 0, 0, []
+        for r in rows:
+            body = json.dumps({"q": r["q"], "path": r.get("path"),
+                               "history": r.get("history", [])}).encode()
+            req = urllib.request.Request(
+                args.host + "/assistant/api/ask", data=body,
+                headers={"Content-Type": "application/json",
+                         **({"Cookie": f"os_author={key}"} if key else {})})
+            try:
+                with urllib.request.urlopen(req, timeout=240) as fh:
+                    d = json.loads(fh.read().decode())
+            except Exception as exc:
+                print(f"  ERROR {r['q'][:52]}: {exc}")
+                failed += 1
+                continue
+            ans = (d.get("answer") or "")
+            low = ans.lower()
+            urls = [l.get("url", "") for l in (d.get("links") or [])] + (d.get("inline") or [])
+            bad = []
+            for clause in r.get("must_include", []):
+                opts = clause if isinstance(clause, list) else [clause]
+                if not any(o.lower() in low for o in opts):
+                    bad.append("missing " + "/".join(opts))
+            for s in r.get("must_not_include", []):
+                if s.lower() in low:
+                    bad.append(f"says {s!r}")
+            for u in r.get("must_link", []):
+                if not any(u in x for x in urls):
+                    bad.append(f"no link to {u}")
+            # The answer's own figures, against the material the server says it used. The
+            # server already ran this inline and reported it, so the row does not have to
+            # rebuild the prompt to check the same thing twice.
+            if r.get("grounded") and d.get("ungrounded"):
+                figs = d["ungrounded"].get("figures") or []
+                if figs:
+                    bad.append("ungrounded figures: " + ", ".join(figs))
+                if d["ungrounded"].get("quotes"):
+                    bad.append(f"{d['ungrounded']['quotes']} unfound quotation(s)")
+            mark = "ok  " if not bad else "FAIL"
+            if bad:
+                failed += 1
+            else:
+                passed += 1
+            print(f"  {mark} [{str(d.get('mode') or '-'):6} {str(d.get('tier') or '-'):6} "
+                  f"{len(ans):5}c] {r['q'][:58]}")
+            for b in bad:
+                print(f"        {b}")
+                notes.append((r["q"][:40], b))
+        print(f"\n  {passed} passed, {failed} failed of {passed + failed}"
+              f"   · assertions are about grounding, not wording")
+        if notes:
+            print("  every failure is a row that exists because a reader found it once:")
+            for q, b in notes[:12]:
+                print(f"    {q:42} {b}")
+        return 0 if not failed else 1
 
     if args.cmd == "retrieval":
         warn_if_stale()

@@ -32,6 +32,7 @@ import urllib.request
 
 import claude_api
 import claude_cli
+import grounding
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -3295,6 +3296,14 @@ def plain_answer(q: str, history: list | None = None, path: str | None = None,
     out = _shape({"kind": "explain", "answer": body, "links": links}, q, got.get("model")
                  or "claude", "article")
     out["mode"] = "plain"
+    # GROUNDING, RECORDED NOT ENFORCED. Every reported figure and long quotation is looked
+    # for in the material this answer was given. Nothing is blocked — a model derives honest
+    # figures that appear nowhere verbatim, and refusing those would cost real answers to
+    # catch rare fabrications. What it buys is a signal over time: one unexplained number is
+    # noise, the same one across twenty answers is a pattern with a cause.
+    _g = grounding.check(out.get("answer") or "", plan_["fixed"] + plan_["varying"])
+    if _g.get("figures") or _g.get("quotes"):
+        out["ungrounded"] = {"figures": _g["figures"], "quotes": len(_g["quotes"])}
     out["cost_usd"] = got.get("cost_usd")
     out["tokens"] = {"in": got.get("in"), "out": got.get("out"),
                      "cached": got.get("cache_read")}
@@ -3466,6 +3475,11 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
     # empty-answer guard can do — so the endpoint sends the final text too and the widget
     # replaces what it drew. Cheap insurance against the two ever disagreeing.
     doc["streamed_chars"] = shown
+    # The same check on the path readers actually use. Runs on the vetted whole rather than
+    # on what streamed, because the vetted text is what the widget finally shows.
+    _g = grounding.check(doc.get("answer") or "", plan_["fixed"] + plan_["varying"])
+    if _g.get("figures") or _g.get("quotes"):
+        doc["ungrounded"] = {"figures": _g["figures"], "quotes": len(_g["quotes"])}
     yield ("done", doc)
 
 

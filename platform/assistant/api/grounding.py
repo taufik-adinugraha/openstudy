@@ -1,0 +1,145 @@
+"""Does the answer's arithmetic appear in the material it was given?
+
+WHY THIS EXISTS. On 2026-09-05 a reader asked six questions about the rice case. Every
+figure in the answers was verbatim correct — R² -11.0889, MAPE 72.68%, 996,434 ha, 35% of
+the benchmark, 3.6/37.8/12.5% by cropping intensity — and two answers were still wrong, in
+ways no numeric check could catch. That is the shape of the risk here: the numbers are
+usually right, and when one is not, the reader is the last person able to tell.
+
+So this is a MONITOR, not a gate, and the distinction is the whole design:
+
+  * it never blocks an answer. A model legitimately derives figures that appear nowhere in
+    its material — "about a third", "roughly half", a percentage computed from two numbers
+    that are both present. Refusing those would cost real answers to catch rare fabrications.
+
+  * it records what it could not find, per answer, in the query log. One unexplained figure
+    is noise. The same figure unexplained across twenty answers is a fabrication with a
+    pattern, and that is a thing you can act on.
+
+  * it runs INLINE, before the answer is sent, because qlog deliberately keeps no answer
+    text (see qlog.FIELDS). There is nothing to audit after the fact. If the check does not
+    happen here it cannot happen at all.
+
+WHAT COUNTS AS A CLAIM WORTH CHECKING, and the heuristics are deliberately conservative
+because a monitor that cries wolf is turned off within a week:
+
+  reported figures    a decimal point, a thousands separator, a percent sign, or a
+                      magnitude of 100 or more. These are quoted, not computed.
+  small integers      SKIPPED. "two of the ten cases", "six gates", "one month late" are
+                      counted or reasoned, not looked up, and they were the bulk of the
+                      false positives when this was first tried against real answers.
+  years               SKIPPED as such (1900-2100): they are nearly always in the material
+                      anyway, and when they are not they are a date the model got from the
+                      question.
+  long quotations     a run of 30+ characters inside double quotes must appear in the
+                      material. A quotation is the strongest claim an assistant can make —
+                      it says the site used these words — so it is checked exactly, and it
+                      is the check most likely to catch an invented attribution.
+
+MATCHING IS NORMALISED, NOT FUZZY. 1,010,219 and 1010219 are the same figure; 0.88 and .88
+are not the same as 0.880 to a string comparison but are to this one; -11.0889 is matched
+without its sign, because the model may write "R² of -11.09" where the page says "R²
+-11.0889" and the sign is not the thing in doubt. Rounding IS accepted: a figure is grounded
+if the material carries it at any precision from the same leading digits, so "72.7%" clears
+against "72.68%". Being strict about rounding would flag every honest paraphrase.
+"""
+
+from __future__ import annotations
+
+import re
+
+# A number as a model writes one: optional sign, digits with optional separators, optional
+# decimal tail, optional trailing percent. The lookarounds keep it off identifiers and
+# version strings, which are not claims about the world.
+NUM = re.compile(r"(?<![\w.])(-?\d[\d, ]*(?:\.\d+)?)\s*(%?)(?![\w])")
+QUOTED = re.compile(r"[\"“]([^\"”]{30,240})[\"”]")
+MIN_MAGNITUDE = 100.0
+QUOTE_MIN = 30
+
+
+def _norm(s: str) -> str:
+    """Digits only, sign and separators dropped. The key both sides are compared on."""
+    return re.sub(r"[^\d.]", "", s).lstrip("0") or "0"
+
+
+def _material_keys(material: str) -> set[str]:
+    keys: set[str] = set()
+    for m in NUM.finditer(material or ""):
+        n = _norm(m.group(1))
+        keys.add(n)
+        # Also index the rounded forms, so an answer that rounds a page's figure is
+        # grounded rather than flagged: 72.68 -> {72.68, 72.7, 72}.
+        if "." in n:
+            try:
+                v = float(n)
+            except ValueError:
+                continue
+            for places in (1, 0):
+                keys.add(_norm(f"{v:.{places}f}"))
+    return keys
+
+
+def _is_reported(raw: str, pct: str) -> bool:
+    """Is this figure the kind a page states, rather than one a sentence counts?"""
+    body = raw.lstrip("-")
+    if pct:
+        return True
+    if "." in body or "," in body or " " in body:
+        # A bare year with a decimal point is not a thing; a year with a comma is not either.
+        return True
+    try:
+        v = abs(float(body))
+    except ValueError:
+        return False
+    if 1900 <= v <= 2100 and v == int(v):
+        return False          # a year: skipped, see the module docstring
+    return v >= MIN_MAGNITUDE
+
+
+def check(answer: str, material: str) -> dict:
+    """{"figures": [...], "quotes": [...], "checked": n} — what could not be found.
+
+    Pure, and cheap enough to run on every answer: two regex passes over a prompt that was
+    just built anyway. No model call, no network, nothing to configure.
+    """
+    keys = _material_keys(material)
+    figures: list[str] = []
+    checked = 0
+    for m in NUM.finditer(answer or ""):
+        raw, pct = m.group(1), m.group(2)
+        if not _is_reported(raw, pct):
+            continue
+        checked += 1
+        n = _norm(raw)
+        if n in keys:
+            continue
+        # A percentage may be a share the model computed from two grounded numbers, so it
+        # is reported without its sign as well before being called unfound.
+        if pct and n.rstrip("0").rstrip(".") in {k.rstrip("0").rstrip(".") for k in keys}:
+            continue
+        if raw not in figures:
+            figures.append(raw + pct)
+
+    quotes: list[str] = []
+    flat = " ".join((material or "").split())
+    for m in QUOTED.finditer(answer or ""):
+        q = " ".join(m.group(1).split())
+        if len(q) < QUOTE_MIN:
+            continue
+        checked += 1
+        if q not in flat:
+            quotes.append(q[:120])
+
+    return {"figures": figures[:12], "quotes": quotes[:6], "checked": checked}
+
+
+def summary(res: dict) -> str:
+    """One line for a human, empty when everything checked out."""
+    if not res or (not res.get("figures") and not res.get("quotes")):
+        return ""
+    bits = []
+    if res.get("figures"):
+        bits.append("figures not in the material: " + ", ".join(res["figures"]))
+    if res.get("quotes"):
+        bits.append(f"{len(res['quotes'])} quotation(s) not found verbatim")
+    return "; ".join(bits)

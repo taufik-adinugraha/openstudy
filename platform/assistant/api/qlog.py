@@ -57,7 +57,7 @@ PRUNE_BYTES = 1_500_000
 # whether anything was paid for at all — the exact question to ask before opening the paid
 # path to readers.
 FIELDS = ("ts", "at", "q", "page", "kind", "tier", "links", "also_refer", "source", "lang",
-          "ms", "limited", "mode", "model", "cost_usd", "chars")
+          "ms", "limited", "mode", "model", "cost_usd", "chars", "ungrounded")
 
 
 def record(q: str, out: dict, ms: int, limited: bool, lang: str,
@@ -87,6 +87,11 @@ def record(q: str, out: dict, ms: int, limited: bool, lang: str,
         # "ladder" or "plain" — without this the two modes are
         # indistinguishable in the log and the comparison is anecdote.
         "mode": out.get("mode") or "ladder",
+        # WHAT THE ANSWER SAID THAT ITS MATERIAL DID NOT. Kept because the answer text is
+        # deliberately not kept: without this the log can say an answer happened and never
+        # say whether it was grounded, which is the one quality question worth asking of a
+        # model answer after the fact.
+        "ungrounded": out.get("ungrounded"),
         "model": out.get("model"),
         "cost_usd": out.get("cost_usd"),
         "chars": len(str(out.get("answer") or "")),
