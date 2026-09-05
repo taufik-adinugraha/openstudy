@@ -53,6 +53,21 @@ import re
 # version strings, which are not claims about the world.
 NUM = re.compile(r"(?<![\w.])(-?\d[\d, ]*(?:\.\d+)?)\s*(%?)(?![\w])")
 QUOTED = re.compile(r"[\"“]([^\"”]{30,240})[\"”]")
+
+# ONLY AN ATTRIBUTED QUOTATION MAKES A CLAIM ABOUT THE MATERIAL. The third real run failed
+# two good answers on quotations that were never attributions: the model had put the
+# reader's own framing in quotes — we know roughly where the rice is — and named a section
+# by its title. Quotation marks do at least three jobs in English prose and only one of them
+# says "the page used these words".
+#
+# So a quotation is checked when something just before it presents it as the material's
+# wording. This narrows coverage on purpose: a bare quotation that IS an attribution slips
+# through unchecked. A monitor that flags a correct answer twice is a monitor nobody reads,
+# and the fabricated attribution is the case worth catching.
+ATTRIBUTED = re.compile(
+    r"(?i)\b(say|says|said|saying|state|states|stated|call|calls|called|describe|describes|"
+    r"described|put|puts|reads?|word(s|ing)?|quote[sd]?|phrase[sd]?|term(s|ed)?|"
+    r"according to|per the|in its own words|verbatim)\b[^\"\u201c]{0,60}$")
 MIN_MAGNITUDE = 100.0
 QUOTE_MIN = 30
 
@@ -163,6 +178,8 @@ def check(answer: str, material: str) -> dict:
         q = _flatten(m.group(1))
         if len(q.strip(_EDGE)) < QUOTE_MIN:
             continue
+        if not ATTRIBUTED.search((answer or "")[:m.start()]):
+            continue          # rhetorical quotes, scare quotes, a section's own title
         checked += 1
         if not _quote_found(q, flat, letters):
             quotes.append(q[:120])
