@@ -325,7 +325,8 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     if spend.over() and out.get("tier") != "claude" and author:
         try:
             wanted, _ = brain.plan(body.q, body.path or None, True,
-                                   [t.model_dump() for t in body.history])
+                                   [t.model_dump() for t in body.history],
+                                   author=author)
         except Exception:
             wanted = ""
         if wanted == "claude":
@@ -383,7 +384,8 @@ async def stream(body: Ask, request: Request):
 
     path = body.path or None
     history = [t.model_dump() for t in body.history]
-    tier, _why = brain.plan(body.q, path, author and remaining > 0, history)
+    tier, _why = brain.plan(body.q, path, author and remaining > 0, history,
+                            author=author)
 
     def sse(event: str, data: dict) -> str:
         return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
@@ -393,20 +395,21 @@ async def stream(body: Ask, request: Request):
         if tier != "claude":
             # Not a streaming question. One event, the same shape, no special case client
             # side — and no threadpool hop for an answer that took a millisecond.
-            out = brain.answer(body.q, history, path, False)
+            out = brain.answer(body.q, history, path, False, author=author)
             out.update(meter)
             qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang, page=body.path)
             yield sse("done", out)
             return
 
         final = None
-        for kind, payload in brain.claude_stream(body.q, history, path):
+        for kind, payload in brain.claude_stream(body.q, history, path,
+                                                 author=author):
             if kind == "delta":
                 yield sse("delta", {"text": payload})
             elif kind == "error":
                 # Mid-stream failure. The reader may already have seen text, so the
                 # fallback answer replaces it rather than being appended to it.
-                out = brain.answer(body.q, history, path, False)
+                out = brain.answer(body.q, history, path, False, author=author)
                 out.update(meter, replaces=True)
                 qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang, page=body.path)
                 yield sse("done", out)

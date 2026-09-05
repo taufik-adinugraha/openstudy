@@ -806,7 +806,8 @@ def main() -> int:
         for model in (args.models.split(",") if args.models else [None]):
             m = (model or "").strip() or None
             t0 = time.monotonic()
-            r = brain.claude_answer(args.question, path=args.path or None, model=m)
+            r = brain.claude_answer(args.question, path=args.path or None, model=m,
+                                    author=True)
             wall = time.monotonic() - t0
             if not r:
                 print(f"\n  ── {m or 'default'} ── nothing came back "

@@ -1984,10 +1984,13 @@ def tiers() -> list[str]:
 
 
 def plan(q: str, path: str | None, allow_claude: bool,
-         history: list | None = None) -> tuple[str, str]:
+         history: list | None = None, author: bool = False) -> tuple[str, str]:
     """(tier, why) for one question. Pure, so the routing table can be tested for free."""
     on = tiers()
-    have_claude = "claude" in on and allow_claude and claude_route().available()
+    # claude_route() returns None when nothing may serve THIS reader — a stranger with no
+    # API key configured, say — so the check is "is there a route" rather than "is the CLI
+    # installed". Availability is already decided inside it.
+    have_claude = "claude" in on and allow_claude and claude_route(author) is not None
     have_gemini = "gemini" in on and bool(_env("GEMINI_API_KEY"))
 
     if definition_hit(q, path):
@@ -2249,41 +2252,60 @@ def claude_prompt(q: str, history: list | None = None,
     return {"fixed": fixed, "varying": varying, "source": source, "case": case}
 
 
-def claude_route():
-    """Which Claude to use — the module, not a string, so callers cannot get it wrong.
+def claude_route(author: bool = False):
+    """Which Claude may answer THIS reader — the module, not a string. None means neither.
 
-    TWO ROUTES, TWO DIFFERENT PIECES OF MONEY. The CLI answers on the author's Claude
-    subscription; the API spends credit against ANTHROPIC_API_KEY. Which one is live must
-    be written down, because the failure mode is silent: claude_cli.run() strips
-    ANTHROPIC_API_KEY out of the child environment precisely so that a key sitting in .env
-    cannot quietly turn subscription answers into billed ones.
+    BOTH ROUTES CAN BE LIVE AT ONCE IN PRODUCTION, and the split is by who is asking
+    rather than by a toggle, because the two are different money AND different licences:
 
-        CLAUDE_ROUTE=cli    the subscription, via the claude binary   (today's behaviour)
-        CLAUDE_ROUTE=api    the Messages API, billed to the key
-        unset               cli if the binary is there, else api if a key is
+        the author, holding the cookie  ->  CLI, on his own Claude subscription
+        everybody else                 ->  API, billed to the key, under the ceiling
 
-    The fallback order is deliberate: the subscription is the cheaper of the two for the
-    author's own testing, so an unconfigured machine prefers it and only reaches for the
-    key when there is no binary to use.
+    THE CLI CAN NEVER ANSWER A STRANGER, and that is enforced here rather than left to
+    whoever wires the next endpoint. A Claude subscription is licensed for interactive use
+    by its holder, not as an API backend for a website's anonymous visitors — which is the
+    entire reason the Claude tier is author-gated today. If that gate is ever opened to
+    readers (the ASSISTANT_LLM decision), the public path must arrive at the API, and it
+    now does so by construction: author=False cannot reach claude_cli through this
+    function no matter what CLAUDE_ROUTE says.
+
+        CLAUDE_ROUTE=cli    author uses the subscription; readers get nothing
+        CLAUDE_ROUTE=api    everyone uses the API, the author included
+        CLAUDE_ROUTE=both   author on the subscription, readers on the API
+        unset               the same as "both", preferring the CLI for the author
+
+    The author's default is the subscription because it is the cheaper of the two for his
+    own testing, and claude_cli.run() strips ANTHROPIC_API_KEY out of the child
+    environment so a key in .env cannot silently turn those answers into billed ones.
     """
     want = _env("CLAUDE_ROUTE").strip().lower()
+    if not author:
+        # No fallback to the CLI, deliberately. A reader who cannot be served by the API
+        # gets the free tier, which is a good answer, rather than an answer the licence
+        # does not cover.
+        if want == "cli":
+            return None
+        return claude_api if claude_api.available() else None
     if want == "api":
-        return claude_api
+        return claude_api if claude_api.available() else None
     if want == "cli":
-        return claude_cli
+        return claude_cli if claude_cli.available() else None
     if claude_cli.available():
         return claude_cli
-    return claude_api if claude_api.available() else claude_cli
+    return claude_api if claude_api.available() else None
 
 
 def claude_answer(q: str, history: list | None = None, path: str | None = None,
-                  model: str | None = None) -> dict:
+                  model: str | None = None, author: bool = False) -> dict:
     """One question, one call, the whole answer at once. Returns {} on any failure."""
     plan_ = claude_prompt(q, history, path)
     if "answer" in plan_:            # the judgement refusal, decided before spending
         return plan_
     source, case = plan_["source"], plan_["case"]
-    got = claude_route().run(plan_["varying"], model=model, system=plan_["fixed"])
+    route = claude_route(author)
+    if route is None:
+        return {}
+    got = route.run(plan_["varying"], model=model, system=plan_["fixed"])
     if got.get("error") or not got.get("text"):
         return {}
 
@@ -2320,7 +2342,7 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
 # The truth is the opposite: this is a question the site declines permanently and on
 # principle, and dressing a standard up as an outage misrepresents the site to the reader.
 def claude_stream(q: str, history: list | None = None, path: str | None = None,
-                  model: str | None = None):
+                  model: str | None = None, author: bool = False):
     """Yield ("delta", text) as the answer is written, then ("done", doc) once vetted.
 
     THE PROSE IS SHOWN BEFORE THE LINKS ARE CHECKED, AND THAT IS SAFE HERE FOR REASONS
@@ -2350,8 +2372,12 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
 
     whole, shown, hold, stopped = "", 0, "", False
     info = {}
-    for kind, payload in claude_route().stream(plan_["varying"], model=model,
-                                               system=plan_["fixed"]):
+    route = claude_route(author)
+    if route is None:
+        yield ("error", "no claude route is available for this reader")
+        return
+    for kind, payload in route.stream(plan_["varying"], model=model,
+                                      system=plan_["fixed"]):
         if kind == "error":
             yield ("error", payload)
             return
@@ -2514,7 +2540,7 @@ def free_answer(q: str, path: str | None = None,
 
 
 def answer(question: str, history: list | None = None, path: str | None = None,
-           allow_claude: bool = False) -> dict:
+           allow_claude: bool = False, author: bool = False) -> dict:
     q = (question or "").strip()
     if not q:
         return {"kind": "refer", "answer": "Ask me where something is, or what a term means.",
@@ -2544,10 +2570,10 @@ def answer(question: str, history: list | None = None, path: str | None = None,
     # this only carries the decision out. The free tier is the floor, not a failure mode:
     # it answers most questions correctly and it is where an analysis question lands when
     # no accurate tier is available, rather than being handed to a cheap one.
-    tier, why = plan(q, path, allow_claude, history)
+    tier, why = plan(q, path, allow_claude, history, author)
 
     if tier == "claude":
-        got = claude_answer(q, history, path)
+        got = claude_answer(q, history, path, author=author)
         if got:
             got["tier"] = "claude"
             return got
@@ -2944,10 +2970,45 @@ def run_table() -> int:
     return 0
 
 
+def route_invariant() -> list[str]:
+    """The one property about Claude routing that must never stop being true.
+
+    A Claude subscription is licensed for interactive use by its holder, not as an API
+    backend for a website's anonymous visitors, so claude_cli must never be handed a
+    stranger's question. claude_route() enforces that by construction — but "by
+    construction" is a claim about code someone will edit, and the failure mode is silent:
+    a reader gets a normal answer and the only evidence is a licence being breached. So it
+    is checked, across every CLAUDE_ROUTE value including nonsense ones.
+    """
+    problems = []
+    saved = {k: os.environ.get(k) for k in ("CLAUDE_ROUTE", "ANTHROPIC_API_KEY")}
+    try:
+        for route in ("", "cli", "api", "both", "CLI", "typo", "cli,api"):
+            for key in ("", "sk-test"):
+                os.environ["CLAUDE_ROUTE"] = route
+                os.environ["ANTHROPIC_API_KEY"] = key
+                if claude_route(author=False) is claude_cli:
+                    problems.append(
+                        f"a public reader reaches the CLI with CLAUDE_ROUTE={route!r} "
+                        f"and {'a key' if key else 'no key'} set")
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    return problems
+
+
 def run_suite() -> int:
     passed = failed = 0
     _router_only()
     print(f"  router only — no tier is called, so this is free and repeatable\n")
+    breaches = route_invariant()
+    for b in breaches:
+        print(f"  LICENCE  {b}")
+    if breaches:
+        print()
     for case in SUITE:
         q, want_kind, want_contains = case[0], case[1], case[2]
         want_lang = case[3] if len(case) > 3 else None
@@ -2972,5 +3033,6 @@ def run_suite() -> int:
                 print(f"        missing expected string: {want_contains!r}")
             if not ok_lang:
                 print(f"        replied in {got_lang}, but the question was {want_lang}")
-    print(f"\n  {passed} passed, {failed} failed of {len(SUITE)}")
-    return 1 if failed else 0
+    print(f"\n  {passed} passed, {failed} failed of {len(SUITE)}"
+          + ("" if breaches else "   · the CLI stays out of reach of the public"))
+    return 1 if (failed or breaches) else 0
