@@ -3123,6 +3123,42 @@ def plain_prompt(q: str, history: list | None = None, path: str | None = None) -
     return {"fixed": fixed, "varying": varying, "source": "plain", "case": case}
 
 
+PLAIN_MARK = "\nLINKS:"
+
+
+def split_plain(text: str) -> tuple[str, list[dict]]:
+    """(prose, links) from the plain contract: a final line beginning LINKS:.
+
+    ONE PARSER, BECAUSE TWO DISAGREED. plain_answer read this line; claude_stream was given
+    the plain PROMPT but kept the ladder's [[LINKS]] parser, so a streamed answer — which is
+    every answer the widget shows — kept "LINKS: /about/, /cv/" as the last line of its own
+    prose and produced no clickable link at all. The prompt and the parser have to be one
+    fact, so both callers now come here.
+    """
+    m = re.search(r"(?im)^\s*LINKS:\s*(.*)\s*$", text)
+    if not m:
+        return text.strip(), []
+    # LABELLED FROM THE INDEX, NOT FROM THE PATH. A link reading "/about/" is clickable and
+    # still reads like a debug line; the index already holds the title the page gives
+    # itself, which is what every ladder answer links with.
+    titles = {}
+    try:
+        for pg in (index().get("pages") or []):
+            u, ti = pg.get("url"), (pg.get("title") or "")
+            if u and ti:
+                titles[u] = ti.split(" · ")[0].split(" | ")[0].strip()[:70]
+    except Exception:
+        pass
+    links = []
+    for tok in re.split(r"[\s,]+", (m.group(1) or "").strip()):
+        u = tok.strip().strip("<>()[].,\"'")
+        if u.startswith("/") and not any(l["url"] == u for l in links):
+            base = u.split("#")[0]
+            links.append({"url": u, "label": (titles.get(u) or titles.get(base)
+                                              or titles.get(base.rstrip("/") + "/") or u)})
+    return text[:m.start()].strip(), links
+
+
 def claude_route(author: bool = False):
     """Which Claude may answer THIS reader — the module, not a string. None means neither.
 
@@ -3181,14 +3217,7 @@ def plain_answer(q: str, history: list | None = None, path: str | None = None,
     # LINKS COME OFF A NAMED LINE, then go through the same vetting as every other answer.
     # A model asked for prose will otherwise scatter paths through sentences, and half of
     # them will not exist.
-    links, body = [], text
-    m = re.search(r"\nLINKS:\s*(.+)\s*$", text, re.S)
-    if m:
-        body = text[: m.start()].strip()
-        for tok in re.split(r"[\s,]+", m.group(1).strip()):
-            u = tok.strip().strip("<>()[].,")
-            if u.startswith("/"):
-                links.append({"url": u, "label": u})
+    body, links = split_plain(text)
     out = _shape({"kind": "explain", "answer": body, "links": links}, q, got.get("model")
                  or "claude", "article")
     out["mode"] = "plain"
@@ -3314,11 +3343,16 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
         if stopped:
             continue
         buf = hold + payload
-        cut = buf.find(TAIL_MARK)
+        # THE MARKER DEPENDS ON THE CONTRACT THE PROMPT ASKED FOR, and plain mode asks for
+        # a different one. Holding back for [[LINKS]] while the model writes "\nLINKS:"
+        # means the marker never matches, so the links line is streamed to the reader as
+        # prose — which is exactly what a reader saw on /poverty/.
+        mark = PLAIN_MARK if answer_mode() == "plain" else TAIL_MARK
+        cut = buf.find(mark)
         if cut >= 0:
             emit, hold, stopped = buf[:cut], "", True
         else:
-            keep = len(TAIL_MARK) - 1
+            keep = len(mark) - 1
             emit, hold = buf[:-keep] if len(buf) > keep else "", buf[-keep:] if len(buf) > keep else buf
         if emit:
             room = cap - shown
@@ -3329,7 +3363,11 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
                 shown += len(emit)
                 yield ("delta", emit)
 
-    prose, tail = split_tail(whole)
+    if answer_mode() == "plain":
+        prose, plinks = split_plain(whole)
+        tail = {"links": plinks} if plinks else {}
+    else:
+        prose, tail = split_tail(whole)
     out = dict(tail)
     out["answer"] = prose or whole.strip()
     if not out.get("kind"):
@@ -3644,7 +3682,15 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     # answer needs, so it is not doing the editing, and low enough to catch a runaway essay.
     # A backstop, not a style guide — if it starts firing regularly the prompt needs fixing,
     # not this number.
-    reply = str(out.get("answer") or "").strip()[:1400 if kind == "explain" else 700]
+    # THE CAP HAS TO KNOW WHICH PRODUCT IT IS BACKSTOPPING. 1,400 was measured against
+    # ladder answers, where the prompt asks for ~700 characters and the cap catches a
+    # runaway. Plain mode's prompt says "length is whatever the question deserves" and its
+    # answers routinely run past 1,400, so the same number stopped being a backstop and
+    # started being an editor — cutting real answers mid-word, which is the exact fault the
+    # rises from 700 to 2,400 to 3,500 were each reacting to.
+    _cap = (3000 if answer_mode() == "plain" and kind in ("explain", "state")
+            else (1400 if kind == "explain" else 700))
+    reply = str(out.get("answer") or "").strip()[:_cap]
 
     # The second line, in code. If the question asks for judgement, it is referred no
     # matter what the model decided to do with it.
