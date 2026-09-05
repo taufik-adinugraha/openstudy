@@ -289,6 +289,27 @@ EVALUATIVE = re.compile(
     r"what do you make of|worth (using|it|reading|the time)|any good)"
     r"|\bapakah\b.{0,40}\b(bisa|dapat|layak|boleh|aman|akurat|berguna|bagus)\b", re.I)
 
+# "SHOULD I" IS NOT ALWAYS A REQUEST FOR A VERDICT. The judgement gate matches should +
+# i/we, which is right for "should we use this for planning" and wrong for every practical
+# question a reader asks in the same grammar: which one should I cite in my thesis, should I
+# read the article or the plain version, should I download the parquet or the CSV. Batch 5
+# of the 2026-09-05 eval caught the citation case — a reader mid-thesis asking where to
+# point a footnote, answered with "that needs a judgement rather than a lookup, ask the
+# author directly", which is both wrong and unhelpful.
+#
+# The distinguishing thing is the object, not the modal. Citing, reading and downloading are
+# actions on the site; using something for planning is a decision about the world. "use" is
+# deliberately NOT in this list — "should we use this" stays a judgement, because that is
+# the exact phrasing the gate exists for, and a false refusal there costs a reader nothing
+# while a false answer costs the site its one rule.
+PRACTICAL_ASK = re.compile(
+    r"(?i)\bshould\s+(?:i|we|one)\b[^?.!]{0,40}?\b("
+    r"cite|reference|attribute|credit|"
+    r"read|start\s+with|look\s+at|open|click|bookmark|share|send|"
+    r"download|grab|fetch|export|save|"
+    r"link\s+to|point\s+to)\b")
+
+
 JUDGEMENT = re.compile(
     # THE SUBJECT WAS PINNED TO A PRONOUN, and a commissioner does not use pronouns.
     # "should we use this" matched; "should the government use this for planning?" did not
@@ -2671,7 +2692,7 @@ def plan(q: str, path: str | None, allow_claude: bool,
     if SITE_QUESTION.search(q) and intent(q):
         return "none", "site question: the intent table has the page"
 
-    if EVALUATIVE.search(q) or JUDGEMENT.search(q):
+    if (EVALUATIVE.search(q) or JUDGEMENT.search(q)) and not PRACTICAL_ASK.search(q):
         # Only the map path is bound by all of JUDGEMENT; on a case page an explanatory
         # "why did it fail" is answerable, so it is not refused here.
         if EVALUATIVE.search(q) or not case_of(path):
@@ -2875,7 +2896,7 @@ def claude_prompt(q: str, history: list | None = None,
         # once the answer existed: the first live test spent 651 output tokens on a careful
         # reply and then replaced every word of it with the refusal below. The verdict is
         # the same and the call never happens.
-        if JUDGEMENT.search(q):
+        if JUDGEMENT.search(q) and not PRACTICAL_ASK.search(q):
             return _shape({"kind": "refer", "links": []}, q, "router", "judgement")
 
     lang = language_of(q)
@@ -3580,7 +3601,9 @@ def free_answer(q: str, path: str | None = None,
 
     # Refused here, in the right words. Keeps whatever pages the router can name, because
     # declining the judgement is not a reason to withhold the evidence.
-    if (EVALUATIVE if case_of(path) else JUDGEMENT).search(q):
+    # The practical exemption applies here too — this is the gate a reader actually meets,
+    # since free_answer is where a refused question lands.
+    if (EVALUATIVE if case_of(path) else JUDGEMENT).search(q) and not PRACTICAL_ASK.search(q):
         lang = language_of(q) or "en"
         links = [l for l in (route(q).get("links") or [])[:2] if l["url"] != CONTACT]
         links.append({"url": CONTACT, "label": ("Cara menghubungi penulis" if lang == "id"
@@ -3964,7 +3987,7 @@ def check_judgement_guard() -> list[str]:
     """Gaps and false positives in JUDGEMENT. Empty list means clean. No model, no cost."""
     bad = []
     for q in JUDGEMENT_MUST_REFUSE:
-        if not JUDGEMENT.search(q):
+        if not JUDGEMENT.search(q) or PRACTICAL_ASK.search(q):
             bad.append(f"NOT REFUSED: {q}")
     for q in JUDGEMENT_MUST_ANSWER:
         m = JUDGEMENT.search(q)
