@@ -1132,6 +1132,13 @@ data analysis result results check checks number figure section article paper"""
 # every section of every case and make the ranking worse, which is the failure mode a
 # thesaurus invites.
 SYNONYMS = {
+    # A page names a qualification without the everyday words for it, so those words are mapped
+    # onto the ones a page uses.
+    "phd": ("msc", "doctoral"), "doctorate": ("msc", "doctoral"),
+    "doctoral": ("msc",), "degree": ("msc", "doctoral"), "degrees": ("msc", "doctoral"),
+    "education": ("msc", "doctoral", "university"),
+    "qualification": ("msc", "doctoral"), "qualifications": ("msc", "doctoral"),
+    "graduate": ("msc",), "postgraduate": ("msc", "doctoral"),
     "district": ("regency", "kabupaten"), "districts": ("regency", "kabupaten"),
     "regional": ("regency",), "province": ("provinsi",), "village": ("desa", "regency"),
     "compare": ("baseline", "benchmark"), "compared": ("baseline", "benchmark"),
@@ -1357,7 +1364,8 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         f"Name the section, link it, answer what you can.\n"
         f"AND NEVER REASON FROM THAT ABSENCE. Not being in your excerpt is a fact about "
         f"your excerpt and about nothing else. It is not evidence that the work was not "
-        f"done, that it could not be done, that the data would not support it, that the "
+        f"done, that it could not be done, that the data would not support it, that a "
+        f"qualification or publication does not exist, that the "
         f"question is open, or that it is a judgement the author has yet to make — and you "
         f"must not say any of those, or send the reader to ask the author, on that basis. "
         f"Asked whether a temporal split had been considered, a reply once said one "
@@ -1368,7 +1376,22 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         f"only two feature families vary by year — which the article uses to explain why "
         f"the naive temporal number is inflated, and inverted it into a reason the test "
         f"could not exist. A confident wrong answer of that shape costs more than an "
-        f"incomplete one: say which section would hold it, link it, and stop.\n\n{body}"
+        f"incomplete one: say which section would hold it, link it, and stop.\n"
+        f"NOR FROM AN ABSENCE INSIDE THE TEXT YOU DO HAVE. Report what the document "
+        f"states. What it omits is not a finding and must not be presented as one — not "
+        f"by setting entries against each other to show that one lacks what another has, "
+        f"not by observing that a label or a line is missing, and not as \"it does not "
+        f"state X\". Asked about something a page leaves open, a reply set two of "
+        f"its entries against a third and concluded that the third lacked what the others "
+        f"had: every clause was drawn from the page, and together "
+        f"they asserted something the page does not say. A record is not a checklist with "
+        f"gaps to be read out. Say what is listed, link the section, and let the reader "
+        f"read the rest.\n"
+        f"IN PARTICULAR, A YES/NO ABOUT SOMETHING THE DOCUMENT DOES NOT STATE IS NOT "
+        f"ANSWERED YES OR NO, and is not answered by remarking that the document is "
+        f"silent. State what it does list, link the section, and stop there. Do not close "
+        f"by sending the reader to ask the author — they came here to read the page.\n\n"
+        f"{body}"
     ), chosen
 
 
