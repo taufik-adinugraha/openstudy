@@ -3273,6 +3273,17 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
         return
     source, case = plan_["source"], plan_["case"]
     cap = 1400 if source == "article" else 700
+    # THE PROMPT IS SWAPPED, THE GATE IS NOT. claude_prompt ran first for one reason: it
+    # holds the judgement refusal, which reads the QUESTION and is decided before a token
+    # is spent. That refusal is the one thing this site will not do in its own voice, and
+    # it stays a hard rule in plain mode rather than becoming a line in a system prompt
+    # that a model may or may not honour. Everything after it — which page, which
+    # sections, how the answer is shaped — is what plain mode replaces.
+    if answer_mode() == "plain":
+        plain = plain_prompt(q, history, path)
+        plan_ = {**plan_, "fixed": plain["fixed"], "varying": plain["varying"]}
+        source, case = "article", plain.get("case") or case
+        cap = 1600
 
     whole, shown, hold, stopped = "", 0, "", False
     info = {}

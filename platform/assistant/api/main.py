@@ -91,6 +91,39 @@ PER_DAY_TOTAL = 1500
 # question that would have had a long answer — because apologising for a reduced service to
 # someone who asked "where is the rice study?" and got a perfect answer is noise. Same shape
 # as the daily message below: what is gone, when it comes back, and what still works.
+# THE DAILY CAP HAD NO SENTENCE, only a bar. The monthly ceiling has had an apology in the
+# answer itself since the day it was written; the per-visitor daily cap had a meter and
+# nothing else, so the twentieth question and the twenty-first came back looking the same,
+# one written by a model and one by a router, with no line saying which. A reader — the
+# author included — reasonably read the second as the assistant getting worse.
+#
+# NOT A POPUP, DELIBERATELY. A modal interrupts to deliver news the reader cannot act on,
+# and it lands after the answer they asked for, stealing the moment they were about to
+# read it. The sentence goes where the answer goes.
+QUOTA_MSG = {
+    "en": ("That is my last long answer for today \U0001F614 — this one is the short "
+           "version, from the site index rather than a read of the page. Long answers "
+           "come back {when}. Looking things up and explaining terms still work now."),
+    "id": ("Jawaban panjang saya sudah habis untuk hari ini \U0001F614 — yang ini versi "
+           "ringkas, dari indeks situs, bukan dari membaca halamannya. Jawaban panjang "
+           "kembali {when}. Mencari halaman dan menjelaskan istilah tetap bisa sekarang."),
+}
+
+
+def _when(sec: int | float | None, lang: str) -> str:
+    """The reset, in the reader's language. The server knows the clock; the browser does not."""
+    s = int(sec or 0)
+    if s <= 0:
+        return "shortly" if lang != "id" else "sebentar lagi"
+    h = round(s / 3600)
+    if h < 1:
+        m = max(1, round(s / 60))
+        return (f"in about {m} minutes" if lang != "id" else f"sekitar {m} menit lagi")
+    if h == 1:
+        return "in about an hour" if lang != "id" else "sekitar satu jam lagi"
+    return (f"in about {h} hours" if lang != "id" else f"sekitar {h} jam lagi")
+
+
 BUDGET_MSG = {
     "en": ("I am sorry \u2014 the site's budget for long answers is used up for this month "
            "\U0001F614, and it starts again on the first. I can still find you a page or "
@@ -357,15 +390,41 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     # ladder degrades rather than stopping: plan() sees no accurate tier available, and
     # lookups and definitions carry on working while explanations do not. That is a better
     # end to the day than a widget that refuses everything.
+    # AUTHOR HAS TO TRAVEL WITH THE REQUEST, not just gate it. This call passed four
+    # positional arguments and let author default to False inside brain.answer, so the
+    # author's own questions on /ask were routed to claude_route(False) — the API, on a
+    # key with no credit — while the CLI he was entitled to sat unused. /stream had always
+    # passed it; /ask never did, and the difference was invisible while the ladder was
+    # answering everything anyway.
     out = await run_in_threadpool(
         brain.answer, body.q, [t.model_dump() for t in body.history],
-        body.path or None, _may_spend(author) and remaining > 0 and not spend.over())
+        body.path or None, _may_spend(author) and remaining > 0 and not spend.over(),
+        author)
 
     # AND SAY SO, WHEN THE BUDGET IS WHAT COST THEM THE ANSWER. plan() is asked a second
     # time as though the money were there: if it would have chosen Claude, this reader lost
     # a long answer to the ceiling and is owed the explanation. If it would not have, they
     # lost nothing and are told nothing. The re-plan is free — it reads the index and calls
     # no model — and it is the only way to tell the two cases apart from out here.
+    # THE DAILY CAP, SAID OUT LOUD. Same rule as the monthly one below — only tell them if
+    # the cap is actually what cost them the answer. In plain mode that test is trivial,
+    # because plain mode wants the model for every question; in ladder mode plan() has to
+    # be asked whether it would have chosen Claude.
+    if remaining <= 0 and out.get("tier") != "claude" and _may_spend(author):
+        wanted = brain.answer_mode() == "plain"
+        if not wanted:
+            try:
+                wanted = brain.plan(body.q, body.path or None, True,
+                                    [t.model_dump() for t in body.history],
+                                    author=author)[0] == "claude"
+            except Exception:
+                wanted = False
+        if wanted:
+            note = QUOTA_MSG.get(lang, QUOTA_MSG["en"]).format(
+                when=_when(reset_in, lang))
+            out["answer"] = f"{note}\n\n{out.get('answer') or ''}".strip()
+            out["quota_spent"] = True
+
     if spend.over() and out.get("tier") != "claude" and author:
         try:
             wanted, _ = brain.plan(body.q, body.path or None, True,
@@ -437,6 +496,14 @@ async def stream(body: Ask, request: Request):
     history = [t.model_dump() for t in body.history]
     tier, _why = brain.plan(body.q, path, _may_spend(author) and remaining > 0, history,
                             author=author)
+    # PLAIN MODE DOES NOT ASK plan() WHETHER TO SPEND. That was the whole defect: the mode
+    # was switched on and nothing changed, because a question the ladder could answer made
+    # plan() return "none" and the model was never reached. In plain mode the only
+    # questions are entitlement, quota and budget — the same three that protect the
+    # invoice — and if all three say yes the model answers, whatever the ladder thinks.
+    if (brain.answer_mode() == "plain" and _may_spend(author) and remaining > 0
+            and not spend.over() and brain.claude_route(author) is not None):
+        tier = "claude"
 
     def sse(event: str, data: dict) -> str:
         return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
