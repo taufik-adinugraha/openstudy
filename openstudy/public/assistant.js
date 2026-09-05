@@ -37,8 +37,15 @@
   /* The launcher is a small robot holding up a board. It has to read as a button at a
      glance and as a drawing at second glance, so: no gradients, two colours from the
      page's own tokens, and every moving part slow enough to ignore while reading. */
-  .ask-fab { position: fixed; right: 1rem; z-index: 80; padding: 0; line-height: 0;
-    background: none; border: 0; cursor: pointer; }
+  /* The vertical anchor is set by place() at runtime — under the top bar on a wide
+     screen, above the Top button on a phone. This bottom is only the value the button
+     holds in the moment before that first call, and if the script ever fails after the
+     stylesheet is injected: without it the fallback is the static position, which is
+     wherever the button would have landed in normal flow and is not a viewport offset at
+     all. It reserves the same strip tokens.css does for the fixed furniture. */
+  .ask-fab { position: fixed; right: 1rem; bottom: 6.4rem; z-index: 80; padding: 0;
+    line-height: 0; background: none; border: 0; cursor: pointer; }
+  @media (max-width: 40rem) { .ask-fab { bottom: 12.9rem; } }
   .ask-fab svg { display: block; overflow: visible; }
   .ask-robot { transform-origin: 50% 90%; }
   .ask-eye { transform-origin: center; }
@@ -477,17 +484,37 @@
      both <header>, and its height differs between the two and again on a phone — so a
      hardcoded offset would be wrong on most pages. Re-measured on resize and on scroll,
      because a sticky header can change height as it condenses. */
+  /* THE FIRST <header> IS NOT ALWAYS A BAR. This took document.querySelector("header"),
+     which on the five stamp-bar dashboards and on poverty is the slim pinned strip it was
+     written for — and on rice, forest and transit is <header class="hero">, a hero the
+     height of the viewport. The robot was then anchored to the BOTTOM of that hero:
+     measured on /rice/ at an 813px viewport, top = 1175px, which is 362px below the fold,
+     so the assistant could not be reached at all on that page. And because place() re-runs
+     on scroll, the hero's bottom edge climbs as the reader scrolls and the robot climbed
+     with it — the drift that was reported. The two branches of the old code were also
+     identical apart from a clamp, so the comment about a scrolled-out header described
+     something the code did not do.
+
+     What the placement actually wants is the bottom of a bar that STAYS: fixed or sticky,
+     pinned near the top, and bar-shaped rather than hero-shaped. Anything else means there
+     is no bar to sit under, and the gap alone is right. Bars are also not always <header> —
+     rice and haze pin a <nav> — so both are considered and the lowest qualifying edge
+     wins. */
   function headerBottom() {
-    var h = document.querySelector("header");
     var gap = 12;
-    if (!h) return gap;
-    var r = h.getBoundingClientRect();
-    var cs = window.getComputedStyle(h);
-    // a header scrolled out of view should not push the robot down the page with it
-    if (cs.position === "fixed" || cs.position === "sticky") {
-      return Math.max(gap, Math.round(r.bottom) + gap);
+    var vh = window.innerHeight;
+    var best = 0;
+    var bars = document.querySelectorAll("header, nav");
+    for (var i = 0; i < bars.length; i++) {
+      var cs = window.getComputedStyle(bars[i]);
+      if (cs.position !== "fixed" && cs.position !== "sticky") continue;
+      var r = bars[i].getBoundingClientRect();
+      if (r.height === 0) continue;
+      if (r.height > vh * 0.3) continue;   // a hero, not a bar
+      if (r.top > vh * 0.5) continue;      // pinned somewhere else, not the top
+      if (r.bottom > best) best = r.bottom;
     }
-    return Math.max(gap, Math.round(Math.max(0, r.bottom)) + gap);
+    return Math.max(gap, Math.round(best) + gap);
   }
 
   /* On a phone the launcher sits above the Top button instead of under the header —
