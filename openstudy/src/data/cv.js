@@ -162,7 +162,7 @@ export const ROLES = [
     segments: [[2024.0, 2024.17], [2024.75, 2024.92]],
     worked: "~4 months of work",
     note: "Built solo · two projects of about two months each, four months of work in total · pileg and pilpres on 14 February 2024, pilkada on 27 November 2024 · thousands of polling stations reporting by WhatsApp and SMS, validated on arrival, live dashboard and a feed to national media the same afternoon" },
-  { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "Advanced analytics and AI", span: [2024.95, 2026.75], note: "Recommendation engine · semantic search · diagnostic engine · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · quantitative trading research on US equities, ML and deep learning, self-retraining, research stage · AWS, GCP, Azure; Kafka, Debezium, Airflow, GitHub Actions" },
+  { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "Advanced analytics and AI", span: [2024.95, 2026.75], note: "Recommendation engine · semantic search · diagnostic engine · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · quantitative trading research on US equities, ML and deep learning, self-retraining, research stage · AWS, GCP, Azure" },
   { era: "bati", org: "dakwah-lens.id", url: "https://dakwah-lens.id", what: "Community project", span: [2025.6, 2026.75], note: "Non-profit media monitoring and generative AI · 27 news outlets and 4 social platforms · every citation retrieved from a verified corpus, never generated" },
   { era: "bati", org: "openstudy.id", url: "/", what: "Public-data case studies", span: [2026.2, 2026.75], note: "Ten public-data cases · 42 checks written before the analyses ran",
     // SCREEN ONLY. On the site this clause is the whole argument: the checks were
@@ -263,7 +263,7 @@ export const CAPABILITIES = [
     name: "Data engineering and cloud",
     since: "physics",
     eras: ["physics", "telkom", "quickcount", "bati"],
-    note: "Supercomputer allocations for the physics work, with cloud services where the queue could not supply what was needed; then AWS (EC2, S3, ECS, Kafka), GCP and Azure, Debezium for change capture, Airflow for orchestration, GitHub Actions for CI/CD.",
+    note: "Supercomputer allocations for the physics work, with cloud services where the queue could not supply what was needed; then AWS, GCP and Azure.",
   },
   {
     name: "LLM systems, retrieval and agents",
