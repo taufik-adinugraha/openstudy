@@ -38,6 +38,7 @@ import P from "../data/plain.json";
 // pinning literal types off a 400 KB JSON import buys nothing but index-signature
 // complaints on every lookup by a computed key.
 const F = P.fig as any;
+const BM = P.benchmark as any;
 const G = P.geo as any;
 const SC = G.scale as number;
 
@@ -710,6 +711,51 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             produce a different measurement. That is the useful reading of this figure.
           </p>
         </div>
+
+        {/* IS THAT BAD COMPARED WITH OTHER CITIES? The page reports how little the middle
+            of the region reaches and never says whether that is unusual. Placed after the
+            rail figure and before the equity finding, because the answer turns on the city
+            boundary and that is what both of those are about.
+
+            THE HEADLINE NUMBER IS DELIBERATELY NOT BENCHMARKED. It is a share of job-dense
+            FLOORSPACE, and every published comparator counts JOBS; §10 also shows the proxy
+            leans, counting a tower at a fraction of its employment and a shed at a multiple.
+            Quoting a jobs figure beside it would be the borrowed-number error this site
+            exists to document. What is benchmarked is the one measure computed the same way
+            in both places — ITDP's, which counts people, not floorspace. */}
+        <h2>Is that bad, compared with other cities?</h2>
+        <p>
+          The number above cannot answer that, and it is worth saying why rather than
+          reaching for a figure that looks like it fits. This case measures a share of
+          job-dense <i>floorspace</i>; every published comparison measures <i>jobs</i>. The
+          American series that does this best puts {n(BM.aaa_ny_jobs)} jobs within an hour of
+          the median New Yorker and {n(BM.aaa_atlanta_jobs)} within an hour of the median
+          Atlantan — a {Math.round(BM.aaa_ny_jobs / BM.aaa_atlanta_jobs)}-fold spread inside
+          one country using one method. Borrow a number across two methods and you learn
+          nothing about either.
+        </p>
+        <p>
+          One measure does compare, because it was computed the same way in
+          {" "}{BM.itdp_cities} cities: the share of residents living within a kilometre's
+          walk of high-quality rapid transit. Jakarta the city scores
+          {" "}<b>{Math.round(BM.itdp_jakarta_city * 100)}%</b>. Greater Jakarta scores
+          {" "}<b>{Math.round(BM.itdp_jakarta_metro * 100)}%</b> — against
+          {" "}{(BM.itdp_lmic_metro * 100).toFixed(1)}% for metropolitan regions across low-
+          and middle-income countries, {(BM.itdp_rich_metro * 100).toFixed(1)}% for wealthy
+          ones, and {(BM.itdp_us_metro * 100).toFixed(1)}% even for the six American metros
+          that study called among its worst performers.
+        </p>
+        <p>
+          The reason given there was that Jakarta's rapid transit did not reach past the city
+          border. That is the same edge this page has been measuring all along, a decade
+          later and by a different route: the middle of DKI reaches
+          {" "}<b>{(BM.dki_median * 100).toFixed(1)}%</b> of the region's job-dense
+          floorspace in the hour, and the middle of Bodetabek reaches
+          {" "}<b>{(BM.bodetabek_median * 100).toFixed(2)}%</b> —
+          {" "}{BM.dki_over_bodetabek} times less. Two methods, twenty years of transit
+          building apart, describing one boundary.
+        </p>
+
 
         <h2>The poorer the area, the less it can reach</h2>
         <p>
