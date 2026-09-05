@@ -152,12 +152,34 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None,
         body["system"] = [{"type": "text", "text": system,
                            "cache_control": {"type": "ephemeral"}}]
 
+    # AN ORG-LEVEL KEY NEEDS A WORKSPACE NAMED. A key created at the organisation level
+    # rather than inside a workspace is rejected with 400: "This API key is not scoped to a
+    # workspace, so this request must include the anthropic-workspace-id header." Either
+    # supply the workspace here, or use a key created inside one — both work, and the
+    # header costs nothing when it is not needed because it is only sent when set.
+    #
+    # Worth recording how this presented: the first guess was an empty credit balance. The
+    # request never reached billing, and only the response BODY said so. This is the case
+    # the error handling below was written for.
+    headers = {"content-type": "application/json",
+               "x-api-key": api_key,
+               "anthropic-version": API_VERSION}
+    ws = (os.environ.get("ANTHROPIC_WORKSPACE_ID")
+          or os.environ.get("CLAUDE_WORKSPACE_ID") or "").strip()
+    if not ws:
+        f = pathlib.Path(__file__).resolve().parents[3] / ".env"
+        if f.exists():
+            for line in f.read_text().splitlines():
+                if line.startswith(("ANTHROPIC_WORKSPACE_ID=", "CLAUDE_WORKSPACE_ID=")):
+                    ws = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    break
+    if ws:
+        headers["anthropic-workspace-id"] = ws
+
     req = urllib.request.Request(
         ENDPOINT,
         data=json.dumps(body).encode(),
-        headers={"content-type": "application/json",
-                 "x-api-key": api_key,
-                 "anthropic-version": API_VERSION},
+        headers=headers,
         method="POST",
     )
 
