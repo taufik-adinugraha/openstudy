@@ -230,6 +230,12 @@
      Mixed off --ink instead, so it reads on either theme, and given real space above and
      below: a separator is mostly whitespace with a line in it, and thickening a line that
      nobody can see would just make a heavier invisible line. */
+  /* Sits between the log and the form, so it reads as a property of the input rather than
+     as another message. Coloured off the accent used for the out-of-quota bar, at low
+     saturation: this is information, not an error the reader caused. */
+  .ask-panel .ask-closed { margin: 0; padding: 0.5rem 0.7rem 0; font-size: 11px;
+    line-height: 1.45; color: var(--muted, #8a9);
+    border-top: 1px solid color-mix(in oklab, var(--ink, #e6edf3) 18%, transparent); }
   .ask-sep { height: 0; margin: 0.85rem 0 0.5rem; border: 0;
     border-top: 1px solid var(--rule, #223);
     border-top-color: color-mix(in oklab, var(--ink, #e6edf3) 32%, transparent); }
@@ -398,6 +404,12 @@
     '<div class="ask-meter" aria-live="polite"><span class="ask-count"></span>' +
     '<span class="ask-bar"><i style="width:100%"></i></span></div>' +
     '<div class="ask-log" aria-live="polite"></div>' +
+    /* THE REFUSAL BELONGS BESIDE THE FIELD IT CLOSES, not in the log. Delivered as an
+       answer it scrolled with the conversation, so the one sentence explaining why the
+       input is dead could be several answers up the panel by the time the reader looked
+       for it — and it is the only thing on screen that explains a disabled field. Pinned
+       here it sits between the last answer and the input, and it cannot scroll away. */
+    '<p class="ask-closed" role="status" hidden></p>' +
     '<form class="ask-form"><input type="text" name="q" autocomplete="off" ' +
     'placeholder="Where is the rice study?" maxlength="500" ' +
     'aria-label="Your question" /><button type="submit">Ask</button></form>' +
@@ -459,6 +471,7 @@
   var count = panel.querySelector(".ask-count");
   var bar = panel.querySelector(".ask-bar i");
   var log = panel.querySelector(".ask-log");
+  var closedNote = panel.querySelector(".ask-closed");
   var form = panel.querySelector(".ask-form");
   var input = form.querySelector("input");
   var send = form.querySelector("button");
@@ -609,15 +622,16 @@
   fab.addEventListener("click", function () {
     setOpen(true, true);
     loadQuota();
-    /* ASLEEP, AND CLICKED: say why, and apologise, before anything else in the log. The
-       reader clicked a robot that is visibly asleep — the one thing they are owed is the
-       reason, not an empty panel with a disabled box and no explanation. */
-    if (fab.classList.contains("ask-asleep") && asleepMsg) {
-      render(asleepMsg, [
-        { url: "/work/", label: "Every question, and what came back" },
-        { url: "/about/", label: "How to reach the author" }
-      ], "refer");
-    }
+    /* IT USED TO RENDER THE APOLOGY INTO THE LOG HERE, and reported as: "everytime i close
+       then open, it adds that explanation". It did — one copy per click, stacking up, each
+       one looking like a fresh reply to a question nobody asked.
+
+       The intent was right and the mechanism was wrong. A reader who clicks a sleeping
+       robot is owed the reason immediately, but the reason is a property of the panel's
+       state, not an event in the conversation, and the log is a list of events. It is now
+       a pinned line above the input, written by showMeter from what loadQuota returns —
+       so it is present the moment the panel opens, exactly once, however many times the
+       reader opens it. */
   });
 
   /* ASKED ON LOAD, NOT ONLY ON OPEN. The whole point of a sleeping launcher is that it
@@ -717,6 +731,12 @@
     return (id && d.message_id) ? d.message_id : (d.message || d.answer || "");
   }
 
+  /* The strip above the log has room for a status, not a sentence. */
+  function shortOut(d) {
+    var id = (document.documentElement.lang || "").toLowerCase().indexOf("id") === 0;
+    return id ? "jawaban panjang habis hari ini" : "no long answers left today";
+  }
+
   function showMeter(d) {
     if (!d) return;
     /* UNMETERED: hide the bar and stay awake. A visitor gets the free path only, which
@@ -741,6 +761,18 @@
     count.textContent = left === 0
       ? "no long answers left \u2014 back " + human(d.reset_in) + ", lookups still work"
       : left + " of " + lim + " long answers left today";
+    /* ONE MECHANISM FOR BOTH MODES. Ladder mode does not close the box — lookups and
+       definitions still work there — but "why did the answers get shorter?" deserves the
+       same pinned sentence rather than a line in the strip and nothing else. */
+    if (closedNote) {
+      if (left === 0 && limitText(d)) {
+        closedNote.textContent = limitText(d);
+        closedNote.hidden = false;
+      } else {
+        closedNote.hidden = true;
+        closedNote.textContent = "";
+      }
+    }
     bar.style.width = Math.round((left / lim) * 100) + "%";
     meter.setAttribute("data-low", left > 0 && left <= 2 ? "1" : "0");
     meter.setAttribute("data-out", left === 0 ? "1" : "0");
@@ -761,12 +793,20 @@
       input.disabled = send.disabled = true;
       input.placeholder = (document.documentElement.lang || "").toLowerCase()
         .indexOf("id") === 0 ? "kembali besok" : "back tomorrow";
-      count.textContent = limitText(d) || count.textContent;
+      /* The meter keeps the short form — "no long answers left" — and the sentence with
+         the reset time goes above the field. Two places, one fact, different lengths:
+         the strip is a status, the notice is the explanation. */
+      count.textContent = shortOut(d);
+      if (closedNote) {
+        closedNote.textContent = limitText(d);
+        closedNote.hidden = false;
+      }
       meter.setAttribute("data-out", "1");
       bar.style.width = "0%";
       setAsleep(true, limitText(d));
       return;
     }
+    if (closedNote) { closedNote.hidden = true; closedNote.textContent = ""; }
     input.disabled = send.disabled = false;
     input.placeholder = left === 0
       ? "ask for a page or a term"
@@ -998,6 +1038,16 @@
 
     function finish(d, drawn) {
       thinking.remove();
+      /* A CLOSED ANSWER IS NOT AN ANSWER. Rendering it into the log put the same sentence
+         in two places at once — once scrolling, once pinned — and left a "reply" in the
+         thread that would be restored on the next page as though it had been one. The
+         pinned notice below the log is the whole response now. */
+      if (d.closed) {
+        if (drawn) drawn.remove();
+        showMeter(d);
+        log.scrollTop = log.scrollHeight;
+        return;
+      }
       var a = d.answer || (d.detail
         ? "Something in that request was malformed at my end rather than yours. "
           + "Clearing the conversation usually fixes it."
