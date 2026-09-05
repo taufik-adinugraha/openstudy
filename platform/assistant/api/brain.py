@@ -3271,6 +3271,32 @@ PLAIN_CONTEXT = 26_000
 PLAIN_HERE = 9_000
 
 
+# WHERE THE FIGURE THE READER ASKED ABOUT ACTUALLY SITS. Asked "is 4.85 years the halving
+# time or the doubling time?", the model was handed section 11 — which contains 4.85, at
+# character 10,165 of the 15,550 it was given — and answered that the number did not appear
+# in its material. It declined rather than inventing, which is the safe failure and still the
+# wrong answer, and it makes the assistant look worse than the site.
+#
+# A GENERAL INDEX OF EVERY FIGURE WAS THE FIRST ATTEMPT AND IT WAS THE WRONG SHAPE: 59
+# numbers, 884 characters, and 4.85 not among them, because section 11 has five other figures
+# ahead of it. The question already names the figure. Pointing at that one costs a line.
+def figure_locations(q: str, sections: list[dict]) -> str:
+    want = _numerals(q)
+    if not want or not sections:
+        return ""
+    found = []
+    for sec in sections:
+        if _carries(sec, want) and sec.get("anchor"):
+            found.append("#" + sec["anchor"])
+        if len(found) >= 4:
+            break
+    if not found:
+        return ""
+    figs = ", ".join(sorted(re.findall(r"(?<![\w.])\d[\d.,]*\d(?![\w])", q))[:3])
+    return (f"THE FIGURE IN THE QUESTION ({figs}) APPEARS IN {', '.join(found)} OF THE TEXT "
+            f"BELOW. It is there — find it before saying it is not.")
+
+
 def plain_prompt(q: str, history: list | None = None, path: str | None = None) -> dict:
     """The whole site, one prompt, no routing. Same {fixed, varying} split for caching."""
     case = case_of(path) or site_key_of(path)
@@ -3297,7 +3323,12 @@ def plain_prompt(q: str, history: list | None = None, path: str | None = None) -
         where = doc_url(key) if key.startswith("@") else "/" + key + "/"
         head = ("THE PAGE THE READER IS ON" if key == case and i == 0
                 else "ANOTHER PAGE THIS QUESTION IS ABOUT")
-        parts.append(f"{head} ({where})\n{picked}")
+        block = f"{head} ({where})\n{picked}"
+        if key == case:
+            where_fig = figure_locations(q, (arts.get(key) or {}).get("sections") or [])
+            if where_fig:
+                block = f"{where_fig}\n\n{block}"
+        parts.append(block)
     turns = ""
     for t in (history or [])[-4:]:
         turns += f"\n{t.get('role', 'user').upper()}: {str(t.get('text', ''))[:1200]}"
