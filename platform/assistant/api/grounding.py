@@ -64,7 +64,12 @@ import re
 # does not use, and it merged adjacent figures instead: a table reading "11.5% 658 0.35"
 # tokenised as the single number "658 0.35", so 658 was never indexed and an answer
 # citing it was reported as invention.
-NUM = re.compile(r"(?<![\w.])(-?\d[\d,]*\d|-?\d)(?:[.,](\d+))?\s*(%?)(?![\w])")
+# ONE TOKEN, BOTH CONVENTIONS. The separator characters are the same two in English and
+# Indonesian with their jobs swapped, so the pattern captures the whole run of digits
+# and separators and lets _readings() try each convention. Splitting the decimal tail
+# out here instead read "1.226.885" — one million two hundred thousand cells, written
+# the Indonesian way — as the number 1.226.
+NUM = re.compile(r"(?<![\w.])(-?\d[\d.,]*\d|-?\d)\s*(%?)(?![\w])")
 QUOTED = re.compile(r"[\"\u201c]([^\"\u201d]{45,240})[\"\u201d]")
 
 # ONLY AN ATTRIBUTED QUOTATION MAKES A CLAIM ABOUT THE MATERIAL. The third real run failed
@@ -118,69 +123,29 @@ def _add(out: set[str], v: float) -> None:
 def _readings(raw: str) -> set[str]:
     """Every number this token could be, on a site that publishes in two languages.
 
-    THE COMMA MEANS TWO DIFFERENT THINGS HERE. The pages are written in English and say 0.50
-    and 72.68%; an answer in Indonesian says 0,50 and 72,68 — the same figures, correctly
-    localised — and a checker reading every comma as a thousands separator normalises those
-    to 050 and 7268 and reports six invented numbers in one answer. That is how this was
-    found: not by a wrong answer, by a right one in the other language.
+    THE SEPARATORS ARE THE SAME TWO CHARACTERS WITH THEIR JOBS SWAPPED. English writes
+    1,226,885 and 0.50; Indonesian writes 1.226.885 and 0,50. A monitor that knows one
+    convention reports the other as invention, and it did, twice: batch 2 flagged six
+    localised decimals in one answer, and batch 14 read 1.226.885 as 1.226. Both readings
+    are generated for both sides and a match on any pair counts, because the only question
+    here is whether the figure exists in the material at all.
 
-    A PERCENTAGE AND A FRACTION ARE ALSO THE SAME CLAIM. The rice page reports recall as
-    0.8836 and an answer written for a reader says 88%. Both readings are generated, and a
-    match on any pair counts, because the only question this monitor asks is whether the
-    figure exists in the material under some reading — what it is looking for is invention.
+    A PERCENTAGE AND A FRACTION ARE ALSO THE SAME CLAIM: the rice page reports recall as
+    0.8836 and an answer written for a reader says 88%.
     """
-    body = raw.strip().lstrip("-").rstrip(", ")
-    out = {_norm(body)}
-    if "," in body:
-        out.add(_norm(body.replace(",", ".")))
-        out.add(_norm(body.replace(",", "")))
-    for n in list(out):
+    body = raw.strip().lstrip("-").strip(",. ")
+    out: set[str] = set()
+    english = body.replace(",", "")                      # commas group, dot decides
+    indonesian = body.replace(".", "").replace(",", ".")  # dots group, comma decides
+    for cand in (body, english, indonesian):
         try:
-            v = float(n)
+            v = float(cand)
         except ValueError:
             continue
         _add(out, v)
         _add(out, v * 100)
         _add(out, v / 100)
-    return {o for o in out if o} or {"0"}
-
-
-# THE PAGES WRITE SOME NUMBERS IN WORDS, and an answer repeating them in digits was being
-# reported as invention. /about/ says "Hosting and the domain cost roughly two hundred
-# dollars a year"; the answer said "200 dolar"; the monitor indexed digits only and called it
-# fabricated. Prose is where a careful writer puts a round number, so the monitor reads prose
-# too.
-_UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
-          "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
-          "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
-          "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40,
-          "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
-_SCALES = {"hundred": 100, "thousand": 1000, "million": 1_000_000, "billion": 1_000_000_000}
-_WORDSEQ = re.compile(r"(?i)\b((?:(?:" + "|".join(list(_UNITS) + list(_SCALES) + ["and", "a"])
-                      + r")[\s-]+)*(?:" + "|".join(list(_UNITS) + list(_SCALES)) + r"))\b")
-
-
-def _spelled(text: str) -> set[str]:
-    out: set[str] = set()
-    for m in _WORDSEQ.finditer(text or ""):
-        words = re.split(r"[\s-]+", m.group(1).lower())
-        total, current, seen = 0, 0, False
-        for w in words:
-            if w in _UNITS:
-                current += _UNITS[w]
-                seen = True
-            elif w in _SCALES:
-                sc = _SCALES[w]
-                current = (current or 1) * sc
-                if sc >= 1000:
-                    total += current
-                    current = 0
-                seen = True
-            elif w == "a":
-                current = current or 1
-        if seen and (total + current):
-            out.add(_norm(str(total + current)))
-    return out
+    return {o for o in out if o} or {_norm(body) or "0"}
 
 
 # QUOTATION MATCHING HAS TO SURVIVE PUNCTUATION THE MODEL OWNS. An early run flagged three
@@ -214,24 +179,50 @@ def _quote_found(q: str, flat: str, letters: str) -> bool:
     return _letters(q) in letters
 
 
+# THE PAGES WRITE SOME NUMBERS IN WORDS. /about/ says "Hosting and the domain cost roughly
+# two hundred dollars a year"; an answer saying "200 dolar" was reported as invention,
+# because the monitor indexed digits and prose is exactly where a careful writer puts a
+# round number.
+_UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+          "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+          "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+          "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40,
+          "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_SCALES = {"hundred": 100, "thousand": 1000, "million": 1_000_000, "billion": 1_000_000_000}
+_WORDSEQ = re.compile(r"(?i)\b((?:(?:" + "|".join(list(_UNITS) + list(_SCALES) + ["and", "a"])
+                      + r")[\s-]+)*(?:" + "|".join(list(_UNITS) + list(_SCALES)) + r"))\b")
+
+
+def _spelled(text: str) -> set[str]:
+    out: set[str] = set()
+    for m in _WORDSEQ.finditer(text or ""):
+        words = re.split(r"[\s-]+", m.group(1).lower())
+        total, current, seen = 0, 0, False
+        for w in words:
+            if w in _UNITS:
+                current += _UNITS[w]
+                seen = True
+            elif w in _SCALES:
+                sc = _SCALES[w]
+                current = (current or 1) * sc
+                if sc >= 1000:
+                    total += current
+                    current = 0
+                seen = True
+            elif w == "a":
+                current = current or 1
+        if seen and (total + current):
+            out.add(_norm(str(total + current)))
+    return out
+
+
 def _material_keys(material: str) -> set[str]:
     keys: set[str] = set()
     for m in NUM.finditer(material or ""):
-        whole = m.group(1) + ("." + m.group(2) if m.group(2) else "")
-        keys |= _readings(whole)
-        n = _norm(whole)
-        # EVERY SHORTER PRECISION, not just one decimal place. The first real run flagged
-        # 0.88 and 0.51 as ungrounded against a page that says 0.8836 and 0.5118: rounding
-        # to 2 significant decimals is the most natural thing a model does with a 4-decimal
-        # figure, and indexing only 1 and 0 places missed exactly that. 72.68 -> {72.68,
-        # 72.7, 72} was right and incomplete.
-        if "." in n:
-            try:
-                v = float(n)
-            except ValueError:
-                continue
-            for places in (3, 2, 1, 0):
-                keys.add(_norm(f"{v:.{places}f}"))
+        # _readings already indexes every shorter precision and both separator conventions,
+        # so there is nothing left to do per token here. It used to round again in this loop,
+        # against a variable that no longer exists.
+        keys |= _readings(m.group(1))
     keys |= _spelled(material)
     return keys
 
@@ -263,8 +254,7 @@ def check(answer: str, material: str) -> dict:
     figures: list[str] = []
     checked = 0
     for m in NUM.finditer(answer or ""):
-        raw = m.group(1) + ("." + m.group(2) if m.group(2) else "")
-        pct = m.group(3)
+        raw, pct = m.group(1), m.group(2)
         if not _is_reported(raw, pct):
             continue
         checked += 1
