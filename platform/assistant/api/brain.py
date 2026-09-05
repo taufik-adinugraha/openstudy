@@ -1029,6 +1029,17 @@ STOP = {
     "site", "study", "case", "please", "help", "want", "know", "look", "looking",
     "apa", "itu", "di", "mana", "dimana", "yang", "saya", "bisa", "untuk", "dengan",
     "dan", "ke", "dari", "ini", "itu", "tolong", "lihat", "cari", "halaman", "studi",
+    # WORDS THAT MATCH A DESCRIPTION RATHER THAN A SUBJECT. The poverty case's own summary
+    # says "this tested whether that works in Indonesia", so the token "works" scored
+    # against it and BARE "works" — and "how does this works?", and "10 works" — routed
+    # every reader to the poverty map. A verb that could appear in any of the ten
+    # descriptions carries no information about which one is meant.
+    # Only the work family, and only after a wider list failed: stopping "use" as well
+    # broke "which studies could be used in production?", where "used in production" is
+    # the /work/ page's own phrase and the token that found it. A word can be generic in
+    # one description and load-bearing in another, so this list earns each entry with a
+    # test rather than a category.
+    "work", "works", "working", "worked", "thing", "things",
 }
 
 # A reader's word for a case is rarely the case's own name.
@@ -2954,7 +2965,15 @@ WHAT YOU MUST NOT DO, and these are not stylistic:
 in front of you, say which page would hold it.
 - You may explain what a case found and how far it goes. Do not tell a reader whether to \
 depend on it for a decision — that is the author's judgement, not yours, and offering it \
-in the site's voice is the one thing this site refuses to do."""
+in the site's voice is the one thing this site refuses to do.
+- Do not give anyone a title or credential that your material does not state. Asked about the \
+author's own record, say what the page states — the positions held and the work published — \
+and that the rest is best asked of him directly.
+
+You are given the site map for every page, plus the full text of the pages this question \
+touches. Answer across them: a reader on one page may ask about another, and if the \
+material is in front of you, use it rather than sending them somewhere to read it \
+themselves. Send them to a page only for something you genuinely were not given."""
 
 
 def answer_mode() -> str:
@@ -2967,19 +2986,123 @@ def answer_mode() -> str:
     return "plain" if m == "plain" else "ladder"
 
 
+# WHICH PAGES A QUESTION IS ABOUT, cases and site pages alike. cases_in() knows the ten
+# cases and nothing else, so "i'm on /transit/ but asking about the CV" arrived at the model
+# as the transit article plus a site map — and the model did the only honest thing available
+# to it and said the CV page would have the answer. The reader can see the CV page. What
+# they wanted was for it to be read.
+#
+# BEING TOO GENEROUS HERE COSTS MONEY, NOT CORRECTNESS, which is the opposite of the
+# trade-off everywhere else in this file. A false positive adds a few kB to a prompt; a
+# false negative makes the assistant claim it cannot see something it could have been
+# handed. Today's four regex fixes were all the other asymmetry. So these patterns are
+# deliberately loose.
+SITE_ALIASES = {
+    "@cv": r"\b(cv|resume|resumé|curriculum\s+vitae|riwayat\s+hidup|"
+           r"(his|the\s+author.?s)\s+(background|career|history|training)|"
+           r"experience|employment|education|degree|studied|publications?|papers?|"
+           r"pengalaman|pendidikan|publikasi|karier)\b",
+    "@about": r"\b(about\s+(this|the\s+site)|what\s+is\s+this|why\s+does\s+this|"
+              r"tentang|purpose|who\s+runs)\b",
+    "@work": r"\b(all\s+(the\s+)?(cases|works)|the\s+ten|portfolio|list\s+of|"
+             r"instruments?|daftar|semua\s+kasus)\b",
+    "@stack": r"\b(stack|tool(s|ing)?|built\s+with|technolog|infrastructure|hosting|"
+              r"framework|teknologi)\b",
+    "@standards": r"\b(standards?|quality\s+bar|pre-?registration|pre-?registered|"
+                  r"method(olog(y|ies))?\s+(rule|standard)|standar)\b",
+    "@rights": r"\b(licen[cs]e|licensing|rights|copyright|reuse|attribution|hak|lisensi)\b",
+    "@contribute": r"\b(contribut|collaborat|kontribusi|kerja\s?sama|volunteer|join)\b",
+    "@errata": r"\b(errata|erratum|correction|got\s+wrong|mistake|koreksi)\b",
+    "@people": r"\b(people|team|contributors?|tim|siapa\s+saja)\b",
+    "@home": r"\b(home\s?page|front\s+page|halaman\s+utama)\b",
+}
+
+
+def pages_in(q: str, path: str | None = None) -> list[str]:
+    """Every page key this question touches — the one being read first, then the named."""
+    t = _plain(q)
+    here = case_of(path) or site_key_of(path)
+    out = [here] if here else []
+    for k in cases_in(q):
+        if k not in out:
+            out.append(k)
+    for k, pat in SITE_ALIASES.items():
+        if k not in out and re.search(pat, t, re.IGNORECASE):
+            out.append(k)
+    # "does HE know deep learning?" — no name, no CV word, and it is plainly a question
+    # about the author. This is the question that got the wrong answer on /cv/ and /work/:
+    # a pronoun with nobody else in the sentence to refer to.
+    if "@cv" not in out and re.search(
+            r"\b(he|him|his|does\s+he|has\s+he|dia|beliau|penulis)\b", t):
+        out.append("@cv")
+    if who_is_author(q) and "@cv" not in out:
+        out.append("@cv")
+    if SITE_WIDE.search(t) and "@work" not in out:
+        out.append("@work")
+    return out
+
+
+# The learned models, as a table, in the CACHED half. It is the same 11 lines for every
+# question and it answers the one thing no page states in prose: which cases hold a trained
+# model, which have actually been run, and what the rest fit instead. Asked from /cv/, the
+# ladder said no case here uses a neural network while two of them did.
+def learned_digest() -> str:
+    try:
+        import records
+        rows = records.survey()
+    except Exception:
+        return ""
+    if not rows:
+        return ""
+    lines = []
+    for r in rows:
+        bits = []
+        if r.get("deep_learning"):
+            bits.append("deep learning: " + ("RUN and recorded" if r.get("has_run")
+                                             else "written, not yet run"))
+        if r.get("trained"):
+            bits.append("trained: " + ", ".join(r["trained"][:4]))
+        if r.get("fitted"):
+            bits.append("fitted: " + ", ".join(r["fitted"][:4]))
+        lines.append(f"- {r.get('case')}: " + ("; ".join(bits) or "no fitted model"))
+    return ("MODELS ACROSS THE CASES (derived from the pipelines, not from the prose — "
+            "use this for questions about which cases learn anything)\n" + "\n".join(lines))
+
+
+# How much page text one prompt may carry beyond the cached site map, in characters. Four
+# articles is ~60 kB uncached per question; this keeps the varying half near one article.
+PLAIN_CONTEXT = 26_000
+# ...of which the page being read may take this much, when the question names others too.
+PLAIN_HERE = 9_000
+
+
 def plain_prompt(q: str, history: list | None = None, path: str | None = None) -> dict:
     """The whole site, one prompt, no routing. Same {fixed, varying} split for caching."""
     case = case_of(path) or site_key_of(path)
-    rec = (articles().get(case) or {}) if case else {}
-    parts = ["SITE MAP\n" + compact_index()]
-    if rec.get("article"):
-        picked, _ = sections_for(case, q)
-        parts.append(f"THE PAGE THE READER IS ON ({doc_url(case) if case.startswith('@') else '/' + case + '/'})\n{picked}")
-    elif (found := cases_in(q)):
-        other = articles().get(found[0]) or {}
-        if other.get("article"):
-            picked, _ = sections_for(found[0], q)
-            parts.append(f"THE CASE THE QUESTION NAMES (/{found[0]}/)\n{picked}")
+    arts = articles()
+    parts = []
+    # IT WAS AN elif. The page being read OR a named case, never both, so every question
+    # asked from a case page — which is most of them — could only ever be answered out of
+    # that one page. Now: the page being read, then every page the question names, under a
+    # budget, because four full articles is 60 kB of uncached prompt per question.
+    budget = PLAIN_CONTEXT
+    keys = [k for k in pages_in(q, path) if (arts.get(k) or {}).get("article")]
+    # THE PAGE BEING READ IS NOT ALWAYS THE PAGE BEING ASKED ABOUT. First cut of this took
+    # the pages in order, so "how does the rice case compare to the haze one?" asked from
+    # /transit/ spent its whole budget on the transit article and never reached haze at
+    # all — the reader's location outbidding their actual question. When the question names
+    # other pages, the page being read gets a reserved slice and no more.
+    here_cap = PLAIN_HERE if len(keys) > 1 else PLAIN_CONTEXT
+    for i, key in enumerate(keys):
+        if budget <= 0:
+            continue
+        picked, _ = sections_for(key, q)
+        picked = picked[:min(budget, here_cap if key == case else budget)]
+        budget -= len(picked)
+        where = doc_url(key) if key.startswith("@") else "/" + key + "/"
+        head = ("THE PAGE THE READER IS ON" if key == case and i == 0
+                else "ANOTHER PAGE THIS QUESTION IS ABOUT")
+        parts.append(f"{head} ({where})\n{picked}")
     turns = ""
     for t in (history or [])[-4:]:
         turns += f"\n{t.get('role', 'user').upper()}: {str(t.get('text', ''))[:1200]}"
@@ -2993,8 +3116,9 @@ def plain_prompt(q: str, history: list | None = None, path: str | None = None) -
     fixed = (PLAIN
              + "\n\nOUTPUT FORMAT. Plain prose. If you cite pages, list their paths on a "
                "final line beginning LINKS: and nothing else."
-             + "\n\nSITE MAP\n" + compact_index())
-    varying = ("\n\n".join(parts[1:]) + directive + where_line(path) + turns
+             + "\n\nSITE MAP\n" + compact_index()
+             + ("\n\n" + learned_digest() if learned_digest() else ""))
+    varying = ("\n\n".join(parts) + directive + where_line(path) + turns
                + f"\n\nREADER'S QUESTION\n{q}")
     return {"fixed": fixed, "varying": varying, "source": "plain", "case": case}
 
