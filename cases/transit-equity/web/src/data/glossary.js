@@ -424,6 +424,201 @@ export const GLOSSARY = {
     term: "concession",
     plain: "A licensed area a company may operate in — for palm, timber or mining. Who holds which concession is often not public, which limits what can be attributed to whom.",
   },
+
+  // ── terms the articles use and nothing defined, found by ops/glossary undefined ──
+  //
+  // Written from how each one is actually used in the article that uses it, not from the
+  // term alone. Several are this site's own coinages rather than field vocabulary — a
+  // reader will not find "alert budget" or "receptor-day" in a textbook, which is exactly
+  // why leaving them undefined was the worse option.
+  "cell-day": {
+    term: "cell-day",
+    plain: "One grid square on one day — the unit the fire model is scored on. Three seasons of a 0.25\u00b0 Indonesian grid come to millions of them, and almost none contain a fire, which is why accuracy is a useless measure here.",
+  },
+  "alert budget": {
+    term: "alert budget",
+    plain: "How many places you are willing to send someone to look. Fixing it at 1% of cell-days asks a fairer question than \u201chow accurate is the model\u201d: out of the hundred alerts a patrol team can actually act on, how many are real fires.",
+  },
+  "receptor-day": {
+    term: "receptor-day",
+    plain: "One place on one day, taken as the point smoke arrived at. Trajectories are run backwards from it to ask where that air had been, so the count of receptor-days is the number of separate arrival events tested.",
+  },
+  "episode days": {
+    term: "episode days",
+    plain: "The days a haze episode was actually running, as opposed to every day in the calendar. Scoring only these avoids flattering a method with the many quiet days it would get right by saying nothing happened.",
+  },
+  "half-width": {
+    term: "ensemble half-width",
+    plain: "How far apart a bundle of trajectories has spread by a given travel time \u2014 the distance from their own centre. It is the honest error bar on \u201cthe smoke came from there\u201d: 24 km after six hours, 177 km after three days.",
+  },
+  "day lead": {
+    term: "lead time",
+    plain: "How far ahead a warning is issued. A one-day lead is a far easier problem than a seven-day lead, so a skill figure means nothing until you know which one it was measured at.",
+  },
+  "day-of-year": {
+    term: "day-of-year climatology",
+    plain: "A baseline that predicts each date from what usually happens on that date \u2014 the average of past years, with no knowledge of this year at all. Beating it is the minimum a forecasting model has to do to be worth running.",
+  },
+  "held-out": {
+    term: "held-out",
+    plain: "Data set aside before fitting and never looked at until the end, so a score on it is a test rather than a memory. A model scored on data it was trained on will always look better than it is.",
+  },
+  "fire-occurrence": {
+    term: "fire occurrence",
+    plain: "Whether a fire started in a place on a day \u2014 a yes-or-no event, not an area burned or an amount of smoke. Predicting occurrence and predicting severity are different problems with different baselines.",
+  },
+  "station-hours": {
+    term: "station-hour",
+    plain: "One monitoring station for one hour, the unit air-quality forecasts are scored on. Twenty thousand station-hours can come from a handful of stations over a long period, so the count alone does not tell you how many places were covered.",
+  },
+  "co-located": {
+    term: "co-located",
+    plain: "Two instruments placed close enough together to be measuring the same air, so their readings can be compared directly. Without it, a disagreement between sensors cannot be told apart from a real difference between places.",
+  },
+  "absolute error": {
+    term: "mean absolute error",
+    plain: "The average size of the mistakes, ignoring whether each was too high or too low. It is in the same units as the thing being predicted, which makes it easier to judge than a squared measure.",
+  },
+  "asset index": {
+    term: "asset index",
+    plain: "A score built from what a household owns \u2014 roof material, a motorbike, a fridge. It is a stand-in for wealth that a survey can collect quickly, and it is not the same thing as income or spending.",
+  },
+  "wealth index": {
+    term: "wealth index",
+    plain: "The same idea as an asset index, as published by the DHS household surveys. Models predict it far better than they predict what people actually spend, which is the distinction most satellite-poverty claims blur.",
+  },
+  "poverty headcount": {
+    term: "poverty headcount",
+    plain: "The share of people below the poverty line \u2014 a count of who falls short, not a measure of how far short they fall. Two districts with the same headcount can have very different depths of poverty.",
+  },
+  "monetary headcount": {
+    term: "monetary headcount",
+    plain: "A poverty count defined by money \u2014 spending or income against a line \u2014 rather than by assets. It is the harder thing to see from orbit, because a satellite sees what a place looks like, not what its households can afford.",
+  },
+  "nominal poverty": {
+    term: "nominal poverty line",
+    plain: "The poverty line in plain rupiah, before adjusting for prices differing between places. Two regencies on the same nominal line are not equally poor if one is far more expensive to live in.",
+  },
+  "price level": {
+    term: "price level",
+    plain: "How expensive it is to live in a place, relative to elsewhere. Ignoring it makes remote areas look richer than they are, because the same money buys less there.",
+  },
+  "explained variance": {
+    term: "explained variance",
+    plain: "How much of the variation in the thing being predicted the model accounts for. A high figure against an asset index and a low one against consumption is the usual pattern, and quoting only the first overstates what the model can do.",
+  },
+  "feature families": {
+    term: "feature family",
+    plain: "A group of inputs of the same kind \u2014 all the night-lights measures, all the land-cover measures. Grouping them shows whether a model leans on one source or genuinely combines several.",
+  },
+  "cross-validated": {
+    term: "cross-validation",
+    plain: "Fitting and scoring repeatedly on different splits of the data, so the score is not a fluke of one lucky split. Where places are involved it has to split by place, or neighbouring rows leak the answer to each other.",
+  },
+  "rank correlation": {
+    term: "rank correlation",
+    plain: "Agreement about ORDER rather than about values \u2014 whether two measures put the same places at the top, regardless of the numbers attached. Useful when the units are not comparable and only the ranking is being claimed.",
+  },
+  "rank-correlation": {
+    term: "rank correlation",
+    plain: "Agreement about ORDER rather than about values \u2014 whether two measures put the same places at the top, regardless of the numbers attached. Useful when the units are not comparable and only the ranking is being claimed.",
+  },
+  "cross-section": {
+    term: "cross-section",
+    plain: "A comparison across places at one moment in time, as opposed to following the same place as it changes. The two answer different questions, and a relationship visible across places often weakens within one.",
+  },
+  "log lights": {
+    term: "log lights",
+    plain: "Night-light brightness on a logarithmic scale, so a doubling counts the same whether it starts from dim or bright. It is what makes the relationship with economic output roughly a straight line.",
+  },
+  "cumulative-opportunity": {
+    term: "cumulative-opportunity measure",
+    plain: "A count of what you can reach within a time limit \u2014 jobs within 45 minutes, say. It is a count inside a boundary, so it says nothing about how much better the near destinations are than the far ones.",
+  },
+  "population-weighted": {
+    term: "population-weighted",
+    plain: "An average in which places count in proportion to how many people live there, rather than every area counting equally. Without it, an empty district can pull a regional figure as hard as a crowded one.",
+  },
+  "land subsidence": {
+    term: "land subsidence",
+    plain: "Ground sinking, usually because water has been pumped out from under it. It is measured against a fixed reference, and confusing it with rising sea level is the most common way its consequences get double-counted.",
+  },
+  "elevation model": {
+    term: "digital elevation model",
+    plain: "A grid of ground heights. Every one has a vertical resolution, so a place can appear to stop sinking simply because the change has become smaller than the model can round to.",
+  },
+  "low-ground share": {
+    term: "low-ground share",
+    plain: "The fraction of a neighbourhood lying below a chosen height. It is a measure of exposure to flooding, and it is not a measure of how fast the ground is sinking \u2014 in this case the two barely correlate.",
+  },
+  "per-municipality": {
+    term: "per-municipality",
+    plain: "Reported one figure per municipality \u2014 Jakarta's five \u2014 rather than per neighbourhood. A municipal average hides most of the variation that matters for exposure.",
+  },
+  "primary-forest": {
+    term: "primary forest",
+    plain: "Forest that has not been cleared and regrown, as marked by a fixed baseline map. Alerts here are only raised inside that mask, so clearing outside it is invisible to the system by design.",
+  },
+  "oil-palm": {
+    term: "oil palm",
+    plain: "The plantation crop that replaced much of Indonesia's lowland forest. Mapping its extent is contested: published maps disagree with each other by more than the change being measured in some years.",
+  },
+  "detection domain": {
+    term: "detection domain",
+    plain: "The area a system can actually see \u2014 where its alerts are possible at all. A skill figure computed inside it says nothing about what happens beyond it, and the fraction of the subject lying outside is the first thing to ask for.",
+  },
+  "size floor": {
+    term: "size floor",
+    plain: "The smallest clearing a system will report. It flatters accuracy quietly: excluding small events removes most of the hard cases, so part of any headline skill is the floor rather than the method.",
+  },
+  "linkage check": {
+    term: "linkage check",
+    plain: "A test of whether two records really refer to the same thing \u2014 an alert and a mill, a row and a place. Weak linkage produces confident findings about relationships that were never established.",
+  },
+  "catchment share": {
+    term: "catchment share",
+    plain: "The proportion of something falling within a mill's plausible sourcing radius. Filtered and unfiltered versions of the same figure can differ enormously, so which one is being quoted matters.",
+  },
+  "double-cropping": {
+    term: "double-cropping",
+    plain: "Growing two rice harvests on the same field in one year. Detectors trained on the seasonal rise and fall of the canopy see double-cropped fields far more easily than single-cropped ones, which biases where they work.",
+  },
+  "canopy swing": {
+    term: "canopy swing",
+    plain: "How much the crop canopy rises and falls through a season, as radar sees it. A large swing is what makes a harvest detectable; a flat one hides it, whatever the field is actually doing.",
+  },
+  "late bias": {
+    term: "late bias",
+    plain: "A detector that reports events consistently later than they happened. It is more tractable than random error, because a one-signed, one-month offset can be corrected once it is measured.",
+  },
+  "economic complexity": {
+    term: "economic complexity",
+    plain: "A ranking of economies by how many distinct and rare things they export, used as a predictor of future growth. It describes what a country already makes, and does not by itself say what it should make next.",
+  },
+  "complexity rank": {
+    term: "complexity rank",
+    plain: "A country's position in the economic-complexity ordering. A rank moves when other countries move, so a change in it is not evidence that anything changed at home.",
+  },
+  "product space": {
+    term: "product space",
+    plain: "A map of which products tend to be exported by the same countries, used to argue which industries a country could plausibly move into next. Nearness in it is a statistical regularity, not a plan.",
+  },
+  "world crawl": {
+    term: "world crawl",
+    plain: "GDELT's global sweep of news for a period \u2014 the denominator everything else is measured against. When the crawl itself shrinks, a story can appear to fade while nothing about its coverage changed.",
+  },
+  "state wire": {
+    term: "state wire",
+    plain: "A state-owned news agency's feed. It is tracked separately because its volume responds to official attention rather than to reader interest, and mixing it into a total blurs the distinction.",
+  },
+  "event layer": {
+    term: "event layer",
+    plain: "GDELT's extracted list of who-did-what-to-whom, derived automatically from news text. It is a layer of inference over the articles, so its errors are not the same as errors in the reporting underneath.",
+  },
+  "machine-translated": {
+    term: "machine-translated",
+    plain: "Text rendered into English by software before analysis. Tone and sentiment measured downstream of translation inherit whatever the translation flattened, which matters most for the languages it handles worst.",
+  },
   peat: {
     term: "peatland",
     plain: "Waterlogged ground made of partly decayed plants, holding enormous amounts of carbon. Drained peat burns underground for weeks and is very hard to extinguish.",
