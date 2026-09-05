@@ -148,10 +148,18 @@ def methods(case: str) -> dict:
         if r["name"] in LEARNED:
             doc = read(case, r["name"])
             val = doc.get("value") or {}
+            # A PROBE IS NOT A RUN, AND ONLY THE STATUS KNOWS. A timing probe fits a
+            # couple of folds and writes the same files a real run writes, including a
+            # "ran" timestamp — so classifying on "ran" alone reported fire-haze as run
+            # and recorded, publicly, while it was still training. The server was carrying
+            # probe artefacts from 2026-09-02 for exactly this reason.
+            st = str(val.get("status") or "record present")
+            probe = "probe" in st.lower()
             found[r["name"]] = {
                 "what": LEARNED[r["name"]],
-                "status": val.get("status", "record present"),
-                "ran": val.get("ran"),
+                "status": st,
+                "probe": probe,
+                "ran": None if probe else val.get("ran"),
                 "device": val.get("device"),
                 "params": val.get("params"),
                 "citation": doc.get("citation"),
