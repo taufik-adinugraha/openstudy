@@ -33,6 +33,7 @@ import __src from "./plain.astro?raw";
 import P from "../data/plain.json";
 
 const N = P.network;
+const B = P.benchmark;
 const C = P.coverage;
 const O = P.observed;
 const F = P.forecast;
@@ -650,6 +651,44 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             left in greater Jakarta to check it against.
           </p>
         </div>
+
+        {/* IS THIS NORMAL FOR A BIG CITY? The page said what the air was and never said
+            whether that is bad, which is the question a reader arrives with. It sits after
+            the instrument callout deliberately: the gap that callout measures is the reason
+            the international tables cannot be quoted flat, so the argument only works in
+            this order.
+
+            TWO GUIDELINES, AND THE EASIEST MISTAKE HERE. WHO publishes 15 for a day and 5
+            for a year. Everything above uses the daily one — "about three times the
+            guideline" is 44.7 against 15 — while every published comparator states its
+            multiple against the annual one. Both are carried explicitly rather than
+            silently swapped, because a reader who takes "three times" from one paragraph
+            and "eleven times" from the next has been handed a contradiction we made. */}
+        <h2>Is this normal for a big city?</h2>
+        <p>
+          There are two WHO lines, not one: <b>{B.who_daily}</b> micrograms for a single day,
+          which is the one this page has been using, and <b>{B.who_annual}</b> as a yearly
+          average. Against the yearly line, the {O.mean} in this record is about
+          {" "}<b>{Math.round(O.mean / B.who_annual)} times over</b>. An independent
+          assessment of the same metro area for {B.crea_year}, by the Centre for Research on
+          Energy and Clean Air, puts Jabodetabek at <b>{B.crea_low}–{B.crea_high}</b>
+          {" "}micrograms, {B.crea_mult_low} to {B.crea_mult_high} times that yearly line.
+          This case's own stations run {O.station_mean_min} to {O.station_mean_max}, which
+          brackets it — two different networks, read two different ways, landing in the same
+          place.
+        </p>
+        <p>
+          What this page will not give you is Jakarta's rank against other cities. The WHO's
+          own city database — {B.whodb_settlements.toLocaleString("en")} settlements across
+          {" "}{B.whodb_countries} countries, the largest compilation there is — states in
+          its documentation that it must <b>not</b> be used to rank the most polluted
+          cities, because monitoring capacity and data completeness vary too much between
+          them. The disagreement above is what that means in practice. Jakarta's official
+          network is {B.crea_ref_sensors} reference-grade sensors and
+          {" "}{B.crea_lowcost_sensors} low-cost ones, and on this record those two kinds of
+          instrument differ by <b>{O.consumer_over_reference_pct}%</b>. A table that mixes
+          them can move a city further than the distance between cities.
+        </p>
 
         <h2>The forecast works, and cannot make the call you need</h2>
         <p>
