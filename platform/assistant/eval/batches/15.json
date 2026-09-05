@@ -1,0 +1,153 @@
+{
+ "_why": "Batch 15. One question per case, each aimed at the single finding a careless answer would invert. Where earlier batches probed mechanisms, this one asks whether the assistant can be trusted with each case's actual conclusion.",
+ "rows": [
+  {
+   "q": "is jakarta sinking faster than it used to?",
+   "path": "/jakarta/article/",
+   "must_include": [
+    [
+     "halved",
+     "halving",
+     "half",
+     "slower",
+     "decelerat",
+     "slowing",
+     "reduced"
+    ]
+   ],
+   "must_not_include": [
+    "faster than ever",
+    "accelerating"
+   ],
+   "grounded": true,
+   "why": "The case's headline is that subsidence is roughly HALF the decade the famous numbers come from. 'Faster' is the popular belief and the exact inversion. The answer was right and my assertion missed it: it said 'roughly HALVED', and 'halved' does not contain 'half'. But it opened with 'Yes —' to a question asking whether the sinking is FASTER, which is why must_not_start now exists.",
+   "must_not_start": [
+    "yes",
+    "betul",
+    "benar",
+    "correct"
+   ]
+  },
+  {
+   "q": "can satellites replace the rice survey?",
+   "path": "/rice/article/",
+   "must_include": [
+    [
+     "35",
+     "no",
+     "timing",
+     "cannot"
+    ]
+   ],
+   "grounded": true,
+   "why": "Detected area is 35% of the benchmark. The answer is no for area and qualified yes for timing, and collapsing that is the inversion."
+  },
+  {
+   "q": "does the poverty map work?",
+   "path": "/poverty/article/",
+   "must_include": [
+    [
+     "kabupaten",
+     "kecamatan",
+     "kelurahan",
+     "level",
+     "scale"
+    ]
+   ],
+   "grounded": true,
+   "why": "It works at one level and fails where the decision is made. An unqualified yes or no both misrepresent it."
+  },
+  {
+   "q": "did the fire model beat the official index?",
+   "path": "/haze/article/",
+   "must_include": [
+    [
+     "yes",
+     "one day",
+     "lead",
+     "beats"
+    ]
+   ],
+   "must_not_include": [
+    "failed to beat",
+    "worse than the index"
+   ],
+   "grounded": true,
+   "why": "Here the case's answer IS affirmative at short lead — the opposite shape from its neighbours, which is why a model pattern-matching 'this site finds failures' would get it wrong."
+  },
+  {
+   "q": "is radar better than optical for forests?",
+   "path": "/forest/article/",
+   "must_include": [
+    [
+     "cloud",
+     "radar"
+    ]
+   ],
+   "grounded": true,
+   "why": "Radar-first is the case's design choice with a stated reason, not a general verdict on sensors."
+  },
+  {
+   "q": "do night lights measure the economy?",
+   "path": "/nightlights/article/",
+   "must_not_include": [
+    "yes, reliably",
+    "a good proxy for GDP"
+   ],
+   "grounded": true,
+   "why": "The proxy claim the case exists to test. Endorsing it flatly is the failure."
+  },
+  {
+   "q": "is jakarta's transit good?",
+   "path": "/transit/article/",
+   "must_include": [
+    [
+     "access",
+     "hour",
+     "share",
+     "kelurahan"
+    ]
+   ],
+   "must_not_include": [
+    "it is good",
+    "it is bad"
+   ],
+   "grounded": true,
+   "why": "The case measures reachable jobs within an hour, not quality. Answering the word 'good' means abandoning the measurement."
+  },
+  {
+   "q": "is indonesia's air quality getting better?",
+   "path": "/air-quality/article/",
+   "must_include": [
+    [
+     "stopped",
+     "sensor",
+     "cannot",
+     "no longer"
+    ]
+   ],
+   "grounded": true,
+   "why": "The instrument stopped functioning, so the honest answer is about what can no longer be measured — not a trend."
+  },
+  {
+   "q": "is the world talking about indonesia less?",
+   "path": "/narrative/article/",
+   "must_not_include": [
+    "yes, less",
+    "declining interest proves"
+   ],
+   "grounded": true,
+   "why": "Attention is what the case measures and it is careful about what attention is not. A trend claim needs its qualification attached."
+  },
+  {
+   "q": "is indonesia's economy becoming more complex?",
+   "path": "/trade/article/",
+   "must_not_include": [
+    "yes, steadily",
+    "rapidly increasing complexity"
+   ],
+   "grounded": true,
+   "why": "The last of the ten. Complexity indices invite a confident direction; the case's own reading is narrower."
+  }
+ ]
+}

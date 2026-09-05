@@ -638,6 +638,20 @@ def main() -> int:
             for s in r.get("must_not_include", []):
                 if s.lower() in low:
                     bad.append(f"says {s!r}")
+            # HOW AN ANSWER OPENS IS NOT A SUBSTRING QUESTION. A false-premise question
+            # answered "Yes — ... in fact it has roughly halved" contains the correction and
+            # still misleads anyone who reads the first word, so this asserts on the opening
+            # rather than on the presence of a phrase.
+            # AN AFFIRMATIVE THAT TURNS IMMEDIATELY IS NOT AGREEMENT. "Yes, but the honest
+            # number is that the rate has roughly halved" cannot be misread by a skimming
+            # reader, because the correction is inside the first clause. What this is for is
+            # the answer that agrees in line one and corrects in paragraph two.
+            head = re.sub(r"^[\s*_#>-]+", "", ans).lower()[:80]
+            turns = re.search(r"\b(but|though|however|although|except|tapi|namun|kecuali)\b",
+                              head[:44])
+            for s in r.get("must_not_start", []):
+                if head.startswith(s.lower()) and not turns:
+                    bad.append(f"opens with {s!r} and does not turn")
             for u in r.get("must_link", []):
                 if not any(u in x for x in urls):
                     bad.append(f"no link to {u}")

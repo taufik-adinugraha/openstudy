@@ -118,6 +118,17 @@ def _add(out: set[str], v: float) -> None:
             txt = txt.rstrip("0").rstrip(".")
         if len(re.sub(r"[^1-9]", "", txt)) >= 2 or abs(v) >= 10:
             out.add(_norm(txt))
+    # SIGNIFICANT DIGITS, NOT DECIMAL PLACES, is how a person rounds a large number: 1,157,432
+    # jobs becomes "1.16 million", and no amount of decimal-place rounding connects those two.
+    # Three and two significant digits cover what a sentence actually says; going further
+    # would start merging genuinely different figures.
+    if abs(v) >= 1000:
+        for sig in (3, 2):
+            try:
+                r = float(f"%.{sig}g" % v)
+            except (ValueError, TypeError):
+                continue
+            out.add(_norm(f"{r:.0f}"))
 
 
 def _readings(raw: str) -> set[str]:
@@ -193,6 +204,28 @@ _WORDSEQ = re.compile(r"(?i)\b((?:(?:" + "|".join(list(_UNITS) + list(_SCALES) +
                       + r")[\s-]+)*(?:" + "|".join(list(_UNITS) + list(_SCALES)) + r"))\b")
 
 
+# AND SOME NUMBERS ARE HALF DIGITS, HALF WORDS. A model writes "1.16 million jobs", not
+# "1,160,000", and the monitor flagged 1.16 as invented against a page carrying the full
+# figure. Both languages' scale words, because "2,5 juta" is the same claim.
+_SCALE_WORDS = {"hundred": 100, "thousand": 1000, "million": 1_000_000,
+                "billion": 1_000_000_000, "trillion": 1_000_000_000_000,
+                "ratus": 100, "ribu": 1000, "juta": 1_000_000,
+                "miliar": 1_000_000_000, "milyar": 1_000_000_000, "triliun": 1_000_000_000_000}
+_DIGIT_SCALE = re.compile(r"(?i)(\d[\d.,]*)\s*(" + "|".join(_SCALE_WORDS) + r")\b")
+
+
+def _digit_scale(text: str) -> set[str]:
+    out: set[str] = set()
+    for m in _DIGIT_SCALE.finditer(text or ""):
+        for reading in _readings(m.group(1)):
+            try:
+                v = float(reading)
+            except ValueError:
+                continue
+            _add(out, v * _SCALE_WORDS[m.group(2).lower()])
+    return out
+
+
 def _spelled(text: str) -> set[str]:
     out: set[str] = set()
     for m in _WORDSEQ.finditer(text or ""):
@@ -224,6 +257,7 @@ def _material_keys(material: str) -> set[str]:
         # against a variable that no longer exists.
         keys |= _readings(m.group(1))
     keys |= _spelled(material)
+    keys |= _digit_scale(material)
     return keys
 
 
@@ -255,10 +289,27 @@ def check(answer: str, material: str) -> dict:
     checked = 0
     for m in NUM.finditer(answer or ""):
         raw, pct = m.group(1), m.group(2)
-        if not _is_reported(raw, pct):
+        # A SCALE WORD TURNS A SMALL INTEGER INTO A LARGE CLAIM. "9 million" was skipped
+        # entirely, because 9 is a counting number and those are deliberately not checked —
+        # so the one form in which a model states a fabricated million went unexamined.
+        tail = (answer or "")[m.end():m.end() + 12]
+        sm = re.match(r"\s*(" + "|".join(_SCALE_WORDS) + r")\b", tail, re.IGNORECASE)
+        if not sm and not _is_reported(raw, pct):
             continue
         checked += 1
         reads = _readings(raw)
+        if sm:
+            scale = _SCALE_WORDS[sm.group(1).lower()]
+            scaled: set[str] = set()
+            for reading in list(reads):
+                try:
+                    _add(scaled, float(reading) * scale)
+                except ValueError:
+                    continue
+            # The scaled product REPLACES the bare token: "1.16 million" is a claim about
+            # 1,160,000 and not about 1.16, so a page mentioning 1.16 elsewhere must not
+            # ground it.
+            reads = scaled or reads
         if reads & keys:
             continue
         n = _norm(raw)
