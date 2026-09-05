@@ -1882,6 +1882,104 @@ METHOD_Q = re.compile(
     r"pakai (deep learning|jaringan saraf)|model apa)\b", re.I)
 
 
+# ── who is the author, asked by name ────────────────────────────────────────────────
+#
+# "who is taufik?" was answered "That is not something this site covers" — on a site with a
+# CV, an about page and a people page, all of them about him. CREDENTIALS above handles
+# questions about his record and the intent table handles "who wrote this", and neither
+# pattern matches a bare name.
+#
+# The name is not hardcoded: it is taken from the CV page's own description, whose first
+# clause is "Taufik Adi Nugraha — computational physicist turned data scientist". So the
+# question is recognised by matching the words of that name, and the answer is that same
+# clause. If the CV is rewritten, both follow it.
+def _author_bits() -> tuple[list[str], str]:
+    cv = next((p for p in (index().get("pages") or []) if p.get("url") == "/cv/"), None)
+    desc = ((cv or {}).get("description") or "").strip()
+    if not desc:
+        return [], ""
+    clause = desc.split(".")[0].strip()
+    lead = clause.split("—")[0].strip() if "—" in clause else clause
+    names = [w.lower() for w in re.findall(r"[A-Z][a-z]{2,}", lead)]
+    return names, clause
+
+
+def who_is_author(q: str) -> bool:
+    names, _ = _author_bits()
+    if not names:
+        return False
+    t = _plain(q)
+    asking = re.search(r"\b(who|siapa)\b", t) or re.search(r"\btell me about\b", t)
+    return bool(asking) and any(re.search(rf"(?<![a-z]){n}(?![a-z])", t) for n in names)
+
+
+def author_answer(lang: str) -> dict:
+    _, clause = _author_bits()
+    if not clause:
+        return {}
+    if lang == "id":
+        msg = (f"{clause}. Riwayatnya ada di halaman CV — pendidikan, posisi, dan "
+               f"publikasi — dan halaman tentang menjelaskan perannya di situs ini.")
+        labels = ("Riwayat lengkap", "Tentang situs ini")
+    else:
+        msg = (f"{clause}. The CV page has the record — education, positions and "
+               f"publications — and the about page says what his role here is.")
+        labels = ("The full record", "Who runs this, and what it is not")
+    return {"kind": "state", "source": "author",
+            "answer": msg,
+            "links": [{"url": "/cv/", "label": labels[0]},
+                      {"url": "/about/", "label": labels[1]}]}
+
+
+# ── what is this site, in the site's own words ───────────────────────────────────────
+#
+# "what is this website?" asked ON THE HOMEPAGE was answered "That is not something this
+# site covers — it is ten data-analysis cases about Indonesian public data." The refusal
+# contains the answer. It is the first question a visitor asks, on the first page they
+# land on, and the router found nothing because every word in it is a stopword or a word
+# that appears everywhere.
+#
+# Answered from the homepage's own meta description, which is written for exactly this
+# purpose and is what a search engine shows. Not typed here: a description typed into the
+# router would drift from the one on the page the moment either changed.
+WHAT_IS_THIS = re.compile(
+    r"\bwhat(?:'s| is)\s+(?:this|the)\s+(site|website|page|place|thing|project)\b|"
+    r"\bwhat\s+(?:is|are)\s+(?:this|openstudy)\b|"
+    r"\bwhat\s+do(?:es)?\s+(?:you|this site)\s+do\b|"
+    r"\btell me about\s+(this|the)\s+(site|website|project)\b|"
+    r"\b(apa|situs apa)\s+(ini|itu)\b|\bini\s+situs\s+apa\b|"
+    r"\btentang\s+situs\s+ini\b", re.I)
+
+
+def about_site_answer(lang: str) -> dict:
+    """The site described by its own homepage metadata, not by a sentence kept here."""
+    home = next((p for p in (index().get("pages") or []) if p.get("url") == "/"), None)
+    desc = ((home or {}).get("description") or "").strip()
+    if not desc:
+        return {}
+    # One sentence is enough for an opening answer; the rest is on the pages linked below.
+    cut = desc.find(". ")
+    lead = desc if cut < 40 else desc[: cut + 1]
+    if lang == "id":
+        # NOT the English lead. The homepage description is written in English, and quoting
+        # it inside an Indonesian sentence produces the half-translated reply that "laper,
+        # mau makan" caught in the model path. So the Indonesian answer is built from
+        # countable facts instead: how many cases, and where to read them.
+        n = len({c for pg in (index().get("pages") or []) if (c := case_of(pg.get("url")))})
+        msg = (f"Situs ini berisi {n} studi analisis data publik Indonesia — data satelit "
+               f"dan data resmi, dengan setiap pemeriksaan yang gagal ikut diterbitkan. "
+               f"Daftar lengkapnya ada di halaman kerja, dan halaman tentang menjelaskan "
+               f"siapa yang membuatnya serta bagaimana hasilnya diperiksa.")
+        labels = ("Sepuluh kasus, dan hasilnya", "Tentang situs ini")
+    else:
+        msg = (f"{lead} The work page lists all ten cases with what each one found, and "
+               f"the about page says who builds it and how the checking works.")
+        labels = ("All ten cases, and what came back", "Who runs this, and what it is not")
+    return {"kind": "state", "source": "about-site", "answer": msg,
+            "links": [{"url": "/work/", "label": labels[0]},
+                      {"url": "/about/", "label": labels[1]}]}
+
+
 # ── how much is here, counted rather than described ──────────────────────────────────
 #
 # "how many cases are there?" was answered "That is not something this site covers — it is
@@ -2423,6 +2521,12 @@ def plan(q: str, path: str | None, allow_claude: bool,
     if INVENTORY.search(q):
         return "none", "inventory: the index knows how many there are"
 
+    if WHAT_IS_THIS.search(q):
+        return "none", "what this site is: its own homepage says so"
+
+    if who_is_author(q):
+        return "none", "the author: the CV page describes him in its own words"
+
     # BEFORE THE JUDGEMENT GATE, because "how should I cite this?" is procedural and the
     # gate catches it on "should i" — refusing a question whose answer is a page on this
     # site, with the wording reserved for questions that need the author's opinion.
@@ -2925,6 +3029,16 @@ def free_answer(q: str, path: str | None = None,
         inv = inventory_answer(lang)
         if inv:
             return inv
+
+    if WHAT_IS_THIS.search(q):
+        ab = about_site_answer(lang)
+        if ab:
+            return ab
+
+    if who_is_author(q):
+        au = author_answer(lang)
+        if au:
+            return au
 
     if WHERE_AM_I.search(_plain(q)):
         here = where_answer(path, q)
