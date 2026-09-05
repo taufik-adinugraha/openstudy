@@ -339,6 +339,13 @@ PRACTICAL_ASK = re.compile(
     r"cite|reference|attribute|credit|"
     r"read|start\s+with|look\s+at|open|click|bookmark|share|send|"
     r"download|grab|fetch|export|save|"
+    # A SUMMARY REQUEST IS PRACTICAL. Batch 17 asked "ok so what should i take away from all
+    # this?" after an answer about the poverty case and got the judgement refusal, which ends
+    # a thread rather than continuing it. Found in batch 17, fixed here in batch 20 — it sat
+    # unimplemented for three batches because the run that found it also hit the session
+    # limit, and the limit took the attention.
+    r"take\s*away|takeaway|remember|keep\s+in\s+mind|focus\s+on|be\s+aware|"
+    r"know\s+(?:first|before|about\s+this)|look\s+out\s+for|"
     r"link\s+to|point\s+to)\b")
 
 
