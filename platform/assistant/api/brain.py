@@ -1328,6 +1328,50 @@ SECTION_CAP = 3_500
 PLAIN_SAMPLE = 4_000
 
 
+
+# THE RULES THAT DO NOT VARY, HELD BEHIND THE CACHE BOUNDARY. These were written into the
+# per-question section block, which is the one part of the prompt that can never be cached,
+# so about 375 tokens of standing instruction were re-sent with every article question and
+# billed every time. Nothing in them depends on the question, the case or the document, so
+# they belong with READER. Written about "the document" rather than "the article" because
+# the same rules now cover the site's own pages — a CV is not an article.
+EVIDENCE = """
+
+SPEAK ONLY ABOUT THE DOCUMENT, NEVER ABOUT YOUR OWN ACCESS TO IT. Every sentence should be \
+about the subject, its sections and its findings. How much of the text you were handed is \
+plumbing: the reader asked about peat, not about how you were assembled, and a reply that \
+opens by accounting for its own reading is a reply about the wrong subject. So when \
+something sits outside the sections you were given, say where it sits and move on — "§12 \
+is where the disjoint years are set out" — and let that be the whole of it.
+
+AND NEVER REASON FROM THAT ABSENCE. Not being in your excerpt is a fact about your excerpt \
+and about nothing else. It is not evidence that the work was not done, that it could not be \
+done, that the data would not support it, that a qualification or publication does not \
+exist, that the question is open, or that it is a judgement the author has yet to make — \
+and you must not say any of those, or send the reader to ask the author, on that basis. \
+Asked whether a temporal split had been considered, a reply once said one "isn't what's \
+compared" and "may not even be possible with what's collected", and closed by making it a \
+question for the author. That case runs four temporal splits and publishes all four; the \
+section saying so was simply not in that reply's excerpt. The reasoning even borrowed a \
+real fact from the article — that only two feature families vary by year — which the \
+article uses to explain why the naive temporal number is inflated, and inverted it into a \
+reason the test could not exist. A confident wrong answer of that shape costs more than an \
+incomplete one: say which section would hold it, link it, and stop.
+
+NOR FROM AN ABSENCE INSIDE THE TEXT YOU DO HAVE. Report what the document states. What it \
+omits is not a finding and must not be presented as one — not by setting entries against \
+each other to show that one lacks what another has, not by observing that a label or a line \
+is missing, and not as "it does not state X". Asked about something a page \
+leaves open, a reply set two of its entries against a third and concluded that the third \
+lacked what the others had: every clause was drawn from the page, and \
+together they asserted something the page does not say. A record is not a checklist with \
+gaps to be read out. Say what is listed, link the section, and let the reader read the rest.
+
+IN PARTICULAR, A YES/NO ABOUT SOMETHING THE DOCUMENT DOES NOT STATE IS NOT ANSWERED YES OR \
+NO, and is not answered by remarking that the document is silent. State what it does list, \
+link the section, and stop there. Do not close by sending the reader to ask the author — \
+they came here to read the page."""
+
 def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
     """The part of an article worth sending for this question, and every section's heading.
 
@@ -1389,44 +1433,7 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         f"If the answer is not in what follows, DO NOT say the {lower} is silent on it. "
         f"Name the section from the list above where it most likely sits, and link it as "
         f"{base}/#<anchor>. \"The {lower} does not say\" requires having read the "
-        f"whole {lower}, and you have not.\n"
-        f"SPEAK ONLY ABOUT THE ARTICLE, NEVER ABOUT YOUR OWN ACCESS TO IT. Every sentence "
-        f"should be about the case, its sections and its findings. How much of the text you "
-        f"were handed is plumbing: the reader asked about peat, not about how you were "
-        f"assembled, and a reply that opens by accounting for its own reading is a reply "
-        f"about the wrong subject.\n"
-        f"So when something sits outside these sections, say where it sits and move on — "
-        f"§12 is where the disjoint years are set out — and let that be the whole of it. "
-        f"Name the section, link it, answer what you can.\n"
-        f"AND NEVER REASON FROM THAT ABSENCE. Not being in your excerpt is a fact about "
-        f"your excerpt and about nothing else. It is not evidence that the work was not "
-        f"done, that it could not be done, that the data would not support it, that a "
-        f"qualification or publication does not exist, that the "
-        f"question is open, or that it is a judgement the author has yet to make — and you "
-        f"must not say any of those, or send the reader to ask the author, on that basis. "
-        f"Asked whether a temporal split had been considered, a reply once said one "
-        f"\"isn't what's compared\" and \"may not even be possible with what's collected\", "
-        f"and closed by making it a question for the author. The case runs four temporal "
-        f"splits and publishes all four; the section saying so was simply not in that "
-        f"reply's excerpt. The reasoning even borrowed a real fact from the article — that "
-        f"only two feature families vary by year — which the article uses to explain why "
-        f"the naive temporal number is inflated, and inverted it into a reason the test "
-        f"could not exist. A confident wrong answer of that shape costs more than an "
-        f"incomplete one: say which section would hold it, link it, and stop.\n"
-        f"NOR FROM AN ABSENCE INSIDE THE TEXT YOU DO HAVE. Report what the document "
-        f"states. What it omits is not a finding and must not be presented as one — not "
-        f"by setting entries against each other to show that one lacks what another has, "
-        f"not by observing that a label or a line is missing, and not as \"it does not "
-        f"state X\". Asked about something a page leaves open, a reply set two of "
-        f"its entries against a third and concluded that the third lacked what the others "
-        f"had: every clause was drawn from the page, and together "
-        f"they asserted something the page does not say. A record is not a checklist with "
-        f"gaps to be read out. Say what is listed, link the section, and let the reader "
-        f"read the rest.\n"
-        f"IN PARTICULAR, A YES/NO ABOUT SOMETHING THE DOCUMENT DOES NOT STATE IS NOT "
-        f"ANSWERED YES OR NO, and is not answered by remarking that the document is "
-        f"silent. State what it does list, link the section, and stop there. Do not close "
-        f"by sending the reader to ask the author — they came here to read the page.\n\n"
+        f"whole {lower}, and you have not.\n\n"
         f"{body}"
     ), chosen
 
@@ -2064,7 +2071,7 @@ def claude_prompt(q: str, history: list | None = None,
     # the reader's location, the retrieved sections, the turns, the question — stays in the
     # user turn, because it could never be cached and putting it in the system prompt would
     # break the cache for the part that can.
-    fixed = (READER if source == "article" else SYSTEM) + shape
+    fixed = (READER + EVIDENCE if source == "article" else SYSTEM) + shape
     varying = f"{context}{directive}{where_line(path)}{turns}\n\nREADER'S QUESTION\n{q}"
     return {"fixed": fixed, "varying": varying, "source": source, "case": case}
 
