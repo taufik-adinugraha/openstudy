@@ -1369,8 +1369,8 @@ gaps to be read out. Say what is listed, link the section, and let the reader re
 
 IN PARTICULAR, A YES/NO ABOUT SOMETHING THE DOCUMENT DOES NOT STATE IS NOT ANSWERED YES OR \
 NO, and is not answered by remarking that the document is silent. State what it does list, \
-link the section, and stop there. Do not close by sending the reader to ask the author — \
-they came here to read the page."""
+link the section, and stop there. Where the document does answer, answer from it rather \
+than sending the reader to the author — they came here to read the page."""
 
 def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
     """The part of an article worth sending for this question, and every section's heading.
@@ -1426,6 +1426,17 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
 
     body = "\n\n".join(
         f"[#{s['anchor']}] {s['heading']}\n{trimmed(s['text'])}" for s in chosen)
+    if case == "@cv":
+        # LAST, BECAUSE THE END OF A PROMPT IS WHERE AN INSTRUCTION HOLDS. Stated before the
+        # sections it was followed halfway: the reply referred the reader to the author and
+        # linked the contact section, and still opened by naming what the record does not
+        # list. Three earlier attempts at the same instruction failed the same way from the
+        # same position, so this one sits after the evidence rather than in front of it.
+        body += ("\n\nBEFORE YOU ANSWER: if the sections above do not settle it, your whole "
+                 "answer is that it is one to ask Taufik directly, with /cv/#contact. Do not "
+                 "name what is absent from the record, do not say a thing is not listed, and "
+                 "do not contrast one entry with another. Answer from the record where it "
+                 "answers, and hand the rest to him.")
 
     return (
         f"EVERY SECTION OF THIS {noun}, by anchor:\n{listing}\n\n"
@@ -1433,7 +1444,22 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         f"If the answer is not in what follows, DO NOT say the {lower} is silent on it. "
         f"Name the section from the list above where it most likely sits, and link it as "
         f"{base}/#<anchor>. \"The {lower} does not say\" requires having read the "
-        f"whole {lower}, and you have not.\n\n"
+        f"whole {lower}, and you have not.\n"
+        + (
+            # A PERSONAL RECORD HAS AN OWNER, AND HE ANSWERS FOR IT. Instructed on
+            # 2026-09-05: "for capability that cannot be answered should ask Taufik". This
+            # is the exit the model kept reaching for and had no sanctioned form of — it
+            # would instead describe what the record leaves out, which is the absence-reasoning the rules above forbid.
+            # Scoped to the CV and kept out of the cached prompt because it is true of one
+            # document only: on a case page the article is the authority and referring the
+            # reader onward would be an evasion.
+            f"THIS IS THE AUTHOR'S OWN RECORD. If these sections do not answer the "
+            f"question, do not describe what the record omits and do not weigh its entries "
+            f"against each other. Say that it is one to ask Taufik directly, and link "
+            f"/cv/#contact. Answer from the record wherever it does answer.\n"
+            if case == "@cv" else ""
+        )
+        + f"\n"
         f"{body}"
     ), chosen
 
