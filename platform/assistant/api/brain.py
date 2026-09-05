@@ -1938,8 +1938,14 @@ METHOD_Q = re.compile(
 # stale before. The limitation is stated in the same breath as the capability: this thing
 # does not offer opinions, and saying so is more useful than letting a reader discover it.
 CAPABILITY = re.compile(
+    # NOT a bare \bhelp\b. It matched "do trains help people?" asked on /transit/plain/ —
+    # an ordinary question about what the transit case measured — and returned a blurb about
+    # what the assistant can do. "help" is a common verb in subject questions; only
+    # help-as-a-request belongs here.
     r"\bwhat\s+can\s+(you|this|i)\s+(do|ask)\b|\bhow\s+(do|can)\s+i\s+use\s+"
-    r"(this|you|it)\b|\bwhat\s+(are\s+you|do\s+you\s+do)\b|\bhelp\b|"
+    r"(this|you|it)\b|\bwhat\s+(are\s+you|do\s+you\s+do)\b|"
+    r"^\s*help\s*[?!.]?\s*$|\b(can you|could you|please)\s+help\b|"
+    r"\bhelp\s+me\b|\bi\s+need\s+help\b|"
     r"\bapa\s+(saja\s+)?yang\s+bisa\s+(kamu|saya)\b|"
     r"\bbagaimana\s+cara\s+(pakai|menggunakan)\b|\bbisa\s+apa\b", re.I)
 
