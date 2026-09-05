@@ -57,7 +57,7 @@ PRUNE_BYTES = 1_500_000
 # whether anything was paid for at all — the exact question to ask before opening the paid
 # path to readers.
 FIELDS = ("ts", "at", "q", "page", "kind", "tier", "links", "also_refer", "source", "lang",
-          "ms", "limited", "model", "cost_usd", "chars")
+          "ms", "limited", "mode", "model", "cost_usd", "chars")
 
 
 def record(q: str, out: dict, ms: int, limited: bool, lang: str,
@@ -84,6 +84,9 @@ def record(q: str, out: dict, ms: int, limited: bool, lang: str,
         "ms": ms,
         "limited": limited,
         "tier": out.get("tier"),
+        # "ladder" or "plain" — without this the two modes are
+        # indistinguishable in the log and the comparison is anecdote.
+        "mode": out.get("mode") or "ladder",
         "model": out.get("model"),
         "cost_usd": out.get("cost_usd"),
         "chars": len(str(out.get("answer") or "")),

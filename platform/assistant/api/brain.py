@@ -2875,6 +2875,90 @@ def claude_prompt(q: str, history: list | None = None,
     return {"fixed": fixed, "varying": varying, "source": source, "case": case}
 
 
+# ══════════════════════════════════════════════════════════════════════════════════
+# THE SECOND MODE: everything to the model, and let it talk
+#
+# Today's assistant is a ladder. Most questions never reach a model at all: the glossary
+# answers definitions, the router places pages, the records say which case runs what, and
+# judgement is refused outright. That is cheap, deterministic, and it has been wrong in
+# exactly one way all day — it declines things it could answer, because a lexical scorer
+# finds nothing when a question has no distinctive words.
+#
+# This mode drops the routing. The question, the reader's page, the site map and whatever
+# article text is relevant all go to the model, and it answers in its own voice. Two things
+# are deliberately KEPT:
+#
+#   LINK VETTING. _shape checks every URL against the index before a reader sees it. A
+#   model inventing /jakarta/floods/ is not a tone question, it is a broken promise, and
+#   this mode is meant to test answering rather than whether we will publish unchecked URLs.
+#
+#   THE SPEND CEILING. Rp 500,000 a month and the per-visitor allowance apply identically,
+#   because the point of running two modes is to compare them at the same price.
+#
+# What is dropped: the routing rungs, and the register constraint. The ladder hands the
+# model the plain-language page as a voice sample and tells it to match; here it is told it
+# may be direct and playful. The operator asked for the same answer quality in a freer
+# voice, and register is the only place the two modes are allowed to differ in kind.
+PLAIN = """You are the assistant for openstudy.id, a site publishing ten data-analysis \
+cases about Indonesian public data. Every case states what it checked, what failed, and how \
+far its result can be trusted.
+
+Answer the reader's question directly and completely. You may be conversational, dry or \
+playful — write like a knowledgeable person talking, not like documentation. Length is \
+whatever the question deserves.
+
+WHAT YOU MUST NOT DO, and these are not stylistic:
+- Do not invent a URL. Link only to paths that appear in the material you were given.
+- Do not invent a number. If a figure is not in the material, say it is not there.
+- Do not turn an absence in your material into a claim about the work. If something is not \
+in front of you, say which page would hold it.
+- You may explain what a case found and how far it goes. Do not tell a reader whether to \
+depend on it for a decision — that is the author's judgement, not yours, and offering it \
+in the site's voice is the one thing this site refuses to do."""
+
+
+def answer_mode() -> str:
+    """"ladder" (today's routing) or "plain" (everything to the model). Default ladder.
+
+    Per-request override is what makes the two comparable: the same question through both
+    modes, same minute, same corpus. ASSISTANT_MODE sets the default for a machine.
+    """
+    m = _env("ASSISTANT_MODE").strip().lower()
+    return "plain" if m == "plain" else "ladder"
+
+
+def plain_prompt(q: str, history: list | None = None, path: str | None = None) -> dict:
+    """The whole site, one prompt, no routing. Same {fixed, varying} split for caching."""
+    case = case_of(path) or site_key_of(path)
+    rec = (articles().get(case) or {}) if case else {}
+    parts = ["SITE MAP\n" + compact_index()]
+    if rec.get("article"):
+        picked, _ = sections_for(case, q)
+        parts.append(f"THE PAGE THE READER IS ON ({doc_url(case) if case.startswith('@') else '/' + case + '/'})\n{picked}")
+    elif (found := cases_in(q)):
+        other = articles().get(found[0]) or {}
+        if other.get("article"):
+            picked, _ = sections_for(found[0], q)
+            parts.append(f"THE CASE THE QUESTION NAMES (/{found[0]}/)\n{picked}")
+    turns = ""
+    for t in (history or [])[-4:]:
+        turns += f"\n{t.get('role', 'user').upper()}: {str(t.get('text', ''))[:1200]}"
+    lang = language_of(q)
+    directive = {"id": "\n\nThe question is in Indonesian. Reply entirely in Indonesian.",
+                 "en": "\n\nThe question is in English."}.get(lang, "")
+    # THE SITE MAP GOES IN THE CACHED HALF. It is ~38 kB and identical for every question,
+    # and the first version of this put it in the varying half — 56 kB uncached per call,
+    # about 14,000 tokens re-billed every time, which is roughly four times what a ladder
+    # answer costs. Only the page sections, the history and the question actually vary.
+    fixed = (PLAIN
+             + "\n\nOUTPUT FORMAT. Plain prose. If you cite pages, list their paths on a "
+               "final line beginning LINKS: and nothing else."
+             + "\n\nSITE MAP\n" + compact_index())
+    varying = ("\n\n".join(parts[1:]) + directive + where_line(path) + turns
+               + f"\n\nREADER'S QUESTION\n{q}")
+    return {"fixed": fixed, "varying": varying, "source": "plain", "case": case}
+
+
 def claude_route(author: bool = False):
     """Which Claude may answer THIS reader — the module, not a string. None means neither.
 
@@ -2916,6 +3000,39 @@ def claude_route(author: bool = False):
     if claude_cli.available():
         return claude_cli
     return claude_api if claude_api.available() else None
+
+
+def plain_answer(q: str, history: list | None = None, path: str | None = None,
+                 model: str | None = None, author: bool = False) -> dict:
+    """The plain mode: one call, no ladder. Links still vetted, spend still counted."""
+    route = claude_route(author)
+    if route is None:
+        return {}
+    plan_ = plain_prompt(q, history, path)
+    got = route.run(plan_["varying"], model=model, system=plan_["fixed"])
+    if got.get("error") or not got.get("text"):
+        return {}
+    text = got["text"].strip()
+
+    # LINKS COME OFF A NAMED LINE, then go through the same vetting as every other answer.
+    # A model asked for prose will otherwise scatter paths through sentences, and half of
+    # them will not exist.
+    links, body = [], text
+    m = re.search(r"\nLINKS:\s*(.+)\s*$", text, re.S)
+    if m:
+        body = text[: m.start()].strip()
+        for tok in re.split(r"[\s,]+", m.group(1).strip()):
+            u = tok.strip().strip("<>()[].,")
+            if u.startswith("/"):
+                links.append({"url": u, "label": u})
+    out = _shape({"kind": "explain", "answer": body, "links": links}, q, got.get("model")
+                 or "claude", "article")
+    out["mode"] = "plain"
+    out["cost_usd"] = got.get("cost_usd")
+    out["tokens"] = {"in": got.get("in"), "out": got.get("out"),
+                     "cached": got.get("cache_read")}
+    out["ms"] = got.get("ms")
+    return out
 
 
 def claude_answer(q: str, history: list | None = None, path: str | None = None,
@@ -3234,6 +3351,16 @@ def answer(question: str, history: list | None = None, path: str | None = None,
     # this only carries the decision out. The free tier is the floor, not a failure mode:
     # it answers most questions correctly and it is where an analysis question lands when
     # no accurate tier is available, rather than being handed to a cheap one.
+    # THE MODE SWITCH. In plain mode the ladder is not consulted at all — that is the whole
+    # experiment. It still needs an entitled requester and a usable route, so with the
+    # switch off, no key, or no quota it falls through to the ladder rather than failing:
+    # a reader must always get an answer, and the free one is a good answer.
+    if answer_mode() == "plain" and allow_claude:
+        got = plain_answer(q, history, path, author=author)
+        if got:
+            got["tier"] = "claude"
+            return got
+
     tier, why = plan(q, path, allow_claude, history, author)
 
     if tier == "claude":
