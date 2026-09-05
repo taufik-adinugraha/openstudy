@@ -313,7 +313,14 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     author = _is_author(request)
     used, reset_in = _claude_used(ip)
     remaining = max(0, CLAUDE_PER_DAY - used)
-    metered = _may_spend(author) and "claude" in brain.tiers()
+    # ...AND THERE HAS TO BE SOMETHING TO SPEND IT ON. Entitlement and tier config are
+    # not enough: with ASSISTANT_PUBLIC_CLAUDE=on and ANTHROPIC_API_KEY empty, both are
+    # true and claude_route() still returns None, so every answer comes from the free
+    # ladder while the widget shows a reader "5 long answers today". The comment on
+    # /quota below already says a meter only makes sense to someone who can spend it;
+    # this makes that true of capability as well as permission.
+    metered = (_may_spend(author) and "claude" in brain.tiers()
+               and brain.claude_route(author) is not None)
     meter = ({"metered": True, "remaining": remaining, "limit": CLAUDE_PER_DAY,
               "reset_in": reset_in} if metered else {"metered": False})
 
@@ -403,7 +410,14 @@ async def stream(body: Ask, request: Request):
     author = _is_author(request)
     used, reset_in = _claude_used(ip)
     remaining = max(0, CLAUDE_PER_DAY - used)
-    metered = _may_spend(author) and "claude" in brain.tiers()
+    # ...AND THERE HAS TO BE SOMETHING TO SPEND IT ON. Entitlement and tier config are
+    # not enough: with ASSISTANT_PUBLIC_CLAUDE=on and ANTHROPIC_API_KEY empty, both are
+    # true and claude_route() still returns None, so every answer comes from the free
+    # ladder while the widget shows a reader "5 long answers today". The comment on
+    # /quota below already says a meter only makes sense to someone who can spend it;
+    # this makes that true of capability as well as permission.
+    metered = (_may_spend(author) and "claude" in brain.tiers()
+               and brain.claude_route(author) is not None)
     meter = ({"metered": True, "remaining": remaining, "limit": CLAUDE_PER_DAY,
               "reset_in": reset_in} if metered else {"metered": False})
 
@@ -548,7 +562,9 @@ def quota(request: Request) -> dict:
     #
     # Unmetered is reported as unmetered. The widget hides the bar, and the launcher does
     # not fall asleep: nothing is exhausted, there is simply nothing to count.
-    if not (_may_spend(_is_author(request)) and "claude" in brain.tiers()):
+    _a = _is_author(request)
+    if not (_may_spend(_a) and "claude" in brain.tiers()
+            and brain.claude_route(_a) is not None):
         return {"metered": False}
 
     used, reset_in = _claude_used(ip)
