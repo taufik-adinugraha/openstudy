@@ -385,6 +385,32 @@ export const GLOSSARY = {
     plain: "Pusat Data Nasional Sementara, Indonesia's interim national data centre. It appears here as the subject of a June 2024 ransomware attack, which is one of the news events this case measures coverage of.",
   },
 
+  // ── ADDED FROM READER TESTING, 2026-09-05 ──────────────────────────────
+  // Each term below was named by a reader persona as a word they did not know, in at least
+  // two of three runs. That bar exists because a single run's list of unknown terms shared
+  // no words at all with the next run's: the count reproduced, the list did not, so only
+  // what recurs is acted on.
+  //
+  // "regency" is the one that matters and the one this file made hardest to see. kabupaten
+  // was already defined, IN TERMS OF the word regency, while regency itself had no entry —
+  // the glossary explained the Indonesian word to a reader who could not look up the
+  // English one, on four plain pages that use it throughout.
+  regency: {
+    term: "regency",
+    plain: "The English name for a kabupaten: the administrative level below a province, and the level Indonesia publishes most official statistics at. A regency is not a city — cities are counted separately here, and on several of these cases they behave differently enough to be reported on their own.",
+  },
+  "average precision": {
+    term: "average precision",
+    plain: "One number for how well a ranking puts the rare thing near the top, across every cut-off at once. It is the measure to ask for when what is being predicted is uncommon — a fire, a harvest week — because a score that can be earned by answering \"no\" to everything will not survive it.",
+  },
+  IGS14: {
+    term: "IGS14",
+    plain: "The global reference frame that satellite positions are measured against. Ground movement only means something relative to a frame: a place can be sinking against IGS14 while looking perfectly still against a nearby marker that is sinking with it.",
+  },
+  "affine transformation": {
+    term: "affine transformation",
+    plain: "A fixed stretch and shift applied to a whole set of coordinates at once — the same correction everywhere, with no bending. It lines one survey up with another, and by construction it cannot absorb an error that varies from place to place.",
+  },
   // ── Indonesian administrative units ─────────────────────────────────────
   kabupaten: {
     term: "kabupaten",

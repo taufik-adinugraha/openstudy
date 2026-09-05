@@ -24,6 +24,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "shared/glossary.js"
 ARTICLES = sorted(ROOT.glob("cases/*/web/src/pages/article.astro"))
 
+# THE ELEVENTH COPY, WHICH THIS TOOL COULD NOT SEE. Every destination above is derived from
+# a case's article path — dest = article.parent.parent / "data/glossary.js" — so the site's
+# own copy, which belongs to no case and has no article, was never written. It stayed in
+# step only because nobody had changed the glossary since it was created. The first change
+# that came along, four terms added after reader testing on 2026-09-05, pushed it out of
+# step, and `ops/gates glossary` reported it as adrift with the note that it "is not managed
+# by ops/glossary and can drift unnoticed". It is managed now.
+SITE_COPY = ROOT / "openstudy" / "src" / "data" / "glossary.js"
+
 IMPORT_LINE = 'import { glossaryFor } from "../data/glossary.js";'
 # Vite's ?raw gives this file's own SOURCE as a string. readFileSync(import.meta.url)
 # does not: at build time that resolves to the COMPILED module, which has the
@@ -144,6 +153,9 @@ def inject(path: pathlib.Path) -> str:
 
 def verify() -> int:
     bad = 0
+    if not SITE_COPY.exists() or SITE_COPY.read_text() != SRC.read_text():
+        print(f"  {'openstudy (site)':20} definitions DRIFTED from shared/")
+        bad += 1
     for p in ARTICLES:
         case = p.parts[-5]
         dest = p.parent.parent / "data/glossary.js"
@@ -169,7 +181,14 @@ def main() -> int:
         return 2
     for p in ARTICLES:
         print(f"  {p.parts[-5]:20} {inject(p)}")
-    print(f"\n  {len(ARTICLES)} article(s) · definitions from shared/glossary.js")
+    site = "unchanged"
+    if not SITE_COPY.exists() or SITE_COPY.read_text() != SRC.read_text():
+        SITE_COPY.parent.mkdir(parents=True, exist_ok=True)
+        SITE_COPY.write_text(SRC.read_text())
+        site = "definitions"
+    print(f"  {'openstudy (site)':20} {site}")
+    print(f"\n  {len(ARTICLES)} article(s) + the site's own copy"
+          f" · definitions from shared/glossary.js")
     return 0
 
 
