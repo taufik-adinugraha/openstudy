@@ -197,6 +197,28 @@
   .ask-panel .ask-q { color: var(--muted, #8a9); }
   .ask-q::before { content: "you  "; color: var(--accent, #8fd6c8); }
   .ask-a { white-space: pre-wrap; }
+  /* Blocks inside one answer, spaced by the container so a paragraph followed by a list
+     does not double up on margins. */
+  .ask-body { display: flex; flex-direction: column; gap: 0.4rem; }
+  /* BOLD CARRIES THE ACCENT, which is the one colour this panel already owns — the "you"
+     prefix and the links use it, so emphasis joins a palette rather than introducing one.
+     Weight and colour together, because colour alone does not survive a reader who cannot
+     distinguish it. */
+  .ask-a strong, .ask-panel li strong { font-weight: 600; color: var(--accent, #8fd6c8); }
+  .ask-a em, .ask-panel li em { font-style: italic; color: var(--ink, #e6edf3); }
+  .ask-a code, .ask-panel li code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .92em; padding: 0 0.2em; border-radius: 3px;
+    background: color-mix(in oklab, var(--ink, #e6edf3) 12%, transparent); }
+  .ask-panel .ask-h { font-weight: 600; color: var(--accent, #8fd6c8); }
+  .ask-panel .ask-list { margin: 0; padding-left: 1.1rem; display: flex;
+    flex-direction: column; gap: 0.15rem; }
+  .ask-panel .ask-list li { white-space: pre-wrap; }
+  .ask-panel .ask-list li::marker { color: var(--muted, #8a9); }
+  a.ask-inline { color: inherit; text-decoration: underline; text-underline-offset: 2px;
+                 text-decoration-thickness: 1px; text-decoration-color: var(--accent, #8fd6c8); }
+  a.ask-inline:hover { text-decoration-thickness: 2px; }
+  .ask-sep { height: 0; margin: 0.5rem 0 0.1rem; border: 0;
+    border-top: 1px solid var(--rule, #223); }
   .ask-links { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.35rem; }
   .ask-links a { color: var(--accent, #8fd6c8); text-decoration: underline;
     text-underline-offset: 2px; font-size: 11.5px; }
@@ -739,9 +761,111 @@
     return n;
   }
 
-  function render(answer, links, kind) {
-    var wrap = el("div");
-    wrap.appendChild(el("p", "ask-a", answer));
+  /* MODEL PROSE IS NOT PLAIN TEXT ANY MORE, and it was being rendered as though it were.
+     A full-LLM answer arrives with **emphasis**, with lists, and with paths written inside
+     sentences — "itu ada di halaman /about/ dan /cv/" — and textContent showed the
+     asterisks as asterisks and the paths as three unclickable words. A path that reads like
+     a link and does nothing is worse than one never offered: the reader tries it, nothing
+     happens, and the fault looks like the site's.
+
+     A SUBSET, NOT A MARKDOWN LIBRARY. Bold, italic, code, links, bullets, numbers and a
+     heading line — what a model actually reaches for when it explains something in a small
+     panel. No tables, no images, no HTML passthrough. A parser this size can be read in one
+     sitting and cannot surprise anyone, which a 40 kB dependency in the critical path of
+     every answer cannot claim.
+
+     NO innerHTML, EVER, and that is the whole design. Every piece of model output becomes a
+     text node; only the wrappers are elements this code creates. A model that writes
+     "<script>" gets a text node reading <script>. And the only paths that become anchors
+     are the ones the SERVER vetted and listed in d.inline, matched as literal strings — so
+     an invented path stays exactly what it is now, text. */
+  function inlineInto(node, text, paths) {
+    var esc = paths.map(function (p) { return p.replace(/[.*+?^${}()|[\]\\#-]/g, "\\$&"); });
+    var parts = ["\\*\\*([^*\\n]+)\\*\\*",          // **bold**
+                 "(?:\\*|_)([^*_\\n]+)(?:\\*|_)",       // *italic* / _italic_
+                 "`([^`\\n]+)`",                        // `code`
+                 "\\[([^\\]\\n]+)\\]\\((/[^)\\s]*)\\)"];  // [label](/path/)
+    if (esc.length) parts.push("(" + esc.join("|") + ")");
+    var re = new RegExp(parts.join("|"), "g");
+    var at = 0, m;
+    function link(href, label) {
+      var a = el("a", "ask-inline", label);
+      a.href = href;
+      a.addEventListener("click", function () { setOpen(false); });
+      return a;
+    }
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > at) node.appendChild(document.createTextNode(text.slice(at, m.index)));
+      if (m[1] != null) node.appendChild(el("strong", null, m[1]));
+      else if (m[2] != null) node.appendChild(el("em", null, m[2]));
+      else if (m[3] != null) node.appendChild(el("code", null, m[3]));
+      else if (m[4] != null && m[5] != null) {
+        /* A markdown link is honoured only if the server vetted its target. Otherwise the
+           label is kept and the link dropped — the reader loses nothing they could have
+           used, and gains no dead link. */
+        if (paths.indexOf(m[5]) >= 0) node.appendChild(link(m[5], m[4]));
+        else node.appendChild(document.createTextNode(m[4]));
+      } else if (m[6] != null) node.appendChild(link(m[6], m[6]));
+      at = m.index + m[0].length;
+    }
+    if (at < text.length) node.appendChild(document.createTextNode(text.slice(at)));
+    return node;
+  }
+
+  /* ONE RULE BETWEEN EXCHANGES. Four answers deep, the panel was a single column of text
+     where a reader had to work out from the wording where one answer stopped and the next
+     question began — and plain mode made that worse, because the answers are now long
+     enough to fill the panel on their own. Drawn before the question that starts a new
+     exchange, never above the first, so it separates rather than decorates. */
+  function separate() {
+    if (log.querySelector(".ask-q")) log.appendChild(el("hr", "ask-sep"));
+  }
+
+  var BULLET = /^\s*[-*\u2022]\s+(.*)$/;
+  var NUMBER = /^\s*\d+[.)]\s+(.*)$/;
+  var HEADING = /^\s*#{1,4}\s+(.*)$/;
+
+  function rich(text, inline) {
+    var frag = document.createDocumentFragment();
+    var paths = (inline || []).slice().sort(function (a, b) { return b.length - a.length; });
+    var lines = String(text == null ? "" : text).split("\n");
+    var para = [], list = null, listTag = "";
+
+    function flushPara() {
+      if (!para.length) return;
+      var s = para.join("\n").trim();
+      para = [];
+      if (s) frag.appendChild(inlineInto(el("p", "ask-a"), s, paths));
+    }
+    function flushList() {
+      if (list) frag.appendChild(list);
+      list = null; listTag = "";
+    }
+    lines.forEach(function (line) {
+      var b = BULLET.exec(line), n = !b && NUMBER.exec(line), h = HEADING.exec(line);
+      if (b || n) {
+        var tag = b ? "ul" : "ol";
+        flushPara();
+        if (listTag !== tag) { flushList(); list = el(tag, "ask-list"); listTag = tag; }
+        list.appendChild(inlineInto(el("li"), (b || n)[1], paths));
+        return;
+      }
+      flushList();
+      if (h) { flushPara(); frag.appendChild(inlineInto(el("p", "ask-h"), h[1], paths)); return; }
+      if (!line.trim()) { flushPara(); return; }
+      para.push(line);
+    });
+    flushList();
+    flushPara();
+    return frag;
+  }
+
+  function render(answer, links, kind, inline) {
+    var wrap = el("div", "ask-body");
+    /* The blocks come back as siblings, not wrapped in one <p>: a list inside a paragraph
+       is invalid HTML and the browser silently reparents it, which is how "why is there a
+       gap above every bullet" usually starts. */
+    wrap.appendChild(rich(answer, inline));
     if (links && links.length) {
       var box = el("div", "ask-links");
       links.forEach(function (l) {
@@ -768,8 +892,9 @@
     if (hint && hint.parentNode) hint.remove();
     log.appendChild(el("p", "ask-kind", "earlier in this visit"));
     thread.forEach(function (t) {
+      separate();
       log.appendChild(el("p", "ask-q", t.q));
-      render(t.a, t.links, t.kind);
+      render(t.a, t.links, t.kind, t.inline);
       turns.push({ role: "user", text: t.q });
       turns.push({ role: "model", text: t.a });
     });
@@ -780,6 +905,7 @@
     e.preventDefault();
     var q = input.value.trim();
     if (!q) return;
+    separate();
     log.appendChild(el("p", "ask-q", q));
     input.value = "";
     input.disabled = send.disabled = true;
@@ -825,8 +951,9 @@
         : "No answer came back \u2014 try asking again.");
       turns.push({ role: "model", text: a.slice(0, 600) });
       if (drawn) drawn.remove();
-      render(a, d.links, d.kind);
-      thread.push({ q: q, a: a, links: d.links || [], kind: d.kind });
+      render(a, d.links, d.kind, d.inline);
+      thread.push({ q: q, a: a, links: d.links || [], kind: d.kind,
+                    inline: d.inline || [] });
       saveThread(thread);
       showClear();
       showMeter(d);

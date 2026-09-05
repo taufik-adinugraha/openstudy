@@ -3114,8 +3114,11 @@ def plain_prompt(q: str, history: list | None = None, path: str | None = None) -
     # about 14,000 tokens re-billed every time, which is roughly four times what a ladder
     # answer costs. Only the page sections, the history and the question actually vary.
     fixed = (PLAIN
-             + "\n\nOUTPUT FORMAT. Plain prose. If you cite pages, list their paths on a "
-               "final line beginning LINKS: and nothing else."
+             + "\n\nOUTPUT FORMAT. Plain prose, and **bold** where a phrase earns it. "
+               "A path written inside a sentence (/cv/, /haze/article/) becomes a link, so "
+               "name pages where they belong in the writing rather than only at the end. "
+               "Then list the paths worth keeping on a final line beginning LINKS: and "
+               "nothing else."
              + "\n\nSITE MAP\n" + compact_index()
              + ("\n\n" + learned_digest() if learned_digest() else ""))
     varying = ("\n\n".join(parts) + directive + where_line(path) + turns
@@ -3124,6 +3127,32 @@ def plain_prompt(q: str, history: list | None = None, path: str | None = None) -
 
 
 PLAIN_MARK = "\nLINKS:"
+
+# Paths written INSIDE a sentence, which a reader will try to click. "itu ada di halaman
+# /about/ dan /cv/" arrived as three plain words, and a path that reads like a link and does
+# nothing is worse than one that was never offered — the reader tries it, nothing happens,
+# and the fault looks like the site's.
+#
+# THE SAME WHITELIST AS THE TRAILING LINKS, deliberately: this returns only paths that both
+# appear in the answer and exist, so the widget can linkify by literal string match without
+# holding an index of its own or trusting model output. A path the model invented stays
+# exactly what it is now — text.
+INLINE_PATH = re.compile(r"/[A-Za-z0-9][A-Za-z0-9/_.#-]*")
+
+
+def inline_paths(text: str, limit: int = 12) -> list[str]:
+    valid = _valid_urls()
+    seen: list[str] = []
+    for m in INLINE_PATH.finditer(text or ""):
+        u = m.group(0).rstrip(".,;:)!?\"'")
+        for cand in (u, u.split("#")[0], u.rstrip("/") + "/"):
+            if cand in valid and cand not in seen:
+                seen.append(cand)
+                break
+        if len(seen) >= limit:
+            break
+    # longest first, so /cv/#contact is matched before /cv/ when the widget substitutes
+    return sorted(seen, key=len, reverse=True)
 
 
 def split_plain(text: str) -> tuple[str, list[dict]]:
@@ -3759,6 +3788,7 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
             links = links[:2] + [{"url": CONTACT, "label": "How to reach the author"}]
 
     doc = {"kind": kind, "answer": reply, "links": links,
+           "inline": inline_paths(reply),
            "also_refer": also, "model": model}
     if source:
         doc["source"] = source
