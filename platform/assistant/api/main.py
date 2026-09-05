@@ -451,8 +451,16 @@ def unlock(request: Request, k: str = "") -> JSONResponse:
         # difference is information about the server, and the person entitled to it
         # already has the .env file.
         return JSONResponse({"ok": False}, status_code=403)
+    # WHICH ROUTE IS LIVE, because "cli: true" alone stopped being the whole answer once
+    # the API route existed: the two spend different money — a subscription against a key —
+    # and the author unlocking the assistant should be able to see which one a question
+    # will bill without reading .env over ssh.
+    route = brain.claude_route()
     r = JSONResponse({"ok": True, "model": os.environ.get("CLAUDE_MODEL", "sonnet"),
-                      "cli": brain.claude_cli.available(), "per_day": CLAUDE_PER_DAY})
+                      "cli": brain.claude_cli.available(),
+                      "api_key": brain.claude_api.available(),
+                      "route": "api" if route is brain.claude_api else "cli",
+                      "per_day": CLAUDE_PER_DAY})
     # 400 days is the ceiling: Chrome clamps any longer max-age to 400, so asking for more
     # is silently truncated. It was 180 for no reason at all, and the expiry is not doing
     # security work in any case — the cookie's value IS the key, so anyone holding the

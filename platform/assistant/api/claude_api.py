@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""The Anthropic Messages API, behind the same contract as claude_cli.
+
+WHY A SECOND ROUTE RATHER THAN A REPLACEMENT. The CLI route answers on the author's
+subscription; this one spends credit against a key. They are different money, and which
+one is in use must be a written-down decision rather than a consequence of which
+environment variable happens to be set. claude_cli.run() goes to some lengths to STRIP
+ANTHROPIC_API_KEY out of the child process for exactly this reason — with the key visible,
+the CLI silently bills credit instead of using the subscription. That stripping stays.
+Nothing here changes it. The two routes are chosen by CLAUDE_ROUTE, and never by accident.
+
+The contract is claude_cli.run()'s, key for key, so brain.claude_answer needs no branch
+beyond picking a module:
+
+    {"text", "cost_usd", "in", "out", "cache_read", "cache_write", "model", "ms",
+     "is_error"}   — or {"error": "..."} and nothing else.
+
+PROMPT CACHING IS THE POINT OF THE SPLIT PROMPT, and it has to be asked for explicitly
+here. brain.claude_prompt() already separates "fixed" (the rules and the evidence
+preamble, identical for every question) from "varying" (the reader's question and the
+retrieved sections). The CLI cached the fixed half by passing it as --system-prompt; this
+route marks the system block with cache_control so the same prefix is cached server-side.
+Without that marker every question re-bills the whole preamble — about 670 tokens of
+EVIDENCE alone, which is the saving that move was made for in the first place.
+
+No SDK. urllib, like the Gemini path, so the service keeps its "no dependency the distro
+does not already have" property.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+
+ENDPOINT = "https://api.anthropic.com/v1/messages"
+API_VERSION = "2023-06-01"
+TIMEOUT = int(os.environ.get("CLAUDE_TIMEOUT") or 120)
+MAX_TOKENS = int(os.environ.get("CLAUDE_MAX_TOKENS") or 2048)
+
+# CLAUDE_MODEL currently reads "sonnet" because that is what the CLI takes. The API wants
+# a real model id and 404s on the alias, so the aliases already in use are mapped rather
+# than left to fail at the first real question.
+ALIASES = {
+    "sonnet": "claude-sonnet-5",
+    "opus": "claude-opus-5",
+    "haiku": "claude-haiku-4-5-20251001",
+    "fable": "claude-fable-5",
+}
+
+# USD per million tokens, {model_prefix: (input, output)}.
+#
+# THESE ARE ESTIMATES AND THE CEILING DEPENDS ON THEM. The API returns token counts, not
+# money, so the Rp 500,000/month ceiling in spend.py is only as honest as this table.
+# Check it against anthropic.com/pricing before trusting a bill, and override per-machine
+# with CLAUDE_PRICE_IN / CLAUDE_PRICE_OUT if it has drifted.
+#
+# An unknown model bills at the DEAREST known rate, not the cheapest: a ceiling that
+# under-counts is worse than no ceiling, because it reports headroom that is not there.
+PRICES = {
+    "claude-opus": (15.0, 75.0),
+    "claude-sonnet": (3.0, 15.0),
+    "claude-haiku": (1.0, 5.0),
+    "claude-fable": (3.0, 15.0),
+}
+DEAREST = max(PRICES.values(), key=lambda p: p[1])
+
+# Cache writes cost more than ordinary input and cache reads cost far less. Both are
+# multiples of the input rate rather than separate numbers.
+CACHE_WRITE_MULT = 1.25
+CACHE_READ_MULT = 0.10
+
+
+def key() -> str:
+    return (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
+
+
+def available() -> bool:
+    """A key is present. Deliberately not a network check: this is called per request."""
+    return bool(key())
+
+
+def model_id(model: str | None = None) -> str:
+    m = (model or os.environ.get("CLAUDE_MODEL") or "sonnet").strip()
+    return ALIASES.get(m.lower(), m)
+
+
+def price_of(model: str) -> tuple[float, float]:
+    over_in = os.environ.get("CLAUDE_PRICE_IN")
+    over_out = os.environ.get("CLAUDE_PRICE_OUT")
+    if over_in and over_out:
+        try:
+            return float(over_in), float(over_out)
+        except ValueError:
+            pass
+    for prefix, price in PRICES.items():
+        if model.startswith(prefix):
+            return price
+    return DEAREST
+
+
+def cost_of(model: str, usage: dict) -> float:
+    """USD for one call, from the token counts the API reports."""
+    p_in, p_out = price_of(model)
+    plain = (usage.get("input_tokens") or 0)
+    c_read = (usage.get("cache_read_input_tokens") or 0)
+    c_write = (usage.get("cache_creation_input_tokens") or 0)
+    out = (usage.get("output_tokens") or 0)
+    return (plain * p_in
+            + c_write * p_in * CACHE_WRITE_MULT
+            + c_read * p_in * CACHE_READ_MULT
+            + out * p_out) / 1_000_000
+
+
+def run(prompt: str, model: str | None = None, timeout: int | None = None,
+        system: str | None = None) -> dict:
+    """One question, one call. Returns the claude_cli contract, or {"error": ...}."""
+    api_key = key()
+    if not api_key:
+        return {"error": "ANTHROPIC_API_KEY is not set on this machine"}
+    mid = model_id(model)
+
+    body: dict = {
+        "model": mid,
+        "max_tokens": MAX_TOKENS,
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    if system:
+        # A LIST OF BLOCKS, NOT A STRING, because cache_control can only be attached to a
+        # block. Marking the last (here only) block caches everything up to that point, so
+        # the rules and the evidence preamble are billed once and read back cheaply on
+        # every later question.
+        body["system"] = [{"type": "text", "text": system,
+                           "cache_control": {"type": "ephemeral"}}]
+
+    req = urllib.request.Request(
+        ENDPOINT,
+        data=json.dumps(body).encode(),
+        headers={"content-type": "application/json",
+                 "x-api-key": api_key,
+                 "anthropic-version": API_VERSION},
+        method="POST",
+    )
+
+    t0 = time.monotonic()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout or TIMEOUT) as r:
+            doc = json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        # The body carries the real reason — bad key, unknown model, rate limit — and a
+        # bare status code sends whoever reads the log to the wrong place.
+        detail = ""
+        try:
+            detail = json.loads(e.read().decode()).get("error", {}).get("message", "")
+        except Exception:
+            pass
+        return {"error": f"claude api {e.code}: {detail or e.reason}"[:400], "model": mid,
+                "ms": int((time.monotonic() - t0) * 1000)}
+    except (urllib.error.URLError, TimeoutError) as e:
+        return {"error": f"could not reach the claude api: {e}"[:400], "model": mid,
+                "ms": int((time.monotonic() - t0) * 1000)}
+    except json.JSONDecodeError:
+        return {"error": "claude api did not return JSON", "model": mid,
+                "ms": int((time.monotonic() - t0) * 1000)}
+
+    ms = int((time.monotonic() - t0) * 1000)
+    text = "".join(b.get("text", "") for b in doc.get("content", [])
+                   if b.get("type") == "text").strip()
+    usage = doc.get("usage") or {}
+    return {
+        "text": text,
+        "cost_usd": cost_of(mid, usage),
+        "in": usage.get("input_tokens"),
+        "out": usage.get("output_tokens"),
+        "cache_read": usage.get("cache_read_input_tokens"),
+        "cache_write": usage.get("cache_creation_input_tokens"),
+        "model": doc.get("model") or mid,
+        "ms": ms,
+        # stop_reason "max_tokens" means the answer was cut off mid-sentence. It is not an
+        # API error and would otherwise be shown to a reader as a complete answer.
+        "is_error": doc.get("stop_reason") == "max_tokens",
+    }
+
+
+def stream(prompt: str, model: str | None = None, timeout: int | None = None,
+           system: str | None = None):
+    """The streaming contract, satisfied WITHOUT streaming — deliberately, for now.
+
+    brain.claude_stream consumes ("delta", text) then ("done", info), and its holdback
+    logic for the tail marker is written against that shape. This yields one delta with
+    the whole answer and then the same done payload, so the API route works everywhere the
+    CLI route does and the reader gets a correct answer that arrives all at once instead of
+    progressively.
+
+    A real SSE implementation is a separate piece of work: the endpoint supports it, but
+    the tail-marker holdback, the character cap and the link vetting all have to be re-read
+    against partial JSON, and shipping a half-checked streaming path would put unvetted
+    URLs in front of a reader. Correct-but-not-incremental first.
+    """
+    got = run(prompt, model=model, timeout=timeout, system=system)
+    if got.get("error"):
+        yield ("error", got["error"])
+        return
+    if got.get("text"):
+        yield ("delta", got["text"])
+    yield ("done", got)
+
+
+def main() -> int:
+    """python3 claude_api.py [model] < prompt — a smoke test that does not need the server."""
+    import sys
+    got = run(sys.stdin.read(), sys.argv[1] if len(sys.argv) > 1 else None)
+    if got.get("error"):
+        print(f"  ERROR: {got['error']}")
+        return 1
+    print(got["text"])
+    print(f"\n  {got['model']}  in={got['in']} out={got['out']} "
+          f"cache_read={got['cache_read']} cache_write={got['cache_write']}  "
+          f"${got['cost_usd']:.5f}  {got['ms']}ms")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

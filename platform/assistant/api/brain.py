@@ -30,6 +30,7 @@ import re
 import urllib.error
 import urllib.request
 
+import claude_api
 import claude_cli
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -1958,12 +1959,26 @@ def already_asked(history: list | None) -> bool:
 
 
 def tiers() -> list[str]:
+    """Which tiers may answer. THE DEFAULT SPENDS NOTHING.
+
+    It used to be the other way round: with ASSISTANT_TIERS unset, an unset ASSISTANT_LLM
+    meant Gemini was on. The server sets ASSISTANT_TIERS=none,claude so production was
+    never affected — but this laptop set neither, so every clone, checkout and local test
+    run silently had a paid tier enabled. That is how `ops/assistant test` came to be
+    making live Gemini calls on every run.
+
+    A missing setting is not a decision to spend money. Enabling a paid tier is now
+    something someone has to write down, in ASSISTANT_TIERS, on the machine that will pay
+    for it.
+
+    ASSISTANT_LLM is deliberately NOT consulted when ASSISTANT_TIERS is set. The server
+    carries ASSISTANT_TIERS=none,claude beside a leftover ASSISTANT_LLM=off, so reading the
+    legacy flag here would have switched Claude off in production. Its only surviving
+    meaning — "off" — is exactly what an unset ASSISTANT_TIERS now does anyway.
+    """
     raw = _env("ASSISTANT_TIERS")
     if not raw:
-        # Back-compatible with the old two-value switch: ASSISTANT_LLM=off meant the
-        # router only, anything else meant Gemini.
-        off = _env("ASSISTANT_LLM").lower() in ("off", "0", "false", "no")
-        return ["none"] if off else ["none", "gemini"]
+        return ["none"]
     got = [t.strip().lower() for t in raw.split(",") if t.strip()]
     return ["none"] + [t for t in got if t in ("gemini", "claude")]
 
@@ -1972,7 +1987,7 @@ def plan(q: str, path: str | None, allow_claude: bool,
          history: list | None = None) -> tuple[str, str]:
     """(tier, why) for one question. Pure, so the routing table can be tested for free."""
     on = tiers()
-    have_claude = "claude" in on and allow_claude and claude_cli.available()
+    have_claude = "claude" in on and allow_claude and claude_route().available()
     have_gemini = "gemini" in on and bool(_env("GEMINI_API_KEY"))
 
     if definition_hit(q, path):
@@ -2234,6 +2249,33 @@ def claude_prompt(q: str, history: list | None = None,
     return {"fixed": fixed, "varying": varying, "source": source, "case": case}
 
 
+def claude_route():
+    """Which Claude to use — the module, not a string, so callers cannot get it wrong.
+
+    TWO ROUTES, TWO DIFFERENT PIECES OF MONEY. The CLI answers on the author's Claude
+    subscription; the API spends credit against ANTHROPIC_API_KEY. Which one is live must
+    be written down, because the failure mode is silent: claude_cli.run() strips
+    ANTHROPIC_API_KEY out of the child environment precisely so that a key sitting in .env
+    cannot quietly turn subscription answers into billed ones.
+
+        CLAUDE_ROUTE=cli    the subscription, via the claude binary   (today's behaviour)
+        CLAUDE_ROUTE=api    the Messages API, billed to the key
+        unset               cli if the binary is there, else api if a key is
+
+    The fallback order is deliberate: the subscription is the cheaper of the two for the
+    author's own testing, so an unconfigured machine prefers it and only reaches for the
+    key when there is no binary to use.
+    """
+    want = _env("CLAUDE_ROUTE").strip().lower()
+    if want == "api":
+        return claude_api
+    if want == "cli":
+        return claude_cli
+    if claude_cli.available():
+        return claude_cli
+    return claude_api if claude_api.available() else claude_cli
+
+
 def claude_answer(q: str, history: list | None = None, path: str | None = None,
                   model: str | None = None) -> dict:
     """One question, one call, the whole answer at once. Returns {} on any failure."""
@@ -2241,7 +2283,7 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
     if "answer" in plan_:            # the judgement refusal, decided before spending
         return plan_
     source, case = plan_["source"], plan_["case"]
-    got = claude_cli.run(plan_["varying"], model=model, system=plan_["fixed"])
+    got = claude_route().run(plan_["varying"], model=model, system=plan_["fixed"])
     if got.get("error") or not got.get("text"):
         return {}
 
@@ -2308,8 +2350,8 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
 
     whole, shown, hold, stopped = "", 0, "", False
     info = {}
-    for kind, payload in claude_cli.stream(plan_["varying"], model=model,
-                                           system=plan_["fixed"]):
+    for kind, payload in claude_route().stream(plan_["varying"], model=model,
+                                               system=plan_["fixed"]):
         if kind == "error":
             yield ("error", payload)
             return
