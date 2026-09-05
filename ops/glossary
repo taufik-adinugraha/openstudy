@@ -268,7 +268,14 @@ def undefined(min_uses: int = 4, accept: bool = False) -> int:
         return p in accepted or any(d in p or p in d for d in known)
 
     found = 0
-    for key in sorted(cases):
+    # CASES ONLY. articles.json also holds the site's own pages under "@" keys — /cv/,
+    # /stack/, /contribute/ — and the discriminator this check rests on does not exist for
+    # them: a case has a plain-language rewrite to compare its technical register against,
+    # a site page has nothing. Run over them anyway and the output fills with slugs
+    # ("fire-haze", "poverty-map", "dakwah-lens"), the author's own name, and ordinary
+    # phrases like "gets built" and "full depth" — noise that would bury the real list.
+    # A CV is also not a place a reader expects a glossary.
+    for key in sorted(k for k in cases if not k.startswith("@")):
         art = flat(cases[key].get("article", ""))
         words = toks(art)
         pairs = []

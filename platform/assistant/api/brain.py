@@ -919,7 +919,12 @@ INTENT = (
     # this pattern missed it for one missing abbreviation.
     (r"\b(who (wrote|made|built|runs)|siapa\s+(yang|yg)?\s*(nulis|menulis|membuat|bikin))\b",
      "/about/", "Who builds this"),
-    (r"\b(correction|errata|koreksi|salah|perbaikan)\b", "/errata/", "Corrections"),
+    # "mistake" and "report" were missing, so "How do I report a mistake on a page?" matched
+    # nothing, found no case, and came back as off topic — on a site that puts "Found
+    # something wrong on this page? Report a correction" at the foot of every single page.
+    # The reader was doing exactly what the page asked and was told the site does not cover it.
+    (r"\b(correction|errata|koreksi|salah|perbaikan|mistake|report(ing)? (a|an|the)?\s*"
+     r"(error|mistake|problem|typo)|melaporkan|lapor)\b", "/errata/", "Corrections"),
     (r"\b(contribut|kontribusi|kolaborasi|collaborat)\w*\b", "/contribute/",
      "How to contribute"),
     # ASKING TO WRITE HERE IS ASKING HOW TO CONTRIBUTE, and nothing in this table said so:
@@ -939,7 +944,11 @@ def social(q: str) -> dict:
     lang = language_of(q) or "en"
     for pat, msg, url, label in SOCIAL:
         if re.search(pat, q, re.I):
-            out = {"kind": "state", "source": "canned",
+            # A canned reply that hands the reader a page IS navigation — "kind" is what
+            # the widget uses to decide how to present the reply, and presenting a page as
+            # a bare statement buries the one actionable thing in it. "thanks" carries no
+            # link and stays a statement.
+            out = {"kind": "navigate" if url else "state", "source": "canned",
                    "answer": msg.get(lang, msg["en"]), "links": []}
             if url:
                 out["links"] = [{"url": url, "label": label}]
@@ -1040,6 +1049,37 @@ def route(q: str) -> dict:
         topical = [c for c in cases if c != "jakarta"]
         if topical:
             cases = topical
+        elif cases:
+            # ...AND A PLACE ON ITS OWN IS NOT EVIDENCE AT ALL. The rule above demotes
+            # "jakarta" when a topic word outranks it, which leaves the case where there is
+            # no topic word: "i'm looking for a restaurant in jakarta" matched jakarta,
+            # matched nothing else, and was routed into a land-subsidence study. It only
+            # ever looked right because a model was being paid to write around it — with
+            # the tiers off, the router hands a reader asking about dinner an InSAR case.
+            #
+            # Jakarta is the setting of half these instruments and the country's largest
+            # city, so it is the one alias that is far more likely to be scenery than
+            # subject. Requiring one other word from the question to appear ANYWHERE in the
+            # site's index is a low bar that "restaurant" fails and "jakarta subsidence",
+            # "jakarta transit" or "how many kelurahan in jakarta" all clear.
+            # The bar is THIS CASE'S OWN SUBJECT, not the site's whole vocabulary. Asking
+            # only that some other word appear somewhere on the site was far too weak:
+            # "i need a hotel in jakarta" cleared it on "need", "best coffee in jakarta" on
+            # "best", and "jakarta weather tomorrow" on "weather" — which is a real subject
+            # here, but it belongs to the fire-haze case and did nothing to make the
+            # question about subsidence. A place name plus a word the case is not about is
+            # not a route into that case. Kept deliberately generous: any single word from
+            # the case's own title, description or headings is enough, so "is jakarta
+            # sinking?", "which kelurahan sink fastest?" and "how many neighbourhoods are
+            # below the line?" all still land.
+            rest = [w for w in toks if w not in ALIAS]
+            if set(cases) == {"jakarta"} and rest:
+                own = " ".join(
+                    (p.get("title", "") + " " + (p.get("description", "") or "") + " "
+                     + " ".join(h.get("text", "") for h in p.get("headings", [])))
+                    for p in idx["pages"] if p["url"].startswith("/jakarta/")).lower()
+                if not any(re.search(rf"\b{re.escape(w)}\b", own) for w in rest):
+                    cases = []
 
     if cases:
         counts = {c: cases.count(c) for c in cases}
@@ -1994,10 +2034,32 @@ def plan(q: str, path: str | None, allow_claude: bool,
         # So an ambiguous case is a question back, at the free tier, costing nothing. One
         # question only: already_asked() stops it looping.
         found = cases_in(q)
-        # ZERO MATCHES AND TWO MATCHES ARE BOTH HANDLED BY ASKING, and letting zero fall
+        # ZERO MATCHES AND TWO MATCHES WERE BOTH HANDLED BY ASKING, and letting zero fall
         # through instead was tried and reverted: an off-topic question on a non-case page
         # then reached the paid tier, and a genuinely under-specified one stopped being
-        # clarified. The real fix is not here — see the note on SITE_PAGES below.
+        # clarified.
+        #
+        # But they are not the same question, and treating them alike is what sent
+        # "I'm looking for a restaurant" and "what is the population of Surabaya?" the
+        # reply "Which case are you asking about? There are ten." Neither reader is
+        # choosing between ten cases. They asked something this site does not do, and the
+        # honest answer says so — OFFTOPIC_MSG exists and says it well; nothing was
+        # reaching it.
+        #
+        # The signal was already computed and thrown away: route() searches every page on
+        # the site, so no links AND no intent match means nothing here is about this at
+        # all. Two matches, or one that is not a case, is the genuinely ambiguous kind.
+        # This is not the reverted fall-through: it returns at the free tier and never
+        # reaches a paid one. What it changes is only which of two free answers is given.
+        if not found and not intent(q) and not route(q).get("links"):
+            return "none", "off topic: nothing on the site matches the question"
+        # AND THE INTENT TABLE ANSWERS BEFORE ANYONE IS ASKED TO CHOOSE A CASE. "How do I
+        # report a mistake on a page?" matches /errata/ exactly, but the ambiguity check
+        # sat in front of the navigation branch that would have said so, so the reader was
+        # asked which of ten cases they meant. None of them: the answer is one page, and
+        # the table already knew which.
+        if not found and intent(q):
+            return "none", "site question: the intent table has the page"
         if len(found) != 1:
             return "none", "ambiguous: which case is not clear"
         case = found[0]
@@ -2801,9 +2863,30 @@ SUITE = [
 ]
 
 
+def _router_only() -> None:
+    """Pin the suite to the free tier, for the two reasons a test must not call a model.
+
+    IT WAS SPENDING MONEY. answer() carries out plan()'s decision, so every question that
+    routed to "analysis" made a live Gemini call — GEMINI_API_KEY is set in this
+    environment, so tiers() came back ["none", "gemini"] and the suite billed the account
+    on every run. It was run more than twenty times in one session while fixing routing.
+
+    IT WAS NONDETERMINISTIC. "what is a kinematic trajectory model?" failed two runs in
+    eight and passed the other six, with nothing changing in between, because a model
+    wrote a different answer each time. A suite that disagrees with itself cannot tell
+    anyone whether a change helped, and every count read off it is soft.
+
+    The suite exists to test ROUTING — which verdict, which link, which language — and all
+    of that is decided before any tier is chosen. os.environ wins in _env(), so this holds
+    for the whole process without touching .env.
+    """
+    os.environ["ASSISTANT_TIERS"] = "none"
+
+
 def run_table() -> int:
     """The suite as a readable table: what was asked, what came back, where it points."""
     import textwrap
+    _router_only()
     W = 78
     for q, want, _ in SUITE:
         r = answer(q)
@@ -2821,7 +2904,8 @@ def run_table() -> int:
 
 def run_suite() -> int:
     passed = failed = 0
-    print(f"  model: {MODEL}\n")
+    _router_only()
+    print(f"  router only — no tier is called, so this is free and repeatable\n")
     for case in SUITE:
         q, want_kind, want_contains = case[0], case[1], case[2]
         want_lang = case[3] if len(case) > 3 else None
