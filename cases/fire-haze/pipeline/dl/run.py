@@ -65,6 +65,56 @@ def rss_gb() -> float:
     return m / (1 << 30) if sys.platform == "darwin" else m / (1 << 20)
 
 
+def host_profile(dev) -> dict:
+    """What this actually trained on, measured rather than remembered.
+
+    Ported from rice-security/pipeline/dl/run.py, which grew it for the same reason: the
+    record used to say only device: "cuda", which is equally true of a laptop eGPU and a
+    DGX. That left /stack carrying the instance type as a figure typed from memory, on the
+    one page that promises it never does that — and ops/state/TRAINING_HOST.json is still
+    labelled "declared" precisely because no fire-haze run has ever measured it.
+
+    IMDS v2 token first, v1 fallback, one-second timeouts, None off EC2 rather than a hang.
+    FH_INSTANCE_TYPE overrides for a box with no metadata service — a rented GPU that is
+    not EC2 will need it.
+    """
+    prof: dict = {"device": str(dev), "vcpu": os.cpu_count()}
+    try:
+        if torch.cuda.is_available():
+            prof["gpu_name"] = torch.cuda.get_device_name(0)
+            prof["gpu_vram_gb"] = round(
+                torch.cuda.get_device_properties(0).total_memory / (1 << 30), 1)
+        prof["torch"] = torch.__version__
+    except Exception:
+        pass
+    try:
+        with open("/proc/meminfo") as fh:
+            for line in fh:
+                if line.startswith("MemTotal:"):
+                    prof["ram_gb"] = round(int(line.split()[1]) / (1 << 20), 1)
+                    break
+    except OSError:
+        pass
+    it = os.environ.get("FH_INSTANCE_TYPE")
+    if not it:
+        import urllib.request as u
+        try:
+            req = u.Request("http://169.254.169.254/latest/api/token", method="PUT",
+                            headers={"X-aws-ec2-metadata-token-ttl-seconds": "60"})
+            tok = u.urlopen(req, timeout=1).read().decode()
+            req = u.Request("http://169.254.169.254/latest/meta-data/instance-type",
+                            headers={"X-aws-ec2-metadata-token": tok})
+            it = u.urlopen(req, timeout=1).read().decode()
+        except Exception:
+            try:
+                it = u.urlopen("http://169.254.169.254/latest/meta-data/instance-type",
+                               timeout=1).read().decode()
+            except Exception:
+                it = None
+    prof["instance_type"] = it
+    return prof
+
+
 def load() -> dict:
     man = json.loads((RASTER / "manifest.json").read_text())
     years = {}
@@ -257,7 +307,13 @@ def main() -> int:
     reg["status"] = "run" if not LIMIT_FITS else "timing probe only"
     reg["ran"] = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     OUT.write_text(json.dumps({
-        "case": "fire-haze", "ran": reg["ran"], "device": str(dev),
+        # STATUS IN THE RESULTS FILE, NOT ONLY IN THE GATES FILE. A timing probe
+        # (FH_LIMIT_FITS>0) fits a couple of folds and writes here like any other run, so
+        # without this the probe leaves behind a dl_results.json that reads exactly like
+        # the real thing — on a case whose whole record is that it has never run. Anything
+        # downstream can now refuse a file that says "timing probe only".
+        "case": "fire-haze", "ran": reg["ran"], "status": reg["status"],
+        "device": str(dev), "host": host_profile(dev),
         "epochs": EPOCHS, "batch": BATCH, "lr": LR,
         "params": sum(p.numel() for p in SpatialFireNet(in_ch=53).parameters()),
         "receptive_field_cells": SpatialFireNet(in_ch=53).receptive_field(),
