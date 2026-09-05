@@ -862,10 +862,20 @@
 
   function render(answer, links, kind, inline) {
     var wrap = el("div", "ask-body");
+    /* A PARSER IN THE CRITICAL PATH NEEDS A WAY TO FAIL SMALL. If anything in the markdown
+       pass throws — a pathological regex, an odd Unicode case — the reader must still get
+       the words. Plain text is a worse rendering, not a lost answer. */
+    try {
+      wrap.appendChild(rich(answer, inline));
+      wrap.appendChild(document.createComment(""));
+    } catch (err) {
+      if (window.console && console.error) console.error("[assistant] render:", err);
+      while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+      wrap.appendChild(el("p", "ask-a", String(answer == null ? "" : answer)));
+    }
     /* The blocks come back as siblings, not wrapped in one <p>: a list inside a paragraph
        is invalid HTML and the browser silently reparents it, which is how "why is there a
        gap above every bullet" usually starts. */
-    wrap.appendChild(rich(answer, inline));
     if (links && links.length) {
       var box = el("div", "ask-links");
       links.forEach(function (l) {
@@ -901,8 +911,25 @@
     log.scrollTop = log.scrollHeight;
   }
 
+  /* THE HANDLER CANNOT BE ALLOWED TO THROW. Everything a reader does with this widget goes
+     through this one listener, so an exception anywhere inside it leaves the field disabled,
+     the dots spinning and no answer coming — a dead panel with no explanation, which is
+     indistinguishable from a broken site. The catch re-opens the field, says so once, and
+     puts the real error on the console where it can be read. */
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    try {
+      onAsk();
+    } catch (err) {
+      if (window.console && console.error) console.error("[assistant] ask failed:", err);
+      input.disabled = send.disabled = false;
+      var p = el("p", "ask-a", "Something broke in the panel rather than in your question. "
+        + "The console has the detail; reloading clears it.");
+      log.appendChild(p);
+    }
+  });
+
+  function onAsk() {
     var q = input.value.trim();
     if (!q) return;
     separate();
@@ -989,6 +1016,8 @@
 
     function streamed() {
       if (!window.ReadableStream || !window.TextDecoder) return plain();
+      /* Declared out here so the .catch below can remove exactly what the stream drew. */
+      var live = null;
       return fetch(STREAM, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: body
       }).then(function (r) {
@@ -996,7 +1025,6 @@
         var reader = r.body.getReader();
         var dec = new TextDecoder();
         var buf = "";
-        var live = null;          /* the paragraph being written into */
         var done = null;
 
         function pump() {
@@ -1036,8 +1064,11 @@
       }).catch(function () {
         /* Anything at all went wrong. Clear whatever was drawn and ask again plainly,
            because half an answer is worse than a slow one. */
-        var half = log.querySelector(".ask-a:last-child");
-        if (half && !half.previousElementSibling) half.remove();
+        /* REMOVE WHAT THIS ATTEMPT DREW, not whatever .ask-a the selector finds first.
+           `.ask-a:last-child` matched the last paragraph of any earlier answer too — and
+           now that one answer can be several paragraphs inside .ask-body, it matched them
+           far more often. A retry could delete a paragraph of the previous answer. */
+        if (live && live.parentNode) live.remove();
         return plain();
       });
     }
@@ -1055,5 +1086,5 @@
       input.disabled = send.disabled = false;
       input.focus();
     });
-  });
+  }
 })();
