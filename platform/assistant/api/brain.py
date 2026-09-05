@@ -3427,6 +3427,13 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
                      "cached": info.get("cached")}
     doc["ms"] = info.get("ms")
     doc["tier"] = "claude"
+    # THE STREAM NEVER SAID WHICH MODE WROTE IT, and the stream is what every reader gets.
+    # plain_answer() on /ask stamped this and claude_stream did not, so qlog fell back to
+    # "ladder" for every answer a reader has actually received in plain mode — and the whole
+    # reason both modes exist is to be compared later on exactly this field. An experiment
+    # whose log cannot tell its two arms apart is not an experiment.
+    if answer_mode() == "plain":
+        doc["mode"] = "plain"
     # SHOWN vs FINAL. The reader has already seen `shown` characters; doc["answer"] is the
     # vetted whole. They agree unless _shape rewrote it — which at this point only the
     # empty-answer guard can do — so the endpoint sends the final text too and the widget
