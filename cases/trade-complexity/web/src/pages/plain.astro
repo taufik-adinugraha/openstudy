@@ -43,10 +43,14 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
 import P from "../data/plain.json";
+import BMK from "../data/benchmark.json";
 
 const F = P.facts;
 const V = P.view;
 const NIC = P.nickel;
+const BM = BMK as any;
+const bm2 = (x: number) => x.toFixed(2);
+const bm1 = (x: number) => x.toFixed(1);
 
 const VIEWS = [
   {
@@ -440,6 +444,37 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           {F.peers[1].gain} places, India {F.peers[5].gain} and the Philippines
           {F.peers[4].gain}.
         </p>
+
+        {/* DOES THIS MATCH THE PUBLISHED RANKING, AND DOES THAT HELP. It matches closely,
+            and it does not help, and the second half is the one worth a reader's time. A
+            replication that agrees says the arithmetic is right; it says nothing about
+            whether the quantity means anything where this country sits. Placed immediately
+            before the limits, because it is the strongest of them. */}
+        <h2>Does this match the official ranking?</h2>
+        <p>
+          Closely. Rebuilt from the raw trade data, this case's ranking agrees with the
+          Growth Lab's published one at <b>{bm2(BM.corr_with_published)}</b> on a 0-to-1
+          scale, and lands on average <b>{BM.mean_abs_rank_diff} places</b> away from it.
+          For a reconstruction from scratch that is a clean replication, and it is the
+          weakest kind of good news available.
+        </p>
+        <p>
+          Matching a published number proves the arithmetic, not the meaning. Two figures
+          from this case say why. Indonesia's rank moved
+          {" "}<b>{Math.abs(BM.rank_decade_change)} place{Math.abs(BM.rank_decade_change) === 1 ? "" : "s"}</b>
+          {" "}across a decade — while the <em>typical</em> year-to-year move is
+          {" "}<b>{bm1(BM.mean_abs_yoy)} places</b> and the largest is
+          {" "}<b>{BM.max_abs_yoy}</b>. The decade-long story is smaller than the annual
+          wobble around it.
+        </p>
+        <p>
+          And in this part of the table the ranking is packed tight: moving ten places is
+          worth about <b>{bm2(BM.eci_per_ten_places)}</b> of an index point. The measure was
+          designed to separate the top of the world from the bottom, not to order the
+          countries in the middle — and Indonesia is in the middle. So a rank that
+          replicates to two places is still a rank that should not be read as a score.
+        </p>
+
 
         <h2 class="limits">What this cannot tell you</h2>
         <p>

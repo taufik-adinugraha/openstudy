@@ -48,7 +48,10 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
 import P from "../data/plain.json";
+import BMK from "../data/benchmark.json";
 
+const BM = BMK as any;
+const bmpc = (x: number) => `${Math.round(x * 100)}%`;
 const F = P.field_say;
 const R = P.robust;
 const LS = P.levels_say;
@@ -748,6 +751,44 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           altogether. A ranked field of bars is a duller picture and it is the one the
           data supports.
         </p>
+
+        {/* THE ONLY CASE WITH NOTHING TO REPLICATE AGAINST. There is no published
+            longitudinal GDELT study of Indonesia's media profile, so unlike every other
+            case on this site there is no comparable result to sit beside. What can be
+            benchmarked is the instrument, and the published audits of it are unflattering
+            enough that they belong before the limits rather than inside them: they bound
+            what anything on this page can mean. */}
+        <h2>How good is the underlying data, according to people who checked?</h2>
+        <p>
+          Nobody has published a study of Indonesia's media profile in this archive, so
+          there is no result here to compare against. What has been checked, repeatedly, is
+          the archive itself — and a reader should weigh these before weighing anything
+          above.
+        </p>
+        <ul>
+          <li>Of the records this archive labels as protests, an audit found only about
+            {" "}<b>{bmpc(BM.protest_true)}</b> of the valid ones described a real protest.</li>
+          <li>Hand-checking a year of records put the accuracy of the event type at about
+            {" "}<b>{bmpc(BM.acc_eng)}</b> in English and {bmpc(BM.acc_noneng)} in other
+            languages, with about {bmpc(BM.redundancy)} of records duplicating another.</li>
+          <li>Against a hand-coded reference, its event counts agree at
+            {" "}<b>{BM.gdelt_gsr}</b> on a 0-to-1 scale; against a rival machine archive,
+            {" "}{BM.gdelt_icews}.</li>
+          <li>Its tone score agrees with other sentiment dictionaries at
+            {" "}<b>{BM.tone_daily_hi}</b> when a whole day is averaged, but only
+            {" "}{BM.tone_doc_hi} on a single article.</li>
+          <li>A different archive of the same kind agrees with a careful reference at
+            {" "}{BM.acled_national} for a national yearly series, and {BM.acled_cell} once
+            you ask about a particular place in a particular month.</li>
+        </ul>
+        <p>
+          Read together those say one thing consistently: this kind of data is usable in
+          aggregate and unreliable in the particular. That is why this page reports shares
+          and eras rather than events, and why it will not tell you what happened on a given
+          day in a given province. The instrument was never accurate enough for that
+          question, and no amount of care on this end changes it.
+        </p>
+
 
         <h2 class="limits">What this cannot do</h2>
         <p>

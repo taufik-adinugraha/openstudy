@@ -34,6 +34,7 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
 import A from "../data/article.json";
+import BMK from "../data/benchmark.json";
 import N from "../data/neighbourhoods.json";
 import S from "../data/shapes.json";
 
@@ -44,6 +45,7 @@ const T = N.tally as Record<string, number>;
 const P = N.pop_by_verdict as Record<string, number>;
 const D = N.derived;
 const clock = A.clock;
+const BM = BMK as any;
 const est = A.estimator.estimators;
 const decay = A.decay;
 const decel = A.decel;
@@ -378,6 +380,48 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             margin.
           </p>
         </div>
+
+        {/* THE FAMOUS NUMBER, AND THE ONES NOBODY QUOTES. Everyone who has heard of this
+            city has heard "25 centimetres a year", and this page reports a fastest
+            neighbourhood decile of about four. A reader who knows the famous figure and
+            meets this one has no way to reconcile them, and the reconciliation is the
+            interesting part twice over: the famous number is old, and the current numbers
+            still disagree with each other by a factor of four because they count different
+            things. */}
+        <h2>But isn't Jakarta sinking much faster than that?</h2>
+        <p>
+          It was. The figures everyone knows come from the 1990s and 2000s: levelling
+          surveys found up to <b>{BM.hist_levelling_hi} cm a year</b> in
+          {" "}{BM.hist_levelling_period}, GPS campaigns up to {BM.hist_gps_hi} over
+          {" "}{BM.hist_gps_period}, radar up to {BM.hist_insar_hi} in
+          {" "}{BM.hist_insar_period}. By {BM.recent_gps_period}, ground surveys were
+          reporting a maximum of {BM.recent_gps_hi}. The fastest thing in this record, over
+          {" "}{BM.window}, is {BM.ours_fastest_name} at about
+          {" "}<b>{f2(BM.ours_fastest_cm)} cm a year</b>. A city that has closed wells and
+          piped in water does not keep sinking at its historical rate, and quoting the old
+          number as the current one is the most common mistake made about this place.
+        </p>
+        <p>
+          The harder problem is that studies of <em>the same years</em> still disagree, and
+          all of them are right. Published Sentinel-1-era figures for Jakarta run from
+          {" "}<b>{Math.min(...BM.spread.map((x: any) => x.v))}</b> to
+          {" "}<b>{Math.max(...BM.spread.map((x: any) => x.v))} cm a year</b>:
+        </p>
+        <ul>
+          {BM.spread.map((x: any) => (
+            <li><b>{x.v} cm/yr</b> — {x.stat}, {x.period} ({x.who})</li>
+          ))}
+        </ul>
+        <p>
+          None of those is wrong. One reports the single fastest point in the whole
+          metropolitan area; another the fastest pixel in one district; another an average
+          across a region. This page reports the fastest tenth of a neighbourhood, because a
+          neighbourhood is the thing a reader can find themselves in. Ask "how fast is
+          Jakarta sinking" and the honest reply is another question — fastest where, and
+          averaged over what — and the four-fold spread above is what that question is
+          worth.
+        </p>
+
 
         <h2>Why there is no year on this page</h2>
         <p>
