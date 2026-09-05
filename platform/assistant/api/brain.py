@@ -1177,10 +1177,49 @@ def _terms(q: str) -> list[str]:
     return out
 
 
-def _score(sec: dict, terms: list[str]) -> int:
+def _df(secs: list[dict], terms: list[str]) -> dict[str, int]:
+    """How many sections each term appears in — the weight ordinary words were missing.
+
+    THE TEMPORAL SPLIT THE ASSISTANT SAID DID NOT EXIST. Asked whether a temporal split was
+    considered, it replied that one "isn't what's compared" and "may not even be possible
+    with what's collected". The case runs four, and §11 gives the result: trained on ≤2023
+    it reports rho 0.98, and holding the province out as well drops it to 0.54. The
+    retriever never handed over that section. Scored against the question §11 came to 5,
+    while §2, §5, §6 and §9 scored 7 to 11 and filled 13,450 of the 14,000-character
+    budget — so the one section that answered the question was dropped for want of 1,261.
+
+    Every term counted the same, so "split", "map", "random" and "sample" — which appear in
+    most sections of an article about splitting a map at random — outweighed "temporal",
+    which appears in three. Rarity is the whole signal: a word in 3 sections of 15 says
+    which section is meant, and a word in 13 says nothing. It is what a reader does by eye
+    when they skim headings for the unusual word.
+    """
+    df: dict[str, int] = {}
+    for w in set(terms):
+        df[w] = sum(1 for s in secs
+                    if w in (s.get("text") or "").lower()
+                    or w in (s.get("heading") or "").lower())
+    return df
+
+
+# A term in a quarter of the sections or fewer is treated as diagnostic: its presence
+# alone lifts a section into contention, the way a figure number already does.
+RARE_DF = 0.25
+RARE_PRESENCE = 30
+
+
+def _rarity(w: str, df: dict[str, int] | None, n: int) -> float:
+    """1.0 for a word in every section, rising to 4.0 for one that is nearly unique."""
+    if not df or n <= 1:
+        return 1.0
+    return min(4.0, (n / (df.get(w, 0) or 1)) ** 0.5)
+
+
+def _score(sec: dict, terms: list[str],
+           df: dict[str, int] | None = None, n: int = 0) -> int:
     head = (sec.get("heading") or "").lower()
     text = (sec.get("text") or "").lower()
-    total = 0
+    total = 0.0
     for w in terms:
         # A reference — "figure 2", "§5" — is near-unique in the article, so a section
         # containing it is almost certainly the one asked about. Weighted to dominate:
@@ -1190,15 +1229,30 @@ def _score(sec: dict, terms: list[str]) -> int:
                 total += 60
             continue
         numeric = w[0].isdigit()
+        rare = _rarity(w, df, n)
         if w in head:
-            total += 14 if numeric else 8
+            total += (14 if numeric else 8) * rare
         hits = text.count(w)
+        # PRESENCE OF A RARE WORD IS THE EVIDENCE, NOT HOW OFTEN IT REPEATS. Scaling the
+        # per-hit score was not enough on its own: §11 says "temporal" exactly once and
+        # "split" not at all, so it scored 6, while §2 and §5 reached 16 and 18 on
+        # accumulated "map", "sample" and "out" without containing the asked-about word
+        # anywhere. A section that contains the one unusual word in the question is the
+        # section meant, whether it says it once or six times — the same reasoning the
+        # rule above applies to a named figure or a § reference.
+        #
+        # The bibliography is excluded. It names every term in the article exactly once,
+        # so it looks maximally rare-word-rich and answers nothing; before this it ranked
+        # first for "what one pixel of satellite image cover".
+        if hits and not numeric and n and df and sec.get("anchor") != "refs" \
+                and (df.get(w, 0) or n) / n <= RARE_DF:
+            total += RARE_PRESENCE
         if hits:
             # A figure named in the question and present in the section is close to proof
             # that this is the right section; a common word repeated is weak evidence, so
-            # its contribution is capped.
-            total += (20 + min(hits, 3) * 4) if numeric else min(hits, 5)
-    return total
+            # its contribution is capped — then scaled by how diagnostic the word is.
+            total += ((20 + min(hits, 3) * 4) if numeric else min(hits, 5)) * rare
+    return round(total)
 
 
 # Roughly 3,500 tokens of article text. Enough for three or four sections of these
@@ -1226,10 +1280,11 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         return rec.get("article", ""), []
 
     terms = _terms(q)
-    ranked = sorted(secs, key=lambda s: -_score(s, terms))
+    df, n = _df(secs, terms), len(secs)
+    ranked = sorted(secs, key=lambda s: -_score(s, terms, df, n))
     chosen, used = [], 0
     for s in ranked:
-        if _score(s, terms) <= 0 and chosen:
+        if _score(s, terms, df, n) <= 0 and chosen:
             break
         if used + len(s["text"]) > SECTION_BUDGET and chosen:
             continue
@@ -1265,7 +1320,21 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         f"about the wrong subject.\n"
         f"So when something sits outside these sections, say where it sits and move on — "
         f"§12 is where the disjoint years are set out — and let that be the whole of it. "
-        f"Name the section, link it, answer what you can.\n\n{body}"
+        f"Name the section, link it, answer what you can.\n"
+        f"AND NEVER REASON FROM THAT ABSENCE. Not being in your excerpt is a fact about "
+        f"your excerpt and about nothing else. It is not evidence that the work was not "
+        f"done, that it could not be done, that the data would not support it, that the "
+        f"question is open, or that it is a judgement the author has yet to make — and you "
+        f"must not say any of those, or send the reader to ask the author, on that basis. "
+        f"Asked whether a temporal split had been considered, a reply once said one "
+        f"\"isn't what's compared\" and \"may not even be possible with what's collected\", "
+        f"and closed by making it a question for the author. The case runs four temporal "
+        f"splits and publishes all four; the section saying so was simply not in that "
+        f"reply's excerpt. The reasoning even borrowed a real fact from the article — that "
+        f"only two feature families vary by year — which the article uses to explain why "
+        f"the naive temporal number is inflated, and inverted it into a reason the test "
+        f"could not exist. A confident wrong answer of that shape costs more than an "
+        f"incomplete one: say which section would hold it, link it, and stop.\n\n{body}"
     ), chosen
 
 
@@ -1553,7 +1622,8 @@ def best_section_score(case: str, q: str) -> int:
     if not secs:
         return RELEVANCE_FLOOR      # cannot judge without sections; do not block
     terms = _terms(q)
-    return max((_score(s, terms) for s in secs), default=0)
+    df, n = _df(secs, terms), len(secs)
+    return max((_score(s, terms, df, n) for s in secs), default=0)
 
 
 def cases_in(q: str) -> list[str]:
