@@ -1,0 +1,38 @@
+# Retrieval evaluation: does the section that answers the question get supplied?
+#
+# WHY THIS FILE EXISTS. Retrieval was changed three times in one session — rarity
+# weighting, a rare-word presence bonus, a tokeniser that stopped discarding P0 and S3 —
+# and each change was judged by running a handful of questions and reading the output.
+# That is how the bibliography came to rank first for "what one pixel covers" without
+# anyone noticing, and how a section could be dropped for want of 1,261 characters. A
+# retriever that is tuned by eye is tuned to whatever was on screen that afternoon.
+#
+# HOW A ROW IS LABELLED. The anchor is the section whose text actually contains the
+# answer, checked by locating the answering words in it, not by asking the retriever
+# where it would look. An auto-labeller was tried first — take a figure from the question
+# and find the one section that contains it — and it labelled one row out of sixty,
+# because most figures appear in several sections. Labelling with a retriever and then
+# scoring a retriever against those labels measures nothing, so the rest are by hand and
+# the file stays small and honest rather than large and circular.
+#
+# GROW IT FROM THE LOG. assistant-queries.jsonl now records the page a question was asked
+# on, which is the half that was missing: the same eight words mean the CV on /cv/ and the
+# forest article on /forest/. Rows here that came from real questions are marked logged.
+#
+# doc        anchor    question                                                  source
+poverty	s11	you split the map at random for out of sample, does the temporal split considered?	reported
+poverty	s11	is there a temporal split?	reported
+poverty	s3	does the study use black marble data? what else?	reported
+poverty	s3	how many features does the model use?	written
+rice	s3	the calibrated R-squared of 0.8167 is suspiciously high	logged
+@cv	argument	does he know S3?	reported
+@cv	argument	what is first principles?	reported
+@cv	argument	what does high performance computing mean?	reported
+@cv	timeline	where did he study?	written
+poverty	s8	can the satellite tell how expensive a place is to live in?	written
+poverty	s13	if this were used to target aid, how many eligible people would be missed?	written
+poverty	s12	which places does the model get wrong most often?	written
+haze	s10	did the wind direction check pass?	written
+haze	s9	how much better is it than the fire danger index it beats?	written
+rice	s8	does a longer gap between satellite passes hurt detection?	written
+rice	s11	how close to the cut-off is the harvest detector?	written

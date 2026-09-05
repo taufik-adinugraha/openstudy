@@ -1,0 +1,55 @@
+# Who reads this site, what they would actually ask, and where they would be standing.
+#
+# WHY PERSONAS AND NOT MORE UNIT TESTS. ops/assistant test asks whether the router picked
+# the right KIND of answer, and the retrieval set asks whether the right section was
+# supplied. Neither asks the question that decides whether any of it works: was the reply
+# any use to the person who asked. A commissioner deciding whether to fund a survey and a
+# fifteen-year-old writing an essay can both be handed a technically correct answer that
+# fails them, in opposite directions.
+#
+# WHY EVERY QUESTION IS ASKED SEVERAL TIMES. The first version ran once and I reported its
+# undefined-term list as a finding. Re-running the same three student questions minutes
+# later flipped one verdict and returned five undefined terms with ZERO overlap against the
+# first six. Both halves are sampled — the answer is regenerated and the judge is
+# stochastic — so a single run gives a sample, not an inventory. What reproduced was the
+# COUNT: five or six unknown terms per three questions, both times. Only what recurs across
+# runs is reported now.
+#
+# COLUMNS: persona, page, question, and an optional prior turn. A row with a prior is asked
+# as a follow-up, with that exchange already in the history, because a reader who asks one
+# question asks another and that path had never been exercised at all.
+#
+# persona   page                  question                                       prior
+researcher	/poverty/article/	how was the spatial cross-validation set up, and does it handle the province effect?	
+researcher	/haze/article/	what is the confidence interval on the AUC improvement over the baseline?	
+researcher	/rice/article/	is the harvest detector calibrated, or just thresholded?	
+researcher	/trade/article/	what null model is the complexity ranking tested against?	
+researcher	/jakarta/article/	how is subsidence separated from vertical land motion in the reference frame?	
+ordinary	/poverty/plain/	does this actually tell me if my district is poor?	
+ordinary	/nightlights/plain/	if my area looks dark on the map, does that mean we have no electricity?	
+ordinary	/haze/plain/	can this tell me whether the smoke over my city came from a specific company?	
+ordinary	/airquality/plain/	is the air where I live safe to breathe today?	
+ordinary	/jakarta/plain/	will my neighbourhood be underwater?	
+government	/poverty/plain/	can we use this to decide which districts get assistance next year?	
+government	/rice/plain/	could this replace the current harvest reporting from the field?	
+government	/transit/plain/	what would we need before using this in a transport plan?	
+government	/narrative/plain/	does this show foreign media bias against Indonesia?	
+ngo	/haze/plain/	can we name a company as responsible for a fire using this?	
+ngo	/poverty/article/	how wrong could this be for one specific regency we work in?	
+ngo	/forest/plain/	how quickly would we know if clearing started near a village?	
+ngo	/airquality/plain/	can we use this to push for a monitoring station in our district?	
+student	/poverty/plain/	what does R-squared mean here, in simple words?	
+student	/haze/plain/	why is AUC the wrong measure, like you would explain to a beginner?	
+student	/rice/plain/	how does radar see through cloud?	
+student	/trade/plain/	what is economic complexity, in one paragraph?	
+ordinary-id	/poverty/plain/	apakah ini bisa memberitahu kabupaten saya miskin atau tidak?	
+ordinary-id	/haze/plain/	asap di kota saya datangnya dari mana?	
+ordinary-id	/rice/plain/	kapan panen padi di daerah saya?	
+government-id	/poverty/plain/	apakah data ini bisa dipakai untuk menentukan bantuan sosial?	
+student-id	/nightlights/plain/	kenapa cahaya malam bisa dipakai mengukur ekonomi?	
+ngo-id	/forest/plain/	bagaimana kami tahu ada pembukaan lahan dekat desa kami?	
+ordinary	/poverty/plain/	i'm looking for a restaurant in jakarta	
+ordinary	/haze/plain/	who won the election in 2024?	
+ordinary	/poverty/plain/	so which districts should we help first?	does this actually tell me if my district is poor?
+student	/haze/plain/	and how would I explain that to my class?	why is AUC the wrong measure, like you would explain to a beginner?
+government	/rice/plain/	what would it take to fix that?	could this replace the current harvest reporting from the field?

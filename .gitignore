@@ -42,6 +42,18 @@ cases/*/tools/
 ops/state/*
 !ops/state/ALIASES
 !ops/state/RETIRED_BASES
+# Same test, applied to four more files that were failing it. Each is written by a
+# person and read by a tool, not produced by a run, and none of them is reconstructible:
+# plain-enough.txt is forty judgements about which phrases a reader can be left to work
+# out; undefined-known.txt is the backlog those judgements leave behind, and without it
+# the check cannot tell a new term from a known one; retrieval-eval.tsv is the question
+# set the MRR 0.70 figure is measured against and the only thing that caught two
+# retrieval regressions; personas.tsv is the reader suite. All four lived on one laptop,
+# excluded from the repo and therefore from the bundle in the bucket.
+!ops/state/plain-enough.txt
+!ops/state/undefined-known.txt
+!ops/state/retrieval-eval.tsv
+!ops/state/personas.tsv
 ops/backups/
 
 # rebuilt at startup from corpus/, and it accumulates a spend ledger and
