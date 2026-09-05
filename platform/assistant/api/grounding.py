@@ -85,7 +85,29 @@ QUOTED = re.compile(r"[\"\u201c]([^\"\u201d]{45,240})[\"\u201d]")
 ATTRIBUTED = re.compile(
     r"(?i)\b(say|says|said|saying|state|states|stated|call|calls|called|describe|describes|"
     r"described|put|puts|reads?|word(s|ing)?|quote[sd]?|phrase[sd]?|term(s|ed)?|"
-    r"according to|per the|in its own words|verbatim)\b[^\"\u201c]{0,60}$")
+    r"according to|per the|in its own words|verbatim|"
+    # THE CUES WERE ENGLISH ONLY, ON A SITE THAT ANSWERS IN TWO LANGUAGES. Half the answers
+    # never had a quotation checked, which is how a live answer quoted the site as saying
+    # "yang lit it, no" — the pages say "Who lit it, no" — and nothing noticed.
+    r"menyebut(kan)?|menyatakan|dikatakan|disebut(kan)?|tertulis|menurut|katanya|kata|"
+    r"bunyinya|menuliskan|dalam kata-katanya|istilahnya)\b[^\"\u201c]{0,60}$")
+
+# AN ENGLISH QUOTATION INSIDE AN INDONESIAN ANSWER IS AN ATTRIBUTION, cue or no cue. The
+# pages are written in English; an answer written in Indonesian that drops into English
+# inside quotation marks is quoting them, and that is the one case where a bare quotation
+# carries the full weight of "the site said this". It is also where a model is most likely
+# to slip, because it is translating everything around the quote and can carry the habit
+# one word inside it.
+_ID_MARKERS = re.compile(r"(?i)\b(yang|dan|itu|tidak|dari|dengan|ini|ada|untuk|adalah|"
+                         r"sebuah|bisa|akan|pada|karena|juga)\b")
+_EN_MARKERS = re.compile(r"(?i)\b(the|and|that|was|were|of|to|is|it|for|this|with|which|"
+                         r"from|have|has|not|but)\b")
+
+
+def _english_quote_in_indonesian(answer: str, quote: str) -> bool:
+    if len(_EN_MARKERS.findall(quote)) < 3:
+        return False
+    return len(_ID_MARKERS.findall(answer)) >= 4
 MIN_MAGNITUDE = 100.0
 # 45, NOT 30. A model paraphrases inside quotation marks — "failed the pre-registered
 # check" where the page says "fails its own pre-registered check" — and at 30
@@ -327,7 +349,8 @@ def check(answer: str, material: str) -> dict:
         q = _flatten(m.group(1))
         if len(q.strip(_EDGE)) < QUOTE_MIN:
             continue
-        if not ATTRIBUTED.search((answer or "")[:m.start()]):
+        if not (ATTRIBUTED.search((answer or "")[:m.start()])
+                or _english_quote_in_indonesian(answer or "", q)):
             continue          # rhetorical quotes, scare quotes, a section's own title
         checked += 1
         if not _quote_found(q, flat, letters):
