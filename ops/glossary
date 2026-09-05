@@ -12,6 +12,7 @@ better authority than a person's memory.
 
     ops/glossary sync      copy definitions in and inject the section where missing
     ops/glossary verify    check every copy matches shared/ and every article has one
+    ops/glossary undefined find compound terms the articles use and nothing defines
 """
 
 from __future__ import annotations
@@ -172,10 +173,169 @@ def verify() -> int:
     return 1 if bad else 0
 
 
+# ══════════════════════════════════════════════════════════════════════════════════
+# UNDEFINED TERMS · found from the prose, not from anyone's memory
+#
+# WATCHLIST in shared/glossary.js is the older mechanism and it works, but it only
+# catches terms someone thought to add. "alert budget" is used seven times in fire-haze's
+# article, appears in a figure caption and an axis label, is defined nowhere, and was on
+# nobody's list. A reader testing the assistant found it. That is the wrong discovery
+# path: a person hitting the live site.
+#
+# The problem is that "which words are jargon" has no clean definition, and a gate that
+# cries wolf gets ignored — the same reason the typed-figure gate insists on three
+# independent signals. Four filters, each of which killed a specific class of noise
+# during tuning, and the counts below are from that tuning run:
+#
+#   1. COMPOUNDS ONLY — hyphenated words and two-word phrases. Bare single words are
+#      where nearly all the noise was: "trivial", "state", "quality", "observations"
+#      are ordinary English that happens to be topic-specific. Jargon in this corpus is
+#      overwhelmingly compound: cell-days, alert budget, asset index, double-cropping.
+#   2. LOWERCASE ONLY — capitalisation separates vocabulary from proper nouns for free.
+#      Without it the top hits were "Jakarta Pusat", "Ohenhen", "Rusunawa Marunda",
+#      "Bogor Selatan" — places and authors, not terms.
+#   3. NOT IN THE PLAIN REGISTER — every case has a plain-language page written for a
+#      general reader. A phrase the site never uses when writing plainly is a phrase in
+#      technical register. This is the discriminator that does the real work, and it
+#      costs nothing because the plain pages already exist for their own reasons.
+#   4. WITHIN A CLAUSE — bigrams do not cross punctuation. "…had happened. Forecast…"
+#      produced "happened forecast", and "kompas.com" produced "kompas com".
+#
+# The output is a review queue, not a verdict: 95 candidates on first run is too many to
+# be a pass/fail gate, and most of them are fine. So judgements are recorded once, in
+# ops/state/plain-enough.txt, and the check then reports only what is new. Deterministic
+# and converging — the opposite of the persona runs, where 28 undefined terms one day and
+# 5 the next had zero overlap and neither was an inventory.
+PLAIN_ENOUGH = ROOT / "ops" / "state" / "plain-enough.txt"
+KNOWN = ROOT / "ops" / "state" / "undefined-known.txt"
+CORPUS = ROOT / "platform" / "assistant" / "api" / "articles.json"
+
+STOP = set("""a an the and or but if then than that this these those of in on at to for from by
+with into over under as is are was were be been being it its we our us you your they their there
+here what which who when where how why not no nor so such both each few more most other some only
+own same too very can will just should now also do does did done have has had having one two three
+four five six seven eight nine ten eleven twelve zero about above after again against all any
+because before below between during further once out up down off while would could may might must
+shall per within upon toward through since until still even much many less least new old high low
+big small good bad best worst next last number used using use uses based given taken made make say
+says said see seen shown show shows read means mean rather instead every another whose them him her
+his theirs ours yours""".split())
+
+
+def _defined_terms() -> set[str]:
+    src = SRC.read_text()
+    body = src[: src.find("export function")]
+    out = {m.group(1).strip('"').lower()
+           for m in re.finditer(r'^\s{2}"?([A-Za-z0-9²\- ]+)"?:\s*\{', body, re.M)}
+    wl = re.search(r"export const WATCHLIST = \[(.*?)\];", src, re.S)
+    if wl:
+        out |= {w.lower() for w in re.findall(r'"([^"]+)"', wl.group(1))}
+    return out
+
+
+def undefined(min_uses: int = 4, accept: bool = False) -> int:
+    import json
+    from collections import Counter
+
+    known_queue = set()
+    if KNOWN.exists():
+        known_queue = {ln.split("#")[0].strip().lower()
+                       for ln in KNOWN.read_text().splitlines()
+                       if ln.split("#")[0].strip()}
+    queue: list[str] = []
+    fresh: list[tuple] = []
+
+    if not CORPUS.exists():
+        print(f"  no corpus at {CORPUS.relative_to(ROOT)} — run ops/assistant index first")
+        return 2
+    cases = json.loads(CORPUS.read_text())
+    known = _defined_terms()
+    accepted = set()
+    if PLAIN_ENOUGH.exists():
+        accepted = {ln.split("#")[0].strip().lower()
+                    for ln in PLAIN_ENOUGH.read_text().splitlines()
+                    if ln.split("#")[0].strip()}
+
+    flat = lambda t: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t))
+    toks = lambda t: re.findall(r"[A-Za-z][A-Za-z\-']+", t)
+
+    plain = toks(" ".join(flat(v.get("plain", "")) for v in cases.values()))
+    plain_uni = {w.lower() for w in plain}
+    plain_bi = {f"{a} {b}".lower() for a, b in zip(plain, plain[1:])}
+
+    def covered(p: str) -> bool:
+        p = p.lower()
+        return p in accepted or any(d in p or p in d for d in known)
+
+    found = 0
+    for key in sorted(cases):
+        art = flat(cases[key].get("article", ""))
+        words = toks(art)
+        pairs = []
+        for chunk in re.split(r"[^A-Za-z\-' ]+", art):
+            cw = toks(chunk)
+            pairs += list(zip(cw, cw[1:]))
+
+        hits = []
+        for w, n in Counter(w for w in words
+                            if w.islower() and "-" in w and len(w) > 6).items():
+            if n >= min_uses and w.lower() not in plain_uni and not covered(w):
+                hits.append((n, w))
+        for p, n in Counter(f"{a} {b}" for a, b in pairs
+                            if a.islower() and b.islower()
+                            and a.lower() not in STOP and b.lower() not in STOP
+                            and len(a) > 2 and len(b) > 2).items():
+            if n >= min_uses and p.lower() not in plain_bi and not covered(p):
+                hits.append((n, p))
+        for n, p in sorted(hits, reverse=True):
+            queue.append(p.lower())
+            if p.lower() not in known_queue:
+                fresh.append((key, n, p))
+        if hits:
+            found += len(hits)
+            print(f"  {key}")
+            for n, p in sorted(hits, reverse=True):
+                mark = " NEW" if p.lower() not in known_queue else ""
+                print(f"      {n:3}x  {p}{mark}")
+
+    if accept:
+        KNOWN.write_text(
+            "# Every undefined compound as of the last `ops/glossary undefined --accept`.\n"
+            "# The check fails on terms NOT in this list, so a new one cannot slip in\n"
+            "# unnoticed while the backlog is worked through. This file is the backlog:\n"
+            "# define a term in shared/glossary.js and it leaves on its own.\n"
+            + "".join(f"{t}\n" for t in sorted(set(queue))))
+        print(f"\n  {len(set(queue))} outstanding term(s) recorded in "
+              f"{KNOWN.relative_to(ROOT)} — the check now fails only on new ones")
+        return 0
+
+    print(f"\n  {found} undefined compound(s) used {min_uses}+ times in an article"
+          f"{f', {len(fresh)} of them new' if fresh else ''}")
+    if fresh:
+        print("  A term entered an article without a definition:")
+        for key, n, p in sorted(fresh, key=lambda h: -h[1]):
+            print(f"      {p}  ({key}, {n}x)")
+        print(f"  Define it in shared/glossary.js, add it to "
+              f"{PLAIN_ENOUGH.relative_to(ROOT)} if a reader needs no help with it,")
+        print(f"  or run `ops/glossary undefined --accept` to take it onto the backlog.")
+        return 1
+    if found:
+        print(f"  All of them are on the backlog in {KNOWN.relative_to(ROOT)}"
+              " — nothing new has slipped in.")
+        return 0
+    print("  — every compound a reader meets is defined or has been judged plain")
+    return 0
+
+
 def main() -> int:
     cmd = sys.argv[1] if len(sys.argv) > 1 else "sync"
     if cmd == "verify":
         return verify()
+    if cmd == "undefined":
+        rest = sys.argv[2:]
+        accept = "--accept" in rest
+        nums = [a for a in rest if a.isdigit()]
+        return undefined(int(nums[0]) if nums else 4, accept)
     if cmd != "sync":
         print(__doc__)
         return 2

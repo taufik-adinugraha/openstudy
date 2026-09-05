@@ -930,6 +930,20 @@ def main() -> int:
                 rc = 1
             else:
                 print(f"  {label}s — {ok}")
+
+        # Undefined jargon, from the prose rather than from a hand-kept list. Reports only
+        # terms that are NOT already on the backlog, so it stays silent while the 54 known
+        # ones are worked through and speaks up the moment a new one enters an article —
+        # which is how "alert budget" got into fire-haze, used seven times and defined
+        # nowhere, until a reader hit it on the live site.
+        r = subprocess.run([sys.executable, str(ROOT / "ops/glossary"), "undefined"],
+                           capture_output=True, text=True)
+        tail = [ln for ln in r.stdout.splitlines() if ln.strip()]
+        if r.returncode:
+            print("    undefined term: " + "; ".join(t.strip() for t in tail if "(" in t))
+            rc = 1
+        elif tail:
+            print(f"  undefined terms — {tail[-1].strip()}")
         return rc
     if arg == "mail":
         problems = mail_route()
