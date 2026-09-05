@@ -74,6 +74,39 @@ CACHE_WRITE_MULT = 1.25
 CACHE_READ_MULT = 0.10
 
 
+# ── a key is not a balance ───────────────────────────────────────────────────────────
+#
+# available() asks whether a key is configured, and on 2026-09-05 that was true while every
+# call returned 400 "Your credit balance is too low to access the Anthropic API". The answer
+# path degrades correctly — the call fails, claude_answer returns {}, and the reader gets a
+# good free answer — but two things stayed wrong: every reader question made a doomed API
+# call first, and the meter promised five long answers that could never be delivered.
+#
+# A billing or authentication failure will not fix itself in the next second, so it disables
+# the route for a while rather than being retried per question. A 429 or a timeout is NOT
+# treated this way: those are transient and retrying is correct. Adding credit recovers on
+# its own once the window passes; nothing needs restarting.
+DEAD_FOR = int(os.environ.get("CLAUDE_DEAD_FOR", "900"))     # seconds
+_dead_until = 0.0
+_dead_why = ""
+
+# The wordings that mean "stop asking": no funds, bad key, wrong scope, no permission.
+_FATAL = ("credit balance", "too low", "invalid x-api-key", "authentication",
+          "not scoped to a workspace", "permission")
+
+
+def _note_failure(status: int, detail: str) -> None:
+    global _dead_until, _dead_why
+    if status in (400, 401, 403) and any(w in detail.lower() for w in _FATAL):
+        _dead_until = time.time() + DEAD_FOR
+        _dead_why = detail[:200]
+
+
+def dead_reason() -> str:
+    """Why the route is disabled, or empty if it is not."""
+    return _dead_why if time.time() < _dead_until else ""
+
+
 def key() -> str:
     """The API key, resolved the same way brain._env does — environment, then .env.
 
@@ -95,8 +128,8 @@ def key() -> str:
 
 
 def available() -> bool:
-    """A key is present. Deliberately not a network check: this is called per request."""
-    return bool(key())
+    """A key is present AND the last hard failure has aged out. Never a network check."""
+    return bool(key()) and not dead_reason()
 
 
 def model_id(model: str | None = None) -> str:
@@ -195,6 +228,7 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None,
             detail = json.loads(e.read().decode()).get("error", {}).get("message", "")
         except Exception:
             pass
+        _note_failure(e.code, detail or str(e.reason))
         return {"error": f"claude api {e.code}: {detail or e.reason}"[:400], "model": mid,
                 "ms": int((time.monotonic() - t0) * 1000)}
     except (urllib.error.URLError, TimeoutError) as e:
