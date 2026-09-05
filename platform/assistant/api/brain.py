@@ -1993,13 +1993,47 @@ def _author_bits() -> tuple[list[str], str]:
     return names, clause
 
 
+# THE NAME WAS THE ONLY WAY IN, WHICH IS THE ONE THING A READER DOES NOT HAVE. "who is
+# taufik?" worked; "who is the author?" — the obvious phrasing, and the one a stranger
+# actually uses — was refused as off topic on every page, and so were "who wrote this?",
+# "who made this site?" and "siapa penulisnya?". A reader who knew the name to ask with
+# did not need to ask.
+#
+# WHY THIS IS NOT SIMPLY "who + wrote|made|built". Those verbs take real subjects here:
+# who built the sea wall, who wrote the 2019 regulation, who made this map. Widening on
+# the verb alone would answer a question about Jakarta's coastal defence with a paragraph
+# about a physicist — the same over-match that put "am" inside "dampak" and matched
+# "help" in "do trains help people?". So the OBJECT has to be this site, this page or
+# this work: an author word standing alone (author, penulis, pembuat), or a
+# made/wrote/runs/behind verb whose object is this|it|the site|the page|this case.
+AUTHOR_WORD = r"(?:author|penulis|pembuat|pemilik)"
+AUTHOR_OBJ = (r"(?:this|it|the\s+(?:site|website|page|case|work|blog)|"
+              r"(?:this|these)\s+(?:site|website|page|pages|case|cases|work|article|"
+              r"analysis)|all\s+(?:this|of\s+this)|"
+              r"(?:situs|halaman|kasus|karya)(?:\s+ini)?|ini(?:nya)?)")
+AUTHOR_VERB = r"(?:wrote|made|built|runs|owns|created|behind|bikin|buat|membuat|menulis)"
+
+AUTHOR_ASK = re.compile(
+    # "who is the author", "who's the author of this case", "siapa penulisnya"
+    rf"\b(?:who|siapa)\b[^?]{{0,24}}\b{AUTHOR_WORD}\b|"
+    rf"\b{AUTHOR_WORD}\s*(?:nya|is\s+who)\b|"
+    # "who wrote this", "who made this site", "who is behind this", "siapa yang bikin ini"
+    rf"\b(?:who|siapa)\b(?:\s+\w+){{0,3}}?\s+{AUTHOR_VERB}\s+(?:the\s+)?{AUTHOR_OBJ}\b|"
+    rf"\b(?:who|siapa)\s+is\s+behind\s+{AUTHOR_OBJ}\b|"
+    # "whose site is this", "whose work is this"
+    rf"\bwhose\s+(?:site|website|page|work|cv|analysis)\b",
+)
+
+
 def who_is_author(q: str) -> bool:
     names, _ = _author_bits()
     if not names:
         return False
     t = _plain(q)
     asking = re.search(r"\b(who|siapa)\b", t) or re.search(r"\btell me about\b", t)
-    return bool(asking) and any(re.search(rf"(?<![a-z]){n}(?![a-z])", t) for n in names)
+    if bool(asking) and any(re.search(rf"(?<![a-z]){n}(?![a-z])", t) for n in names):
+        return True
+    return bool(AUTHOR_ASK.search(t))
 
 
 def author_answer(lang: str) -> dict:
