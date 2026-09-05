@@ -53,7 +53,11 @@ import re
 # version strings, which are not claims about the world.
 # Trailing separators are not part of a number: the earlier pattern let the class
 # swallow the comma that ends a clause and reported the figure "0,395,".
-NUM = re.compile(r"(?<![\w.])(-?\d[\d, ]*\d|-?\d)(?:[.,](\d+))?\s*(%?)(?![\w])")
+# NO SPACE IN THE CLASS. It was there for "1 234 567" style separators, which this corpus
+# does not use, and it merged adjacent figures instead: a table reading "11.5% 658 0.35"
+# tokenised as the single number "658 0.35", so 658 was never indexed and an answer
+# citing it was reported as invention.
+NUM = re.compile(r"(?<![\w.])(-?\d[\d,]*\d|-?\d)(?:[.,](\d+))?\s*(%?)(?![\w])")
 QUOTED = re.compile(r"[\"\u201c]([^\"\u201d]{45,240})[\"\u201d]")
 
 # ONLY AN ATTRIBUTED QUOTATION MAKES A CLAIM ABOUT THE MATERIAL. The third real run failed
@@ -147,6 +151,46 @@ def _quote_found(q: str, flat: str, letters: str) -> bool:
     return _letters(q) in letters
 
 
+# THE PAGES WRITE SOME NUMBERS IN WORDS, and an answer repeating them in digits was being
+# reported as invention. /about/ says "Hosting and the domain cost roughly two hundred
+# dollars a year"; the answer said "200 dolar"; the monitor indexed digits only and called
+# it fabricated. Prose is where a careful writer puts a round number, so the monitor has to
+# read prose too.
+_UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+          "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+          "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+          "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40,
+          "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_SCALES = {"hundred": 100, "thousand": 1000, "million": 1_000_000, "billion": 1_000_000_000}
+_WORDSEQ = re.compile(r"(?i)\b((?:(?:" + "|".join(list(_UNITS) + list(_SCALES) + ["and", "a"])
+                      + r")[\s-]+)*(?:" + "|".join(list(_UNITS) + list(_SCALES)) + r"))\b")
+
+
+def _spelled(text: str) -> set[str]:
+    out: set[str] = set()
+    for m in _WORDSEQ.finditer(text or ""):
+        words = re.split(r"[\s-]+", m.group(1).lower())
+        total, current, seen = 0, 0, False
+        for w in words:
+            if w in _UNITS:
+                current += _UNITS[w]
+                seen = True
+            elif w in _SCALES:
+                sc = _SCALES[w]
+                current = (current or 1) * sc
+                if sc >= 1000:
+                    total += current
+                    current = 0
+                seen = True
+            elif w == "a":
+                current = current or 1
+        if seen:
+            v = total + current
+            if v:
+                out.add(_norm(str(v)))
+    return out
+
+
 def _material_keys(material: str) -> set[str]:
     keys: set[str] = set()
     for m in NUM.finditer(material or ""):
@@ -165,6 +209,7 @@ def _material_keys(material: str) -> set[str]:
                 continue
             for places in (3, 2, 1, 0):
                 keys.add(_norm(f"{v:.{places}f}"))
+    keys |= _spelled(material)
     return keys
 
 
