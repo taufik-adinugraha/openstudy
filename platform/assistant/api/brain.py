@@ -1657,6 +1657,72 @@ def credentials_answer(q: str, path: str | None, lang: str) -> dict:
             "answer": ASK_THE_AUTHOR.get(lang, ASK_THE_AUTHOR["en"]), "links": links}
 
 
+# ── the licence, which has ONE right answer and three parts ──────────────────────────
+#
+# The intent table already sends licence questions to /rights/, and a link is the correct
+# answer to "where are the terms". It is the wrong answer to "what licence is the code
+# under?", which is a question of fact: the reader wants the name, and a page reference
+# makes them go and find what the assistant already knows.
+#
+# READ OUT OF THE RIGHTS PAGE, NOT TYPED IN HERE. The whole site's rule is that a figure
+# in prose must come from the record it describes, and a licence typed into a Python file
+# is exactly the kind of fact that drifts silently after somebody edits the page. The
+# rights page renders a table — element, holder, licence — which flattens to prose in the
+# corpus, and the three rows are picked out of that. If the page stops saying it, this
+# stops answering, which is the right failure.
+LICENCE = re.compile(
+    r"\b(licen[cs]ed?|lisensi|hak\s+cipta|copyright|open[- ]source|"
+    r"(?:can|may)\s+i\s+(?:use|reuse|copy|fork|redistribute)|"
+    r"\bMIT\b|\bCC[ -]?BY\b)\b", re.I)
+
+
+def licence_terms() -> list[tuple[str, str]]:
+    """[(what, licence)] as the rights page states them. Empty if it stops stating them."""
+    text = re.sub(r"\s+", " ", (articles().get("@rights") or {}).get("article", ""))
+    if not text:
+        return []
+    out = []
+    for key, pat in (("code", r"Pipeline and dashboard code\s+[^|]{0,40}?\s(MIT)\b"),
+                     ("writing", r"written discussion\s+[^|]{0,40}?\s(CC BY [0-9.]+)"),
+                     ("data", r"Upstream data\s+the original provider\s+"
+                              r"(stated per source)")):
+        m = re.search(pat, text, re.I)
+        if m:
+            out.append((key, m.group(1)))
+    return out
+
+
+# Both languages named here rather than in the sentence, because the first version built
+# an Indonesian sentence around English element names — "Hak dan lisensi dinyatakan per
+# bagian — the pipeline and dashboard code: MIT" — which is the same half-translated reply
+# that "laper, mau makan" caught in the model path, arriving this time by a route no prompt
+# rule could reach.
+LICENCE_LABEL = {
+    "code": {"en": "the pipeline and dashboard code", "id": "kode pipeline dan dasbor"},
+    "writing": {"en": "the findings, interpretation and written discussion",
+                "id": "temuan, interpretasi, dan pembahasan tertulis"},
+    "data": {"en": "upstream data", "id": "data dari sumber aslinya"},
+}
+LICENCE_VALUE_ID = {"stated per source": "dinyatakan pada tiap sumber"}
+
+
+def licence_answer(lang: str) -> dict:
+    terms = licence_terms()
+    if not terms:
+        return {}
+    if lang == "id":
+        body = "; ".join(
+            f"{LICENCE_LABEL[k]['id']}: {LICENCE_VALUE_ID.get(v, v)}" for k, v in terms)
+        msg = (f"Lisensinya dinyatakan per bagian — {body}. "
+               f"Tabel lengkapnya ada di halaman hak dan lisensi.")
+    else:
+        body = "; ".join(f"{LICENCE_LABEL[k]['en']} is {v}" for k, v in terms)
+        msg = (f"Stated element by element: {body}. The rights page has the full table.")
+    return {"kind": "state", "source": "licence", "answer": msg,
+            "links": [{"url": "/rights/", "label": ("Hak dan lisensi" if lang == "id"
+                                                    else "Rights and licences")}]}
+
+
 WHERE_AM_I = re.compile(
     # Both word orders, because a direct question and an embedded one differ: "what am i
     # reading" against "do you know what i am reading".
@@ -2011,6 +2077,9 @@ def plan(q: str, path: str | None, allow_claude: bool,
 
     if CREDENTIALS.search(q) and about_the_author(q, path):
         return "none", "credentials: the author answers that one himself"
+
+    if LICENCE.search(q) and licence_terms():
+        return "none", "licence: the rights page states it, element by element"
 
     # BEFORE THE JUDGEMENT GATE, because "how should I cite this?" is procedural and the
     # gate catches it on "should i" — refusing a question whose answer is a page on this
@@ -2476,6 +2545,13 @@ def free_answer(q: str, path: str | None = None,
     # the answer arrived with the request.
     if CREDENTIALS.search(q) and about_the_author(q, path):
         return credentials_answer(q, path, lang)
+
+    # Before the router and before the intent table, both of which would hand back a link
+    # to /rights/ — correct for "where are the terms", wrong for "what licence is it".
+    if LICENCE.search(q):
+        lic = licence_answer(lang)
+        if lic:
+            return lic
 
     if WHERE_AM_I.search(_plain(q)):
         here = where_answer(path, q)
