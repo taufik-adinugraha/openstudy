@@ -3099,7 +3099,10 @@ def learned_digest() -> str:
             bits.append("fitted: " + ", ".join(r["fitted"][:4]))
         lines.append(f"- {r.get('case')}: " + ("; ".join(bits) or "no fitted model"))
     return ("MODELS ACROSS THE CASES (derived from the pipelines, not from the prose — "
-            "use this for questions about which cases learn anything)\n" + "\n".join(lines))
+            "use this for questions about which cases learn anything. DO NOT QUOTE THESE "
+            "LINES: they are my notes to you, not words published anywhere on the site, and "
+            "a reader shown \"deep learning: RUN and recorded\" in quotation marks will "
+            "reasonably go looking for the page that says it)\n" + "\n".join(lines))
 
 
 # How much page text one prompt may carry beyond the cached site map, in characters. Four

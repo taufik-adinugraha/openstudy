@@ -62,6 +62,39 @@ def _norm(s: str) -> str:
     return re.sub(r"[^\d.]", "", s).lstrip("0") or "0"
 
 
+# QUOTATION MATCHING HAS TO SURVIVE PUNCTUATION THE MODEL OWNS. The first real run flagged
+# three quotations as unfound and two were the checker's fault: a model writing English puts
+# its comma inside the closing quote — "a usable early-warning signal," — so the captured
+# span carries a comma the page never had. Smart quotes, en dashes and non-breaking spaces
+# do the same thing from the other side. Compared on letters and digits alone, both matched
+# the page exactly.
+#
+# So the comparison is layered, loosest last: collapse whitespace, unify the glyphs, strip
+# punctuation from the ends, and only then fall back to letters-and-digits. A quotation that
+# fails all four is one the material does not contain in any form, which is the thing worth
+# reporting.
+_GLYPH = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+                        "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " "})
+_EDGE = " \t\n,.;:!?\"'()[]-\u2014\u2013"
+
+
+def _flatten(s: str) -> str:
+    return " ".join((s or "").translate(_GLYPH).split())
+
+
+def _letters(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+
+
+def _quote_found(q: str, flat: str, letters: str) -> bool:
+    q = _flatten(q).strip(_EDGE)
+    if not q:
+        return True
+    if q in flat:
+        return True
+    return _letters(q) in letters
+
+
 def _material_keys(material: str) -> set[str]:
     keys: set[str] = set()
     for m in NUM.finditer(material or ""):
@@ -121,13 +154,14 @@ def check(answer: str, material: str) -> dict:
             figures.append(raw + pct)
 
     quotes: list[str] = []
-    flat = " ".join((material or "").split())
+    flat = _flatten(material)
+    letters = _letters(flat)
     for m in QUOTED.finditer(answer or ""):
-        q = " ".join(m.group(1).split())
-        if len(q) < QUOTE_MIN:
+        q = _flatten(m.group(1))
+        if len(q.strip(_EDGE)) < QUOTE_MIN:
             continue
         checked += 1
-        if q not in flat:
+        if not _quote_found(q, flat, letters):
             quotes.append(q[:120])
 
     return {"figures": figures[:12], "quotes": quotes[:6], "checked": checked}

@@ -337,6 +337,9 @@ def main() -> int:
     ev.add_argument("--host", default="http://127.0.0.1:4335")
     ev.add_argument("--only", default="", help="substring: run only matching rows")
     ev.add_argument("--yes", action="store_true", help="required: these questions cost money")
+    ev.add_argument("--show", action="store_true",
+                    help="print the answer for every failing row — a failure you cannot "
+                         "read costs another paid answer to diagnose")
     sub.add_parser("articles")
     ct = sub.add_parser("cost")
     ct.add_argument("--in-rate", type=float, default=None,
@@ -655,6 +658,11 @@ def main() -> int:
             for b in bad:
                 print(f"        {b}")
                 notes.append((r["q"][:40], b))
+            if bad and args.show:
+                for line in (ans or "(empty)").splitlines():
+                    print(f"        | {line[:110]}")
+                if d.get("inline") or d.get("links"):
+                    print(f"        | links: {urls}")
         print(f"\n  {passed} passed, {failed} failed of {passed + failed}"
               f"   · assertions are about grounding, not wording")
         if notes:
