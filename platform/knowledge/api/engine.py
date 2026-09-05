@@ -102,7 +102,16 @@ def embed_dim() -> int:
 def model():
     global _model
     if _model is None:
-        from sentence_transformers import SentenceTransformer
+        try:
+            from sentence_transformers import SentenceTransformer
+        except ImportError as exc:      # noqa: F841
+            raise RuntimeError(
+                f"EMBED_PROVIDER={EMBED_PROVIDER!r} asks for a local embedder, and "
+                f"sentence-transformers is not installed. It is an optional extra because "
+                f"it pulls torch, transformers and scikit-learn — about 2.5 GB — which a "
+                f"host using the default gemini provider never touches. Install it with "
+                f"`uv sync --extra local-embed`, or leave EMBED_PROVIDER at 'gemini'."
+            ) from None
         _model = SentenceTransformer(EMBED_MODEL)
     return _model
 
