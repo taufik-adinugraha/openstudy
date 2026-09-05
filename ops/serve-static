@@ -534,6 +534,23 @@ cmd_publish() {
     else
       echo "  WARNING: assistant index not rebuilt — its map is now stale" >&2
     fi
+    # AND THE CORPUS, WHICH IS A DIFFERENT FILE AND WAS NEVER REBUILT HERE. `index` writes
+    # site_index.json — titles, headings, anchors — which is what the ROUTER searches.
+    # `articles` writes articles.json, the rendered prose the MODEL is handed as evidence.
+    # Only the first was wired in, so after every content change the router knew about the
+    # new page while the model was still reading the old one.
+    #
+    # Found on 2026-09-05: rice-security's deep-learning section was published, the index
+    # was rebuilt, and the corpus still held no mention of it — so the model would have gone
+    # on saying that case uses no neural network, which is the exact wrong answer the
+    # section was written to correct. Every article edit that day was invisible for the same
+    # reason. The comment above worries about staleness for the map; the argument was always
+    # identical for the evidence.
+    if "$ROOT/ops/assistant" articles >/dev/null 2>&1; then
+      echo "  assistant corpus rebuilt"
+    else
+      echo "  WARNING: assistant corpus not rebuilt — the model is reading stale prose" >&2
+    fi
   fi
 
 }
