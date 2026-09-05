@@ -70,6 +70,8 @@ import __src from "./plain.astro?raw";
 import P from "../data/plain.json";
 
 const S = P.say;
+const BM = P.benchmark as any;
+const share = (x: number) => `${Math.round(x * 100)}%`;
 const n = (x: number) => Math.round(x).toLocaleString("en-US");
 const f1 = (x: number) => x.toFixed(1);
 // Two decimals in the ratio columns, because the same ratio is quoted in the prose to
@@ -533,6 +535,44 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           even spread would give you. The ground immediately around a mill is not forest.
           It was cleared and planted long ago, and this radar cannot see there at all.
         </p>
+
+        {/* THE SAME CORRECTION, MADE FROM OUTSIDE. Everything above corrects the 75%
+            against this case's own denominator — the share of eligible forest already
+            sitting inside a mill circle. That is the right internal check and it leaves a
+            reader with no way to know whether the corrected picture matches what anyone
+            else has measured. It does, and saying so is stronger than the internal
+            arithmetic alone, because it is somebody else's number. */}
+        <h2>What everyone else attributes to palm</h2>
+        <p>
+          There is a published answer to the question this page's headline seems to be
+          asking, and it is much smaller. Working from sample plots inspected by eye, a
+          {" "}{BM.austin_year} study attributes <b>{share(BM.austin_palm)}</b> of Indonesian
+          deforestation between 2001 and 2016 to oil palm — about the same as small-scale
+          agriculture at {share(BM.austin_small_ag)}, and not much more than grass and
+          shrubland at {share(BM.austin_grass)}. Mapping the plantations directly instead, a
+          {" "}{BM.gaveau_year} study puts palm at <b>{share(BM.gaveau_share)}</b> of forest
+          lost. Globally, a {BM.curtis_year} study attributes {share(BM.curtis_commodity)} of
+          all forest loss to permanent commodity-driven clearing of any kind.
+        </p>
+        <p>
+          So every published estimate of palm's <em>causal</em> share sits between
+          {" "}{share(BM.austin_palm)} and {share(BM.gaveau_share)}, and the
+          {" "}{BM.ours_alert_pct}% at the top of this page is two to three times higher. It
+          is not a contradiction, and it is not a better measurement. It is a different
+          measurement: this page counts clearing that happened <em>near</em> a mill, and
+          those studies asked what the land actually became. Proximity is cheap. That gap,
+          between {share(BM.austin_palm)}–{share(BM.gaveau_share)} and {BM.ours_alert_pct}%, is
+          the size of the mistake available to anyone who quotes the bare share.
+        </p>
+        <p>
+          One thing this record is genuinely quick at, since it is the question field staff
+          ask: the alerts it uses refresh every {BM.radd_revisit_lo} to
+          {" "}{BM.radd_revisit_hi} days, and miss about {share(BM.radd_false_neg)} of real
+          clearing while raising about {share(BM.radd_false_pos)} false alarms. Fast enough to
+          matter, on the narrow question of whether something was cleared — which is not the
+          same as knowing who cleared it.
+        </p>
+
 
         <h2>Where mill proximity does carry information</h2>
         <p>
