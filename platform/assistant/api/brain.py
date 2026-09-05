@@ -1882,6 +1882,43 @@ METHOD_Q = re.compile(
     r"pakai (deep learning|jaringan saraf)|model apa)\b", re.I)
 
 
+# ── how much is here, counted rather than described ──────────────────────────────────
+#
+# "how many cases are there?" was answered "That is not something this site covers — it is
+# ten data-analysis cases about Indonesian public data." The refusal states the number
+# while declining to give it. Asked from /cv/, where the reader had every reason to ask.
+#
+# Counted from the index, not typed: the tally went stale three times before — the door
+# count, the gate count, the check count — and the fix each time was to count the thing
+# instead of remembering it.
+INVENTORY = re.compile(
+    r"\bhow many\s+(cases?|studies|stud(y|ies)|instruments?|works?|analyses|projects?)\b|"
+    r"\bberapa\s+(banyak\s+)?(kasus|studi|penelitian)\b|"
+    r"\bhow many\s+(of\s+)?(these|them)\b", re.I)
+
+
+def inventory_answer(lang: str) -> dict:
+    cases = sorted({c for p in (index().get("pages") or [])
+                    if (c := case_of(p.get("url")))})
+    if not cases:
+        return {}
+    views = sorted({p.get("view") for p in index().get("pages") or []
+                    if p.get("view") and case_of(p.get("url"))})
+    n = len(cases)
+    if lang == "id":
+        msg = (f"Ada {n} kasus, masing-masing dengan beberapa tampilan "
+               f"({', '.join(views)}). Daftar lengkapnya, beserta hasil tiap kasus, "
+               f"ada di halaman kerja.")
+        label = "Sepuluh kasus, dan hasilnya"
+    else:
+        msg = (f"There are {n} cases, each with several views "
+               f"({', '.join(views)}). The work page lists all of them with what each one "
+               f"found.")
+        label = "All the cases, and what came back"
+    return {"kind": "state", "source": "inventory", "answer": msg,
+            "links": [{"url": "/work/", "label": label}]}
+
+
 def grounded_in_site(q: str, site: str) -> bool:
     """Does this question use a word the site page itself uses, that is not everywhere?
 
@@ -1911,6 +1948,20 @@ def grounded_in_site(q: str, site: str) -> bool:
         if sum(1 for d in docs if re.search(pat, d)) <= noise:
             return True
     return False
+
+
+# Phrasing that scopes a question to the WHOLE SITE rather than to the page underfoot.
+# The guard on the methods answer was "not standing on a case", which correctly stopped
+# "which model does this case use?" from being answered with a site-wide survey — and also
+# stopped "in these 10 works, any case use deep learning?" from being answered at all when
+# it was asked from a case page. Asking about ten cases while reading one of them is not a
+# question about that one.
+SITE_WIDE = re.compile(
+    r"\b(any|which|all|each|every|these|those)\s+(of\s+(the|these)\s+)?"
+    r"(ten|10|cases?|studies|stud(y|ies)|works?|instruments?)\b|"
+    r"\b(ten|10)\s+(cases?|works?|studies|instruments?)\b|"
+    r"\bacross\s+the\s+(cases|site)\b|"
+    r"\b(ada|semua|setiap)\s+(kasus|studi)\b|\bkasus\s+mana\b", re.I)
 
 
 def methods_answer(lang: str) -> dict:
@@ -2321,8 +2372,12 @@ def plan(q: str, path: str | None, allow_claude: bool,
     if LIVE_NOW.search(q) and LIVE_WHAT.search(q):
         return "none", "live conditions: every page here is a finished snapshot"
 
-    if METHOD_Q.search(q) and not names_a_case(q) and not case_of(path):
+    if METHOD_Q.search(q) and not names_a_case(q) \
+            and (SITE_WIDE.search(q) or not case_of(path)):
         return "none", "methods: the case records say which models exist"
+
+    if INVENTORY.search(q):
+        return "none", "inventory: the index knows how many there are"
 
     # BEFORE THE JUDGEMENT GATE, because "how should I cite this?" is procedural and the
     # gate catches it on "should i" — refusing a question whose answer is a page on this
@@ -2816,10 +2871,16 @@ def free_answer(q: str, path: str | None = None,
     # case use?" was getting the whole-site answer, which is true and not what was asked.
     # Naming a case is the reader saying which document they mean, so it goes to the normal
     # path where that document can answer.
-    if METHOD_Q.search(q) and not names_a_case(q) and not case_of(path):
+    if METHOD_Q.search(q) and not names_a_case(q) \
+            and (SITE_WIDE.search(q) or not case_of(path)):
         meth = methods_answer(lang)
         if meth:
             return meth
+
+    if INVENTORY.search(q):
+        inv = inventory_answer(lang)
+        if inv:
+            return inv
 
     if WHERE_AM_I.search(_plain(q)):
         here = where_answer(path, q)
