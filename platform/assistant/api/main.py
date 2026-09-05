@@ -109,13 +109,10 @@ PER_DAY_TOTAL = 1500
 # system — and calling that "the assistant" is the thing that reads as a fault. So plain
 # mode stops, apologises, and says when it is back. (Decision: 2026-09-05.)
 EXHAUSTED_MSG = {
-    "en": ("I am out of answers for today \U0001F614 — {when}. I would rather stop than "
-           "hand you a shorter answer from a different system and let you think that is "
-           "what I sound like. Email always works, and every page is still here to read."),
-    "id": ("Jawaban saya sudah habis untuk hari ini \U0001F614 — {when}. Lebih baik saya "
-           "berhenti daripada memberi jawaban singkat dari sistem lain lalu Anda "
-           "menganggap itu cara saya menjawab. Email selalu bisa, dan semua halaman "
-           "tetap ada untuk dibaca."),
+    "en": ("I am out of answers for today \U0001F614 — they reset {when}. Email always "
+           "works, and every page is still here to read."),
+    "id": ("Jawaban saya sudah habis untuk hari ini \U0001F614 — kembali {when}. Email "
+           "selalu bisa, dan semua halaman tetap ada untuk dibaca."),
 }
 
 QUOTA_MSG = {
