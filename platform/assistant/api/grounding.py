@@ -51,8 +51,10 @@ import re
 # A number as a model writes one: optional sign, digits with optional separators, optional
 # decimal tail, optional trailing percent. The lookarounds keep it off identifiers and
 # version strings, which are not claims about the world.
-NUM = re.compile(r"(?<![\w.])(-?\d[\d, ]*(?:\.\d+)?)\s*(%?)(?![\w])")
-QUOTED = re.compile(r"[\"“]([^\"”]{30,240})[\"”]")
+# Trailing separators are not part of a number: the earlier pattern let the class
+# swallow the comma that ends a clause and reported the figure "0,395,".
+NUM = re.compile(r"(?<![\w.])(-?\d[\d, ]*\d|-?\d)(?:[.,](\d+))?\s*(%?)(?![\w])")
+QUOTED = re.compile(r"[\"\u201c]([^\"\u201d]{45,240})[\"\u201d]")
 
 # ONLY AN ATTRIBUTED QUOTATION MAKES A CLAIM ABOUT THE MATERIAL. The third real run failed
 # two good answers on quotations that were never attributions: the model had put the
@@ -69,12 +71,47 @@ ATTRIBUTED = re.compile(
     r"described|put|puts|reads?|word(s|ing)?|quote[sd]?|phrase[sd]?|term(s|ed)?|"
     r"according to|per the|in its own words|verbatim)\b[^\"\u201c]{0,60}$")
 MIN_MAGNITUDE = 100.0
-QUOTE_MIN = 30
+# 45, NOT 30. A model paraphrases inside quotation marks — "failed the pre-registered
+# check" where the page says "fails its own pre-registered check" — and at 30
+# characters that fragment trips the check on wording rather than on substance. A
+# fabricated attribution worth catching is a sentence, not a fragment.
+QUOTE_MIN = 45
 
 
 def _norm(s: str) -> str:
     """Digits only, sign and separators dropped. The key both sides are compared on."""
     return re.sub(r"[^\d.]", "", s).lstrip("0") or "0"
+
+
+def _readings(raw: str) -> set[str]:
+    """Every number this token could be, on a site that publishes in two languages.
+
+    THE COMMA MEANS TWO DIFFERENT THINGS HERE, and the monitor knew only one. The pages are
+    written in English and say 0.50 and 72.68%; an answer in Indonesian says 0,50 and 72,68
+    — the same figures, correctly localised — and a checker that reads every comma as a
+    thousands separator normalises those to 050 and 7268 and reports six invented numbers in
+    one answer. That is how this was found: not by a wrong answer, by a right one in the
+    other language.
+
+    Both readings are generated for both sides and a match on any pair counts. The ambiguity
+    is genuine — 1,234 is one-thousand-two-hundred in English and 1.234 in Indonesian — and
+    resolving it is unnecessary: the question this monitor asks is only whether the figure
+    exists in the material under some reading, because what it is looking for is invention.
+    """
+    body = raw.strip().lstrip("-").rstrip(", ")
+    out = {_norm(body)}
+    if "," in body:
+        out.add(_norm(body.replace(",", ".")))
+        out.add(_norm(body.replace(",", "")))
+    for n in list(out):
+        if "." in n:
+            try:
+                v = float(n)
+            except ValueError:
+                continue
+            for places in (3, 2, 1, 0):
+                out.add(_norm(f"{v:.{places}f}"))
+    return {o for o in out if o} or {"0"}
 
 
 # QUOTATION MATCHING HAS TO SURVIVE PUNCTUATION THE MODEL OWNS. The first real run flagged
@@ -113,8 +150,9 @@ def _quote_found(q: str, flat: str, letters: str) -> bool:
 def _material_keys(material: str) -> set[str]:
     keys: set[str] = set()
     for m in NUM.finditer(material or ""):
-        n = _norm(m.group(1))
-        keys.add(n)
+        whole = m.group(1) + ("." + m.group(2) if m.group(2) else "")
+        keys |= _readings(whole)
+        n = _norm(whole)
         # EVERY SHORTER PRECISION, not just one decimal place. The first real run flagged
         # 0.88 and 0.51 as ungrounded against a page that says 0.8836 and 0.5118: rounding
         # to 2 significant decimals is the most natural thing a model does with a 4-decimal
@@ -157,13 +195,15 @@ def check(answer: str, material: str) -> dict:
     figures: list[str] = []
     checked = 0
     for m in NUM.finditer(answer or ""):
-        raw, pct = m.group(1), m.group(2)
+        raw = m.group(1) + ("." + m.group(2) if m.group(2) else "")
+        pct = m.group(3)
         if not _is_reported(raw, pct):
             continue
         checked += 1
-        n = _norm(raw)
-        if n in keys:
+        reads = _readings(raw)
+        if reads & keys:
             continue
+        n = _norm(raw)
         # A percentage may be a share the model computed from two grounded numbers, so it
         # is reported without its sign as well before being called unfound.
         if pct and n.rstrip("0").rstrip(".") in {k.rstrip("0").rstrip(".") for k in keys}:

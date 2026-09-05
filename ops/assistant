@@ -336,6 +336,8 @@ def main() -> int:
                                      "check the answers against grounding assertions")
     ev.add_argument("--host", default="http://127.0.0.1:4335")
     ev.add_argument("--only", default="", help="substring: run only matching rows")
+    ev.add_argument("--file", default="", help="a batch file under platform/assistant/eval/ "
+                                              "(default: reader-questions.json)")
     ev.add_argument("--yes", action="store_true", help="required: these questions cost money")
     ev.add_argument("--show", action="store_true",
                     help="print the answer for every failing row — a failure you cannot "
@@ -595,8 +597,8 @@ def main() -> int:
         # TRACKED, NOT IN ops/state. These rows are source: each one is a fault a reader
         # found, and losing them to a gitignore would lose the only record of what this
         # assistant has already got wrong. ops/state is for things the machine writes.
-        spec = json.loads((ROOT / "platform" / "assistant" / "eval"
-                           / "reader-questions.json").read_text())
+        base = ROOT / "platform" / "assistant" / "eval"
+        spec = json.loads((base / (args.file or "reader-questions.json")).read_text())
         rows = [r for r in spec["rows"] if args.only.lower() in r["q"].lower()]
         if not args.yes:
             print(f"  {len(rows)} row(s) would be asked of {args.host}, each a paid answer.")
