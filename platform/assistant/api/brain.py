@@ -3403,8 +3403,16 @@ def split_plain(text: str) -> tuple[str, list[dict]]:
     prose and produced no clickable link at all. The prompt and the parser have to be one
     fact, so both callers now come here.
     """
-    m = re.search(r"(?im)^\s*LINKS:\s*(.*)\s*$", text)
-    if not m:
+    # EVERY LINKS LINE, NOT THE FIRST ONE, and the prose is what remains once they are all
+    # removed. Cutting at the first match assumed the model always puts that line last,
+    # which is what the prompt asks for and not what a model always does. A reader asking
+    # "any conclusion about light polution?" got "the model answered in a shape I could not
+    # read" for an answer that was 1,900 characters of correct prose with its LINKS line at
+    # the TOP: text[:m.start()] was empty, the empty-answer guard fired, and the whole reply
+    # was thrown away in 6.8 seconds. An interleaved LINKS line truncated answers the same
+    # way, silently, keeping only the part above it.
+    lines = re.findall(r"(?im)^\s*LINKS:\s*(.*)$", text)
+    if not lines:
         return text.strip(), []
     # LABELLED FROM THE INDEX, NOT FROM THE PATH. A link reading "/about/" is clickable and
     # still reads like a debug line; the index already holds the title the page gives
@@ -3418,13 +3426,14 @@ def split_plain(text: str) -> tuple[str, list[dict]]:
     except Exception:
         pass
     links = []
-    for tok in re.split(r"[\s,]+", (m.group(1) or "").strip()):
+    for tok in re.split(r"[\s,]+", " ".join(lines).strip()):
         u = tok.strip().strip("<>()[].,\"'")
         if u.startswith("/") and not any(l["url"] == u for l in links):
             base = u.split("#")[0]
             links.append({"url": u, "label": (titles.get(u) or titles.get(base)
                                               or titles.get(base.rstrip("/") + "/") or u)})
-    return text[:m.start()].strip(), links
+    prose = re.sub(r"(?im)^\s*LINKS:\s*.*$", "", text).strip()
+    return prose, links
 
 
 def claude_route(author: bool = False):
@@ -3481,11 +3490,19 @@ def plain_answer(q: str, history: list | None = None, path: str | None = None,
     if got.get("error") or not got.get("text"):
         return {}
     text = got["text"].strip()
+    _raw_len = len(text)
 
     # LINKS COME OFF A NAMED LINE, then go through the same vetting as every other answer.
     # A model asked for prose will otherwise scatter paths through sentences, and half of
     # them will not exist.
     body, links = split_plain(text)
+    if not body:
+        # SHAPE, NOT CONTENT. The log keeps no answer text and this keeps none either — a
+        # length and the first few characters are enough to tell a leading LINKS line from
+        # a fenced block from a genuinely empty reply, and that was the missing fact when a
+        # reader reported it.
+        print(f"[assistant] plain answer parsed to empty prose: raw={_raw_len} chars, "
+              f"begins {text[:24]!r}", flush=True)
     out = _shape({"kind": "explain", "answer": body, "links": links}, q, got.get("model")
                  or "claude", "article")
     out["mode"] = "plain"

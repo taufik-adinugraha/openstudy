@@ -104,6 +104,22 @@ _EN_MARKERS = re.compile(r"(?i)\b(the|and|that|was|were|of|to|is|it|for|this|wit
                          r"from|have|has|not|but)\b")
 
 
+def _quote_is_indonesian(quote: str) -> bool:
+    """A quotation the model translated cannot be checked word for word, and should not be.
+
+    The pages are in English. An answer in Indonesian that quotes them in Indonesian is
+    rendering, not reproducing, and demanding a verbatim match would flag every one of them
+    — which is how the first bilingual run reported "lebih baik dari indeks yang dipakai
+    layanan kebakaran hari ini" as a fabrication when it is a fair translation of a real
+    sentence.
+
+    The misquote this check exists for looks different: mostly English, with the translation
+    carried one word inside the quotation marks — "yang lit it, no" for "Who lit it, no".
+    That has one Indonesian marker and several English ones, so it stays checked.
+    """
+    return len(_ID_MARKERS.findall(quote)) >= 2 and len(_EN_MARKERS.findall(quote)) < 3
+
+
 def _english_quote_in_indonesian(answer: str, quote: str) -> bool:
     if len(_EN_MARKERS.findall(quote)) < 3:
         return False
@@ -349,6 +365,8 @@ def check(answer: str, material: str) -> dict:
         q = _flatten(m.group(1))
         if len(q.strip(_EDGE)) < QUOTE_MIN:
             continue
+        if _quote_is_indonesian(q):
+            continue          # a translated quotation, not a reproducible one
         if not (ATTRIBUTED.search((answer or "")[:m.start()])
                 or _english_quote_in_indonesian(answer or "", q)):
             continue          # rhetorical quotes, scare quotes, a section's own title

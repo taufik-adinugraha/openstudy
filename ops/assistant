@@ -663,7 +663,10 @@ def main() -> int:
                 if figs:
                     bad.append("ungrounded figures: " + ", ".join(figs))
                 for qt in (d["ungrounded"].get("quote_texts") or [])[:3]:
-                    bad.append(f"quotation not in the material: {qt[:90]!r}")
+                    # 90 CHARACTERS HID WHERE THE QUOTE DIVERGED. A flagged quotation was
+                    # cut exactly at the point the model's addition began, so the report
+                    # could not be told apart from a correct quote. Show enough to judge.
+                    bad.append(f"quotation not in the material: {qt[:170]!r}")
             # A LADDER ANSWER IS NOT A RESULT WHEN THE MACHINE IS IN PLAIN MODE. Batch 17
             # scored two rows as passes while the model had stopped answering entirely —
             # the subscription's session limit had been reached, plain_answer returned
