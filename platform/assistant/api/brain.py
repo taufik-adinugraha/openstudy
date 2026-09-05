@@ -2480,6 +2480,17 @@ DEFINITION_ASKED = re.compile(
     r"maksud dari)\b)", re.I)
 
 
+# The second clause of a two-part question, in either language. Deliberately narrow: it
+# looks for a question word after a conjunction, not for any occurrence of "why", so
+# "why is peat flammable?" stays a single question and "what is peat and why does it burn?"
+# does not.
+COMPOUND_ASK = re.compile(
+    r"(?i)(?:\band\b|\bdan\b|,|;|\balso\b|\bserta\b)\s*(?:"
+    r"why|how|what\s+for|when|where|which|who|"
+    r"kenapa|mengapa|bagaimana|kapan|dimana|di\s+mana|apa\s+gunanya|seberapa)\b"
+    r"|\b(?:why|kenapa|mengapa)\s+(?:is\s+it\s+important|does\s+it\s+matter|penting|matters)\b")
+
+
 def definition_hit(q: str, path: str | None = None) -> tuple[str, str] | None:
     """The glossary term this question is asking for, or None.
 
@@ -2498,6 +2509,13 @@ def definition_hit(q: str, path: str | None = None) -> tuple[str, str] | None:
         rec = articles().get(case_of(path) or "") or {}
         if rec.get("article"):
             return None
+    # A COMPOUND QUESTION IS NOT A DEFINITION REQUEST. "apa itu KSA dan kenapa penting?"
+    # is six words, so the length test let it through, and the reader got the glossary entry
+    # for KSA and nothing at all about why it matters — the half of the question they had
+    # bothered to ask. The glossary is right to intercept a bare definition and wrong to
+    # answer a question that continues past it.
+    if COMPOUND_ASK.search(q):
+        return None
     return hit if DEFINITION_ASKED.search(q) else None
 
 

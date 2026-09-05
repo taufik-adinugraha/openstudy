@@ -36,6 +36,13 @@ because a monitor that cries wolf is turned off within a week:
                       it says the site used these words — so it is checked exactly, and it
                       is the check most likely to catch an invented attribution.
 
+WHAT IT WILL NOT CATCH, stated so nobody trusts it further than it goes. Rounding is
+accepted in both directions, which is what lets an answer say 88% against a page reporting
+0.8836 — and the price is that two figures within rounding distance of each other collide:
+an answer citing 0.879 clears against a page saying 0.8836. This monitor catches INVENTION,
+not imprecision. A figure that is nearly right is a different problem, and one a reader can
+at least check.
+
 MATCHING IS NORMALISED, NOT FUZZY. 1,010,219 and 1010219 are the same figure; 0.88 and .88
 are not the same as 0.880 to a string comparison but are to this one; -11.0889 is matched
 without its sign, because the model may write "R² of -11.09" where the page says "R²
@@ -87,20 +94,40 @@ def _norm(s: str) -> str:
     return re.sub(r"[^\d.]", "", s).lstrip("0") or "0"
 
 
+def _add(out: set[str], v: float) -> None:
+    """Add v under every precision that still identifies it.
+
+    ROUNDING TO ZERO PLACES DESTROYED THE CHECK. 0.62 rendered at zero decimals is "1", and
+    so is 0.5118, so an answer claiming 62% cleared against a page reporting 0.5118 — the
+    monitor was accepting a fabricated figure because two unrelated numbers collapsed to the
+    same key. Zero-place rounding is now allowed only where it keeps two significant digits,
+    which is the whole point of a key: to identify a figure, not to blur it into a
+    neighbourhood.
+    """
+    if not (0 < abs(v) < 1e13):
+        return
+    places = (6, 4, 3, 2) if abs(v) < 10 else (3, 2, 1, 0)
+    for p in places:
+        txt = f"{v:.{p}f}"
+        if p > 0:
+            txt = txt.rstrip("0").rstrip(".")
+        if len(re.sub(r"[^1-9]", "", txt)) >= 2 or abs(v) >= 10:
+            out.add(_norm(txt))
+
+
 def _readings(raw: str) -> set[str]:
     """Every number this token could be, on a site that publishes in two languages.
 
-    THE COMMA MEANS TWO DIFFERENT THINGS HERE, and the monitor knew only one. The pages are
-    written in English and say 0.50 and 72.68%; an answer in Indonesian says 0,50 and 72,68
-    — the same figures, correctly localised — and a checker that reads every comma as a
-    thousands separator normalises those to 050 and 7268 and reports six invented numbers in
-    one answer. That is how this was found: not by a wrong answer, by a right one in the
-    other language.
+    THE COMMA MEANS TWO DIFFERENT THINGS HERE. The pages are written in English and say 0.50
+    and 72.68%; an answer in Indonesian says 0,50 and 72,68 — the same figures, correctly
+    localised — and a checker reading every comma as a thousands separator normalises those
+    to 050 and 7268 and reports six invented numbers in one answer. That is how this was
+    found: not by a wrong answer, by a right one in the other language.
 
-    Both readings are generated for both sides and a match on any pair counts. The ambiguity
-    is genuine — 1,234 is one-thousand-two-hundred in English and 1.234 in Indonesian — and
-    resolving it is unnecessary: the question this monitor asks is only whether the figure
-    exists in the material under some reading, because what it is looking for is invention.
+    A PERCENTAGE AND A FRACTION ARE ALSO THE SAME CLAIM. The rice page reports recall as
+    0.8836 and an answer written for a reader says 88%. Both readings are generated, and a
+    match on any pair counts, because the only question this monitor asks is whether the
+    figure exists in the material under some reading — what it is looking for is invention.
     """
     body = raw.strip().lstrip("-").rstrip(", ")
     out = {_norm(body)}
@@ -108,54 +135,21 @@ def _readings(raw: str) -> set[str]:
         out.add(_norm(body.replace(",", ".")))
         out.add(_norm(body.replace(",", "")))
     for n in list(out):
-        if "." in n:
-            try:
-                v = float(n)
-            except ValueError:
-                continue
-            for places in (3, 2, 1, 0):
-                out.add(_norm(f"{v:.{places}f}"))
+        try:
+            v = float(n)
+        except ValueError:
+            continue
+        _add(out, v)
+        _add(out, v * 100)
+        _add(out, v / 100)
     return {o for o in out if o} or {"0"}
-
-
-# QUOTATION MATCHING HAS TO SURVIVE PUNCTUATION THE MODEL OWNS. The first real run flagged
-# three quotations as unfound and two were the checker's fault: a model writing English puts
-# its comma inside the closing quote — "a usable early-warning signal," — so the captured
-# span carries a comma the page never had. Smart quotes, en dashes and non-breaking spaces
-# do the same thing from the other side. Compared on letters and digits alone, both matched
-# the page exactly.
-#
-# So the comparison is layered, loosest last: collapse whitespace, unify the glyphs, strip
-# punctuation from the ends, and only then fall back to letters-and-digits. A quotation that
-# fails all four is one the material does not contain in any form, which is the thing worth
-# reporting.
-_GLYPH = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
-                        "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " "})
-_EDGE = " \t\n,.;:!?\"'()[]-\u2014\u2013"
-
-
-def _flatten(s: str) -> str:
-    return " ".join((s or "").translate(_GLYPH).split())
-
-
-def _letters(s: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
-
-
-def _quote_found(q: str, flat: str, letters: str) -> bool:
-    q = _flatten(q).strip(_EDGE)
-    if not q:
-        return True
-    if q in flat:
-        return True
-    return _letters(q) in letters
 
 
 # THE PAGES WRITE SOME NUMBERS IN WORDS, and an answer repeating them in digits was being
 # reported as invention. /about/ says "Hosting and the domain cost roughly two hundred
-# dollars a year"; the answer said "200 dolar"; the monitor indexed digits only and called
-# it fabricated. Prose is where a careful writer puts a round number, so the monitor has to
-# read prose too.
+# dollars a year"; the answer said "200 dolar"; the monitor indexed digits only and called it
+# fabricated. Prose is where a careful writer puts a round number, so the monitor reads prose
+# too.
 _UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
           "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
           "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
@@ -184,11 +178,40 @@ def _spelled(text: str) -> set[str]:
                 seen = True
             elif w == "a":
                 current = current or 1
-        if seen:
-            v = total + current
-            if v:
-                out.add(_norm(str(v)))
+        if seen and (total + current):
+            out.add(_norm(str(total + current)))
     return out
+
+
+# QUOTATION MATCHING HAS TO SURVIVE PUNCTUATION THE MODEL OWNS. An early run flagged three
+# quotations as unfound and two were the checker's fault: a model writing English puts its
+# comma inside the closing quote — "a usable early-warning signal," — so the captured span
+# carries a comma the page never had. Smart quotes, en dashes and non-breaking spaces do the
+# same from the other side. Compared on letters and digits alone, both matched exactly.
+#
+# So the comparison is layered, loosest last: collapse whitespace, unify the glyphs, strip
+# punctuation from the ends, then fall back to letters-and-digits. A quotation failing all
+# four is absent from the material in any form, which is the thing worth reporting.
+_GLYPH = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+                        "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " "})
+_EDGE = " \t\n,.;:!?\"'()[]-\u2014\u2013"
+
+
+def _flatten(s: str) -> str:
+    return " ".join((s or "").translate(_GLYPH).split())
+
+
+def _letters(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+
+
+def _quote_found(q: str, flat: str, letters: str) -> bool:
+    q = _flatten(q).strip(_EDGE)
+    if not q:
+        return True
+    if q in flat:
+        return True
+    return _letters(q) in letters
 
 
 def _material_keys(material: str) -> set[str]:
