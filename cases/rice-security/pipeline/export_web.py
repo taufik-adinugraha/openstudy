@@ -478,6 +478,21 @@ def main() -> None:
     total += len(txt)
     log(f"export: summary.json {len(txt) / 1024:.0f} kB")
 
+    # THE DEEP-LEARNING RECORDS, CARRIED ACROSS SO THE ARTICLE CAN READ THEM.
+    # pipeline/dl/run.py writes them to data/, which nothing on the web side can import.
+    # For three days that meant a completed, pre-registered model existed on disk and
+    # appeared nowhere on the site — and the assistant, asked whether any case uses deep
+    # learning, correctly reported what the pages said and was wrong about the work. Copied
+    # rather than regenerated: run.py owns them, this only moves them.
+    for name in ("dl_results.json", "dl_gates.json"):
+        src = config.DATA_DIR / name
+        if src.exists():
+            body = src.read_text()
+            json.loads(body)                      # refuse to publish anything unparseable
+            (SRC / name).write_text(body)
+            total += len(body)
+            log(f"export: {name} {len(body) / 1024:.1f} kB")
+
     first_paint = len(txt) + (WEB / "area.json").stat().st_size
     log(f"export -> {WEB}; first paint {first_paint / 1e6:.2f} MB "
         f"(budget {config.WEB_BUDGET_MB} MB); "

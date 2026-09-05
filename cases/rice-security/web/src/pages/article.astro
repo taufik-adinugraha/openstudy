@@ -17,6 +17,10 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
 import A from "../data/article.json";
+// The deep-learning second reading. Its own records, written by pipeline/dl/run.py —
+// article.json is rewritten wholesale by the pipeline and would lose them.
+import DL from "../data/dl_results.json";
+import GATES from "../data/dl_gates.json";
 
 const PADDY = "#A8CE3A";      /* accent — the rice signal */
 const OFFICIAL = "#4BB8A9";   /* official statistics, everywhere in the lab */
@@ -528,6 +532,13 @@ const __glossary = glossaryFor(__src.slice(__src.indexOf('\n---', 3)));
 // BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
 // before concatenation. Used by the view switcher at the foot of the page.
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const dlG = Object.fromEntries(GATES.gates.map((x) => [x.id, x]));
+const dlM = DL.mean_at_matched_precision;
+const dlB = DL.baseline.pooled_2023_2025;
+const dlPassed = GATES.gates.filter((x) => x.pass).length;
+const dlThin = DL.thinning_karawang;
+const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
+
 ---
 
 <html lang="en" data-case="rice" data-theme="dark">
@@ -654,7 +665,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <a href="#s7">7 · Not the second season</a><a href="#s8">8 · Same fields, fewer looks</a>
         <a href="#s9">9 · What damping measures</a><a href="#s10">10 · The calibrated series</a>
         <a href="#s11">11 · The knife-edge</a><a href="#s12">12 · The one usable output</a>
-        <a href="#s13">13 · What follows for decisions</a><a href="#s14">14 · What remains open</a>
+        <a href="#s13">13 · What follows for decisions</a><a href="#s14">14 · A second reading</a><a href="#s15">15 · What remains open</a>
         <a href="#refs">References</a>
       </nav>
 
@@ -1062,7 +1073,77 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </section>
 
       <section id="s14">
-        <h2><span class="num">14</span> What remains open</h2>
+  
+  
+    <h2><span class="num">14</span> A second reading: a neural network on the same radar</h2>
+
+    <p class="lede">
+      The instrument this case publishes is an unsupervised backscatter detector: it looks
+      for the shape a flooded, planted, harvested field draws in radar over a season, with
+      nothing to learn from. The obvious question is what a model that <em>can</em> learn
+      would do with the same signal. So one was built — a { DL.params.toLocaleString("en-US") }-parameter
+      network reading { GATES.task.input } — and five gates were written down before it ran.
+    </p>
+
+    <p>
+      It failed the one that mattered most. <b>{ dlG["G-D2"].name }</b>: the comparison has to
+      be made at the detector's own precision, because precision is the statistic any
+      detector can buy by finding less. The threshold was chosen on the training folds and
+      applied unchanged to a regency the model had never seen, with two points of slack
+      registered in advance for the fact that it would not land exactly. It landed
+      { ((dlB.precision - dlM.precision) * 100).toFixed(2) } points low, which is
+      { Math.abs(0.02 - (dlB.precision - dlM.precision)).toFixed(4) } beyond the two points
+      registered. The gate says fail, and it is recorded as a fail.
+    </p>
+
+    <p>
+      What it bought at that operating point is the rest of the story. Recall went from
+      { dlB.recall.toFixed(4) } to { dlM.recall.toFixed(4) } — the detector finds about half the
+      rice in these six regencies, the model finds seven-eighths of it — and mean F1 across
+      the six held-out regencies is { dlM.f1.toFixed(4) } against the detector's pooled
+      { dlB.f1.toFixed(4) }. Every one of the six beats the detector on its own ground, which
+      was gate { dlG["G-D5"].id } and is the reason this is reported at all: a gain that lives
+      in one regency is a property of that regency.
+    </p>
+
+    <h3>The finding that is not about accuracy</h3>
+    <p>
+      Gate { dlG["G-D4"].id } asked whether the model depends less on how often the satellite
+      passes. Thinning Karawang's record from a { dlThin[0].median_gap_days }-day median gap to
+      { dlThin[1].median_gap_days } days — half the acquisitions, { dlThin[0].acquisitions } down
+      to { dlThin[1].acquisitions } — costs the model { dlPct(DL.relative_recall_loss_12d, 1) } of
+      its recall. The detector, put through the same thinning, lost { dlPct(0.718, 1) } of its
+      extent. That is the practically useful result: the published detector degrades when
+      revisit degrades, and this does not.
+    </p>
+
+    <h3>What it does not settle</h3>
+    <p>
+      Three advantages were declared before the run, and they are real: it was
+      { GATES.declared_advantages[0] }; it { GATES.declared_advantages[1] }; and
+      { GATES.declared_advantages[2] }. A supervised model trained on the benchmark it is
+      scored against ought to beat an unsupervised one that never saw it — that is gate
+      { dlG["G-D1"].id }, listed first precisely so it cannot be mistaken for the finding.
+      Single-crop cells remain hard for both: the model reaches
+      { DL.single_crop_recall.toFixed(4) } recall there against the detector's
+      { DL.baseline.per_class_detect_rate["1"].toFixed(4) }, better by a factor of five and
+      still four cells in five missed.
+    </p>
+
+    <p class="caveat">
+      <b>The published instrument is unchanged.</b> This is a second reading of the same
+      data, not a replacement: nothing on the dashboard or in the headline figures comes
+      from it. It ran once, on { DL.device }, on { DL.ran.slice(0, 10) }, over
+      { GATES.task.split }, and { dlPassed } of { GATES.gates.length } gates passed. Whether a
+      model that fails its own headline gate should replace a working detector is exactly
+      the kind of question this site declines to answer by assertion — the numbers are here,
+      the pre-registration is here, and the decision belongs to whoever would depend on it.
+    </p>
+  
+      </section>
+
+      <section id="s15">
+        <h2><span class="num">15</span> What remains open</h2>
         <ol class="next">
           <li><b>Re-ingest at reduced density, properly.</b> §8's ladder interpolates through surviving
           looks rather than re-deriving the series from scenes. Re-running the ingest with orbits
@@ -1085,7 +1166,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </section>
 
       <section id="refs">
-        <h2><span class="num">15</span> References</h2>
+        <h2><span class="num">16</span> References</h2>
         <ol class="refs">
           <li id="ref-nelson">Nelson, A., Setiyono, T., Rala, A.B. et al. (2014). Towards an Operational
           SAR-Based Rice Monitoring System in Asia: Examples from 13 Demonstration Sites across Asia in

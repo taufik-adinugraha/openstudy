@@ -1,0 +1,104 @@
+{
+ "case": "rice-security",
+ "artefact": "deep-learning cropping-intensity model",
+ "registered": "2026-09-02T04:13:21Z",
+ "status": "run",
+ "task": {
+  "input": "252 six-day steps x 2 polarisations (VV, VH) per 100 m cell, Savitzky-Golay smoothed, 2022-07-07 to 2026-08-25",
+  "target": "Open-SEA-Rice-10 class: 0 non-rice, 1 single, 2 double, 3 triple",
+  "split": "leave-one-regency-out, 6 folds",
+  "regencies": [
+   "Bojonegoro",
+   "Grobogan",
+   "Indramayu",
+   "Karawang",
+   "Lamongan",
+   "Subang"
+  ]
+ },
+ "baseline": {
+  "what": "the case's existing unsupervised backscatter detector",
+  "pooled_2023_2025": {
+   "precision": 0.8262,
+   "recall": 0.5118,
+   "f1": 0.6321,
+   "detected_cells": 319415
+  },
+  "per_class_detect_rate": {
+   "1": 0.0356,
+   "2": 0.3775,
+   "3": 0.1246
+  }
+ },
+ "declared_advantages": [
+  "trained on the benchmark it is scored against; the detector was not",
+  "reads the whole 4-year record at once; the detector works one year at a time",
+  "the map is 2021 and the radar opens 2022-07, which bounds both methods"
+ ],
+ "gates": [
+  {
+   "id": "G-D1",
+   "hard": true,
+   "name": "Binary rice detection F1 on held-out regencies beats the detector",
+   "threshold": {
+    "f1_at_least": 0.6321
+   },
+   "why": "The weakest of these gates, and it is listed first so it cannot be mistaken for the finding. A supervised model trained on the benchmark ought to beat an unsupervised detector that never saw it; failing this would mean something is wrong with the setup.",
+   "status": "pass",
+   "pass": true,
+   "outcome": "mean F1 across six held-out regencies 0.8386 against the detector's pooled 0.6321"
+  },
+  {
+   "id": "G-D2",
+   "hard": true,
+   "name": "At the detector's own precision, recall is higher",
+   "threshold": {
+    "at_precision": 0.8262,
+    "recall_at_least": 0.5118,
+    "precision_tolerance": 0.02
+   },
+   "tolerance_reason": "The threshold is picked on the training folds and applied to a regency the model has never seen, so the precision it lands on there will not be exactly the precision it was tuned for. Two points of slack is registered here, before training, because deciding it afterwards would be choosing the bar to fit the result.",
+   "why": "Precision is the statistic a detector can always buy by finding less, so the comparison has to be made at a matched operating point. The decision threshold is chosen on the TRAINING folds to hit this precision, then applied unchanged to the held-out regency \u2014 picking it on the test fold would be the same error the case criticises elsewhere.",
+   "status": "fail",
+   "pass": false,
+   "outcome": "at a threshold chosen on training folds, mean precision 0.8054 and recall 0.8836 against the detector's 0.8262 and 0.5118"
+  },
+  {
+   "id": "G-D3",
+   "hard": false,
+   "name": "Single-crop cells, which the detector almost entirely misses",
+   "threshold": {
+    "class1_recall_at_least": 0.0712
+   },
+   "why": "The detector finds 3.6% of single-crop cells against 37.8% of double-crop. One flooding-and-drydown cycle in four years is a thin signal for a threshold rule and should be an easier target for a model that sees curve shape. Doubling it is the bar; soft, because the map's own single-crop class is its smallest and probably its noisiest.",
+   "status": "pass",
+   "pass": true,
+   "outcome": "single-crop class recall 0.1768 against the detector's 0.0356 detect rate; bar was 0.0712"
+  },
+  {
+   "id": "G-D4",
+   "hard": true,
+   "name": "The model is less revisit-limited than the detector",
+   "threshold": {
+    "relative_recall_loss_at_12d_below": 0.7179
+   },
+   "why": "The detector loses 71.8% of the extent it recovers when the median gap goes from 6 to 12 days. Re-run identically: same regency, same cells, drop the same acquisitions, re-fill the grid from what survives, re-run inference with the model unchanged. If the model loses less, the deficit was partly recoverable from curve shape and the published diagnosis is incomplete. If it loses as much, the revisit limit is physical and now confirmed by an independent method class. THIS IS THE GATE WORTH RUNNING \u2014 it is informative whichever way it falls.",
+   "status": "pass",
+   "pass": true,
+   "outcome": "going from a 6-day to a 12-day median gap costs the model 0.1% of its recall; the detector lost 71.8% of its extent"
+  },
+  {
+   "id": "G-D5",
+   "hard": true,
+   "name": "The gain is not one regency",
+   "threshold": {
+    "folds_beating_detector_f1_at_least": 4
+   },
+   "why": "Six leave-one-regency-out folds. Four of six must beat the detector's pooled F1 on their own held-out regency. A mean that rests on one fold is the spatial-leakage failure this repository exists to catch, arriving by a different route.",
+   "status": "pass",
+   "pass": true,
+   "outcome": "6 of 6 held-out regencies beat the detector's pooled F1 on their own"
+  }
+ ],
+ "ran": "2026-09-02T05:38:51Z"
+}
