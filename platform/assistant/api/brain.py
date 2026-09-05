@@ -1996,6 +1996,37 @@ def methods_answer(lang: str) -> dict:
             if sl in parts or sl == c.lower().replace("-", ""):
                 return f"/{sl}/"
         return None
+    # THE REMAINDER, COUNTED. The sentence used to say "the rest use other methods:
+    # gradient boosting, an unsupervised backscatter detector, or a published index" —
+    # true and vague, and it glossed the more interesting fact that six of the ten fit no
+    # learned model at all. records.learned_methods reads that from the pipeline source.
+    # ONLY THE TEN. records.survey() walks cases/*, which is eleven directories —
+    # cascade-cold is a replication note with no dashboard by design, and counting it made
+    # the sentence account for eleven cases immediately after saying "of the ten".
+    dl_cases = {c for c, _ in ran + prep}
+    other, none_ = [], 0
+    for row in _rec.survey():
+        if not slug(row["case"]):          # not one of the ten the site publishes
+            continue
+        if row["case"] in dl_cases:
+            continue
+        if row.get("trained"):
+            other.append((row["case"], row["trained"]))
+        else:
+            none_ += 1
+    def _nm(c):
+        u = slug(c)
+        return titles.get(u.strip("/"), c) if u else c
+
+    othertxt = "; ".join(f"{_nm(c)} ({', '.join(t)})" for c, t in other)
+    rest_en = (f"Of the rest, {len(other)} fit a learned model but not a network "
+               f"— {othertxt} — and {none_} fit none at all, measuring, overlaying or "
+               f"ranking instead."
+               if other else f"The other {none_} fit no learned model at all.")
+    rest_id = (f"Dari sisanya, {len(other)} memakai model terlatih tapi bukan jaringan "
+               f"— {othertxt} — dan {none_} tidak memakai model sama sekali."
+               if other else f"{none_} lainnya tidak memakai model sama sekali.")
+
     def name(c: str) -> str:
         u = slug(c)
         return titles.get(u.strip("/"), c) if u else c
@@ -2008,8 +2039,7 @@ def methods_answer(lang: str) -> dict:
             bits.append("sudah didaftarkan tapi belum dijalankan: "
                         + ", ".join(name(c) for c, _ in prep))
         msg = ("Dari sepuluh kasus, yang memakai model deep learning — " + "; ".join(bits)
-               + ". Sisanya memakai metode lain: gradient boosting, deteksi backscatter, "
-               "atau indeks yang sudah diterbitkan.")
+               + f". {rest_id}")
     else:
         bits = []
         if ran:
@@ -2019,8 +2049,7 @@ def methods_answer(lang: str) -> dict:
             bits.append("pre-registered but not yet run: "
                         + ", ".join(name(c) for c, _ in prep))
         msg = ("Of the ten cases, these hold a deep learning model — " + "; ".join(bits)
-               + ". The rest use other methods: gradient boosting, an unsupervised "
-               "backscatter detector, or a published index.")
+               + f". {rest_en}")
     links = [{"url": u, "label": name(c)} for c, u in
              ((c, slug(c)) for c, _ in ran + prep) if u][:3]
     return {"kind": "state", "source": "records", "answer": msg, "links": links}

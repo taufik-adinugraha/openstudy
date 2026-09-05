@@ -167,6 +167,45 @@ def methods(case: str) -> dict:
     return {"case": d.name, "deep_learning": bool(found), "records": found}
 
 
+# ── learned models that are not deep learning ────────────────────────────────────────
+#
+# The records name a deep-learning run because run.py writes one. Nothing writes a record
+# saying "this case fits a LightGBM", so that has to come from the pipeline source — which
+# is evidence of a different kind and is labelled as such. It is what makes the difference
+# between "the rest use other methods" (true, vague) and "four of ten fit a learned model
+# and six fit none" (true, checkable).
+TRAINERS = {
+    "lightgbm": "LightGBM", "xgboost": "XGBoost",
+    "GradientBoosting": "gradient boosting", "RandomForest": "random forest",
+    "LogisticRegression": "logistic regression", "Ridge": "ridge regression",
+    "KMeans": "k-means", "IsolationForest": "isolation forest",
+}
+# Fitting, but not a trained model with held-out folds — worth telling apart.
+ESTIMATORS = {"lstsq": "least squares", "OLS": "OLS", "polyfit": "least squares",
+              "curve_fit": "curve fitting", "linregress": "linear regression"}
+
+
+def learned_methods(case: str) -> dict:
+    """What a case fits, read from its pipeline source. Source evidence, not a record."""
+    d = case_dir(case)
+    if not d:
+        return {"error": f"no case matching {case!r}"}
+    trained, fitted = set(), set()
+    for f in sorted((d / "pipeline").rglob("*.py")) if (d / "pipeline").is_dir() else []:
+        try:
+            txt = f.read_text(errors="ignore")
+        except OSError:
+            continue
+        for k, label in TRAINERS.items():
+            if k in txt:
+                trained.add(label)
+        for k, label in ESTIMATORS.items():
+            if k in txt:
+                fitted.add(label)
+    return {"case": d.name, "trained": sorted(trained), "fitted": sorted(fitted),
+            "evidence": "pipeline source, not a written record"}
+
+
 def survey() -> list[dict]:
     """Every case, and whether it has a learned model. One call, no arguments."""
     out = []
@@ -174,8 +213,11 @@ def survey() -> list[dict]:
         if d.is_dir() and (d / "data").exists():
             m = methods(d.name)
             ran = [k for k, v in m.get("records", {}).items() if v.get("ran")]
+            lm = learned_methods(d.name)
             out.append({"case": d.name, "deep_learning": m["deep_learning"],
                         "has_run": bool(ran),
+                        "trained": lm.get("trained", []),
+                        "fitted": lm.get("fitted", []),
                         "records": sorted(m.get("records", {}))})
     return out
 
