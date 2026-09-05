@@ -1116,18 +1116,99 @@ def route(q: str) -> dict:
     # Not \b: it fails after a superscript, so "R²" would stop matching anything. This is
     # the same lookaround the glossary uses, for the same reason.
     word = lambda w, t: re.search(rf"(?<![A-Za-z]){re.escape(w)}(?![A-Za-z])", t) is not None
-    spread = {w: sum(1 for pg in idx["pages"]
-                     if word(w, (pg.get("title", "") + " "
-                                 + (pg.get("description", "") or "")).lower()))
-              for w in toks}
+
+    # A LITTLE STEMMING, BECAUSE READERS AND HEADINGS INFLECT DIFFERENTLY. "how was the
+    # attribution validated?" asks with "validated"; the page says "validation". Whole-word
+    # matching, which was the fix for the substring bug, is exactly what makes those two
+    # different words — so the question found one match instead of two and refused to route.
+    #
+    # Deliberately timid, because loose stemming is how a router starts matching everything:
+    # only tokens of seven letters or more are stemmed, and only to a stem of five or more,
+    # so "plan" can never reach "planet" and "map" can never reach "mapping". The stem then
+    # matches at a word START only — "validat" finds "validation", "validated",
+    # "validating", and nothing that merely contains those letters.
+    def _stem(w: str) -> str:
+        for suf in ("ations", "ation", "ising", "izing", "ised", "ized",
+                    "ings", "ing", "ies", "ied", "ed", "es", "s"):
+            if len(w) >= 7 and w.endswith(suf) and len(w) - len(suf) >= 5:
+                return w[: len(w) - len(suf)]
+        return w
+
+    def word(w: str, t: str) -> bool:                     # noqa: F811 - replaces the lambda
+        st = _stem(w)
+        pat = (rf"(?<![A-Za-z]){re.escape(st)}[a-z]*"
+               if st != w else rf"(?<![A-Za-z]){re.escape(w)}(?![A-Za-z])")
+        return re.search(pat, t) is not None
+    # THE EXCERPT COUNTS TOO, WHICH IS WHAT MAKES A METHOD QUESTION ROUTABLE. Title and
+    # description alone are the page's advertisement, and the rule below needs two distinct
+    # question words before it will route — so "how was the attribution validated?" found
+    # "attribution" in the haze description, nothing for "validated", and refused. The word
+    # is in the article 22 times and the section scores 34 against a floor of 3; the router
+    # simply could not see it. The excerpt was already indexed for the model to recognise a
+    # page by, and it carries both words.
+    #
+    # spread is computed over the SAME text as the match below, or the noise filter is
+    # calibrated on one corpus and applied to another — a word common in excerpts but rare
+    # in descriptions would slip through as evidence.
+    field = lambda pg: (pg.get("title", "") + " " + (pg.get("description", "") or "")
+                        + " " + (pg.get("excerpt", "") or "")).lower()
+    spread = {w: sum(1 for pg in idx["pages"] if word(w, field(pg))) for w in toks}
     common = {w for w, n in spread.items() if n > max(3, len(idx["pages"]) // 4)}
+    # A WORD ON EXACTLY ONE PAGE IDENTIFIES THAT PAGE. The rule below refuses to route on a
+    # single word, and it is right to: "NASA" and "light" sit in several descriptions, so
+    # one of them is a coincidence rather than a subject. A token that appears on ONE page
+    # in the whole site is the opposite case and the strongest evidence available — it is
+    # the same rarity argument the retrieval scorer already makes with _rarity().
+    #
+    # Without this, "how was the attribution validated?" cannot route however the matching
+    # is widened: "attribution" is on one page, and stemming "validated" so it finds
+    # "validation" makes it match twelve pages, which tips it over the noise threshold and
+    # leaves a single word again. Generality and the two-word rule work against each other;
+    # rarity is what breaks the tie.
+    # ...UNLESS IT IS A NAME. The rarity rule immediately routed "What is the population of
+    # Surabaya?" into the poverty case, because Surabaya appears on exactly one page — which
+    # is true, and still the wrong reason to answer. A place is weaker evidence than a topic
+    # (the alias branch above says so for jakarta) and a place unique to one page is a place,
+    # not a subject.
+    #
+    # Capitalisation tells them apart for free, as it did in ops/glossary: "Surabaya" is
+    # capitalised mid-sentence, "attribution" is not. Sentence-initial words are exempt,
+    # since every question starts with one.
+    caps = set()
+    for m in re.finditer(r"\b([A-Z][a-z]{2,})\b", q):
+        before = q[: m.start()].rstrip()
+        if m.start() and not before.endswith((".", "!", "?")):
+            caps.add(m.group(1).lower())
+    unique = {w for w, n in spread.items() if n == 1 and w not in caps}
+    # AND NOT WHEN THE READER NAMED SOMETHING THIS SITE HAS NEVER HEARD OF. "What is the
+    # population of Surabaya?" routed into the poverty case on the strength of "population",
+    # a word that happens to appear on exactly one page. But Surabaya appears on NO page, and
+    # a named entity the index does not contain is what the question is actually about — the
+    # shared vocabulary word is a coincidence. Routing there answers a question nobody asked,
+    # in the register of an answer.
+    #
+    # Only capitalised names count, so an ordinary word the site does not use ("restaurant")
+    # does not suppress anything on its own; it already fails to match, and the two-word rule
+    # handles it.
+    if any(spread.get(w, 0) == 0 for w in caps if w in spread):
+        unique = set()
     toks = [w for w in toks if w not in common] or toks
 
     scored = []
     for p in idx["pages"]:
         title = p.get("title", "").lower()
-        hay = title + " " + (p.get("description", "") or "").lower()
-        matched = {w for w in toks if word(w, hay)}
+        hay = field(p)
+        # A NAME MENTIONED IN PASSING IS NOT WHAT A PAGE IS ABOUT. Folding the excerpt into
+        # the haystack is what made method questions routable, and it immediately sent "What
+        # is the population of Surabaya?" into the poverty case: both words appear in that
+        # page's excerpt, which cleared the two-word bar. But a title or description match is
+        # about-ness, while an excerpt match is only a mention — and for a proper noun, a
+        # mention is exactly the weak evidence the jakarta alias rule already refuses to act
+        # on. So a capitalised word found ONLY in the excerpt counts for nothing.
+        about = title + " " + (p.get("description", "") or "").lower()
+        strong = {w for w in toks if word(w, about)}
+        matched = strong | {w for w in toks
+                            if w not in strong and word(w, hay) and w not in caps}
         in_title = any(word(w, title) for w in toks)
         score = 3 * len(matched)
         for a in p.get("anchors", []):
@@ -1137,10 +1218,10 @@ def route(q: str) -> dict:
                 scored.append((2 * len(ah) + score * 0.1,
                                f"{p['url']}#{a['anchor']}",
                                a.get("text", "")[:70],
-                               len(ah | matched), in_title))
+                               len(ah | matched), in_title, bool((ah | matched) & unique)))
         if score:
             scored.append((score, p["url"], p.get("title", p["url"])[:70],
-                           len(matched), in_title))
+                           len(matched), in_title, bool(matched & unique)))
     scored.sort(key=lambda x: -x[0])
     # ONE WORD IS NOT A ROUTE, and treating it as one gave two confidently wrong
     # answers in a single sitting. "who is NASA?" went to the air quality case
@@ -1149,10 +1230,10 @@ def route(q: str) -> dict:
     # Both read as answers. A page now needs either two DISTINCT question words or
     # a word in its own title: a description mentioning something in passing is not
     # what the page is about.
-    keep = [x for x in scored if x[0] >= 3 and (x[3] >= 2 or x[4])][:3]
+    keep = [x for x in scored if x[0] >= 3 and (x[3] >= 2 or x[4] or x[5])][:3]
     # If every candidate rests on one word, the question was not specific enough to
     # route: say so rather than offering three pages that share a common noun.
-    if len(keep) > 1 and all(x[3] < 2 for x in keep):
+    if len(keep) > 1 and all(x[3] < 2 and not x[5] for x in keep):
         return {}
     if not keep:
         return {}
