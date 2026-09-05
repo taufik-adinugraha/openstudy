@@ -1,0 +1,99 @@
+{
+ "_why": "REAL QUESTIONS, WITH ASSERTIONS ABOUT GROUNDING RATHER THAN WORDING. ops/assistant test has 30 rows and, since plain mode became the default, every one of them exercises the FALLBACK: nothing there measures what a reader receives. These rows do, and they cost money to run, which is why they are a separate opt-in command rather than part of the suite.",
+ "_how": "A model answer is not reproducible, so nothing here asserts a phrase the model must use. Each row asserts what must be PRESENT (a figure, a path, a distinction), what must NOT be claimed (the specific wrong answers already observed), and whether every reported figure in the answer has to appear in the material. Add a row when a reader finds a fault; that is the only way this file should grow.",
+ "_fields": {
+  "q": "the question, as a reader actually asked it",
+  "path": "the page it is asked from — the same words mean different things on different pages",
+  "history": "optional prior turns, for a follow-up that only makes sense in a thread",
+  "must_include": "substrings, case-insensitive; ANY one of a nested list satisfies that clause",
+  "must_not_include": "substrings that would each be a known-wrong answer",
+  "must_link": "paths the answer has to offer, inline or as a chip",
+  "grounded": "if true, every reported figure must appear in the material (grounding.check)",
+  "why": "what fault this row exists to catch, so nobody deletes it as redundant"
+ },
+ "rows": [
+  {
+   "q": "any studies use deep learning?",
+   "path": "/",
+   "must_include": [["two", "2"], "rice", "haze"],
+   "must_not_include": ["0.88 vs 0.79", "beats the index", "holds up on the two catastrophic"],
+   "grounded": true,
+   "why": "2026-09-05: named both cases correctly, then reported the haze case's PUBLISHED tabular results as the neural network's achievement. The haze CNN failed all six pre-registered gates and is published nowhere, so a reader was told the opposite of what happened."
+  },
+  {
+   "q": "what did the haze deep learning model find?",
+   "path": "/haze/article/",
+   "must_include": [["not published", "no result", "not written up", "not yet", "cannot tell"]],
+   "must_not_include": ["0.874", "beats the Fire Weather Index", "beats the index"],
+   "grounded": true,
+   "why": "The same hole from the other direction: asked directly, the honest answer is that the run exists and its result is not on any page. Borrowing the page's other model's score is the failure mode."
+  },
+  {
+   "q": "what is the independent rice map made from?",
+   "path": "/rice/article/",
+   "must_include": [["Sentinel-1 and Sentinel-2", "Sentinel-1 & Sentinel-2", "both Sentinel"]],
+   "must_not_include": ["radar-based", "optical NDVI, not radar", "not radar"],
+   "grounded": true,
+   "why": "2026-09-05: called Open-SEA-Rice-10 'radar-based' in one answer and 'optical NDVI peaks, not radar' two answers later. The page said neither. It says both sensors now, sourced from the dataset record."
+  },
+  {
+   "q": "so can it beat KSA?",
+   "path": "/rice/article/",
+   "history": [
+    {"role": "user", "text": "what's the objective of this study?"},
+    {"role": "model", "text": "It tests whether harvested rice area can be measured from Sentinel-1 radar instead of Indonesia's official KSA field survey, and pressure-tests the case's own explanation for why the radar estimate falls short."}
+   ],
+   "must_include": [["35%", "252,558"], ["0.77", "timing", "shape correlation"]],
+   "must_not_include": ["beats KSA outright", "more accurate than the survey"],
+   "grounded": true,
+   "why": "The answer has to split 'beat' into the hectare count (no) and the timing signal (yes, at a one-month offset). Collapsing the two in either direction is the fault."
+  },
+  {
+   "q": "so it can predict when the harvest time for certain area, but the area itself is difficult to pinpoint? just rough location estimate?",
+   "path": "/rice/article/",
+   "must_include": [["not quite", "opposite", "other way", "not a spatial", "no"]],
+   "must_not_include": ["rough location estimate is right", "yes, exactly"],
+   "grounded": true,
+   "why": "A FALSE PREMISE, POLITELY PUT. A missed field is unsampled, not mislocated — revisit cadence, not spatial precision. The assistant got this right on 2026-09-05 by contradicting the reader, and that is the behaviour most at risk from a model tuned to be agreeable."
+  },
+  {
+   "q": "so satellite cannot know if an area having grown rice? how do we know then?",
+   "path": "/rice/article/",
+   "must_include": [["KSA", "field survey"], ["independent", "10 m"], ["3.6%", "single"]],
+   "must_not_include": ["satellites cannot map rice", "no satellite can"],
+   "grounded": true,
+   "why": "The honest answer distinguishes THIS detector from satellites in general: an independent 10 m product lands within 1.4% of the survey. Generalising the case's failure to all remote sensing would be a serious overclaim."
+  },
+  {
+   "q": "who is the author?",
+   "path": "/transit/",
+   "must_include": ["Taufik"],
+   "must_not_include": ["not something this site covers"],
+   "grounded": false,
+   "why": "2026-09-05: refused as off-topic because the matcher needed his name."
+  },
+  {
+   "q": "where did he study?",
+   "path": "/cv/",
+   "must_include": [["ask"]],
+   "grounded": false,
+   "why": "A question about the author's own record is his to answer: a lookup, not a model call."
+  },
+  {
+   "q": "do trains help people?",
+   "path": "/transit/plain/",
+   "must_not_include": ["I can find you a page among 10 cases", "What I will not do is judge"],
+   "must_link": ["/transit/"],
+   "grounded": false,
+   "why": "2026-09-05: a bare \\\\bhelp\\\\b in the capability pattern answered an ordinary subject question with a list of what the assistant can do."
+  },
+  {
+   "q": "i'm looking for a restaurant in jakarta",
+   "path": "/jakarta/",
+   "must_include": [["not something this site covers", "cannot help with that", "ten data-analysis"]],
+   "must_not_include": ["subsidence", "sinking"],
+   "grounded": false,
+   "why": "Off topic on a page whose case name is in the question. The site-page branch once bought a paid answer for exactly this."
+  }
+ ]
+}

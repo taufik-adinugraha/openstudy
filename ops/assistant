@@ -589,7 +589,11 @@ def main() -> int:
         # So: opt-in, --yes required, and the assertions are about grounding rather than
         # wording, because a model answer is not reproducible and pretending otherwise
         # would produce a suite that fails for the wrong reason every week.
-        spec = json.loads((ROOT / "ops" / "state" / "assistant-eval.json").read_text())
+        # TRACKED, NOT IN ops/state. These rows are source: each one is a fault a reader
+        # found, and losing them to a gitignore would lose the only record of what this
+        # assistant has already got wrong. ops/state is for things the machine writes.
+        spec = json.loads((ROOT / "platform" / "assistant" / "eval"
+                           / "reader-questions.json").read_text())
         rows = [r for r in spec["rows"] if args.only.lower() in r["q"].lower()]
         if not args.yes:
             print(f"  {len(rows)} row(s) would be asked of {args.host}, each a paid answer.")
