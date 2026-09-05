@@ -34,6 +34,7 @@ import __src from "./plain.astro?raw";
 import A from "../data/article.json";
 import P from "../data/plain.json";
 
+const BM = P.benchmark;
 const pcshare = (r2: number) => `${Math.round(r2 * 100)}%`;
 const f1 = (x: number) => x.toFixed(1);
 const f2 = (x: number) => x.toFixed(2);
@@ -400,6 +401,40 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           seeing poverty from orbit is knowing which province you are looking at, and the
           household survey already told you that.
         </p>
+
+        {/* WHAT WOULD COUNT AS GOOD, AND WHERE THE BAR CAME FROM. Asked by a reader in
+            testing, on this page, in these words: "what would count as a good R-squared,
+            and why 0.50 was picked as the passing bar". The article answers both — the
+            comparators are in its literature table and the bar's provenance is section 7 —
+            and this page, which is the one that reports the score, answered neither.
+
+            THE COMPARATORS ARE FILTERED TO SPATIAL DESIGNS ON PURPOSE. The random-split
+            studies in the same table report 0.45 to 0.76, and quoting those beside a
+            leave-one-province-out score would repeat precisely the error this case exists
+            to document: the same model here reads 0.65 under a random split and 0.40 with
+            provinces held out. A benchmark that ignores the fold design is not a benchmark. */}
+        <h2>Is that a good score, or a bad one?</h2>
+        <p>
+          The bar this case sets itself is <b>{f2(BM.bar_r2)}</b>, and the model reaches
+          {" "}<b>{f2(BM.ours_lopo_r2)}</b>, so it fails. But a bar is only meaningful next
+          to how the score was earned. Studies that hold whole areas out — the same hard way
+          this model is judged — report {BM.spatial.map((x: any, i: number) =>
+            `${f2(x.r2)}${i < BM.spatial.length - 2 ? ", " : i === BM.spatial.length - 2 ? " and " : ""}`
+          ).join("")}. This model's {f2(BM.ours_lopo_r2)} is below all of them. Tested the
+          easy way instead, by splitting the map at random, the very same model reads
+          {" "}<b>{f2(BM.ours_random_r2)}</b> — which would sit comfortably among them. The
+          gap between those two numbers is the whole argument of this page.
+        </p>
+        <p>
+          As for the {f2(BM.bar_r2)} itself: it comes from a single study of
+          {" "}{BM.bar_from_n} regencies in one Indonesian province, and that study measured
+          its score <b>in-sample</b> — on the same places it learned from, which is easier
+          again than either test above. So the bar this case fails was set by a study
+          working under gentler conditions than the case holds itself to. That does not
+          rescue the score. It does mean the honest comparison is with the numbers above,
+          not with the bar.
+        </p>
+
 
         <h2 class="limits">Why it fails exactly where it would be used</h2>
         <p>
