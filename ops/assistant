@@ -279,6 +279,41 @@ def build_index() -> dict:
             "places": places}
 
 
+def warn_if_stale() -> None:
+    """Say so when the local index or corpus is older than what it was built from.
+
+    BOTH GENERATED ARTEFACTS GO STALE ON THIS LAPTOP, because building and publishing
+    happen on the server. It has cost two wrong conclusions in one day. articles.json was
+    a day old and missing every site page, so `retrieval` reported MRR 0.49 against a real
+    0.70 and it looked like a regression I had just caused. site_index.json was a day old
+    and held 90 glossary terms against the real 144, so a freshly written answer quoted a
+    number that was wrong everywhere except on this machine.
+
+    Nothing here refuses to run: a stale index still exercises the routing, and on the
+    server both are current. It only removes the possibility of reading a stale number as
+    a finding.
+    """
+    import time
+    api = ROOT / "platform" / "assistant" / "api"
+    sources = [ROOT / "shared" / "glossary.js"]
+    sources += sorted(ROOT.glob("cases/*/web/src/pages/article.astro"))
+    sources += sorted(ROOT.glob("openstudy/src/pages/*.astro"))
+    newest = max((p.stat().st_mtime for p in sources if p.exists()), default=0)
+    for name in ("site_index.json", "articles.json"):
+        f = api / name
+        if not f.exists():
+            print(f"  STALE: {name} does not exist — run ops/assistant "
+                  f"{'index' if 'index' in name else 'articles'}")
+            continue
+        age = newest - f.stat().st_mtime
+        if age > 60:
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(f.stat().st_mtime))
+            print(f"  STALE: {name} ({when}) is older than the pages it was built from "
+                  f"by {age/3600:.1f} h — numbers read from it are not what the site "
+                  f"serves. Rebuild with `ops/assistant "
+                  f"{'index' if 'index' in name else 'articles'}`.")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(prog="ops/assistant")
     sub = ap.add_subparsers(dest="cmd")
@@ -539,6 +574,7 @@ def main() -> int:
         return 0
 
     if args.cmd == "retrieval":
+        warn_if_stale()
         # WHAT THIS MEASURES, AND WHAT IT DOES NOT. Only whether the section that holds the
         # answer is among the ones handed to the model. It says nothing about the answer
         # itself — a model can still misread a section it was given — but every retrieval
@@ -886,6 +922,7 @@ def main() -> int:
         return brain.run_table()
 
     if args.cmd == "test":
+        warn_if_stale()
         # The widget is one served JS file, and a broken one takes the assistant off
         # every page silently — the page still renders, the launcher just never appears.
         # A backtick inside a CSS comment did exactly that, inside a template literal,

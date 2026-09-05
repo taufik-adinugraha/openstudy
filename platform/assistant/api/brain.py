@@ -938,6 +938,36 @@ INTENT = (
      "/contribute/", "How to contribute"),
     (r"\b(privacy|privasi|data saya|tracking|cookie)\b", "/rights/#visitors",
      "What is recorded"),
+
+    # ── the first-visit questions, which had no keywords and so had no answer ─────────
+    #
+    # Twelve of nineteen plausible opening questions were answered "That is not something
+    # this site covers" — including "where does the data come from?" on a site whose
+    # homepage advertises sixteen public data sources. The router cannot help: every word
+    # in "how do i use this" is a stopword or appears everywhere, so a lexical scorer finds
+    # nothing exactly when the question is most obvious. This table is the right place —
+    # a phrasing mapped to the page that answers it — and it was simply missing the
+    # questions a stranger asks before they ask anything about a case.
+    (r"\bwhere\s+(does|do)\s+the\s+data\s+come\s+from\b|\bwhat\s+data\s+(do you|is)\b|"
+     r"\b(data )?sources?\b|\bdari mana\s+datanya\b|\bsumber data\b",
+     "/standards/", "What a case must publish, and what is checked"),
+    (r"\bhow\s+(recent|current|old|fresh)\b|\bwhen\s+was\s+(this|the data)\s+(updated|"
+     r"collected)\b|\bdata\s+vintage\b|\bseberapa\s+baru\b|\bkapan\s+diperbarui\b",
+     "/standards/", "How freshness is stated"),
+    (r"\bcan i\s+(download|get|have|reuse|use)\s+(the\s+)?(data|code|figures?)\b|"
+     r"\b(bisa|boleh)\s+(saya\s+)?(unduh|download|pakai)\b",
+     "/rights/", "Rights and licences"),
+    (r"\bis\s+(this|it)\s+free\b|\bhow much\s+(does|is)\b|\bcost\b|\bberapa\s+biaya\b|"
+     r"\bgratis\b", "/rights/", "Rights and licences"),
+    (r"\bwho\s+(paid|pays|funds|funded|sponsors?)\b|\bfunding\b|\bcommercial\b|"
+     r"\bsiapa\s+(yang\s+)?(membiayai|mendanai)\b",
+     "/about/", "What the work is for, and the commercial relationship"),
+    (r"\bwhy\s+does\s+(this|it)\s+exist\b|\bwhat\s+is\s+(this|it)\s+for\b|"
+     r"\bwhat\s+makes\s+(this|it)\s+different\b|\bwhat\s+is\s+the\s+point\b|"
+     r"\buntuk\s+apa\s+(ini|situs ini)\b", "/about/", "What the work is for"),
+    (r"\bhow\s+(do|can)\s+i\s+(contact|reach|email|write to)\b|\bget in touch\b|"
+     r"\bcontact\b|\b(cara\s+)?(menghubungi|kontak)\b",
+     "/people/", "Who to write to"),
 )
 
 
@@ -1882,6 +1912,44 @@ METHOD_Q = re.compile(
     r"pakai (deep learning|jaringan saraf)|model apa)\b", re.I)
 
 
+# ── what the assistant itself can do ────────────────────────────────────────────────
+#
+# "what can you do?" and "how do i use this?" were the last of nineteen opening questions
+# still answered "That is not something this site covers". They are not about the site at
+# all — they are about the widget, and nothing in the index describes it. A reader who
+# cannot tell what to ask gets nothing out of an assistant however good its routing is.
+#
+# The glossary count is read from the index rather than typed, because that number has gone
+# stale before. The limitation is stated in the same breath as the capability: this thing
+# does not offer opinions, and saying so is more useful than letting a reader discover it.
+CAPABILITY = re.compile(
+    r"\bwhat\s+can\s+(you|this|i)\s+(do|ask)\b|\bhow\s+(do|can)\s+i\s+use\s+"
+    r"(this|you|it)\b|\bwhat\s+(are\s+you|do\s+you\s+do)\b|\bhelp\b|"
+    r"\bapa\s+(saja\s+)?yang\s+bisa\s+(kamu|saya)\b|"
+    r"\bbagaimana\s+cara\s+(pakai|menggunakan)\b|\bbisa\s+apa\b", re.I)
+
+
+def capability_answer(lang: str) -> dict:
+    terms = len(index().get("glossary") or {})
+    cases = len({c for pg in (index().get("pages") or []) if (c := case_of(pg.get("url")))})
+    if lang == "id":
+        msg = (f"Saya bisa mencarikan halaman di antara {cases} kasus dan halaman situs, "
+               f"menjelaskan {terms} istilah teknis dengan kata-kata situs ini sendiri, "
+               f"menyebutkan metode yang dipakai tiap kasus, dan menunjukkan lisensinya. "
+               f"Yang tidak saya lakukan: menilai apakah suatu hasil bagus atau layak "
+               f"dipakai — itu pertanyaan untuk penulisnya.")
+        label = "Sepuluh kasus, dan hasilnya"
+    else:
+        msg = (f"I can find you a page among {cases} cases and the site pages, explain any "
+               f"of {terms} technical terms in this site's own words, say which methods "
+               f"each case actually runs, and state the licence. What I will not do is "
+               f"judge whether a finding is good or fit to use — that is a question for "
+               f"the author.")
+        label = "All ten cases, and what came back"
+    return {"kind": "state", "source": "capability", "answer": msg,
+            "links": [{"url": "/work/", "label": label}]}
+
+
 # ── who is the author, asked by name ────────────────────────────────────────────────
 #
 # "who is taufik?" was answered "That is not something this site covers" — on a site with a
@@ -2527,6 +2595,9 @@ def plan(q: str, path: str | None, allow_claude: bool,
     if who_is_author(q):
         return "none", "the author: the CV page describes him in its own words"
 
+    if CAPABILITY.search(q):
+        return "none", "capability: what this assistant can and will not do"
+
     # BEFORE THE JUDGEMENT GATE, because "how should I cite this?" is procedural and the
     # gate catches it on "should i" — refusing a question whose answer is a page on this
     # site, with the wording reserved for questions that need the author's opinion.
@@ -3039,6 +3110,11 @@ def free_answer(q: str, path: str | None = None,
         au = author_answer(lang)
         if au:
             return au
+
+    if CAPABILITY.search(q):
+        cap = capability_answer(lang)
+        if cap:
+            return cap
 
     if WHERE_AM_I.search(_plain(q)):
         here = where_answer(path, q)
