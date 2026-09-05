@@ -50,8 +50,14 @@ PRUNE_BYTES = 1_500_000
 # "page" is on this list deliberately: it is which of forty-one public pages was open,
 # which is what decides the document a question is about, and it is the field that makes
 # the log replayable against the retriever. It is not who asked — see the note above.
-FIELDS = ("ts", "at", "q", "page", "kind", "links", "also_refer", "source", "lang", "ms",
-          "limited", "model", "cost_usd", "chars")
+# "tier" IS THE FIELD THE SPEND DECISION NEEDS, and it was the one missing. answer()
+# stamps out["tier"] with none | claude | gemini, but the whitelist below dropped it at the
+# last moment, so all 380 logged questions read tier: None. "model" is not a substitute: it
+# is None for every free answer, so the log could distinguish which MODEL answered but not
+# whether anything was paid for at all — the exact question to ask before opening the paid
+# path to readers.
+FIELDS = ("ts", "at", "q", "page", "kind", "tier", "links", "also_refer", "source", "lang",
+          "ms", "limited", "model", "cost_usd", "chars")
 
 
 def record(q: str, out: dict, ms: int, limited: bool, lang: str,
@@ -77,6 +83,7 @@ def record(q: str, out: dict, ms: int, limited: bool, lang: str,
         "lang": lang,
         "ms": ms,
         "limited": limited,
+        "tier": out.get("tier"),
         "model": out.get("model"),
         "cost_usd": out.get("cost_usd"),
         "chars": len(str(out.get("answer") or "")),
