@@ -655,11 +655,17 @@
     turns.length = 0;
     try { sessionStorage.removeItem(THREAD_KEY); } catch (e) { /* private mode */ }
     log.innerHTML = "";
-    hint = welcome();
-    log.appendChild(hint);
+    /* NO GREETING OVER A DISABLED FIELD. "Hi — I can find pages and explain terms" above a
+       box that cannot be typed into invites a question the reader is not allowed to ask,
+       and puts a second, cheerier account of the panel's state directly above the line
+       explaining that it is closed. When the notice is up, the notice is the whole panel. */
+    if (!closedNote || closedNote.hidden) {
+      hint = welcome();
+      log.appendChild(hint);
+    }
     showClear();
     input.value = "";
-    input.focus();
+    if (!input.disabled) input.focus();
   }
   clearBtn.addEventListener("click", clearThread);
   scrim.addEventListener("click", function () { setOpen(false, true); });
@@ -800,6 +806,12 @@
       if (closedNote) {
         closedNote.textContent = limitText(d);
         closedNote.hidden = false;
+      }
+      /* The greeting is drawn before the quota call resolves, so on a first load into a
+         closed panel it is already there and has to be taken back down. Only while it is
+         still the only thing in the log — never over a conversation the reader has had. */
+      if (hint && hint.parentNode === log && log.children.length === 1) {
+        hint.remove();
       }
       meter.setAttribute("data-out", "1");
       bar.style.width = "0%";
