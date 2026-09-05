@@ -195,6 +195,8 @@ def main() -> int:
     sub.add_parser("table")
     pp = sub.add_parser("personas", help="put reader questions to the live assistant and have the reader judge")
     pp.add_argument("--only", default="", help="one persona id")
+    pp.add_argument("--arm", default="author", choices=("author", "visitor"),
+                    help="author: the Claude path. visitor: the free ladder the public gets")
     sub.add_parser("retrieval", help="does retrieval supply the answering section?")
     sub.add_parser("articles")
     ct = sub.add_parser("cost")
@@ -318,6 +320,9 @@ def main() -> int:
           "student":    "an undergraduate learning the subject, who needs the idea explained "
                         "and somewhere to go next",
         }
+        print(f"  arm: {args.arm} — "
+              + ("the Claude path, author only" if args.arm == "author"
+                 else "the free ladder, which is what a visitor gets while ASSISTANT_LLM is off"))
         out = []
         for persona, page, q in rows:
             # STRAIGHT TO brain.answer, NOT THROUGH THE ENDPOINT. The five-a-day Claude
@@ -327,7 +332,13 @@ def main() -> int:
             # twelve personas end up reviewing refusals. Everything this test is about —
             # routing, retrieval, the prompt, the model — is in brain; the budget is not.
             try:
-                ans = brain.answer(q, [], path=page, allow_claude=True)
+                # TWO ARMS, BECAUSE THEY ARE DIFFERENT SITES. allow_claude is "author key AND
+                # budget" in main.py, and ASSISTANT_LLM is off, so a visitor's explanatory
+                # question resolves to no tier at all: what the public gets is the free
+                # ladder — glossary, intent table, router — and nothing else. Running only
+                # the author's arm measures what the site could deliver and calls it what
+                # readers receive, which is the more flattering of the two and the wrong one.
+                ans = brain.answer(q, [], path=page, allow_claude=(args.arm == "author"))
             except Exception as e:
                 print(f"  {persona:11} ASK FAILED  {e}"); continue
             reply = str(ans.get("answer") or "")
