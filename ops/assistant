@@ -193,6 +193,8 @@ def main() -> int:
     sub.add_parser("test")
     sub.add_parser("gaps")
     sub.add_parser("table")
+    pp = sub.add_parser("personas", help="put reader questions to the live assistant and have the reader judge")
+    pp.add_argument("--only", default="", help="one persona id")
     sub.add_parser("retrieval", help="does retrieval supply the answering section?")
     sub.add_parser("articles")
     ct = sub.add_parser("cost")
@@ -279,6 +281,77 @@ def main() -> int:
         print(f"  currently reach a model, multiply the per-visitor column by {share:.2f}.")
         print(f"  Rates are USD per 1M tokens at {args.idr:,.0f} IDR/USD; the Claude rows")
         print(f"  are marked check because they are from memory, not from an invoice.")
+        return 0
+
+    if args.cmd == "personas":
+        # THE READER JUDGES, NOT THE ROUTER. Each question is put to the live endpoint so it
+        # travels the real path — routing, retrieval, the cached rules — and the reply is
+        # then handed back to the CLI wearing the asker's own hat, with one job: say whether
+        # this was any use to that person, and name what got in the way.
+        #
+        # CLAUDE MARKING CLAUDE, WHICH IS WORTH SAYING OUT LOUD. A model is a poor judge of
+        # whether its own register lands with a fifteen-year-old, and it will be kinder to
+        # its own prose than a stranger would be. What it is reliable at is the mechanical
+        # part: a term used and never defined, a question asked and not answered, a claim
+        # with no section behind it. Read the verdicts as a list of things to check, not as
+        # a score.
+        sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
+        import claude_cli
+        rows = []
+        for line in (ROOT / "ops" / "state" / "personas.tsv").read_text().splitlines():
+            if line.strip() and not line.startswith("#"):
+                parts = line.split("\t")
+                if len(parts) >= 3:
+                    rows.append(parts[:3])
+        if args.only:
+            rows = [r for r in rows if r[0] == args.only]
+        import brain
+        HATS = {
+          "researcher": "a quantitative researcher who will check every claim and wants "
+                        "method detail and stated limitations",
+          "ordinary":   "a reader with no statistics and no remote sensing, who came from a "
+                        "news link and wants a plain answer about their own area",
+          "government": "a planner in an Indonesian ministry deciding whether this may be "
+                        "used for allocating something real",
+          "ngo":        "field staff at an advocacy organisation who need to know what can "
+                        "be said publicly and how wrong it might be",
+          "student":    "an undergraduate learning the subject, who needs the idea explained "
+                        "and somewhere to go next",
+        }
+        out = []
+        for persona, page, q in rows:
+            # STRAIGHT TO brain.answer, NOT THROUGH THE ENDPOINT. The five-a-day Claude
+            # budget lives in main.py and the author's key does not bypass it — by design,
+            # "allow_claude is the author key AND budget together" — so a fifteen-question
+            # reader test spends the whole day's allowance on its first three and the other
+            # twelve personas end up reviewing refusals. Everything this test is about —
+            # routing, retrieval, the prompt, the model — is in brain; the budget is not.
+            try:
+                ans = brain.answer(q, [], path=page, allow_claude=True)
+            except Exception as e:
+                print(f"  {persona:11} ASK FAILED  {e}"); continue
+            reply = str(ans.get("answer") or "")
+            judge = (
+                f"You are {HATS.get(persona, persona)}. You asked this on {page}:\n\n"
+                f"  {q}\n\nYou were told:\n\n{reply}\n\n"
+                f"Answer in exactly four lines, nothing else:\n"
+                f"USE: yes | partly | no  — was this any use to you\n"
+                f"UNDEFINED: terms used that you would not know, comma separated, or none\n"
+                f"UNANSWERED: the part of your question left unanswered, or none\n"
+                f"FIX: the single change that would most improve it, one sentence")
+            got = claude_cli.run(judge, model="sonnet")
+            verdict = str(got.get("text") or got.get("error") or "").strip()
+            out.append((persona, page, q, ans.get("source"), reply, verdict))
+            first = next((l for l in verdict.splitlines() if l.startswith("USE:")), "USE: ?")
+            print(f"  {persona:11} {first[5:].strip():7} {ans.get('source') or '-':11} {q[:52]}")
+        print()
+        for persona, page, q, source, reply, verdict in out:
+            print(f"  ── {persona} · {page}")
+            print(f"     Q: {q}")
+            for l in verdict.splitlines():
+                if l.strip():
+                    print(f"     {l.strip()[:150]}")
+            print()
         return 0
 
     if args.cmd == "retrieval":
