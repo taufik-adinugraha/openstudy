@@ -1863,6 +1863,72 @@ def live_answer(q: str, lang: str) -> dict:
                                                        else "How freshness is stated")}]}
 
 
+# ── which cases run a learned model, answered from the records ───────────────────────
+#
+# THE QUESTION THAT WAS ANSWERED WRONGLY. Asked on /work/ whether any of the ten cases uses
+# a deep learning model, the assistant said none did — with a correct-sounding account of
+# what each one uses instead. rice-security had run a pre-registered 1-D CNN three days
+# earlier. The answer was faithful to the published prose and wrong about the work, because
+# the prose describes what a case PUBLISHES and the records show what it HAS.
+#
+# So this is not answered from prose at all. records.py reads the case records directly —
+# dl_results.json, dl_gates.json — and reports what is there, with each file's own declared
+# date. It is a lookup, not a judgement, and it costs nothing: exactly the shape of the
+# credentials and licence answers above, for the same reason. A model asked this question
+# can only report what its excerpt happened to contain.
+METHOD_Q = re.compile(
+    r"\b(deep[- ]learning|neural net(work)?|\bCNN\b|convolutional|transformer|"
+    r"machine[- ]learning|\bML\b model|learned model|which model|what model|"
+    r"pakai (deep learning|jaringan saraf)|model apa)\b", re.I)
+
+
+def methods_answer(lang: str) -> dict:
+    """Which cases hold a learned model, and whether it has actually run."""
+    try:
+        import records as _rec
+        rows = [r for r in _rec.survey() if r["deep_learning"]]
+    except Exception:
+        return {}
+    if not rows:
+        return {}
+    ran, prep = [], []
+    for r in rows:
+        m = _rec.methods(r["case"])
+        done = [v for v in m["records"].values() if v.get("ran")]
+        (ran if done else prep).append((r["case"], done[0]["ran"][:10] if done else None))
+    # THE DIRECTORY NAME IS NOT THE URL. Splitting on the hyphen gave "/fire/" for
+    # fire-haze, which is a 404 — and this answer bypasses _shape, so nothing downstream
+    # would have caught it. Match the directory against the slugs the site actually serves.
+    def slug(c: str) -> str | None:
+        parts = c.lower().split("-")
+        for sl in SLUG_TO_CASE:
+            if sl in parts or sl == c.lower().replace("-", ""):
+                return f"/{sl}/"
+        return None
+    if lang == "id":
+        bits = []
+        if ran:
+            bits.append("sudah dijalankan: " + ", ".join(f"{c} ({d})" for c, d in ran))
+        if prep:
+            bits.append("sudah didaftarkan tapi belum dijalankan: "
+                        + ", ".join(c for c, _ in prep))
+        msg = ("Dari sepuluh kasus, yang memakai model deep learning — " + "; ".join(bits)
+               + ". Sisanya memakai metode lain: gradient boosting, deteksi backscatter, "
+               "atau indeks yang sudah diterbitkan.")
+    else:
+        bits = []
+        if ran:
+            bits.append("run and recorded: " + ", ".join(f"{c} ({d})" for c, d in ran))
+        if prep:
+            bits.append("pre-registered but not yet run: " + ", ".join(c for c, _ in prep))
+        msg = ("Of the ten cases, these hold a deep learning model — " + "; ".join(bits)
+               + ". The rest use other methods: gradient boosting, an unsupervised "
+               "backscatter detector, or a published index.")
+    links = [{"url": u, "label": c} for c, u in
+             ((c, slug(c)) for c, _ in ran + prep) if u][:3]
+    return {"kind": "state", "source": "records", "answer": msg, "links": links}
+
+
 WHERE_AM_I = re.compile(
     # Both word orders, because a direct question and an embedded one differ: "what am i
     # reading" against "do you know what i am reading".
@@ -2223,6 +2289,9 @@ def plan(q: str, path: str | None, allow_claude: bool,
 
     if LIVE_NOW.search(q) and LIVE_WHAT.search(q):
         return "none", "live conditions: every page here is a finished snapshot"
+
+    if METHOD_Q.search(q) and not names_a_case(q) and not case_of(path):
+        return "none", "methods: the case records say which models exist"
 
     # BEFORE THE JUDGEMENT GATE, because "how should I cite this?" is procedural and the
     # gate catches it on "should i" — refusing a question whose answer is a page on this
@@ -2699,6 +2768,15 @@ def free_answer(q: str, path: str | None = None,
     live = live_answer(q, lang)
     if live:
         return live
+
+    # A QUESTION THAT NAMES A CASE IS NOT A SURVEY QUESTION. "which model does the rice
+    # case use?" was getting the whole-site answer, which is true and not what was asked.
+    # Naming a case is the reader saying which document they mean, so it goes to the normal
+    # path where that document can answer.
+    if METHOD_Q.search(q) and not names_a_case(q) and not case_of(path):
+        meth = methods_answer(lang)
+        if meth:
+            return meth
 
     if WHERE_AM_I.search(_plain(q)):
         here = where_answer(path, q)
