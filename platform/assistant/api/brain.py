@@ -3613,7 +3613,10 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
         plain = plain_prompt(q, history, path)
         plan_ = {**plan_, "fixed": plain["fixed"], "varying": plain["varying"]}
         source, case = "article", plain.get("case") or case
-        cap = 1600
+        # The streaming ceiling is the one a reader actually meets, because the widget
+        # streams. Capping here does not shorten the answer — the model has already written
+        # it — it just stops showing it, which is worse than either alternative.
+        cap = 10 ** 9
 
     whole, shown, hold, stopped = "", 0, "", False
     info = {}
@@ -4010,9 +4013,16 @@ def _shape(out: dict, q: str, model: str, source: str | None = None,
     # failed, the ladder's Claude branch answered instead, the model's own JSON tail carried
     # a kind of "refer", and refer caps at 700. The prose was a model's and the ceiling was
     # a router's. In plain mode every model answer gets the same room.
-    _cap = (3000 if answer_mode() == "plain"
-            else (1400 if kind == "explain" else 700))
-    reply = str(out.get("answer") or "").strip()[:_cap]
+    # NO CEILING IN PLAIN MODE. The caps were written for a router's prose and then applied
+    # to a model's: 700 characters cut "any conclusion about light polution?" mid-clause,
+    # and raising the number only moved the place it happens. If the model wrote it, the
+    # reader gets it — the model's own output limit is the bound, and the PROMPT is where
+    # length is decided, which is where it belongs. Ladder caps stay: there the prose really
+    # is the router's, and a referral should be a sentence.
+    _cap = None if answer_mode() == "plain" else (1400 if kind == "explain" else 700)
+    reply = str(out.get("answer") or "").strip()
+    if _cap is not None:
+        reply = reply[:_cap]
 
     # The second line, in code. If the question asks for judgement, it is referred no
     # matter what the model decided to do with it.
