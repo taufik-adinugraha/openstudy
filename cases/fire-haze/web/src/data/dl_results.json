@@ -1,0 +1,103 @@
+{
+ "case": "fire-haze",
+ "ran": "2026-09-05T13:12:31Z",
+ "status": "run",
+ "device": "cuda",
+ "host": {
+  "device": "cuda",
+  "vcpu": 4,
+  "gpu_name": "Tesla T4",
+  "gpu_vram_gb": 14.6,
+  "torch": "2.14.0+cu130",
+  "ram_gb": 15.4,
+  "instance_type": "g4dn.xlarge"
+ },
+ "epochs": 60,
+ "batch": 16,
+ "lr": 0.002,
+ "params": 88179,
+ "receptive_field_cells": 31,
+ "blocks": 73,
+ "cells_per_fold": {
+  "0": 502,
+  "1": 605,
+  "2": 351,
+  "3": 497
+ },
+ "seasons": [
+  2016,
+  2017,
+  2018
+ ],
+ "results": {
+  "full": {
+   "pooled_auc": 0.690842,
+   "per_fold": {
+    "0": {
+     "n": 1650576,
+     "auc": 0.720977
+    },
+    "1": {
+     "n": 1989240,
+     "auc": 0.66529
+    },
+    "2": {
+     "n": 1154088,
+     "auc": 0.698303
+    },
+    "3": {
+     "n": 1634136,
+     "auc": 0.683868
+    }
+   },
+   "n": 6428040
+  },
+  "ablation": {
+   "pooled_auc": 0.827903,
+   "per_fold": {
+    "0": {
+     "n": 1650576,
+     "auc": 0.850727
+    },
+    "1": {
+     "n": 1989240,
+     "auc": 0.819913
+    },
+    "2": {
+     "n": 1154088,
+     "auc": 0.804786
+    },
+    "3": {
+     "n": 1634136,
+     "auc": 0.826626
+    }
+   },
+   "n": 6428040
+  }
+ },
+ "baseline": {
+  "what": "the case's existing LightGBM over per-cell tabular features",
+  "spatially_blocked_auc": {
+   "1": 0.87,
+   "7": 0.813858
+  },
+  "forecast_path_auc": {
+   "1": 0.875384,
+   "3": 0.848293,
+   "7": 0.822126
+  },
+  "vs_fwi_at_lead1": {
+   "model": 0.881442,
+   "fwi": 0.790867,
+   "rows": 266658
+  },
+  "anchor_auc": {
+   "2015": 0.908672,
+   "2019": 0.903996
+  },
+  "base_rate": 0.037811992458043196,
+  "rounds": 400,
+  "neg_sample_rate": 0.06
+ },
+ "peak_rss_gb": 4.22
+}

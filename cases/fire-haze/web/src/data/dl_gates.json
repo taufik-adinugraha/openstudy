@@ -1,0 +1,138 @@
+{
+ "case": "fire-haze",
+ "artefact": "spatial deep-learning fire-risk model",
+ "registered": "2026-09-02T06:31:33Z",
+ "status": "run",
+ "task": {
+  "input": "a (days, 61, 97, C) raster: the case's own per-cell features on the native 0.25 deg ERA5 grid, no regridding",
+  "grid": {
+   "rows": 61,
+   "cols": 97,
+   "cells": 5917,
+   "land_cells": 1955,
+   "deg": 0.25,
+   "lat": [
+    -9.0,
+    6.0
+   ],
+   "lon": [
+    95.0,
+    119.0
+   ]
+  },
+  "target": "fire in the cell at lead 1, 3 and 7 days",
+  "families": {
+   "dryness": 8,
+   "atmosphere": 9,
+   "soil": 4,
+   "fuel": 12,
+   "fire_history": 7,
+   "season": 2,
+   "ocean": 4,
+   "foresight": 3
+  },
+  "split": "2 deg spatial blocks, 4 folds over 73 blocks, plus season-held-out folds \u2014 the design the tabular model already uses, reused unchanged",
+  "anchors": [
+   2015,
+   2019
+  ]
+ },
+ "baseline": {
+  "what": "the case's existing LightGBM over per-cell tabular features",
+  "spatially_blocked_auc": {
+   "1": 0.87,
+   "7": 0.813858
+  },
+  "forecast_path_auc": {
+   "1": 0.875384,
+   "3": 0.848293,
+   "7": 0.822126
+  },
+  "vs_fwi_at_lead1": {
+   "model": 0.881442,
+   "fwi": 0.790867,
+   "rows": 266658
+  },
+  "anchor_auc": {
+   "2015": 0.908672,
+   "2019": 0.903996
+  },
+  "base_rate": 0.037811992458043196,
+  "rounds": 400,
+  "neg_sample_rate": 0.06
+ },
+ "why_this_comparison_is_fair": [
+  "the baseline trains on the same labels, folds and features",
+  "the only addition is the spatial neighbourhood, which is the treatment",
+  "the blocked baseline is the comparator, not the higher forecast-path one"
+ ],
+ "declared_limits": [
+  "ERA5 at 0.25 deg is already spatially smooth, so neighbours are correlated and some spatial signal is in the per-cell features already",
+  "three training folds only; the case's own note attributes this to the CDS queue rather than to the method, and it binds both models equally",
+  "sea cells carry no target and are masked in the loss, but remain visible to the convolution because smoke crosses water"
+ ],
+ "gates": [
+  {
+   "id": "G-F1",
+   "hard": true,
+   "name": "Beats the tabular model at one day, spatially blocked",
+   "threshold": {
+    "auc_at_lead1_above": 0.87
+   },
+   "why": "The floor. Same labels, same folds, same features, plus the neighbourhood. Failing this means the architecture is losing information the tabular model keeps, which would be a finding about the model rather than about fire."
+  },
+  {
+   "id": "G-F2",
+   "hard": true,
+   "name": "The gain grows with forecast lead",
+   "threshold": {
+    "auc_gain_at_lead7_exceeds_gain_at_lead1": true,
+    "baseline_lead1": 0.87,
+    "baseline_lead7": 0.813858
+   },
+   "why": "THE GATE THAT CARRIES THE ARGUMENT. Tomorrow's fire is mostly this cell's own dryness; next week's depends on conditions moving across the map. So if the convolution is buying spatial context, the gain must be larger at seven days than at one. Equal gains at every lead would mean a better function approximator, not a spatial model, and this gate fails in that case even if G-F1 passes handsomely."
+  },
+  {
+   "id": "G-F3",
+   "hard": false,
+   "name": "Still beats the operational index it is meant to replace",
+   "threshold": {
+    "auc_above": 0.790867,
+    "on_rows": 266658
+   },
+   "why": "The Fire Weather Index scores 0.791 on the 266,658 rows where it is defined. Soft, because the existing tabular model already clears it at 0.881 \u2014 listed so the comparison a practitioner actually cares about is on the record either way."
+  },
+  {
+   "id": "G-F4",
+   "hard": true,
+   "name": "Holds up on the two catastrophic haze years, held out entirely",
+   "threshold": {
+    "anchor_auc_at_least": {
+     "2015": 0.888672,
+     "2019": 0.883996
+    }
+   },
+   "why": "2015 and 2019 are the seasons the instrument exists for, and the tabular model scores 0.909 and 0.904 on them with neither year in training. Two points of slack, registered here, because anchor years are single seasons and noisier than a pooled fold. A model that only works in ordinary years is useless for the purpose."
+  },
+  {
+   "id": "G-F5",
+   "hard": true,
+   "name": "The neighbourhood is what helps \u2014 1x1 ablation must be worse",
+   "threshold": {
+    "full_model_auc_exceeds_1x1_ablation_by": 0.005
+   },
+   "why": "The control the rice case had to add afterwards, registered before the fact. Same architecture, same depth, same parameter budget, kernels reduced to 1x1 so the model sees only its own cell. If the ablation scores within 0.005 AUC of the full model, the spatial field of view contributed nothing and the write-up says the gain was from being a neural network."
+  },
+  {
+   "id": "G-F6",
+   "hard": true,
+   "name": "The gain is not one region",
+   "threshold": {
+    "spatial_folds_improving_at_least": 3,
+    "of_folds": 4
+   },
+   "why": "Four 2-degree spatial folds over 73 blocks. Three of four must improve on the tabular model within their own held-out blocks. Sumatra and Kalimantan burn differently; a mean that rests on one of them is not a result."
+  }
+ ],
+ "ran": "2026-09-05T13:12:31Z"
+}
