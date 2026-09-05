@@ -111,7 +111,14 @@ export const ERAS = [
       "engineering with dashboards over every process — now used directly by senior " +
       "management and business staff to interrogate the company's own data by asking. " +
       "And agentic environments where several agents cooperate to watch for problems " +
-      "and resolve them.",
+      "and resolve them.\n\n" +
+      "Alongside that, and still at the research stage: quantitative trading on the US " +
+      "market. Machine-learning and deep-learning models are tried against one another " +
+      "inside a system that runs end to end on its own and retrains as new data arrives. " +
+      "It is labelled research here for the same reason everything else on this site " +
+      "carries its status — an automated system that has not been tested out of sample, " +
+      "forward, on money, is a hypothesis with good tooling, and calling it anything " +
+      "else would be the one claim on this page that could not be checked.",
   },
 ];
 
@@ -155,7 +162,7 @@ export const ROLES = [
     segments: [[2024.0, 2024.17], [2024.75, 2024.92]],
     worked: "~4 months of work",
     note: "Built solo · two projects of about two months each, four months of work in total · pileg and pilpres on 14 February 2024, pilkada on 27 November 2024 · thousands of polling stations reporting by WhatsApp and SMS, validated on arrival, live dashboard and a feed to national media the same afternoon" },
-  { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "Advanced analytics and AI", span: [2024.95, 2026.75], note: "Recommendation engine · semantic search · diagnostic engine · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · AWS, GCP, Azure; Kafka, Debezium, Airflow, GitHub Actions" },
+  { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "Advanced analytics and AI", span: [2024.95, 2026.75], note: "Recommendation engine · semantic search · diagnostic engine · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · quantitative trading research on US equities, ML and deep learning, self-retraining, research stage · AWS, GCP, Azure; Kafka, Debezium, Airflow, GitHub Actions" },
   { era: "bati", org: "dakwah-lens.id", url: "https://dakwah-lens.id", what: "Community project", span: [2025.6, 2026.75], note: "Non-profit media monitoring and generative AI · 27 news outlets and 4 social platforms · every citation retrieved from a verified corpus, never generated" },
   { era: "bati", org: "openstudy.id", url: "/", what: "Public-data case studies", span: [2026.2, 2026.75], note: "Ten public-data cases · 42 checks written before the analyses ran",
     // SCREEN ONLY. On the site this clause is the whole argument: the checks were
@@ -220,7 +227,7 @@ export const CAPABILITIES = [
     name: "Statistics and machine learning",
     since: "physics",
     eras: ["physics", "telkom", "quickcount", "bati"],
-    note: "Forecasting, classification, imbalanced-class problems, and the evaluation that decides whether any of it is real.",
+    note: "Forecasting, classification, imbalanced-class problems, and the evaluation that decides whether any of it is real — including deep-learning models on financial time series, in a research system that retrains itself and is judged out of sample or not at all.",
   },
   {
     name: "Computer vision",
