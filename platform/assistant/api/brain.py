@@ -1201,7 +1201,17 @@ def _terms(q: str) -> list[str]:
     stronger locator than any word in the sentence.
     """
     words = re.findall(r"[A-Za-z][A-Za-z0-9'’\-]+|\d+(?:[.,]\d+)?%?", q.lower())
-    kept = [w for w in words if w not in _DULL and len(w) > 2]
+    # A LETTER STUCK TO A DIGIT IS AN IDENTIFIER, NOT NOISE. The length rule dropped every
+    # two-character token, and on this site those are the names of things: P0, P1 and P2 are
+    # the poverty case's three measures and the labels on its own metric switcher, R2 is the
+    # score quoted in every findings section, S3 is in the CV's cloud row. Asked "does he
+    # know S3?" the tokeniser returned ["know"], so the one section that says
+    # "AWS (EC2, S3, ECS, Kafka)" was never searched for, the timeline was sent instead, and
+    # the answer said the page does not break the platforms down into individual services.
+    # It does, in the row the retriever could not see.
+    ident = lambda w: (len(w) <= 2 and any(c.isalpha() for c in w)
+                       and any(c.isdigit() for c in w))
+    kept = [w for w in words if w not in _DULL and (len(w) > 2 or ident(w))]
     # Expansions are appended, never substituted: the reader's own word still scores, so a
     # synonym can only add a way to find the right section, not take one away.
     out = list(kept)
@@ -1426,7 +1436,16 @@ CREDENTIALS = re.compile(
     r"gelar|pendidikan\w*|almamater)\b"
     r"|\bdegrees?\b"
     r"|\b(academic|education(?:al)?)\s+(background|history|record)\b"
-    r"|\bwhere\s+did\s+\w+\s+(study|graduate)\b",
+    r"|\bwhere\s+did\s+\w+\s+(study|graduate)\b"
+    # "S3" IS AN INDONESIAN LEVEL OF STUDY AND ALSO A BUCKET. This CV lists
+    # "AWS (EC2, S3, ECS, Kafka)" in its cloud row, /stack/ counts "34 S3-hosted public
+    # buckets", and every case article has a section with id="s3" — so a bare \bs-?3\b
+    # would turn a question about object storage, or about the third section of an
+    # article, into a question about somebody's education. It is only the level of study when an
+    # Indonesian asks it as one, so the marker has to be there: lulusan S3, gelar S3,
+    # sudah S3, apakah dia S3. "does he know S3?" is left to the ordinary path.
+    r"|\b(lulusan|gelar|bergelar|pendidikan|tamat|sudah|apakah)\s+(\w+\s+)?s-?3\b"
+    r"|\b(dia|beliau|taufik|nugraha)\s+s-?3\b",
     re.I)
 
 
