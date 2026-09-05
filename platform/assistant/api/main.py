@@ -51,6 +51,12 @@ import traffic  # noqa: E402
 # Five rather than twenty because the unit changed. Twenty questions of which most were
 # free is roughly five paid ones, so this is the same money with an honest label — and the
 # label is what the reader sees, so it had better describe what is actually scarce.
+#
+# THE DEFAULT IS THE READER'S CEILING; THE ENV VAR IS THE MACHINE'S. There is no separate
+# author allowance — ASSISTANT_DEV_PER_DAY looks like one and is read by nothing — so
+# raising this raises it for whoever asks, author included. The server runs 20 while plain
+# mode is being evaluated on low traffic (2026-09-05); the paid tier is still off for the
+# public, so 20 currently describes the author's own experimenting.
 CLAUDE_PER_DAY = int(os.environ.get("ASSISTANT_CLAUDE_PER_DAY", "5") or 5)
 WINDOW = 24 * 3600
 
@@ -199,7 +205,7 @@ DEV_COOKIE = "os_author"
 # key arrives without anything changing.
 #
 # THREE THINGS STAND BETWEEN THIS AND A SURPRISE INVOICE, and none of them is this switch:
-#   * ASSISTANT_CLAUDE_PER_DAY — five long answers per visitor per rolling day
+#   * ASSISTANT_CLAUDE_PER_DAY — long answers per visitor per rolling day (5, server 20)
 #   * PER_DAY_TOTAL            — the whole-service backstop
 #   * spend.py                 — the Rp 500,000/month ceiling, on disk, with an apology
 # At roughly Rp 80-100 a cached answer, that ceiling is about 5,000 answers a month, so
