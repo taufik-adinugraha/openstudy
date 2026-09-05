@@ -285,7 +285,7 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
                              {"url": "/about/", "label": labels["about"]}]}
         # logged too: a visitor hitting the cap is a fact about the cap, not about them
         # (qlog.py explains what is kept and what is deliberately not — never the IP above)
-        qlog.write(body.q, blocked, 0, True, lang)
+        qlog.write(body.q, blocked, 0, True, lang, page=body.path)
         return JSONResponse(blocked, status_code=429)
     t0 = time.monotonic()
     # OFF THE EVENT LOOP. brain.answer is synchronous: it makes a blocking HTTP call to
@@ -312,7 +312,7 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
         meter = {"metered": True, "remaining": max(0, CLAUDE_PER_DAY - used),
                  "limit": CLAUDE_PER_DAY, "reset_in": reset_in}
 
-    qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
+    qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang, page=body.path)
     out.update(meter)
     return JSONResponse(out)
 
@@ -361,7 +361,7 @@ async def stream(body: Ask, request: Request):
             # side — and no threadpool hop for an answer that took a millisecond.
             out = brain.answer(body.q, history, path, False)
             out.update(meter)
-            qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
+            qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang, page=body.path)
             yield sse("done", out)
             return
 
@@ -374,7 +374,7 @@ async def stream(body: Ask, request: Request):
                 # fallback answer replaces it rather than being appended to it.
                 out = brain.answer(body.q, history, path, False)
                 out.update(meter, replaces=True)
-                qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang)
+                qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang, page=body.path)
                 yield sse("done", out)
                 return
             else:
@@ -390,7 +390,7 @@ async def stream(body: Ask, request: Request):
             meter.update({"metered": True, "remaining": max(0, CLAUDE_PER_DAY - u),
                           "limit": CLAUDE_PER_DAY, "reset_in": r})
         final.update(meter)
-        qlog.write(body.q, final, round((time.monotonic() - t0) * 1000), False, lang)
+        qlog.write(body.q, final, round((time.monotonic() - t0) * 1000), False, lang, page=body.path)
         yield sse("done", final)
 
     return StreamingResponse(body_iter(), media_type="text/event-stream", headers={

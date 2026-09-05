@@ -193,6 +193,7 @@ def main() -> int:
     sub.add_parser("test")
     sub.add_parser("gaps")
     sub.add_parser("table")
+    sub.add_parser("retrieval", help="does retrieval supply the answering section?")
     sub.add_parser("articles")
     ct = sub.add_parser("cost")
     ct.add_argument("--in-rate", type=float, default=None,
@@ -279,6 +280,55 @@ def main() -> int:
         print(f"  Rates are USD per 1M tokens at {args.idr:,.0f} IDR/USD; the Claude rows")
         print(f"  are marked check because they are from memory, not from an invoice.")
         return 0
+
+    if args.cmd == "retrieval":
+        # WHAT THIS MEASURES, AND WHAT IT DOES NOT. Only whether the section that holds the
+        # answer is among the ones handed to the model. It says nothing about the answer
+        # itself — a model can still misread a section it was given — but every retrieval
+        # failure found so far ended as a confident wrong answer, so this is the layer
+        # where the damage is cheapest to stop.
+        sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
+        import brain
+        rows = []
+        for line in (ROOT / "ops" / "state" / "retrieval-eval.tsv").read_text().splitlines():
+            if not line.strip() or line.startswith("#"):
+                continue
+            parts = line.split("\t")
+            if len(parts) >= 3:
+                rows.append(parts[:4] if len(parts) > 3 else parts[:3] + [""])
+        if not rows:
+            print("  no labelled rows"); return 1
+        # RECALL ALONE DOES NOT DISCRIMINATE, so the rank is reported beside it. Removing
+        # the rarity weighting entirely left recall at 9 of 9 on this set while pushing the
+        # answering section down the order: the budget is wide enough to admit five or six
+        # sections, so a ranking regression hides inside it until the day a longer article
+        # crowds the right one out. That is exactly how the temporal section was lost.
+        hits = ranks = 0
+        misses = []
+        for doc, want, q, origin in rows:
+            head, chosen = brain.sections_for(doc, q)
+            got = [s["anchor"] for s in chosen]
+            secs = (brain.articles().get(doc) or {}).get("sections") or []
+            terms = brain._terms(q)
+            df, n = brain._df(secs, terms), len(secs)
+            order = [s["anchor"] for s in sorted(secs, key=lambda s: -brain._score(s, terms, df, n))]
+            rank = order.index(want) + 1 if want in order else 0
+            if want in got:
+                hits += 1
+                ranks += 1 / rank if rank else 0
+                mark = "ok  "
+            else:
+                mark = "MISS"
+                misses.append((doc, want, q, got, rank, len(secs)))
+            print(f"  {mark} {doc:9} want {want:9} rank {rank or '-':>3}/{len(secs):<3} "
+                  f"got {','.join(got)[:34]:34} {q[:40]}")
+        n = len(rows)
+        print(f"\n  supplied {hits}/{n} ({100*hits/n:.0f}%)   mean reciprocal rank {ranks/n:.2f}")
+        for doc, want, q, got, rank, total in misses:
+            print(f"    missed: {q}")
+            print(f"            wanted {doc}/{want}, ranked {rank or 'unscored'} of {total}, "
+                  f"supplied {', '.join(got) or 'nothing'}")
+        return 1 if misses else 0
 
     if args.cmd == "articles":
         # FULL TEXT, kept separate from site_index.json on purpose. The index is loaded

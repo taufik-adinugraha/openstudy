@@ -47,16 +47,29 @@ PRUNE_BYTES = 1_500_000
 # "chars" is the length of the answer, added because a reader twice saw the widget's
 # "No answer came back." and the log could not distinguish that from a good reply:
 # kind, source and links were all populated, and the empty answer left no trace.
-FIELDS = ("ts", "at", "q", "kind", "links", "also_refer", "source", "lang", "ms",
+# "page" is on this list deliberately: it is which of forty-one public pages was open,
+# which is what decides the document a question is about, and it is the field that makes
+# the log replayable against the retriever. It is not who asked — see the note above.
+FIELDS = ("ts", "at", "q", "page", "kind", "links", "also_refer", "source", "lang", "ms",
           "limited", "model", "cost_usd", "chars")
 
 
-def record(q: str, out: dict, ms: int, limited: bool, lang: str) -> dict:
-    """Build the one line that gets written. Pure, so the test can assert on it."""
+def record(q: str, out: dict, ms: int, limited: bool, lang: str,
+           page: str | None = None) -> dict:
+    """Build the one line that gets written. Pure, so the test can assert on it.
+
+    THE PATH IS THE HALF OF THE QUESTION THAT WAS MISSING. 321 logged questions carried no
+    record of the page they were asked on, and the page is what decides which document
+    should answer: the same eight words mean the CV on /cv/ and the forest article on
+    /forest/. Without it the log cannot be replayed against the retriever, which is the one
+    use that would make it worth keeping. A path is not personal — it is which of forty-one
+    public pages was open, and it is already in the request.
+    """
     return {
         "ts": round(time.time()),
         "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "q": (q or "")[:500],
+        "page": (page or "")[:120] or None,
         "kind": out.get("kind"),
         "links": len(out.get("links") or []),
         "also_refer": bool(out.get("also_refer")),
@@ -90,11 +103,11 @@ def prune(path: pathlib.Path | None = None) -> int:
 
 
 def write(q: str, out: dict, ms: int, limited: bool, lang: str,
-          path: pathlib.Path | None = None) -> None:
+          path: pathlib.Path | None = None, page: str | None = None) -> None:
     """Append one line. Never raises: a broken log must not break an answer."""
     p = path or PATH
     try:
-        rec = record(q, out, ms, limited, lang)
+        rec = record(q, out, ms, limited, lang, page)
         rec = {k: rec[k] for k in FIELDS}     # the whitelist, enforced at the last moment
         p.parent.mkdir(parents=True, exist_ok=True)
         with p.open("a", encoding="utf-8") as fh:
