@@ -91,7 +91,11 @@ def record(q: str, out: dict, ms: int, limited: bool, lang: str,
         # deliberately not kept: without this the log can say an answer happened and never
         # say whether it was grounded, which is the one quality question worth asking of a
         # model answer after the fact.
-        "ungrounded": out.get("ungrounded"),
+        # COUNT, NOT TEXT. The quotations are handed to the caller for diagnosis and
+        # dropped here: the log's whole discipline is that it keeps no answer prose, and a
+        # 240-character quotation is answer prose.
+        "ungrounded": ({k: v for k, v in (out.get("ungrounded") or {}).items()
+                        if k != "quote_texts"} or None) if out.get("ungrounded") else None,
         "model": out.get("model"),
         "cost_usd": out.get("cost_usd"),
         "chars": len(str(out.get("answer") or "")),

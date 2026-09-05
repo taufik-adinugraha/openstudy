@@ -646,8 +646,8 @@ def main() -> int:
                 figs = d["ungrounded"].get("figures") or []
                 if figs:
                     bad.append("ungrounded figures: " + ", ".join(figs))
-                if d["ungrounded"].get("quotes"):
-                    bad.append(f"{d['ungrounded']['quotes']} unfound quotation(s)")
+                for qt in (d["ungrounded"].get("quote_texts") or [])[:3]:
+                    bad.append(f"quotation not in the material: {qt[:90]!r}")
             mark = "ok  " if not bad else "FAIL"
             if bad:
                 failed += 1
@@ -659,8 +659,16 @@ def main() -> int:
                 print(f"        {b}")
                 notes.append((r["q"][:40], b))
             if bad and args.show:
+                # WRAPPED, NOT TRUNCATED. The first version cut every line at 110 characters,
+                # which reliably hid the quotation or figure the row had just failed on — and
+                # diagnosing it then cost another paid answer.
                 for line in (ans or "(empty)").splitlines():
-                    print(f"        | {line[:110]}")
+                    while len(line) > 104:
+                        cut = line.rfind(" ", 0, 104)
+                        cut = cut if cut > 40 else 104
+                        print(f"        | {line[:cut]}")
+                        line = line[cut:].lstrip()
+                    print(f"        | {line}")
                 if d.get("inline") or d.get("links"):
                     print(f"        | links: {urls}")
         print(f"\n  {passed} passed, {failed} failed of {passed + failed}"

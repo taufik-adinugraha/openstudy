@@ -100,14 +100,17 @@ def _material_keys(material: str) -> set[str]:
     for m in NUM.finditer(material or ""):
         n = _norm(m.group(1))
         keys.add(n)
-        # Also index the rounded forms, so an answer that rounds a page's figure is
-        # grounded rather than flagged: 72.68 -> {72.68, 72.7, 72}.
+        # EVERY SHORTER PRECISION, not just one decimal place. The first real run flagged
+        # 0.88 and 0.51 as ungrounded against a page that says 0.8836 and 0.5118: rounding
+        # to 2 significant decimals is the most natural thing a model does with a 4-decimal
+        # figure, and indexing only 1 and 0 places missed exactly that. 72.68 -> {72.68,
+        # 72.7, 72} was right and incomplete.
         if "." in n:
             try:
                 v = float(n)
             except ValueError:
                 continue
-            for places in (1, 0):
+            for places in (3, 2, 1, 0):
                 keys.add(_norm(f"{v:.{places}f}"))
     return keys
 
@@ -165,6 +168,14 @@ def check(answer: str, material: str) -> dict:
             quotes.append(q[:120])
 
     return {"figures": figures[:12], "quotes": quotes[:6], "checked": checked}
+
+
+# WHAT "UNGROUNDED" MEANS, EXACTLY, because it is narrower than "false". It means: this
+# figure is not in the material THIS answer was given. Sections are selected per question,
+# so a figure that is genuinely on the page but in a section the retriever did not send
+# will be flagged — and that is the correct behaviour for catching fabrication, because a
+# model reciting a number it was not shown is guessing even when the guess is right. Read a
+# flag as "could not have read this here", not as "wrong".
 
 
 def summary(res: dict) -> str:

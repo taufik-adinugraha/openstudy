@@ -3306,7 +3306,8 @@ def plain_answer(q: str, history: list | None = None, path: str | None = None,
     # noise, the same one across twenty answers is a pattern with a cause.
     _g = grounding.check(out.get("answer") or "", plan_["fixed"] + plan_["varying"])
     if _g.get("figures") or _g.get("quotes"):
-        out["ungrounded"] = {"figures": _g["figures"], "quotes": len(_g["quotes"])}
+        out["ungrounded"] = {"figures": _g["figures"], "quotes": len(_g["quotes"]),
+                             "quote_texts": _g["quotes"]}
     out["cost_usd"] = got.get("cost_usd")
     out["tokens"] = {"in": got.get("in"), "out": got.get("out"),
                      "cached": got.get("cache_read")}
@@ -3482,7 +3483,8 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
     # on what streamed, because the vetted text is what the widget finally shows.
     _g = grounding.check(doc.get("answer") or "", plan_["fixed"] + plan_["varying"])
     if _g.get("figures") or _g.get("quotes"):
-        doc["ungrounded"] = {"figures": _g["figures"], "quotes": len(_g["quotes"])}
+        doc["ungrounded"] = {"figures": _g["figures"], "quotes": len(_g["quotes"]),
+                             "quote_texts": _g["quotes"]}
     yield ("done", doc)
 
 
