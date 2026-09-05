@@ -909,11 +909,28 @@ def main() -> int:
         DEST.write_text(json.dumps(doc, indent=1) + "\n")
         print(f"  wrote {DEST.relative_to(ROOT)} — {doc['checks']} checks, "
               f"{doc['failed']} failed, {doc['pending']} pending across {doc['cases']} cases")
+        rc = 0
         if doc["problems"]:
             for p in doc["problems"]:
                 print(f"    problem: {p}")
-            return 1
-        return 0
+            rc = 1
+        # Structural gates run here too, because this is the command that actually gets run.
+        # `wrappers` existed for two days catching nothing: it was a subcommand nobody
+        # invoked, and the doubled <div class="wrap"> it was written for sat in rice's
+        # published page the whole time. A gate that has to be remembered is not a gate.
+        # These are cheap (a few hundred file reads) and none of them touch the network.
+        for label, fn, ok in (
+            ("doubled wrapper", doubled_wrappers, "no element repeats its parent's class"),
+            ("misplaced element", stray_furniture, "every correction line shares its page's measure"),
+        ):
+            found = fn()
+            for x in found:
+                print(f"    {label}: {x}")
+            if found:
+                rc = 1
+            else:
+                print(f"  {label}s — {ok}")
+        return rc
     if arg == "mail":
         problems = mail_route()
         for x in problems:

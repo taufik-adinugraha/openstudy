@@ -207,8 +207,37 @@ cmd_push() {
     echo "  --no-rebuild: the files are on the server, but no page shows them until"
     echo "  ops/serve-static build <case> && ops/serve-static publish <case>"
   fi
+  push_refs
   echo
   echo "backup kept at ops/backups/$stamp on the server (ops/data restore $stamp to undo)"
+}
+
+# ── the git history, which the backup on the server cannot see by itself ─────────
+#
+# ops/backup-gcs runs on the server and bundles the repo it finds there. That checkout
+# sits on server-state-2026-09-03 with ~23 commits; the real history — 378 commits on
+# 2026-09-05 — is here on the laptop, and the two trees are kept in step by rsync, not
+# by git. So for two days the "verified" repo backup was a 23-commit bundle: it cloned,
+# it verified, its HEAD matched, because every check compared it against the disk it was
+# made from.
+#
+# Mirroring the refs here costs about a second and closes that gap at the moment work
+# leaves this machine. It writes to refs/heads/laptop/*, which is not what the server has
+# checked out, so nothing touches its 128 modified files. Non-fatal on purpose: a failed
+# ref push must not fail a data push that already succeeded and verified.
+push_refs() {
+  local branch; branch=$(git -C "$LOCAL_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null)
+  [[ -n "$branch" && "$branch" != "HEAD" ]] || return 0
+  echo
+  if GIT_SSH_COMMAND="ssh -i \"$KEY\" -o ConnectTimeout=40" \
+     git -C "$LOCAL_ROOT" push -q "$HOST:$REMOTE_ROOT" \
+         "refs/heads/$branch:refs/heads/laptop/$branch" 2>/dev/null
+  then
+    echo "  history: $(git -C "$LOCAL_ROOT" rev-list --count "$branch") commits mirrored to laptop/$branch — the server's backup can now see them"
+  else
+    echo "  history: could not mirror $branch to the server. The next backup there will"
+    echo "           bundle a stale history; ops/backup-gcs warns when the count drops."
+  fi
 }
 
 cmd_restore() {
