@@ -35,7 +35,8 @@ from starlette.concurrency import run_in_threadpool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import brain  # noqa: E402
-import qlog  # noqa: E402
+import qlog
+import spend  # noqa: E402
 import traffic  # noqa: E402
 
 # Twenty questions per visitor, on a ROLLING 24 hours rather than a calendar day: a
@@ -80,6 +81,20 @@ PER_DAY_TOTAL = 1500
 # says otherwise sends the reader away from an assistant that could still have helped
 # them. The old wording would have been the most expensive kind of stale string \u2014 correct
 # grammar, wrong facts, and no test could tell.
+# WHEN THE MONTH'S MONEY IS GONE. Said only to a reader who actually lost something — a
+# question that would have had a long answer — because apologising for a reduced service to
+# someone who asked "where is the rice study?" and got a perfect answer is noise. Same shape
+# as the daily message below: what is gone, when it comes back, and what still works.
+BUDGET_MSG = {
+    "en": ("I am sorry \u2014 the site's budget for long answers is used up for this month "
+           "\U0001F614, and it starts again on the first. I can still find you a page or "
+           "tell you what a term means, and email always works."),
+    "id": ("Maaf \u2014 anggaran situs ini untuk jawaban panjang sudah habis bulan ini "
+           "\U0001F614, dan mulai lagi tanggal satu. Saya masih bisa mencarikan halaman "
+           "atau menjelaskan arti istilah, dan email selalu bisa."),
+}
+
+
 LIMIT_MSG = {
     "en": ("I am sorry \u2014 that is the five long answers I can give today "
            "\U0001F614, and they come back {reset}. I can still find you a page or tell "
@@ -241,7 +256,7 @@ def _claude_allowed(ip: str, lang: str = "en") -> tuple[bool, str]:
 def health() -> dict:
     idx = brain.index()
     return {"ok": True, "pages": len(idx["pages"]), "glossary": len(idx["glossary"]),
-            "model": brain.MODEL, "answered_today": _day["n"]}
+            "model": brain.MODEL, "answered_today": _day["n"], "budget": spend.state()}
 
 
 @app.post("/assistant/api/ask")
@@ -300,7 +315,23 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     # end to the day than a widget that refuses everything.
     out = await run_in_threadpool(
         brain.answer, body.q, [t.model_dump() for t in body.history],
-        body.path or None, author and remaining > 0)
+        body.path or None, author and remaining > 0 and not spend.over())
+
+    # AND SAY SO, WHEN THE BUDGET IS WHAT COST THEM THE ANSWER. plan() is asked a second
+    # time as though the money were there: if it would have chosen Claude, this reader lost
+    # a long answer to the ceiling and is owed the explanation. If it would not have, they
+    # lost nothing and are told nothing. The re-plan is free — it reads the index and calls
+    # no model — and it is the only way to tell the two cases apart from out here.
+    if spend.over() and out.get("tier") != "claude" and author:
+        try:
+            wanted, _ = brain.plan(body.q, body.path or None, True,
+                                   [t.model_dump() for t in body.history])
+        except Exception:
+            wanted = ""
+        if wanted == "claude":
+            note = BUDGET_MSG.get(lang, BUDGET_MSG["en"])
+            out["answer"] = f"{note}\n\n{out.get('answer') or ''}".strip()
+            out["budget_spent"] = True
 
     # CHARGED ON DELIVERY. brain.answer stamps the tier it actually used, so a question
     # that was planned for Claude and then fell through — CLI not logged in, queue full,
@@ -308,6 +339,9 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     if out.get("tier") == "claude":
         _claude_hits[ip].append(time.time())
         _day["n"] += 1
+        # The ledger is written here, beside the counter it belongs with, and only for an
+        # answer a model actually produced — the same "charged on delivery" rule.
+        spend.add(out.get("cost_usd"))
         used, reset_in = _claude_used(ip)
         meter = {"metered": True, "remaining": max(0, CLAUDE_PER_DAY - used),
                  "limit": CLAUDE_PER_DAY, "reset_in": reset_in}

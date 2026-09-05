@@ -195,6 +195,8 @@ def main() -> int:
     sub.add_parser("table")
     pp = sub.add_parser("personas", help="put reader questions to the live assistant and have the reader judge")
     pp.add_argument("--only", default="", help="one persona id")
+    pp.add_argument("--runs", type=int, default=3,
+                    help="ask each question this many times; only recurring findings count")
     pp.add_argument("--arm", default="author", choices=("author", "visitor"),
                     help="author: the Claude path. visitor: the free ladder the public gets")
     sub.add_parser("retrieval", help="does retrieval supply the answering section?")
@@ -297,14 +299,15 @@ def main() -> int:
         # part: a term used and never defined, a question asked and not answered, a claim
         # with no section behind it. Read the verdicts as a list of things to check, not as
         # a score.
+        import collections
         sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
         import claude_cli
         rows = []
         for line in (ROOT / "ops" / "state" / "personas.tsv").read_text().splitlines():
             if line.strip() and not line.startswith("#"):
-                parts = line.split("\t")
-                if len(parts) >= 3:
-                    rows.append(parts[:3])
+                parts = (line.split("\t") + ["", ""])[:4]
+                if parts[2].strip():
+                    rows.append(parts[:4])
         if args.only:
             rows = [r for r in rows if r[0] == args.only]
         import brain
@@ -323,8 +326,15 @@ def main() -> int:
         print(f"  arm: {args.arm} — "
               + ("the Claude path, author only" if args.arm == "author"
                  else "the free ladder, which is what a visitor gets while ASSISTANT_LLM is off"))
+        # EVERY QUESTION SEVERAL TIMES, AND ONLY WHAT RECURS IS REPORTED. One run of the
+        # student rows returned six undefined terms; the same three questions minutes later
+        # returned five with no word in common, and one verdict flipped. The count
+        # reproduced and the list did not, so a single run is a sample being read as an
+        # inventory. A term is reported when at least half the runs name it.
+        seen_use = collections.defaultdict(list)
+        seen_terms = collections.defaultdict(collections.Counter)
         out = []
-        for persona, page, q in rows:
+        for persona, page, q, prior in rows * args.runs:
             # STRAIGHT TO brain.answer, NOT THROUGH THE ENDPOINT. The five-a-day Claude
             # budget lives in main.py and the author's key does not bypass it — by design,
             # "allow_claude is the author key AND budget together" — so a fifteen-question
@@ -338,7 +348,13 @@ def main() -> int:
                 # ladder — glossary, intent table, router — and nothing else. Running only
                 # the author's arm measures what the site could deliver and calls it what
                 # readers receive, which is the more flattering of the two and the wrong one.
-                ans = brain.answer(q, [], path=page, allow_claude=(args.arm == "author"))
+                hist = ([{"role": "user", "text": prior},
+                         {"role": "model", "text": brain.answer(
+                             prior, [], path=page,
+                             allow_claude=(args.arm == "author")).get("answer", "")}]
+                        if prior.strip() else [])
+                ans = brain.answer(q, hist, path=page,
+                                   allow_claude=(args.arm == "author"))
             except Exception as e:
                 print(f"  {persona:11} ASK FAILED  {e}"); continue
             reply = str(ans.get("answer") or "")
@@ -353,8 +369,31 @@ def main() -> int:
             got = claude_cli.run(judge, model="sonnet")
             verdict = str(got.get("text") or got.get("error") or "").strip()
             out.append((persona, page, q, ans.get("source"), reply, verdict))
+            key = (persona, q)
             first = next((l for l in verdict.splitlines() if l.startswith("USE:")), "USE: ?")
-            print(f"  {persona:11} {first[5:].strip():7} {ans.get('source') or '-':11} {q[:52]}")
+            seen_use[key].append(first[5:].strip().split()[0].lower() if first[5:].strip() else "?")
+            und = next((l for l in verdict.splitlines() if l.startswith("UNDEFINED:")), "")
+            for t in und[10:].split(","):
+                t = t.strip().lower()
+                if t and t != "none":
+                    seen_terms[key][t] += 1
+            print(f"  {persona:13} {seen_use[key][-1]:7} {ans.get('source') or '-':11} "
+                  f"{('+ follow-up ' if prior.strip() else '')}{q[:44]}")
+        print(f"\n  ── what held across {args.runs} run(s) ──")
+        half = 1 if args.runs < 2 else max(2, (args.runs + 1) // 2)
+        gloss = {k.lower() for k in (brain.index().get("glossary") or {})}
+        for (persona, q), uses in sorted(seen_use.items()):
+            worst = "no" if "no" in uses else ("partly" if "partly" in uses else "yes")
+            stable = len(set(uses)) == 1
+            recur = [t for t, n in seen_terms[(persona, q)].most_common() if n >= half]
+            print(f"    {persona:13} {'/'.join(uses):16} {'stable' if stable else 'VARIED':7} "
+                  f"{q[:40]}")
+            if recur:
+                # marked against the glossary, because "add it to the glossary" is the fix
+                # for one of these and "it is already there and still did not help" is a
+                # different problem with a different fix
+                shown = ", ".join(t + ("" if t in gloss else " *") for t in recur)
+                print(f"                  unknown in >= {half}/{args.runs} runs: {shown[:96]}")
         print()
         for persona, page, q, source, reply, verdict in out:
             print(f"  ── {persona} · {page}")
