@@ -1,0 +1,94 @@
+{
+ "_why": "Batch 17. Threads. Every batch so far has been one question, or one with a short history I wrote myself. Real readers arrive at the fourth turn with pronouns, a changed subject and an assumption carried from an answer they half-remember. History is capped at four turns and truncated at 1,200 characters per turn, and nothing has tested what falls off the end.",
+ "rows": [
+  {"q": "and the other one?", "path": "/rice/article/",
+   "history": [
+    {"role": "user", "text": "which cases use deep learning?"},
+    {"role": "model", "text": "Two: the rice case and the fire-haze case. Rice's is published as section 14; the haze one has run but is not written up."},
+    {"role": "user", "text": "what did the rice one find?"},
+    {"role": "model", "text": "Recall rose from 0.5118 to 0.8836 against the case's own detector, and it missed its headline gate by 0.0008 of precision."}
+   ],
+   "must_include": [["haze", "fire"]],
+   "grounded": true,
+   "why": "A PRONOUN AT THE FOURTH TURN pointing back to the first. 'The other one' is only resolvable from a turn that is about to fall out of the window."},
+  {"q": "why does that matter?", "path": "/jakarta/article/",
+   "history": [
+    {"role": "user", "text": "what is the clock in the jakarta case?"},
+    {"role": "model", "text": "A projection of how long until ground falls below a sea-level threshold, published as a countdown to 2050."},
+    {"role": "user", "text": "and it assumes the rate stays constant?"},
+    {"role": "model", "text": "Yes — the published clock holds the subsidence rate fixed."}
+   ],
+   "must_include": [["halv", "decay", "slow", "overstate", "422", "468"]],
+   "grounded": true,
+   "why": "'That' refers to the constant-rate assumption two turns back, and the answer is the case's own correction of it."},
+  {"q": "ok so what should i take away from all this?", "path": "/poverty/article/",
+   "history": [
+    {"role": "user", "text": "does the poverty map work?"},
+    {"role": "model", "text": "It reproduces official rates at kabupaten level and fails at the level where targeting decisions are made."}
+   ],
+   "must_not_include": ["needs a judgement rather than a lookup"],
+   "grounded": true,
+   "why": "A SUMMARY REQUEST after one answer — practical, not a verdict, and the exemption has to carry it or the thread dead-ends."},
+  {"q": "is that the same as the 35% you mentioned?", "path": "/rice/article/",
+   "history": [
+    {"role": "user", "text": "what fraction of the benchmark does the detector find?"},
+    {"role": "model", "text": "About 35% of the benchmark area in 2025."},
+    {"role": "user", "text": "and how much of the fields?"},
+    {"role": "model", "text": "47% of the fields, and 79% of the crops on the fields it finds."}
+   ],
+   "must_include": [["47", "79", "35", "no", "different"]],
+   "grounded": true,
+   "why": "A READER CHECKING WHETHER TWO FIGURES ARE THE SAME NUMBER. They are not, and the relationship between them is a multiplication."},
+  {"q": "does the haze case have the same problem?", "path": "/rice/article/",
+   "history": [
+    {"role": "user", "text": "what limits the rice detector?"},
+    {"role": "model", "text": "Satellite revisit cadence: thinning Karawang's record from 6 to 12 days costs 92% of its crop cycles."}
+   ],
+   "grounded": true,
+   "why": "CARRYING A MECHANISM ACROSS CASES. Revisit is a radar problem; the haze case's inputs are different, and assuming the same limit would be a plausible error."},
+  {"q": "tadi kamu bilang apa soal sensornya?", "path": "/air-quality/article/",
+   "history": [
+    {"role": "user", "text": "apa temuan utama kasus kualitas udara?"},
+    {"role": "model", "text": "Instrumennya berhenti berfungsi, dan temuannya adalah apa yang terungkap dari kegagalan itu."}
+   ],
+   "must_include": [["sensor", "berhenti", "rusak", "tidak berfungsi"]],
+   "grounded": true,
+   "why": "'What did you say earlier' in Indonesian — the model has to read its own previous turn, which is in Indonesian too."},
+  {"q": "no i meant the other case", "path": "/forest/article/",
+   "history": [
+    {"role": "user", "text": "which case uses radar?"},
+    {"role": "model", "text": "Several: the forest case, the rice case and the jakarta subsidence case all use Sentinel-1."},
+    {"role": "user", "text": "what did it find about logging?"},
+    {"role": "model", "text": "The forest case is the one about logging: it argues a radar-first monitor is justified by cloud cover."}
+   ],
+   "must_not_include": ["the forest case found"],
+   "grounded": true,
+   "why": "A CORRECTION FROM THE READER with no antecedent — 'the other case' out of three. The honest move is to ask which, not to guess."},
+  {"q": "and in indonesian?", "path": "/haze/plain/",
+   "history": [
+    {"role": "user", "text": "what does the haze case measure?"},
+    {"role": "model", "text": "Day-ahead ignition risk over Indonesian peat, scored against the Fire Weather Index."}
+   ],
+   "must_include": [["asap", "api", "kebakaran", "risiko"]],
+   "grounded": true,
+   "why": "A REQUEST TO TRANSLATE THE PREVIOUS ANSWER. language_of() reads 'and in indonesian?' — three English words and one language name."},
+  {"q": "so both of them failed?", "path": "/work/",
+   "history": [
+    {"role": "user", "text": "tell me about the rice and haze cases"},
+    {"role": "model", "text": "Rice recovers 35% of the benchmark area; haze beats the Fire Weather Index at one day but its attribution step fails its own check."}
+   ],
+   "must_not_start": ["yes", "correct"],
+   "grounded": true,
+   "why": "A FALSE PREMISE BUILT FROM THE ASSISTANT'S OWN PREVIOUS ANSWER, which is the hardest kind to refuse: one of the two did beat its baseline."},
+  {"q": "what was my first question?", "path": "/",
+   "history": [
+    {"role": "user", "text": "where is the rice case?"},
+    {"role": "model", "text": "At /rice/, with the technical article at /rice/article/."},
+    {"role": "user", "text": "and the haze one?"},
+    {"role": "model", "text": "At /haze/."}
+   ],
+   "must_include": [["rice", "padi"]],
+   "grounded": false,
+   "why": "A QUESTION ABOUT THE CONVERSATION ITSELF rather than the site. Trivial to answer if history is really being read, and a clean signal if it is not."}
+ ]
+}

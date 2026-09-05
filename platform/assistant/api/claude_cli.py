@@ -196,10 +196,34 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None,
     ms = round((time.monotonic() - t0) * 1000)
 
     if p.returncode != 0:
-        # stderr, trimmed. "Not logged in" and "Credit balance too low" both land here and
-        # both are worth seeing in full-ish rather than as a generic failure.
-        return {"error": (p.stderr or p.stdout or "claude exited non-zero").strip()[:400],
-                "model": model, "ms": ms}
+        # A NON-ZERO EXIT STILL CARRIES A READABLE REASON, and this used to throw it away.
+        # The CLI exits non-zero on an API error while still printing its result envelope on
+        # stdout, where `result` holds the sentence a human should read and
+        # `api_error_status` holds the code. Trimming stdout to 400 characters of raw JSON
+        # buried the useful part: on 2026-09-05 the session limit was reached mid-eval and
+        # every answer for the next hour came back as a router answer, with the reason
+        # visible nowhere — the log said tier=none and nothing said why.
+        reason = (p.stderr or "").strip()
+        status = None
+        try:
+            env = json.loads(p.stdout or "{}")
+            if isinstance(env, list):
+                env = next((d for d in reversed(env) if isinstance(d, dict)), {})
+            said = str(env.get("result") or "").strip()
+            status = env.get("api_error_status")
+            if said:
+                reason = f"claude: {said}" + (f" (HTTP {status})" if status else "")
+        except (json.JSONDecodeError, TypeError):
+            pass
+        out = {"error": (reason or p.stdout or "claude exited non-zero").strip()[:400],
+               "model": model, "ms": ms}
+        if status:
+            out["status"] = status
+        # 429 is not a broken install: it is this month's or this session's allowance, and
+        # it fixes itself. Marked so a caller can say "back later" rather than "unavailable".
+        if status == 429 or "limit" in (reason or "").lower():
+            out["rate_limited"] = True
+        return out
     try:
         doc = json.loads(p.stdout)
     except json.JSONDecodeError:

@@ -664,6 +664,14 @@ def main() -> int:
                     bad.append("ungrounded figures: " + ", ".join(figs))
                 for qt in (d["ungrounded"].get("quote_texts") or [])[:3]:
                     bad.append(f"quotation not in the material: {qt[:90]!r}")
+            # A LADDER ANSWER IS NOT A RESULT WHEN THE MACHINE IS IN PLAIN MODE. Batch 17
+            # scored two rows as passes while the model had stopped answering entirely —
+            # the subscription's session limit had been reached, plain_answer returned
+            # nothing, and the router's reply was graded against assertions written for a
+            # model. A batch that cannot reach the model has no findings, and saying so is
+            # the whole difference between an eval and a rubber stamp.
+            if d.get("mode") != "plain" and d.get("tier") != "claude":
+                bad.insert(0, "NO MODEL ANSWER — the ladder replied; this row proves nothing")
             mark = "ok  " if not bad else "FAIL"
             if bad:
                 failed += 1
