@@ -34,6 +34,7 @@ import P from "../data/plain.json";
 
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 const f2 = (x: number) => x.toFixed(2);
+const BM = P.benchmark_lit as any;
 
 // ── projection ────────────────────────────────────────────────────────────────
 // Six regencies strung along Java: 5.5° of longitude against 1.5° of latitude, so the
@@ -298,6 +299,45 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           explain the gap. Ruling that out mattered more than any adjustment to the
           method.
         </p>
+
+        {/* TWO QUESTIONS THAT LOOK LIKE ONE. A government reader in testing asked why the
+            shortfall here is "a different order" from other radar rice work. The page had
+            the shortfall and none of the other work, so the phrase had nothing behind it.
+
+            The answer is that the two figures point opposite ways, and the reassuring one
+            is the annual total: calibrated, it agrees with the official count about as well
+            as the published studies do. What does not agree is finding the fields at all.
+            Both are stated, in that order, because quoting only the first is exactly how a
+            reader would be misled. */}
+        <h2>How does this compare with other radar rice work?</h2>
+        <p>
+          Two answers, and they point in opposite directions. On <b>agreeing with the annual
+          official total</b>, this case is ordinary: after calibration it tracks the yearly
+          figure at {f2(BM.ours_annual_r2)} on a 0-to-1 scale, against
+          {" "}{f2(BM.torbick_r2)} for a {BM.torbick_year} study using the same kind of radar
+          over {BM.torbick_country}, and {f2(BM.opensea_idn_r2)} for the Indonesian portion
+          of the {BM.opensea_year} product this case uses as its own rice map. Nothing
+          unusual there.
+        </p>
+        <p>
+          On <b>finding the fields</b>, it is not ordinary at all. This record locates
+          {" "}<b>{pc(BM.ours_field_recall)}</b> of the rice and accounts for
+          {" "}<b>{pc(BM.ours_area_ratio)}</b> of the official harvested area. The
+          {" "}{BM.riice_year} programme that mapped rice across six Asian countries reported
+          classification accuracy of {BM.riice_acc_lo}–{BM.riice_acc_hi}%; the
+          {" "}{BM.opensea_year} product reports {pc(BM.opensea_oa)} overall accuracy. No
+          published radar rice study reports missing half the crop.
+        </p>
+        <p>
+          The difference is the one named just above: how often the satellite looks. The
+          {" "}{BM.torbick_year} comparison was built from {BM.torbick_images} images over
+          one country; this record has {BM.ours_acquisitions} across three provinces. A field
+          that floods and drains between two passes was never seen. That also explains why
+          the annual figure survives and the monthly one does not — month by month, the
+          agreement falls to {f2(BM.ours_monthly_r2)}, which is nothing. Averaging a year
+          hides the misses; asking for a month exposes them.
+        </p>
+
 
         <h2>What a government or an NGO can actually do with this</h2>
         <p>Three things follow, and the value is in the first one only.</p>
