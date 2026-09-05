@@ -421,6 +421,29 @@ def main() -> None:
         "budget_bytes": total,
     }
     write(SRC / "summary.json", summary)
+
+    # THE DEEP-LEARNING RECORDS, CARRIED ACROSS SO THE ARTICLE CAN READ THEM.
+    # pipeline/dl/run.py writes them into data/, which nothing on the web side can import,
+    # so a completed run would sit on disk and appear nowhere — which is exactly what
+    # happened to rice-security for three days, and is why the assistant told a reader that
+    # no case here uses a neural network. Copied rather than regenerated: run.py owns them.
+    #
+    # A TIMING PROBE IS NOT PUBLISHED. run.py stamps "status", and a probe says "timing
+    # probe only"; publishing that would put a two-fold smoke test on the page wearing the
+    # clothes of a 24-fit result. Refused here as well as labelled there.
+    for name in ("dl_results.json", "dl_gates.json"):
+        src = config.DATA_DIR / name
+        if not src.exists():
+            continue
+        body = src.read_text()
+        doc = json.loads(body)                 # refuse to publish anything unparseable
+        if "probe" in str(doc.get("status", "")).lower():
+            log(f"export: {name} NOT published — status is {doc.get('status')!r}")
+            continue
+        (SRC / name).write_text(body)
+        total += len(body)
+        log(f"export: {name} {len(body)/1024:.1f} kB")
+
     log(f"export: {total/1e6:.2f} MB across web/public/data + summary.json")
     util.manifest_put("export", bytes=total, risk_days=len(days_meta),
                       episodes=len(episodes))
