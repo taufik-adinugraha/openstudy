@@ -607,6 +607,37 @@ export const GLOSSARY = {
     term: "machine-translated",
     plain: "Text rendered into English by software before analysis. Tone and sentiment measured downstream of translation inherit whatever the translation flattened, which matters most for the languages it handles worst.",
   },
+  // ── economic complexity, the vocabulary of the trade case ───────────────────────
+  //
+  // Found by asking why that article rendered nine terms when haze renders forty-two. The
+  // answer was not that it is plainer: ECI appears twelve times, the Atlas twenty-three,
+  // RCA five, and none of them was defined. The compound check could not see them — two
+  // are acronyms and one is a proper name — which is a real limit of that check, not a
+  // sign there was nothing to find.
+  ECI: {
+    term: "ECI (Economic Complexity Index)",
+    plain: "A single score ranking each country by how many distinct and hard-to-make things it exports. It is built from trade data alone \u2014 it knows nothing about schools, institutions or wages \u2014 and a country's position moves when other countries move.",
+  },
+  RCA: {
+    term: "RCA (revealed comparative advantage)",
+    plain: "Whether a country exports more of a product than its size would suggest \u2014 its share of that product against the world's. Above 1 means it is a relative specialist. It says nothing about profit, or about whether the specialising is a good idea.",
+  },
+  Atlas: {
+    term: "Atlas of Economic Complexity",
+    plain: "Harvard's published rankings and product maps, the reference version of these measures. Comparing against it is how a rebuilt index is checked; agreeing with it is not independent evidence that the method is right.",
+  },
+  "standard deviation": {
+    term: "standard deviation",
+    plain: "The usual distance of values from their average \u2014 a measure of spread rather than of level. Two rankings with the same mean can differ enormously in how far apart the places are.",
+  },
+  "export basket": {
+    term: "export basket",
+    plain: "The mix of products a country actually sells abroad, taken as a whole rather than one commodity at a time. Complexity measures are statements about the basket, so a single large export can move the score without the basket having changed much.",
+  },
+  Herfindahl: {
+    term: "Herfindahl index",
+    plain: "A concentration measure: the sum of squared shares. High means a few products or partners dominate, which is the thing a diversification argument is trying to reduce.",
+  },
   peat: {
     term: "peatland",
     plain: "Waterlogged ground made of partly decayed plants, holding enormous amounts of carbon. Drained peat burns underground for weeks and is very hard to extinguish.",
@@ -742,5 +773,7 @@ export const WATCHLIST = [
 GLOSSARY["cross-validated"] = GLOSSARY["cross-validation"];
 GLOSSARY["rank-correlation"] = GLOSSARY["rank correlation"];
 GLOSSARY["held-out"] = GLOSSARY["hold-out"];
+GLOSSARY["economic complexity index"] = GLOSSARY.ECI;
+GLOSSARY["revealed comparative advantage"] = GLOSSARY.RCA;
 
 export const TERM_COUNT = Object.keys(GLOSSARY).length;
