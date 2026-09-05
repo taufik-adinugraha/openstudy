@@ -183,6 +183,37 @@ class Ask(BaseModel):
 DEV_COOKIE = "os_author"
 
 
+# ── who may spend, and on whose money ────────────────────────────────────────────────
+#
+# WHY THIS IS A SWITCH AND NOT A CODE CHANGE. Opening long answers to readers is the
+# decision that turns this site from free to metered, and it is reversible in one line
+# only if the decision lives in one line. Off by default: a key appearing in .env is not
+# consent to spend it on strangers.
+#
+# It CANNOT reach the author's Claude subscription, whatever this is set to — a
+# subscription is licensed for interactive use by its holder, not as a backend for
+# anonymous visitors, and brain.claude_route(author=False) refuses claude_cli by
+# construction. A reader served by this switch is served by the API, billed to
+# ANTHROPIC_API_KEY, or not at all. With no key configured the route returns None and
+# every reader stays on the free tier, which is why this can be switched on before the
+# key arrives without anything changing.
+#
+# THREE THINGS STAND BETWEEN THIS AND A SURPRISE INVOICE, and none of them is this switch:
+#   * ASSISTANT_CLAUDE_PER_DAY — five long answers per visitor per rolling day
+#   * PER_DAY_TOTAL            — the whole-service backstop
+#   * spend.py                 — the Rp 500,000/month ceiling, on disk, with an apology
+# At roughly Rp 80-100 a cached answer, that ceiling is about 5,000 answers a month, so
+# it binds long before the daily caps do.
+def _public_claude() -> bool:
+    return (os.environ.get("ASSISTANT_PUBLIC_CLAUDE") or "").strip().lower() in (
+        "1", "on", "yes", "true")
+
+
+def _may_spend(author: bool) -> bool:
+    """Is this requester allowed a paid answer at all? Identity, not budget."""
+    return author or _public_claude()
+
+
 def _is_author(request: Request) -> bool:
     """Does this request carry the author's key? CONSUMES NOTHING.
 
@@ -282,7 +313,7 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     author = _is_author(request)
     used, reset_in = _claude_used(ip)
     remaining = max(0, CLAUDE_PER_DAY - used)
-    metered = author and "claude" in brain.tiers()
+    metered = _may_spend(author) and "claude" in brain.tiers()
     meter = ({"metered": True, "remaining": remaining, "limit": CLAUDE_PER_DAY,
               "reset_in": reset_in} if metered else {"metered": False})
 
@@ -315,7 +346,7 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     # end to the day than a widget that refuses everything.
     out = await run_in_threadpool(
         brain.answer, body.q, [t.model_dump() for t in body.history],
-        body.path or None, author and remaining > 0 and not spend.over())
+        body.path or None, _may_spend(author) and remaining > 0 and not spend.over())
 
     # AND SAY SO, WHEN THE BUDGET IS WHAT COST THEM THE ANSWER. plan() is asked a second
     # time as though the money were there: if it would have chosen Claude, this reader lost
@@ -372,7 +403,7 @@ async def stream(body: Ask, request: Request):
     author = _is_author(request)
     used, reset_in = _claude_used(ip)
     remaining = max(0, CLAUDE_PER_DAY - used)
-    metered = author and "claude" in brain.tiers()
+    metered = _may_spend(author) and "claude" in brain.tiers()
     meter = ({"metered": True, "remaining": remaining, "limit": CLAUDE_PER_DAY,
               "reset_in": reset_in} if metered else {"metered": False})
 
@@ -384,7 +415,7 @@ async def stream(body: Ask, request: Request):
 
     path = body.path or None
     history = [t.model_dump() for t in body.history]
-    tier, _why = brain.plan(body.q, path, author and remaining > 0, history,
+    tier, _why = brain.plan(body.q, path, _may_spend(author) and remaining > 0, history,
                             author=author)
 
     def sse(event: str, data: dict) -> str:
@@ -517,7 +548,7 @@ def quota(request: Request) -> dict:
     #
     # Unmetered is reported as unmetered. The widget hides the bar, and the launcher does
     # not fall asleep: nothing is exhausted, there is simply nothing to count.
-    if not (_is_author(request) and "claude" in brain.tiers()):
+    if not (_may_spend(_is_author(request)) and "claude" in brain.tiers()):
         return {"metered": False}
 
     used, reset_in = _claude_used(ip)

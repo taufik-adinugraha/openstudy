@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import os
+import pathlib
 import time
 import urllib.error
 import urllib.request
@@ -74,7 +75,23 @@ CACHE_READ_MULT = 0.10
 
 
 def key() -> str:
-    return (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
+    """The API key, resolved the same way brain._env does — environment, then .env.
+
+    os.environ alone was not enough and the difference was confusing rather than harmful:
+    systemd loads .env through EnvironmentFile, so the SERVICE saw the key while anything
+    run from a shell — ops/assistant, a diagnostic, this module's own smoke test — did
+    not, and reported "no key" on a machine where the key was plainly in .env. Two answers
+    to "is the API configured?" is one too many.
+    """
+    v = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
+    if v:
+        return v
+    f = pathlib.Path(__file__).resolve().parents[3] / ".env"
+    if f.exists():
+        for line in f.read_text().splitlines():
+            if line.startswith("ANTHROPIC_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
 
 
 def available() -> bool:
