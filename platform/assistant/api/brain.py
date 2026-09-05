@@ -1131,6 +1131,15 @@ data analysis result results check checks number figure section article paper"""
 # Kept deliberately one-directional and narrow. Expanding "model" or "data" would match
 # every section of every case and make the ranking worse, which is the failure mode a
 # thesaurus invites.
+# EXPANDING THROUGH THE GLOSSARY WAS TRIED AND MEASURABLY LOST. The idea was that this
+# hand-written table does not scale — a word had to be mapped onto another by hand after a
+# reader asked — while the glossary already defines ninety terms in the reader's own words,
+# so reading the definitions backwards ("night lights" -> Black Marble) would be free
+# coverage. Against the retrieval set it cost rank at every strictness: expanding on words
+# found in at most three definitions scored MRR 0.646, at most two 0.660, exactly one
+# 0.670, and no expansion at all 0.702. Recall stayed 16/16 throughout, so the harm was
+# entirely in ordering — the added terms match sections that merely share vocabulary with a
+# definition. Do not re-add it without a number that beats 0.702.
 SYNONYMS = {
     # A page names a qualification without the everyday words for it, so those words are mapped
     # onto the ones a page uses.
@@ -1305,6 +1314,16 @@ def _score(sec: dict, terms: list[str],
 # articles, against a median whole article of 9,682 tokens.
 SECTION_BUDGET = 14_000
 
+# NO SINGLE SECTION TAKES A THIRD OF THE BUDGET. Asked how much the haze model beats the
+# fire danger index by, the section that answers it ranked FOURTH and was still dropped:
+# the three above it were 4,611, 1,800 and 5,064 characters and left 2,525 of the 14,000
+# for a section needing 3,021. Rank three and rank four were tied on score, and the tie was
+# settled by length. These articles lead with their finding — every heading is "Finding
+# six — ..." followed by the number — so the opening of a long section carries the claim
+# and the tail carries the workings. Capping the tail costs little and buys a whole extra
+# section, cut at a sentence end because a fragment ending mid-clause reads as damage.
+SECTION_CAP = 3_500
+
 # Enough of the plain page to establish voice — three or four paragraphs.
 PLAIN_SAMPLE = 4_000
 
@@ -1337,10 +1356,10 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
     for s in ranked:
         if _score(s, terms, df, n) <= 0 and chosen:
             break
-        if used + len(s["text"]) > SECTION_BUDGET and chosen:
+        if used + min(len(s["text"]), SECTION_CAP) > SECTION_BUDGET and chosen:
             continue
         chosen.append(s)
-        used += len(s["text"])
+        used += min(len(s["text"]), SECTION_CAP)
         if used >= SECTION_BUDGET:
             break
     if not chosen:                       # nothing matched: lead with the opening sections
@@ -1354,8 +1373,15 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         f"  #{s['anchor']}  {s['heading'] or '(no heading)'}"
         + ("   <-- supplied below" if s in chosen else "")
         for s in secs)
+    def trimmed(t: str) -> str:
+        if len(t) <= SECTION_CAP:
+            return t
+        head = t[:SECTION_CAP]
+        cut = max(head.rfind(". "), head.rfind("? "), head.rfind("! "))
+        return (head[:cut + 1] if cut > SECTION_CAP // 2 else head) + " […]"
+
     body = "\n\n".join(
-        f"[#{s['anchor']}] {s['heading']}\n{s['text']}" for s in chosen)
+        f"[#{s['anchor']}] {s['heading']}\n{trimmed(s['text'])}" for s in chosen)
 
     return (
         f"EVERY SECTION OF THIS {noun}, by anchor:\n{listing}\n\n"
