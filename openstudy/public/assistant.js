@@ -214,9 +214,17 @@
     flex-direction: column; gap: 0.15rem; }
   .ask-panel .ask-list li { white-space: pre-wrap; }
   .ask-panel .ask-list li::marker { color: var(--muted, #8a9); }
-  a.ask-inline { color: inherit; text-decoration: underline; text-underline-offset: 2px;
-                 text-decoration-thickness: 1px; text-decoration-color: var(--accent, #8fd6c8); }
+  /* THEY WERE ANCHORS ALL ALONG, and nobody could tell. color:inherit with a thin accent
+     underline was an attempt to keep the prose calm, and it made a link look like prose
+     that happened to be underlined — reported, correctly, as "not as links?". The panel
+     already has one link colour, on the chips below every answer; an inline link is the
+     same thing in the middle of a sentence, so it gets the same colour. Underline stays,
+     because colour alone is not a link affordance for a reader who cannot see it. */
+  a.ask-inline { color: var(--accent, #8fd6c8); text-decoration: underline;
+                 text-underline-offset: 2px; text-decoration-thickness: 1px; }
   a.ask-inline:hover { text-decoration-thickness: 2px; }
+  a.ask-inline:focus-visible { outline: 2px solid var(--accent, #8fd6c8); outline-offset: 1px;
+                               border-radius: 2px; }
   /* --rule is the panel's BORDER colour, near-black against a near-black ground, which is
      right for an edge and far too faint for a rule that has to be seen inside the panel.
      Mixed off --ink instead, so it reads on either theme, and given real space above and
