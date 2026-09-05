@@ -26,7 +26,12 @@
 
 set -uo pipefail
 
-ROOT="${SERVE_ROOT:-/home/ubuntu/demo-lab}"
+ROOT="${SERVE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+# DERIVED FROM WHERE THIS SCRIPT LIVES, not hardcoded to one box's home directory.
+# It read /home/ubuntu/demo-lab, which was true of exactly one machine, and on any
+# other the manifest silently could not be found: the build loop iterated zero times
+# and reported "0 built" — success-shaped output for a build that never happened.
+# SERVE_ROOT still overrides, which is how it was always meant to be configured.
 STATE="$ROOT/ops/state"
 WEB="/srv/demo/web"
 DOMAIN_FILE="$STATE/DOMAIN"
