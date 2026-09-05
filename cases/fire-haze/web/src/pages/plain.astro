@@ -109,6 +109,7 @@ const LEGENDS = [
 
 const vsFwi = S.fwi.per_lead["1"];            // same rows for both, so comparable
 const blocked = A.spatial.per_lead["1"].auc;  // the conservative day-ahead figure
+const BM = P.benchmark as any;
 const anchors = { 2015: A.anchors.auc_2015, 2019: A.anchors.auc_2019 };
 const traj = A.traj;
 const attribution = traj.attribution;
@@ -315,6 +316,46 @@ const __gcount = `${__glossary.length} ${__glossary.length === 1 ? "term" : "ter
             should read before believing the gap is that large.
           </p>
         </div>
+
+        {/* IS THE BASELINE FAIR, AND IS THE SCORE GOOD. The callout above compares this
+            model with the Fire Weather Index on the same rows, which answers neither: a
+            reader cannot tell whether the index was implemented weakly, nor whether 87% is
+            a good number for this problem. Both answers were in the article and neither was
+            here.
+
+            SHMUEL'S 96% IS QUOTED WITH ITS DESIGN ATTACHED OR NOT AT ALL. It comes from a
+            class-balanced sample with a random holdout, which is the inflation this whole
+            page argues against; printing it bare beside a spatially-blocked 87% would be
+            the exact error this case documents in others. */}
+        <h2>Is that good? Two ways to check</h2>
+        <p>
+          <b>First: is the index it beats a fair opponent?</b> It is. A {BM.mortelmans_year}
+          study scored the Fire Weather Index over almost exactly this region and this task,
+          and got it right between <b>{pct(BM.mortelmans_fwi_lo)}</b> and
+          {" "}<b>{pct(BM.mortelmans_fwi_hi)}</b> of the time. The index as measured here
+          scores <b>{pct(BM.ours_fwi_auc)}</b> — inside that range. The comparison in the box
+          above is not a straw man being knocked down.
+        </p>
+        <p>
+          One disagreement is worth recording. That same study found the Drought Code — one
+          part of the index — to be the <em>best</em> single predictor, at
+          {" "}{pct(BM.mortelmans_dc_lo)}–{pct(BM.mortelmans_dc_hi)}. Here it is the{" "}
+          <em>worst</em> part, at <b>{pct(BM.ours_dc_auc)}</b>, below the full index. Two
+          careful measurements of the same thing over the same islands do not agree, and
+          this page cannot tell you which is right.
+        </p>
+        <p>
+          <b>Second: is {pct(BM.ours_model_auc)} a good score?</b> Another
+          {" "}{BM.shmuel_year} study reports {pct(BM.shmuel_ml_auc)} for a machine-learning
+          model on Indonesian fire data — far above this one. But it balanced its data so
+          that fires and non-fires appeared about equally, and split its test set at random.
+          Fires are rare — about {pct(BM.ours_base_rate, 1)} of squares here burn on a given
+          day — and this page's whole argument is that both of those choices make a score
+          look better than the thing it measures. Scored the harder way that number would
+          fall; the paper does not report what it would fall to, so the two cannot be laid
+          side by side, and this page will not pretend otherwise.
+        </p>
+
 
         <h2>The test that mattered</h2>
         <p>
