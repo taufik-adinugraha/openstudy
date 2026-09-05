@@ -100,6 +100,24 @@ PER_DAY_TOTAL = 1500
 # NOT A POPUP, DELIBERATELY. A modal interrupts to deliver news the reader cannot act on,
 # and it lands after the answer they asked for, stealing the moment they were about to
 # read it. The sentence goes where the answer goes.
+# WHEN THE MODE IS THE PRODUCT, THE FALLBACK IS NOT A SERVICE. The field stays open at
+# zero in ladder mode, and that was right: running out of long answers there still left a
+# working router, a glossary and a site map, and disabling the box hid a service that was
+# still there. In plain mode there is no second service. Every answer comes from the model
+# and the ladder exists only as a safety net for a failed call, so the twenty-first
+# question would be answered in a different voice, at a different length, by a different
+# system — and calling that "the assistant" is the thing that reads as a fault. So plain
+# mode stops, apologises, and says when it is back. (Decision: 2026-09-05.)
+EXHAUSTED_MSG = {
+    "en": ("I am out of answers for today \U0001F614 — {when}. I would rather stop than "
+           "hand you a shorter answer from a different system and let you think that is "
+           "what I sound like. Email always works, and every page is still here to read."),
+    "id": ("Jawaban saya sudah habis untuk hari ini \U0001F614 — {when}. Lebih baik saya "
+           "berhenti daripada memberi jawaban singkat dari sistem lain lalu Anda "
+           "menganggap itu cara saya menjawab. Email selalu bisa, dan semua halaman "
+           "tetap ada untuk dibaca."),
+}
+
 QUOTA_MSG = {
     "en": ("That is my last long answer for today \U0001F614 — this one is the short "
            "version, from the site index rather than a read of the page. Long answers "
@@ -379,6 +397,29 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
         # (qlog.py explains what is kept and what is deliberately not — never the IP above)
         qlog.write(body.q, blocked, 0, True, lang, page=body.path)
         return JSONResponse(blocked, status_code=429)
+    # PLAIN MODE, NOTHING LEFT TO SPEND: refuse rather than degrade. Only when plain mode
+    # would otherwise have answered — a caller who was never going to get a model answer
+    # (no entitlement, no route) is on the ladder by design and keeps it.
+    if (brain.answer_mode() == "plain" and _may_spend(author)
+            and brain.claude_route(author) is not None
+            and (remaining <= 0 or spend.over())):
+        which = EXHAUSTED_MSG if not spend.over() else BUDGET_MSG
+        msg = (which.get(lang, which["en"]).format(when=_when(reset_in, lang))
+               if not spend.over() else which.get(lang, which["en"]))
+        done = {"kind": "refer", "answer": msg, "exhausted": True, "limited": True,
+                "closed": True, "tier": "none", "mode": "plain",
+                "message": (EXHAUSTED_MSG["en"].format(when=_when(reset_in, "en"))
+                            if not spend.over() else BUDGET_MSG["en"]),
+                "message_id": (EXHAUSTED_MSG["id"].format(when=_when(reset_in, "id"))
+                               if not spend.over() else BUDGET_MSG["id"]),
+                # NOT labels[...]: that dict is built inside the abuse-ceiling branch
+                # above, which returns, so it is not in scope here. This path would have
+                # raised NameError the first time a reader actually hit the cap.
+                "links": [{"url": brain.CONTACT,
+                           "label": "Kirim email" if lang == "id" else "Email"}], **meter}
+        qlog.write(body.q, done, 0, True, lang, page=body.path)
+        return JSONResponse(done, status_code=429)
+
     t0 = time.monotonic()
     # OFF THE EVENT LOOP. brain.answer is synchronous: it makes a blocking HTTP call to
     # Gemini and, for the author, waits on a `claude -p` subprocess that took 30 seconds on
@@ -494,6 +535,22 @@ async def stream(body: Ask, request: Request):
 
     path = body.path or None
     history = [t.model_dump() for t in body.history]
+    if (brain.answer_mode() == "plain" and _may_spend(author)
+            and brain.claude_route(author) is not None
+            and (remaining <= 0 or spend.over())):
+        over = spend.over()
+        msg = (BUDGET_MSG.get(lang, BUDGET_MSG["en"]) if over
+               else EXHAUSTED_MSG.get(lang, EXHAUSTED_MSG["en"]).format(
+                   when=_when(reset_in, lang)))
+        done = {"kind": "refer", "answer": msg, "exhausted": True, "limited": True,
+                "closed": True, "tier": "none", "mode": "plain",
+                "message": (BUDGET_MSG["en"] if over
+                            else EXHAUSTED_MSG["en"].format(when=_when(reset_in, "en"))),
+                "message_id": (BUDGET_MSG["id"] if over
+                               else EXHAUSTED_MSG["id"].format(when=_when(reset_in, "id"))),
+                "links": [{"url": brain.CONTACT, "label": "Email"}], **meter}
+        qlog.write(body.q, done, 0, True, lang, page=body.path)
+        return JSONResponse(done, status_code=429)
     tier, _why = brain.plan(body.q, path, _may_spend(author) and remaining > 0, history,
                             author=author)
     # PLAIN MODE DOES NOT ASK plan() WHETHER TO SPEND. That was the whole defect: the mode
@@ -642,9 +699,19 @@ def quota(request: Request) -> dict:
 
     used, reset_in = _claude_used(ip)
     remaining = max(0, CLAUDE_PER_DAY - used)
+    mode = brain.answer_mode()
     out = {"metered": True, "remaining": remaining, "limit": CLAUDE_PER_DAY,
-           "reset_in": reset_in, "author": True}
-    if remaining <= 0:
-        out["message"] = LIMIT_MSG["en"].format(reset=_human(reset_in, "en"))
-        out["message_id"] = LIMIT_MSG["id"].format(reset=_human(reset_in, "id"))
+           "reset_in": reset_in, "author": True, "mode": mode,
+           # THE WIDGET CANNOT WORK THIS OUT ITSELF. Whether zero means "shorter answers
+           # from here" or "closed until tomorrow" is a server-side policy, so the server
+           # says which, rather than the browser inferring it from a mode name it would
+           # then have to keep in step.
+           "closed": bool(mode == "plain" and (remaining <= 0 or spend.over()))}
+    if remaining <= 0 or out["closed"]:
+        if out["closed"]:
+            out["message"] = EXHAUSTED_MSG["en"].format(when=_when(reset_in, "en"))
+            out["message_id"] = EXHAUSTED_MSG["id"].format(when=_when(reset_in, "id"))
+        else:
+            out["message"] = LIMIT_MSG["en"].format(reset=_human(reset_in, "en"))
+            out["message_id"] = LIMIT_MSG["id"].format(reset=_human(reset_in, "id"))
     return out

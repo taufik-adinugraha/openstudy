@@ -696,7 +696,26 @@
     /* THE FIELD STAYS OPEN AT ZERO, which is the opposite of what it used to do. Running
        out of long answers is not running out of the assistant: "where is the rice case?"
        and "what is peat?" still work, and disabling the box hid a service that was still
-       there. */
+       there.
+
+       EXCEPT WHEN THE SERVER SAYS CLOSED. In full-LLM mode there is no second service to
+       keep the box open for — every answer comes from the model, and the router underneath
+       is a safety net for a failed call, not a product. Answering the twenty-first question
+       out of it would put a different voice and a different length under the same name,
+       which reads as the assistant getting worse rather than as a budget ending. So the
+       server decides (it owns the policy and the clock) and sends `closed`; here we only
+       carry it out. */
+    if (d.closed) {
+      input.value = "";
+      input.disabled = send.disabled = true;
+      input.placeholder = (document.documentElement.lang || "").toLowerCase()
+        .indexOf("id") === 0 ? "kembali besok" : "back tomorrow";
+      count.textContent = limitText(d) || count.textContent;
+      meter.setAttribute("data-out", "1");
+      bar.style.width = "0%";
+      setAsleep(true, limitText(d));
+      return;
+    }
     input.disabled = send.disabled = false;
     input.placeholder = left === 0
       ? "ask for a page or a term"
