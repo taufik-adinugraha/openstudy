@@ -675,6 +675,50 @@ def articles() -> dict:
     return _ARTICLES
 
 
+def places_named(q: str, case: str | None) -> tuple[list, list, int]:
+    """Which places from this case's own list the question names, and which it does not.
+
+    MEMBERSHIP IS A LOOKUP, NOT A RECOLLECTION. A reader asked in Indonesian whether Pondok
+    Labu was in the Jakarta case. It is — a kelurahan of kecamatan Cilandak, one of the 261
+    rows the page draws — and the reply said it was "bukan nama kelurahan sendiri di daftar
+    halaman ini", not its own entry, and sent the reader to look up Cilandak instead.
+    Cilandak is a kecamatan and is not in that list at all, so the redirect pointed at a row
+    that does not exist. Both halves were invented, confidently, in the reader's own
+    language, about the site's own data.
+
+    Nothing in the prompt could have prevented it: the names live in page data and the model
+    had never been shown them, so it answered from what it knew about Indonesian
+    administrative geography and inverted the hierarchy. The fix is to put the list in front
+    of it — 1,491 names across five cases, which is small — and to say plainly which of the
+    reader's words were found and which were not.
+
+    Returns (found, missing, list_size). Matching is word-boundary and case-insensitive,
+    longest name first so "Jakarta Selatan" is not consumed by "Jakarta".
+    """
+    if not case or case.startswith("@"):
+        return [], [], 0
+    rows = (index().get("places") or {}).get(case) or []
+    if not rows:
+        return [], [], 0
+    text = " " + re.sub(r"\s+", " ", q.lower()) + " "
+    found = []
+    for r in sorted(rows, key=lambda r: -len(r[0])):
+        name = r[0]
+        if re.search(rf"\b{re.escape(name.lower())}\b", text):
+            found.append(r)
+            text = re.sub(rf"\b{re.escape(name.lower())}\b", " ", text)
+    # A capitalised phrase the reader supplied that survived the sweep is a name they used
+    # and this case does not carry. Two words at most: longer runs are sentences.
+    missing = []
+    for m in re.finditer(r"\b([A-Z][a-z]{2,}(?: [A-Z][a-z]{2,})?)\b", q):
+        cand = m.group(1)
+        if cand.lower() in {"the", "this", "that"} or any(cand.lower() == f[0].lower() for f in found):
+            continue
+        if re.search(rf"\b{re.escape(cand.lower())}\b", text):
+            missing.append(cand)
+    return found, missing[:4], len(rows)
+
+
 def site_key_of(path: str | None) -> str | None:
     """The articles.json key for one of the site's own pages, or None.
 
@@ -1426,6 +1470,27 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
 
     body = "\n\n".join(
         f"[#{s['anchor']}] {s['heading']}\n{trimmed(s['text'])}" for s in chosen)
+
+    # THE PLACE LIST, CHECKED, BECAUSE THE MODEL CANNOT SEE IT. See places_named().
+    found, missing, total = places_named(q, case)
+    if total:
+        lines = []
+        if found:
+            lines.append("IN THIS CASE'S DATA, CHECKED JUST NOW: "
+                         + "; ".join(f"{r[0]}" + (f" (in {r[1]})" if len(r) > 1 else "")
+                                     for r in found))
+        if missing:
+            lines.append("NOT FOUND in the same list: " + ", ".join(missing))
+        lines.append(f"That list has {total:,} entries and is the complete set this case "
+                     f"measures. It is the ONLY thing you may use to say whether a place is "
+                     f"in this case. Do not decide membership from what you know about "
+                     f"administrative geography: a reply once told a reader that Pondok Labu "
+                     f"was not its own entry and sent them to Cilandak instead — Pondok Labu "
+                     f"is row 150, and Cilandak is a kecamatan that appears nowhere in the "
+                     f"list. If a name is absent above, say it is not in this case's list "
+                     f"and offer the page's own search; do not name a substitute entry "
+                     f"unless it appears above.")
+        body += "\n\n" + "\n".join(lines)
     if case == "@cv":
         # LAST, BECAUSE THE END OF A PROMPT IS WHERE AN INSTRUCTION HOLDS. Stated before the
         # sections it was followed halfway: the reply referred the reader to the author and

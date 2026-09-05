@@ -156,6 +156,27 @@ def page_record(path: str, h: str) -> dict:
     return rec
 
 
+def _rowsets(o):
+    """Every list of dicts that looks like a place list: has a name, and enough rows to be one."""
+    if isinstance(o, list) and len(o) > 20 and isinstance(o[0], dict) and "name" in o[0]:
+        out = []
+        for r in o:
+            nm = str(r.get("name") or "").strip()
+            if not nm:
+                continue
+            parent = r.get("kec") or r.get("kota") or r.get("prov") or r.get("kab") or ""
+            out.append([nm, str(parent).strip()] if parent else [nm])
+        if out:
+            yield out
+    elif isinstance(o, dict):
+        for v in o.values():
+            yield from _rowsets(v)
+    elif isinstance(o, list):
+        for v in o:
+            if isinstance(v, (dict, list)):
+                yield from _rowsets(v)
+
+
 def build_index() -> dict:
     pages, missing = [], []
     for p in SITE_PAGES:
@@ -181,7 +202,35 @@ def build_index() -> dict:
         t = m.group(1).replace('\\"', '"')
         glossary[t] = m.group(2).replace('\\"', '"')
 
-    return {"site": SITE, "pages": pages, "glossary": glossary, "missing": missing}
+    # THE PLACE LISTS, SO MEMBERSHIP IS CHECKED AND NOT RECALLED. A reader asked, in
+    # Indonesian, whether Pondok Labu was in the Jakarta case. It is — row 150 of
+    # neighbourhoods.json, a kelurahan of kecamatan Cilandak — and the assistant replied
+    # that it was "bukan nama kelurahan sendiri di daftar halaman ini", not its own entry in
+    # this page's list, and sent the reader to look up Cilandak instead. It had inverted the
+    # administrative hierarchy and then asserted non-membership from memory, because the
+    # names live in page data and nothing in the index carried them.
+    #
+    # 1,515 names across six cases is a small table and it turns a guess into a lookup.
+    # Names only, with the parent unit for disambiguation: enough to say "yes, and it sits
+    # inside X", and enough to say "no" with a count behind it.
+    places = {}
+    for case in CASES:
+        found, best = [], (0, 0)
+        for jf in sorted((ROOT / "cases").glob(f"*/web/src/data/*.json")):
+            if f"/{case}" not in str(jf) and case not in str(jf):
+                continue
+            try:
+                doc = json.loads(jf.read_text())
+            except Exception:
+                continue
+            for rows in _rowsets(doc):
+                score = (len(rows), len({r[1] for r in rows if len(r) > 1}))
+                if score > best:
+                    best, found = score, rows
+        if found:
+            places[case] = found
+    return {"site": SITE, "pages": pages, "glossary": glossary, "missing": missing,
+            "places": places}
 
 
 def main() -> int:
