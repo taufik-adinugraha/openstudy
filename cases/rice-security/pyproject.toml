@@ -21,7 +21,10 @@ dependencies = [
     "pystac-client>=0.8",      # STAC search (CDSE + Earth Search)
     "cdsapi>=0.7",             # ERA5 (~/.cdsapirc already present on the server)
     "pillow>=10.4",
-  "torch",
+    "torch>=2.4",              # NOT >=2.14 like fire-haze: this case trained on 2026-09-02
+                               # and the version stamp landed in run.py on the 3rd, so its
+                               # own record does not say what it ran. A floor it certainly
+                               # met, until a re-run stamps the real one.
   "pyproj",
 ]
 
