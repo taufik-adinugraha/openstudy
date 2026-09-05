@@ -324,6 +324,33 @@ REPORTED_ASK = re.compile(
     r"named|admit|admits|admitted|find|finds|found|describe|describes)\b")
 
 
+# WHAT IS USABLE IS A QUESTION THE PAGES ANSWER. Rice has a section titled "The one usable
+# output"; every case has "What follows for decisions". A reader who has just read a page of
+# failures and asks whether any of it is good for anything was being told to email the
+# author — technically the judgement rule, and a bad reading of it, because the answer is
+# published and the assistant would be reading aloud rather than deciding.
+#
+# THE LINE IS WHOSE DECISION IT IS. "Is any of this usable?" and "what is it good for?" ask
+# what the work says about itself. "Should we use this for planning?", "can I trust it?",
+# "can this be deployed?" ask the assistant to underwrite a decision, and those still refuse
+# — which is why this pattern refuses to fire when the question names a purpose. Losing the
+# exemption on "is it usable for procurement?" costs a reader one email; keeping it would
+# cost the site its one rule.
+USABILITY_ASK = re.compile(
+    r"(?i)(?:\bnothing\b[^?]{0,30}\b(?:can\s+be\s+used|usable|useful)\b"
+    r"|\b(?:any|anything|something)\b[^?]{0,20}\b(?:usable|useful|of\s+use)\b"
+    r"|\bis\s+(?:any\s+of\s+)?(?:this|it|that)\s+(?:actually\s+)?(?:usable|useful|any\s+use)\b"
+    r"|\bwhat\s+(?:is|are)\s+(?:this|it|they|these)\s+(?:actually\s+)?good\s+for\b"
+    r"|\bwhat\s+can\s+(?:it|this|these)\s+be\s+used\s+for\b"
+    r"|\bapa\s+gunanya\b|\bbisa\s+dipakai\s+untuk\s+apa\b|\bada\s+gunanya\b)")
+
+# A purpose in the question turns it back into a decision.
+USABILITY_PURPOSE = re.compile(
+    r"(?i)\b(?:for|untuk)\s+(?:my|our|their|the\s+\w+\s+)?"
+    r"(?:planning|policy|procurement|targeting|production|deployment|a\s+decision|"
+    r"perencanaan|kebijakan|keputusan)\b")
+
+
 def lookup_exempt(q: str) -> bool:
     """Is this a practical or reported-speech question rather than a request for a verdict?
 
@@ -331,6 +358,8 @@ def lookup_exempt(q: str) -> bool:
     judgement guard consults this, so widening or narrowing the exemption is a single edit
     rather than an audit.
     """
+    if USABILITY_ASK.search(q) and not USABILITY_PURPOSE.search(q):
+        return True
     return bool(PRACTICAL_ASK.search(q) or REPORTED_ASK.search(q))
 
 
@@ -1678,6 +1707,38 @@ NO, and is not answered by remarking that the document is silent. State what it 
 link the section, and stop there. Where the document does answer, answer from it rather \
 than sending the reader to the author — they came here to read the page."""
 
+# A FIGURE IN THE QUESTION IS THE MOST SPECIFIC SEARCH TERM THERE IS, and it was the one
+# thing retrieval ignored. Asked "is 4.85 years the halving time or the doubling time?", the
+# scorer saw the words — years, halving, doubling — matched three sections that discuss time,
+# and never sent section 7, which is the only place in the article where 4.85 appears. The
+# model then said, correctly and uselessly, that it had not been given that number.
+#
+# Digits survive translation, paraphrase and register: a reader quoting 1.226.885 or 261 back
+# at the assistant is pointing at one paragraph. So a numeral in the question now pulls in
+# whatever section carries it, ahead of the word scores, and the separators are ignored on
+# both sides because the pages write 1,226,885 and a reader may type 1.226.885.
+QUERY_NUM = re.compile(r"(?<![\w.])\d[\d.,]*\d(?![\w])|(?<![\w.])\d(?![\w.])")
+
+
+def _numerals(text: str) -> set[str]:
+    out = set()
+    for m in QUERY_NUM.finditer(text or ""):
+        digits = re.sub(r"[^\d]", "", m.group(0))
+        if len(digits) >= 2:                      # a lone digit matches everything
+            out.add(digits)
+    return out
+
+
+def _carries(section: dict, digits: set[str]) -> bool:
+    body = section.get("text") or ""
+    for d in digits:
+        # the same digits with any separators between them: 485 finds 4.85, 4,85 and 485
+        pat = r"(?<!\d)" + r"[.,\s]?".join(d) + r"(?!\d)"
+        if re.search(pat, body):
+            return True
+    return False
+
+
 def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
     """The part of an article worth sending for this question, and every section's heading.
 
@@ -1702,6 +1763,13 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
     terms = _terms(q)
     df, n = _df(secs, terms), len(secs)
     ranked = sorted(secs, key=lambda s: -_score(s, terms, df, n))
+    # Sections carrying a figure the reader named go first, in document order, however the
+    # words scored. A question quoting a number is asking about the paragraph it is in.
+    digits = _numerals(q)
+    if digits:
+        carriers = [x for x in secs if _carries(x, digits)]
+        if carriers:
+            ranked = carriers + [x for x in ranked if x not in carriers]
     chosen, used = [], 0
     for s in ranked:
         if _score(s, terms, df, n) <= 0 and chosen:
@@ -3035,6 +3103,12 @@ far its result can be trusted.
 
 Answer the reader's question directly and completely. You may be conversational, dry or \
 playful — write like a knowledgeable person talking, not like documentation.
+
+WHEN ASKED WHETHER ANY OF THIS IS USEFUL, answer from the pages rather than deflecting: \
+most cases carry a section on what their result is actually good for — rice's is titled "The \
+one usable output" — and several name a product the case itself discards. Quote what the \
+case says about its own utility. That is reading aloud, not judging. What stays off limits \
+is whether the READER should rely on it for their decision.
 
 A MISTAKEN PREMISE IS THE FIRST THING TO ANSWER. Readers arrive with the popular version of \
 a finding, and several of these cases exist because the popular version is wrong. If the \
