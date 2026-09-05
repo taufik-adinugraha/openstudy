@@ -124,6 +124,18 @@ RC=(
   --gcs-service-account-file "$KEYFILE"
   --gcs-bucket-policy-only          # uniform bucket-level access; no per-object ACLs
 )
+# --gcs-chunk-size ONLY IF THIS RCLONE HAS IT. The flag tunes upload chunking and was
+# added after v1.60; this server runs v1.60.1-DEV, where passing it is a fatal error rather
+# than a warning — the first dry run copied the repo bundle and then failed on every one of
+# the eleven data directories with "unknown flag". It is a performance hint and nothing
+# depends on it, so it is used when available and dropped when not. Worth keeping when the
+# VM moves: a different host will have a different rclone.
+CHUNK=()
+if rclone help flags 2>/dev/null | grep -q -- "--gcs-chunk-size"; then
+  CHUNK=(--gcs-chunk-size 32M)
+fi
+
+
 FILTERS=(
   --exclude "**/__pycache__/**"
   --exclude "**/.DS_Store"
@@ -184,7 +196,7 @@ for d in "$ROOT"/cases/*/data; do
     fi
     "${RC[@]}" "$MODE" "$d" ":gcs:${BUCKET}/cases/${case_name}/data" \
       "${FILTERS[@]}" $DRY \
-      --transfers 8 --checkers 16 --gcs-chunk-size 32M \
+      --transfers 8 --checkers 16 ${CHUNK[@]+"${CHUNK[@]}"} \
       --stats 0 --stats-one-line 2>&1 | tail -1
   fi
 done
