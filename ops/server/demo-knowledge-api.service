@@ -1,0 +1,13 @@
+[Unit]
+Description=Demo Lab - Pustaka API
+After=network.target
+[Service]
+EnvironmentFile=-/home/ubuntu/demo-lab/.env
+User=ubuntu
+WorkingDirectory=/home/ubuntu/demo-lab/platform/knowledge/api
+Environment=PATH=/home/ubuntu/.local/bin:/usr/bin:/bin
+ExecStart=/home/ubuntu/.local/bin/uv run uvicorn main:app --host 0.0.0.0 --port 4330
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

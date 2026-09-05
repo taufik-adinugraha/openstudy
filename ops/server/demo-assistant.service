@@ -1,0 +1,22 @@
+[Unit]
+Description=Demo Lab - openstudy navigation assistant
+After=network.target
+
+[Service]
+# Reads GEMINI_API_KEY and GEMINI_MODEL. The leading dash means a missing file is not a
+# start failure; brain.py falls back to reading .env directly and refuses politely if the
+# key is absent either way.
+EnvironmentFile=-/home/ubuntu/demo-lab/.env
+User=ubuntu
+WorkingDirectory=/home/ubuntu/demo-lab/platform/assistant/api
+Environment=PATH=/home/ubuntu/.local/bin:/usr/bin:/bin
+# 127.0.0.1, not 0.0.0.0: nginx proxies /assistant/api/, so this never needs to be
+# reachable from outside the box.
+ExecStart=/home/ubuntu/.local/bin/uv run uvicorn main:app --host 127.0.0.1 --port 4335
+Restart=on-failure
+RestartSec=5
+# It holds a 111 KB index and calls an HTTP API. Anything approaching this is a leak.
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

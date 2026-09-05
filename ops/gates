@@ -945,6 +945,44 @@ def main() -> int:
               + ("" if problems else
                  "   — every case names its views Plain language / Technical article"))
         return 1 if problems else 0
+    if arg == "server":
+        # WHAT A MIGRATION LOSES. These four files were live configuration and existed
+        # nowhere else: a clone plus a deploy reproduced the sites and none of the settings
+        # several fixes depend on. They are copied into ops/server/ ahead of a move to
+        # another host, and a copy is worth exactly its agreement with the box — so this
+        # checks they still exist and still look like themselves. It cannot reach the
+        # server, so it verifies shape rather than equality: the load-bearing line of each
+        # file, the one whose absence is silent.
+        want = {
+            "ops/server/nginx-demo-lab.conf": [
+                ("no-cache on the assistant script", "assistant.js"),
+                ("the provenance API lockdown", "deny all"),
+                ("the long proxy timeout", "proxy_read_timeout"),
+            ],
+            "ops/server/demo-assistant.service.d-claude.conf": [
+                ("the memory cap", "MemoryMax"),
+                ("the PATH that finds the claude binary", "npm-global"),
+            ],
+            "ops/server/demo-assistant.service": [("the unit's ExecStart", "ExecStart")],
+            "ops/server/demo-knowledge-api.service": [("the unit's ExecStart", "ExecStart")],
+            "ops/server/README.md": [("the migration notes", "IDcloudhost")],
+        }
+        problems = []
+        for rel, checks in want.items():
+            f = ROOT / rel
+            if not f.is_file():
+                problems.append(f"{rel} is missing — the box's only copy is on the box")
+                continue
+            body = f.read_text(errors="ignore")
+            for label, needle in checks:
+                if needle not in body:
+                    problems.append(f"{rel}: no sign of {label} ({needle!r})")
+        for x in problems:
+            print(f"  {x}")
+        print(f"\n  {len(problems)} problem(s) with the captured server config"
+              + ("" if problems else "   — every load-bearing setting is in the repo"))
+        return 1 if problems else 0
+
     if arg == "wrappers":
         problems = doubled_wrappers()
         for x in problems:
