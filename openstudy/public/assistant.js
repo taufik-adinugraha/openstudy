@@ -813,10 +813,32 @@
       showMeter(d);
     }
 
-    function plain() {
+    /* ONE RETRY, BECAUSE THE ONLY THING THAT REGULARLY BREAKS THIS IS A DEPLOY.
+       Restarting the assistant takes about a second — measured on the box: systemd
+       "Stopping" at 05:21:24, "Application startup complete" at 05:21:25 — and nginx has
+       no retry configured on that location, so a question asked inside that second comes
+       back 502. The stream path already falls back to this one, but both attempts happen
+       within the same second, so the fallback rides out nothing.
+
+       A single retry after a pause covers the whole window. Deliberately narrow: only a
+       network error or a 502/503/504, never a 4xx, and never more than once. A reader who
+       is genuinely offline should be told so, not left watching a spinner while the widget
+       tries again on their behalf. */
+    function askOnce() {
       return fetch(ENDPOINT, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: body
-      }).then(function (r) { return r.json(); }).then(function (d) { finish(d); });
+      }).then(function (r) {
+        if (r.status === 502 || r.status === 503 || r.status === 504) {
+          throw new Error("backend restarting");
+        }
+        return r.json();
+      });
+    }
+
+    function plain() {
+      return askOnce().catch(function () {
+        return new Promise(function (ok) { setTimeout(ok, 1500); }).then(askOnce);
+      }).then(function (d) { finish(d); });
     }
 
     function streamed() {

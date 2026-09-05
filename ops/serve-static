@@ -358,6 +358,94 @@ cmd_install() {
   fi
 }
 
+# ── atomic publish: a reader never sees a half-updated tree ─────────────────────
+#
+# WHAT WAS WRONG WITH COPYING IN PLACE. `rsync -a --delete` straight into the served tree
+# is correct in the end and briefly wrong in the middle, and the middle is what a reader
+# gets. Two ways it shows:
+#
+#   * new index.html lands before the hashed asset it references — a page renders without
+#     its stylesheet or its chart
+#   * --delete removes the OLD hashed assets while a reader who loaded the page a minute
+#     ago still has the old HTML, so their next lazy-loaded chunk 404s
+#
+# Both windows are sub-second and both are real. The fix is the ordinary one: build the
+# next tree beside the live one, then move a symlink. rename(2) is atomic, so there is no
+# instant at which /srv/demo/web is anything but a complete tree — the old one or the new
+# one, never a mixture.
+#
+# THE SYMLINK IS /srv/demo/web ITSELF, which is why nginx needs no change: `root
+# /srv/demo/web` keeps working, the ACME challenge location keeps working, and there is no
+# reload to get wrong. nginx resolves the path per request, so the swap is picked up by the
+# next request and in-flight ones finish against the tree they started on.
+#
+# `cp -al` clones by hardlink: the 60 MB tree copies in well under a second and costs disk
+# only for the files a publish actually changes, because rsync replaces files rather than
+# writing through them.
+KEEP_TREES="${DEMO_KEEP_TREES:-3}"
+STAGE=""
+
+stage_begin() {
+  if [[ "${DEMO_ATOMIC_PUBLISH:-1}" == "0" ]]; then
+    STAGE="$WEB"; sudo mkdir -p "$WEB"; return 0
+  fi
+  if [[ ! -L "$WEB" ]]; then
+    # ONE-TIME MIGRATION, and the only moment in any of this with a gap: between the mv
+    # and the ln the path does not exist. It is two syscalls, and it happens once.
+    if [[ -d "$WEB" ]]; then
+      local first="$SRV/web-$(date -u +%Y%m%dT%H%M%SZ)-migrated"
+      sudo mv "$WEB" "$first" && sudo ln -sfn "$first" "$WEB" || return 1
+      echo "  layout: $WEB is now a symlink -> $(basename "$first")"
+    else
+      sudo mkdir -p "$SRV/web-initial" && sudo ln -sfn "$SRV/web-initial" "$WEB" || return 1
+    fi
+  fi
+  STAGE="$SRV/web-$(date -u +%Y%m%dT%H%M%SZ)"
+  sudo mkdir -p "$STAGE" || return 1
+  local live; live="$(readlink -f "$WEB")"
+  if [[ -d "$live" ]]; then
+    sudo cp -al "$live/." "$STAGE/" 2>/dev/null || sudo cp -a "$live/." "$STAGE/" || return 1
+  fi
+  echo "  staging into $(basename "$STAGE")"
+}
+
+stage_commit() {
+  [[ -n "$STAGE" && "$STAGE" != "$WEB" ]] || return 0
+  # Refuse to publish an empty tree over a working one. A failed clone or a mistyped path
+  # would otherwise be committed as "the site is now blank", atomically and irreversibly.
+  local n; n=$(sudo find "$STAGE" -maxdepth 1 -mindepth 1 | wc -l)
+  if (( n < 2 )); then
+    echo "  REFUSING TO SWAP: $(basename "$STAGE") has $n entries — leaving the live tree alone" >&2
+    return 1
+  fi
+  # Anything certbot wrote into the live tree WHILE this publish was running would be lost
+  # in the swap, and a lost ACME challenge is a failed renewal. Cheap to carry across.
+  local live; live="$(readlink -f "$WEB")"
+  [[ -d "$live/.well-known" ]] && sudo rsync -a "$live/.well-known/" "$STAGE/.well-known/" 2>/dev/null
+  sudo chmod -R a+rX "$STAGE"
+  sudo ln -sfn "$STAGE" "$SRV/.web.next" || return 1
+  sudo mv -Tf "$SRV/.web.next" "$WEB" || return 1        # rename(2) — atomic
+  echo "  swapped -> $(basename "$STAGE")"
+  # PRUNE BY NAME, NOT BY MTIME. `ls -1dt` put the tree that had just been swapped in LAST,
+  # because a directory's mtime is not when it was created — the older trees had theirs
+  # bumped by the rsync that touched their contents, while the new one's top level had not
+  # been written since the clone. So the live tree came up as the oldest and the only thing
+  # that stopped it being deleted was the readlink guard below. The timestamps are already
+  # in the names; sorting those is both correct and obvious.
+  local live_now; live_now="$(readlink -f "$WEB")"
+  local old
+  while read -r old; do
+    [[ -n "$old" && "$old" != "$live_now" ]] || continue
+    sudo rm -rf "$old"
+  done < <(ls -1d "$SRV"/web-* 2>/dev/null | sort | head -n -"$KEEP_TREES")
+  # EXPLICIT, because the status of this function was the status of the loop above: when
+  # the guard refused to delete the live tree the loop ended false, stage_commit returned
+  # 1, and cmd_publish printed "publish NOT swapped in — the live tree is unchanged"
+  # immediately after printing that it had swapped. A successful deploy reporting failure
+  # is how a person learns to ignore the output.
+  return 0
+}
+
 # ── publish: put the built output where nginx can read it ───────────────────────
 
 cmd_publish() {
@@ -383,7 +471,7 @@ cmd_publish() {
   need_manifest
   local want=("$@") done_n=0
   echo "copying built output into $WEB"
-  sudo mkdir -p "$WEB"
+  stage_begin || { echo "  could not stage a new tree — nothing published" >&2; return 1; }
   while IFS=$'\t' read -r unit port base wd; do
     if (( ${#want[@]} )); then
       local hit=0
@@ -393,10 +481,10 @@ cmd_publish() {
     [[ -d "$wd/dist" ]] || { echo "  skip $unit — no dist, run build first"; continue; }
     if is_retired "$base"; then
       echo "  $unit — retired, $base now redirects to /"
-      sudo rm -rf "$WEB/${base#/}"
+      sudo rm -rf "$STAGE/${base#/}"
       continue
     fi
-    local target="$WEB"
+    local target="$STAGE"
     if [[ -n "$(prov_host)" ]] && is_prov_app "$wd"; then
       target="$PROV_ROOT"
       sudo mkdir -p "$target"
@@ -406,7 +494,7 @@ cmd_publish() {
       done_n=$((done_n+1))
       continue
     fi
-    [[ "$base" == "/" ]] || target="$WEB/${base#/}"
+    [[ "$base" == "/" ]] || target="$STAGE/${base#/}"
     sudo mkdir -p "$target"
     # --delete removes whatever the source no longer has, which is what keeps a
     # renamed asset from lingering. At the tree root that is a trap: every case slug
@@ -428,7 +516,10 @@ cmd_publish() {
     (( done_n++ ))
   done < "$MANIFEST"
   # nginx runs as www-data and needs to read every file and traverse every directory.
-  sudo chmod -R a+rX "$SRV"
+  # chmod on the staged tree only: the retained trees share inodes with it by hardlink,
+  # and walking all of them would be three times the work for the same result.
+  sudo chmod -R a+rX "$STAGE"
+  stage_commit || { echo "  publish NOT swapped in — the live tree is unchanged" >&2; return 1; }
   printf '  %d app(s) published\n' "$done_n"
   # The navigation assistant indexes the RENDERED pages, so its map is only as fresh as
   # the last publish. Left to a human it goes stale silently: the pages change, the
