@@ -1476,9 +1476,14 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
     if total:
         lines = []
         if found:
-            lines.append("IN THIS CASE'S DATA, CHECKED JUST NOW: "
-                         + "; ".join(f"{r[0]}" + (f" (in {r[1]})" if len(r) > 1 else "")
-                                     for r in found))
+            # The figures, where the index carries them, are built at index time with their
+            # units already attached — see PLACE_FIELDS in ops/assistant. Quote them; do not
+            # recompute or reinterpret them, and do not convert units.
+            lines.append("IN THIS CASE'S DATA, CHECKED JUST NOW:")
+            for r in found:
+                where = f" (in {r[1]})" if len(r) > 1 and r[1] else ""
+                figs = f" — {r[2]}" if len(r) > 2 and r[2] else ""
+                lines.append(f"  {r[0]}{where}{figs}")
         if missing:
             lines.append("NOT FOUND in the same list: " + ", ".join(missing))
         lines.append(f"That list has {total:,} entries and is the complete set this case "
