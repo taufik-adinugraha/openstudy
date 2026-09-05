@@ -64,7 +64,13 @@ case "${1:-}" in
 esac
 
 command -v rclone >/dev/null || { echo "  rclone is not installed" >&2; exit 1; }
-rclone help backends 2>/dev/null | grep -qE '^\s*gcs\b' || {
+# NOT `rclone ... | grep -q`. With `set -o pipefail` above, grep -q exits the instant it
+# matches, rclone is killed by SIGPIPE, and the PIPELINE reports 141 — so a check that
+# found what it was looking for reports that it did not. It failed about one run in three,
+# refusing to back up with "this rclone build has no gcs backend" on a machine whose rclone
+# lists gcs perfectly. A here-string is not a pipeline, so nothing can be killed mid-write.
+_backends="$(rclone help backends 2>/dev/null || true)"
+grep -qE '^[[:space:]]*gcs\b' <<<"$_backends" || {
   echo "  this rclone build has no gcs backend" >&2; exit 1; }
 [ -f "$ENV_FILE" ] || { echo "  no .env at $ENV_FILE" >&2; exit 1; }
 
@@ -133,7 +139,11 @@ RC=(
 # depends on it, so it is used when available and dropped when not. Worth keeping when the
 # VM moves: a different host will have a different rclone.
 CHUNK=()
-if rclone help flags 2>/dev/null | grep -q -- "--gcs-chunk-size"; then
+# Captured first, for the same reason as the backend check above: `rclone | grep -q` under
+# pipefail reports failure when grep succeeds early. Harmless here — the flag is a hint —
+# but the same command must not mean two different things on two runs.
+_flags="$(rclone help flags 2>/dev/null || true)"
+if grep -q -- "--gcs-chunk-size" <<<"$_flags"; then
   CHUNK=(--gcs-chunk-size 32M)
 fi
 
