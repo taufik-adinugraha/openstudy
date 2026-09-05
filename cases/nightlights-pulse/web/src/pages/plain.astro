@@ -49,6 +49,7 @@ const sgn = (x: number, nd = 1) => `${x > 0 ? "+" : ""}${x.toFixed(nd)}%`;
 const n = (x: number) => x.toLocaleString("en-US");
 
 const B = P.bright;
+const BM = P.benchmark as any;
 const C = P.change;
 const RM = P.ramadan;
 const FL = P.flares;
@@ -416,6 +417,45 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             and the second one has ended careers.
           </p>
         </div>
+
+        {/* HOW WELL DO LIGHTS TRACK MONEY, AND COMPARED WITH WHAT. A reader in testing
+            asked for "a concrete real-world example showing the light-to-economic-activity
+            correlation with actual numbers". The article carries one — a direct replication
+            of a published Indonesian study, with both halves — and this page, which is
+            where the reader was standing, had none of it.
+
+            Placed before the "one question this answers" section because it is the evidence
+            that section rests on: lights work in cities and the argument turns on where. */}
+        <h2>Do lights actually track money? Someone checked, in Indonesia</h2>
+        <p>
+          A {BM.gibson_pub_year} study did exactly this test on Indonesian data, using
+          satellite images from {BM.gibson_data_years}, and its answer split in two. In <b>cities</b>, lights tracked
+          official economic output closely — explaining about
+          {" "}<b>{Math.round(BM.gibson_kota_r2 * 100)}%</b> of the differences between them.
+          In <b>rural regencies</b> they explained
+          {" "}<b>{Math.round(BM.gibson_kab_r2 * 100)}%</b> — which is nothing at all. The
+          authors concluded that night lights are "not a suitable source of data to proxy
+          for GDP in non-urban areas in developing countries like Indonesia".
+        </p>
+        <p>
+          This case runs the same test — same country, same administrative level, same
+          formula — on a different satellite product and a later decade. The city half comes
+          out almost identical: <b>{Math.round(BM.ours_kota_r2 * 100)}%</b> against their
+          {" "}{Math.round(BM.gibson_kota_r2 * 100)}%. The rural half does not:
+          {" "}<b>{Math.round(BM.ours_kab_r2 * 100)}%</b> against their
+          {" "}{Math.round(BM.gibson_kab_r2 * 100)}%. One of those two results is a
+          replication and the other is a contradiction, and the case's own reading is that
+          the sensor changed, not the country.
+        </p>
+        <p>
+          So "is it good?" has no single answer here. Against the country-level rule of
+          thumb — a one per cent change in light accompanying roughly
+          {" "}{BM.hsw_elasticity} per cent more output — this data behaves as published
+          work expects in cities and behaves like nobody's published expectation in the
+          countryside. That disagreement is why the rest of this page is careful about which
+          question the lights are being asked.
+        </p>
+
 
         <h2>The one question this data answers without standing in for something else</h2>
         <p>
