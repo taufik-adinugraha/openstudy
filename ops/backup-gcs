@@ -83,13 +83,22 @@ if [ ${#missing[@]} -gt 0 ]; then
   Not configured yet — these are empty in .env: ${missing[*]}
 
   In the Google Cloud console:
-    1. Cloud Storage -> Buckets -> Create. Pick a region near the server
-       (asia-southeast1 is Singapore, same as this instance), Standard class,
-       and leave "Enforce public access prevention" ON. This holds unpublished
-       inputs and a repo history containing a product that must stay private.
+    1. Cloud Storage -> Buckets -> Create. Pick a region near where the server
+       WILL be, not where it is: the bucket created 2026-09-05 is asia-southeast2
+       (Jakarta), because the VM is moving to IDcloudhost. Nearline rather than
+       Standard — a backup is written occasionally and read almost never, which is
+       what that class is for, and at 14 GB the difference is about fourteen cents a
+       month. Leave "Enforce public access prevention" ON and use uniform access
+       control: this holds unpublished inputs and a repo history containing a
+       product that must stay private.
     2. IAM & Admin -> Service accounts -> Create. No project-wide role.
     3. On the BUCKET's Permissions tab, grant that service account
-       "Storage Object Admin" — scoped to this bucket, not the project.
+       "Storage Object Creator" AND "Storage Object Viewer" — scoped to this bucket,
+       not the project. Deliberately NOT "Storage Object Admin": Admin can delete,
+       and the point of copying rather than syncing (see above) is that nothing here
+       can erase the remote copy. A key without delete makes that a property of the
+       credential rather than a promise about the script. Pruning old backups is a
+       lifecycle rule on the bucket, which needs no credential at all.
     4. Keys -> Add key -> JSON. Save it outside this repo, chmod 600.
 
   Then set in .env:
