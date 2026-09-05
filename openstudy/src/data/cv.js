@@ -227,7 +227,7 @@ export const CAPABILITIES = [
     name: "Statistics and machine learning",
     since: "physics",
     eras: ["physics", "telkom", "quickcount", "bati"],
-    note: "Forecasting, classification, imbalanced-class problems, and the evaluation that decides whether any of it is real — including deep-learning models on financial time series, in a research system that retrains itself and is judged out of sample or not at all.",
+    note: "Statistical analysis and machine-learning methods from the physics work onward: forecasting, classification, imbalanced-class problems, and the evaluation that decides whether any of it is real — including deep-learning models on financial time series, in a research system that retrains as new data arrives and is judged out of sample or not at all.",
   },
   {
     name: "Computer vision",
@@ -251,7 +251,7 @@ export const CAPABILITIES = [
     name: "Real-time ingestion under deadline",
     since: "telkom",
     eras: ["telkom", "quickcount", "bati"],
-    note: "Thousands of field reports by WhatsApp and SMS, validated as they arrive, on an election day that cannot be re-run.",
+    note: "Sensor and IoT streams arriving continuously at Telkom, and thousands of field reports by WhatsApp and SMS validated as they arrive on an election day that cannot be re-run.",
   },
   {
     name: "Full-stack applications and dashboards",
@@ -263,7 +263,7 @@ export const CAPABILITIES = [
     name: "Data engineering and cloud",
     since: "physics",
     eras: ["physics", "telkom", "quickcount", "bati"],
-    note: "AWS (EC2, S3, ECS, Kafka), GCP and Azure; Debezium for change capture, Airflow for orchestration, GitHub Actions for CI/CD.",
+    note: "Supercomputer allocations for the physics work, with cloud services where the queue could not supply what was needed; then AWS (EC2, S3, ECS, Kafka), GCP and Azure, Debezium for change capture, Airflow for orchestration, GitHub Actions for CI/CD.",
   },
   {
     name: "LLM systems, retrieval and agents",
