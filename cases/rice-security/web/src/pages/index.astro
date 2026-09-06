@@ -16,6 +16,13 @@
 // reader's browser runs with GPU acceleration off and the fallback is what they see.
 import "../styles/tokens.css";
 import OPS from "../data/operational.json";
+// Read, not retyped: this page and the article must not be able to disagree about a
+// figure. dlThr pulls the detector's own score out of the registered threshold, so the
+// comparison shown is the one that was registered.
+import DLR from "../data/dl_results.json";
+import DLG from "../data/dl_gates.json";
+const dlG2 = Object.fromEntries(DLG.gates.map((g) => [g.id, g]));
+const dlThr = { "G-D1": dlG2["G-D1"].threshold.f1_at_least };
 // Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
 // the issue template arrive with the operational block, so neither is copied per template.
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
@@ -750,6 +757,35 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
         a finding says so on the page.
       </p>
     </main>
+
+
+      <section class="wrap">
+        <h2>A neural network was tried, and it won — except on the gate that mattered.</h2>
+        <p>
+          The detector this page publishes is unsupervised: it looks for the shape a
+          flooded, planted, harvested field draws in radar, with nothing to learn from. So
+          the obvious question is what a model that <em>can</em> learn would do with the
+          same signal. One was built — a { DLR.params.toLocaleString("en-US") }-parameter
+          network on the same record — with { DLG.gates.length } gates written down before
+          it ran.
+        </p>
+        <p>
+          It found far more rice. Mean F1 across six held-out regencies is
+          <b>{ DLR.mean_at_matched_precision.f1 }</b> against the detector's
+          { dlThr["G-D1"] }, recall { DLR.mean_at_matched_precision.recall } against
+          roughly half, and every one of the six beat the detector on its own ground.
+        </p>
+        <p>
+          <b>And it failed its headline gate.</b> { dlG2["G-D2"].name } — the comparison
+          had to be made at the detector's own precision, because precision is the
+          statistic any detector can buy by finding less. Two points of slack were
+          registered in advance; it landed outside them, and it is recorded as a failure
+          rather than quietly re-cut. Four of five gates passed.
+        </p>
+        <a class="cta" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article#s14`}>
+          The gates, the thinning test and the caveats →
+        </a>
+      </section>
 
     <footer class="doc">
       <div class="wrap">
