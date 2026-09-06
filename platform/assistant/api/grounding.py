@@ -500,7 +500,17 @@ def check(answer: str, material: str) -> dict:
     flat = _flatten(material)
     letters = _letters(flat)
     for m in QUOTED.finditer(answer or ""):
-        q = _flatten(m.group(1))
+        raw_q = m.group(1)
+        # A CLOSING QUOTE MARK PAIRED WITH THE NEXT OPENING ONE. The model writes its
+        # quotations bolded — **"like this"** — and one unbalanced quote mark anywhere
+        # earlier shifts every pair after it, so the span captured runs from the END of
+        # one quotation to the START of the next and picks up the prose in between. The
+        # tell is unmistakable: the span opens on the markdown that was closing the
+        # previous quotation. Batch 28 failed a correct answer on 85 characters of the
+        # model's own linking sentence, reported as a quotation the page never wrote.
+        if raw_q[:1] in "*_":
+            continue
+        q = _flatten(raw_q)
         if len(q.strip(_EDGE)) < QUOTE_MIN:
             continue
         if _quote_is_indonesian(q):
