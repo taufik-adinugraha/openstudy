@@ -36,6 +36,10 @@ CORPUS = HERE.parent / "corpus"
 # script died on "EMBED_PROVIDER=gemini but no GEMINI_API_KEY is set" — true of the shell and
 # false of the service, which is a confusing way to be told that a seed script needs the same
 # credentials as the thing it is seeding.
+# The suffixes extract.extract() knows. Kept here rather than imported so that a corpus
+# holding a README, a script or a licence does not stop a seed.
+SEEDABLE = {".pdf", ".docx", ".md", ".txt", ".csv", ".xlsx", ".xlsm"}
+
 def _load_env() -> None:
     env = HERE.parents[2] / ".env"
     if not env.is_file():
@@ -71,6 +75,15 @@ def plan(only: str = "") -> tuple[list, list]:
             continue
         if path.name.upper().startswith("SOURCES"):
             continue                       # provenance notes for humans, not a document
+        # WHAT THE INGEST CAN ACTUALLY READ, and nothing else. The walk took every file
+        # under corpus/, so adding a generator script to build the sample documents made
+        # seeding die on "unsupported file type: .py" — a corpus directory holds more
+        # than a corpus. samples/ is the same case: hr-demo.sqlite is a live database to
+        # connect to, not a document to index.
+        if path.suffix.lower() not in SEEDABLE:
+            continue
+        if "samples" in path.parts:
+            continue
         if only and only.lower() not in path.name.lower():
             continue
         title, kind, note = api.DOC_META.get(
