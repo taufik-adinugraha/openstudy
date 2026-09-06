@@ -163,7 +163,7 @@ OPEN_PATHS = {"/api/unlock", "/api/lock",
               "/api/library", "/api/tables", "/api/sources", "/api/quota", "/api/budget"}
 # Reading a document is browsing, which is the half of this demo that is open to
 # everyone. Prefixed rather than listed because the id is in the path.
-OPEN_PREFIXES = ("/api/doc/",)
+OPEN_PREFIXES = ("/api/doc/", "/api/table/")
 
 
 def _dev_key() -> str:
@@ -369,6 +369,33 @@ def api_doc(doc_id: int, offset: int = 0, limit: int = 40):
             "chunks": [dict(r) for r in rows],
             "total_chunks": total, "offset": max(0, offset),
             "returned": len(rows)}
+
+
+@app.get("/api/table/{name}")
+def api_table(name: str, limit: int = 25):
+    """The first rows of one table, so a spreadsheet can be looked at.
+
+    THE READER OPENED DOCUMENTS AND NOT SPREADSHEETS. /api/doc reads the docs table,
+    and a CSV or an Excel file is not in it — it lives in DuckDB — so the library's
+    CSV and XLSX cards were the only ones that did nothing when clicked. A shelf where
+    two of five source types cannot be opened is not a library.
+
+    The name is checked against the registered tables rather than interpolated on
+    trust, and the query goes through run_sql like every other one, so the read-only
+    refusal applies here too.
+    """
+    known = {t["table"]: t for t in tables.list_tables()}
+    t = known.get(name)
+    if not t:
+        return JSONResponse({"error": f"no table named {name!r}"}, status_code=404)
+    try:
+        got = tables.run_sql(f'SELECT * FROM "{name}" LIMIT {max(1, min(limit, 200))}')
+    except tables.SqlRefused as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return {"table": name, "title": t.get("title"), "rows_total": t.get("rows"),
+            "columns": t.get("columns"), "described": t.get("described") or {},
+            "source": t.get("source"), "added_at": t.get("added_at"),
+            "examples": t.get("examples") or [], **got}
 
 
 TABLE_SUFFIXES = (".csv", ".xlsx", ".xlsm")
@@ -598,7 +625,8 @@ def api_sources():
     for t in tabs:
         ext = Path(t["source"]).suffix.lower().lstrip(".") or "csv"
         by_type.setdefault(ext, []).append(
-            {"title": t["title"], "filename": t["source"], "kind": "table",
+            {"table": t["table"],    # the name /api/table/{name} is keyed on
+             "title": t["title"], "filename": t["source"], "kind": "table",
              "note": f"{t['rows']:,} rows · {len(t['columns'])} columns",
              "added_at": t["added_at"], "issues": len(t.get("issues", []))})
     return {"documents": {"count": len(docs),

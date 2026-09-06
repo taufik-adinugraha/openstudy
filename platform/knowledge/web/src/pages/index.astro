@@ -179,7 +179,8 @@ import "../styles/tokens.css";
               return;
             }
             detail.innerHTML = (src.by_type[key]?.items || []).map((d) => `
-              <div class="doc ${d.kind}"${d.id ? ` data-doc="${d.id}" tabindex="0" role="button"` : ""}>
+              <div class="doc ${d.kind}"${d.id ? ` data-doc="${d.id}" tabindex="0" role="button"`
+                   : (d.kind === "table" ? ` data-table="${esc(d.table || d.title)}" tabindex="0" role="button"` : "")}>
                 <b>${esc(d.title)}</b>
                 <span class="note ${/DICABUT|direvisi/i.test(d.note || "") ? "warn" : ""}">${esc(d.note || "")}</span>
                 <span class="added">${when(d.added_at)}
@@ -469,17 +470,49 @@ import "../styles/tokens.css";
       /* Delegated: the library is re-rendered on every change, so per-element handlers
          would need re-attaching each time and one missed path leaves dead cards. */
       document.addEventListener("click", (e) => {
-        const card = e.target.closest?.(".doc[data-doc]");
+        const card = e.target.closest?.(".doc[data-doc], .doc[data-table]");
         if (!card || e.target.closest(".icon-btn")) return;   // not the rename/delete icons
-        openDoc(card.dataset.doc, false);
+        if (card.dataset.table) openTable(card.dataset.table);
+        else openDoc(card.dataset.doc, false);
       });
       document.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
-        const card = e.target.closest?.(".doc[data-doc]");
+        const card = e.target.closest?.(".doc[data-doc], .doc[data-table]");
         if (!card) return;
         e.preventDefault();
-        openDoc(card.dataset.doc, false);
+        if (card.dataset.table) openTable(card.dataset.table);
+        else openDoc(card.dataset.doc, false);
       });
+
+
+      /* A SPREADSHEET IS OPENED BY LOOKING AT IT. /api/doc reads the docs table and a
+         CSV or XLSX is not in it — it lives in DuckDB — so those two cards were the
+         only ones in the library that did nothing when clicked. */
+      async function openTable(name) {
+        let d;
+        try {
+          d = await fetch(`${API}/table/${encodeURIComponent(name)}?limit=25`).then((r) => r.json());
+        } catch { return; }
+        if (!d || d.error) return;
+        $("source-empty").hidden = true;
+        $("source-body").hidden = true;
+        const box = $("doc-view");
+        box.hidden = false;
+        const cols = (d.columns || []).map((c) => c.name);
+        const head = cols.map((c) => `<th>${esc(c)}</th>`).join("");
+        const body = (d.rows || []).map((r) =>
+          `<tr>${cols.map((c) => `<td>${esc(String(r[c] ?? ""))}</td>`).join("")}</tr>`).join("");
+        const meanings = Object.entries(d.described || {})
+          .map(([c, m]) => `<div class="col-note"><b>${esc(c)}</b> ${esc(m)}</div>`).join("");
+        box.innerHTML =
+          `<div class="doc-head"><h3>${esc(d.title || name)}</h3>` +
+          `<div class="stamp dim">${d.rows_total} row${d.rows_total === 1 ? "" : "s"}` +
+          ` &middot; ${cols.length} columns &middot; ${esc(d.source || "")}</div></div>` +
+          `<div class="tbl-wrap"><table class="qres"><thead><tr>${head}</tr></thead>` +
+          `<tbody>${body}</tbody></table></div>` +
+          `<div class="stamp dim">showing ${(d.rows || []).length} of ${d.rows_total}</div>` +
+          (meanings ? `<div class="col-notes"><div class="stamp dim">WHAT THE COLUMNS HOLD</div>${meanings}</div>` : "");
+      }
 
       function showSource(c, bring) {
         if (!c || !c.source) return;
@@ -975,9 +1008,14 @@ import "../styles/tokens.css";
                        color: var(--ink-muted); font-size: 0.78rem; line-height: 1.45;
                        margin: 8px 0; }
       /* The reading view. A document opened from the library, in its own words. */
-      .doc[data-doc] { cursor: pointer; }
-      .doc[data-doc]:hover b, .doc[data-doc]:focus-visible b { color: var(--accent); }
-      .doc[data-doc]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .doc[data-doc], .doc[data-table] { cursor: pointer; }
+      .doc[data-doc]:hover b, .doc[data-doc]:focus-visible b,
+      .doc[data-table]:hover b, .doc[data-table]:focus-visible b { color: var(--accent); }
+      .doc[data-doc]:focus-visible, .doc[data-table]:focus-visible {
+        outline: 2px solid var(--accent); outline-offset: 2px; }
+      .col-notes { margin-top: 12px; display: flex; flex-direction: column; gap: 5px; }
+      .col-note { font-size: 0.78rem; color: var(--ink-muted); line-height: 1.45; }
+      .col-note b { color: var(--ink); font-weight: 600; }
       .doc-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px;
                   border-bottom: 1px solid var(--hairline); margin-bottom: 10px; }
       .doc-head h3 { margin: 0; font-size: 1rem; }
