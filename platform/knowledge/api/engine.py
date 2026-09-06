@@ -521,7 +521,18 @@ def _llm_call(prompt: str, purpose: str, sys_prompt: str) -> tuple[str, str]:
                              detail)
                 raise AnswererUnavailable(detail)
             _answer_ok_again()
-            budget.record(ANSWER_MODEL, int(got.get("in") or 0), int(got.get("out") or 0),
+            # CACHED INPUT IS STILL INPUT. The CLI reports input_tokens and
+            # cache_read_input_tokens separately, and recording only the first made 58
+            # answers look like 128 input tokens in total — two per call, which is not a
+            # prompt, it is what is left after the cache is accounted elsewhere. The
+            # equivalent figure is meant to answer "what would this have cost through the
+            # API", and a cache read does cost something there, so it is counted.
+            #
+            # At the plain input rate rather than the cheaper cached one, which overstates
+            # slightly. That is the safe direction for a number a ceiling is read from: an
+            # understated meter is the one that lets a bill arrive unannounced.
+            tokens_in = int(got.get("in") or 0) + int(got.get("cache_read") or 0)
+            budget.record(ANSWER_MODEL, tokens_in, int(got.get("out") or 0),
                           purpose + " · cli", estimated=not got.get("in"),
                           billed=False)      # the subscription, not the credit
             return got["text"], f"claude cli ({got.get('model') or model})"
@@ -602,7 +613,7 @@ def answer(question: str, hits: list[dict]) -> dict:
         # it has been checked. Returning the raw text as an answer was failing in the
         # wrong direction for a system whose whole claim is that it declines rather
         # than guesses — and this model has been observed skipping contract fields.
-        return {"mode": f"declined · unverifiable response from {provider}",
+        return {"mode": "declined · unverifiable response", "engine": provider,
                 "answer": "The model's reply could not be read as a grounded answer, so "
                           "it is not being shown. Nothing about it was verified against "
                           "the documents. Asking again usually resolves it.",
@@ -627,9 +638,14 @@ def answer(question: str, hits: list[dict]) -> dict:
     else:
         verdict = bool(verdict)
         contract = "ok"
-    return {"mode": f"grounded · {provider}", "answer": payload.get("answer", ""),
+    return {"mode": "grounded", "engine": provider, "answer": payload.get("answer", ""),
             "relevant": verdict, "contract": contract,
             "citations": citations}
+
+# WHY `engine` IS SEPARATE FROM `mode`. mode is reader-facing: it says what kind of
+# answer this is — grounded, tabular, declined — and a reader can act on that. The
+# provider string ("claude cli (claude-sonnet-5)") is operator detail; it stayed useful
+# in the JSON and the logs and stopped being stamped under every answer on screen.
 
 # ── tabular questions: write SQL, run it, and let the query be the citation ──────
 

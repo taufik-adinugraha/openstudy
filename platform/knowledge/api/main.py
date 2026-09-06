@@ -717,9 +717,27 @@ def _rules_behind(sql: str, hits: list[dict]) -> list[dict]:
     for h in hits:
         nums = {m.replace(".", "").replace(",", "").lstrip("0")
                 for m in re.findall(r"\d[\d.,]*", h["text"])}
-        if lits & nums:
-            out.append(h)
+        shared = lits & nums
+        if shared:
+            out.append({**h, "shared": sorted(shared)})
     return out
+
+
+def _clause_for(text: str, shared: list[str]) -> str:
+    """The one sentence in a passage that carries the figure the query used.
+
+    A CITATION WITH NO QUOTE IS NOT A CITATION. This path used to attach the source
+    title and nothing else, so a per-diem answer showed "SOURCES: 1 Employee Handbook"
+    with no clause and no tick beside it — indistinguishable, to a reader, from a
+    document the model had merely named. The figure that links the passage to the query
+    is known here, so the sentence containing it is the quote, lifted verbatim.
+    """
+    for raw in re.split(r"(?<=[.!?])\s+|\n+", text or ""):
+        digits = {m.replace(".", "").replace(",", "").lstrip("0")
+                  for m in re.findall(r"\d[\d.,]*", raw)}
+        if digits & set(shared):
+            return " ".join(raw.split())[:400]
+    return " ".join((text or "").split())[:400]
 
 
 def _answer_from_tables(question: str, t0: float) -> dict | None:
@@ -788,7 +806,7 @@ def _answer_from_tables(question: str, t0: float) -> dict | None:
     try:
         result = tables.run_sql(written["sql"])
     except tables.SqlRefused as e:
-        return {"mode": f"table · {written['provider']}",
+        return {"mode": "table", "engine": written["provider"],
                 "answer": f"I wrote a query for that but it was refused: {e}",
                 "sql": written["sql"], "citations": [],
                 "latency_s": round(time.time() - t0, 2)}
@@ -798,9 +816,15 @@ def _answer_from_tables(question: str, t0: float) -> dict | None:
     # model: it applied the tiered ceiling correctly here and still left rule_used
     # empty, and a citation that depends on a model remembering to declare something
     # is missing exactly when the answer most needs it.
-    cites = [{"n": i + 1, "chunk_id": h["chunk_id"], "quote": "", "verified": False,
-              "source": h} for i, h in enumerate(_rules_behind(written["sql"], rule_hits))]
-    return {"mode": f"table · {written['provider']}",
+    # Verified by construction, and honestly so: the clause is lifted out of the passage
+    # rather than written by the model, so there is nothing for the model to have got
+    # wrong. `kind` lets the page say what this is — the rule the query applied, not a
+    # passage the answer was read out of.
+    cites = [{"n": i + 1, "chunk_id": h["chunk_id"], "kind": "rule",
+              "quote": _clause_for(h.get("text", ""), h.get("shared", [])),
+              "verified": True, "source": h}
+             for i, h in enumerate(_rules_behind(written["sql"], rule_hits))]
+    return {"mode": "table", "engine": written["provider"],
             "answer": written["reading"], "citations": cites,
             "rule_used": written.get("rule_used", ""),
             "table": result, "source_tables": [t["table"] for t in tbls],
