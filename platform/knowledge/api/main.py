@@ -392,10 +392,13 @@ def api_table(name: str, limit: int = 25):
         got = tables.run_sql(f'SELECT * FROM "{name}" LIMIT {max(1, min(limit, 200))}')
     except tables.SqlRefused as e:
         return JSONResponse({"error": str(e)}, status_code=400)
+    # NOT **got: run_sql returns its own "columns" as bare names, which overwrote the
+    # typed column list this endpoint exists to send. Two different meanings, one key.
     return {"table": name, "title": t.get("title"), "rows_total": t.get("rows"),
             "columns": t.get("columns"), "described": t.get("described") or {},
             "source": t.get("source"), "added_at": t.get("added_at"),
-            "examples": t.get("examples") or [], **got}
+            "examples": t.get("examples") or [],
+            "rows": got.get("rows") or [], "truncated": got.get("truncated")}
 
 
 TABLE_SUFFIXES = (".csv", ".xlsx", ".xlsm")
