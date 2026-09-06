@@ -2619,6 +2619,24 @@ COMPOUND_ASK = re.compile(
     r"|\b(?:why|kenapa|mengapa)\s+(?:is\s+it\s+important|does\s+it\s+matter|penting|matters)\b")
 
 
+# A REQUEST TO SAY IT DIFFERENTLY IS NOT A REQUEST FOR THE GLOSSARY. A reader wrote
+# "saya bukan orang statistik, tolong jelaskan average precision pakai bahasa
+# sehari-hari" and was handed the site's own definition, verbatim, in English, under a
+# note explaining that the original is in English. Every part of that response ignored
+# the only thing they had asked for. The glossary is the right answer to "what is X"
+# precisely because those words are the site's best short definition — which is exactly
+# what a reader is declining when they ask for it in other words.
+REPHRASE_ASK = re.compile(
+    r"(?i)\b(?:in\s+plain\s+(?:language|english|words)|plain[- ]language|simple\s+terms|"
+    r"simpler|simply\s+put|layman|lay\s+terms|without\s+(?:the\s+)?jargon|no\s+jargon|"
+    r"like\s+i(?:'m|\s+am)\s+(?:five|new|a\s+beginner)|explain\s+it\s+to\s+me\s+like|"
+    r"in\s+your\s+own\s+words|everyday\s+(?:language|words)|"
+    r"bahasa\s+(?:sehari-hari|sederhana|awam|yang\s+sederhana)|"
+    r"orang\s+awam|bukan\s+orang\s+\w+|tidak\s+paham\s+istilah|"
+    r"jangan\s+pakai\s+istilah|tanpa\s+istilah\s+teknis|gampangnya|"
+    r"secara\s+sederhana|dengan\s+kata\s+lain)\b")
+
+
 def definition_hit(q: str, path: str | None = None) -> tuple[str, str] | None:
     """The glossary term this question is asking for, or None.
 
@@ -2643,6 +2661,8 @@ def definition_hit(q: str, path: str | None = None) -> tuple[str, str] | None:
     # bothered to ask. The glossary is right to intercept a bare definition and wrong to
     # answer a question that continues past it.
     if COMPOUND_ASK.search(q):
+        return None
+    if REPHRASE_ASK.search(q):
         return None
     return hit if DEFINITION_ASKED.search(q) else None
 
