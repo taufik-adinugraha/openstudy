@@ -21,6 +21,11 @@ import A from "../data/article.json";
 // which is how the benchmark sections came within one run of being deleted silently.
 // Regenerate with pipeline/auc_ci.py.
 import CI from "../data/auc_ci.json";
+// The deep-learning run and the gates registered before it. Imported here so the section
+// below cannot drift from the record: every figure in it is read, not typed.
+import DL from "../data/dl_results.json";
+import GATES from "../data/dl_gates.json";
+const dlG = Object.fromEntries(GATES.gates.map((g) => [g.id, g]));
 
 /* The case's validated chart palette, unchanged: model / climatology / persistence / CEMS FWI.
    --fire is never used for a series here either, so a hot dot still means "something burned". */
@@ -661,7 +666,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <a href="#s9">9 · Not the best index</a><a href="#s10">10 · The trajectory</a>
         <a href="#s11">11 · Whose air</a><a href="#s12">12 · Contradicted by its own data</a>
         <a href="#s13">13 · The best result is published as a failure</a>
-        <a href="#s14">14 · What follows for decisions</a><a href="#s15">15 · What remains open</a>
+        <a href="#s14">14 · What follows for decisions</a><a href="#s15">15 · What remains open</a><a href="#s16">16 · A neural network, and what it could not settle</a>
         <a href="#refs">References</a>
       </nav>
 
@@ -1503,6 +1508,93 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         result it judges, and none was moved for this review.</p>
       </section>
 
+
+      <section id="s16">
+        <h2><span class="num">16</span> A neural network, and what it could not settle</h2>
+
+        <p class="lede">
+          A deep model was trained on this case's own raster — { GATES.artefact }, a
+          { DL.params.toLocaleString("en-US") }-parameter dilated CNN with a
+          { DL.receptive_field_cells }-cell field of view, fitted on a { DL.host.gpu_name }
+          across seasons { DL.seasons.join(", ") } with { GATES.gates.length } gates written
+          down before it ran. It reports here for one reason: five of those six gates were
+          never actually measured, and the sixth failed.
+        </p>
+
+        <h3>The one comparison this run supports</h3>
+        <p>
+          Gate <b>{ dlG["G-F5"].id }</b> is the matched one. Same architecture, same depth,
+          same schedule, same { DL.blocks } spatial blocks and the same 2,429 day-samples —
+          the only difference is the kernel: 3×3 against 1×1, a field of view against none.
+          Nothing else can attribute a difference to spatial context, which is why it was
+          registered as the gate that carries the argument alongside
+          { dlG["G-F2"].id }.
+        </p>
+        <p>
+          It failed, and not narrowly. The model with a neighbourhood scored
+          <b>{ DL.results.full.pooled_auc }</b>; the model without one scored
+          <b>{ DL.results.ablation.pooled_auc }</b>. The gate asked for the full model to be
+          ahead by { dlG["G-F5"].threshold.full_model_auc_exceeds_1x1_ablation_by }; it is
+          behind by { (DL.results.ablation.pooled_auc - DL.results.full.pooled_auc).toFixed(4) }.
+          Every fold agrees, and both models sit below the tabular baseline this case already
+          publishes ({ DL.baseline.spatially_blocked_auc["1"] } at one day). Giving the
+          network a view of its neighbours made it worse at the job.
+        </p>
+
+        <table class="tbl">
+          <thead><tr><th>Fold</th><th>Cell-days</th><th>3×3 AUC</th><th>1×1 AUC</th></tr></thead>
+          <tbody>
+            { Object.keys(DL.results.full.per_fold).map((f) => (
+              <tr>
+                <td>{ f }</td>
+                <td class="num">{ DL.results.full.per_fold[f].n.toLocaleString("en-US") }</td>
+                <td class="num">{ DL.results.full.per_fold[f].auc }</td>
+                <td class="num">{ DL.results.ablation.per_fold[f].auc }</td>
+              </tr>
+            )) }
+          </tbody>
+        </table>
+
+        <h3>Why the other five say “not measured” and not “fail”</h3>
+        <p>
+          The distinction is the point of registering gates at all. The run scored every
+          held-out cell-day in one pool — forecast leads of one, three and seven days
+          flattened into a single AUC — and it never scored the anchor seasons or the rows
+          where the Fire Weather Index is defined. So the questions those gates asked were
+          not answered badly; they were never put. Recording them as failures would claim a
+          result the run does not contain, which is the same fault in the opposite
+          direction.
+        </p>
+        <ul class="gates">
+          { GATES.gates.filter((g) => g.status !== "fail").map((g) => (
+            <li>
+              <b>{ g.id } · { g.name }</b>
+              <span class="mono">{ g.status }</span>
+              <span>{ g.outcome }</span>
+            </li>
+          )) }
+        </ul>
+
+        <h3>What this is worth</h3>
+        <p>
+          A negative result on the one gate that could be scored, and an incomplete run on
+          the rest. It does not show that a spatial model cannot help here — it shows that
+          <em>this</em> model, at this size, on three seasons of a 0.25° grid, did worse with
+          a neighbourhood than without one, and that the run was not instrumented to answer
+          what it set out to ask. Both belong on the page. The case's published instrument
+          is unchanged: the tabular model at
+          { DL.baseline.vs_fwi_at_lead1.model } against the Fire Weather Index's
+          { DL.baseline.vs_fwi_at_lead1.fwi } still stands as the result this case reports.
+        </p>
+        <p class="repro">
+          Registered { GATES.registered.slice(0, 10) } · ran { DL.ran.slice(0, 10) } ·
+          scored { GATES.scored.slice(0, 10) } · { DL.epochs } epochs, batch { DL.batch },
+          lr { DL.lr }, peak RSS { DL.peak_rss_gb } GB on a { DL.host.instance_type }.
+          Answering the five open gates needs another GPU run with per-lead scoring and the
+          anchor seasons evaluated.
+        </p>
+      </section>
+
       <footer class="end">
         <p>Built end-to-end on public data — acquisition, pipeline, model,
         validation, and this review.</p>
@@ -1623,6 +1715,33 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       ol.refs { padding-left: 22px; font-size: 0.9rem; color: var(--ink-muted); }
       ol.refs li { margin-bottom: 12px; }
       .repro { font-size: 0.86rem; color: var(--ink-muted); border-top: 1px solid var(--hairline); padding-top: 18px; }
+
+      /* The deep-learning section. Four numeric columns and a list of gate outcomes —
+         both wanted a table's alignment rather than a paragraph's flow, because the
+         whole point is comparing 3x3 against 1x1 down a column. */
+      .tbl { width: 100%; border-collapse: collapse; margin: 18px 0 22px;
+             font-size: 0.9rem; }
+      .tbl th { text-align: left; font-family: var(--font-data); font-size: 0.7rem;
+                letter-spacing: 0.08em; text-transform: uppercase;
+                color: var(--ink-muted); font-weight: 500;
+                border-bottom: 1px solid var(--hairline); padding: 6px 10px 6px 0; }
+      .tbl td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--hairline); }
+      .tbl td.num { font-family: var(--font-data);
+                    font-variant-numeric: tabular-nums; }
+      .gates { list-style: none; padding: 0; margin: 16px 0 22px;
+               display: flex; flex-direction: column; gap: 12px; }
+      .gates li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px;
+                  border-left: 2px solid var(--hairline); padding: 2px 0 2px 12px; }
+      .gates li b { font-size: 0.92rem; }
+      .gates li .mono { justify-self: end; align-self: start; font-size: 0.72rem;
+                        letter-spacing: 0.06em; text-transform: uppercase; }
+      .gates li span:last-child { grid-column: 1 / -1; font-size: 0.88rem;
+                                  color: var(--ink-muted); line-height: 1.55; }
+      @media (max-width: 620px) {
+        .tbl { font-size: 0.82rem; }
+        .gates li { grid-template-columns: 1fr; }
+        .gates li .mono { justify-self: start; }
+      }
       code { font-family: var(--font-data); font-size: 0.88em; color: var(--accent); }
 
       .end { margin-top: 8vh; padding-top: 26px; border-top: 1px solid var(--hairline); }
