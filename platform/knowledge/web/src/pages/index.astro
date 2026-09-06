@@ -15,8 +15,8 @@ import "../styles/tokens.css";
     <header class="bar">
       <div>
         <span class="wordmark">PROVENANCE</span>
-        <span class="tagline">Answers about your documents, with the exact sentence
-          each one came from</span>
+        <span class="tagline">Ask anything — every answer is anchored to the
+          library</span>
       </div>
       <span class="stamp dim" id="status">connecting…</span>
     </header>
@@ -58,6 +58,7 @@ import "../styles/tokens.css";
         <div id="source-empty" class="dim-note">Click a citation
           <span class="cite-chip sample" aria-hidden="true">1</span>
           in an answer to see the exact sentence it came from, in its original document.</div>
+        <div id="doc-view" hidden></div>
         <div id="source-body" hidden>
           <h3 id="src-title"></h3>
           <div class="stamp dim" id="src-note"></div>
@@ -178,7 +179,7 @@ import "../styles/tokens.css";
               return;
             }
             detail.innerHTML = (src.by_type[key]?.items || []).map((d) => `
-              <div class="doc ${d.kind}">
+              <div class="doc ${d.kind}"${d.id ? ` data-doc="${d.id}" tabindex="0" role="button"` : ""}>
                 <b>${esc(d.title)}</b>
                 <span class="note ${/DICABUT|direvisi/i.test(d.note || "") ? "warn" : ""}">${esc(d.note || "")}</span>
                 <span class="added">${when(d.added_at)}
@@ -279,18 +280,18 @@ import "../styles/tokens.css";
           const barPct = b.call_cap
             ? Math.min(100, Math.round((allCalls / b.call_cap) * 100)) : pct;
           const head = b.free_tier
-            ? [`DEMO USAGE · LAST ${b.window_hours}H · ALL VISITORS`,
+            ? [`DEMO USAGE · ${b.window_hours}H · ALL VISITORS`,
                `${allCalls} / ${b.call_cap} answers`,
                `${(b.tokens_in + b.tokens_out).toLocaleString()} TOKENS · ` +
                `$${allUsd.toFixed(4)} IF BILLED` +
                `${barPct >= 100 ? " · ALLOWANCE USED, BROWSING STILL WORKS" : ""}`]
-            : [`DEMO USAGE · LAST ${b.window_hours}H · ALL VISITORS`,
+            : [`DEMO USAGE · ${b.window_hours}H · ALL VISITORS`,
                b.call_cap ? `${allCalls} / ${b.call_cap} answers`
-                          : `${allCalls} answer${allCalls === 1 ? "" : "S"}`,
-               `$${allUsd.toFixed(4)} OF MODEL TIME` +
-               (subUsd ? ` · $${subUsd.toFixed(4)} ON SUBSCRIPTION` : "") +
-               (b.used_usd ? ` · $${b.used_usd.toFixed(4)} BILLED` : " · NOTHING BILLED") +
-               `${barPct >= 100 ? " · CEILING REACHED, BROWSING STILL WORKS" : ""}`];
+                          : `${allCalls} answer${allCalls === 1 ? "" : "s"}`,
+               `$${allUsd.toFixed(4)} of model time` +
+               (b.used_usd ? ` · $${b.used_usd.toFixed(4)} billed`
+                           : " · nothing billed") +
+               `${barPct >= 100 ? " · ceiling reached" : ""}`];
           const level = barPct >= 100 ? "full" : barPct >= 70 ? "high" : "";
           el.innerHTML =
             `<div class="bud-top"><span class="stamp dim">${head[0]}</span>` +
@@ -422,9 +423,69 @@ import "../styles/tokens.css";
           '<button class="cite-chip" data-n="$1">$1</button>');
       }
 
+
+      /* OPEN A DOCUMENT AND READ IT. The visitor notice offered exactly this and
+         nothing served it: there was no endpoint, so the only way to see a document's
+         text was to ask a question that happened to cite it. A library you cannot open
+         is a list of filenames. */
+      let docPage = { id: null, offset: 0 };
+
+      async function openDoc(id, more) {
+        const offset = more ? docPage.offset : 0;
+        let d;
+        try {
+          d = await fetch(`${API}/doc/${id}?offset=${offset}&limit=40`).then((r) => r.json());
+        } catch { return; }
+        if (!d || d.error) return;
+        $("source-empty").hidden = true;
+        $("source-body").hidden = true;
+        const box = $("doc-view");
+        box.hidden = false;
+        if (!more) {
+          const st = d.status && d.status !== "current"
+            ? `<span class="badge warn">&#9888; ${esc(String(d.status).toUpperCase())}</span>` : "";
+          box.innerHTML =
+            `<div class="doc-head"><h3>${esc(d.title)}</h3>${st}` +
+            `<div class="stamp dim">${esc(d.note || "")}</div>` +
+            `<div class="stamp dim">${d.total_chunks} passage${d.total_chunks === 1 ? "" : "s"}` +
+            ` &middot; ${esc(d.filename || "")}</div></div><div id="doc-body"></div>`;
+        }
+        $("doc-body").insertAdjacentHTML("beforeend", (d.chunks || []).map((c) => {
+          const loc = [c.pasal, c.page ? `hal. ${c.page}` : null, c.heading]
+            .filter(Boolean).join(" \u00b7 ");
+          return `<div class="doc-chunk">${loc ? `<div class="locator">${esc(loc)}</div>` : ""}` +
+                 `<p>${esc(c.text)}</p></div>`;
+        }).join(""));
+        docPage = { id, offset: d.offset + d.returned };
+        const prev = $("doc-more");
+        if (prev) prev.remove();
+        if (docPage.offset < d.total_chunks) {
+          box.insertAdjacentHTML("beforeend",
+            `<button id="doc-more" class="src-add">Read on \u2014 ${d.total_chunks - docPage.offset} passages left</button>`);
+          $("doc-more").addEventListener("click", () => openDoc(id, true));
+        }
+      }
+
+      /* Delegated: the library is re-rendered on every change, so per-element handlers
+         would need re-attaching each time and one missed path leaves dead cards. */
+      document.addEventListener("click", (e) => {
+        const card = e.target.closest?.(".doc[data-doc]");
+        if (!card || e.target.closest(".icon-btn")) return;   // not the rename/delete icons
+        openDoc(card.dataset.doc, false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const card = e.target.closest?.(".doc[data-doc]");
+        if (!card) return;
+        e.preventDefault();
+        openDoc(card.dataset.doc, false);
+      });
+
       function showSource(c, bring) {
         if (!c || !c.source) return;
         $("source-empty").hidden = true;
+        const dv = $("doc-view");                 // a citation takes the pane back
+        if (dv) { dv.hidden = true; dv.innerHTML = ""; }
         $("source-body").hidden = false;
         /* ON A PHONE THE SOURCE PANE IS TWO SCREENS DOWN. Tapping a citation filled it
            perfectly and looked, from where the reader was sitting, like nothing at all.
@@ -717,7 +778,11 @@ import "../styles/tokens.css";
       .bud-bar i.high { background: var(--up, #E0A63F); }
       .bud-bar i.full { background: var(--alert, #E08B54); }
 
-      .src-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+      /* auto-fill at this column width fits three, so four source types left one card
+         stranded alone on a second row — "0 DATABASES" sitting by itself under a full
+         shelf, which is exactly the card that should not be drawing the eye. Two even
+         columns stay balanced at four, six or eight. */
+      .src-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
       .src-card { display: flex; flex-direction: column; gap: 1px; padding: 8px 6px; cursor: pointer;
         background: var(--surface); border: 1px solid var(--hairline); border-radius: 6px; color: var(--ink); }
       .src-card:hover, .src-card.on { border-color: var(--accent); }
@@ -896,14 +961,35 @@ import "../styles/tokens.css";
       body.guest .drop-conn { display: none; }
       body.guest .suggest button { cursor: default; opacity: 0.62; }
       body.guest .suggest button:hover { border-color: var(--hairline); color: inherit; }
-      #ask-blocked { color: var(--ink-muted); line-height: 1.5; margin: 0 0 8px;
-                     text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+      #ask-blocked { font-family: var(--font-body); color: var(--ink-muted);
+                     line-height: 1.55; font-size: 0.82rem; text-transform: none;
+                     letter-spacing: 0; margin: 0 26px 10px;
+                     padding: 10px 14px; border-radius: 8px;
+                     background: var(--surface); border: 1px solid var(--hairline);
+                     border-left: 3px solid var(--accent); }
+      @media (max-width: 980px) { #ask-blocked { margin: 0 16px 8px; } }
       .cite-chip.sample { cursor: default; opacity: 0.6; }
       .tagline { display: block; color: var(--ink-muted); font-size: 0.78rem;
                  line-height: 1.4; max-width: 46ch; margin-top: 2px; }
       .declined-note { border-left: 3px solid var(--hairline); padding: 6px 12px;
                        color: var(--ink-muted); font-size: 0.78rem; line-height: 1.45;
                        margin: 8px 0; }
+      /* The reading view. A document opened from the library, in its own words. */
+      .doc[data-doc] { cursor: pointer; }
+      .doc[data-doc]:hover b, .doc[data-doc]:focus-visible b { color: var(--accent); }
+      .doc[data-doc]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .doc-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px;
+                  border-bottom: 1px solid var(--hairline); margin-bottom: 10px; }
+      .doc-head h3 { margin: 0; font-size: 1rem; }
+      .doc-head .badge { align-self: flex-start; }
+      .doc-chunk { padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+      .doc-chunk:last-child { border-bottom: 0; }
+      .doc-chunk p { margin: 0; font-size: 0.86rem; line-height: 1.65;
+                     white-space: pre-wrap; }
+      .doc-chunk .locator { font-family: var(--font-data); font-size: 0.6rem;
+                            letter-spacing: 0.08em; color: var(--accent);
+                            text-transform: uppercase; margin-bottom: 4px; }
+      #doc-more { margin-top: 10px; }
     </style>
   </body>
 </html>

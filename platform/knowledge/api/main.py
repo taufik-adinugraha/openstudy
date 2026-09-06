@@ -161,6 +161,9 @@ DEV_COOKIE = "os_author"
 # assistant meters its own.
 OPEN_PATHS = {"/api/unlock", "/api/lock",
               "/api/library", "/api/tables", "/api/sources", "/api/quota", "/api/budget"}
+# Reading a document is browsing, which is the half of this demo that is open to
+# everyone. Prefixed rather than listed because the id is in the path.
+OPEN_PREFIXES = ("/api/doc/",)
 
 
 def _dev_key() -> str:
@@ -191,7 +194,8 @@ async def _gate(request: Request, call_next):
     # subscription, which is licensed to its holder and not to a website's visitors.
     engine.set_local_request(author)
     path = request.url.path
-    if path.startswith("/api/") and path not in OPEN_PATHS and not author:
+    if (path.startswith("/api/") and path not in OPEN_PATHS
+            and not path.startswith(OPEN_PREFIXES) and not author):
         return JSONResponse(
             {"error": "not unlocked",
              "detail": "You can browse this library — what is on the shelf, the tables and "
@@ -310,6 +314,39 @@ def library():
         GROUP BY d.id ORDER BY d.kind, d.title""").fetchall()
     con.close()
     return [dict(r) for r in rows]
+
+
+@app.get("/api/doc/{doc_id}")
+def api_doc(doc_id: int, offset: int = 0, limit: int = 40):
+    """One document, readable end to end.
+
+    THE PAGE PROMISED THIS AND NOTHING SERVED IT. The visitor notice said "you can
+    browse this library, open any document and read every citation" — and there was no
+    endpoint behind the middle clause, so the only way to see a document's text was to
+    ask a question that happened to cite it. A library you cannot open is a list.
+
+    Paged, because UU 27/2022 is 446 chunks and PP 71/2019 is 913: sending a whole
+    regulation to render at once is a slow page and a large response for a reader who
+    wanted the first screen.
+    """
+    con = store.connect()
+    doc = con.execute("SELECT id, title, kind, note, added_at, filename, lang "
+                      "FROM docs WHERE id = ?", (doc_id,)).fetchone()
+    if not doc:
+        con.close()
+        return JSONResponse({"error": "no such document"}, status_code=404)
+    total = con.execute("SELECT count(*) AS n FROM chunks WHERE doc_id = ?",
+                        (doc_id,)).fetchone()["n"]
+    rows = con.execute(
+        "SELECT id, page, pasal, heading, text FROM chunks WHERE doc_id = ? "
+        "ORDER BY id LIMIT ? OFFSET ?",
+        (doc_id, max(1, min(limit, 200)), max(0, offset))).fetchall()
+    con.close()
+    note = (doc["note"] or "")
+    return {**dict(doc), "status": engine.doc_status(note),
+            "chunks": [dict(r) for r in rows],
+            "total_chunks": total, "offset": max(0, offset),
+            "returned": len(rows)}
 
 
 TABLE_SUFFIXES = (".csv", ".xlsx", ".xlsm")
@@ -532,7 +569,8 @@ def api_sources():
     for r in docs:
         ext = Path(r["filename"] or "").suffix.lower().lstrip(".") or "txt"
         by_type.setdefault(ext, []).append(
-            {"title": r["title"], "filename": r["filename"], "kind": r["kind"],
+            {"id": r["id"],          # so the page can open the document itself
+             "title": r["title"], "filename": r["filename"], "kind": r["kind"],
              "note": r["note"], "added_at": r["added_at"], "chunks": r["chunks"]})
     tabs = tables.list_tables()
     for t in tabs:
