@@ -1,0 +1,13 @@
+[Unit]
+Description=Demo Lab - sample the machine every five minutes
+
+[Timer]
+# Five minutes: fine enough to show a deploy or an OOM, coarse enough that two days
+# of history is 576 points rather than a file nobody can draw.
+OnBootSec=90s
+OnUnitActiveSec=5min
+AccuracySec=20s
+Unit=demo-host.service
+
+[Install]
+WantedBy=timers.target

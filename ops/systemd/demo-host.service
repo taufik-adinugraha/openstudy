@@ -1,0 +1,12 @@
+[Unit]
+Description=Demo Lab - sample CPU, memory, disk and assistant usage for /host/
+Documentation=file:///home/taufik/demo-lab/ops/host
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=taufik
+WorkingDirectory=/home/taufik/demo-lab
+ExecStart=/usr/bin/python3 /home/taufik/demo-lab/ops/host build
+# A sampler that cannot read /proc is not worth restarting in a loop.
+Nice=10
