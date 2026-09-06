@@ -24,6 +24,34 @@ The baseline-vs-model comparison carries a sample-count asymmetry of 1,955x, dec
 in the registration. The model-vs-ablation comparison does not: it isolates the
 neighbourhood at matched everything, which is why G-F5 is the gate that can actually
 attribute a difference to spatial context.
+
+RUNNING IT ON A GPU
+-------------------
+The first run answered none of its gates, so this one is instrumented to answer all six
+before it exits: per-lead AUCs, the two anchor seasons scored rather than merely
+withheld, and the Fire Weather Index rows selected by a (cell, day) join. Check the
+scoring on any machine first - it needs neither a GPU nor the raster:
+
+    uv run --no-project --with numpy python pipeline/dl/test_scoring.py
+
+Then, on the GPU box:
+
+    uv sync                                  # torch with CUDA, about 6 GB of wheels
+    python pipeline/dl/raster.py             # builds data/raster/*.npz from the panel
+    python pipeline/dl/run.py                # 24 fits, then scores every gate
+    python pipeline/export_web.py            # carries the record into web/src/data
+
+Cost and shape of the last run, as measured: 24 fits at 3.9 s/epoch over 60 epochs is
+about 1.6 hours on a Tesla T4 (g4dn.xlarge), peak RSS 4.2 GB, and the anchor inference
+this version adds is a few seconds a fold.
+
+Two traps, both of which have already cost a day. FH_LIMIT_FITS=n fits only n folds for
+timing and writes the same files with status "timing probe only" - back up
+web/src/data/dl_gates.json first, because the run loads that file and writes it back,
+registration timestamp included. And fwi.parquet must be present or G-F3 reports "not
+measured" rather than being scored on the wrong rows; data/ is gitignored, so neither
+the raster nor that table survives a clone.
+
 """
 
 from __future__ import annotations
