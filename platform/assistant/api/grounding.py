@@ -338,6 +338,40 @@ def _rejected(answer: str, start: int) -> bool:
     return bool(_REJECTS.search((answer or "")[max(0, start - 28):start]))
 
 
+
+# WORK SHOWN IN FRONT OF THE READER IS NOT INVENTION. Asked what area a 50 km mill
+# catchment radius covers, the model answered "about 7,854 km² (π × 50²)" — the
+# derivation printed beside the result, every input on the page. The monitor flagged
+# 7,854, because 7,854 is not on the page; that is exactly what it should not be able
+# to say about a number whose working is visible.
+#
+# The rule is narrow on purpose: a derivation must sit within a few characters of the
+# figure, must contain an operator, and EVERY number inside it must already be
+# grounded. "about 5,000 (from our internal model)" has no operator and no grounded
+# inputs, and is still flagged.
+_DERIVATION = re.compile(r"[(\[]([^)\]]{0,60})[)\]]")
+_OPERATOR = re.compile(r"[×x*÷/+\u2212-]|\bof\b|\btimes\b|\bdikali\b")
+_DERIV_NUM = re.compile(r"\d[\d.,]*")
+
+
+def _shown_work(answer: str, end: int, keys: set[str]) -> bool:
+    """Is the figure ending at `end` followed by a derivation from grounded numbers?"""
+    window = (answer or "")[end:end + 46]
+    m = _DERIVATION.search(window)
+    if not m or m.start() > 16:
+        return False                       # the bracket must belong to this figure
+    inner = m.group(1)
+    if not _OPERATOR.search(inner):
+        return False                       # a parenthetical aside is not a derivation
+    nums = _DERIV_NUM.findall(inner)
+    if not nums:
+        return False
+    for raw in nums:
+        if not (_readings(raw) & keys):
+            return False                   # an input nobody can check
+    return True
+
+
 def check(answer: str, material: str) -> dict:
     """{"figures": [...], "quotes": [...], "checked": n} — what could not be found.
 
@@ -379,6 +413,8 @@ def check(answer: str, material: str) -> dict:
             continue
         if _rejected(answer, m.start()):
             continue          # the answer is disowning this number, not asserting it
+        if _shown_work(answer, m.end(), keys):
+            continue          # the arithmetic is printed beside the result
         # THE OTHER HALF OF A SHARE IS THE SAME FACT. Asked how much the rice detector
         # missed, the model answered 65% from a page reporting 35% found — correct
         # arithmetic the reader can do in their head, flagged as a fabricated figure.
