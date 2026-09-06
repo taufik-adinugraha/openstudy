@@ -3586,6 +3586,21 @@ CREDIT_COOL_OFF = 1800.0         # an empty balance does not refill in three min
 _ANSWER_DOWN: dict = {}
 
 
+def route_trouble(author: bool) -> str:
+    """What the route module itself says is wrong with this reader's route.
+
+    claude_api ALREADY REMEMBERS A HARD FAILURE, and claude_route() reports a dead route
+    the same way it reports an absent one: as None. That is right for routing and wrong
+    for the reader — "no route" became "metered: False", which the widget draws as *no
+    meter, box open, nothing to count*, the visitor's normal unmetered state. So a
+    service that was down looked exactly like a service that was never offered, and the
+    one fact worth telling the reader was the one thrown away.
+    """
+    if not author:
+        return claude_api.dead_reason()
+    return claude_api.dead_reason() if claude_cli.available() is False else ""
+
+
 def route_name(author: bool) -> str:
     """Which of the two routes this reader would be answered through.
 
@@ -3668,6 +3683,13 @@ ANSWERER_SHORT = {
 
 def answerer_state(who: str = "claude_api") -> dict:
     """{"ok": bool, "reason": str, "detail": str, "retry_in_s": int} for one route."""
+    # The provider module's own memory counts as a wall, whether or not a call was made
+    # through this layer. Otherwise a restart clears our record while claude_api still
+    # refuses every call, and the box reopens onto a service that is still down.
+    if who == "claude_api" and who not in _ANSWER_DOWN:
+        why = claude_api.dead_reason()
+        if why:
+            answerer_down(why, who)
     rec = _ANSWER_DOWN.get(who)
     if not rec:
         return {"ok": True, "reason": "", "detail": "", "retry_in_s": 0}

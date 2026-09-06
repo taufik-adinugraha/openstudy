@@ -707,8 +707,21 @@ def quota(request: Request) -> dict:
     # Unmetered is reported as unmetered. The widget hides the bar, and the launcher does
     # not fall asleep: nothing is exhausted, there is simply nothing to count.
     _a = _is_author(request)
-    if not (_may_spend(_a) and "claude" in brain.tiers()
-            and brain.claude_route(_a) is not None):
+    # UNMETERED AND DOWN ARE DIFFERENT FACTS AND USED TO SHARE AN ANSWER. claude_route()
+    # returns None both for a reader who was never entitled to a model answer and for one
+    # whose route is dead — and this reported "metered: False" for both, which the widget
+    # draws as its normal open, nothing-to-count state. A service that had run out of
+    # credit therefore looked exactly like a service that was never on offer.
+    _entitled = _may_spend(_a) and "claude" in brain.tiers()
+    _st0 = brain.answerer_state(brain.route_name(_a))
+    if _entitled and brain.answer_mode() == "plain" and not _st0["ok"]:
+        note = brain.answerer_notice("en", brain.route_name(_a))
+        return {"metered": True, "remaining": 0, "limit": CLAUDE_PER_DAY,
+                "reset_in": 0, "author": _a, "mode": "plain", "closed": True,
+                "blocked": note["blocked"], "message": note["message"],
+                "message_id": note["message_id"], "short": note["short"],
+                "short_id": note["short_id"], "retry_in_s": note["retry_in_s"]}
+    if not (_entitled and brain.claude_route(_a) is not None):
         return {"metered": False}
 
     used, reset_in = _claude_used(ip)
