@@ -153,9 +153,11 @@ import "../styles/tokens.css";
                padding: 12px 14px; min-width: 0; }
       .panel h2 { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.09em;
                   text-transform: uppercase; color: var(--faint); margin: 0 0 8px; }
-      .chart svg { display: block; width: 100%; height: 8.5rem; overflow: visible;
+      /* Heights in px, matching the H the renderer draws at: a viewBox of 136 units
+         inside a box some other height would be scaled to fit, undoing the point. */
+      .chart svg { display: block; width: 100%; height: 136px; overflow: visible;
                    touch-action: none; }
-      .chart.bars svg { height: 7rem; }
+      .chart.bars svg { height: 112px; }
       .gl { stroke: var(--grid); stroke-width: 1; }
       .ar { fill: var(--glow-soft); }
       .ln { fill: none; stroke: var(--accent); stroke-width: 1.6;
@@ -216,7 +218,14 @@ import "../styles/tokens.css";
       /* ONE RENDERER FOR EVERY LINE CHART, so the crosshair, the tooltip and the
          keyboard handling exist once rather than six times with five bugs. */
       function line(box, rows, key, unit, forceMax) {
-        const W = 600, H = 136, PAD = 6, BOT = 16;
+        /* TRUE PIXELS, NOT A STRETCHED VIEWBOX. Drawing into a fixed 600-wide viewBox
+           and letting preserveAspectRatio="none" fill the panel scales x and y by
+           different factors — which is fine for a path and wrong for everything with a
+           shape of its own: the labels came out squashed, the dot became an ellipse,
+           and the dashes of the crosshair stretched. Measuring the box means one unit
+           is one pixel and text renders at the size it was asked for. */
+        const W = Math.max(280, Math.round(box.clientWidth || 600)), H = 136,
+              PAD = 6, BOT = 16;
         const pts = rows.filter((r) => typeof r[key] === "number");
         box.innerHTML = "";
         if (pts.length < 2) {
@@ -229,7 +238,6 @@ import "../styles/tokens.css";
         const y = (v) => H - BOT - (v / max) * (H - BOT - PAD);
         const svg = document.createElementNS(NS, "svg");
         svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-        svg.setAttribute("preserveAspectRatio", "none");
         let d = "", a = `M ${x(0)} ${H - BOT} `;
         pts.forEach((r, i) => {
           d += `${i ? "L" : "M"} ${x(i).toFixed(1)} ${y(r[key]).toFixed(1)} `;
@@ -285,14 +293,14 @@ import "../styles/tokens.css";
 
       /* Bars, for counts rather than a continuous quantity. Same tooltip. */
       function bars(box, rows, labelOf, valueOf, noun) {
-        const W = 600, H = 112, PAD = 4, BOT = 16;
+        const W = Math.max(280, Math.round(box.clientWidth || 600)), H = 112,
+              PAD = 4, BOT = 16;
         box.innerHTML = "";
         if (!rows.length) { box.innerHTML = '<p class="lbl">nothing recorded yet</p>'; return; }
         const max = Math.max(1, ...rows.map(valueOf));
         const bw = (W - PAD * 2) / rows.length;
         const svg = document.createElementNS(NS, "svg");
         svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-        svg.setAttribute("preserveAspectRatio", "none");
         rows.forEach((r, i) => {
           const v = valueOf(r);
           const h = (v / max) * (H - BOT - PAD);
