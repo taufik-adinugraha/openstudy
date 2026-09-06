@@ -43,7 +43,18 @@ WINDOW_HOURS = float(_env("BUDGET_WINDOW_HOURS", "24"))
 # still shown, labelled as what the same usage would cost if billed — which is the
 # number a client asks about, and the one that has to survive the switch to a paid key.
 FREE_TIER = _env("FREE_TIER", "").strip().lower() in ("1", "true", "yes")
-CALL_CAP = int(_env("SESSION_CALL_CAP", "400"))
+# DERIVED FROM THE MONEY, NOT PICKED. Two ceilings that disagree leave one of them
+# decorative: at 400 the count could never fire, because $2 of Sonnet runs out first.
+#
+# Measured over 330 real answers on 2026-09-06: a grounded answer costs $0.0343 (6,234
+# tokens in, 1,041 out) and a tabular one $0.0177, blending to $0.0311. So $2.00 buys 64,
+# and at 64 the two ceilings bite together - which of them fires first then depends on
+# the day's mix of grounded and tabular answers, as it should.
+#
+# RE-DERIVE THIS IF THE MODEL OR THE PROMPT CHANGES. A cheaper model or a shorter
+# excerpt budget makes 64 arbitrary again in the other direction. The figures come from
+# the spend ledger: sum(usd)/count(*) grouped by purpose.
+CALL_CAP = int(_env("SESSION_CALL_CAP", "64"))
 
 # USD per million tokens. These are the published list prices at the time of
 # writing and they change; override with PROVENANCE_PRICES rather than editing, and
