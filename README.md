@@ -1,8 +1,13 @@
-# Demo Lab (working name — final brand pending, decision D8)
+# Open Study
 
-Public-data analytics demo site: a landing page plus independently deployable
-case demos, each proving end-to-end capability from data acquisition to an
-award-level interactive dashboard.
+Analytical instruments on Indonesian public data, published at
+[openstudy.id](https://openstudy.id). Each case runs end to end — acquisition,
+pipeline, model, evaluation against an honest baseline — and ends in an
+interactive dashboard with every figure traceable to the run that produced it.
+
+"Demo Lab" was the working name while the brand was undecided (D8). The name is
+Open Study; the directory, the systemd units and the `/srv/demo` paths still
+carry the old one, and renaming live infrastructure buys nothing.
 
 ## Governing documents
 
