@@ -242,6 +242,21 @@ def _malformed(exc: Exception) -> bool:
     return bool(_MALFORMED.search(str(exc)))
 
 
+
+# WHOSE EMBEDDING THIS IS. Indexing the owner's own corpus is deliberately outside the
+# session ceiling so retrieval survives a spent answer budget — but the same code path
+# serves a stranger's upload, and there the cost has to be counted against something.
+# A contextvar rather than a parameter because the purpose has to survive four calls
+# down into the batching loop, and every one of those signatures belongs to embedding
+# rather than to billing.
+_EMBED_PURPOSE: contextvars.ContextVar[str] = contextvars.ContextVar(
+    "embed_purpose", default="embed")
+
+
+def set_embed_purpose(purpose: str) -> None:
+    _EMBED_PURPOSE.set(purpose or "embed")
+
+
 def _gemini_embed(texts: list[str], task: str) -> np.ndarray:
     """Hosted embeddings, batched, with backoff.
 
@@ -297,7 +312,8 @@ def _gemini_embed(texts: list[str], task: str) -> np.ndarray:
                         got.extend(e1)
                 out.extend(got)
                 budget.record(HOSTED_EMBED_MODEL,
-                              budget.estimate_tokens(" ".join(part)), 0, "embed")
+                              budget.estimate_tokens(" ".join(part)), 0,
+                              _EMBED_PURPOSE.get())
                 _embed_ok_again()
                 break
             except EmbedderUnavailable:

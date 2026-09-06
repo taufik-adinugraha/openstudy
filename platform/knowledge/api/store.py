@@ -38,6 +38,11 @@ CREATE TABLE IF NOT EXISTS uploads (
     bytes INTEGER, chunks INTEGER
 );
 CREATE INDEX IF NOT EXISTS uploads_at ON uploads(at);
+
+-- WHO UPLOADED, so an allowance can belong to a person rather than to the whole demo.
+-- Added after the fact: the table shipped without it, and a shared 25-files-a-day meant
+-- the first visitor to arrive could spend the entire allowance and everyone after them
+-- found the box closed.
 CREATE TABLE IF NOT EXISTS chunks (
     id INTEGER PRIMARY KEY,
     doc_id INTEGER REFERENCES docs(id),
@@ -47,10 +52,20 @@ CREATE TABLE IF NOT EXISTS chunks (
 """
 
 
+# Columns added after a library already existed. CREATE TABLE IF NOT EXISTS will not
+# add them, so each one is attempted once and its "duplicate column" complaint ignored.
+MIGRATIONS = ("ALTER TABLE uploads ADD COLUMN ip TEXT",)
+
+
 def connect() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    for stmt in MIGRATIONS:
+        try:
+            con.execute(stmt)
+        except sqlite3.OperationalError:
+            pass                      # already applied
     return con
 
 

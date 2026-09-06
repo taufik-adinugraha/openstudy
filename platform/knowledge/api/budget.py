@@ -84,6 +84,46 @@ DEFAULT_PRICES = {
 # still recorded and still shown — just under its own heading.
 UNCAPPED_PURPOSES = {"embed", "eval"}
 
+# WHAT A STRANGER'S UPLOAD MAY COST. Embedding is deliberately outside the session
+# ceiling so that retrieval keeps working after the answer budget is gone — right when
+# the only person embedding is the owner, and a loaded gun the moment a visitor can
+# reach /api/upload: the file and megabyte allowance counts files and megabytes, and
+# neither of those is money. A 8 MB PDF of dense text is thousands of chunks.
+#
+# So visitor uploads are recorded under their own purpose, which is NOT in
+# UNCAPPED_PURPOSES, and measured against their own ceiling rather than the session's —
+# an exhausted upload allowance must not close the box for answering, and vice versa.
+UPLOAD_PURPOSE = "upload"
+
+
+def upload_cap_usd() -> float:
+    try:
+        return float(_env("UPLOAD_CAP_USD", "0.50"))
+    except ValueError:
+        return 0.50
+
+
+def spent_on(purpose: str) -> dict:
+    """Dollars recorded under one purpose inside the current window."""
+    con = _con()
+    try:
+        r = con.execute(
+            "SELECT coalesce(sum(usd), 0) AS usd, count(*) AS calls FROM spend "
+            "WHERE ts >= ? AND purpose LIKE ?",
+            (window_start(), f"{purpose}%")).fetchone()
+    finally:
+        con.close()
+    return {"usd": round(r["usd"] or 0.0, 6), "calls": r["calls"] or 0}
+
+
+def upload_room() -> dict:
+    """How much of the visitor-upload allowance is left."""
+    used = spent_on(UPLOAD_PURPOSE)
+    cap = upload_cap_usd()
+    return {"used_usd": used["usd"], "cap_usd": cap,
+            "remaining_usd": round(max(0.0, cap - used["usd"]), 6),
+            "uploads": used["calls"], "over": used["usd"] >= cap}
+
 # A benchmark's calls are not demo traffic, and they are expensive: comparing four
 # models across five cases cost $0.44 — four times a session ceiling — and left the
 # live demo refusing every question because the ledger is shared. Raising the cap for

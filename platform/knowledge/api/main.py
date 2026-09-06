@@ -42,18 +42,39 @@ class UploadTooLarge(Exception):
     """Refused on size, before anything was embedded or stored."""
 
 
-def upload_usage() -> dict:
+
+def _caller(request: Request) -> str:
+    """The visitor this request belongs to, for an allowance that is theirs.
+
+    X-Forwarded-For first because nginx is in front: without it every visitor shares
+    the proxy's address and a per-visitor allowance becomes a global one wearing a
+    different name.
+    """
+    fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    return fwd or (request.client.host if request.client else "?")
+
+
+def upload_usage(ip: str = "") -> dict:
+    """What has been uploaded in the window — by one visitor, or by everyone.
+
+    TWO CEILINGS DOING TWO JOBS. Files and megabytes belong to a visitor: they exist so
+    that one person cannot consume the demo, and a single shared 25-a-day meant the
+    first arrival could spend the whole allowance and everyone after found the box
+    closed. Money stays global, because the bill is: see budget.upload_room().
+    """
     since = (datetime.datetime.now(datetime.UTC)
              - datetime.timedelta(hours=UPLOAD_WINDOW_HOURS)).isoformat()
+    where = "at >= ?" + (" AND ip = ?" if ip else "")
+    args: tuple = (since, ip) if ip else (since,)
     con = store.connect()
     try:
         r = con.execute(
             "SELECT count(*) AS files, coalesce(sum(bytes), 0) AS bytes, "
-            "coalesce(sum(chunks), 0) AS chunks FROM uploads WHERE at >= ?",
-            (since,)).fetchone()
+            f"coalesce(sum(chunks), 0) AS chunks FROM uploads WHERE {where}",
+            args).fetchone()
         recent = con.execute(
             "SELECT at, filename, kind, bytes, chunks FROM uploads "
-            "WHERE at >= ? ORDER BY id DESC LIMIT 10", (since,)).fetchall()
+            f"WHERE {where} ORDER BY id DESC LIMIT 10", args).fetchall()
     finally:
         con.close()
     mb = r["bytes"] / 1048576
@@ -69,35 +90,46 @@ def upload_usage() -> dict:
     }
 
 
-def check_upload(size_bytes: int, filename: str) -> None:
+def check_upload(size_bytes: int, filename: str, ip: str = "") -> None:
     """Refuse before reading further. Raises UploadTooLarge with what would be needed."""
     mb = size_bytes / 1048576
+    # THE BILL IS SHARED EVEN THOUGH THE ALLOWANCE IS NOT. Files and megabytes are not
+    # money — an 8 MB PDF of dense text is thousands of chunks — so the dollar ceiling
+    # is checked first and applies to everyone together.
+    room = budget.upload_room()
+    if room["over"]:
+        raise UploadTooLarge(
+            f"This demo's uploads have used their ${room['cap_usd']:.2f} allowance for "
+            f"the day (embedding is billed by length). Browsing and asking are "
+            f"unaffected; the allowance returns as earlier uploads age out.")
     if mb > UPLOAD_MAX_MB:
         raise UploadTooLarge(
             f"{filename} is {mb:.1f} MB and the limit for one file is "
             f"{UPLOAD_MAX_MB:.0f} MB. Every page has to be embedded, which is billed by "
             f"length, so a large document costs more than the questions asked about it. "
             f"Split it, or upload the chapter that matters.")
-    u = upload_usage()
+    u = upload_usage(ip)
     if u["files"] >= UPLOAD_WINDOW_FILES:
         raise UploadTooLarge(
-            f"This demo accepts {UPLOAD_WINDOW_FILES} uploads per "
-            f"{UPLOAD_WINDOW_HOURS:.0f} hours and has had {u['files']}. The allowance "
-            f"returns as earlier uploads age out of the window.")
+            f"You have used {u['files']} of {UPLOAD_WINDOW_FILES} uploads for the "
+            f"last {UPLOAD_WINDOW_HOURS:.0f} hours. The allowance is per visitor and "
+            f"returns as your earlier uploads age out of the window.")
     if u["mb"] + mb > UPLOAD_WINDOW_MB:
         raise UploadTooLarge(
-            f"That would bring uploads to {u['mb'] + mb:.1f} MB against a "
-            f"{UPLOAD_WINDOW_MB:.0f} MB allowance per {UPLOAD_WINDOW_HOURS:.0f} hours "
-            f"({u['mb']:.1f} MB used). A smaller file will go through.")
+            f"That would bring your uploads to {u['mb'] + mb:.1f} MB against a "
+            f"{UPLOAD_WINDOW_MB:.0f} MB allowance per visitor per "
+            f"{UPLOAD_WINDOW_HOURS:.0f} hours ({u['mb']:.1f} MB used). A smaller file "
+            f"will go through.")
 
 
-def record_upload(filename: str, kind: str, size_bytes: int, chunks: int) -> None:
+def record_upload(filename: str, kind: str, size_bytes: int, chunks: int,
+                  ip: str = "") -> None:
     con = store.connect()
     try:
-        con.execute("INSERT INTO uploads (at, filename, kind, bytes, chunks) "
-                    "VALUES (?,?,?,?,?)",
+        con.execute("INSERT INTO uploads (at, filename, kind, bytes, chunks, ip) "
+                    "VALUES (?,?,?,?,?,?)",
                     (datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
-                     filename, kind, size_bytes, chunks))
+                     filename, kind, size_bytes, chunks, ip))
         con.commit()
     finally:
         con.close()
@@ -160,7 +192,13 @@ DEV_COOKIE = "os_author"
 # model call, and an open answer endpoint is an open wallet. That is the same reason the site
 # assistant meters its own.
 OPEN_PATHS = {"/api/unlock", "/api/lock",
-              "/api/library", "/api/tables", "/api/sources", "/api/quota", "/api/budget"}
+              "/api/library", "/api/tables", "/api/sources", "/api/quota", "/api/budget",
+              # TRYING IT ON YOUR OWN DOCUMENT is the most convincing thing this demo
+              # can offer, so uploading is open — behind a per-visitor file and
+              # megabyte allowance and a global dollar ceiling, because embedding is
+              # billed by length and neither files nor megabytes are money. Deleting
+              # stays the author's: adding is the demonstration, removing is curation.
+              "/api/upload"}
 # Reading a document is browsing, which is the half of this demo that is open to
 # everyone. Prefixed rather than listed because the id is in the path.
 OPEN_PREFIXES = ("/api/doc/", "/api/table/")
@@ -414,16 +452,18 @@ PROSE_SUFFIXES = (".pdf", ".docx", ".md", ".txt")
 
 
 @app.post("/api/upload")
-async def upload(file: UploadFile, descriptions: str = Form(default="")):
+async def upload(request: Request, file: UploadFile,
+                 descriptions: str = Form(default="")):
+    who = _caller(request)
     suffix = Path(file.filename).suffix.lower()
     if suffix not in PROSE_SUFFIXES + TABLE_SUFFIXES:
         return {"ok": False, "error": "Accepted: PDF, Word (.docx), Markdown, text, CSV, Excel (.xlsx). The old binary .doc is not readable — save it as .docx."}
     body = await file.read()
     try:
-        check_upload(len(body), file.filename)
+        check_upload(len(body), file.filename, who)
     except UploadTooLarge as e:
         # Nothing was written and nothing was embedded, so nothing has to be undone.
-        return {"ok": False, "error": str(e), "quota": upload_usage()}
+        return {"ok": False, "error": str(e), "quota": upload_usage(who)}
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         tmp.write(body)
         tmp_path = Path(tmp.name)
@@ -448,23 +488,26 @@ async def upload(file: UploadFile, descriptions: str = Form(default="")):
                     "table": tables._ident(file.filename)}
         except Exception as e:                       # noqa: BLE001 — surfaced to the user
             return {"ok": False, "error": f"could not read that spreadsheet: {e}"}
-        record_upload(file.filename, "table", len(body), 0)
+        record_upload(file.filename, "table", len(body), 0, who)
         return {"ok": True, "as": "table", "title": title, "table": info["table"],
                 "rows": info["rows"], "columns": info["columns"],
-                "issues": info.get("issues", []), "quota": upload_usage()}
+                "issues": info.get("issues", []), "quota": upload_usage(who)}
 
     # The passage count is the real cost driver, and it is only known after
     # extraction — so it is checked there, before a single vector is bought.
     n_would = len(extract.extract(path))
     if n_would > UPLOAD_MAX_CHUNKS:
-        return {"ok": False, "quota": upload_usage(), "error":
+        return {"ok": False, "quota": upload_usage(who), "error":
                 f"{file.filename} splits into {n_would:,} passages and the limit is "
                 f"{UPLOAD_MAX_CHUNKS:,}. Each one is embedded and billed, so a document "
                 f"this long is charged like a small library. Upload the relevant part."}
+    # A stranger's upload is billed against the upload allowance, not against the
+    # uncapped indexing purpose that exists for the owner's own corpus.
+    engine.set_embed_purpose(budget.UPLOAD_PURPOSE if not is_author(request) else "embed")
     con = store.connect()
     n = ingest_file(con, path, title, "uploaded", "Uploaded in this session")
     index.load(con, engine.embed_dim())
-    record_upload(file.filename, "document", len(body), n)
+    record_upload(file.filename, "document", len(body), n, who)
     issues = []
     if n == 0:
         # Accepted, indexed nothing, and would silently never be retrieved. Better to
