@@ -198,7 +198,7 @@ OPEN_PATHS = {"/api/unlock", "/api/lock",
               # megabyte allowance and a global dollar ceiling, because embedding is
               # billed by length and neither files nor megabytes are money. Deleting
               # stays the author's: adding is the demonstration, removing is curation.
-              "/api/upload"}
+              "/api/upload", "/api/describe"}
 # Reading a document is browsing, which is the half of this demo that is open to
 # everyone. Prefixed rather than listed because the id is in the path.
 OPEN_PREFIXES = ("/api/doc/", "/api/table/")
@@ -707,10 +707,53 @@ def api_disconnect(body: dict):
     return {"ok": tables.disconnect_database(body.get("alias", ""))}
 
 
+
+def uploaded_by(caller: str, source: str) -> bool:
+    """Did THIS visitor upload the file behind this table?
+
+    Descriptions are not decoration: the SQL writer reads them, so a wrong one produces
+    a wrong query with a confident answer on top of it. Opening /api/describe to
+    everyone would therefore let any visitor change what the shipped travel-claims
+    columns mean, and change them for every other reader at once.
+
+    So a visitor may describe a table they uploaded and no other. The uploads table
+    records who, which is why the ip column went in with the per-visitor allowance.
+    """
+    if not caller or not source:
+        return False
+    con = store.connect()
+    try:
+        row = con.execute(
+            "SELECT 1 FROM uploads WHERE filename = ? AND ip = ? LIMIT 1",
+            (source, caller)).fetchone()
+    finally:
+        con.close()
+    return bool(row)
+
+
 @app.post("/api/describe")
-def api_describe(body: dict):
+def api_describe(request: Request, body: dict):
     """Record what the owner says each column holds. A header that exists is not the
-    same as a header that means something."""
+    same as a header that means something.
+
+    OPEN TO A VISITOR FOR THEIR OWN UPLOAD, because the alternative was a dead end:
+    uploading a spreadsheet exported from Excel — headers 'Unnamed: 2', 'A', 'B' — puts
+    it straight into needs_context, where it cannot be asked about until someone says
+    what the columns hold, and that endpoint was the author's. A visitor could add a
+    table and then be refused every question about it, with no way forward.
+    """
+    table = body.get("table", "")
+    if not is_author(request):
+        src = next((t.get("source") for t in tables.list_tables()
+                    if t.get("table") == table), None)
+        if not uploaded_by(_caller(request), src or ""):
+            return JSONResponse(
+                {"ok": False, "error": "not yours to describe",
+                 "detail": "You can describe the columns of a table you uploaded "
+                           "yourself. This one came with the demo or belongs to another "
+                           "visitor, and what a column means decides the SQL every "
+                           "reader gets."},
+                status_code=403)
     try:
         return {"ok": True, **tables.describe_columns(body.get("table", ""),
                                                       body.get("descriptions", {}) or {})}
