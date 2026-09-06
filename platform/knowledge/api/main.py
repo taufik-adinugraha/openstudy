@@ -384,12 +384,17 @@ def api_table(name: str, limit: int = 25):
     trust, and the query goes through run_sql like every other one, so the read-only
     refusal applies here too.
     """
-    known = {t["table"]: t for t in tables.list_tables()}
+    known = {t["table"]: t for t in tables.list_tables() + tables.connected_tables()}
     t = known.get(name)
     if not t:
         return JSONResponse({"error": f"no table named {name!r}"}, status_code=404)
     try:
-        got = tables.run_sql(f'SELECT * FROM "{name}" LIMIT {max(1, min(limit, 200))}')
+        # A live table's name is alias-qualified — hr_demo.karyawan — and quoting the
+        # whole thing as one identifier looks for a table literally called that. Quote
+        # each part instead. The name was matched against the registered tables above,
+        # so nothing unvetted reaches here.
+        ref = ".".join(f'"{part}"' for part in name.split("."))
+        got = tables.run_sql(f"SELECT * FROM {ref} LIMIT {max(1, min(limit, 200))}")
     except tables.SqlRefused as e:
         return JSONResponse({"error": str(e)}, status_code=400)
     # NOT **got: run_sql returns its own "columns" as bare names, which overwrote the
@@ -842,7 +847,11 @@ def _clause_for(text: str, shared: list[str]) -> str:
 
 def _answer_from_tables(question: str, t0: float) -> dict | None:
     """Try the query path. Returns None if it is not the right path for this question."""
-    tbls = tables.list_tables()
+    # A CONNECTED DATABASE IS A SOURCE, NOT AN ORNAMENT. list_tables() is the catalogue
+    # of ingested files; the tables inside an attached database are elsewhere, so this
+    # path had never heard of them and could not write SQL against a database the owner
+    # had deliberately connected.
+    tbls = tables.list_tables() + tables.connected_tables()
     if not tbls:
         return None
 
@@ -855,7 +864,7 @@ def _answer_from_tables(question: str, t0: float) -> dict | None:
             [w for t in tbls for v in tables.glossary(t["table"]).get(t["table"], {}).values()
              for w in re.findall(r"[a-zA-Z]{4,}", v)]
 
-    pending = [t for t in tbls if tables.needs_context(t)]
+    pending = [t for t in tbls if not t.get("live") and tables.needs_context(t)]
     if pending and len(pending) == len(tbls) and engine.looks_tabular(question, vocab):
         return {"mode": "table · needs context",
                 "answer": "I can query these tables, but not yet answer this: some columns "
