@@ -713,9 +713,53 @@ def disconnect_database(alias: str) -> bool:
 
 
 def list_connections() -> list[dict]:
+    # THE NAMES, NOT ONLY THE COUNT. A card reading "2 tables" that cannot tell you
+    # which two, and a page with no way to open either, made a live connection the one
+    # source on the shelf you could not look at.
     return [{"alias": a, "engine": s["engine"], "shown": s["shown"],
-             "n_tables": len(s.get("tables", [])), "read_only": s.get("verified")}
+             "n_tables": len(s.get("tables", [])),
+             "tables": [{"name": t.get("name") if isinstance(t, dict) else t,
+                         "schema": t.get("schema") if isinstance(t, dict) else None,
+                         "qualified": f"{a}.{t.get('name') if isinstance(t, dict) else t}"}
+                        for t in s.get("tables", [])],
+             "read_only": s.get("verified")}
             for a, s in CONNECTIONS.items()]
+
+
+def connected_tables() -> list[dict]:
+    """Attached-database tables, in the shape list_tables() uses.
+
+    WHY THE ANSWERER COULD NOT USE A CONNECTED DATABASE. list_tables() reads the
+    catalogue of ingested FILES, so a database attached with /api/connect was queryable
+    by hand — `SELECT ... FROM hr_demo.karyawan` works — and invisible to the one code
+    path that writes SQL for a reader. The model was never told those tables existed,
+    so a question it could have answered from the live database was answered "these
+    documents do not cover that", or from a spreadsheet instead.
+
+    Columns are read live rather than cached: a connected database is someone else's,
+    and it can change under us between two questions.
+    """
+    out: list[dict] = []
+    for alias, spec in CONNECTIONS.items():
+        for t in spec.get("tables", []):
+            name = t.get("name") if isinstance(t, dict) else t
+            if not name:
+                continue
+            qualified = f"{alias}.{name}"
+            try:
+                con = _read_con()                        # already attaches every connection
+                try:
+                    cols = con.execute(f"DESCRIBE {qualified}").fetchall()
+                    n = con.execute(f"SELECT count(*) FROM {qualified}").fetchone()[0]
+                finally:
+                    con.close()
+            except Exception:                            # noqa: BLE001
+                continue                                 # a table we cannot read is not offered
+            out.append({"table": qualified, "title": qualified,
+                        "source": f"{spec['engine']}:{alias}", "rows": n,
+                        "added_at": None, "issues": [], "live": True,
+                        "columns": [{"name": c[0], "type": c[1]} for c in cols]})
+    return out
 
 
 def sources_summary() -> dict:
