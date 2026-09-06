@@ -835,13 +835,44 @@ def _answer_from_tables(question: str, t0: float) -> dict | None:
 def ask(body: dict):
     t0 = time.time()
     question = body.get("question", "").strip()
+    # AN EMPTY QUESTION USED TO REACH THE EMBEDDER, which rejected it 400, which was
+    # filed as "the provider refused" and shut the service for five minutes with a
+    # notice telling readers the embedder had no credit. Every response on this path
+    # carries mode and latency_s because the page renders both unconditionally, and a
+    # reply missing them rendered as " · undefineds".
+    if not question:
+        return {"mode": "declined · empty question",
+                "answer": "There is no question here to answer. Type one and ask again.",
+                "citations": [], "latency_s": round(time.time() - t0, 2)}
     # Arithmetic over rows is not a retrieval problem, so tabular questions go to SQL
     # first. Prose retrieval stays the default and the fallback.
     if body.get("prefer") != "documents":
-        via_table = _answer_from_tables(question, t0)
+        # The SQL path retrieves too — it looks for the policy clause behind a threshold
+        # — so it can hit the same two embedding failures as prose retrieval below.
+        try:
+            via_table = _answer_from_tables(question, t0)
+        except engine.EmbedRequestInvalid as e:
+            return {"mode": "declined · could not read that question",
+                    "answer": f"That question could not be prepared for search: {e}",
+                    "citations": [], "latency_s": round(time.time() - t0, 2)}
+        except engine.EmbedderUnavailable as e:
+            return {"mode": "declined · embedder unavailable", "answer": str(e),
+                    "citations": [], "latency_s": round(time.time() - t0, 2)}
         if via_table:
             return via_table
-    hits = _retrieve(question)
+    # RETRIEVAL EMBEDS, AND EMBEDDING CAN FAIL. Both walls were caught around the
+    # answering call further down and nowhere around this one, so an embedder that was
+    # refusing turned into an uncaught exception and a 500 — which the page rendered as
+    # " · undefineds", since it prints mode and latency for every reply it receives.
+    try:
+        hits = _retrieve(question)
+    except engine.EmbedRequestInvalid as e:
+        return {"mode": "declined · could not read that question",
+                "answer": f"That question could not be prepared for search: {e}",
+                "citations": [], "latency_s": round(time.time() - t0, 2)}
+    except engine.EmbedderUnavailable as e:
+        return {"mode": "declined · embedder unavailable", "answer": str(e),
+                "citations": [], "latency_s": round(time.time() - t0, 2)}
 
     # Nothing retrieved well enough to answer from. Most invention happens here — a
     # model given thin context fills the gap rather than declining.
@@ -863,6 +894,11 @@ def ask(body: dict):
 
     try:
         result = engine.answer(question, hits)
+    except engine.EmbedRequestInvalid as e:
+        # One bad request, not a wall: nothing is disabled and the next caller is fine.
+        return {"mode": "declined · could not read that question",
+                "answer": f"That question could not be prepared for search: {e}",
+                "citations": [], "latency_s": round(time.time() - t0, 2)}
     except engine.AnswererUnavailable as e:
         # Retrieval worked and cost nothing, so the passages are still worth showing.
         return {"mode": "declined · answerer unavailable", "answer": str(e),

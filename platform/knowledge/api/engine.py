@@ -225,6 +225,23 @@ class EmbedderUnavailable(RuntimeError):
     """Raised when embedding cannot happen at all — no credit, no key, no permission."""
 
 
+class EmbedRequestInvalid(Exception):
+    """This particular request was malformed. The embedder itself is fine.
+
+    Kept separate from EmbedderUnavailable on purpose: one is a wall that should stop
+    the service and be reported to readers, the other is a bad input that should fail
+    one request and leave everyone else's working.
+    """
+
+
+_MALFORMED = re.compile(r"INVALID_ARGUMENT|empty Part|400 Bad Request", re.I)
+
+
+def _malformed(exc: Exception) -> bool:
+    """Did the provider reject the REQUEST rather than the key?"""
+    return bool(_MALFORMED.search(str(exc)))
+
+
 def _gemini_embed(texts: list[str], task: str) -> np.ndarray:
     """Hosted embeddings, batched, with backoff.
 
@@ -245,6 +262,11 @@ def _gemini_embed(texts: list[str], task: str) -> np.ndarray:
         # Fail in milliseconds rather than in minutes. The reason is the one recorded when
         # the wall was first hit, so the reader is told the same thing every time.
         raise EmbedderUnavailable(blocked)
+    # Nothing to embed is a caller error, caught here rather than at the provider: the
+    # round trip costs a request, returns 400, and used to be indistinguishable from a
+    # billing refusal.
+    if any(not (t or "").strip() for t in texts):
+        raise EmbedRequestInvalid("an empty string cannot be embedded")
     client = genai.Client(api_key=key)
     out: list[list[float]] = []
     for i in range(0, len(texts), EMBED_BATCH):
@@ -281,6 +303,14 @@ def _gemini_embed(texts: list[str], task: str) -> np.ndarray:
             except EmbedderUnavailable:
                 raise
             except Exception as exc:  # noqa: BLE001
+                if _malformed(exc):
+                    # OUR BUG, NOT THE PROVIDER'S WALL. One request carrying an empty
+                    # string reached the API, came back 400 INVALID_ARGUMENT, and was
+                    # filed under "provider refused" — which shut the whole demo for
+                    # five minutes and told every visitor the embedder had no credit.
+                    # It had credit. A request the provider rejects as malformed says
+                    # nothing about whether the next well-formed one will work.
+                    raise EmbedRequestInvalid(str(exc)[:300]) from exc
                 wait = _rate_limited(exc)
                 if wait is None:
                     # Not a rate limit: a bad key, a revoked permission, a billing wall.
