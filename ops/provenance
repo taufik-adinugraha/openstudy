@@ -21,6 +21,21 @@ ASSERTIONS, in the order they matter:
                          the right answer — a library that answers everything is worse
                          than one that admits a gap
     must_not_start       for a false premise, where the correction has to come first
+
+WHY THIS AUTHENTICATES AS THE AUTHOR, AND WHAT THAT DOES AND DOES NOT PROVE
+---------------------------------------------------------------------------
+A visitor is answered through claude_api and the author through claude_cli, and both
+read CLAUDE_MODEL - sonnet either way, aliased to the API's full model id on the API
+side. The same model writes the answer whichever route it arrives by, so a run carrying
+the author cookie measures what a funded visitor would be told. The substitution is
+deliberate: the API key has no credit today, so the visitor route cannot be exercised at
+all, and refusing to measure until it is funded would mean measuring nothing.
+
+It therefore proves what the answers SAY - grounding, citations, refusals, language,
+length - all of which is model output and route-independent. It cannot prove that a
+visitor can get an answer, what one costs, or how either route behaves at its limit:
+availability, billing and rate limits differ entirely between a subscription and a
+metered key, and no number here touches them.
 """
 
 from __future__ import annotations
@@ -157,6 +172,11 @@ def main() -> int:
         passed, failed = (passed + 1, failed) if not bad else (passed, failed + 1)
     print(f"\n  {passed} passed, {failed} failed of {passed + failed}"
           f"   · citations are checked against the chunks they quote")
+    # The methodology travels with the number, because the number outlives the session
+    # in which someone explained it.
+    print("  answered over the author route (claude_cli): same model a funded visitor "
+          "would get,\n  so this measures what answers say and not whether a visitor "
+          "can obtain one")
     if unreached:
         print(f"  {len(unreached)} row(s) never reached a model and were not graded — "
               f"the provider refused. This batch is incomplete, not clean:")

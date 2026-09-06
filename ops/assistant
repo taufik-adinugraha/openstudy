@@ -365,6 +365,22 @@ def main() -> int:
         # article as it would be added in reader mode. Rates are arguments because they
         # change and because a figure typed into a tool goes stale silently — the defaults
         # are what flash-lite cost when this was written and should be confirmed.
+        # WHY THE EVAL AUTHENTICATES AS THE AUTHOR, AND WHAT THAT DOES AND DOES NOT PROVE.
+        #
+        # A visitor is answered through claude_api and the author through claude_cli, and both
+        # read CLAUDE_MODEL — sonnet on either side, aliased to the API's full model id. So the
+        # same model writes the answer whichever route it arrives by, and a run that carries the
+        # author cookie measures what a funded visitor would be told. That is the substitution,
+        # and it is deliberate: the API key has no credit today, so the visitor route cannot be
+        # exercised at all, and refusing to measure until it is funded would mean measuring
+        # nothing.
+        #
+        # What it therefore proves: what the answers SAY. Grounding, citations, refusals,
+        # language, length — all of that is the model's output and route-independent.
+        #
+        # What it cannot prove: that a visitor can get an answer at all, what one costs, or how
+        # either route behaves at its limit. Availability, billing and rate limits differ
+        # entirely between a subscription and a metered key, and no number here touches them.
         sys.path.insert(0, str(ROOT / "platform" / "assistant" / "api"))
         import brain
         MAP = len(brain.compact_index()) // 4
