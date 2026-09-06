@@ -620,11 +620,30 @@ def main() -> int:
                 args.host + "/assistant/api/ask", data=body,
                 headers={"Content-Type": "application/json",
                          **({"Cookie": f"os_author={key}"} if key else {})})
-            try:
-                with urllib.request.urlopen(req, timeout=240) as fh:
-                    d = json.loads(fh.read().decode())
-            except Exception as exc:
-                print(f"  ERROR {r['q'][:52]}: {exc}")
+            # A DEPLOY DURING A CAMPAIGN IS NOT A FINDING. Restarting the service
+            # between two questions refused every remaining connection instantly, and
+            # seven batches reported 0/10 in a few seconds — seventy rows voided by a
+            # three-second restart, none of them telling us anything about the answers.
+            # A connection that is refused is retried; a model that answers badly is not.
+            d = None
+            for wait in (0, 3, 8, 20):
+                if wait:
+                    time.sleep(wait)
+                try:
+                    with urllib.request.urlopen(req, timeout=240) as fh:
+                        d = json.loads(fh.read().decode())
+                    break
+                except urllib.error.URLError as exc:
+                    reason = getattr(exc, "reason", exc)
+                    if isinstance(reason, ConnectionRefusedError) or "refused" in str(reason):
+                        continue                  # the service is restarting; wait for it
+                    print(f"  ERROR {r['q'][:52]}: {exc}")
+                    break
+                except Exception as exc:          # noqa: BLE001
+                    print(f"  ERROR {r['q'][:52]}: {exc}")
+                    break
+            if d is None:
+                print(f"  ERROR {r['q'][:52]}: service unreachable after 4 attempts")
                 failed += 1
                 continue
             ans = (d.get("answer") or "")
