@@ -31,7 +31,7 @@
    "ocean": 4,
    "foresight": 3
   },
-  "split": "2 deg spatial blocks, 4 folds over 73 blocks, plus season-held-out folds — the design the tabular model already uses, reused unchanged",
+  "split": "2 deg spatial blocks, 4 folds over 73 blocks, plus season-held-out folds \u2014 the design the tabular model already uses, reused unchanged",
   "anchors": [
    2015,
    2019
@@ -80,9 +80,9 @@
     "auc_at_lead1_above": 0.87
    },
    "why": "The floor. Same labels, same folds, same features, plus the neighbourhood. Failing this means the architecture is losing information the tabular model keeps, which would be a finding about the model rather than about fire.",
-   "status": "not measured",
-   "pass": null,
-   "outcome": "the run pooled leads 1, 3 and 7 into a single AUC, so no lead-1 figure exists to compare with the baseline's 0.87"
+   "status": "fail",
+   "pass": false,
+   "outcome": "pooled AUC at lead 1 was 0.722789 against a threshold of 0.87 (the tabular model on the same blocking)"
   },
   {
    "id": "G-F2",
@@ -94,9 +94,9 @@
     "baseline_lead7": 0.813858
    },
    "why": "THE GATE THAT CARRIES THE ARGUMENT. Tomorrow's fire is mostly this cell's own dryness; next week's depends on conditions moving across the map. So if the convolution is buying spatial context, the gain must be larger at seven days than at one. Equal gains at every lead would mean a better function approximator, not a spatial model, and this gate fails in that case even if G-F1 passes handsomely.",
-   "status": "not measured",
-   "pass": null,
-   "outcome": "the same pooling leaves no per-lead AUC, and this gate is entirely about how the gain changes between lead 1 and lead 7"
+   "status": "fail",
+   "pass": false,
+   "outcome": "gain over the tabular model was -0.147211 at lead 1 and -0.147337 at lead 7; the gate asked for the lead-7 gain to be the larger, and it is not"
   },
   {
    "id": "G-F3",
@@ -106,10 +106,10 @@
     "auc_above": 0.790867,
     "on_rows": 266658
    },
-   "why": "The Fire Weather Index scores 0.791 on the 266,658 rows where it is defined. Soft, because the existing tabular model already clears it at 0.881 — listed so the comparison a practitioner actually cares about is on the record either way.",
-   "status": "not measured",
-   "pass": null,
-   "outcome": "the AUC on the 266,658 rows where the Fire Weather Index is defined was never computed; the run scored all held-out cell-days together"
+   "why": "The Fire Weather Index scores 0.791 on the 266,658 rows where it is defined. Soft, because the existing tabular model already clears it at 0.881 \u2014 listed so the comparison a practitioner actually cares about is on the record either way.",
+   "status": "fail",
+   "pass": false,
+   "outcome": "AUC 0.718633 on the 267,835 lead-1 rows where the Fire Weather Index is defined, against the index's 0.790867"
   },
   {
    "id": "G-F4",
@@ -122,21 +122,21 @@
     }
    },
    "why": "2015 and 2019 are the seasons the instrument exists for, and the tabular model scores 0.909 and 0.904 on them with neither year in training. Two points of slack, registered here, because anchor years are single seasons and noisier than a pooled fold. A model that only works in ordinary years is useless for the purpose.",
-   "status": "not measured",
-   "pass": null,
-   "outcome": "2015 and 2019 were correctly kept out of every training set and then never scored, so the two seasons the instrument exists for went unmeasured"
+   "status": "fail",
+   "pass": false,
+   "outcome": "on the held-out catastrophic seasons: 2015 0.457336 against 0.888672, 2019 0.773918 against 0.883996"
   },
   {
    "id": "G-F5",
    "hard": true,
-   "name": "The neighbourhood is what helps — 1x1 ablation must be worse",
+   "name": "The neighbourhood is what helps \u2014 1x1 ablation must be worse",
    "threshold": {
     "full_model_auc_exceeds_1x1_ablation_by": 0.005
    },
    "why": "The control the rice case had to add afterwards, registered before the fact. Same architecture, same depth, same parameter budget, kernels reduced to 1x1 so the model sees only its own cell. If the ablation scores within 0.005 AUC of the full model, the spatial field of view contributed nothing and the write-up says the gain was from being a neural network.",
    "status": "fail",
    "pass": false,
-   "outcome": "the full 3x3 model pooled 0.690842 against the 1x1 ablation's 0.827903 — 0.137061 WORSE, where the gate asked for 0.005 better. The neighbourhood did not help; it hurt, and by a margin no tolerance covers."
+   "outcome": "3x3 scored 0.722789 against the 1x1 ablation's 0.86507, a margin of -0.142281 where the gate asked for at least +0.005"
   },
   {
    "id": "G-F6",
@@ -147,12 +147,12 @@
     "of_folds": 4
    },
    "why": "Four 2-degree spatial folds over 73 blocks. Three of four must improve on the tabular model within their own held-out blocks. Sumatra and Kalimantan burn differently; a mean that rests on one of them is not a result.",
-   "status": "not measured",
-   "pass": null,
-   "outcome": "per-fold AUCs exist but pool the three leads, so they cannot be set against a baseline figure that is lead-1 only"
+   "status": "fail",
+   "pass": false,
+   "outcome": "0 of 4 spatial folds beat the tabular model's 0.87 at lead 1 (fold 0 0.75146, fold 1 0.697402, fold 2 0.721819, fold 3 0.72069); the gate asked for 3 of 4"
   }
  ],
- "ran": "2026-09-05T13:12:31Z",
- "scored": "2026-09-06T07:30:00Z",
- "verdict": "One gate of six could be scored, and it failed decisively. The only comparison this run supports is the matched one — same architecture, same depth, same schedule, same 2,429 samples, kernels 3x3 against 1x1 — and the model with a field of view scored 0.690842 where the model without one scored 0.827903. Every fold agrees: fold 0 0.720977, fold 1 0.66529, fold 2 0.698303, fold 3 0.683868, against a tabular baseline of 0.87 at lead 1 and 0.813858 at lead 7. The other five gates are unmeasured rather than failed, and the difference matters: the run pooled forecast leads 1, 3 and 7 into one AUC and never scored the anchor seasons or the Fire Weather Index rows, so the questions they asked were never put."
+ "ran": "2026-09-06T10:02:40Z",
+ "scored": "2026-09-06T10:02:40Z",
+ "verdict": "0 passed, 6 failed, 0 not measured. Hard gates failed: G-F1, G-F2, G-F4, G-F5, G-F6."
 }
