@@ -300,18 +300,23 @@ import "../styles/tokens.css";
           const allCalls = (b.calls || 0) + subCalls;
           const allUsd = (b.used_usd || 0) + subUsd;
           const barPct = b.call_cap
-            ? Math.min(100, Math.round((allCalls / b.call_cap) * 100)) : pct;
+            ? Math.min(100, Math.round(((b.answers ?? allCalls) / b.call_cap) * 100))
+            : pct;
           const head = b.free_tier
             ? [`DEMO USAGE · ${b.window_hours}H · ALL VISITORS`,
                `${allCalls} / ${b.call_cap} answers`,
                `${(b.tokens_in + b.tokens_out).toLocaleString()} TOKENS · ` +
                `$${allUsd.toFixed(4)} IF BILLED` +
                `${barPct >= 100 ? " · ALLOWANCE USED, BROWSING STILL WORKS" : ""}`]
+            /* EACH FIGURE AGAINST ITS OWN CEILING. The count was drawn against 400
+               while 400 was enforced on billed calls only, so the bar filled from
+               subscription answers that could never trip it. Answers are capped by
+               count, dollars by dollars, and the line now says both. */
             : [`DEMO USAGE · ${b.window_hours}H · ALL VISITORS`,
-               b.call_cap ? `${allCalls} / ${b.call_cap} answers`
+               b.call_cap ? `${b.answers ?? allCalls} / ${b.call_cap} answers`
                           : `${allCalls} answer${allCalls === 1 ? "" : "s"}`,
-               `$${allUsd.toFixed(4)} of model time` +
-               (b.used_usd ? ` · $${b.used_usd.toFixed(4)} billed` : "") +
+               `$${(b.used_usd || 0).toFixed(4)} of $${(b.cap_usd || 0).toFixed(2)} billed` +
+               (subUsd ? ` · $${subUsd.toFixed(4)} on subscription` : "") +
                `${barPct >= 100 ? " · ceiling reached" : ""}`];
           const level = barPct >= 100 ? "full" : barPct >= 70 ? "high" : "";
           el.innerHTML =

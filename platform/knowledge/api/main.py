@@ -629,12 +629,20 @@ def ask_state() -> dict:
             "retry_in_s": emb.get("retry_in_s", 0),
             "budget": spend, "embedder": emb, "answerer": ans,
         }
-    if spend.get("remaining_usd", 0) <= 0 or spend.get("remaining_calls", 0) <= 0:
+    # Enforced on the count of ALL answers, not of billed ones: a subscription answer
+    # spends the session limit and this machine's afternoon just as an API answer does.
+    if spend.get("remaining_usd", 0) <= 0 or spend.get("remaining_answers", 0) <= 0:
+        out_of = ("money" if spend.get("remaining_usd", 0) <= 0 else "answers")
         return {
             "ask_ok": False, "blocked": "budget",
-            "reason": "This session has spent its budget. Browsing the library still works, "
-                      "and the meter below says what went where.",
-            "detail": f"${spend.get('used_usd', 0):.4f} of ${spend.get('cap_usd', 0):.2f}",
+            "reason": ("This demo has spent its budget for the day. Browsing the library "
+                       "still works, and the meter below says what went where."
+                       if out_of == "money" else
+                       "This demo has answered as many questions as it allows in a day. "
+                       "Browsing the library still works."),
+            "detail": (f"${spend.get('used_usd', 0):.4f} of ${spend.get('cap_usd', 0):.2f}"
+                       if out_of == "money" else
+                       f"{spend.get('answers', 0)} of {spend.get('call_cap', 0)} answers"),
             "retry_in_s": 0,
             "budget": spend, "embedder": emb, "answerer": ans,
         }

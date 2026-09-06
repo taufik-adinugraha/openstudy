@@ -256,7 +256,21 @@ def spent() -> dict:
             "charged_usd": 0.0 if FREE_TIER else used,
             "free_tier": FREE_TIER, "call_cap": CALL_CAP,
             "remaining_usd": round(max(0.0, CAP_USD - used), 6),
-            "remaining_calls": max(0, CALL_CAP - calls),
+            # TWO CEILINGS, TWO JOBS - and they must count different things.
+            #
+            # Dollars are the money ceiling and belong on BILLED spend: an answer from
+            # the subscription costs nothing at the till, and counting it toward a
+            # dollar cap would close the demo over money nobody paid.
+            #
+            # Answers are the volume ceiling and belong on EVERY answer whatever route
+            # wrote it: what a count protects is the subscription's own session limit
+            # and this small box, and both are spent by a CLI answer exactly as by an
+            # API one. Counting only billed calls left the count reading 1 after 326
+            # answers - while the page, which I had just taught to show all of them,
+            # drew a bar at 326/400 against a limit that would never fire.
+            "answers": calls + sub["calls"],
+            "remaining_answers": max(0, CALL_CAP - (calls + sub["calls"])),
+            "remaining_calls": max(0, CALL_CAP - calls),   # billed only; kept for callers
             "share": share,
             "calls": calls, "tokens_in": row["tin"], "tokens_out": row["tout"],
             "window_hours": WINDOW_HOURS,
