@@ -556,7 +556,15 @@ def check(answer: str, material: str) -> dict:
         # tell is unmistakable: the span opens on the markdown that was closing the
         # previous quotation. Batch 28 failed a correct answer on 85 characters of the
         # model's own linking sentence, reported as a quotation the page never wrote.
-        if raw_q[:1] in "*_":
+        if raw_q[:1] in "*_" or "**" in raw_q:
+            # Markdown emphasis INSIDE the span is the same tell. The second instance
+            # captured 96 characters running from the close of one quotation, through
+            # the model's own linking sentence and a bolded path, to the open of the
+            # next — and it did not begin with the markers, it contained them. A
+            # quotation reproduced from the page is written plainly between its marks;
+            # the model bolds its own prose, not the page's words. The cost is a
+            # genuine quotation with a bolded word inside going unchecked, which is one
+            # missed check against failing correct answers on the model's own sentences.
             continue
         q = _flatten(raw_q)
         if len(q.strip(_EDGE)) < QUOTE_MIN:

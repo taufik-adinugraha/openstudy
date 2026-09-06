@@ -1178,8 +1178,42 @@ VIEW_WORDS = {
 }
 
 
+# THE SITE'S OWN PAGES ARE WRITTEN IN ENGLISH AND ASKED ABOUT IN BOTH LANGUAGES. The
+# router scores a question against page text, so "apa standar minimum yang harus
+# dipenuhi sebelum sebuah kasus diterbitkan?" matched nothing at all — and a question
+# with no router links and no intent is declared off topic, so an Indonesian reader
+# asking about this site's own publication standard was told the site does not cover
+# that. /standards/ is precisely that page, and the English twin of the same question
+# finds it immediately.
+#
+# Only the site's own vocabulary — the words that name its meta pages. Case topics
+# already have ALIAS, and the articles carry Indonesian summaries of their own.
+SITE_WORDS_ID = {
+    "standar": "standard", "standarnya": "standard", "mutu": "quality",
+    "diterbitkan": "published", "terbit": "published", "penerbitan": "published",
+    "publikasi": "published", "koreksi": "errata", "ralat": "errata",
+    "perbaikan": "correction", "kesalahan": "mistake", "keliru": "mistake",
+    "lisensi": "licence", "hak": "rights", "izin": "permission",
+    "kontribusi": "contribute", "berkontribusi": "contribute",
+    "menyumbang": "contribute", "sumbangan": "contribute",
+    "penulis": "author", "pembuat": "author", "tentang": "about",
+    "metode": "method", "metodologi": "method", "keterbatasan": "limitation",
+    "batasan": "limitation", "sumber": "source", "data": "data",
+    "kasus": "case", "situs": "site", "halaman": "page", "alat": "instrument",
+    "kutip": "cite", "mengutip": "cite", "sitasi": "citation",
+    "unduh": "download", "mengunduh": "download", "ulasan": "review",
+    "tinjauan": "review", "hasil": "result", "temuan": "finding",
+    "salah": "wrong", "lapor": "report", "melapor": "report",
+    "melaporkan": "report", "angka": "figure", "gambar": "figure",
+}
+
+
 def _tokens(q: str) -> list[str]:
-    return [w for w in re.findall(r"[a-z0-9.+-]{2,}", q.lower()) if w not in STOP]
+    out = [w for w in re.findall(r"[a-z0-9.+-]{2,}", q.lower()) if w not in STOP]
+    # The Indonesian word is kept as well as its English counterpart: the page may
+    # carry either, and dropping the original would lose a match that already worked.
+    return out + [SITE_WORDS_ID[w] for w in out
+                  if w in SITE_WORDS_ID and SITE_WORDS_ID[w] not in out]
 
 
 def route(q: str) -> dict:
