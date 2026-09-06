@@ -22,6 +22,10 @@
 // itself, which this case must not edit; they are recorded here rather than silently ignored.
 import "../styles/tokens.css";
 import OPS from "../data/operational.json";
+// The deep-learning run, read rather than retyped: a figure on this page and a figure in
+// the article must not be able to disagree.
+import DLR from "../data/dl_results.json";
+import DLG from "../data/dl_gates.json";
 // Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
 // the issue template arrive with the operational block, so neither is copied per template.
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
@@ -927,6 +931,41 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           page came from it.
         </p>
         <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
+      </section>
+
+
+      <section class="wrap">
+        <h2>A neural network was tried, and it lost.</h2>
+        <p>
+          The obvious question about a model like this one is whether a deep network would
+          do better. So one was built — a { DLR.params.toLocaleString("en-US") }-parameter
+          dilated CNN reading the same grid with a { DLR.receptive_field_cells }-cell field
+          of view — and { DLG.gates.length } gates were written down before it ran, in
+          advance, so the result could not be chosen afterwards. It was trained on a
+          { DLR.host.gpu_name }, { DLR.epochs } epochs across 24 fits.
+        </p>
+        <p>
+          <b>All six gates failed.</b> At one day it scores
+          { DLR.results.full.by_lead["1"].pooled_auc } where the model this page publishes
+          scores { DLR.baseline.spatially_blocked_auc["1"] }. On the two catastrophic haze
+          seasons, held out of training entirely, it scores
+          { DLR.results.full.anchors["2015"].auc } for 2015 and
+          { DLR.results.full.anchors["2019"].auc } for 2019 — the first of those is below
+          0.5, which is worse than arbitrary on the season this instrument exists for.
+        </p>
+        <p>
+          The finding is not "deep learning does not work here". It is narrower and better
+          evidenced than that. The same network with its field of view removed — 1×1
+          kernels, everything else identical — scores
+          { DLR.results.ablation.by_lead["1"].pooled_auc }, within a whisker of the
+          published model. A neural network reading one cell at a time matches the
+          instrument; the same network reading its neighbours loses
+          { (DLR.results.ablation.by_lead["1"].pooled_auc - DLR.results.full.by_lead["1"].pooled_auc).toFixed(3) }.
+          The neighbourhood is what breaks it.
+        </p>
+        <a class="cta" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article#s16`}>
+          The gates, the ablation and the caveats →
+        </a>
       </section>
 
       <footer class="wrap">
