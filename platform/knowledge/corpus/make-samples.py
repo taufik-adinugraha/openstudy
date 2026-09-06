@@ -113,6 +113,10 @@ def build_xlsx() -> pathlib.Path:
 
 
 def build_sqlite() -> pathlib.Path:
+    # git does not track an empty directory, so samples/ is absent on a fresh clone and
+    # sqlite3.connect() fails with "unable to open database file" — which reads like a
+    # permissions problem and is not one.
+    (HERE / "samples").mkdir(parents=True, exist_ok=True)
     out = HERE / "samples" / "hr-demo.sqlite"
     if out.exists():
         out.unlink()
