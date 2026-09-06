@@ -941,6 +941,19 @@ def ask(body: dict):
     # breaching the procurement policy?" scored 0.723 against a corpus that contains no
     # procurement document at all — and no threshold can catch that, because those
     # passages really are about sanctions, just not the ones asked about.
+    # A REPLY WE COULD NOT READ IS NOT A STATEMENT ABOUT THE LIBRARY. The engine returns
+    # relevant=False both when the model judged these documents irrelevant and when its
+    # output could not be parsed at all — and this branch told the reader the second was
+    # the first. "Is remote work allowed?" came back "not answerable from these
+    # documents" from a library whose SK Direksi 03/2026 answers it plainly, and the raw
+    # text that would have explained why was dropped on the way out.
+    if str(result.get("mode", "")).startswith("declined · unverifiable"):
+        return {**result, "citations": [],
+                "nearest": [{"doc_title": h["doc_title"], "score": h["score"],
+                             "pasal": h["pasal"], "page": h["page"],
+                             "text": h["text"][:240]} for h in hits[:3]],
+                "best_score": round(best, 3),
+                "latency_s": round(time.time() - t0, 2)}
     if not result.get("relevant", True):
         return {"mode": "declined · not answerable from these documents",
                 "answer": result.get("answer") or

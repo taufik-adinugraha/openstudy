@@ -597,6 +597,47 @@ def _llm_call(prompt: str, purpose: str, sys_prompt: str) -> tuple[str, str]:
     return "", ""
 
 
+
+def _parse_contract(raw: str) -> dict | None:
+    """The model's JSON object, or None if it cannot be read even generously.
+
+    Three shapes seen from a model that is otherwise doing the right thing: the object
+    wrapped in a markdown fence, prose either side of it, and — the common one — an
+    unescaped quotation mark inside an Indonesian answer string, where the model quotes
+    a document inside the value it is writing.
+    """
+    txt = (raw or "").strip()
+    if not txt:
+        return None
+    fence = re.search(r"```(?:json)?\s*(.+?)```", txt, re.S)
+    if fence:
+        txt = fence.group(1).strip()
+    try:
+        start, end = txt.index("{"), txt.rindex("}") + 1
+    except ValueError:
+        return None
+    body = txt[start:end]
+    try:
+        got = json.loads(body)
+        return got if isinstance(got, dict) else None
+    except (ValueError, json.JSONDecodeError):
+        pass
+    # LAST RESORT, AND ONLY FOR THE FIELDS THAT MATTER. Pulling the answer text out with
+    # a regex is not parsing and is not pretended to be: it recovers the prose and the
+    # verdict, and deliberately recovers NO citations — an answer whose citations could
+    # not be read must not be shown as though its quotes had been checked.
+    m = re.search(r'"answer"\s*:\s*"(.*?)"\s*[,}]\s*(?:"|$)', body, re.S)
+    if not m:
+        return None
+    text = m.group(1).replace('\\n', "\n").replace('\\"', '"').strip()
+    if len(text) < 40:
+        return None
+    rel = re.search(r'"relevant"\s*:\s*(true|false)', body, re.I)
+    return {"answer": text, "citations": [],
+            "relevant": (rel.group(1).lower() == "true") if rel else None,
+            "repaired": True}
+
+
 def answer(question: str, hits: list[dict]) -> dict:
     """hits: [{chunk_id, doc_title, page, pasal, heading, text, score}]"""
     def _tag(h: dict) -> str:
@@ -636,9 +677,26 @@ def answer(question: str, hits: list[dict]) -> dict:
                           "panel) but not compose it. Add either key and restart.",
                 "citations": [{"n": i + 1, "chunk_id": h["chunk_id"], "quote": "", "verified": False}
                               for i, h in enumerate(hits[:4])]}
-    try:
-        payload = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
-    except (ValueError, json.JSONDecodeError):
+    payload = _parse_contract(raw)
+    if payload is None:
+        # ONE RETRY, BECAUSE THIS IS A FORMATTING SLIP AND NOT A JUDGEMENT. Three of
+        # fifty answers in the last campaign came back unreadable and were thrown away
+        # whole — including "Is remote work allowed?", which this library answers
+        # plainly in SK Direksi 03/2026. The usual cause is an unescaped quotation mark
+        # inside an Indonesian answer string, which the same model gets right on a
+        # second pass when told what went wrong.
+        raw2, provider2 = _llm(
+            f"EXCERPTS:\n\n{excerpts}\n\nQUESTION: {question}",
+            system=SYSTEM + lang_rule + (
+                "\n\nYour previous reply could not be parsed as JSON. Return ONE JSON "
+                "object and nothing else — no prose before or after it, no markdown "
+                "fence. Escape every quotation mark, backslash and newline that appears "
+                "inside a string value."))
+        if raw2:
+            payload = _parse_contract(raw2)
+            if payload is not None:
+                provider = provider2 or provider
+    if payload is None:
         # Output that does not parse has no verdict and no citations, so nothing about
         # it has been checked. Returning the raw text as an answer was failing in the
         # wrong direction for a system whose whole claim is that it declines rather
@@ -648,6 +706,16 @@ def answer(question: str, hits: list[dict]) -> dict:
                           "it is not being shown. Nothing about it was verified against "
                           "the documents. Asking again usually resolves it.",
                 "relevant": False, "citations": [], "unparsed": raw[:400]}
+
+    if payload.get("repaired"):
+        # RECOVERED PROSE, UNREADABLE CITATIONS. The answer survived; the list of quotes
+        # did not, so nothing here has been checked against a chunk and the mode says so
+        # rather than letting it stand beside answers that were. Better than telling a
+        # reader the library does not cover what it plainly covers, and honest about
+        # which of the two kinds of answer this is.
+        return {"mode": "answered · citations could not be read", "engine": provider,
+                "answer": payload.get("answer", ""), "relevant": True,
+                "unverified": True, "citations": []}
 
     by_id = {h["chunk_id"]: h for h in hits}
     citations = []
