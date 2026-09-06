@@ -922,7 +922,15 @@ def _headline(result: dict, tbls: list[dict]) -> str:
         # Indonesian separators, because the library and the questions are Indonesian.
         txt = (f"{int(val):,}".replace(",", ".") if whole
                else f"{val:,.2f}".replace(",", "~").replace(".", ",").replace("~", "."))
-        if "rupiah" in (gloss.get(name) or "").lower():
+        # SQL RENAMES THINGS. The model writes SUM(total_klaim) AS total_klaim_2026, so
+        # the alias is not the described column and the unit evidence was missed. A
+        # described column whose name appears inside the alias is the same quantity.
+        # Deliberately not the reverse, and not a guess from the word "klaim": a unit
+        # this asserts has to come from something someone wrote down.
+        unit_from = next((c for c, txt2 in gloss.items()
+                          if "rupiah" in (txt2 or "").lower()
+                          and (c == name or c in name)), None)
+        if unit_from:
             txt = "Rp " + txt
         out.append(f"{name}: {txt}")
     return " · ".join(out)
