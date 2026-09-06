@@ -686,6 +686,23 @@ def traffic_snapshot() -> JSONResponse:
                         headers={"cache-control": "public, max-age=120"})
 
 
+@app.get("/assistant/api/host")
+def host_snapshot() -> JSONResponse:
+    """The last sample ops/host wrote. Reads one file and shells out to nothing.
+
+    Same rule as /traffic: an endpoint that measured on demand would be a way to make
+    the box do work on request, repeatedly. demo-host.timer samples every five minutes
+    and this hands over whatever it last wrote.
+    """
+    f = brain.ROOT / "ops" / "state" / "host.json"
+    try:
+        d = json.loads(f.read_text())
+    except (OSError, ValueError, json.JSONDecodeError) as e:
+        return JSONResponse({"error": f"no host snapshot: {e}"}, status_code=503)
+    d.pop("counters", None)          # bookkeeping for the next sample, not for a reader
+    return JSONResponse(d, headers={"cache-control": "public, max-age=60"})
+
+
 @app.get("/assistant/api/quota")
 def quota(request: Request) -> dict:
     """What the meter shows before anything has been asked. Consumes no allowance.
