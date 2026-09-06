@@ -11,6 +11,7 @@ and did its quotes survive verification.
     ops/provenance eval --file batches/01.json          the plan, nothing spent
     ops/provenance eval --file batches/01.json --yes    ask, and check
     ops/provenance eval --file batches/01.json --yes --show   print failing answers
+    ops/provenance eval --file batches/04.json --only "denda" --yes   one row only
 
 ASSERTIONS, in the order they matter:
     verified_citations   every citation the answer carries must have verified=true
@@ -131,6 +132,21 @@ def main() -> int:
     host = args[args.index("--host") + 1] if "--host" in args else HOST
     spec = json.loads((EVAL / (path or "batches/01.json")).read_text())
     rows = spec["rows"]
+    # RE-RUN THE ROWS IN QUESTION, NOT THE WHOLE BATCH. Iterating on one fault by asking
+    # fifty questions costs ten minutes, an embedding bill and a slice of the day's
+    # subscription limit — which I exhausted once already doing exactly that. --only
+    # takes a substring of the question.
+    #
+    # It does NOT replace a full run before believing a number. Two of today's fixes
+    # LOOSENED verification — elided quotations, and quotes spanning a chunk boundary —
+    # and a loosened check fails in the rows that were already passing, which is
+    # precisely where a selective re-run cannot look.
+    if "--only" in args:
+        want = args[args.index("--only") + 1].lower()
+        rows = [r for r in rows if want in r["q"].lower()]
+        if not rows:
+            print(f"  no row in {path or 'batches/01.json'} matches {want!r}")
+            return 0
     if "--yes" not in args:
         print(f"  {len(rows)} question(s) would be put to {host}. Each one embeds and calls a")
         print("  model. Re-run with --yes.")
