@@ -728,7 +728,10 @@ def quota(request: Request) -> dict:
     remaining = max(0, CLAUDE_PER_DAY - used)
     mode = brain.answer_mode()
     out = {"metered": True, "remaining": remaining, "limit": CLAUDE_PER_DAY,
-           "reset_in": reset_in, "author": True, "mode": mode,
+           # Was hardcoded True, so every metered visitor was reported as the author.
+           # Nothing in the widget reads it, which is why it survived; a field that
+           # states the opposite of the truth is worth a word either way.
+           "reset_in": reset_in, "author": _a, "mode": mode,
            # THE WIDGET CANNOT WORK THIS OUT ITSELF. Whether zero means "shorter answers
            # from here" or "closed until tomorrow" is a server-side policy, so the server
            # says which, rather than the browser inferring it from a mode name it would
