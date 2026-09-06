@@ -30,6 +30,7 @@ import pathlib
 import re
 import sys
 import urllib.error
+import time
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -54,8 +55,24 @@ def ask(question: str, host: str, key: str, timeout: int = 240) -> dict:
         data=json.dumps({"question": question}).encode(),
         headers={"Content-Type": "application/json",
                  **({"Cookie": f"os_author={key}"} if key else {})})
-    with urllib.request.urlopen(req, timeout=timeout) as fh:
-        return json.loads(fh.read().decode())
+    # A DEPLOY DURING A CAMPAIGN IS NOT A FINDING. The site runner learned this the
+    # expensive way today: restarting the service between two questions refused every
+    # remaining connection instantly, and seven batches reported nothing but errors in a
+    # few seconds. A refused connection is waited out; a bad answer still fails at once.
+    last: Exception | None = None
+    for wait in (0, 3, 8, 20):
+        if wait:
+            time.sleep(wait)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as fh:
+                return json.loads(fh.read().decode())
+        except urllib.error.URLError as exc:
+            reason = getattr(exc, "reason", exc)
+            if not (isinstance(reason, ConnectionRefusedError)
+                    or "refused" in str(reason).lower()):
+                raise
+            last = exc
+    raise last if last else RuntimeError("unreachable")
 
 
 def judge(row: dict, d: dict) -> list[str]:
