@@ -195,6 +195,8 @@ import "../styles/tokens.css";
           </div>
         </div>
       </details>
+    <div id="tip" class="tip" hidden></div>
+
     </main>
   </body>
 </html>
@@ -463,6 +465,22 @@ import "../styles/tokens.css";
   .mcols p.dim { color: var(--faint); }
 
   .empty { font-family: var(--mono); font-size: 0.72rem; color: var(--faint); padding: 0.3rem 0; }
+
+  /* Shared readout for the charts on this page. */
+  .tip { position: fixed; z-index: 40; pointer-events: none; background: var(--panel);
+         border: 1px solid var(--grid); border-radius: 6px; padding: 6px 9px;
+         font-family: var(--mono); font-size: 0.68rem; color: var(--ink);
+         box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+  .tip b { color: var(--accent); font-weight: 500; }
+  .tip .t { color: var(--faint); display: block; font-size: 0.62rem; }
+  .chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+  .rb-hit { fill: transparent; }
+  .rb:hover .rb-hit { fill: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .rb-bar { fill: var(--glow); }
+  .rb:hover .rb-bar { fill: var(--accent); }
+  .rb-lab, .rb-n { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+  .rb:hover .rb-lab, .rb:hover .rb-n { fill: var(--ink); }
+  #pages svg { display: block; width: 100%; }
 </style>
 
 <script is:inline>
@@ -522,6 +540,53 @@ import "../styles/tokens.css";
       }).join("");
     }
 
+
+    /* A RANKED BAR CHART FOR THE PAGES, because "most read" is a comparison and the
+       eye compares lengths far better than it compares numbers in a column. The bars
+       were already here as div widths; drawing them means a hover can say the exact
+       count and the full path, which the truncated label cannot.
+
+       Horizontal, because page paths are words: vertical bars would need rotated
+       labels, and rotated labels are how a chart stops being read. */
+    function rankBars(el, data, key, val, noun) {
+      if (!data || !data.length) {
+        el.innerHTML = '<div class="empty">nothing yet</div>';
+        return;
+      }
+      var rows = data.slice(0, 12);
+      var W = Math.max(280, Math.round(el.clientWidth || 520));
+      var BH = 22, GAP = 6, LAB = Math.min(190, Math.round(W * 0.42));
+      var H = rows.length * (BH + GAP);
+      var top = rows.reduce(function (m, d) { return Math.max(m, d[val] || 0); }, 0) || 1;
+      var body = rows.map(function (d, i) {
+        var w = Math.max(2, ((d[val] || 0) / top) * (W - LAB - 44));
+        var y = i * (BH + GAP);
+        return '<g class="rb" data-i="' + i + '">' +
+          '<rect class="rb-hit" x="0" y="' + y + '" width="' + W + '" height="' + BH + '"/>' +
+          '<text class="rb-lab" x="0" y="' + (y + BH * 0.72) + '">' +
+            esc(String(d[key]).slice(0, 30)) + "</text>" +
+          '<rect class="rb-bar" x="' + LAB + '" y="' + (y + 4) + '" width="' + w +
+            '" height="' + (BH - 8) + '" rx="2"/>' +
+          '<text class="rb-n" x="' + (LAB + w + 6) + '" y="' + (y + BH * 0.72) + '">' +
+            (d[val] || 0) + "</text></g>";
+      }).join("");
+      el.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" style="height:' + H +
+        'px" role="img" aria-label="Most read pages">' + body + "</svg>";
+      var svg = el.querySelector("svg");
+      svg.addEventListener("pointermove", function (ev) {
+        var g = ev.target.closest(".rb");
+        var tip = $("tip");
+        if (!g) { tip.hidden = true; return; }
+        var d = rows[+g.dataset.i];
+        tip.innerHTML = "<b>" + (d[val] || 0) + " " + esc(noun) + "</b>" +
+          '<span class="t">' + esc(d.path || d[key]) + "</span>";
+        tip.hidden = false;
+        tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, ev.clientX + 12) + "px";
+        tip.style.top = Math.max(8, ev.clientY - tip.offsetHeight - 12) + "px";
+      });
+      svg.addEventListener("pointerleave", function () { $("tip").hidden = true; });
+    }
+
     /* Drawn by hand rather than with a charting library: it is one series, and a library
        for it would outweigh the entire page. */
     function sparkline(el, series) {
@@ -529,7 +594,11 @@ import "../styles/tokens.css";
         el.innerHTML = '<div class="empty">not enough days yet to draw a line</div>';
         return;
       }
-      var W = 700, H = 150, P = { t: 14, r: 30, b: 20, l: 30 };
+      /* Measured, not stretched: preserveAspectRatio="none" scaled x and y by
+         different factors, which squashed every label and turned the dots into
+         ellipses. One unit per pixel and the text is the size it was asked for. */
+      var W = Math.max(320, Math.round(el.clientWidth || 700));
+      var H = 150, P = { t: 14, r: 30, b: 20, l: 30 };
       var max = series.reduce(function (m, d) { return Math.max(m, d.views); }, 0) || 1;
       var iw = W - P.l - P.r, ih = H - P.t - P.b;
       var x = function (i) { return P.l + (i / (series.length - 1)) * iw; };
@@ -550,8 +619,10 @@ import "../styles/tokens.css";
       });
       var L = series.length - 1;
       el.innerHTML =
-        '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" ' +
+        '<svg viewBox="0 0 ' + W + " " + H + '" role="img" ' +
         'aria-label="Page views by day">' + grid +
+        '<line class="cross" x1="0" y1="' + P.t + '" x2="0" y2="' + (P.t + ih) +
+        '" hidden/>' +
         '<path class="ar" d="M' + pts.join("L") + "L" + x(L) + "," + y(0) + "L" + x(0) +
         "," + y(0) + 'Z"/><path class="ln" d="M' + pts.join("L") + '"/>' +
         series.map(function (d, i) {
@@ -561,6 +632,33 @@ import "../styles/tokens.css";
         '<circle class="last" cx="' + x(L) + '" cy="' + y(series[L].views) + '" r="3.5"/>' +
         '<text class="vlab" x="' + (x(L) + 8) + '" y="' + (y(series[L].views) + 3) + '">' +
         series[L].views + "</text>" + lab + "</svg>";
+
+      /* A LINE WITH NO READOUT shows the shape and refuses the value. On a traffic
+         chart the question is nearly always "which day was that spike?". */
+      var svg = el.querySelector("svg");
+      var cross = svg.querySelector(".cross");
+      svg.addEventListener("pointermove", function (ev) {
+        var b = svg.getBoundingClientRect();
+        var cx = (ev.clientX - b.left) / b.width * W;
+        var i = Math.round((cx - P.l) / iw * (series.length - 1));
+        i = Math.max(0, Math.min(series.length - 1, i));
+        var d = series[i];
+        cross.setAttribute("x1", x(i));
+        cross.setAttribute("x2", x(i));
+        cross.hidden = false;
+        var tip = $("tip");
+        tip.innerHTML = "<b>" + d.views + " views</b><span class=\"t\">" +
+          esc(d.day) + " · " + (d.sessions || 0) + " sessions · " +
+          (d.visitors || 0) + " visitors</span>";
+        tip.hidden = false;
+        tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8,
+                                  ev.clientX + 12) + "px";
+        tip.style.top = Math.max(8, ev.clientY - tip.offsetHeight - 12) + "px";
+      });
+      svg.addEventListener("pointerleave", function () {
+        cross.hidden = true;
+        $("tip").hidden = true;
+      });
     }
 
     function render(d) {
@@ -641,7 +739,7 @@ import "../styles/tokens.css";
         return '<span class="chip">' + esc(t.name) + " <b>" + t.sessions + "</b></span>";
       }).join("") || '<span class="chip">nothing yet</span>';
 
-      rank($("pages"), d.top_pages.slice(0, 14), "name", "views", { link: true });
+      rankBars($("pages"), d.top_pages, "name", "views", "views");
       rank($("entries"), d.entry_pages.slice(0, 14), "name", "sessions", { link: true });
 
       var names = {};
