@@ -38,6 +38,12 @@ import __src from "./index.astro?raw";
 
 const S = (await import("../data/summary.json").catch(() => null))?.default ?? null;
 const pending = !S;
+// NOT "live". This said live whenever summary.json existed at all — which only means the
+// pipeline has run once, ever. Nothing rebuilds this case: the scheduled workflows cover
+// nightlights and trade, and the server's timers are traffic and host. So the word
+// promised a freshness no machine was maintaining, on a page whose data is a fixed
+// vintage. The date is both true and more useful: a reader can judge staleness for
+// themselves, which "live" actively prevents.
 const H = S?.headline ?? {};
 const fmtN = (v) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
 const pct = (v, d = 1) => (v == null ? "—" : `${(v * 100).toFixed(d)}%`);
@@ -436,7 +442,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <main id="content">
       {/* ══════════════════════════ HERO ══════════════════════════ */}
       <section class="hero wrap" id="top">
-        <span class="brandrow"><a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a><span class="stamp">Indonesia → Singapore · {pending ? "pipeline not yet run" : "live"}</span></span>
+        <span class="brandrow"><a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a><span class="stamp">Indonesia → Singapore · {pending ? "pipeline not yet run" : `data vintage ${A.vintage}`}</span></span>
         <h1>The smoke that closed Singapore's schools — where was that air three days earlier, and what was burning under it?</h1>
         <p class="lede">
           Indonesia's haze is not weather. It is a land-use decision plus a wind, and the two
