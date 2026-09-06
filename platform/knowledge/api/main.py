@@ -395,7 +395,10 @@ def api_table(name: str, limit: int = 25):
     # NOT **got: run_sql returns its own "columns" as bare names, which overwrote the
     # typed column list this endpoint exists to send. Two different meanings, one key.
     return {"table": name, "title": t.get("title"), "rows_total": t.get("rows"),
-            "columns": t.get("columns"), "described": t.get("described") or {},
+            # list_tables() carries the schema; what the columns MEAN is kept
+            # separately, and reading it off the wrong object returned {} in silence.
+            "columns": t.get("columns"),
+            "described": tables.glossary(name).get(name, {}),
             "source": t.get("source"), "added_at": t.get("added_at"),
             "examples": t.get("examples") or [],
             "rows": got.get("rows") or [], "truncated": got.get("truncated")}
