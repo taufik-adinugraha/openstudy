@@ -385,13 +385,57 @@ def _shown_work(answer: str, end: int, keys: set[str]) -> bool:
 # be able to see both without scrolling, which is the whole justification. Nothing here
 # searches the material for a pair that happens to work: "9,412 mills" beside a grounded
 # 50 and 1,396 stays flagged, because no operation on those two produces it.
-_SENTENCE = re.compile(r"[^.!?\n]*")
+# A FULL STOP INSIDE A NUMBER IS NOT THE END OF A SENTENCE. Splitting on any "." cut
+# "AUC 0.874 at one day and 0.846 at three days ... a drop of 0.028" at the decimal point
+# of 0.846, so the operands the reader can see either side of the result were not in the
+# sentence any more, and a correct subtraction was reported as invention. A boundary is
+# a stop FOLLOWED BY SPACE — which is what separates prose from arithmetic.
+_BOUNDARY = re.compile(r"[.!?]\s|\n")
 
 
 def _sentence_around(answer: str, at: int) -> str:
-    start = max((answer or "").rfind(c, 0, at) for c in ".!?\n") + 1
-    m = _SENTENCE.match(answer or "", start)
-    return m.group(0) if m else ""
+    text = answer or ""
+    start = 0
+    for b in _BOUNDARY.finditer(text, 0, at):
+        start = b.end()
+    m = _BOUNDARY.search(text, at)
+    return text[start:m.start() if m else len(text)]
+
+
+def _canonical(raw: str, rd: set[str], keys: set[str]) -> float | None:
+    """The one value a number token most likely IS, among the readings the page supports.
+
+    ONE TOKEN IS NOT FORTY OPERANDS. Every number has a dozen readings — 0.874 is also
+    87.4, 874 and 87,400 on a site that publishes in two languages — and collecting all
+    of them filled the operand list with variants of the first number in the sentence,
+    so the second was never reached and a subtraction of two published figures could not
+    be recognised. Take the reading closest to how the token actually reads.
+    """
+    inter = rd & keys
+    if not inter:
+        return None
+    want = _norm(raw)
+    if want in inter:
+        try:
+            return float(want)
+        except ValueError:
+            pass
+    try:
+        naive = float(raw.replace(",", ""))
+    except ValueError:
+        naive = None
+    best: tuple[float, float] | None = None
+    for r in inter:
+        try:
+            v = float(r)
+        except ValueError:
+            continue
+        if naive is None:
+            return v
+        d = abs(v - naive)
+        if best is None or d < best[0]:
+            best = (d, v)
+    return best[1] if best else None
 
 
 def _derived(answer: str, m_start: int, m_end: int, reads: set[str],
@@ -400,28 +444,22 @@ def _derived(answer: str, m_start: int, m_end: int, reads: set[str],
     sent = _sentence_around(answer, m_start)
     if not sent:
         return False
-    base = (answer or "")[:m_start].rfind(sent[:20]) if sent else -1
     operands: list[float] = []
     for om in NUM.finditer(sent):
-        raw = om.group(1)
-        rd = _readings(raw)
-        if not (rd & keys):
-            continue                       # only numbers the page itself supports
-        for r in rd & keys:
-            try:
-                operands.append(float(r))
-            except ValueError:
-                pass
-    # 100 - x is the other half of a share, and needs only one operand.
+        v = _canonical(om.group(1), _readings(om.group(1)), keys)
+        if v is not None and v not in operands:
+            operands.append(v)
+        if len(operands) >= 8:
+            break
     cand: set[str] = set()
-    for a in operands[:8]:
+    for a in operands:
         for v in (100.0 - a, a * math.pi, a * a * math.pi):
             _add(cand, v)
-    for i, a in enumerate(operands[:8]):
-        for b in operands[:8][i + 1:]:
+    for i, a in enumerate(operands):
+        for b in operands[i + 1:]:
             for v in (a - b, b - a, a + b, a * b,
                       (a / b if b else 0.0), (b / a if a else 0.0),
-                      (a - b) / b * 100 if b else 0.0):
+                      ((a - b) / b * 100 if b else 0.0)):
                 _add(cand, v)
     return bool(cand & reads)
 
@@ -434,6 +472,7 @@ def check(answer: str, material: str) -> dict:
     """
     keys = _material_keys(material)
     figures: list[str] = []
+    justified: set[str] = set()
     checked = 0
     for m in NUM.finditer(answer or ""):
         raw, pct = m.group(1), m.group(2)
@@ -466,10 +505,13 @@ def check(answer: str, material: str) -> dict:
         if pct and n.rstrip("0").rstrip(".") in {k.rstrip("0").rstrip(".") for k in keys}:
             continue
         if _rejected(answer, m.start()):
+            justified.add(_norm(raw))
             continue          # the answer is disowning this number, not asserting it
         if _shown_work(answer, m.end(), keys):
+            justified.add(_norm(raw))
             continue          # the arithmetic is printed beside the result
         if _derived(answer, m.start(), m.end(), reads, keys):
+            justified.add(_norm(raw))
             continue          # an operation on grounded numbers in the same sentence
         # THE OTHER HALF OF A SHARE IS THE SAME FACT. Asked how much the rice detector
         # missed, the model answered 65% from a page reporting 35% found — correct
@@ -493,8 +535,14 @@ def check(answer: str, material: str) -> dict:
                     _add(comp, 100.0 - v)
             if comp & keys:
                 continue
+        # THE SAME NUMBER, INTRODUCED THEN REUSED. "a circle works out to pi x 50 squared
+        # = 7,854 km2" derives it; the next sentence says "multiplying 7,854 km2 by the
+        # overlap" and carries no operands at all. A figure earned where it was
+        # introduced is not invention where it is used again.
         if raw not in figures:
             figures.append(raw + pct)
+
+    figures = [f for f in figures if _norm(f) not in justified]
 
     quotes: list[str] = []
     flat = _flatten(material)
