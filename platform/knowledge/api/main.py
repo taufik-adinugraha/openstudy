@@ -254,8 +254,30 @@ def ingest_file(con, path: Path, title: str, kind: str, note: str) -> int:
     return len(chunks)
 
 
+# The sample database that ships with the corpus. Connections are held in memory for
+# the life of the process — right for a real credential a visitor typed, wrong for the
+# demo fixture, which would vanish on every restart and take the "1 DATABASE" card with
+# it. Reconnected at startup so the shelf looks the same after a deploy as before one.
+SAMPLE_DB = Path(__file__).resolve().parents[1] / "corpus" / "samples" / "hr-demo.sqlite"
+
+
+def _connect_sample_db() -> None:
+    if not SAMPLE_DB.is_file():
+        return
+    try:
+        if any(c.get("alias") == "hr_demo" for c in tables.list_connections()):
+            return
+        info = tables.connect_database("sqlite", "hr_demo",
+                                       {"database": str(SAMPLE_DB)})
+        print(f"[startup] sample database attached: {info.get('n_tables')} table(s)")
+    except Exception as exc:                            # noqa: BLE001
+        # A missing or unreadable fixture is not a reason to refuse to start.
+        print(f"[startup] sample database not attached: {exc}")
+
+
 @app.on_event("startup")
 def startup() -> None:
+    _connect_sample_db()
     con0 = store.connect()
     dropped = con0.execute(
         "DELETE FROM chunks WHERE doc_id NOT IN (SELECT id FROM docs)").rowcount
