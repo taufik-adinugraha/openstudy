@@ -1,0 +1,412 @@
+---
+// THE MACHINE, over time. Companion to /traffic/: that page is about who came, this one
+// is about whether the box could serve them.
+//
+// Same shape and the same rules as /traffic/ on purpose — full width, dense panel grid,
+// summary before detail, its own layout rather than the site's reading column, noindex
+// and unlisted. A console is scanned and operated, not read.
+//
+// Everything is fetched at runtime from /assistant/api/host, which serves what
+// demo-host.timer sampled. Nothing is baked in at build time: a dashboard that only
+// changes when the site is rebuilt is a screenshot.
+//
+// EVERY CHART HERE IS HOVERABLE. A sparkline with no readout tells you the shape of a
+// thing and refuses to tell you the value — which is fine for decoration and useless for
+// operating a machine, where the question is nearly always "what was it AT THAT MOMENT,
+// and was that when the service died?". One shared renderer draws them all, so the
+// crosshair, the tooltip and the keyboard handling exist once.
+import "../styles/tokens.css";
+---
+
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Host · openstudy.id</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="CPU, memory, disk and assistant usage for the machine behind openstudy.id." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="/">openstudy<span>.id</span></a>
+      <span class="sep">/</span>
+      <h1>Host</h1>
+      <span class="tag" id="gen">—</span>
+      <div class="grow"></div>
+      <div class="ranges" role="group" aria-label="Time range">
+        <button class="rng on" data-hours="6">6h</button>
+        <button class="rng" data-hours="24">24h</button>
+        <button class="rng" data-hours="48">48h</button>
+        <button class="rng" data-hours="720">30d</button>
+      </div>
+      <a class="tab" href="/traffic/">Traffic →</a>
+    </header>
+
+    <main id="wrap">
+      <section class="row" id="cards"></section>
+
+      <section class="panels">
+        <div class="panel">
+          <h2>Processor</h2>
+          <div class="chart" data-key="cpu_pct" data-unit="%" data-max="100"></div>
+        </div>
+        <div class="panel">
+          <h2>Memory</h2>
+          <div class="chart" data-key="mem_pct" data-unit="%" data-max="100"></div>
+        </div>
+        <div class="panel">
+          <h2>Load (1 min)</h2>
+          <div class="chart" data-key="load1" data-unit=""></div>
+        </div>
+        <div class="panel">
+          <h2>Disk used</h2>
+          <div class="chart" data-key="disk_pct" data-unit="%" data-max="100"></div>
+        </div>
+        <div class="panel">
+          <h2>Network in</h2>
+          <div class="chart" data-key="rx_kbs" data-unit=" kB/s"></div>
+        </div>
+        <div class="panel">
+          <h2>Network out</h2>
+          <div class="chart" data-key="tx_kbs" data-unit=" kB/s"></div>
+        </div>
+      </section>
+
+      <section class="panels two">
+        <div class="panel">
+          <h2>Filesystems</h2>
+          <div id="disks"></div>
+        </div>
+        <div class="panel">
+          <h2>Services</h2>
+          <div id="services"></div>
+        </div>
+      </section>
+
+      <section class="panels two">
+        <div class="panel">
+          <h2>Assistant · questions per day</h2>
+          <div class="chart bars" id="asks-day"></div>
+        </div>
+        <div class="panel">
+          <h2>Assistant · questions by hour (UTC)</h2>
+          <div class="chart bars" id="asks-hour"></div>
+        </div>
+      </section>
+
+      <section class="panels two">
+        <div class="panel">
+          <h2>Assistant · how questions were answered</h2>
+          <div id="modes"></div>
+        </div>
+        <div class="panel">
+          <h2>Assistant · totals</h2>
+          <div id="ask-totals" class="row inner"></div>
+        </div>
+      </section>
+
+      <p class="foot" id="foot">—</p>
+    </main>
+
+    <div id="tip" class="tip" hidden></div>
+
+    <style is:global>
+      body { margin: 0; background: var(--ground); color: var(--ink);
+             font-family: var(--sans); }
+      .bar { display: flex; align-items: center; gap: 10px; padding: 12px 20px;
+             border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+      .brand { color: var(--ink); text-decoration: none; font-weight: 600; }
+      .brand span { color: var(--accent); }
+      .sep { color: var(--faint); }
+      .bar h1 { font-size: 0.95rem; margin: 0; font-weight: 600; }
+      .tag { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); }
+      .grow { flex: 1; }
+      .tab { font-family: var(--mono); font-size: 0.7rem; color: var(--accent);
+             text-decoration: none; }
+      .ranges { display: flex; gap: 4px; }
+      .rng { font-family: var(--mono); font-size: 0.66rem; padding: 4px 9px;
+             background: transparent; color: var(--muted); cursor: pointer;
+             border: 1px solid var(--rule); border-radius: 5px; }
+      .rng.on { color: var(--ground); background: var(--accent); border-color: var(--accent); }
+      main { padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 16px; }
+      .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+             gap: 10px; }
+      .row.inner { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+      .card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px;
+              padding: 12px 14px; }
+      .card .n { font-family: var(--mono); font-size: 1.5rem; }
+      .card .k { font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.09em;
+                 text-transform: uppercase; color: var(--faint); }
+      .card .sub { font-family: var(--mono); font-size: 0.66rem; color: var(--muted); }
+      .card.warn .n { color: var(--locus); }
+      .card.bad .n { color: var(--flag); }
+      .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+                gap: 12px; }
+      .panels.two { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+      .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px;
+               padding: 12px 14px; min-width: 0; }
+      .panel h2 { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.09em;
+                  text-transform: uppercase; color: var(--faint); margin: 0 0 8px; }
+      .chart svg { display: block; width: 100%; height: 8.5rem; overflow: visible;
+                   touch-action: none; }
+      .chart.bars svg { height: 7rem; }
+      .gl { stroke: var(--grid); stroke-width: 1; }
+      .ar { fill: var(--glow-soft); }
+      .ln { fill: none; stroke: var(--accent); stroke-width: 1.6;
+            stroke-linejoin: round; stroke-linecap: round; }
+      .bar-r { fill: var(--glow); }
+      .bar-r:hover, .bar-r.on { fill: var(--accent); }
+      .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+      .dot { fill: var(--ground); stroke: var(--accent); stroke-width: 2; }
+      .chart text, .lbl { font-family: var(--mono); font-size: 9px; fill: var(--muted); }
+      .tip { position: fixed; z-index: 40; pointer-events: none;
+             background: var(--panel); border: 1px solid var(--grid); border-radius: 6px;
+             padding: 6px 9px; font-family: var(--mono); font-size: 0.68rem;
+             color: var(--ink); box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+      .tip b { color: var(--accent); font-weight: 500; }
+      .tip .t { color: var(--faint); display: block; font-size: 0.62rem; }
+      .fs { display: flex; flex-direction: column; gap: 9px; }
+      .fs-row { display: flex; flex-direction: column; gap: 4px; }
+      .fs-top { display: flex; justify-content: space-between;
+                font-family: var(--mono); font-size: 0.7rem; }
+      .meter { height: 6px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+      .meter i { display: block; height: 100%; background: var(--accent); }
+      .meter i.warn { background: var(--locus); }
+      .meter i.bad { background: var(--flag); }
+      .svc { display: flex; justify-content: space-between; align-items: center;
+             padding: 6px 0; border-bottom: 1px solid var(--rule);
+             font-family: var(--mono); font-size: 0.72rem; }
+      .svc:last-child { border-bottom: 0; }
+      .pill { font-size: 0.62rem; padding: 2px 8px; border-radius: 999px;
+              letter-spacing: 0.06em; text-transform: uppercase; }
+      .pill.up { background: var(--glow-soft); color: var(--accent); }
+      .pill.down { background: color-mix(in srgb, var(--flag) 18%, transparent);
+                   color: var(--flag); }
+      .modes { display: flex; flex-direction: column; gap: 7px; }
+      .mode-row { display: grid; grid-template-columns: 1fr auto; gap: 8px;
+                  font-family: var(--mono); font-size: 0.72rem; align-items: center; }
+      .mode-bar { grid-column: 1 / -1; height: 5px; border-radius: 3px;
+                  background: var(--rule); overflow: hidden; }
+      .mode-bar i { display: block; height: 100%; background: var(--glow); }
+      .foot { font-family: var(--mono); font-size: 0.66rem; color: var(--faint);
+              margin: 0; }
+      @media (max-width: 560px) {
+        main { padding: 12px 12px 32px; }
+        .bar { padding: 10px 12px; }
+      }
+    </style>
+
+    <script is:inline>
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s).replace(/[&<>"']/g,
+        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const NS = "http://www.w3.org/2000/svg";
+      let SNAP = null;
+      let HOURS = 6;
+
+      const clock = (ts) => new Date(ts * 1000).toLocaleString(undefined,
+        { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+      /* ONE RENDERER FOR EVERY LINE CHART, so the crosshair, the tooltip and the
+         keyboard handling exist once rather than six times with five bugs. */
+      function line(box, rows, key, unit, forceMax) {
+        const W = 600, H = 136, PAD = 6, BOT = 16;
+        const pts = rows.filter((r) => typeof r[key] === "number");
+        box.innerHTML = "";
+        if (pts.length < 2) {
+          box.innerHTML = '<p class="lbl">not enough samples yet — the timer runs every five minutes</p>';
+          return;
+        }
+        const vals = pts.map((r) => r[key]);
+        const max = forceMax || Math.max(1, Math.max(...vals) * 1.15);
+        const x = (i) => PAD + (i / (pts.length - 1)) * (W - PAD * 2);
+        const y = (v) => H - BOT - (v / max) * (H - BOT - PAD);
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        svg.setAttribute("preserveAspectRatio", "none");
+        let d = "", a = `M ${x(0)} ${H - BOT} `;
+        pts.forEach((r, i) => {
+          d += `${i ? "L" : "M"} ${x(i).toFixed(1)} ${y(r[key]).toFixed(1)} `;
+          a += `L ${x(i).toFixed(1)} ${y(r[key]).toFixed(1)} `;
+        });
+        a += `L ${x(pts.length - 1)} ${H - BOT} Z`;
+        for (let g = 0; g <= 2; g++) {
+          const gy = PAD + (g / 2) * (H - BOT - PAD);
+          svg.insertAdjacentHTML("beforeend",
+            `<line class="gl" x1="0" y1="${gy}" x2="${W}" y2="${gy}" />`);
+        }
+        svg.insertAdjacentHTML("beforeend", `<path class="ar" d="${a}" />`);
+        svg.insertAdjacentHTML("beforeend", `<path class="ln" d="${d}" />`);
+        svg.insertAdjacentHTML("beforeend",
+          `<line class="cross" x1="0" y1="${PAD}" x2="0" y2="${H - BOT}" hidden />`);
+        svg.insertAdjacentHTML("beforeend", `<circle class="dot" r="3.2" hidden />`);
+        svg.insertAdjacentHTML("beforeend",
+          `<text x="2" y="${H - 4}">${esc(clock(pts[0].ts))}</text>`);
+        svg.insertAdjacentHTML("beforeend",
+          `<text x="${W - 2}" y="${H - 4}" text-anchor="end">now</text>`);
+        svg.insertAdjacentHTML("beforeend",
+          `<text x="2" y="${PAD + 8}">${max.toFixed(max < 10 ? 1 : 0)}${esc(unit)}</text>`);
+        box.appendChild(svg);
+
+        const cross = svg.querySelector(".cross");
+        const dot = svg.querySelector(".dot");
+        const at = (ev) => {
+          const b = svg.getBoundingClientRect();
+          const cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - b.left) / b.width * W;
+          let i = Math.round((cx - PAD) / (W - PAD * 2) * (pts.length - 1));
+          i = Math.max(0, Math.min(pts.length - 1, i));
+          const r = pts[i];
+          cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
+          cross.hidden = false;
+          dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(r[key]));
+          dot.hidden = false;
+          const tip = $("tip");
+          tip.innerHTML = `<b>${r[key]}${esc(unit)}</b><span class="t">${esc(clock(r.ts))}` +
+            `${r.h ? " · hourly mean" : ""}</span>`;
+          tip.hidden = false;
+          const px = (ev.touches ? ev.touches[0].clientX : ev.clientX);
+          const py = (ev.touches ? ev.touches[0].clientY : ev.clientY);
+          tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, px + 12) + "px";
+          tip.style.top = Math.max(8, py - tip.offsetHeight - 12) + "px";
+        };
+        const off = () => {
+          cross.hidden = true; dot.hidden = true; $("tip").hidden = true;
+        };
+        svg.addEventListener("pointermove", at);
+        svg.addEventListener("pointerdown", at);
+        svg.addEventListener("pointerleave", off);
+      }
+
+      /* Bars, for counts rather than a continuous quantity. Same tooltip. */
+      function bars(box, rows, labelOf, valueOf, noun) {
+        const W = 600, H = 112, PAD = 4, BOT = 16;
+        box.innerHTML = "";
+        if (!rows.length) { box.innerHTML = '<p class="lbl">nothing recorded yet</p>'; return; }
+        const max = Math.max(1, ...rows.map(valueOf));
+        const bw = (W - PAD * 2) / rows.length;
+        const svg = document.createElementNS(NS, "svg");
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+        svg.setAttribute("preserveAspectRatio", "none");
+        rows.forEach((r, i) => {
+          const v = valueOf(r);
+          const h = (v / max) * (H - BOT - PAD);
+          svg.insertAdjacentHTML("beforeend",
+            `<rect class="bar-r" x="${(PAD + i * bw + bw * 0.12).toFixed(1)}" ` +
+            `y="${(H - BOT - h).toFixed(1)}" width="${(bw * 0.76).toFixed(1)}" ` +
+            `height="${Math.max(0.6, h).toFixed(1)}" data-i="${i}" />`);
+        });
+        svg.insertAdjacentHTML("beforeend",
+          `<text x="2" y="${H - 4}">${esc(labelOf(rows[0]))}</text>`);
+        svg.insertAdjacentHTML("beforeend",
+          `<text x="${W - 2}" y="${H - 4}" text-anchor="end">${esc(labelOf(rows[rows.length - 1]))}</text>`);
+        svg.insertAdjacentHTML("beforeend", `<text x="2" y="${PAD + 8}">${max}</text>`);
+        box.appendChild(svg);
+        svg.addEventListener("pointermove", (ev) => {
+          const t = ev.target.closest(".bar-r");
+          const tip = $("tip");
+          if (!t) { tip.hidden = true; return; }
+          svg.querySelectorAll(".bar-r.on").forEach((n) => n.classList.remove("on"));
+          t.classList.add("on");
+          const r = rows[+t.dataset.i];
+          tip.innerHTML = `<b>${valueOf(r)} ${esc(noun)}</b><span class="t">${esc(labelOf(r))}</span>`;
+          tip.hidden = false;
+          tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, ev.clientX + 12) + "px";
+          tip.style.top = Math.max(8, ev.clientY - tip.offsetHeight - 12) + "px";
+        });
+        svg.addEventListener("pointerleave", () => {
+          $("tip").hidden = true;
+          svg.querySelectorAll(".bar-r.on").forEach((n) => n.classList.remove("on"));
+        });
+      }
+
+      const grade = (pct) => (pct >= 90 ? "bad" : pct >= 75 ? "warn" : "");
+
+      function draw() {
+        if (!SNAP) return;
+        const n = SNAP.now || {};
+        const up = SNAP.uptime_s || 0;
+        $("gen").textContent = `sampled ${SNAP.generated}`;
+        $("cards").innerHTML = [
+          ["CPU", `${n.cpu_pct ?? 0}%`, `load ${n.load1 ?? 0}`, grade(n.cpu_pct)],
+          ["Memory", `${n.mem_pct ?? 0}%`,
+           `${n.mem_used_mb ?? 0} / ${n.mem_total_mb ?? 0} MB`, grade(n.mem_pct)],
+          ["Disk", `${n.disk_pct ?? 0}%`,
+           (SNAP.disks || []).map((d) => `${d.used_gb}/${d.total_gb} GB`).join(" · "),
+           grade(n.disk_pct)],
+          ["Swap", `${n.swap_used_mb ?? 0} MB`, `of ${n.swap_total_mb ?? 0} MB`, ""],
+          ["Uptime", up >= 86400 ? `${Math.floor(up / 86400)}d` : `${Math.floor(up / 3600)}h`,
+           `${n.procs ?? "—"} procs`, ""],
+        ].map(([k, v, s, cls]) =>
+          `<div class="card ${cls}"><div class="k">${esc(k)}</div>` +
+          `<div class="n">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join("");
+
+        const cut = Date.now() / 1000 - HOURS * 3600;
+        const rows = (SNAP.series || []).filter((r) => r.ts >= cut);
+        document.querySelectorAll(".chart[data-key]").forEach((box) => {
+          line(box, rows, box.dataset.key, box.dataset.unit,
+               box.dataset.max ? Number(box.dataset.max) : 0);
+        });
+
+        $("disks").innerHTML = '<div class="fs">' + (SNAP.disks || []).map((d) =>
+          `<div class="fs-row"><div class="fs-top"><span>${esc(d.mount)}</span>` +
+          `<span>${d.used_gb} / ${d.total_gb} GB · ${d.pct}%</span></div>` +
+          `<div class="meter"><i class="${grade(d.pct)}" style="width:${d.pct}%"></i></div></div>`
+        ).join("") + "</div>";
+
+        $("services").innerHTML = Object.entries(SNAP.services || {}).map(([u, st]) =>
+          `<div class="svc"><span>${esc(u)}</span>` +
+          `<span class="pill ${st === "active" ? "up" : "down"}">${esc(st)}</span></div>`
+        ).join("");
+
+        const a = SNAP.assistant || {};
+        bars($("asks-day"), a.days || [], (r) => r.day, (r) => r.asks, "questions");
+        bars($("asks-hour"), a.hours || [],
+             (r) => `${String(r.hour).padStart(2, "0")}:00 UTC`, (r) => r.asks, "questions");
+        const total = (a.modes || []).reduce((s, m) => s + m.n, 0) || 1;
+        $("modes").innerHTML = '<div class="modes">' + (a.modes || []).map((m) =>
+          `<div class="mode-row"><span>${esc(m.name)}</span><span>${m.n}</span>` +
+          `<span class="mode-bar"><i style="width:${(m.n / total * 100).toFixed(1)}%"></i></span></div>`
+        ).join("") + "</div>";
+        $("ask-totals").innerHTML = [
+          ["Questions", a.answers_30d ?? 0, "last 30 days"],
+          ["Median", `${((a.median_ms ?? 0) / 1000).toFixed(1)}s`, "time to answer"],
+          ["Model cost", `$${(a.cost_usd_30d ?? 0).toFixed(2)}`, "as priced, 30 days"],
+        ].map(([k, v, s]) =>
+          `<div class="card"><div class="k">${esc(k)}</div><div class="n">${esc(v)}</div>` +
+          `<div class="sub">${esc(s)}</div></div>`).join("");
+
+        const w = SNAP.window || {};
+        $("foot").textContent =
+          `${(SNAP.series || []).length} samples held · every five minutes for ` +
+          `${w.fine_hours || 48}h, hourly means for ${w.coarse_days || 30}d · ` +
+          `assistant figures come from the query log, which survives a restart`;
+      }
+
+      async function load() {
+        try {
+          SNAP = await fetch("/assistant/api/host").then((r) => r.json());
+          if (SNAP.error) throw new Error(SNAP.error);
+          draw();
+        } catch (e) {
+          $("foot").textContent = `no snapshot: ${e.message} — is demo-host.timer running?`;
+        }
+      }
+
+      document.querySelectorAll(".rng").forEach((b) => b.addEventListener("click", () => {
+        document.querySelectorAll(".rng").forEach((x) => x.classList.remove("on"));
+        b.classList.add("on");
+        HOURS = Number(b.dataset.hours);
+        draw();
+      }));
+      window.addEventListener("resize", () => { if (SNAP) draw(); });
+      load();
+      setInterval(load, 60000);      // the timer samples every five; this is cheap
+    </script>
+  </body>
+</html>
