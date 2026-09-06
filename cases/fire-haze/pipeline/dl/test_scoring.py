@@ -80,8 +80,18 @@ def check(name: str, got, want) -> None:
 
 
 def registration() -> dict:
-    """The real registration, so the thresholds under test are the registered ones."""
-    return json.loads((HERE / ".." / ".." / "data" / "dl_gates.json").resolve().read_text())
+    """The real registration, so the thresholds under test are the registered ones.
+
+    Prefers the tracked copy under web/src/data: data/ is gitignored, so on a fresh
+    clone or the demo server it is simply absent — and a test that skips itself when
+    it cannot find its input is how a suite comes to prove nothing.
+    """
+    case = (HERE / ".." / "..").resolve()
+    for rel in ("web/src/data/dl_gates.json", "data/dl_gates.json"):
+        f = case / rel
+        if f.is_file():
+            return json.loads(f.read_text())
+    raise SystemExit("dl_gates.json not found in web/src/data or data")
 
 
 def synthetic(full_lead1, full_lead7, abl_lead1, per_fold, anchors, fwi=None) -> dict:
