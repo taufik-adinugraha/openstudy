@@ -168,8 +168,56 @@ def auc(y: np.ndarray, p: np.ndarray) -> float:
     return float((ranks[y == 1].sum() - n1 * (n1 + 1) / 2.0) / (n1 * n0))
 
 
+
+def cell_map() -> np.ndarray:
+    """flat grid position -> cell id, and -1 where the grid holds no cell.
+
+    The raster is a grid and the Fire Weather Index table is keyed by the panel's own
+    encoded cell id, which is not an index: it runs -3,596,020 to 2,404,076. So the join
+    needs this translation, built once from the same static table raster.py uses.
+    """
+    import raster as _r
+    cell_sorted, flat_sorted, _land = _r.grid()
+    out = np.full(_r.ROWS * _r.COLS, -1, dtype=np.int64)
+    out[flat_sorted] = cell_sorted
+    return out
+
+
+def load_fwi():
+    """(cell, day) pairs where the Fire Weather Index is defined, as a lookup set.
+
+    Returns None when the table is absent — G-F3 is then reported unmeasured rather
+    than silently scored on the wrong rows, which is the failure this whole exercise
+    exists to stop repeating.
+    """
+    f = ROOT / "data" / "fwi.parquet"
+    if not f.is_file():
+        print("  fwi.parquet absent — G-F3 cannot be scored")
+        return None
+    import pyarrow.parquet as pq
+    t = pq.read_table(f, columns=["cell", "day"])
+    cell = np.asarray(t.column("cell").to_numpy(), dtype=np.int64)
+    day = np.asarray(t.column("day").to_numpy(), dtype=np.int64)
+    # One sorted key per row: the pair packed into a single integer, so membership is a
+    # binary search rather than a Python set of four million tuples.
+    key = np.sort((cell.astype(np.int64) << 20) + (day & 0xFFFFF))
+    print(f"  fwi.parquet: {len(key):,} rows where the index is defined")
+    return key
+
+
+def fwi_subset(day: np.ndarray, flat: np.ndarray, cmap: np.ndarray,
+               fwi_key: np.ndarray):
+    """Boolean mask over scored predictions: is this cell-day one the FWI covers?"""
+    cell = cmap[flat]
+    ok = cell >= -10 ** 12
+    key = (cell.astype(np.int64) << 20) + (day & 0xFFFFF)
+    ix = np.searchsorted(fwi_key, key)
+    ix = np.clip(ix, 0, len(fwi_key) - 1)
+    return ok & (fwi_key[ix] == key)
+
+
 def fit_one(data: dict, folds: np.ndarray, test_year: int, held_fold: int,
-            kernel: int, dev, cfg: dict) -> tuple[np.ndarray, np.ndarray, dict]:
+            kernel: int, dev, cfg: dict) -> tuple[dict, dict, dict]:
     """Train excluding test_year and held_fold; predict test_year on held_fold only."""
     years = data["years"]
     land = data["land"]
@@ -246,14 +294,171 @@ def fit_one(data: dict, folds: np.ndarray, test_year: int, held_fold: int,
             preds.append(torch.sigmoid(model(xb)).float().cpu().numpy())
     p = np.concatenate(preds, axis=0)                      # (D, 3, H, W)
 
-    sm = score_mask[None, None, :, :]
-    keep = np.broadcast_to(sm, p.shape) & (te["y"] >= 0)
+    # PER LEAD, NOT POOLED. The first run flattened p across its lead axis and scored
+    # one AUC over days 1, 3 and 7 together — which answered none of the gates, because
+    # every one of them asks about a particular horizon. G-F1 is lead 1, G-F2 is the
+    # difference between lead 1 and lead 7, G-F6 compares folds against a lead-1
+    # baseline. One number for three questions is no number at all.
+    #
+    # The day and cell of every kept prediction travel with it, because G-F3 has to be
+    # scored on the rows where the Fire Weather Index is defined, and that join is on
+    # (cell, day) against a table this model never sees.
+    D = p.shape[0]
+    day_key = np.asarray(te["days"], dtype=np.int64)
+    rr, cc = np.nonzero(score_mask)                     # positions in this fold
+    flat_pos = (rr.astype(np.int64) * land.shape[1] + cc.astype(np.int64))
+    scored = {}
+    for li in range(p.shape[1]):
+        m = score_mask[None, :, :] & (te["y"][:, li] >= 0)      # (D, H, W)
+        di, ri, ci = np.nonzero(m)
+        scored[li] = {
+            "p": p[:, li][m].astype(np.float32),
+            "y": te["y"][:, li][m].astype(np.int8),
+            "day": day_key[di],
+            "flat": ri.astype(np.int64) * land.shape[1] + ci.astype(np.int64),
+        }
+
+    # THE ANCHORS, SCORED RATHER THAN MERELY WITHHELD. 2015 and 2019 were kept out of
+    # every training set from the first run and then never predicted on, so the two
+    # seasons this instrument exists for went unmeasured. This model has not seen them
+    # in training or in calibration, so its held-out blocks are a fair test.
+    anchors = {}
+    for ay in ANCHORS:
+        if ay not in years:
+            continue
+        av = years[ay]
+        ap = []
+        with torch.no_grad():
+            for i in range(0, len(av["y"]), 32):
+                idx = np.arange(i, min(i + 32, len(av["y"])))
+                xb, _ = batch_to(idx, av["x"], av["y"])
+                ap.append(torch.sigmoid(model(xb)).float().cpu().numpy())
+        ap = np.concatenate(ap, axis=0)
+        am = score_mask[None, :, :] & (av["y"][:, 0] >= 0)      # lead 1, as the baseline
+        anchors[ay] = {"p": ap[:, 0][am].astype(np.float32),
+                       "y": av["y"][:, 0][am].astype(np.int8)}
+        del ap
+
     del xs, ys
-    return p[keep].reshape(-1), te["y"][keep].reshape(-1).astype(np.int8), {
+    return scored, anchors, {
         "train_years": train_years, "calib_dropped": calib,
         "epoch_seconds": round(took / cfg["epochs"], 2), "loss": round(tot / n, 5),
-        "rss_gb": round(rss_gb(), 2),
+        "rss_gb": round(rss_gb(), 2), "n_scored": int(len(scored[0]["y"])),
+        "positions": int(len(flat_pos)),
     }
+
+
+
+def score_gates(reg: dict, results: dict) -> dict:
+    """Turn the run into a verdict on every registered gate.
+
+    WHY THIS IS CODE AND NOT A JUDGEMENT MADE LATER. The first run finished, wrote its
+    numbers and left all six gates unscored for a day, which is the same as not having
+    registered them: a threshold nobody applies is a note, not a commitment. So the run
+    now applies its own thresholds before it exits, and records "not measured" where the
+    measurement genuinely is not there rather than guessing in either direction.
+    """
+    full = results.get("full", {})
+    abl = results.get("ablation", {})
+    fl = full.get("by_lead", {})
+    base = reg["baseline"]["spatially_blocked_auc"]
+    out = []
+    for g in reg["gates"]:
+        gid, thr = g["id"], g["threshold"]
+        status, outcome, ok = "not measured", "", None
+
+        if gid == "G-F1":
+            if "1" in fl:
+                got = fl["1"]["pooled_auc"]
+                want = thr["auc_at_lead1_above"]
+                ok = got > want
+                status = "pass" if ok else "fail"
+                outcome = (f"pooled AUC at lead 1 was {got} against a threshold of "
+                           f"{want} (the tabular model on the same blocking)")
+            else:
+                outcome = "no lead-1 AUC was produced by this run"
+
+        elif gid == "G-F2":
+            if "1" in fl and "7" in fl:
+                g1 = fl["1"]["pooled_auc"] - thr["baseline_lead1"]
+                g7 = fl["7"]["pooled_auc"] - thr["baseline_lead7"]
+                ok = g7 > g1
+                status = "pass" if ok else "fail"
+                outcome = (f"gain over the tabular model was {g1:+.6f} at lead 1 and "
+                           f"{g7:+.6f} at lead 7; the gate asked for the lead-7 gain to "
+                           f"be the larger, and it is {'larger' if ok else 'not'}")
+            else:
+                outcome = "lead 1 and lead 7 were not both scored"
+
+        elif gid == "G-F3":
+            row = fl.get("1", {}).get("fwi_rows")
+            if row:
+                ok = row["auc"] > thr["auc_above"]
+                status = "pass" if ok else "fail"
+                outcome = (f"AUC {row['auc']} on the {row['n']:,} lead-1 rows where the "
+                           f"Fire Weather Index is defined, against the index's "
+                           f"{thr['auc_above']}")
+            else:
+                outcome = "the FWI-defined rows were not scored (fwi.parquet absent)"
+
+        elif gid == "G-F4":
+            anc = full.get("anchors", {})
+            want = thr["anchor_auc_at_least"]
+            have = {y: anc[y]["auc"] for y in want if y in anc}
+            if len(have) == len(want):
+                ok = all(have[y] >= want[y] for y in want)
+                status = "pass" if ok else "fail"
+                outcome = ("on the held-out catastrophic seasons: "
+                           + ", ".join(f"{y} {have[y]} against {want[y]}" for y in want))
+            else:
+                missing = [y for y in want if y not in have]
+                outcome = f"anchor season(s) {', '.join(missing)} were not scored"
+
+        elif gid == "G-F5":
+            a1 = fl.get("1", {}).get("pooled_auc")
+            b1 = abl.get("by_lead", {}).get("1", {}).get("pooled_auc")
+            if a1 is not None and b1 is not None:
+                margin = a1 - b1
+                want = thr["full_model_auc_exceeds_1x1_ablation_by"]
+                ok = margin >= want
+                status = "pass" if ok else "fail"
+                outcome = (f"3x3 scored {a1} against the 1x1 ablation's {b1}, a margin "
+                           f"of {margin:+.6f} where the gate asked for at least +{want}")
+            else:
+                outcome = "the ablation was not scored at lead 1"
+
+        elif gid == "G-F6":
+            pf = fl.get("1", {}).get("per_fold", {})
+            if pf:
+                want_auc = base["1"]
+                better = [f for f, v in pf.items() if v["auc"] > want_auc]
+                ok = len(better) >= thr["spatial_folds_improving_at_least"]
+                status = "pass" if ok else "fail"
+                detail = ", ".join(f"fold {f} {v['auc']}"
+                                   for f, v in sorted(pf.items()))
+                outcome = (f"{len(better)} of {len(pf)} spatial folds beat the "
+                           f"tabular model's {want_auc} at lead 1 ({detail}); "
+                           f"the gate asked for "
+                           f"{thr['spatial_folds_improving_at_least']} of "
+                           f"{thr['of_folds']}")
+            else:
+                outcome = "no per-fold lead-1 AUCs were produced"
+
+        g["status"] = status
+        g["pass"] = ok
+        g["outcome"] = outcome
+        out.append(g)
+    reg["gates"] = out
+    reg["scored"] = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    hard_failed = [g["id"] for g in out if g.get("hard") and g["status"] == "fail"]
+    unmeasured = [g["id"] for g in out if g["status"] == "not measured"]
+    reg["verdict"] = (
+        f"{sum(1 for g in out if g['status'] == 'pass')} passed, "
+        f"{sum(1 for g in out if g['status'] == 'fail')} failed, "
+        f"{len(unmeasured)} not measured"
+        + (f". Hard gates failed: {', '.join(hard_failed)}." if hard_failed else ".")
+        + (f" Unmeasured: {', '.join(unmeasured)}." if unmeasured else ""))
+    return reg
 
 
 def main() -> int:
@@ -277,32 +482,81 @@ def main() -> int:
 
     results = {"full": {}, "ablation": {}}
     fits = 0
+    cell_of_flat = cell_map()
+    fwi_rows = load_fwi()
     for tag, kernel in (("full", 3), ("ablation", 1)):
-        oof = {f: {"p": [], "y": []} for f in range(N_FOLDS)}
+        oof = {f: {li: {"p": [], "y": [], "day": [], "flat": []}
+                   for li in range(N_LEADS)} for f in range(N_FOLDS)}
+        anc = {ay: {"p": [], "y": []} for ay in ANCHORS}
         for ty in seasons:
             for hf in range(N_FOLDS):
                 if LIMIT_FITS and fits >= LIMIT_FITS:
                     break
-                p, y, meta = fit_one(data, folds, ty, hf, kernel, dev, cfg)
-                oof[hf]["p"].append(p)
-                oof[hf]["y"].append(y)
+                scored, anchors, meta = fit_one(data, folds, ty, hf, kernel, dev, cfg)
+                for li, got in scored.items():
+                    for k in ("p", "y", "day", "flat"):
+                        oof[hf][li][k].append(got[k])
+                for ay, got in anchors.items():
+                    anc[ay]["p"].append(got["p"])
+                    anc[ay]["y"].append(got["y"])
                 fits += 1
-                print(f"  {tag:9} season {ty} fold {hf}  n {len(y):,}  "
+                print(f"  {tag:9} season {ty} fold {hf}  n {meta['n_scored']:,}  "
                       f"{meta['epoch_seconds']:.2f}s/epoch  loss {meta['loss']:.4f}  "
                       f"rss {meta['rss_gb']:.1f} GB", flush=True)
-        per_fold = {}
-        allp, ally = [], []
-        for f in range(N_FOLDS):
-            if not oof[f]["p"]:
+
+        by_lead = {}
+        for li, lead in enumerate(LEADS):
+            per_fold, allp, ally, allday, allflat = {}, [], [], [], []
+            for f in range(N_FOLDS):
+                if not oof[f][li]["p"]:
+                    continue
+                pp = np.concatenate(oof[f][li]["p"])
+                yy = np.concatenate(oof[f][li]["y"])
+                per_fold[f] = {"n": int(len(yy)), "auc": round(auc(yy, pp), 6)}
+                allp.append(pp); ally.append(yy)
+                allday.append(np.concatenate(oof[f][li]["day"]))
+                allflat.append(np.concatenate(oof[f][li]["flat"]))
+            if not allp:
                 continue
-            pp = np.concatenate(oof[f]["p"]); yy = np.concatenate(oof[f]["y"])
-            per_fold[f] = {"n": int(len(yy)), "auc": round(auc(yy, pp), 6)}
-            allp.append(pp); ally.append(yy)
-        if allp:
             pp = np.concatenate(allp); yy = np.concatenate(ally)
-            results[tag] = {"pooled_auc": round(auc(yy, pp), 6), "per_fold": per_fold,
-                            "n": int(len(yy))}
-            print(f"  {tag}: pooled AUC {results[tag]['pooled_auc']}\n", flush=True)
+            entry = {"pooled_auc": round(auc(yy, pp), 6), "per_fold": per_fold,
+                     "n": int(len(yy))}
+            # G-F3 is scored where the operational index is defined, and nowhere else.
+            if lead == 1 and fwi_rows is not None:
+                dd = np.concatenate(allday); ff = np.concatenate(allflat)
+                sub = fwi_subset(dd, ff, cell_of_flat, fwi_rows)
+                if sub is not None and sub.sum() > 1000:
+                    entry["fwi_rows"] = {
+                        "n": int(sub.sum()),
+                        "auc": round(auc(yy[sub], pp[sub]), 6),
+                    }
+            by_lead[str(lead)] = entry
+            print(f"  {tag} lead {lead}: pooled AUC {entry['pooled_auc']}"
+                  + (f"  ·  on FWI rows {entry['fwi_rows']['auc']} "
+                     f"(n {entry['fwi_rows']['n']:,})" if "fwi_rows" in entry else ""),
+                  flush=True)
+
+        anchor_auc = {}
+        for ay, got in anc.items():
+            if not got["p"]:
+                continue
+            pp = np.concatenate(got["p"]); yy = np.concatenate(got["y"])
+            if yy.sum() == 0 or yy.sum() == len(yy):
+                continue
+            anchor_auc[str(ay)] = {"n": int(len(yy)), "auc": round(auc(yy, pp), 6)}
+            print(f"  {tag} anchor {ay}: AUC {anchor_auc[str(ay)]['auc']} "
+                  f"(n {len(yy):,}, never trained on)", flush=True)
+
+        results[tag] = {"by_lead": by_lead, "anchors": anchor_auc}
+        # Kept so the earlier run's headline stays comparable with the new one.
+        if "1" in by_lead:
+            results[tag]["pooled_auc_lead1"] = by_lead["1"]["pooled_auc"]
+        print("", flush=True)
+
+    reg = score_gates(reg, results)
+    for g in reg["gates"]:
+        print(f"  {g['id']}  {g['status']:12}  {g['outcome'][:88]}")
+    print(f"\n  {reg['verdict']}\n")
 
     reg["status"] = "run" if not LIMIT_FITS else "timing probe only"
     reg["ran"] = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
