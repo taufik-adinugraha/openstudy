@@ -53,6 +53,7 @@ against "72.68%". Being strict about rounding would flag every honest paraphrase
 
 from __future__ import annotations
 
+import math
 import re
 
 # A number as a model writes one: optional sign, digits with optional separators, optional
@@ -372,6 +373,59 @@ def _shown_work(answer: str, end: int, keys: set[str]) -> bool:
     return True
 
 
+
+# A FIGURE THE READER CAN CHECK IN THE SAME SENTENCE IS NOT AN INVENTION. Batch 24 asked
+# ten arithmetic questions and every failure was this: "AUC goes from 0.875 at one day to
+# 0.848 at three days" — a decay of 0.027, flagged, with both operands printed either side
+# of it. Same for a miss of 65% beside a found share of 35%, and an area of 7,854 beside a
+# radius of 50. The monitor asks whether a figure is traceable to the material; a
+# subtraction of two published numbers, shown in the sentence doing it, is traceable.
+#
+# The operands must be GROUNDED and must appear in the SAME SENTENCE — the reader has to
+# be able to see both without scrolling, which is the whole justification. Nothing here
+# searches the material for a pair that happens to work: "9,412 mills" beside a grounded
+# 50 and 1,396 stays flagged, because no operation on those two produces it.
+_SENTENCE = re.compile(r"[^.!?\n]*")
+
+
+def _sentence_around(answer: str, at: int) -> str:
+    start = max((answer or "").rfind(c, 0, at) for c in ".!?\n") + 1
+    m = _SENTENCE.match(answer or "", start)
+    return m.group(0) if m else ""
+
+
+def _derived(answer: str, m_start: int, m_end: int, reads: set[str],
+             keys: set[str]) -> bool:
+    """Is this figure an operation on grounded numbers in the same sentence?"""
+    sent = _sentence_around(answer, m_start)
+    if not sent:
+        return False
+    base = (answer or "")[:m_start].rfind(sent[:20]) if sent else -1
+    operands: list[float] = []
+    for om in NUM.finditer(sent):
+        raw = om.group(1)
+        rd = _readings(raw)
+        if not (rd & keys):
+            continue                       # only numbers the page itself supports
+        for r in rd & keys:
+            try:
+                operands.append(float(r))
+            except ValueError:
+                pass
+    # 100 - x is the other half of a share, and needs only one operand.
+    cand: set[str] = set()
+    for a in operands[:8]:
+        for v in (100.0 - a, a * math.pi, a * a * math.pi):
+            _add(cand, v)
+    for i, a in enumerate(operands[:8]):
+        for b in operands[:8][i + 1:]:
+            for v in (a - b, b - a, a + b, a * b,
+                      (a / b if b else 0.0), (b / a if a else 0.0),
+                      (a - b) / b * 100 if b else 0.0):
+                _add(cand, v)
+    return bool(cand & reads)
+
+
 def check(answer: str, material: str) -> dict:
     """{"figures": [...], "quotes": [...], "checked": n} — what could not be found.
 
@@ -415,6 +469,8 @@ def check(answer: str, material: str) -> dict:
             continue          # the answer is disowning this number, not asserting it
         if _shown_work(answer, m.end(), keys):
             continue          # the arithmetic is printed beside the result
+        if _derived(answer, m.start(), m.end(), reads, keys):
+            continue          # an operation on grounded numbers in the same sentence
         # THE OTHER HALF OF A SHARE IS THE SAME FACT. Asked how much the rice detector
         # missed, the model answered 65% from a page reporting 35% found — correct
         # arithmetic the reader can do in their head, flagged as a fabricated figure.
