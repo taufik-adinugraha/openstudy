@@ -316,6 +316,28 @@ def _is_reported(raw: str, pct: str) -> bool:
     return v >= MIN_MAGNITUDE
 
 
+
+# A FIGURE THE ANSWER IS REJECTING IS NOT A FIGURE THE ANSWER IS CLAIMING. A reader
+# asked "if the rice detector found 47% of the benchmark, how much did it miss?" and got
+# back a correction: 47% is the share of fields, 79% the share of crop cycles, so the
+# benchmark share is 35% and the miss is 65% — "not 53%". The monitor flagged 53%, the
+# one number in the paragraph the model had gone out of its way to disown, and the row
+# failed for the answer's best sentence.
+#
+# Deliberately short-range and one-sided. Only the figure immediately after the cue is
+# exempt: in "not 53% but 65%", 65% is still a claim and still checked.
+_REJECTS = re.compile(
+    r"\b(?:not|isn'?t|is\s+not|aren'?t|are\s+not|wasn'?t|rather\s+than|instead\s+of|"
+    r"as\s+opposed\s+to|never|no\s+longer|bukan|tidak|alih-alih|ketimbang)"
+    r"[\s,:;\u2014\u2013-]*[\"\u201c\u2018(]?$",
+    re.IGNORECASE)
+
+
+def _rejected(answer: str, start: int) -> bool:
+    """Does a rejecting cue sit immediately before the figure at `start`?"""
+    return bool(_REJECTS.search((answer or "")[max(0, start - 28):start]))
+
+
 def check(answer: str, material: str) -> dict:
     """{"figures": [...], "quotes": [...], "checked": n} — what could not be found.
 
@@ -355,6 +377,30 @@ def check(answer: str, material: str) -> dict:
         # is reported without its sign as well before being called unfound.
         if pct and n.rstrip("0").rstrip(".") in {k.rstrip("0").rstrip(".") for k in keys}:
             continue
+        if _rejected(answer, m.start()):
+            continue          # the answer is disowning this number, not asserting it
+        # THE OTHER HALF OF A SHARE IS THE SAME FACT. Asked how much the rice detector
+        # missed, the model answered 65% from a page reporting 35% found — correct
+        # arithmetic the reader can do in their head, flagged as a fabricated figure.
+        # Only for percentages, and only against 100, so nothing else widens.
+        # THE COST, STATED. This lets through a figure that is the complement of the
+        # WRONG base: given a page reporting 35% found and 47% of fields, an answer
+        # claiming "53% missed" now passes, because 53 = 100 - 47. That answer is
+        # wrong, but it is wrong by reasoning rather than by invention, and this
+        # monitor has never been able to catch reasoning — it asks only whether a
+        # figure is traceable to the material, and 53 is. Catching it is the eval's
+        # job, and batch 24 has a row for exactly that question.
+        if pct:
+            comp: set[str] = set()
+            for reading in reads:
+                try:
+                    v = float(reading)
+                except ValueError:
+                    continue
+                if 0 < v < 100:
+                    _add(comp, 100.0 - v)
+            if comp & keys:
+                continue
         if raw not in figures:
             figures.append(raw + pct)
 
