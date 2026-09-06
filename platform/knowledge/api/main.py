@@ -503,8 +503,14 @@ def ask_state() -> dict:
 
 
 @app.get("/api/quota")
-def api_quota():
-    return {**upload_usage(), **ask_state()}
+def api_quota(request: Request):
+    # `authorized` is what the page needs to stop offering a visitor things they cannot
+    # do. The server has always refused them — every path outside OPEN_PATHS requires
+    # this cookie — but the page rendered upload, connect, rename, delete and a live ask
+    # box to everyone, so the refusal arrived only after the click. Telling the page up
+    # front is the difference between a demo that explains itself and one that looks
+    # broken to every visitor who is not its author.
+    return {**upload_usage(), **ask_state(), "authorized": is_author(request)}
 
 
 @app.get("/api/budget")

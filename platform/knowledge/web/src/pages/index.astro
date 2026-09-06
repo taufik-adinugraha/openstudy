@@ -115,10 +115,20 @@ import "../styles/tokens.css";
       async function loadLibrary() {
         try {
           const src = await fetch(`${API}/sources`).then((r) => r.json());
+          /* WHAT IS LOADED, NOT WHAT IS ABSENT. This line used to end in "0 DATABASES"
+             — true (no external live connection is attached) and read by everyone,
+             including the person who built it, as "nothing is loaded here". An optional
+             extra that nobody has attached does not belong in the headline count; it
+             belongs on its own card, which it already has. "Chunks" left too: it is our
+             word for how a document is cut up, and no reader has any use for it. */
+          const nDb = src.databases.count;
           $("status").textContent =
-            `${src.documents.count} DOCUMENTS · ${src.documents.chunks} CHUNKS · ` +
-            `${src.tables.count} TABLE${src.tables.count === 1 ? "" : "S"} · ` +
-            `${src.databases.count} DATABASE${src.databases.count === 1 ? "" : "S"}`;
+            `${src.documents.count} DOCUMENT${src.documents.count === 1 ? "" : "S"} · ` +
+            `${src.documents.chunks.toLocaleString()} PASSAGES` +
+            (src.tables.count
+              ? ` · ${src.tables.count} TABLE${src.tables.count === 1 ? "" : "S"}` +
+                ` (${src.tables.rows.toLocaleString()} ROWS)` : "") +
+            (nDb ? ` · ${nDb} LIVE DATABASE${nDb === 1 ? "" : "S"}` : "");
 
           const cards = Object.entries(src.by_type).map(([ext, g]) => `
             <button class="src-card" data-key="${esc(ext)}">
@@ -200,6 +210,23 @@ import "../styles/tokens.css";
         const input = $("question");
         const btn = $("ask-form")?.querySelector("button[type=submit]");
         if (!note || !input) return;
+        /* WHO YOU ARE DECIDES WHAT THE PAGE SHOULD OFFER YOU. Asking is limited to the
+           author, and the server has always enforced it — but the page rendered a live
+           ask box, eight clickable suggestions, an upload target, rename and delete
+           icons and a database form to every visitor, and let them find out by clicking.
+           A visitor's first action failed with no warning, which reads as broken rather
+           than as restricted. `guest` on the body hides what cannot be used; the note
+           says so in one sentence, before the click rather than after it. */
+        document.body.classList.toggle("guest", s && s.authorized === false);
+        if (s && s.authorized === false) {
+          note.textContent = "You can browse this library, open any document and read " +
+            "every citation. Asking questions is limited to this demo's author, so the " +
+            "box below is closed — the answers already in this conversation are real ones.";
+          note.hidden = false;
+          input.disabled = true; if (btn) btn.disabled = true;
+          input.placeholder = "Browsing is open — asking is limited to the author";
+          return;
+        }
         if (!s || s.ask_ok !== false) {
           note.hidden = true; note.textContent = "";
           input.disabled = false; if (btn) btn.disabled = false;
@@ -212,7 +239,10 @@ import "../styles/tokens.css";
         note.hidden = false;
         input.value = "";
         input.disabled = true; if (btn) btn.disabled = true;
-        input.placeholder = s.blocked === "budget" ? "budget spent" : "unavailable";
+        input.placeholder = { budget: "the day's budget is spent",
+                              embedder: "the search index is unreachable",
+                              answerer: "the answering model is unreachable"
+                            }[s.blocked] || "unavailable right now";
       }
 
       async function loadAskState() {
@@ -227,27 +257,40 @@ import "../styles/tokens.css";
         try {
           const b = await fetch(`${API}/budget`).then((r) => r.json());
           const pct = Math.min(100, Math.round(b.share * 100));
-          const level = pct >= 100 ? "full" : pct >= 70 ? "high" : "";
           /* On a free-tier key the meter would otherwise show a bill nobody is
              sending. Show the limit that actually binds — requests — and keep the
              dollar figure beside it as what the same usage would cost if billed. */
+          /* A METER THAT CANNOT MOVE IS WORSE THAN NO METER. Answers run on the
+             author's subscription rather than a metered key, so they are recorded with
+             billed=0 and `used_usd` stayed at $0.0000 through an entire evaluation
+             campaign — while `subscription_usd` climbed past the cap the same line was
+             displaying. The point of showing a ceiling is that a reader can watch it
+             fill; so count every call, and say plainly which part is a bill and which
+             part is a subscription being used up. */
+          const subCalls = b.subscription_calls || 0;
+          const subUsd = b.subscription_usd || 0;
+          const allCalls = (b.calls || 0) + subCalls;
+          const allUsd = (b.used_usd || 0) + subUsd;
+          const barPct = b.call_cap
+            ? Math.min(100, Math.round((allCalls / b.call_cap) * 100)) : pct;
           const head = b.free_tier
-            ? [`SESSION USAGE · FREE TIER`,
-               `${b.calls} / ${b.call_cap} calls`,
-               `${b.calls} CALL${b.calls === 1 ? "" : "S"} · ` +
+            ? [`DEMO USAGE · LAST ${b.window_hours}H · ALL VISITORS`,
+               `${allCalls} / ${b.call_cap} answers`,
                `${(b.tokens_in + b.tokens_out).toLocaleString()} TOKENS · ` +
-               `$${b.used_usd.toFixed(4)} IF BILLED · RESETS OVER ${b.window_hours}H` +
-               `${pct >= 100 ? " · ALLOWANCE USED, RETRIEVAL STILL WORKS" : ""}`]
-            : [`SESSION SPEND`,
-               `$${b.used_usd.toFixed(4)} / $${b.cap_usd.toFixed(2)}`,
-               `${b.calls} CALL${b.calls === 1 ? "" : "S"} · ` +
-               `${(b.tokens_in + b.tokens_out).toLocaleString()} TOKENS · ` +
-               `RESETS OVER ${b.window_hours}H` +
-               `${pct >= 100 ? " · CEILING REACHED, RETRIEVAL STILL WORKS" : ""}`];
+               `$${allUsd.toFixed(4)} IF BILLED` +
+               `${barPct >= 100 ? " · ALLOWANCE USED, BROWSING STILL WORKS" : ""}`]
+            : [`DEMO USAGE · LAST ${b.window_hours}H · ALL VISITORS`,
+               b.call_cap ? `${allCalls} / ${b.call_cap} answers`
+                          : `${allCalls} answer${allCalls === 1 ? "" : "S"}`,
+               `$${allUsd.toFixed(4)} OF MODEL TIME` +
+               (subUsd ? ` · $${subUsd.toFixed(4)} ON SUBSCRIPTION` : "") +
+               (b.used_usd ? ` · $${b.used_usd.toFixed(4)} BILLED` : " · NOTHING BILLED") +
+               `${barPct >= 100 ? " · CEILING REACHED, BROWSING STILL WORKS" : ""}`];
+          const level = barPct >= 100 ? "full" : barPct >= 70 ? "high" : "";
           el.innerHTML =
             `<div class="bud-top"><span class="stamp dim">${head[0]}</span>` +
             `<span class="bud-n ${level}">${head[1]}</span></div>` +
-            `<div class="bud-bar"><i class="${level}" style="width:${pct}%"></i></div>` +
+            `<div class="bud-bar"><i class="${level}" style="width:${barPct}%"></i></div>` +
             `<span class="stamp dim">${head[2]}</span>`;
         } catch { el.innerHTML = ""; }
       }
@@ -383,12 +426,21 @@ import "../styles/tokens.css";
         $("src-locator").textContent = [
           c.source.pasal, c.source.page ? `hal. ${c.source.page}` : null,
           c.source.heading].filter(Boolean).join(" · ") || "—";
-        $("src-quote").textContent = c.quote || "(no verbatim quote in demo mode)";
-        $("src-verified").innerHTML = c.quote
+        /* "in demo mode" told a sceptical reader that the one claim this product makes
+           is sometimes switched off — at the exact moment they clicked in to test it. */
+        $("src-quote").textContent = c.quote || "(no verbatim quote for this citation)";
+        /* THE TICK MEANS THE QUOTE IS REAL, NOT THAT THE RULE STILL APPLIES. Those are
+           different questions and a reader will not separate them unless the page does:
+           a sentence lifted verbatim out of a revoked decree verifies perfectly. */
+        const st = c.source?.status;
+        const stale = st && st !== "current"
+          ? `<span class="badge warn">⚠ THIS DOCUMENT IS ${esc(String(st).toUpperCase())} — ` +
+            `THE QUOTE IS REAL, THE RULE MAY NOT BE</span>` : "";
+        $("src-verified").innerHTML = (c.quote
           ? (c.verified
               ? '<span class="badge ok">✓ QUOTE VERIFIED VERBATIM IN SOURCE</span>'
               : '<span class="badge warn">⚠ QUOTE NOT FOUND VERBATIM — TREAT WITH CARE</span>')
-          : "";
+          : "") + stale;
         const ctx = c.source.text;
         const q = (c.quote || "").trim();
         $("src-context").innerHTML = q && ctx.toLowerCase().includes(q.toLowerCase())
@@ -528,15 +580,46 @@ import "../styles/tokens.css";
           const res = await fetch(`${API}/ask`, { method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question: q }) }).then((r) => r.json());
+          /* A REPLY THAT IS NOT AN ANSWER IS STILL A REPLY. When the server refused —
+             a visitor who is not the author, most often — this rendered `undefined` for
+             the mode and `undefineds` for the latency, and nothing else: the first thing
+             an ordinary visitor saw was a broken-looking grey line. */
+          if (res.error) {
+            pending.classList.remove("thinking");
+            pending.innerHTML =
+              `<p>${esc(res.detail || res.error)}</p>` +
+              `<div class="stamp dim"><span class="mode warn">NOT ANSWERED</span></div>`;
+            return;
+          }
           lastCitations = res.citations || [];
           const body = citeChips(marked.parse(res.answer || "")) + resultTable(res);
+          /* A REVOKED DOCUMENT IS THE ONE THING THIS CORPUS EXISTS TO CATCH, and the
+             server has always said so — every citation carries a status and the answer
+             carries stale_sources. The page threw both away, which left the protection
+             resting entirely on the model remembering to mention it in prose. */
+          const stale = (res.stale_sources || []);
+          const staleLine = stale.length
+            ? `<div class="stale-warn">⚠ This answer draws on ${stale.length === 1
+                 ? "a document that is no longer current" : "documents that are no longer current"}:
+               ${stale.map((d) => `${esc(d.doc_title)} <b>(${esc(d.status)})</b>`).join(" · ")}.
+               Check the citation before you rely on it.</div>`
+            : "";
           const srcLine = lastCitations.length
-            ? `<div class="stamp dim">SOURCES: ${lastCitations.map((c) =>
-                `<button class="cite-chip" data-n="${c.n}">${c.n}</button> ${c.source?.doc_title ?? ""}${c.verified ? " ✓" : ""}`
-              ).join(" · ")}</div>` : "";
+            ? `<div class="stamp dim">SOURCES: ${lastCitations.map((c) => {
+                const st = c.source?.status;
+                const flag = st && st !== "current"
+                  ? ` <span class="badge warn sm">${esc(st)}</span>` : "";
+                return `<button class="cite-chip" data-n="${c.n}">${c.n}</button> ` +
+                       `${esc(c.source?.doc_title ?? "")}${c.verified ? " ✓" : ""}${flag}`;
+              }).join(" · ")}</div>` : "";
           pending.classList.remove("thinking");
-          pending.innerHTML = body + srcLine +
-            `<div class="stamp dim">${res.mode?.toUpperCase() ?? ""} · ${res.latency_s}s</div>`;
+          const mode = String(res.mode || "");
+          const cls = /^grounded/.test(mode) ? "ok"
+            : /^table/.test(mode) ? "ok"
+            : /^declined|^retrieval-only/.test(mode) ? "warn" : "";
+          const took = Number.isFinite(res.latency_s) ? ` · ${res.latency_s}s` : "";
+          pending.innerHTML = staleLine + body + srcLine +
+            `<div class="stamp dim"><span class="mode ${cls}">${esc(mode.toUpperCase())}</span>${took}</div>`;
           wireExamples(pending); wireDescribe(pending); loadBudget();
           pending.querySelectorAll(".cite-chip").forEach((b) =>
             b.addEventListener("click", () =>
@@ -548,6 +631,15 @@ import "../styles/tokens.css";
       }
 
       $("ask-form").addEventListener("submit", (e) => { e.preventDefault(); ask(); });
+      /* A suggestion is an invitation, and an invitation that cannot be accepted is a
+         trap. Guests keep them as a list of what this thing answers; they stop being
+         clickable, so nothing promises an answer that will not come. */
+      document.addEventListener("click", (e) => {
+        const chip = e.target.closest?.(".suggest button");
+        if (chip && document.body.classList.contains("guest")) {
+          e.preventDefault(); e.stopPropagation();
+        }
+      }, true);
       loadAskState();
       // A minute is short enough that a top-up or a session reset re-opens the box without
       // anyone reloading, and long enough to be invisible.
@@ -733,6 +825,29 @@ import "../styles/tokens.css";
       .badge.warn { background: #3A2413; color: #E0A63F; }
       #src-context { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.65; }
       #src-context mark { background: var(--accent-ink); color: var(--accent); padding: 1px 2px; }
+
+      /* The trust tag was the same muted grey as the timing beside it, so a declined
+         answer and a verified one looked identical to anyone skimming. It is the most
+         important word on the screen; it now reads like one. */
+      .mode { font-family: var(--font-data); font-size: 0.62rem; letter-spacing: 0.08em;
+              padding: 2px 7px; border-radius: 3px; background: var(--hairline);
+              color: var(--ink-muted); }
+      .mode.ok { background: var(--accent-ink); color: var(--accent); }
+      .mode.warn { background: #3A2413; color: #E0A63F; }
+      .badge.sm { font-size: 0.55rem; padding: 1px 5px; }
+      /* Louder than a badge, because it is the one thing this corpus exists to catch. */
+      .stale-warn { border-left: 3px solid #E0A63F; background: #3A2413; color: #E0A63F;
+                    padding: 8px 12px; border-radius: 0 4px 4px 0; margin-bottom: 10px;
+                    font-size: 0.82rem; line-height: 1.45; }
+      /* A visitor is not shown controls the server will refuse. */
+      body.guest .upload,
+      body.guest .src-add,
+      body.guest .icon-btn,
+      body.guest .drop-conn { display: none; }
+      body.guest .suggest button { cursor: default; opacity: 0.62; }
+      body.guest .suggest button:hover { border-color: var(--hairline); color: inherit; }
+      #ask-blocked { color: var(--ink-muted); line-height: 1.5; margin: 0 0 8px;
+                     text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
     </style>
   </body>
 </html>
