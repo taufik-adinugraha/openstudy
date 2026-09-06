@@ -714,10 +714,25 @@ def glossary_hit(q: str) -> tuple[str, str] | None:
     # Sentinel-5P for "Sentinal-1", because 5P is the longer term and both were inside
     # the edit budget. Those are different satellites measuring different things, and
     # answering the wrong one is far worse than answering nothing.
+    # THE FUZZY PASS IS FOR MISSPELLINGS, and this site's own vocabulary is not
+    # misspelt. "what does this site do that a single CASE study could not?" was
+    # answered with the definition of "baseline", because "case" is one edit from
+    # "base" — the first four letters of it. Every page here is a case; a reader
+    # using the word correctly must never be read as having mistyped another one.
+    # Correctly-spelled words that belong to how people talk about this site are
+    # excluded from typo matching only — the exact and prefix passes above still see
+    # them, so a term that genuinely is one of these words still resolves.
+    SPELLED_RIGHT = {"case", "cases", "study", "studies", "site", "page", "pages",
+                     "work", "works", "could", "would", "should", "about", "here",
+                     "there", "thing", "things", "kasus", "situs", "halaman",
+                     "study.", "read", "reading", "same", "each", "both", "more",
+                     "most", "less", "than", "them", "they", "your", "mine"}
     scored = None
     for term in index()["glossary"]:
         t = term.lower()
         for w in tokens:
+            if w in SPELLED_RIGHT:
+                continue
             budget = 1 if len(w) <= 6 else 2
             d = _near(w, t)
             # The leading-letters trick exists so "paet" still reaches "peatland". It also
