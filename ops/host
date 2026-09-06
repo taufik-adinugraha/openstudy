@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Sample this machine and keep a rolling series for /host/ to read.
+
+    ops/host build     take one sample, append it, prune, write the snapshot
+    ops/host show      print the latest sample as a summary
+
+WHY A SAMPLER AND NOT A READING AT PAGE LOAD. "CPU usage" is meaningless at an instant:
+/proc/stat counts cycles since boot, so a percentage only exists between two readings.
+The same is true of network bytes. So the state file carries the previous counters, and
+a sample is the difference — which also means the page needs no privileges, no shell and
+no live connection to the box: it reads one JSON file like every other page here.
+
+RESOLUTION FALLS OFF WITH AGE, deliberately. Two days at five-minute resolution is 576
+points, which draws honestly; thirty days at the same resolution is 8,640 and neither
+the file nor the chart is better for it. Samples older than the fine window are folded
+into hourly means and the fine ones dropped.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+STATE = ROOT / "ops" / "state"
+OUT = STATE / "host.json"
+QLOG = STATE / "assistant-queries.jsonl"
+
+FINE_HOURS = 48        # keep every sample for two days
+COARSE_DAYS = 30       # keep hourly means for a month
+SERVICES = ("demo-assistant", "demo-knowledge-api", "nginx")
+MOUNTS = ("/", "/srv")
+
+
+def _cpu_counters() -> tuple[int, int]:
+    """(busy, total) jiffies since boot."""
+    with open("/proc/stat", encoding="utf-8") as fh:
+        parts = [int(x) for x in fh.readline().split()[1:]]
+    idle = parts[3] + (parts[4] if len(parts) > 4 else 0)     # idle + iowait
+    total = sum(parts)
+    return total - idle, total
+
+
+def _net_counters() -> tuple[int, int]:
+    rx = tx = 0
+    with open("/proc/net/dev", encoding="utf-8") as fh:
+        for line in fh.readlines()[2:]:
+            name, _, rest = line.partition(":")
+            if name.strip() in ("lo",):
+                continue
+            f = rest.split()
+            rx += int(f[0])
+            tx += int(f[8])
+    return rx, tx
+
+
+def _mem() -> dict:
+    info = {}
+    with open("/proc/meminfo", encoding="utf-8") as fh:
+        for line in fh:
+            k, _, v = line.partition(":")
+            info[k] = int(v.split()[0])           # kB
+    total = info.get("MemTotal", 0) / 1024
+    avail = info.get("MemAvailable", 0) / 1024
+    swap_total = info.get("SwapTotal", 0) / 1024
+    swap_free = info.get("SwapFree", 0) / 1024
+    return {"mem_total_mb": round(total), "mem_used_mb": round(total - avail),
+            "mem_pct": round((total - avail) / total * 100, 1) if total else 0.0,
+            "swap_total_mb": round(swap_total),
+            "swap_used_mb": round(swap_total - swap_free)}
+
+
+def _disks() -> list[dict]:
+    out = []
+    seen = set()
+    for m in MOUNTS:
+        p = pathlib.Path(m)
+        if not p.is_dir():
+            continue
+        try:
+            u = shutil.disk_usage(p)
+        except OSError:
+            continue
+        if (u.total, u.used) in seen:             # /srv on the same filesystem as /
+            continue
+        seen.add((u.total, u.used))
+        out.append({"mount": m, "total_gb": round(u.total / 2**30, 1),
+                    "used_gb": round(u.used / 2**30, 1),
+                    "pct": round(u.used / u.total * 100, 1) if u.total else 0.0})
+    return out
+
+
+def _services() -> dict:
+    """active / inactive / failed, per unit. `systemctl is-active` needs no privileges."""
+    out = {}
+    for unit in SERVICES:
+        try:
+            r = subprocess.run(["systemctl", "is-active", unit],
+                               capture_output=True, text=True, timeout=5)
+            out[unit] = (r.stdout or r.stderr).strip() or "unknown"
+        except Exception:                          # noqa: BLE001
+            out[unit] = "unknown"
+    return out
+
+
+def _load() -> dict:
+    one, five, fifteen = (0.0, 0.0, 0.0)
+    try:
+        with open("/proc/loadavg", encoding="utf-8") as fh:
+            f = fh.read().split()
+        one, five, fifteen = float(f[0]), float(f[1]), float(f[2])
+        procs = f[3]
+    except Exception:                              # noqa: BLE001
+        procs = "?"
+    return {"load1": one, "load5": five, "load15": fifteen, "procs": procs}
+
+
+def _uptime_s() -> int:
+    try:
+        with open("/proc/uptime", encoding="utf-8") as fh:
+            return int(float(fh.read().split()[0]))
+    except Exception:                              # noqa: BLE001
+        return 0
+
+
+def assistant_usage(now: float) -> dict:
+    """What the assistant has been asked, from the log it already writes.
+
+    Counted here rather than in the service because the service holds it in memory and
+    forgets on restart — and a restart is exactly when someone looks at this page.
+    """
+    days: dict[str, dict] = {}
+    hours: dict[int, int] = {}
+    tiers: dict[str, int] = {}
+    modes: dict[str, int] = {}
+    lat: list[int] = []
+    cost = 0.0
+    cut = now - 30 * 86400
+    if not QLOG.exists():
+        return {"days": [], "hours": [], "tiers": [], "modes": [], "answers_30d": 0,
+                "median_ms": 0, "cost_usd_30d": 0.0}
+    with QLOG.open(encoding="utf-8") as fh:
+        for line in fh:
+            try:
+                r = json.loads(line)
+                ts = float(r.get("ts") or 0)
+            except (ValueError, json.JSONDecodeError):
+                continue
+            if ts < cut:
+                continue
+            day = time.strftime("%Y-%m-%d", time.gmtime(ts))
+            d = days.setdefault(day, {"day": day, "asks": 0, "model": 0})
+            d["asks"] += 1
+            if (r.get("tier") or "") == "claude":
+                d["model"] += 1
+            hours[int(time.strftime("%H", time.gmtime(ts)))] = \
+                hours.get(int(time.strftime("%H", time.gmtime(ts))), 0) + 1
+            tiers[str(r.get("tier") or "none")] = tiers.get(str(r.get("tier") or "none"), 0) + 1
+            modes[str(r.get("mode") or "ladder")] = modes.get(str(r.get("mode") or "ladder"), 0) + 1
+            if isinstance(r.get("ms"), int):
+                lat.append(r["ms"])
+            try:
+                cost += float(r.get("cost_usd") or 0)
+            except (TypeError, ValueError):
+                pass
+    lat.sort()
+    return {
+        "days": sorted(days.values(), key=lambda x: x["day"]),
+        "hours": [{"hour": h, "asks": hours.get(h, 0)} for h in range(24)],
+        "tiers": sorted(({"name": k, "n": v} for k, v in tiers.items()),
+                        key=lambda x: -x["n"]),
+        "modes": sorted(({"name": k, "n": v} for k, v in modes.items()),
+                        key=lambda x: -x["n"])[:6],
+        "answers_30d": sum(tiers.values()),
+        "median_ms": lat[len(lat) // 2] if lat else 0,
+        "cost_usd_30d": round(cost, 4),
+    }
+
+
+def sample(prev: dict) -> tuple[dict, dict]:
+    busy, total = _cpu_counters()
+    rx, tx = _net_counters()
+    now = time.time()
+    cpu_pct = 0.0
+    rx_kbs = tx_kbs = 0.0
+    p = prev.get("counters") or {}
+    dt = now - float(p.get("ts") or 0)
+    if p and dt > 0:
+        dtot = total - int(p.get("cpu_total") or 0)
+        dbusy = busy - int(p.get("cpu_busy") or 0)
+        if dtot > 0:
+            cpu_pct = round(max(0.0, min(100.0, dbusy / dtot * 100)), 1)
+        rx_kbs = round(max(0, rx - int(p.get("rx") or 0)) / dt / 1024, 1)
+        tx_kbs = round(max(0, tx - int(p.get("tx") or 0)) / dt / 1024, 1)
+    row = {"ts": int(now), "cpu_pct": cpu_pct,
+           "rx_kbs": rx_kbs, "tx_kbs": tx_kbs, **_mem(), **_load()}
+    row["disk_pct"] = max((d["pct"] for d in _disks()), default=0.0)
+    return row, {"ts": now, "cpu_total": total, "cpu_busy": busy, "rx": rx, "tx": tx}
+
+
+def fold(series: list[dict], now: float) -> list[dict]:
+    """Fine samples inside the window; hourly means outside it."""
+    fine_cut = now - FINE_HOURS * 3600
+    coarse_cut = now - COARSE_DAYS * 86400
+    fine = [r for r in series if r["ts"] >= fine_cut and not r.get("h")]
+    older = [r for r in series if r["ts"] < fine_cut and r["ts"] >= coarse_cut]
+    buckets: dict[int, list[dict]] = {}
+    for r in older:
+        buckets.setdefault(r["ts"] // 3600 * 3600, []).append(r)
+    keys = ("cpu_pct", "mem_pct", "disk_pct", "rx_kbs", "tx_kbs", "load1",
+            "mem_used_mb", "swap_used_mb")
+    coarse = []
+    for h, rows in sorted(buckets.items()):
+        m = {"ts": h, "h": 1}
+        for k in keys:
+            vals = [r[k] for r in rows if isinstance(r.get(k), (int, float))]
+            if vals:
+                m[k] = round(sum(vals) / len(vals), 1)
+        coarse.append(m)
+    return coarse + sorted(fine, key=lambda r: r["ts"])
+
+
+def build() -> int:
+    STATE.mkdir(parents=True, exist_ok=True)
+    prev = {}
+    if OUT.exists():
+        try:
+            prev = json.loads(OUT.read_text())
+        except (ValueError, json.JSONDecodeError):
+            prev = {}
+    row, counters = sample(prev)
+    series = (prev.get("series") or []) + [row]
+    now = time.time()
+    snap = {
+        "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
+        "now": row,
+        "series": fold(series, now),
+        "disks": _disks(),
+        "services": _services(),
+        "uptime_s": _uptime_s(),
+        "counters": counters,
+        "assistant": assistant_usage(now),
+        "window": {"fine_hours": FINE_HOURS, "coarse_days": COARSE_DAYS},
+    }
+    OUT.write_text(json.dumps(snap, ensure_ascii=False))
+    print(f"  wrote {OUT.relative_to(ROOT)}  ({len(snap['series'])} points, "
+          f"cpu {row['cpu_pct']}%, mem {row['mem_pct']}%)")
+    return 0
+
+
+def show() -> int:
+    if not OUT.exists():
+        print("  no snapshot yet — run: ops/host build")
+        return 1
+    d = json.loads(OUT.read_text())
+    n = d["now"]
+    print(f"  {d['generated']}   up {d['uptime_s'] // 3600}h")
+    print(f"  cpu {n['cpu_pct']:5.1f}%   mem {n['mem_pct']:5.1f}% "
+          f"({n['mem_used_mb']}/{n['mem_total_mb']} MB)   load {n['load1']}")
+    for disk in d["disks"]:
+        print(f"  disk {disk['mount']:6} {disk['pct']:5.1f}%  "
+              f"{disk['used_gb']}/{disk['total_gb']} GB")
+    for unit, state in d["services"].items():
+        print(f"  {unit:22} {state}")
+    a = d.get("assistant") or {}
+    print(f"  assistant: {a.get('answers_30d', 0)} asks in 30d, "
+          f"median {a.get('median_ms', 0)} ms")
+    return 0
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "show"
+    raise SystemExit(build() if cmd == "build" else show())
