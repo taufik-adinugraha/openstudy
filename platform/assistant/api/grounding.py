@@ -71,7 +71,18 @@ import re
 # out here instead read "1.226.885" — one million two hundred thousand cells, written
 # the Indonesian way — as the number 1.226.
 NUM = re.compile(r"(?<![\w.])(-?\d[\d.,]*\d|-?\d)\s*(%?)(?![\w])")
-QUOTED = re.compile(r"[\"\u201c]([^\"\u201d]{45,240})[\"\u201d]")
+# A QUOTATION STARTS WITH A WORD. Pairing quote marks left to right slips the moment
+# the answer contains an odd number of them, and every pair after that runs from the
+# CLOSE of one quotation to the OPEN of the next, capturing the model's own linking
+# prose in between. Batch 28 produced three different disguises of this on the same
+# question — one opening on "**", one containing it, one opening on "- " — and each was
+# reported as a quotation the page never wrote, failing a correct answer.
+#
+# Guarding against each tell in turn was losing. The rule underneath them is that a
+# reproduced sentence begins with a letter or a digit, while the slipped span begins
+# with whatever punctuation followed the quotation that just ended.
+QUOTED = re.compile(
+    r"[\"\u201c]([0-9A-Za-z\u00C0-\u024F][^\"\u201d]{44,239})[\"\u201d]")
 
 # ONLY AN ATTRIBUTED QUOTATION MAKES A CLAIM ABOUT THE MATERIAL. The third real run failed
 # two good answers on quotations that were never attributions: the model had put the
