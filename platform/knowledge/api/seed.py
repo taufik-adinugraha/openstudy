@@ -40,6 +40,40 @@ CORPUS = HERE.parent / "corpus"
 # holding a README, a script or a licence does not stop a seed.
 SEEDABLE = {".pdf", ".docx", ".md", ".txt", ".csv", ".xlsx", ".xlsm"}
 
+# WHAT EACH COLUMN HOLDS, BECAUSE A HEADER IS NOT A MEANING. ingest_table refuses a
+# table whose columns nobody has explained — the gate is not "the file must be perfect"
+# but "someone must have said what these are" — and the third argument is that
+# explanation, keyed by column name.
+#
+# It was being passed the string "Seeded from the repository corpus", so every seeded
+# table died on 'str' object has no attribute 'items'. The travel-claims table in the
+# live library got there by upload instead, which is why the fault survived: the only
+# path anyone exercised was the other one.
+TABLE_COLUMNS = {
+    "saldo-cuti-2026.xlsx": {
+        "nip": "employee number, the key shared with the HR database",
+        "nama": "employee name",
+        "jabatan": "grade — Staf, Manajer, GM or Direktur",
+        "unit": "department",
+        "hak_cuti": "annual leave entitlement in working days for 2026",
+        "cuti_terpakai": "leave days already taken in 2026",
+        "cuti_sisa": "leave days remaining in 2026",
+        "carry_over_disetujui": "days approved to carry into 2027, capped by "
+                                "Memo HRD 009/2026",
+    },
+    "klaim-perjalanan-2026.csv": {
+        "tanggal": "date the trip started",
+        "nama": "traveller's name",
+        "jabatan": "grade, which sets the per-diem ceiling in FIN-TRV-01",
+        "tujuan": "destination city",
+        "kategori_kota": "city tier — besar or lainnya — which also sets the ceiling",
+        "hari": "number of days claimed",
+        "per_diem_per_hari": "per-diem rate claimed per day, in rupiah",
+        "total_klaim": "total amount claimed, in rupiah",
+        "status": "approval state of the claim",
+    },
+}
+
 def _load_env() -> None:
     env = HERE.parents[2] / ".env"
     if not env.is_file():
@@ -148,7 +182,7 @@ def main() -> int:
 
     for path, title, kind, note, present in tabular:
         try:
-            info = tables.ingest_table(path, title, "Seeded from the repository corpus")
+            info = tables.ingest_table(path, title, TABLE_COLUMNS.get(path.name))
             print(f"  table    {info.get('rows', '?')} rows  {title[:56]}")
         except Exception as exc:                       # noqa: BLE001
             print(f"  table FAILED {title}: {exc}")
