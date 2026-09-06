@@ -3974,6 +3974,20 @@ def answer(question: str, history: list | None = None, path: str | None = None,
         if got:
             got["tier"] = "claude"
             return got
+        # THE MODEL DID NOT ANSWER, SO THE GLOSSARY GETS ITS CHANCE BACK. A configured
+        # route is not a working one: the public API key is configured and has no credit,
+        # so every visitor reaches this line. The rephrase rule above had already stood
+        # the glossary down on the promise of a model answer that then did not arrive,
+        # and the reader who asked for a term "pakai bahasa sehari-hari" got a router
+        # pointer instead of the definition. Ask again, this time telling it the truth.
+        hit = definition_hit(q, path, model_available=False)
+        if hit:
+            term, plain = hit
+            lead = ("Istilah ini didefinisikan di situs sebagai berikut — kutipan asli "
+                    "dalam bahasa Inggris." if is_bahasa(q) else "")
+            return {"kind": "define", "source": "glossary", "term": term,
+                    "answer": (lead + "\n\n" if lead else "") + f"{term}: {plain}",
+                    "links": pages_defining(term)}
 
     tier, why = plan(q, path, allow_claude, history, author)
 
