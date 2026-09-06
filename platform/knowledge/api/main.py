@@ -888,6 +888,46 @@ def _clause_for(text: str, shared: list[str]) -> str:
     return " ".join((text or "").split())[:400]
 
 
+
+def _headline(result: dict, tbls: list[dict]) -> str:
+    """The figure the question asked for, stated in words.
+
+    WHY THE ANSWER DID NOT CONTAIN THE ANSWER. The model writes the SQL and its
+    description in one call, BEFORE the query runs — so it cannot know the value, and
+    "berapa total klaim perjalanan tahun 2026?" came back as "This returns the sum of
+    all travel claim amounts recorded in klaim_perjalanan_2026" and no number. The table
+    was rendered underneath, but the sentence a reader reads never held the answer.
+
+    Only for a single row, which is what a "berapa" question produces. The unit comes
+    from the column's recorded meaning rather than from a guess about its name: the
+    description for total_klaim says "in rupiah", and that is evidence. A column nobody
+    described gets its bare number.
+    """
+    rows = result.get("rows") or []
+    cols = result.get("columns") or []
+    if len(rows) != 1 or not cols:
+        return ""
+    gloss: dict[str, str] = {}
+    for t in tbls:
+        for col, txt in tables.glossary(t["table"]).get(t["table"], {}).items():
+            gloss.setdefault(col, txt)
+    out = []
+    for name, val in zip(cols, rows[0]):
+        if val is None:
+            continue
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            out.append(f"{name}: {val}")
+            continue
+        whole = float(val) == int(val)
+        # Indonesian separators, because the library and the questions are Indonesian.
+        txt = (f"{int(val):,}".replace(",", ".") if whole
+               else f"{val:,.2f}".replace(",", "~").replace(".", ",").replace("~", "."))
+        if "rupiah" in (gloss.get(name) or "").lower():
+            txt = "Rp " + txt
+        out.append(f"{name}: {txt}")
+    return " · ".join(out)
+
+
 def _answer_from_tables(question: str, t0: float) -> dict | None:
     """Try the query path. Returns None if it is not the right path for this question."""
     # A CONNECTED DATABASE IS A SOURCE, NOT AN ORNAMENT. list_tables() is the catalogue
@@ -976,8 +1016,11 @@ def _answer_from_tables(question: str, t0: float) -> dict | None:
               "quote": _clause_for(h.get("text", ""), h.get("shared", [])),
               "verified": True, "source": h}
              for i, h in enumerate(_rules_behind(written["sql"], rule_hits))]
+    head = _headline(result, tbls)
+    reading = written["reading"]
     return {"mode": "table", "engine": written["provider"],
-            "answer": written["reading"], "citations": cites,
+            "answer": (f"**{head}**\n\n{reading}" if head else reading),
+            "headline": head, "citations": cites,
             "rule_used": written.get("rule_used", ""),
             "table": result, "source_tables": [t["table"] for t in tbls],
             "latency_s": round(time.time() - t0, 2)}
