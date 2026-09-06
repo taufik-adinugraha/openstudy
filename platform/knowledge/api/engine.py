@@ -598,6 +598,43 @@ def _llm_call(prompt: str, purpose: str, sys_prompt: str) -> tuple[str, str]:
 
 
 
+
+def library_status() -> str:
+    """One line per document: what it is, and whether it is still in force.
+
+    WHY THE MODEL NEEDS THIS AND RETRIEVAL CANNOT SUPPLY IT. Which document supersedes
+    which is recorded in the library, not written inside any passage — "DICABUT oleh SK
+    03/2026" is a property OF the document, and no chunk of its text says it. So
+    "apakah ada aturan yang saling bertentangan di perpustakaan ini?" retrieved five
+    perfectly relevant passages, none of which discussed conflicts, and the model
+    correctly reported that the excerpts did not answer the question. The excerpts were
+    the wrong evidence, and the right evidence was one table away.
+
+    Small enough to send every time — nine documents, about 150 tokens — and it makes
+    every answer better at saying which rule is the current one, not only the answers to
+    questions about supersession.
+    """
+    try:
+        import store                       # local: store has no need of this module
+        con = store.connect()
+        rows = con.execute(
+            "SELECT title, kind, note FROM docs ORDER BY kind, title").fetchall()
+        con.close()
+    except Exception:                                  # noqa: BLE001
+        return ""
+    if not rows:
+        return ""
+    lines = []
+    for r in rows:
+        note = (r["note"] or "").strip()
+        st = doc_status(note)
+        mark = {"revoked": "NO LONGER IN FORCE",
+                "amended": "PARTLY SUPERSEDED"}.get(st, "in force")
+        lines.append(f"- {r['title']} — {mark}" + (f" · {note}" if note else ""))
+    return ("LIBRARY (context only — these lines are catalogue records, not passages: "
+            "do not quote them and do not cite them):\n" + "\n".join(lines))
+
+
 def _parse_contract(raw: str) -> dict | None:
     """The model's JSON object, or None if it cannot be read even generously.
 
@@ -668,8 +705,11 @@ def answer(question: str, hits: list[dict]) -> dict:
     lang_rule = (f"\n\nANSWER LANGUAGE: {want}. The question was asked in {want}, so the "
                  f"answer must be written in {want}, however the excerpts are written. "
                  f"Quoted citations stay verbatim in their original language.")
-    raw, provider = _llm(f"EXCERPTS:\n\n{excerpts}\n\nQUESTION: {question}",
-                         system=SYSTEM + lang_rule)
+    _lib = library_status()
+    _prompt = (f"EXCERPTS:\n\n{excerpts}\n\n"
+               + (f"{_lib}\n\n" if _lib else "")
+               + f"QUESTION: {question}")
+    raw, provider = _llm(_prompt, system=SYSTEM + lang_rule)
     if not raw:
         return {"mode": "retrieval-only",
                 "answer": "**Demo mode** — no `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` is "
@@ -686,7 +726,7 @@ def answer(question: str, hits: list[dict]) -> dict:
         # inside an Indonesian answer string, which the same model gets right on a
         # second pass when told what went wrong.
         raw2, provider2 = _llm(
-            f"EXCERPTS:\n\n{excerpts}\n\nQUESTION: {question}",
+            _prompt,
             system=SYSTEM + lang_rule + (
                 "\n\nYour previous reply could not be parsed as JSON. Return ONE JSON "
                 "object and nothing else — no prose before or after it, no markdown "
