@@ -579,9 +579,24 @@ async def stream(body: Ask, request: Request):
             if kind == "delta":
                 yield sse("delta", {"text": payload})
             elif kind == "error":
-                # Mid-stream failure. The reader may already have seen text, so the
-                # fallback answer replaces it rather than being appended to it.
-                out = brain.answer(body.q, history, path, False, author=author)
+                # Mid-stream failure. The reader may already have seen text, so what
+                # comes back replaces it rather than being appended to it.
+                # AND THE SAME WALL AS /ask. This called brain.answer with allow_claude
+                # False, which is the ladder — so a streaming reader met the silent
+                # degradation that the non-streaming path had just stopped doing, and
+                # the two endpoints disagreed about whether the service was up.
+                brain.answerer_down(str(payload), brain.route_name(author))
+                st = brain.answerer_state(brain.route_name(author))
+                if not st["ok"]:
+                    note = brain.answerer_notice(lang, brain.route_name(author))
+                    out = {"kind": "refer", "source": "answerer", "tier": "none",
+                           "mode": "plain", "closed": True, "limited": True,
+                           "unavailable": True,
+                           "links": [{"url": brain.CONTACT,
+                                      "label": "Kirim email" if lang == "id" else "Email"}],
+                           **note}
+                else:
+                    out = brain.answer(body.q, history, path, False, author=author)
                 out.update(meter, replaces=True)
                 qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang, page=body.path)
                 yield sse("done", out)
@@ -593,6 +608,8 @@ async def stream(body: Ask, request: Request):
             final = {"kind": "refer", "answer": "Nothing came back — try again.",
                      "links": []}
         if final.get("tier") == "claude":
+            # it streamed, so whatever this route's wall was, it is gone
+            brain.answerer_ok_again(brain.route_name(author))
             _claude_hits[ip].append(time.time())
             _day["n"] += 1
             u, r = _claude_used(ip)
@@ -711,4 +728,17 @@ def quota(request: Request) -> dict:
         else:
             out["message"] = LIMIT_MSG["en"].format(reset=_human(reset_in, "en"))
             out["message_id"] = LIMIT_MSG["id"].format(reset=_human(reset_in, "id"))
+
+    # A SERVICE THAT CANNOT ANSWER OUTRANKS AN ALLOWANCE THAT HAS NOT RUN OUT. This is
+    # asked when the panel opens, so a reader learns the box is shut before typing into
+    # it rather than after waiting for an answer that was never coming. It reports the
+    # cause the provider actually gave — an empty balance, a rate limit, an unreachable
+    # endpoint — because "try again later" is wrong advice for two of the three.
+    st = brain.answerer_state(brain.route_name(_a))
+    if mode == "plain" and not st["ok"]:
+        note = brain.answerer_notice("en", brain.route_name(_a))
+        out.update(closed=True, blocked=note["blocked"],
+                   message=note["message"], message_id=note["message_id"],
+                   short=note["short"], short_id=note["short_id"],
+                   retry_in_s=note["retry_in_s"])
     return out

@@ -27,6 +27,7 @@ import json
 import os
 import pathlib
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -3561,6 +3562,139 @@ def claude_route(author: bool = False):
     return claude_api if claude_api.available() else None
 
 
+# ── is there an answerer at all ─────────────────────────────────────────────────────────
+#
+# WHY THIS EXISTS. In full-LLM mode every answer comes from the model, and the router
+# underneath is a safety net for one failed call — not a second product. When the model
+# cannot be reached at all, falling back to it silently is the worst of the options: the
+# reader gets a short deterministic reply in a different voice under the same name, reads
+# it as the assistant having got worse, and nobody is told anything. That is exactly what
+# happened here for months — an unfunded API key answered every visitor with the ladder
+# and said nothing about it.
+#
+# So a failure that will not fix itself inside one request closes the box and says why,
+# the same way the daily allowance does. Recorded once, reported to everyone, retried
+# when the cool-off expires.
+ANSWER_COOL_OFF = 180.0          # a connection that dropped, or a busy minute
+CREDIT_COOL_OFF = 1800.0         # an empty balance does not refill in three minutes
+
+# KEYED BY ROUTE, BECAUSE THERE ARE TWO AND THEY FAIL SEPARATELY. The author answers
+# through the CLI and a visitor through the API — different credentials, different
+# limits, different outages. One shared flag meant a transient CLI hiccup on the author's
+# own question closed the box for every visitor on the site, whose route was working
+# perfectly, and an empty API balance would have told the author his CLI was broken.
+_ANSWER_DOWN: dict = {}
+
+
+def route_name(author: bool) -> str:
+    """Which of the two routes this reader would be answered through.
+
+    The name has to match the key answerer_down() files a failure under, including when
+    there is no route at all — otherwise a wall is recorded against "claude_api" and
+    looked up under "api", and the box never closes.
+    """
+    r = claude_route(author)
+    return getattr(r, "__name__", "claude_api") if r is not None else "claude_api"
+
+# Classified from what the provider actually said, because the reader is owed the true
+# reason and the three have different clocks.
+_CREDIT = re.compile(r"credit balance|too low|insufficient[_ ]quota|billing|payment|"
+                     r"purchase credits|plans & billing", re.I)
+_BUSY = re.compile(r"rate.?limit|429|overloaded|capacity|too many requests|"
+                   r"session limit|usage limit", re.I)
+_UNREACHABLE = re.compile(r"timed? ?out|timeout|connection|network|dns|unreachable|"
+                          r"refused|ssl|certificate|502|503|504", re.I)
+
+
+def answerer_down(detail: str, who: str = "claude_api") -> None:
+    """Record that this route could not be reached, and for how long to believe it."""
+    d = str(detail or "")
+    if _CREDIT.search(d):
+        reason, wait = "credit", CREDIT_COOL_OFF
+    elif _BUSY.search(d):
+        reason, wait = "busy", ANSWER_COOL_OFF
+    elif _UNREACHABLE.search(d):
+        reason, wait = "unreachable", ANSWER_COOL_OFF
+    else:
+        reason, wait = "unavailable", ANSWER_COOL_OFF
+    _ANSWER_DOWN[who] = {"reason": reason, "detail": d[:300],
+                         "until": time.time() + wait}
+
+
+def answerer_ok_again(who: str = "claude_api") -> None:
+    """A call on this route succeeded. Whatever its wall was, it is not there now."""
+    _ANSWER_DOWN.pop(who, None)
+
+
+# What the reader is told. Plain about the cause without naming a vendor or a key: an
+# empty balance is the operator's problem to fix, and the reader only needs to know that
+# it is not their question and not their browser.
+ANSWERER_MSG = {
+    "credit": {
+        "en": "The assistant is off right now: the account that pays for its answers has "
+              "run out of credit. This is not your question and not your browser — every "
+              "page, figure and download on the site still works normally.",
+        "id": "Asisten sedang tidak aktif: saldo akun yang membayar jawabannya habis. Ini "
+              "bukan karena pertanyaan atau peramban Anda — semua halaman, angka, dan "
+              "unduhan di situs ini tetap berfungsi normal.",
+    },
+    "busy": {
+        "en": "The assistant is at its limit for the moment and is not taking questions. "
+              "Try again shortly — everything else on the site works normally.",
+        "id": "Asisten sedang mencapai batas dan tidak menerima pertanyaan saat ini. Coba "
+              "lagi sebentar — bagian lain situs ini berfungsi normal.",
+    },
+    "unreachable": {
+        "en": "The assistant cannot reach the service that writes its answers, so it is "
+              "not taking questions. Everything else on the site works normally.",
+        "id": "Asisten tidak dapat menghubungi layanan yang menulis jawabannya, jadi "
+              "pertanyaan tidak diterima. Bagian lain situs ini berfungsi normal.",
+    },
+    "unavailable": {
+        "en": "The assistant is not able to answer at the moment. Everything else on the "
+              "site works normally.",
+        "id": "Asisten tidak dapat menjawab saat ini. Bagian lain situs ini berfungsi "
+              "normal.",
+    },
+}
+
+ANSWERER_SHORT = {
+    "credit": {"en": "assistant off \u2014 no credit", "id": "asisten mati \u2014 saldo habis"},
+    "busy": {"en": "assistant at its limit", "id": "asisten mencapai batas"},
+    "unreachable": {"en": "assistant unreachable", "id": "asisten tidak terjangkau"},
+    "unavailable": {"en": "assistant unavailable", "id": "asisten tidak tersedia"},
+}
+
+
+def answerer_state(who: str = "claude_api") -> dict:
+    """{"ok": bool, "reason": str, "detail": str, "retry_in_s": int} for one route."""
+    rec = _ANSWER_DOWN.get(who)
+    if not rec:
+        return {"ok": True, "reason": "", "detail": "", "retry_in_s": 0}
+    left = rec["until"] - time.time()
+    if left <= 0:
+        # The cool-off ended: believe it works until a call proves otherwise. Staying shut
+        # for thirty minutes because of one failure at minute zero is its own outage.
+        answerer_ok_again(who)
+        return {"ok": True, "reason": "", "detail": "", "retry_in_s": 0}
+    return {"ok": False, "reason": rec["reason"],
+            "detail": rec["detail"], "retry_in_s": int(left)}
+
+
+def answerer_notice(lang: str, who: str = "claude_api") -> dict:
+    """The closed-box payload for a reader, in both languages."""
+    st = answerer_state(who)
+    reason = st["reason"] or "unavailable"
+    msg = ANSWERER_MSG.get(reason, ANSWERER_MSG["unavailable"])
+    short = ANSWERER_SHORT.get(reason, ANSWERER_SHORT["unavailable"])
+    return {"blocked": reason,
+            "answer": msg.get(lang, msg["en"]),
+            "message": msg["en"], "message_id": msg["id"],
+            "short": short["en"], "short_id": short["id"],
+            "retry_in_s": st["retry_in_s"]}
+
+
+
 def plain_answer(q: str, history: list | None = None, path: str | None = None,
                  model: str | None = None, author: bool = False) -> dict:
     """The plain mode: one call, no ladder. Links still vetted, spend still counted."""
@@ -3577,7 +3711,14 @@ def plain_answer(q: str, history: list | None = None, path: str | None = None,
         # odd just then" into a fact.
         print(f"[assistant] plain mode fell back: {str(got.get('error'))[:160]!r} "
               f"(text={len(got.get('text') or '')} chars)", flush=True)
+        # AND REMEMBERED, not just printed. An empty balance refuses every call the same
+        # way; discovering that once per visitor costs a round trip each time and tells
+        # nobody. Only a real provider error closes the box — a reply that merely parsed
+        # to nothing is a bad answer, not an unreachable service.
+        if got.get("error"):
+            answerer_down(str(got.get("error")), getattr(route, "__name__", "claude_api"))
         return {}
+    answerer_ok_again(getattr(route, "__name__", "claude_api"))
     text = got["text"].strip()
     _raw_len = len(text)
 
@@ -3970,16 +4111,39 @@ def answer(question: str, history: list | None = None, path: str | None = None,
     # switch off, no key, or no quota it falls through to the ladder rather than failing:
     # a reader must always get an answer, and the free one is a good answer.
     if answer_mode() == "plain" and allow_claude:
+        # KNOWN TO BE DOWN, SO DON'T SPEND THE ROUND TRIP FINDING OUT AGAIN. An empty
+        # balance refuses every call identically, and each refusal cost a second of the
+        # reader's time before the same fallback ran anyway.
+        if not answerer_state(route_name(author))["ok"]:
+            lang = language_of(q) or "en"
+            note = answerer_notice(lang, route_name(author))
+            return {"kind": "refer", "source": "answerer", "tier": "none", "mode": "plain",
+                    "closed": True, "limited": True, "unavailable": True,
+                    "links": [{"url": CONTACT,
+                               "label": "Kirim email" if lang == "id" else "Email"}],
+                    **note}
         got = plain_answer(q, history, path, author=author)
         if got:
             got["tier"] = "claude"
             return got
-        # THE MODEL DID NOT ANSWER, SO THE GLOSSARY GETS ITS CHANCE BACK. A configured
-        # route is not a working one: the public API key is configured and has no credit,
-        # so every visitor reaches this line. The rephrase rule above had already stood
-        # the glossary down on the promise of a model answer that then did not arrive,
-        # and the reader who asked for a term "pakai bahasa sehari-hari" got a router
-        # pointer instead of the definition. Ask again, this time telling it the truth.
+        # THE BOX CLOSES AND SAYS WHY. In full-LLM mode the router underneath is a
+        # safety net for one failed call, not a second product: answering out of it puts
+        # a different voice and a different length under the same name, which reads as
+        # the assistant getting worse rather than as a service being down. When the
+        # model cannot be reached at all, say so — the same mechanism the daily
+        # allowance already uses, with the reason the provider actually gave.
+        _st = answerer_state(route_name(author))
+        if not _st["ok"]:
+            lang = language_of(q) or "en"
+            note = answerer_notice(lang, route_name(author))
+            return {"kind": "refer", "source": "answerer", "tier": "none", "mode": "plain",
+                    "closed": True, "limited": True, "unavailable": True,
+                    "links": [{"url": CONTACT,
+                               "label": "Kirim email" if lang == "id" else "Email"}],
+                    **note}
+        # A REPLY THAT PARSED TO NOTHING IS NOT AN OUTAGE. The service answered; this one
+        # answer was unusable. The glossary gets its chance back rather than the reader
+        # getting a router pointer for a question it could have answered.
         hit = definition_hit(q, path, model_available=False)
         if hit:
             term, plain = hit

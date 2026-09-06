@@ -740,7 +740,27 @@
   /* The strip above the log has room for a status, not a sentence. */
   function shortOut(d) {
     var id = (document.documentElement.lang || "").toLowerCase().indexOf("id") === 0;
+    /* THE BOX SHUTS FOR MORE THAN ONE REASON NOW. "no long answers left today" is the
+       right status only when the day's allowance ran out; when the service that writes
+       the answers cannot be reached, it names the wrong cause and promises a tomorrow
+       nobody can keep. The server sends the short form with the reason it actually
+       found, and this falls back to the allowance wording when it does not. */
+    if (d && (id ? d.short_id : d.short)) return id ? d.short_id : d.short;
     return id ? "jawaban panjang habis hari ini" : "no long answers left today";
+  }
+
+  /* "back tomorrow" is advice, and for two of the three walls it is wrong advice: an
+     empty balance does not refill overnight on its own, and an unreachable endpoint may
+     be back in a minute. */
+  function closedPlaceholder(d) {
+    var id = (document.documentElement.lang || "").toLowerCase().indexOf("id") === 0;
+    var why = d && d.blocked;
+    if (why === "credit") return id ? "asisten tidak aktif" : "assistant is off";
+    if (why === "busy") return id ? "coba lagi sebentar" : "try again shortly";
+    if (why === "unreachable" || why === "unavailable") {
+      return id ? "asisten tidak tersedia" : "assistant unavailable";
+    }
+    return id ? "kembali besok" : "back tomorrow";
   }
 
   function showMeter(d) {
@@ -797,8 +817,7 @@
     if (d.closed) {
       input.value = "";
       input.disabled = send.disabled = true;
-      input.placeholder = (document.documentElement.lang || "").toLowerCase()
-        .indexOf("id") === 0 ? "kembali besok" : "back tomorrow";
+      input.placeholder = closedPlaceholder(d);
       /* The meter keeps the short form — "no long answers left" — and the sentence with
          the reset time goes above the field. Two places, one fact, different lengths:
          the strip is a status, the notice is the explanation. */
