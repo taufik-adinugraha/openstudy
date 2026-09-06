@@ -27,26 +27,43 @@ sys.path.insert(0, str(HERE))
 
 # run.py imports torch at module scope for the training half; the scoring half does not
 # need it. Stub it so this stays a laptop test.
+# run.py and net.py import torch at module scope for the training half; the scoring half
+# does not touch it. A stub keeps this a laptop test — registered as a PACKAGE, because
+# net.py does `import torch.nn as nn` and a plain module cannot satisfy that.
 if "torch" not in sys.modules:
     import types
-    stub = types.ModuleType("torch")
-    stub.device = lambda *a, **k: "cpu"
-    stub.from_numpy = lambda x: x
-    stub.no_grad = lambda: __import__("contextlib").nullcontext()
-    stub.tensor = lambda *a, **k: None
-    stub.sigmoid = lambda x: x
-    stub.optim = types.SimpleNamespace(
-        AdamW=lambda *a, **k: None,
-        lr_scheduler=types.SimpleNamespace(OneCycleLR=lambda *a, **k: None))
-    stub.nn = types.SimpleNamespace(
-        Module=object, Conv2d=lambda *a, **k: None, Sequential=lambda *a, **k: None,
-        BatchNorm2d=lambda *a, **k: None, GELU=lambda *a, **k: None,
-        functional=types.SimpleNamespace(
-            binary_cross_entropy_with_logits=lambda *a, **k: None))
-    stub.cuda = types.SimpleNamespace(is_available=lambda: False)
-    stub.backends = types.SimpleNamespace(
+
+    torch = types.ModuleType("torch")
+    torch.__path__ = []                      # makes it a package for import machinery
+    torch.device = lambda *a, **k: "cpu"
+    torch.from_numpy = lambda x: x
+    torch.tensor = lambda *a, **k: None
+    torch.sigmoid = lambda x: x
+    torch.no_grad = lambda: __import__("contextlib").nullcontext()
+    torch.cuda = types.SimpleNamespace(is_available=lambda: False)
+    torch.backends = types.SimpleNamespace(
         mps=types.SimpleNamespace(is_available=lambda: False))
-    sys.modules["torch"] = stub
+
+    nn = types.ModuleType("torch.nn")
+    nn.Module = type("Module", (object,), {"__init__": lambda self: None})
+    for name in ("Conv2d", "Sequential", "BatchNorm2d", "GELU", "Identity",
+                 "ReLU", "Dropout2d"):
+        setattr(nn, name, lambda *a, **k: None)
+    fn = types.ModuleType("torch.nn.functional")
+    fn.binary_cross_entropy_with_logits = lambda *a, **k: None
+    nn.functional = fn
+
+    optim = types.ModuleType("torch.optim")
+    optim.AdamW = lambda *a, **k: None
+    sched = types.ModuleType("torch.optim.lr_scheduler")
+    sched.OneCycleLR = lambda *a, **k: None
+    optim.lr_scheduler = sched
+
+    torch.nn = nn
+    torch.optim = optim
+    sys.modules.update({"torch": torch, "torch.nn": nn,
+                        "torch.nn.functional": fn, "torch.optim": optim,
+                        "torch.optim.lr_scheduler": sched})
 
 import run as R  # noqa: E402
 
