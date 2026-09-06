@@ -63,7 +63,19 @@ LINE = re.compile(
     r'^(?P<ip>\S+) \S+ \S+ \[(?P<ts>[^\]]+)\] '
     r'"(?P<method>[A-Z]+) (?P<path>\S+)[^"]*" '
     r'(?P<status>\d{3}) (?P<bytes>\S+) "(?P<ref>[^"]*)" "(?P<ua>[^"]*)"'
+    r'(?: host=(?P<host>\S+))?'
 )
+
+# WHICH SITE THIS PAGE IS ABOUT. Two hosts share this machine, and for a long time they
+# shared one log with no field to tell them apart — so /traffic/ counted
+# provenance.openstudy.id's home page as openstudy.id's and every case page read as
+# unvisited. Splitting the files fixed it, but only by convention: the next vhost added
+# without an access_log line lands back in this file and pollutes it again, silently.
+#
+# So the log now carries the host and this checks it. A line with no host field is from
+# before the change and is not counted — there is nothing to lose, since the site was
+# not being logged at all until then.
+SITE_HOSTS = {"openstudy.id", "www.openstudy.id"}
 
 SCANNER = re.compile(
     r"\.env|\.git|/\.aws|/\.ssh|wp-|wordpress|phpunit|eval-stdin|/vendor/|cgi-bin"
@@ -274,8 +286,13 @@ def build(resolve_new: bool = True) -> dict:
                 if not m:
                     unparsed += 1
                     continue
-                total += 1
                 g = m.groupdict()
+                # Another host's request is not this site's traffic, and counting it
+                # here is how the dashboard came to report provenance's home page as
+                # openstudy.id's most-read page.
+                if g.get("host") not in SITE_HOSTS:
+                    continue
+                total += 1
                 when = _epoch(g["ts"])
                 day = time.strftime("%Y-%m-%d", time.gmtime(when)) if when else "?"
                 requests_by_day[day] += 1
