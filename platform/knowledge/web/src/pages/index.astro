@@ -15,7 +15,8 @@ import "../styles/tokens.css";
     <header class="bar">
       <div>
         <span class="wordmark">PROVENANCE</span>
-        <span class="stamp dim">KNOWLEDGE ASSISTANT · PLATFORM DEMO</span>
+        <span class="tagline">Answers about your documents, with the exact sentence
+          each one came from</span>
       </div>
       <span class="stamp dim" id="status">connecting…</span>
     </header>
@@ -34,10 +35,13 @@ import "../styles/tokens.css";
       <section class="chat">
         <div id="messages">
           <div class="msg assistant">
-            <p>Ask me anything about the documents in the library — company policy or
-            regulation — and about the spreadsheets and databases connected to it.
-            Every answer carries citations you can check, and replies in whatever
-            language you ask in.</p>
+            <p>Ask about anything in the library on the left — company policy,
+            Indonesian regulation, or the spreadsheet connected to it. Answer in
+            whatever language you ask in.</p>
+            <p class="dim-note">Every answer cites the sentences it was built from, and
+            each quotation is checked against the original document before you see it.
+            When the documents do not answer a question, this says so instead of
+            guessing. Superseded policies are flagged where they are quoted.</p>
             <div class="suggest" id="suggest"></div>
           </div>
         </div>
@@ -51,8 +55,9 @@ import "../styles/tokens.css";
 
       <aside class="source" id="source-pane">
         <h2 class="stamp">SOURCE</h2>
-        <div id="source-empty" class="dim-note">Click a citation <span class="cite-chip">1</span>
-          to see exactly where the answer comes from.</div>
+        <div id="source-empty" class="dim-note">Click a citation
+          <span class="cite-chip sample" aria-hidden="true">1</span>
+          in an answer to see the exact sentence it came from, in its original document.</div>
         <div id="source-body" hidden>
           <h3 id="src-title"></h3>
           <div class="stamp dim" id="src-note"></div>
@@ -848,6 +853,9 @@ import "../styles/tokens.css";
       body.guest .suggest button:hover { border-color: var(--hairline); color: inherit; }
       #ask-blocked { color: var(--ink-muted); line-height: 1.5; margin: 0 0 8px;
                      text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+      .cite-chip.sample { cursor: default; opacity: 0.6; }
+      .tagline { display: block; color: var(--ink-muted); font-size: 0.78rem;
+                 line-height: 1.4; max-width: 46ch; margin-top: 2px; }
     </style>
   </body>
 </html>
