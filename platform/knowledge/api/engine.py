@@ -440,10 +440,50 @@ def _quote_verifies(quote: str, text: str) -> bool:
     """
     if not quote or not text:
         return False
-    if _normalize(quote) in _normalize(text):
+    if _contains(quote, text):
+        return True
+    # AN ELIDED QUOTATION IS STILL A QUOTATION. Quoting a statute means quoting the
+    # operative words and dropping the cross-reference in the middle, which is what the
+    # model did on Pasal 67: "mengunglapkan Data Pribadi yang bukan miliknya ... dipidana
+    # dengan pidana penjara paling lama 4 (empat) tahun" elides "sebagaimana dimaksud
+    # dalam Pasal 65 ayat (2)" and marks the elision. Both ends are verbatim. A substring
+    # test can only call that unverified, and it did — three times in one campaign, on
+    # answers whose facts were right.
+    #
+    # This does not admit a paraphrase and does not let the model stitch unrelated
+    # sentences together: every fragment must appear verbatim AND in the order the quote
+    # puts them, so the elision can shorten the passage and never reorder or invent it.
+    parts = [f for f in ELISION.split(quote) if len(f.strip(" .,;:—-")) >= 12]
+    if len(parts) < 2:
+        return False
+    at = 0
+    for f in parts:
+        found = _find_from(f, text, at)
+        if found < 0:
+            return False
+        at = found + 1
+    return True
+
+
+ELISION = re.compile(r"\s*(?:\[\s*(?:\.\.\.|…)\s*\]|\.\.\.|…|\(\s*dst\.?\s*\))\s*")
+
+
+def _contains(needle: str, hay: str) -> bool:
+    """Verbatim, ignoring only whitespace — which a PDF extractor loses, not the model."""
+    if _normalize(needle) in _normalize(hay):
         return True
     squash = re.compile(r"\s+")
-    return squash.sub("", quote).lower() in squash.sub("", text).lower()
+    return squash.sub("", needle).lower() in squash.sub("", hay).lower()
+
+
+def _find_from(needle: str, hay: str, start: int) -> int:
+    """Where `needle` next appears at or after `start`, whitespace ignored, or -1."""
+    squash = re.compile(r"\s+")
+    n = squash.sub("", needle).lower()
+    h = squash.sub("", hay).lower()
+    if not n:
+        return -1
+    return h.find(n, start)
 
 
 def _normalize(s: str) -> str:
