@@ -173,11 +173,18 @@ import "../styles/tokens.css";
               const cs = src.databases.connections || [];
               detail.innerHTML = cs.length ? cs.map((c) => `
                 <div class="doc"><b>${esc(c.alias)}</b>
-                  <span class="note">${esc(c.engine)} · ${esc(dbLabel(c))}` +
-                  ` · ${c.n_tables} tables</span>
+                  <span class="note">${esc(c.engine)} · ${esc(dbLabel(c))}</span>
                   <span class="note ${/confirmed/.test(c.read_only || "") ? "" : "warn"}">${esc(c.read_only || "")}</span>
                   <button class="drop-conn" data-alias="${esc(c.alias)}">Disconnect</button>
-                </div>`).join("")
+                </div>` +
+                /* THE TABLES INSIDE IT, EACH ONE OPENABLE. "2 tables" named neither of
+                   them and opened neither, which made a live connection the only source
+                   on the shelf you could look at the label of and nothing else. */
+                (c.tables || []).map((t) => `
+                <div class="doc table" data-table="${esc(t.qualified)}" tabindex="0" role="button">
+                  <b>${esc(t.name)}</b>
+                  <span class="note">${esc(c.alias)} · live</span>
+                </div>`).join("")).join("")
                 : `<div class="doc"><span class="note">No database connected. Uploaded files are
                    copies that go stale; a connection is the live thing.</span></div>`;
               wireDrops(detail);
