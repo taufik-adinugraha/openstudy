@@ -623,7 +623,15 @@ import "../styles/tokens.css";
             : /^table/.test(mode) ? "ok"
             : /^declined|^retrieval-only/.test(mode) ? "warn" : "";
           const took = Number.isFinite(res.latency_s) ? ` · ${res.latency_s}s` : "";
-          pending.innerHTML = staleLine + body + srcLine +
+          /* A REFUSAL IS THE PRODUCT WORKING, AND IT LOOKED LIKE AN OUTAGE. A reader
+             shown "DECLINED · BELOW RETRIEVAL FLOOR" reads a failure; the one thing
+             worth paying for here is that it does not guess when the documents do not
+             carry the answer. Say so, once, where the refusal appears. */
+          const why = /^declined/.test(mode)
+            ? `<div class="declined-note">This is deliberate. When the documents do not
+               support an answer, this says so instead of writing a plausible one.</div>`
+            : "";
+          pending.innerHTML = staleLine + body + why + srcLine +
             `<div class="stamp dim"><span class="mode ${cls}">${esc(mode.toUpperCase())}</span>${took}</div>`;
           wireExamples(pending); wireDescribe(pending); loadBudget();
           pending.querySelectorAll(".cite-chip").forEach((b) =>
@@ -856,6 +864,9 @@ import "../styles/tokens.css";
       .cite-chip.sample { cursor: default; opacity: 0.6; }
       .tagline { display: block; color: var(--ink-muted); font-size: 0.78rem;
                  line-height: 1.4; max-width: 46ch; margin-top: 2px; }
+      .declined-note { border-left: 3px solid var(--hairline); padding: 6px 12px;
+                       color: var(--ink-muted); font-size: 0.78rem; line-height: 1.45;
+                       margin: 8px 0; }
     </style>
   </body>
 </html>
