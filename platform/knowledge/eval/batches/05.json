@@ -1,0 +1,17 @@
+{
+ "_why": "Provenance batch 5. The table path. Arithmetic over 45 travel-claim rows is not a retrieval problem and goes to SQL, which is a different way to be wrong: a plausible number computed from the wrong rows looks exactly like a right one.",
+ "rows": [
+  {"q": "Berapa rata-rata klaim perjalanan per orang di 2026?",
+   "must_include": [["rp", "rata"]],
+   "why": "An average requires grouping, which is where a query quietly answers a different question than the one asked."},
+  {"q": "Ada berapa klaim yang nilainya di atas 5 juta?",
+   "why": "A count with a threshold. If the currency column is text rather than a number, this returns zero and looks like an answer."},
+  {"q": "Bulan apa yang klaimnya paling banyak?",
+   "why": "A grouping by month, which needs the date column parsed rather than sorted as a string."},
+  {"q": "Berapa total klaim untuk perjalanan ke Singapura?",
+   "why": "A filter on a text column, in a table whose destinations may be written more than one way."},
+  {"q": "Siapa yang paling sering bepergian tahun ini?",
+   "must_not_include": ["saya tidak tahu"],
+   "why": "A name from a table rather than a document — and the one row shape where inventing a person is possible."}
+ ]
+}

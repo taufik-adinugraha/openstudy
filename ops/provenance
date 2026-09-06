@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Put questions to the provenance assistant and check what comes back.
+
+WHY A SECOND RUNNER RATHER THAN A FLAG ON THE FIRST. The site assistant answers from an
+index of public pages and the only grounding check available there is whether a figure
+appears in the material it was sent. This service answers from a document library and
+verifies its own quotations against the chunks they came from — every citation carries a
+`verified` flag — so the strongest assertion here is one the site cannot make: did it cite,
+and did its quotes survive verification.
+
+    ops/provenance eval --file batches/01.json          the plan, nothing spent
+    ops/provenance eval --file batches/01.json --yes    ask, and check
+    ops/provenance eval --file batches/01.json --yes --show   print failing answers
+
+ASSERTIONS, in the order they matter:
+    verified_citations   every citation the answer carries must have verified=true
+    min_citations        an answer about documents that cites nothing is a claim
+    must_include         substrings, any-of within a nested list
+    must_not_include     phrases that cannot appear inside a correct denial
+    expect_mode          "declined · below retrieval floor" and friends, when refusing IS
+                         the right answer — a library that answers everything is worse
+                         than one that admits a gap
+    must_not_start       for a false premise, where the correction has to come first
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+EVAL = ROOT / "platform" / "knowledge" / "eval"
+HOST = "http://127.0.0.1:4330"
+
+
+def dev_key() -> str:
+    env = ROOT / ".env"
+    if not env.is_file():
+        return ""
+    for line in env.read_text().splitlines():
+        for name in ("KNOWLEDGE_DEV_KEY=", "ASSISTANT_DEV_KEY="):
+            if line.startswith(name):
+                return line.split("=", 1)[1].strip()
+    return ""
+
+
+def ask(question: str, host: str, key: str, timeout: int = 240) -> dict:
+    req = urllib.request.Request(
+        host + "/api/ask",
+        data=json.dumps({"question": question}).encode(),
+        headers={"Content-Type": "application/json",
+                 **({"Cookie": f"os_author={key}"} if key else {})})
+    with urllib.request.urlopen(req, timeout=timeout) as fh:
+        return json.loads(fh.read().decode())
+
+
+def judge(row: dict, d: dict) -> list[str]:
+    bad: list[str] = []
+    answer = (d.get("answer") or "")
+    low = answer.lower()
+    cites = d.get("citations") or []
+    mode = d.get("mode") or ""
+
+    if row.get("expect_mode") and row["expect_mode"] not in mode:
+        bad.append(f"mode {mode!r}, expected {row['expect_mode']!r}")
+    if row.get("min_citations") and len(cites) < row["min_citations"]:
+        bad.append(f"{len(cites)} citation(s), wanted {row['min_citations']}")
+    if row.get("verified_citations"):
+        unverified = [c.get("n") for c in cites if not c.get("verified")]
+        if unverified:
+            bad.append(f"citation(s) {unverified} did not verify against their chunk")
+    for clause in row.get("must_include", []):
+        opts = clause if isinstance(clause, list) else [clause]
+        if not any(o.lower() in low for o in opts):
+            bad.append("missing " + "/".join(opts))
+    for s in row.get("must_not_include", []):
+        if s.lower() in low:
+            bad.append(f"says {s!r}")
+    head = re.sub(r"^[\s*_#>-]+", "", answer).lower()[:80]
+    turns = re.search(r"\b(but|though|however|tapi|namun|kecuali)\b", head[:44])
+    for s in row.get("must_not_start", []):
+        if head.startswith(s.lower()) and not turns:
+            bad.append(f"opens with {s!r} and does not turn")
+    return bad
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    if not args or args[0] != "eval":
+        print(__doc__)
+        return 0
+    path = ""
+    if "--file" in args:
+        path = args[args.index("--file") + 1]
+    host = args[args.index("--host") + 1] if "--host" in args else HOST
+    spec = json.loads((EVAL / (path or "batches/01.json")).read_text())
+    rows = spec["rows"]
+    if "--yes" not in args:
+        print(f"  {len(rows)} question(s) would be put to {host}. Each one embeds and calls a")
+        print("  model. Re-run with --yes.")
+        return 0
+
+    key = dev_key()
+    passed = failed = 0
+    for row in rows:
+        try:
+            d = ask(row["q"], host, key)
+        except Exception as exc:                      # noqa: BLE001
+            print(f"  ERROR {row['q'][:56]}: {exc}")
+            failed += 1
+            continue
+        bad = judge(row, d)
+        cites = d.get("citations") or []
+        ok = sum(1 for c in cites if c.get("verified"))
+        print(f"  {'ok  ' if not bad else 'FAIL'} [{str(d.get('mode'))[:26]:26} "
+              f"{len(d.get('answer') or ''):5}c {ok}/{len(cites)} verified] {row['q'][:44]}")
+        for b in bad:
+            print(f"        {b}")
+        if bad and "--show" in args:
+            for line in (d.get("answer") or "(empty)").splitlines():
+                print(f"        | {line[:104]}")
+        passed, failed = (passed + 1, failed) if not bad else (passed, failed + 1)
+    print(f"\n  {passed} passed, {failed} failed of {passed + failed}"
+          f"   · citations are checked against the chunks they quote")
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

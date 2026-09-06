@@ -41,6 +41,7 @@ import "../styles/tokens.css";
             <div class="suggest" id="suggest"></div>
           </div>
         </div>
+        <p id="ask-blocked" class="stamp" hidden></p>
         <form id="ask-form">
           <input id="question" type="text" autocomplete="off"
                  placeholder="Ask in English, Bahasa Indonesia, or any language…" />
@@ -188,6 +189,38 @@ import "../styles/tokens.css";
 
       /* A demo anyone can open needs a visible ceiling, not just an enforced one — a
          reader should be able to see how much of it a question costs. */
+      /* WHY THE BOX IS GREY, SAID WHERE THE BOX IS. Asking needs three things to be
+         working — an embedder to retrieve with, a model to answer with, and budget left —
+         and any of them can be down in a way that waiting inside one request will not fix.
+         Before this, all three failed the same way: the question went in, a spinner ran,
+         and something unhelpful came back. The server decides and says why; this only
+         carries it out, which is the same division the site widget uses. */
+      function applyAskState(s) {
+        const note = $("ask-blocked");
+        const input = $("question");
+        const btn = $("ask-form")?.querySelector("button[type=submit]");
+        if (!note || !input) return;
+        if (!s || s.ask_ok !== false) {
+          note.hidden = true; note.textContent = "";
+          input.disabled = false; if (btn) btn.disabled = false;
+          input.placeholder = "Ask in English, Bahasa Indonesia, or any language…";
+          return;
+        }
+        const back = s.retry_in_s > 0
+          ? ` Trying again in about ${Math.ceil(s.retry_in_s / 60)} minute(s).` : "";
+        note.textContent = `${s.reason}${s.detail ? " — " + s.detail : ""}${back}`;
+        note.hidden = false;
+        input.value = "";
+        input.disabled = true; if (btn) btn.disabled = true;
+        input.placeholder = s.blocked === "budget" ? "budget spent" : "unavailable";
+      }
+
+      async function loadAskState() {
+        try {
+          applyAskState(await fetch(`${API}/quota`).then((r) => r.json()));
+        } catch { /* the library view already reports a dead API; do not double up */ }
+      }
+
       async function loadBudget() {
         const el = $("budget");
         if (!el) return;
@@ -515,6 +548,10 @@ import "../styles/tokens.css";
       }
 
       $("ask-form").addEventListener("submit", (e) => { e.preventDefault(); ask(); });
+      loadAskState();
+      // A minute is short enough that a top-up or a session reset re-opens the box without
+      // anyone reloading, and long enough to be invisible.
+      setInterval(loadAskState, 60000);
       let lastFile = null;                 // held so a refusal can be retried with meanings
 
       async function sendFile(f, descriptions) {

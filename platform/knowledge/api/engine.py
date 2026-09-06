@@ -176,6 +176,51 @@ def _embed_blocked() -> str:
     return _EMBED_DOWN["detail"] or _EMBED_DOWN["reason"]
 
 
+# THE ANSWERER GETS THE SAME MEMORY AS THE EMBEDDER, for the same reason: a question needs
+# two working things, and either can be down for a while in a way that waiting will not fix.
+# The CLI's session allowance runs out and resets at a stated hour; a key is not logged in;
+# a provider refuses. None of those improve inside one request, and rediscovering each of
+# them per question costs the reader the whole timeout before they are told anything.
+ANSWER_COOL_OFF = int(os.environ.get("ANSWER_COOL_OFF", "180"))
+_ANSWER_DOWN: dict = {"since": 0.0, "reason": "", "detail": ""}
+
+
+def _answer_down(reason: str, detail: str = "") -> None:
+    _ANSWER_DOWN.update(since=time.time(), reason=reason, detail=detail[:300])
+    print(f"[engine] answerer unavailable: {reason} — {detail[:160]}", flush=True)
+
+
+def _answer_ok_again() -> None:
+    if _ANSWER_DOWN["since"]:
+        print("[engine] answerer recovered", flush=True)
+    _ANSWER_DOWN.update(since=0.0, reason="", detail="")
+
+
+def answerer_state() -> dict:
+    want = os.environ.get("ANSWER_PROVIDER", "").lower() or "auto"
+    since = _ANSWER_DOWN["since"]
+    if not since:
+        return {"ok": True, "provider": want, "model": ANSWER_MODEL}
+    waited = time.time() - since
+    return {"ok": False, "provider": want, "model": ANSWER_MODEL,
+            "reason": _ANSWER_DOWN["reason"], "detail": _ANSWER_DOWN["detail"],
+            "since_s": int(waited),
+            "retry_in_s": max(0, ANSWER_COOL_OFF - int(waited))}
+
+
+def _answer_blocked() -> str:
+    since = _ANSWER_DOWN["since"]
+    if not since:
+        return ""
+    if time.time() - since >= ANSWER_COOL_OFF:
+        return ""
+    return _ANSWER_DOWN["detail"] or _ANSWER_DOWN["reason"]
+
+
+class AnswererUnavailable(RuntimeError):
+    """Raised when no model can answer — not logged in, out of session, no key."""
+
+
 class EmbedderUnavailable(RuntimeError):
     """Raised when embedding cannot happen at all — no credit, no key, no permission."""
 
@@ -331,6 +376,30 @@ def _rate_limited(exc: Exception) -> float | None:
     return float(m.group(1)) if m else 30.0
 
 
+def _quote_verifies(quote: str, text: str) -> bool:
+    """Does this quotation actually appear in the chunk it cites?
+
+    WHITESPACE IS NOT EVIDENCE, and in a PDF it is not even reliable. pymupdf extracts this
+    corpus with words glued together — "dendaadministratif", "dan/ataud.", "DataPribadi" —
+    in 44 of 1,383 chunks, and 1,359 of those chunks come from PDFs. A model quoting such a
+    passage correctly writes it the way a human reads it, with the spaces, and the check
+    then says the quotation is unverified. That happened twice in one campaign, on the
+    maximum-fine article of UU 27/2022, to answers whose facts were exactly right.
+
+    An unverified flag on a true quotation is the worst outcome this mechanism can produce:
+    it teaches a reader to distrust the marks that are working. So the comparison falls back
+    to ignoring whitespace entirely. It cannot admit a paraphrase — the characters still
+    have to be the same characters, in the same order — it only stops punishing a quotation
+    for spaces the extractor lost.
+    """
+    if not quote or not text:
+        return False
+    if _normalize(quote) in _normalize(text):
+        return True
+    squash = re.compile(r"\s+")
+    return squash.sub("", quote).lower() in squash.sub("", text).lower()
+
+
 def _normalize(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
@@ -439,9 +508,19 @@ def _llm_call(prompt: str, purpose: str, sys_prompt: str) -> tuple[str, str]:
             # spends none — it is the author's subscription. Recording it keeps the meter
             # honest about what the same answer would have cost; blocking on it would stop
             # the author testing because of money nobody spent.
+            blocked = _answer_blocked()
+            if blocked:
+                raise AnswererUnavailable(blocked)
             got = mod.run(prompt, model=model, system=sys_prompt)
             if got.get("error") or not got.get("text"):
-                raise RuntimeError(f"claude cli: {str(got.get('error'))[:200]}")
+                detail = str(got.get("error") or "the CLI returned no text")[:300]
+                # rate_limited is the CLI's own word for "this session's allowance is gone,
+                # and here is when it comes back" — which is worth repeating verbatim,
+                # because it names an hour and a reader can act on it.
+                _answer_down("session limit" if got.get("rate_limited") else "cli refused",
+                             detail)
+                raise AnswererUnavailable(detail)
+            _answer_ok_again()
             budget.record(ANSWER_MODEL, int(got.get("in") or 0), int(got.get("out") or 0),
                           purpose + " · cli", estimated=not got.get("in"),
                           billed=False)      # the subscription, not the credit
@@ -534,7 +613,7 @@ def answer(question: str, hits: list[dict]) -> dict:
     for c in payload.get("citations", []):
         chunk = by_id.get(c.get("chunk_id"))
         quote = c.get("quote", "")
-        verified = bool(chunk and quote and _normalize(quote) in _normalize(chunk["text"]))
+        verified = _quote_verifies(quote, chunk["text"] if chunk else "")
         citations.append({"n": c.get("n"), "chunk_id": c.get("chunk_id"),
                           "quote": quote, "verified": verified})
     # The verdict is one signal and a verified quote is another; requiring at least

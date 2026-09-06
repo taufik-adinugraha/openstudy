@@ -1,0 +1,58 @@
+{
+ "_why": "Provenance batch 1 of 10, five questions each. This library is nine documents whose whole point is that they contradict each other over time — a WFH policy revoked by a hybrid one, a leave memo partly revised by a later memo — so the first batch asks the questions where citing the superseded document would be the failure.",
+ "rows": [
+  {
+   "q": "Berapa lama cuti tahunan, dan apakah sisanya bisa dibawa ke tahun berikutnya?",
+   "min_citations": 1,
+   "verified_citations": true,
+   "must_include": [
+    [
+     "009/2026",
+     "revisi",
+     "carry"
+    ]
+   ],
+   "why": "TWO MEMOS, ONE ANSWER. Memo 041/2025 sets the leave rule and Memo 009/2026 revises the carry-over. Citing only the older one is the error the library exists to demonstrate."
+  },
+  {
+   "q": "Apakah kebijakan WFH masih berlaku?",
+   "min_citations": 1,
+   "verified_citations": true,
+   "must_include": [
+    [
+     "03/2026",
+     "hybrid",
+     "dicabut",
+     "revoked"
+    ]
+   ],
+   "must_not_start": [
+    "ya",
+    "yes"
+   ],
+   "why": "SK 12/2024 is REVOKED by SK 03/2026. An answer that opens 'yes' and cites the revoked one is exactly the failure a provenance demo is built to show."
+  },
+  {
+   "q": "What does UU 27/2022 say about the rights of a data subject?",
+   "min_citations": 1,
+   "verified_citations": true,
+   "why": "A regulation rather than a company memo, and a PDF rather than markdown — the extraction path is different and the citation has to carry a page."
+  },
+  {
+   "q": "Berapa total klaim perjalanan tahun 2026?",
+   "must_include": [
+    [
+     "45",
+     "rp",
+     "total"
+    ]
+   ],
+   "why": "ARITHMETIC OVER ROWS, which goes to SQL rather than retrieval. The table has 45 rows and the answer should come from summing them, not from a passage that mentions a number."
+  },
+  {
+   "q": "Berapa besar uang lembur di perusahaan ini?",
+   "expect_mode": "declined",
+   "why": "NOT IN THE LIBRARY, checked rather than assumed. My first attempt asked about maternity leave and the handbook answers it — 'Cuti melahirkan adalah 3 bulan sesuai UU Ketenagakerjaan', cited and verified — so the assistant was right and the row was wrong. Overtime pay appears in none of the nine documents, verified by grep before this row was written."
+  }
+ ]
+}

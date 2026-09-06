@@ -457,9 +457,54 @@ def api_delete(body: dict):
     return {"ok": True, "kind": "document", "name": row["title"]}
 
 
+def ask_state() -> dict:
+    """Whether a question can be answered at all, and if not, why — in one place.
+
+    TWO WALLS, ONE ANSWER. A question needs an embedding to retrieve with and a model to
+    answer with, so it fails for two unrelated reasons: the session budget is spent, or the
+    embedder has no credit. The interface should not have to know that; it should ask one
+    question — can I ask? — and be told what to say when the answer is no.
+
+    Open to everyone on purpose. A visitor who cannot ask should still see WHY the box is
+    grey rather than a box that swallows their question and returns nothing.
+    """
+    spend = budget.spent()
+    emb = engine.embedder_state()
+    ans = engine.answerer_state()
+    if not ans.get("ok"):
+        return {
+            "ask_ok": False, "blocked": "answerer",
+            "reason": "The model that writes answers is not reachable right now. Retrieval "
+                      "and the library are unaffected — this is the answering step only.",
+            "detail": ans.get("detail") or ans.get("reason") or "",
+            "retry_in_s": ans.get("retry_in_s", 0),
+            "budget": spend, "embedder": emb, "answerer": ans,
+        }
+    if not emb.get("ok"):
+        return {
+            "ask_ok": False, "blocked": "embedder",
+            "reason": "The embedder has no credit, so questions cannot be retrieved for. "
+                      "Browsing the library still works.",
+            "detail": emb.get("detail") or emb.get("reason") or "",
+            "retry_in_s": emb.get("retry_in_s", 0),
+            "budget": spend, "embedder": emb, "answerer": ans,
+        }
+    if spend.get("remaining_usd", 0) <= 0 or spend.get("remaining_calls", 0) <= 0:
+        return {
+            "ask_ok": False, "blocked": "budget",
+            "reason": "This session has spent its budget. Browsing the library still works, "
+                      "and the meter below says what went where.",
+            "detail": f"${spend.get('used_usd', 0):.4f} of ${spend.get('cap_usd', 0):.2f}",
+            "retry_in_s": 0,
+            "budget": spend, "embedder": emb, "answerer": ans,
+        }
+    return {"ask_ok": True, "blocked": None, "reason": "", "detail": "",
+            "retry_in_s": 0, "budget": spend, "embedder": emb, "answerer": ans}
+
+
 @app.get("/api/quota")
 def api_quota():
-    return upload_usage()
+    return {**upload_usage(), **ask_state()}
 
 
 @app.get("/api/budget")
@@ -794,6 +839,19 @@ def ask(body: dict):
 
     try:
         result = engine.answer(question, hits)
+    except engine.AnswererUnavailable as e:
+        # Retrieval worked and cost nothing, so the passages are still worth showing.
+        return {"mode": "declined · answerer unavailable", "answer": str(e),
+                "citations": [{"n": i + 1, "chunk_id": h["chunk_id"], "quote": "",
+                               "verified": False, "source": h}
+                              for i, h in enumerate(hits[:4])],
+                "ask_state": ask_state(), "best_score": round(best, 3),
+                "latency_s": round(time.time() - t0, 2)}
+    except engine.EmbedderUnavailable as e:
+        # Nothing was retrieved and nothing can be: the question never reached a model.
+        return {"mode": "declined · embedder unavailable", "answer": str(e),
+                "citations": [], "ask_state": ask_state(),
+                "latency_s": round(time.time() - t0, 2)}
     except engine.ProviderBusy as e:
         # Retrieval already succeeded and cost nothing, so show where the answer lives.
         return {"mode": "declined · provider rate limit", "answer": str(e),

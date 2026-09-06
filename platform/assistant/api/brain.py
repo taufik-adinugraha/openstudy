@@ -2594,7 +2594,13 @@ DEFINITION_ASKED = re.compile(
 COMPOUND_ASK = re.compile(
     r"(?i)(?:\band\b|\bdan\b|,|;|\balso\b|\bserta\b)\s*(?:"
     r"why|how|what\s+for|when|where|which|who|"
-    r"kenapa|mengapa|bagaimana|kapan|dimana|di\s+mana|apa\s+gunanya|seberapa)\b"
+    # AND THE AUXILIARIES, which is how the second half is usually asked: "what is light
+    # pollution AND DOES any case here study it?" got the glossary entry and lost the
+    # question. Batch 7 fixed the question-word form; batch 22 found this one, and the two
+    # are the same sentence with a different hinge.
+    r"does|do|did|is|are|was|were|can|could|should|will|would|has|have|"
+    r"kenapa|mengapa|bagaimana|kapan|dimana|di\s+mana|apa\s+gunanya|seberapa|"
+    r"apakah|bisakah|adakah|bisa)\b"
     r"|\b(?:why|kenapa|mengapa)\s+(?:is\s+it\s+important|does\s+it\s+matter|penting|matters)\b")
 
 
