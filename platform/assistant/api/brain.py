@@ -2671,7 +2671,8 @@ REPHRASE_ASK = re.compile(
     r"secara\s+sederhana|dengan\s+kata\s+lain)\b")
 
 
-def definition_hit(q: str, path: str | None = None) -> tuple[str, str] | None:
+def definition_hit(q: str, path: str | None = None,
+                   model_available: bool = True) -> tuple[str, str] | None:
     """The glossary term this question is asking for, or None.
 
     ONE DEFINITION OF THE RULE, because there were two. answer() applied the length test
@@ -2696,7 +2697,13 @@ def definition_hit(q: str, path: str | None = None) -> tuple[str, str] | None:
     # answer a question that continues past it.
     if COMPOUND_ASK.search(q):
         return None
-    if REPHRASE_ASK.search(q):
+    # ONLY WHEN THERE IS SOMETHING BETTER TO SEND IT TO. Handing a rephrase request past
+    # the glossary is right when a model will take it and answer in the reader's own
+    # register. With no model available it is a straight downgrade: the reader asking
+    # "tolong jelaskan pakai bahasa sehari-hari" stopped getting the definition and
+    # started getting "Ini yang paling cocok." — a bare router pointer. The site's own
+    # words, in the wrong register, beat no words at all.
+    if REPHRASE_ASK.search(q) and model_available:
         return None
     return hit if DEFINITION_ASKED.search(q) else None
 
@@ -2855,7 +2862,7 @@ def plan(q: str, path: str | None, allow_claude: bool,
     have_claude = "claude" in on and allow_claude and claude_route(author) is not None
     have_gemini = "gemini" in on and bool(_env("GEMINI_API_KEY"))
 
-    if definition_hit(q, path):
+    if definition_hit(q, path, have_claude or have_gemini):
         return "none", "definition: the glossary has the site's own words"
 
     if WHERE_AM_I.search(_plain(q)) and page_here(path):
@@ -3939,7 +3946,7 @@ def answer(question: str, history: list | None = None, path: str | None = None,
                           "put the detail in an email.",
                 "links": [{"url": CONTACT, "label": "How to get in touch"}]}
 
-    hit = definition_hit(q, path)
+    hit = definition_hit(q, path, allow_claude and claude_route(author) is not None)
     if hit:
         term, plain = hit
         # The 79 definitions are English, written by the person who built the
