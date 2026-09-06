@@ -422,6 +422,38 @@ def _rate_limited(exc: Exception) -> float | None:
     return float(m.group(1)) if m else 30.0
 
 
+
+def _neighbour_text(chunk_id: int) -> str:
+    """The cited chunk with the passage either side of it, in document order.
+
+    WHERE WE CUT THE DOCUMENT IS OUR ARTEFACT, NOT THE DOCUMENT'S. A model given
+    consecutive excerpts reads them as continuous prose, because they are, and quotes a
+    sentence that begins in one and ends in the next. "Ketentuan lebih lanjut mengenai
+    tata cara pengenaan sanksi administratif ... diatur dalam Peraturan Pemerintah"
+    starts before the chunk it was cited against and finishes inside it. Calling that
+    unverified blames the model for a boundary we chose.
+
+    Only the immediate neighbours, and only within the same document: two chunks apart
+    is a different passage, and the next document is not evidence for this one.
+    """
+    try:
+        import store
+        con = store.connect()
+        try:
+            row = con.execute("SELECT doc_id FROM chunks WHERE id = ?",
+                              (chunk_id,)).fetchone()
+            if not row:
+                return ""
+            rows = con.execute(
+                "SELECT text FROM chunks WHERE doc_id = ? AND id BETWEEN ? AND ? "
+                "ORDER BY id", (row["doc_id"], chunk_id - 1, chunk_id + 1)).fetchall()
+        finally:
+            con.close()
+    except Exception:                                    # noqa: BLE001
+        return ""
+    return "\n".join(r["text"] or "" for r in rows)
+
+
 def _quote_verifies(quote: str, text: str) -> bool:
     """Does this quotation actually appear in the chunk it cites?
 
@@ -819,6 +851,10 @@ def answer(question: str, hits: list[dict]) -> dict:
         chunk = by_id.get(c.get("chunk_id"))
         quote = c.get("quote", "")
         verified = _quote_verifies(quote, chunk["text"] if chunk else "")
+        if not verified and chunk and quote:
+            # One more chance, against the passage either side: a sentence our chunker
+            # cut in half is still a sentence the document contains.
+            verified = _quote_verifies(quote, _neighbour_text(c.get("chunk_id")))
         citations.append({"n": c.get("n"), "chunk_id": c.get("chunk_id"),
                           "quote": quote, "verified": verified})
     # The verdict is one signal and a verified quote is another; requiring at least
