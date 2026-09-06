@@ -4,11 +4,15 @@ in memory as one matrix for cosine search — the corpus is demo-scale."""
 from __future__ import annotations
 
 import sqlite3
+import os
 from pathlib import Path
 
 import numpy as np
 
-DB_PATH = Path(__file__).resolve().parent / "knowledge.db"
+# KNOWLEDGE_DB points this at another library — a scratch copy to test the seed against, a
+# second corpus, a restore being checked before it replaces the real one. Default unchanged.
+DB_PATH = Path(os.environ.get("KNOWLEDGE_DB")
+               or (Path(__file__).resolve().parent / "knowledge.db"))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS docs (

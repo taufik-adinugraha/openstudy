@@ -49,6 +49,16 @@ CALL_CAP = int(_env("SESSION_CALL_CAP", "400"))
 # writing and they change; override with PROVENANCE_PRICES rather than editing, and
 # check them against the provider's own page before quoting a figure to anyone.
 DEFAULT_PRICES = {
+    # KEYED BY FAMILY AS WELL AS VERSION. price_for() matches the longest key contained in
+    # the model name, so a family key catches the next version automatically. Without one,
+    # "claude-sonnet-5" matched nothing — "claude-sonnet-4-5" is not a substring of it — and
+    # fell through to FALLBACK_PRICE, which is opus at 15/75. Every Sonnet answer was
+    # recorded at five times its rate, and the meter that exists to be trustworthy was the
+    # thing lying.
+    "claude-sonnet":     {"in": 3.00, "out": 15.00},
+    "claude-haiku":      {"in": 1.00, "out": 5.00},
+    "claude-opus":       {"in": 15.00, "out": 75.00},
+    "claude-fable":      {"in": 3.00, "out": 15.00},
     "claude-haiku-4-5":  {"in": 1.00, "out": 5.00},
     "claude-sonnet-4-5": {"in": 3.00, "out": 15.00},
     "claude-sonnet-4":   {"in": 3.00, "out": 15.00},
@@ -93,10 +103,22 @@ CREATE TABLE IF NOT EXISTS spend (
     at TEXT NOT NULL,
     model TEXT, purpose TEXT,
     tokens_in INTEGER, tokens_out INTEGER,
-    usd REAL, estimated INTEGER DEFAULT 0
+    usd REAL, estimated INTEGER DEFAULT 0,
+    -- BILLED SAYS WHETHER THE MONEY WAS REAL. An answer from the Claude CLI runs on the
+    -- author's subscription: the usd figure is what the same call WOULD have cost through
+    -- the API, which is the number worth knowing and not a number anyone paid. Counting it
+    -- against a credit ceiling would stop the demo for money nobody spent, and leaving it
+    -- out entirely would hide what the assistant costs to run. So it is recorded, and
+    -- labelled.
+    billed INTEGER DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS spend_at ON spend(at);
 """
+
+# CREATE TABLE IF NOT EXISTS does nothing to a table that already exists, so the column has
+# to be added to the ledger that is already on disk. Postponing this until something reads
+# `billed` would have made the first CLI answer on a live box a 500.
+MIGRATIONS = ("ALTER TABLE spend ADD COLUMN billed INTEGER DEFAULT 1",)
 
 
 class BudgetExceeded(Exception):
@@ -107,6 +129,11 @@ def _con() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    for stmt in MIGRATIONS:
+        try:
+            con.execute(stmt)
+        except Exception:                     # noqa: BLE001 — already applied
+            pass
     return con
 
 
@@ -155,7 +182,13 @@ def spent() -> dict:
         row = con.execute(
             "SELECT coalesce(sum(usd), 0) AS usd, count(*) AS calls, "
             "coalesce(sum(tokens_in), 0) AS tin, coalesce(sum(tokens_out), 0) AS tout "
-            f"FROM spend WHERE at >= ? AND purpose NOT IN ({holes})", args).fetchone()
+            f"FROM spend WHERE at >= ? AND purpose NOT IN ({holes}) "
+            "AND coalesce(billed, 1) = 1", args).fetchone()
+        # What the subscription answered, priced as if it had been bought. Shown, never
+        # counted against the ceiling.
+        sub = con.execute(
+            "SELECT coalesce(sum(usd), 0) AS usd, count(*) AS calls FROM spend "
+            "WHERE at >= ? AND coalesce(billed, 1) = 0", (window_start(),)).fetchone()
         # Reported apart, not lumped together: indexing is a setup cost the operator
         # chose, an evaluation is not demo traffic at all, and calling both "indexing"
         # made a $0.44 benchmark look like the cost of building the index.
@@ -187,6 +220,12 @@ def spent() -> dict:
             "share": share,
             "calls": calls, "tokens_in": row["tin"], "tokens_out": row["tout"],
             "window_hours": WINDOW_HOURS,
+            # Priced as if bought, paid from a subscription. Beside the real total, never
+            # inside it: a ceiling that stops the demo for money nobody spent is worse than
+            # no ceiling, and a meter that hides what the assistant costs to run is worse
+            # than no meter.
+            "subscription_usd": round(sub["usd"], 6),
+            "subscription_calls": sub["calls"],
             "by_model": [dict(r) for r in by_model],
             "recent": [dict(r) for r in recent]}
 
@@ -221,17 +260,19 @@ def check(model: str, prompt: str, max_out_tokens: int = 1200, purpose: str = ""
 
 
 def record(model: str, tokens_in: int, tokens_out: int, purpose: str = "",
-           estimated: bool = False) -> dict:
+           estimated: bool = False, billed: bool = True) -> dict:
     if EVAL:
         purpose = "eval"
     usd = cost_usd(model, tokens_in, tokens_out)
     con = _con()
     try:
         con.execute("INSERT INTO spend (at, model, purpose, tokens_in, tokens_out, usd, "
-                    "estimated) VALUES (?,?,?,?,?,?,?)",
+                    "estimated, billed) VALUES (?,?,?,?,?,?,?,?)",
                     (datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
-                     model, purpose, tokens_in, tokens_out, usd, int(estimated)))
+                     model, purpose, tokens_in, tokens_out, usd, int(estimated),
+                     int(billed)))
         con.commit()
     finally:
         con.close()
-    return {"usd": round(usd, 6), "tokens_in": tokens_in, "tokens_out": tokens_out}
+    return {"usd": round(usd, 6), "tokens_in": tokens_in, "tokens_out": tokens_out,
+            "billed": bool(billed)}

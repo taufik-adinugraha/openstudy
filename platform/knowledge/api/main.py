@@ -6,6 +6,7 @@ import datetime
 import hashlib
 import json
 import os
+import secrets
 import re
 import sqlite3
 import tempfile
@@ -13,7 +14,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, Form, UploadFile
+from fastapi import FastAPI, Form, UploadFile, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 import budget
@@ -123,6 +125,103 @@ TABLE_META = {
 }
 
 app = FastAPI(title="knowledge-demo")
+
+
+# WHOSE MACHINE THE REQUEST CAME FROM, decided once and handed to engine.py, which uses it
+# for one thing: refusing to answer a stranger on the author's Claude subscription.
+#
+# request.client.host IS ALWAYS 127.0.0.1 HERE, and that is the trap. nginx proxies from
+# localhost, so every proxied request looks local no matter who sent it — the peer address
+# is nginx's. What identifies the caller is X-Forwarded-For, which nginx sets and which the
+# app must therefore read rather than the socket. Today nginx's own allow/deny means only a
+# loopback caller gets this far; this makes the rule survive that block being loosened,
+# which is a config edit away.
+_LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+# THE AUTHOR GATE THIS SERVICE NEVER HAD. Every endpoint here deletes sources, runs SQL,
+# uploads documents or spends embedding credit, and none of them asked who was calling: the
+# only protection was an nginx allow/deny pinned to 127.0.0.1. That worked and it made the
+# demo unusable — a browser on provenance.openstudy.id gets 403 for /api/library and the
+# page reports "API OFFLINE", which is the site telling the truth about its own lockdown.
+#
+# So the app authenticates now and nginx can let the world knock. Same shape as the site
+# assistant: a key in .env, a cookie whose value IS the key, one comparison in constant
+# time. KNOWLEDGE_DEV_KEY if set, otherwise the site's ASSISTANT_DEV_KEY, so unlocking twice
+# is not required for one person.
+DEV_COOKIE = "os_author"
+
+# WHAT A VISITOR MAY DO, and the line is side effects rather than sensitivity. The documents
+# in here are synthetic — an employee handbook, two HR memos, a travel policy, a couple of
+# regulations — and a provenance demo that nobody can look inside is a demo of nothing. So
+# reading the shelf is open: what is on it, what tables exist, what the budget has spent.
+#
+# Everything that WRITES or SPENDS stays with the author. Upload, retitle, delete, connect a
+# database, run SQL, embed, and ask — ask because a question costs an embedding call and a
+# model call, and an open answer endpoint is an open wallet. That is the same reason the site
+# assistant meters its own.
+OPEN_PATHS = {"/api/unlock", "/api/lock",
+              "/api/library", "/api/tables", "/api/sources", "/api/quota", "/api/budget"}
+
+
+def _dev_key() -> str:
+    return (os.environ.get("KNOWLEDGE_DEV_KEY")
+            or os.environ.get("ASSISTANT_DEV_KEY") or "").strip()
+
+
+def is_author(request: Request) -> bool:
+    """True when this request carries the author cookie, or came from this machine.
+
+    LOCAL STILL COUNTS, because that is how the work is done: over an SSH tunnel, from a
+    script on the box, from curl in a terminal. What changes is that being local is no
+    longer the ONLY way in.
+    """
+    fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    peer = (request.client.host if request.client else "") or ""
+    if (fwd or peer) in _LOOPBACK:
+        return True
+    want = _dev_key()
+    got = request.cookies.get(DEV_COOKIE, "")
+    return bool(want) and bool(got) and secrets.compare_digest(got, want)
+
+
+@app.middleware("http")
+async def _gate(request: Request, call_next):
+    author = is_author(request)
+    # engine uses this for one thing: refusing to answer a stranger on the author's Claude
+    # subscription, which is licensed to its holder and not to a website's visitors.
+    engine.set_local_request(author)
+    path = request.url.path
+    if path.startswith("/api/") and path not in OPEN_PATHS and not author:
+        return JSONResponse(
+            {"error": "not unlocked",
+             "detail": "You can browse this library — what is on the shelf, the tables and "
+                       "the budget are open. Asking a question, uploading, deleting and "
+                       "running SQL are the author's, because each one spends money or "
+                       "changes what is here. Visit /api/unlock?k=<key> once in this "
+                       "browser if that is you."},
+            status_code=403)
+    return await call_next(request)
+
+
+@app.get("/api/unlock")
+def unlock(request: Request, k: str = "") -> JSONResponse:
+    """Set the author cookie for this browser. The cookie's value is the key."""
+    want = _dev_key()
+    if not want or not k or not secrets.compare_digest(k, want):
+        # Identical whether the key is wrong or unset: a probe learns nothing either way.
+        return JSONResponse({"ok": False}, status_code=403)
+    r = JSONResponse({"ok": True, "answer_provider": os.environ.get("ANSWER_PROVIDER", ""),
+                      "cli": engine.cli_available()})
+    r.set_cookie(DEV_COOKIE, want, max_age=60 * 60 * 24 * 180, httponly=True,
+                 samesite="lax", secure=True, path="/")
+    return r
+
+
+@app.get("/api/lock")
+def lock() -> JSONResponse:
+    r = JSONResponse({"ok": True})
+    r.delete_cookie(DEV_COOKIE, path="/")
+    return r
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 index = store.Index()
 

@@ -11,7 +11,10 @@ trusted. If the corpus doesn't contain the answer, the assistant says so.
 from __future__ import annotations
 
 import json
+import contextvars
 import os
+import pathlib
+import sys
 import re
 import time
 
@@ -116,6 +119,67 @@ def model():
     return _model
 
 
+# ── is the embedder actually able to answer? ─────────────────────────────────────────
+#
+# A RATE LIMIT AND AN EMPTY BALANCE LOOK IDENTICAL TO A RETRY LOOP, and only one of them is
+# worth waiting for. On 2026-09-06 the key ran out of credit and every embedding call spent
+# six attempts and about seven minutes backing off before failing — a seed run sat there
+# silently doing that, and the reader's page said nothing at all. Retrying a refill that is
+# not coming is the one thing backoff must not do.
+#
+# So exhaustion is remembered. The first call to discover it records the reason; every call
+# after that fails immediately with the same sentence, until COOL_OFF has passed and one
+# probe is allowed through. A top-up therefore recovers on its own, within five minutes,
+# with no restart — which matters because the person who tops up is not always the person
+# watching the service.
+EMBED_COOL_OFF = int(os.environ.get("EMBED_COOL_OFF", "300"))
+_EMBED_DOWN: dict = {"since": 0.0, "reason": "", "detail": ""}
+
+
+def _embed_down(reason: str, detail: str = "") -> None:
+    _EMBED_DOWN.update(since=time.time(), reason=reason, detail=detail[:300])
+    print(f"[engine] embedder unavailable: {reason} — {detail[:160]}", flush=True)
+
+
+def _embed_ok_again() -> None:
+    if _EMBED_DOWN["since"]:
+        print("[engine] embedder recovered", flush=True)
+    _EMBED_DOWN.update(since=0.0, reason="", detail="")
+
+
+def embedder_state() -> dict:
+    """What the UI needs to decide whether asking is possible at all."""
+    since = _EMBED_DOWN["since"]
+    if not since:
+        return {"ok": True, "provider": EMBED_PROVIDER, "model": HOSTED_EMBED_MODEL}
+    waited = time.time() - since
+    return {
+        "ok": False,
+        "provider": EMBED_PROVIDER,
+        "model": HOSTED_EMBED_MODEL,
+        "reason": _EMBED_DOWN["reason"],
+        "detail": _EMBED_DOWN["detail"],
+        "since_s": int(waited),
+        # After the cool-off the next real call is allowed through as a probe, so the UI can
+        # say "trying again shortly" rather than "broken".
+        "retry_in_s": max(0, EMBED_COOL_OFF - int(waited)),
+    }
+
+
+def _embed_blocked() -> str:
+    """The reason to refuse right now, or "" when a call may proceed."""
+    since = _EMBED_DOWN["since"]
+    if not since:
+        return ""
+    if time.time() - since >= EMBED_COOL_OFF:
+        return ""                      # let one through; success clears the state
+    return _EMBED_DOWN["detail"] or _EMBED_DOWN["reason"]
+
+
+class EmbedderUnavailable(RuntimeError):
+    """Raised when embedding cannot happen at all — no credit, no key, no permission."""
+
+
 def _gemini_embed(texts: list[str], task: str) -> np.ndarray:
     """Hosted embeddings, batched, with backoff.
 
@@ -129,7 +193,13 @@ def _gemini_embed(texts: list[str], task: str) -> np.ndarray:
 
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if not key:
-        raise RuntimeError("EMBED_PROVIDER=gemini but no GEMINI_API_KEY is set")
+        _embed_down("no key", "EMBED_PROVIDER=gemini but no GEMINI_API_KEY is set")
+        raise EmbedderUnavailable("EMBED_PROVIDER=gemini but no GEMINI_API_KEY is set")
+    blocked = _embed_blocked()
+    if blocked:
+        # Fail in milliseconds rather than in minutes. The reason is the one recorded when
+        # the wall was first hit, so the reader is told the same thing every time.
+        raise EmbedderUnavailable(blocked)
     client = genai.Client(api_key=key)
     out: list[list[float]] = []
     for i in range(0, len(texts), EMBED_BATCH):
@@ -161,16 +231,28 @@ def _gemini_embed(texts: list[str], task: str) -> np.ndarray:
                 out.extend(got)
                 budget.record(HOSTED_EMBED_MODEL,
                               budget.estimate_tokens(" ".join(part)), 0, "embed")
+                _embed_ok_again()
                 break
+            except EmbedderUnavailable:
+                raise
             except Exception as exc:  # noqa: BLE001
                 wait = _rate_limited(exc)
                 if wait is None:
-                    raise
+                    # Not a rate limit: a bad key, a revoked permission, a billing wall.
+                    # None of those improve by waiting, and pretending otherwise is what
+                    # made an empty balance look like a slow minute.
+                    _embed_down("provider refused", str(exc))
+                    raise EmbedderUnavailable(str(exc)[:300]) from exc
                 time.sleep(min(wait, 20) * (attempt + 1))
         else:
-            raise ProviderBusy(
-                "The embedding quota is exhausted for this key. Free-tier embedding is "
-                "rate-limited, and a large upload needs many calls.", 60)
+            # SIX BACKOFFS AND STILL REFUSED is not a busy minute. Whatever the provider
+            # called it, this key cannot embed right now, and the next caller should be told
+            # in milliseconds rather than discovering it over another seven.
+            _embed_down("quota exhausted",
+                        "The embedding quota for this key is exhausted — six attempts with "
+                        "backoff were all refused. If this is a paid key, check the balance; "
+                        "if it is free-tier, the per-minute allowance is the limit.")
+            raise EmbedderUnavailable(_EMBED_DOWN["detail"])
     if len(out) != len(texts):
         raise RuntimeError(f"embedded {len(out)} of {len(texts)} texts — refusing to "
                            f"return a partial result that a caller would zip and truncate")
@@ -282,12 +364,88 @@ def _llm(prompt: str, purpose: str = "answer", system: str | None = None) -> tup
             f"{wait:.0f} second(s). Retrieval still works in the meantime.", wait) from exc
 
 
+# ── the author's own subscription, via the Claude CLI ────────────────────────────────
+#
+# WHY A THIRD PROVIDER. Answering here has been Claude-API-or-Gemini, and the API key has no
+# credit, so in practice every answer came from Gemini while Gemini's real job on this
+# service is embeddings. The author wants to judge the assistant on Sonnet without buying
+# credit to do it, which is exactly what the site assistant already does: `claude -p` on the
+# holder's own subscription.
+#
+# THE MODULE IS REUSED, NOT REWRITTEN. platform/assistant/api/claude_cli.py already handles
+# the timeout, the single-slot semaphore, the empty working directory, stripping
+# ANTHROPIC_API_KEY out of the child so a key in .env cannot silently turn a subscription
+# answer into a billed one, and reading the CLI's error envelope for the sentence a human
+# should see. A second copy of that would be a second thing to get wrong.
+#
+# AND IT NEVER ANSWERS A STRANGER. A Claude subscription is licensed for interactive use by
+# its holder, not as a backend for a website's visitors. nginx already restricts /api/ to
+# 127.0.0.1, but nginx is one config file away from not doing that, so the rule is enforced
+# here too: the CLI provider refuses unless the request arrived from this machine.
+_LOCAL_REQUEST: "contextvars.ContextVar[bool]" = contextvars.ContextVar(
+    "knowledge_local_request", default=False)
+
+
+def set_local_request(is_local: bool) -> None:
+    """Called once per request by main.py's middleware."""
+    _LOCAL_REQUEST.set(bool(is_local))
+
+
+def _claude_cli():
+    """The site assistant's CLI module, imported by path. None if it is not reachable."""
+    global _CLI
+    if _CLI is not None:
+        return _CLI or None
+    here = pathlib.Path(__file__).resolve().parent
+    cand = here.parent.parent / "assistant" / "api"
+    try:
+        if str(cand) not in sys.path:
+            sys.path.insert(0, str(cand))
+        import claude_cli as _mod
+        _CLI = _mod
+    except Exception:                                  # noqa: BLE001
+        _CLI = False
+    return _CLI or None
+
+
+_CLI = None
+
+
+def cli_available() -> bool:
+    mod = _claude_cli()
+    return bool(mod and mod.available())
+
+
 def _llm_call(prompt: str, purpose: str, sys_prompt: str) -> tuple[str, str]:
-    want = os.environ.get("ANSWER_PROVIDER", "").lower()
+    want = os.environ.get("ANSWER_PROVIDER", "").lower().replace("_", "-")
     have_claude = bool(os.environ.get("ANTHROPIC_API_KEY"))
     gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-    if want not in ("claude", "gemini"):
+    if want in ("cli", "claude-cli"):
+        want = "cli"
+    elif want not in ("claude", "gemini"):
         want = "claude" if have_claude else ("gemini" if gemini_key else "")
+
+    if want == "cli":
+        mod = _claude_cli()
+        if not _LOCAL_REQUEST.get():
+            # Not an error the reader should meet: fall through to a provider that is
+            # licensed to answer them.
+            want = "claude" if have_claude else ("gemini" if gemini_key else "")
+        elif mod is None or not mod.available():
+            want = "claude" if have_claude else ("gemini" if gemini_key else "")
+        else:
+            model = os.environ.get("CLAUDE_MODEL", "sonnet")
+            # NOT budget.check()ed, deliberately. The budget guards CREDIT, and this call
+            # spends none — it is the author's subscription. Recording it keeps the meter
+            # honest about what the same answer would have cost; blocking on it would stop
+            # the author testing because of money nobody spent.
+            got = mod.run(prompt, model=model, system=sys_prompt)
+            if got.get("error") or not got.get("text"):
+                raise RuntimeError(f"claude cli: {str(got.get('error'))[:200]}")
+            budget.record(ANSWER_MODEL, int(got.get("in") or 0), int(got.get("out") or 0),
+                          purpose + " · cli", estimated=not got.get("in"),
+                          billed=False)      # the subscription, not the credit
+            return got["text"], f"claude cli ({got.get('model') or model})"
 
     if want == "claude" and have_claude:
         import anthropic
