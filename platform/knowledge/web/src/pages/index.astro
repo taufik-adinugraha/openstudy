@@ -510,8 +510,10 @@ import "../styles/tokens.css";
         box.hidden = false;
         const cols = (d.columns || []).map((c) => c.name);
         const head = cols.map((c) => `<th>${esc(c)}</th>`).join("");
+        /* run_sql returns rows positionally, not keyed by column name — indexing them
+           by name renders a table of empty cells that looks like a load failure. */
         const body = (d.rows || []).map((r) =>
-          `<tr>${cols.map((c) => `<td>${esc(String(r[c] ?? ""))}</td>`).join("")}</tr>`).join("");
+          `<tr>${cols.map((c, i) => `<td>${esc(String(Array.isArray(r) ? (r[i] ?? "") : (r[c] ?? "")))}</td>`).join("")}</tr>`).join("");
         const meanings = Object.entries(d.described || {})
           .map(([c, m]) => `<div class="col-note"><b>${esc(c)}</b> ${esc(m)}</div>`).join("");
         box.innerHTML =
