@@ -153,7 +153,12 @@ def main() -> int:
     for path, title, kind, note, present in tabular:
         print(f"  table {kind:11} {'':>12}  {title[:52]}")
     print()
-    if not todo and not force:
+    # TABLES ARE WORK TOO. This counted only prose, so a corpus whose documents were all
+    # present but whose spreadsheets had never loaded reported "nothing to do" and
+    # returned — which is how the travel-claims table stayed missing from every seeded
+    # library while the plan printed it, twice, one line above the claim that there was
+    # nothing to do.
+    if not todo and not tabular and not force:
         print("  nothing to do — every document in the corpus is already in the library.")
         return 0
 
