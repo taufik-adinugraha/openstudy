@@ -109,7 +109,7 @@ def spent_on(purpose: str) -> dict:
     try:
         r = con.execute(
             "SELECT coalesce(sum(usd), 0) AS usd, count(*) AS calls FROM spend "
-            "WHERE ts >= ? AND purpose LIKE ?",
+            "WHERE at >= ? AND purpose LIKE ?",
             (window_start(), f"{purpose}%")).fetchone()
     finally:
         con.close()
