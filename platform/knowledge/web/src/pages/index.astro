@@ -116,6 +116,17 @@ import "../styles/tokens.css";
           : d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
       };
 
+      /* WHERE A DATABASE LIVES IS NOT ITS NAME. A sqlite connection's "database" is an
+         absolute path on the server — long, with no spaces for the browser to break at,
+         so it ran straight out of the card — and it tells a reader nothing except where
+         our filesystem is. Host for a networked engine, filename for a file. */
+      const dbLabel = (c) => {
+        const d = c.shown || {};
+        if (d.host) return d.host + (d.port ? `:${d.port}` : "");
+        const f = String(d.database || "");
+        return f.split("/").pop() || f;
+      };
+
       /* Counts first. What the assistant is working from is a number you can trust at a
          glance; the file list is a click away, because a long list is not a status. */
       async function loadLibrary() {
@@ -162,7 +173,7 @@ import "../styles/tokens.css";
               const cs = src.databases.connections || [];
               detail.innerHTML = cs.length ? cs.map((c) => `
                 <div class="doc"><b>${esc(c.alias)}</b>
-                  <span class="note">${esc(c.engine)} · ${esc(c.shown.host || c.shown.database || "")}` +
+                  <span class="note">${esc(c.engine)} · ${esc(dbLabel(c))}` +
                   ` · ${c.n_tables} tables</span>
                   <span class="note ${/confirmed/.test(c.read_only || "") ? "" : "warn"}">${esc(c.read_only || "")}</span>
                   <button class="drop-conn" data-alias="${esc(c.alias)}">Disconnect</button>
@@ -1027,6 +1038,10 @@ import "../styles/tokens.css";
                             letter-spacing: 0.08em; color: var(--accent);
                             text-transform: uppercase; margin-bottom: 4px; }
       #doc-more { margin-top: 10px; }
+      /* Long unbroken strings — a path, a URL, an identifier — must wrap rather than
+         run out of the card that holds them. */
+      .doc, .doc b, .doc .note, .col-note { overflow-wrap: anywhere; word-break: break-word; }
+      .doc { min-width: 0; }
     </style>
   </body>
 </html>

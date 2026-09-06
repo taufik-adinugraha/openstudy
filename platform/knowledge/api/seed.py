@@ -187,8 +187,18 @@ def main() -> int:
 
     for path, title, kind, note, present in tabular:
         try:
-            info = tables.ingest_table(path, title, TABLE_COLUMNS.get(path.name))
-            print(f"  table    {info.get('rows', '?')} rows  {title[:56]}")
+            cols = TABLE_COLUMNS.get(path.name)
+            info = tables.ingest_table(path, title, cols)
+            # SATISFYING THE GATE IS NOT THE SAME AS RECORDING THE ANSWER. ingest_table
+            # takes the descriptions to decide whether the table may be loaded at all,
+            # and then discards them — persisting is describe_columns' job. So a seeded
+            # table passed the "someone must have said what these mean" check and then
+            # sat in the library with no stated meanings at all, which is what the
+            # reader and the SQL writer both go looking for.
+            if cols:
+                tables.describe_columns(info.get("table") or title, cols)
+            print(f"  table    {info.get('rows', '?')} rows  {title[:56]}"
+                  f"{f' · {len(cols)} columns described' if cols else ''}")
         except Exception as exc:                       # noqa: BLE001
             print(f"  table FAILED {title}: {exc}")
 
