@@ -3912,6 +3912,20 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
                 shown += len(emit)
                 yield ("delta", emit)
 
+    # NOTHING CAME BACK, AND THAT IS AN OUTAGE RATHER THAN A BAD ANSWER. The widget
+    # streams, so this is the path a reader actually meets — and when the subscription
+    # reached its session limit the route ended the stream with no text and no error
+    # event, so the reply fell through to _shape's "the model answered in a shape I
+    # could not read, which is my fault rather than a gap in the site". A reader who
+    # cannot be answered at all was told the answer was merely unreadable, and the box
+    # stayed open to be asked again with the same result.
+    if answer_mode() == "plain" and not whole.strip():
+        detail = str(info.get("error") or info.get("status")
+                     or "the model returned nothing")
+        answerer_down(detail, getattr(route, "__name__", "claude_api"))
+        yield ("error", detail)
+        return
+
     if answer_mode() == "plain":
         prose, plinks = split_plain(whole)
         tail = {"links": plinks} if plinks else {}
