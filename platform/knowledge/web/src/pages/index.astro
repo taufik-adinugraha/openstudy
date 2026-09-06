@@ -244,9 +244,12 @@ import "../styles/tokens.css";
            says so in one sentence, before the click rather than after it. */
         document.body.classList.toggle("guest", s && s.authorized === false);
         if (s && s.authorized === false) {
-          note.textContent = "You can browse this library, open any document and read " +
-            "every citation. Asking questions is limited to this demo's author, so the " +
-            "box below is closed — the answers already in this conversation are real ones.";
+          // Says what a visitor CAN do and stops. The removed half explained that the
+          // box was closed and claimed "the answers already in this conversation are
+          // real ones" — which on a fresh load is a sentence about a conversation that
+          // has not happened. The placeholder in the field already says who may ask.
+          note.textContent = "You can browse this library, open any document, read every "
+            + "citation, and add a document of your own.";
           note.hidden = false;
           input.disabled = true; if (btn) btn.disabled = true;
           input.placeholder = "Browsing is open — asking is limited to the author";
