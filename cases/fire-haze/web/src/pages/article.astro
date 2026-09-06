@@ -26,6 +26,10 @@ import CI from "../data/auc_ci.json";
 import DL from "../data/dl_results.json";
 import GATES from "../data/dl_gates.json";
 const dlG = Object.fromEntries(GATES.gates.map((g) => [g.id, g]));
+// The run reports per lead now, so results.full.per_fold no longer exists — reading the
+// old shape is what 404'd this article after the second run landed.
+const dlF = DL.results.full;
+const dlA = DL.results.ablation;
 
 /* The case's validated chart palette, unchanged: model / climatology / persistence / CEMS FWI.
    --fire is never used for a series here either, so a hot dot still means "something burned". */
@@ -1510,63 +1514,87 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
 
       <section id="s16">
-        <h2><span class="num">16</span> A neural network, and what it could not settle</h2>
+        <h2><span class="num">16</span> A neural network, and what it could not do</h2>
 
         <p class="lede">
           A deep model was trained on this case's own raster — { GATES.artefact }, a
           { DL.params.toLocaleString("en-US") }-parameter dilated CNN with a
           { DL.receptive_field_cells }-cell field of view, fitted on a { DL.host.gpu_name }
-          across seasons { DL.seasons.join(", ") } with { GATES.gates.length } gates written
-          down before it ran. It reports here for one reason: five of those six gates were
-          never actually measured, and the sixth failed.
+          across seasons { DL.seasons.join(", ") }. Six gates were written down before it
+          ran. All six were measured, and all six failed.
         </p>
 
-        <h3>The one comparison this run supports</h3>
+        <h3>The gate that carries the finding</h3>
         <p>
-          Gate <b>{ dlG["G-F5"].id }</b> is the matched one. Same architecture, same depth,
-          same schedule, same { DL.blocks } spatial blocks and the same 2,429 day-samples —
-          the only difference is the kernel: 3×3 against 1×1, a field of view against none.
-          Nothing else can attribute a difference to spatial context, which is why it was
-          registered as the gate that carries the argument alongside
-          { dlG["G-F2"].id }.
+          <b>{ dlG["G-F5"].id }</b> is the only comparison here that controls everything.
+          Same architecture, same depth, same schedule, the same { DL.blocks } spatial
+          blocks and the same 2,429 day-samples — the one difference is the kernel: 3×3
+          against 1×1, a field of view against none.
         </p>
         <p>
-          It failed, and not narrowly. The model with a neighbourhood scored
-          <b>{ DL.results.full.pooled_auc }</b>; the model without one scored
-          <b>{ DL.results.ablation.pooled_auc }</b>. The gate asked for the full model to be
-          ahead by { dlG["G-F5"].threshold.full_model_auc_exceeds_1x1_ablation_by }; it is
-          behind by { (DL.results.ablation.pooled_auc - DL.results.full.pooled_auc).toFixed(4) }.
-          Every fold agrees, and both models sit below the tabular baseline this case already
-          publishes ({ DL.baseline.spatially_blocked_auc["1"] } at one day). Giving the
-          network a view of its neighbours made it worse at the job.
+          The model with a neighbourhood scored
+          <b>{ dlF.by_lead["1"].pooled_auc }</b> at one day. The model without one scored
+          <b>{ dlA.by_lead["1"].pooled_auc }</b>. The gate asked the full model to be ahead
+          by { dlG["G-F5"].threshold.full_model_auc_exceeds_1x1_ablation_by }; it is behind
+          by { (dlA.by_lead["1"].pooled_auc - dlF.by_lead["1"].pooled_auc).toFixed(6) }.
+          Giving the network sight of its neighbours cost it more than a tenth of an AUC.
+        </p>
+        <p>
+          That result also disposes of the obvious objection. The CNN reads 2,429
+          whole-domain days where the tabular model reads 4,748,695 cell-days — a
+          1,955× asymmetry, declared in the registration precisely because it would
+          confound any comparison between them. But the 1×1 ablation carries that same
+          disadvantage and lands at { dlA.by_lead["1"].pooled_auc }, within a whisker of
+          the tabular model's { DL.baseline.spatially_blocked_auc["1"] }. A network
+          starved of samples still matches LightGBM. What loses the accuracy is the
+          neighbourhood, not the sample count.
         </p>
 
         <table class="tbl">
-          <thead><tr><th>Fold</th><th>Cell-days</th><th>3×3 AUC</th><th>1×1 AUC</th></tr></thead>
+          <thead><tr><th>Lead</th><th>3×3 AUC</th><th>1×1 AUC</th><th>Tabular</th></tr></thead>
           <tbody>
-            { Object.keys(DL.results.full.per_fold).map((f) => (
+            { ["1", "7"].filter((k) => dlF.by_lead[k] && dlA.by_lead[k]).map((k) => (
               <tr>
-                <td>{ f }</td>
-                <td class="num">{ DL.results.full.per_fold[f].n.toLocaleString("en-US") }</td>
-                <td class="num">{ DL.results.full.per_fold[f].auc }</td>
-                <td class="num">{ DL.results.ablation.per_fold[f].auc }</td>
+                <td>{ k } day{ k === "1" ? "" : "s" }</td>
+                <td class="num">{ dlF.by_lead[k].pooled_auc }</td>
+                <td class="num">{ dlA.by_lead[k].pooled_auc }</td>
+                <td class="num">{ DL.baseline.spatially_blocked_auc[k] }</td>
               </tr>
             )) }
           </tbody>
         </table>
 
-        <h3>Why the other five say “not measured” and not “fail”</h3>
+        <h3>The hypothesis that was flattest</h3>
         <p>
-          The distinction is the point of registering gates at all. The run scored every
-          held-out cell-day in one pool — forecast leads of one, three and seven days
-          flattened into a single AUC — and it never scored the anchor seasons or the rows
-          where the Fire Weather Index is defined. So the questions those gates asked were
-          not answered badly; they were never put. Recording them as failures would claim a
-          result the run does not contain, which is the same fault in the opposite
-          direction.
+          { dlG["G-F2"].id } predicted that a spatial model's advantage would <em>grow</em>
+          with forecast lead: tomorrow's fire is mostly this cell's own dryness, next
+          week's depends on conditions moving across the map. The deficit is
+          { (dlF.by_lead["1"].pooled_auc - DL.baseline.spatially_blocked_auc["1"]).toFixed(6) }
+          at one day and
+          { (dlF.by_lead["7"].pooled_auc - DL.baseline.spatially_blocked_auc["7"]).toFixed(6) }
+          at seven. It did not grow, and it did not shrink — the gate failed by
+          0.000126, which is a more informative refusal than a large loss would have been.
+          Whatever this model fails to learn, it does not depend on the horizon.
         </p>
+
+        <h3>The seasons the instrument exists for</h3>
+        <p>
+          2015 and 2019 were held out of every training set and every calibration fold.
+          On them the model scores { dlF.anchors["2015"].auc } and
+          { dlF.anchors["2019"].auc }, against a tabular baseline of
+          { DL.baseline.anchor_auc["2015"] } and { DL.baseline.anchor_auc["2019"] }. The
+          2015 figure is below 0.5, which means the ranking is worse than arbitrary on
+          the catastrophic haze season this case was built to anticipate.
+        </p>
+        <p class="note">
+          One caveat that belongs with that number rather than under it: each anchor
+          cell-day is scored three times, once by each test-season model, so the pooled
+          anchor AUC mixes three models' predictions rather than reporting one.
+        </p>
+
+        <h3>Every gate, as registered</h3>
         <ul class="gates">
-          { GATES.gates.filter((g) => g.status !== "fail").map((g) => (
+          { GATES.gates.map((g) => (
             <li>
               <b>{ g.id } · { g.name }</b>
               <span class="mono">{ g.status }</span>
@@ -1577,21 +1605,19 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         <h3>What this is worth</h3>
         <p>
-          A negative result on the one gate that could be scored, and an incomplete run on
-          the rest. It does not show that a spatial model cannot help here — it shows that
-          <em>this</em> model, at this size, on three seasons of a 0.25° grid, did worse with
-          a neighbourhood than without one, and that the run was not instrumented to answer
-          what it set out to ask. Both belong on the page. The case's published instrument
-          is unchanged: the tabular model at
+          A negative result, measured rather than assumed. It does not show that spatial
+          structure is irrelevant to fire — it shows that <em>this</em> model, at this
+          size, on three seasons of a 0.25° grid, did worse with a neighbourhood than
+          without one, and worse on the extreme seasons than on the ordinary ones. The
+          case's published instrument is unchanged: the tabular model at
           { DL.baseline.vs_fwi_at_lead1.model } against the Fire Weather Index's
-          { DL.baseline.vs_fwi_at_lead1.fwi } still stands as the result this case reports.
+          { DL.baseline.vs_fwi_at_lead1.fwi } still stands as what this case reports.
         </p>
         <p class="repro">
           Registered { GATES.registered.slice(0, 10) } · ran { DL.ran.slice(0, 10) } ·
           scored { GATES.scored.slice(0, 10) } · { DL.epochs } epochs, batch { DL.batch },
-          lr { DL.lr }, peak RSS { DL.peak_rss_gb } GB on a { DL.host.instance_type }.
-          Answering the five open gates needs another GPU run with per-lead scoring and the
-          anchor seasons evaluated.
+          lr { DL.lr }, 24 fits, peak RSS { DL.peak_rss_gb } GB on a
+          { DL.host.instance_type }. { GATES.verdict }
         </p>
       </section>
 
