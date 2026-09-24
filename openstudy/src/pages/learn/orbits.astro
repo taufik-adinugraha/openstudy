@@ -124,7 +124,8 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
 
       <div class="pills">
         <span class="pill"><i class="dot locus"></i><span id="pill-place">Jakarta</span><b id="pill-place-time">—</b></span>
-        <span class="pill"><i class="dot" id="pill-dot"></i><span id="pill-time">—</span></span>
+        <span class="pill time"><i class="dot" id="pill-dot"></i><span id="pill-time">—</span></span>
+        <button type="button" class="pill filt" id="pill-filter" hidden><span id="pill-filter-t"></span><b>Show all</b></button>
       </div>
 
       <div class="zoom" role="group" aria-label="Zoom">
@@ -543,6 +544,10 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     background: rgba(3, 5, 7, 0.7); border: 1px solid var(--grid); border-radius: 999px; padding: 0.32rem 0.8rem;
   }
   .pill b { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pill.filt { cursor: pointer; border-color: color-mix(in srgb, var(--locus) 60%, transparent); font-family: var(--sans); }
+  .pill.filt b { color: var(--locus); font-weight: 600; }
+  .pill.filt:hover { border-color: var(--locus); }
+  .pill.filt[hidden] { display: none; }       /* .pill sets display, which beats [hidden] */
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: inline-block; }
   .dot.locus { background: var(--locus); box-shadow: 0 0 8px var(--locus); }
   .dot.live { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
@@ -619,7 +624,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     .title { left: 0.9rem; top: 0.9rem; max-width: 70%; }
     .truth { display: none; }
     .pills { top: 4.2rem; left: 0.9rem; right: auto; justify-content: flex-start; }
-    .pills .pill:last-child { display: none; }     /* the panel below carries the date and speed */
+    .pills .pill.time { display: none; }           /* the panel below carries the date and speed */
     .zoom { right: 0.6rem; top: 38%; }
   }
   @media (max-height: 760px) and (min-width: 761px) { .cap-s { display: none; } }
@@ -651,6 +656,14 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   .chooser :global(.ch-group + .ch-group) { margin-top: 0.6rem; }
   .chooser :global(.ch-fam) { margin: 0 0 0.35rem; display: flex; align-items: center; gap: 0.4rem; color: var(--ink); font-weight: 600; font-size: 0.74rem; }
   .chooser :global(.ch-chips) { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .chooser :global(.ch-item) { display: inline-flex; align-items: center; }
+  .chooser :global(.ch-item .only) {
+    font-family: var(--sans); font-size: 0.66rem; color: var(--muted); background: transparent; border: 0;
+    padding: 0.2rem 0.35rem; cursor: pointer; opacity: 0; transition: opacity 0.15s;
+  }
+  .chooser :global(.ch-item:hover .only), .chooser :global(.ch-item:focus-within .only) { opacity: 1; }
+  .chooser :global(.ch-item .only:hover) { color: var(--locus); }
+  @media (hover: none) { .chooser :global(.ch-item .only) { opacity: 1; } }
   .ch-note { margin: 0.8rem 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.5; }
   .chooser button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mode .count { font-weight: 600; font-size: 0.66rem; color: var(--ink); background: var(--rule); border-radius: 999px; padding: 0 0.35rem; margin-left: 0.15rem; }
@@ -724,7 +737,8 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   #sel-card :global(.ro-cases) { margin: 0; padding: 0; list-style: none; }
   #sel-card :global(.ro-cases li) { margin: 0 0 0.25rem; }
   #sel-card :global(.off) { color: var(--flag); }
-  #sel-card :global(.ride-btn) { margin-top: 0.4rem; }
+  #sel-card :global(.sel-actions) { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
+  #sel-card :global(.sel-actions .line-btn) { margin-top: 0; flex: 1; }
 
   .lesson-intro { margin-top: 3rem; }
 
@@ -983,9 +997,13 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
         <p class="pp-k sub">Its next passes over ${esc(pin.name || "the pin")}</p><ol class="passes" data-k="passes"></ol>
         <p class="ro-detail">${esc(s.detail)}</p>
         ${cases.length ? `<ul class="ro-cases">${cases.map((c) => `<li><a href="${c.href}">${esc(c.title)}</a></li>`).join("")}</ul>` : '<p class="ro-detail">No published case reads its data yet.</p>'}
-        <button type="button" class="line-btn ride-btn" data-ride="${r.id}">Ride along with ${esc(s.name)}</button>`;
-      el.querySelector("[data-ride]").addEventListener("click", () => { endTour(); setMode("ride"); });
-      shownId = r.id;
+        <div class="sel-actions">
+          <button type="button" class="line-btn" data-solo="${r.id}"></button>
+          ${s.geostationary ? "" : `<button type="button" class="line-btn" data-ride="${r.id}">Ride along</button>`}
+        </div>`;
+      el.querySelector("[data-ride]")?.addEventListener("click", () => { endTour(); setMode("ride"); });
+      el.querySelector("[data-solo]").addEventListener("click", () => toggleSolo(r.id));
+      shownId = r.id; syncSolo();
     }
     const set = (k, v, html) => { const d = el.querySelector(`[data-k="${k}"]`); if (d) html ? (d.innerHTML = v) : (d.textContent = v); };
     set("alt", `${f0(r.altKm)} km`); set("speed", `${r.speedKms.toFixed(2)} km/s`);
@@ -1040,10 +1058,14 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       g.innerHTML = `<p class="ch-fam"><i style="background:${f.color}"></i>${esc(f.label)}</p><div class="ch-chips"></div>`;
       const chips = g.querySelector(".ch-chips");
       for (const id of ORDER_IDS.filter((id) => SATELLITES[id].family === fk)) {
+        const wrap = document.createElement("span"); wrap.className = "ch-item";
         const b = document.createElement("button"); b.type = "button"; b.dataset.id = id;
         b.innerHTML = `<i style="background:${f.color}"></i>${esc(SATELLITES[id].name)}`;
         b.addEventListener("click", () => { const n = new Set(visibleIds); n.has(id) ? n.delete(id) : n.add(id); applyVisible(n); });
-        chips.append(b);
+        const only = document.createElement("button"); only.type = "button"; only.className = "only";
+        only.textContent = "only"; only.setAttribute("aria-label", `Show only ${SATELLITES[id].name}`);
+        only.addEventListener("click", () => { applyVisible([id]); sim?.select(id); });
+        wrap.append(b, only); chips.append(wrap);
       }
       box.append(g);
     }
@@ -1057,6 +1079,9 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     $("#pick-n").textContent = String(n);
     const match = Object.entries(PRESETS).find(([, ids]) => ids.length === n && ids.every((i) => visibleIds.has(i)));
     document.querySelectorAll("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", String(match?.[0] === b.dataset.preset)));
+    const fp = $("#pill-filter"); fp.hidden = n === all;
+    $("#pill-filter-t").textContent = n === 1 ? `Showing only ${SATELLITES[[...visibleIds][0]].name}` : `Showing ${n} of ${all}`;
+    syncSolo();
     if (pinLooks) { renderBars(); renderNext(); }
     if (mode === "often") startCoverage();
     // Keep the address shareable: ?show=radar, or a list of short codes.
@@ -1066,6 +1091,18 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       history.replaceState(null, "", `${location.pathname}${q.toString() ? `?${q}` : ""}${location.hash}`);
     }
   }
+  // One satellite on its own, and back again.
+  function toggleSolo(id) {
+    if (visibleIds.size === 1 && visibleIds.has(id)) applyVisible(PRESETS.all);
+    else { applyVisible([id]); sim?.select(id); }
+  }
+  function syncSolo() {
+    const b = document.querySelector("#sel-card [data-solo]"); if (!b) return;
+    const id = +b.dataset.solo, solo = visibleIds.size === 1 && visibleIds.has(id);
+    b.textContent = solo ? "Show all satellites" : `Hide the others`;
+    b.setAttribute("aria-pressed", String(solo));
+  }
+  $("#pill-filter").addEventListener("click", () => applyVisible(PRESETS.all));
   function parseShow(v) {
     if (!v) return null;
     if (PRESETS[v]) return PRESETS[v];
