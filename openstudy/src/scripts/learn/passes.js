@@ -1,0 +1,96 @@
+// Two questions the globe raises and answers only slowly, computed from the same orbits:
+//
+//   1. At what local time does each satellite cross Indonesia?  One week of passes.
+//   2. How often does each one actually record Jakarta?  Sixteen days, which is one full
+//      repeat cycle for Landsat, so the slowest satellite completes its pattern.
+//
+// "Records Jakarta" means Jakarta falls inside the imaged strip as the satellite goes by
+// -- to the right, 350-600 km out, for side-looking radar -- and, for instruments that
+// need sunlight, that Jakarta is in daylight at the time. It is where the instrument
+// COULD look. Real missions also switch instruments on by plan, mostly over land, so a
+// real archive can hold fewer scenes than this, never more.
+//
+// One-minute steps, run in slices of a few milliseconds so the globe above keeps turning
+// on a slow phone. About 280,000 SGP4 evaluations in all.
+
+import { twoline2satrec, propagate, gstime, eciToEcf } from "satellite.js";
+import { sunEci } from "./sun.js";
+import { SATELLITES } from "../../data/satellites.js";
+
+const R = 6371;
+const BOX = { w: 95, s: -11, e: 141, n: 6 };           // Indonesia, generously
+const JAKARTA = [-6.2, 106.85];
+const unit = (v) => { const m = Math.hypot(v[0], v[1], v[2]); return [v[0] / m, v[1] / m, v[2] / m]; };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const deg = Math.PI / 180;
+const J = [Math.cos(JAKARTA[0] * deg) * Math.cos(JAKARTA[1] * deg),
+           Math.cos(JAKARTA[0] * deg) * Math.sin(JAKARTA[1] * deg), Math.sin(JAKARTA[0] * deg)];
+
+function sunEcf(ms) {
+  const f = eciToEcf(sunEci(ms), gstime(new Date(ms)));
+  return unit([f.x, f.y, f.z]);
+}
+
+export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, onProgress, onDone }) {
+  const sats = orbits.sats
+    .filter((s) => SATELLITES[s.id] && !SATELLITES[s.id].geostationary)
+    .map((s) => ({ id: s.id, meta: SATELLITES[s.id], rec: twoline2satrec(s.tle1, s.tle2),
+      prev: null, inBox: [], passes: [], looks: [], ahead: null }));
+  const steps = lookDays * 1440;
+  const total = steps * sats.length;
+  let si = 0, k = 0, done = 0;
+  const sunCache = new Map();
+  const sunAt = (m) => { const key = Math.floor(m / 600000); if (!sunCache.has(key)) sunCache.set(key, sunEcf(m)); return sunCache.get(key); };
+
+  function slice() {
+    const t0 = performance.now();
+    while (si < sats.length && performance.now() - t0 < 8) {
+      const s = sats[si];
+      for (let n = 0; n < 400 && k < steps; n++, k++) {
+        const ms = startMs + k * 60000;
+        const pv = propagate(s.rec, new Date(ms));
+        if (!pv || !pv.position || typeof pv.position === "boolean") { s.prev = null; continue; }
+        const f = eciToEcf(pv.position, gstime(new Date(ms)));
+        const p = unit([f.x, f.y, f.z]);
+        const lat = Math.asin(p[2]) / deg, lon = Math.atan2(p[1], p[0]) / deg;
+
+        // 1. passes over Indonesia, first week only
+        if (k < passDays * 1440) {
+          const inside = lon >= BOX.w && lon <= BOX.e && lat >= BOX.s && lat <= BOX.n;
+          if (inside) s.inBox.push([ms, lon, pv.velocity.z]);
+          else if (s.inBox.length) {
+            const [m, lo, vz] = s.inBox[s.inBox.length >> 1];
+            const d = new Date(m);
+            const lst = (((d.getUTCHours() + d.getUTCMinutes() / 60 + lo / 15) % 24) + 24) % 24;
+            s.passes.push({ lst, south: vz < 0, ms: m });
+            s.inBox = [];
+          }
+        }
+
+        // 2. does this pass put Jakarta inside the strip?
+        if (s.prev && s.meta.swath) {
+          let fw = [p[0] - s.prev[0], p[1] - s.prev[1], p[2] - s.prev[2]];
+          const along = dot(fw, p); fw = unit([fw[0] - along * p[0], fw[1] - along * p[1], fw[2] - along * p[2]]);
+          const ahead = dot(J, fw) > 0;
+          if (s.ahead === true && !ahead && dot(J, p) > 0.75) {       // just went abeam, same side of Earth
+            const right = cross(fw, p);
+            const km = Math.asin(Math.max(-1, Math.min(1, dot(J, right)))) * R;
+            const inStrip = s.meta.offset
+              ? km >= s.meta.offset[0] && km <= s.meta.offset[1]
+              : Math.abs(km) <= s.meta.swath / 2;
+            const lit = !s.meta.daylightOnly || dot(J, sunAt(ms)) > 0;
+            if (inStrip && lit) s.looks.push(ms);
+          }
+          s.ahead = ahead;
+        }
+        s.prev = p;
+      }
+      if (k >= steps) { done += steps; si++; k = 0; }
+    }
+    onProgress?.((done + k) / total);
+    if (si < sats.length) setTimeout(slice, 0);
+    else onDone?.(Object.fromEntries(sats.map((s) => [s.id, { passes: s.passes, looks: s.looks }])));
+  }
+  setTimeout(slice, 0);
+}

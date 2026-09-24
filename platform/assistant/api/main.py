@@ -703,6 +703,23 @@ def host_snapshot() -> JSONResponse:
     return JSONResponse(d, headers={"cache-control": "public, max-age=60"})
 
 
+@app.get("/assistant/api/orbits")
+def orbits_snapshot() -> JSONResponse:
+    """The element sets ops/orbits last fetched, for the globe on /learn/orbits/.
+
+    Public on purpose, unlike /host and /traffic: it is published orbital data and the
+    page any visitor opens reads it. Same rule as those two all the same -- it hands over
+    a file and never fetches, so a request cannot make the box call CelesTrak.
+    demo-orbits.timer refreshes it daily; the page falls back to a copy built into it.
+    """
+    f = brain.ROOT / "ops" / "state" / "orbits.json"
+    try:
+        d = json.loads(f.read_text())
+    except (OSError, ValueError, json.JSONDecodeError) as e:
+        return JSONResponse({"error": f"no orbit snapshot: {e}"}, status_code=503)
+    return JSONResponse(d, headers={"cache-control": "public, max-age=3600"})
+
+
 @app.get("/assistant/api/quota")
 def quota(request: Request) -> dict:
     """What the meter shows before anything has been asked. Consumes no allowance.

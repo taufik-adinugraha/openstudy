@@ -1,0 +1,777 @@
+---
+// Learn · 1 · Where satellites are.
+//
+// Built so anyone can play with the top and anyone curious can keep scrolling: the
+// globe needs no reading; each section below goes one step deeper, and the page ends
+// where every lesson here ends -- the cases that used this, and where it fails.
+//
+// Numbers on this page are computed, not typed. Orbits come from src/data/orbits.json
+// (ops/orbits --embed) and, when the API is up, the fresher copy ops/orbits writes daily.
+// The crossing times, Jakarta looks and strip widths are all derived from those element
+// sets in the browser. The raw radar tile, the aerosol grid and the volcano calendar are
+// real downloads, each reproducible from the script named beside it.
+import Page from "../../layouts/Page.astro";
+import ORBITS from "../../data/orbits.json";
+import VOLC from "../../data/volcano-passes-2025.json";
+import COAST from "../../data/indonesia-coast.json";
+import { SATELLITES, FAMILIES, CASE } from "../../data/satellites.js";
+
+// ── height and speed from mean motion (near-circular orbits, so a is enough) ──
+const MU = 398600.4418, R = 6371;
+function orbitOf(id) {
+  const s = ORBITS.sats.find((x) => x.id === id);
+  const n = parseFloat(s.tle2.slice(52, 63)) * 2 * Math.PI / 86400;   // rad/s
+  const a = Math.cbrt(MU / (n * n));
+  return { alt: a - R, v: Math.sqrt(MU / a), periodMin: 2 * Math.PI / n / 60, ground: Math.sqrt(MU / a) * R / a };
+}
+const S2 = orbitOf(42063), HIMA = orbitOf(41836);
+const LEO = ORBITS.sats.filter((x) => x.id !== 41836).map((x) => orbitOf(x.id).alt);
+const LEO_MIN = Math.min(...LEO), LEO_MAX = Math.max(...LEO);
+function km(a, b) {
+  const r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r;
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const JKT_SBY = km([-6.2, 106.85], [-7.25, 112.75]);
+const BALL = 12;                                   // cm: radius of a size-7 basketball
+const fmt = (x, d = 0) => x.toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
+
+// ── the strip map: true-width strips across Java, on one typical daytime pass ──
+const BB = { w: 93, s: -12.5, e: 142.5, n: 8 };
+const MW = 960, K = Math.cos(2.5 * Math.PI / 180);
+const MH = Math.round(MW * (BB.n - BB.s) / ((BB.e - BB.w) * K));
+const X = (lon) => ((lon - BB.w) / (BB.e - BB.w)) * MW;
+const Y = (lat) => ((BB.n - lat) / (BB.n - BB.s)) * MH;
+const coastPath = COAST.map((r) => "M" + r.map(([lo, la]) => `${X(lo).toFixed(1)},${Y(la).toFixed(1)}`).join("L") + "Z").join("");
+function dest([lat, lon], brg, d) {
+  const r = Math.PI / 180, dr = d / R, p1 = lat * r, l1 = lon * r, b = brg * r;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(dr) + Math.cos(p1) * Math.sin(dr) * Math.cos(b));
+  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(dr) * Math.cos(p1), Math.cos(dr) - Math.sin(p1) * Math.sin(p2));
+  return [p2 / r, l2 / r];
+}
+const JKT = [-6.2, 106.85], HEADING = 192;          // a descending sun-synchronous pass near the equator
+function track(centre) {
+  const pts = [];
+  for (let s = -1900; s <= 1900; s += 100) pts.push(s < 0 ? dest(centre, HEADING - 180, -s) : dest(centre, HEADING, s));
+  return pts;
+}
+// Signed cross-track distance: negative is left of the direction of travel, positive
+// right. A nadir camera spans -w/2..+w/2; side-looking radar spans +350..+600.
+const off = (p, d) => (d >= 0 ? dest(p, HEADING + 90, d) : dest(p, HEADING - 90, -d));
+function strip(a, b, centre) {
+  const t = track(centre);
+  const ring = [...t.map((p) => off(p, a)), ...t.map((p) => off(p, b)).reverse()];
+  return "M" + ring.map(([la, lo]) => `${X(lo).toFixed(1)},${Y(la).toFixed(1)}`).join("L") + "Z";
+}
+const line = (pts) => "M" + pts.map(([la, lo]) => `${X(lo).toFixed(1)},${Y(la).toFixed(1)}`).join("L");
+// Sentinel-1 looks to the RIGHT of its path: heading 192, right is west-northwest. So for
+// its strip to cover Jakarta, the satellite itself passes 475 km to the east-southeast.
+const S1_TRACK_CENTRE = off(JKT, -475);
+const STRIPS = [
+  { key: "landsat", label: "Landsat", width: 185, path: strip(-92.5, 92.5, JKT), trackPath: line(track(JKT)), fam: "light" },
+  { key: "s1", label: "Sentinel-1", width: 250, path: strip(350, 600, S1_TRACK_CENTRE), trackPath: line(track(S1_TRACK_CENTRE)), fam: "radar", side: true },
+  { key: "s2", label: "Sentinel-2", width: 290, path: strip(-145, 145, JKT), trackPath: line(track(JKT)), fam: "light" },
+  { key: "modis", label: "MODIS", width: 2330, path: strip(-1165, 1165, JKT), trackPath: line(track(JKT)), fam: "light" },
+  { key: "s5p", label: "Sentinel-5P", width: 2600, path: strip(-1300, 1300, JKT), trackPath: line(track(JKT)), fam: "air" },
+  { key: "viirs", label: "VIIRS", width: 3040, path: strip(-1520, 1520, JKT), trackPath: line(track(JKT)), fam: "light" },
+];
+
+// ── the volcano calendar, 2025 ──
+const doy = (d) => Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(2025, 0, 1)) / 86400000);
+const VOLCS = Object.entries(VOLC).map(([name, v]) => ({
+  name,
+  landsat: v.landsat.map(([d, c]) => ({ d: doy(d), c, date: d })),
+  s2: v.sentinel2.map(([d, c]) => ({ d: doy(d), c, date: d })),
+})).map((v) => ({ ...v,
+  lClear: v.landsat.filter((p) => p.c <= 20).length,
+  sClear: v.s2.filter((p) => p.c <= 20).length,
+}));
+const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+const MSTART = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+
+// ── where this leads: cases, each with the satellites that fed it ──
+const byCase = {};
+for (const [id, s] of Object.entries(SATELLITES)) {
+  for (const k of s.cases) (byCase[k] ??= new Set()).add(s.group);
+}
+const caseRows = Object.entries(byCase).map(([k, set]) => ({ ...CASE[k], sats: [...set] }));
+const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
+---
+
+<Page
+  title="Where satellites are"
+  description="Thirteen real satellites on a turning globe: why each passes Indonesia at the same time every day, how wide a strip it records, what its data looks like when it arrives, and where cloud defeats it."
+  current="/learn/"
+>
+  <p class="crumb"><a href="/learn/">Learn</a> <span aria-hidden="true">/</span> Where satellites are</p>
+  <section class="hero">
+    <p class="eyebrow">Learn · Where satellites are</p>
+    <h1>A satellite doesn't fly over Jakarta.<br /><em>Jakarta turns underneath it.</em></h1>
+    <p class="lead">
+      Each ring below is a real orbit, and each dot is a real satellite, placed where it is
+      right now. Twelve of them supply the data behind the cases on this site. The thirteenth,
+      Himawari, is here because it breaks every rule the others follow. Drag to turn the
+      globe, and pick a satellite to see the strip of ground it records.
+    </p>
+  </section>
+
+  <section class="stage" aria-label="Interactive globe">
+    <div class="globe-box" id="globe">
+      <p class="touch-hint" aria-hidden="true">Two fingers to turn and zoom</p>
+      <div class="globe-fallback" id="fallback" hidden>
+        <p>This globe needs WebGL, which this browser has switched off or does not support.
+        Everything below it still works.</p>
+      </div>
+    </div>
+    <aside class="readout" id="readout" aria-live="off">
+      <p class="ro-loading">Loading orbits…</p>
+    </aside>
+    <div class="controls" role="group" aria-label="Time">
+      <button type="button" class="btn" id="play" aria-pressed="true">Pause</button>
+      <div class="seg" role="radiogroup" aria-label="Speed">
+        <button type="button" data-speed="1" role="radio" aria-checked="false">Real time</button>
+        <button type="button" data-speed="60" role="radio" aria-checked="true">1 min / s</button>
+        <button type="button" data-speed="600" role="radio" aria-checked="false">10 min / s</button>
+        <button type="button" data-speed="3600" role="radio" aria-checked="false">1 hour / s</button>
+      </div>
+      <button type="button" class="btn ghost" id="now">Back to now</button>
+      <span class="clock" id="clock">—</span>
+    </div>
+    <div class="views">
+      <button type="button" class="btn ghost" id="centre">Centre on Indonesia</button>
+      <button type="button" class="btn ghost" id="hima">Find Himawari</button>
+    </div>
+    <div class="picker" id="picker" aria-label="Choose a satellite">
+      {Object.entries(FAMILIES).map(([fk, f]) => (
+        <div class="fam">
+          <p class="fam-h"><i style={`background:${f.color}`}></i>{f.label}<span>{f.blurb}</span></p>
+          <div class="chips">
+            {Object.entries(SATELLITES).filter(([, s]) => s.family === fk).map(([id, s]) => (
+              <button type="button" class="chip" data-id={id} aria-pressed="false">
+                <i style={`background:${f.color}`}></i>{s.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+    <p class="stage-note">
+      Instruments are switched on by plan, mostly over land and coastal seas, so the strip
+      shows where a satellite <em>could</em> look. Orbits from CelesTrak, updated
+      <span id="orbit-date">{ORBIT_DATE}</span>; the yellow dot is Jakarta.
+    </p>
+  </section>
+
+  <section class="sec wide" id="times">
+    <div class="rail">Timing<span>two kinds of orbit</span></div>
+    <div class="col">
+      <h2>Sentinel-2 crosses Indonesia at about half past ten, every single day</h2>
+      <p class="note">
+        Most of these satellites circle from pole to pole on an orbit that slowly turns,
+        exactly once a year. That keeps it at the same angle to the sun, so every pass over
+        a place comes at the same local time. The time is chosen. The cameras cross in
+        mid-morning, when the light is good and before the tropical afternoon clouds build.
+        The radar pair rides the line between day and night, crossing at dawn and dusk:
+        radar brings its own signal and doesn't need daylight, and on that path its solar
+        panels are almost never in Earth's shadow. The radar picture of Jakarta's port
+        further down was taken at 18:14 on a Jakarta clock.
+      </p>
+      <figure class="fig">
+        <div class="tw"><svg id="lst" viewBox="0 0 900 440" role="img"
+          aria-label="Local time of each satellite's passes over Indonesia during one week"></svg></div>
+        <figcaption>Every pass over Indonesia in the coming week, by local solar time. Each
+          tick is one pass; a satellite whose ticks pile into one spot comes back at the same
+          hour every day. <span id="lst-status">Calculating from the orbits…</span></figcaption>
+      </figure>
+      <p class="note">
+        Two rows break the pattern, and both are telling. <b>Terra and Aqua</b> were built to
+        cross at 10:30 and 13:30. Holding that time takes small engine burns, and both have
+        stopped making them. Terra now crosses around 08:35 and Aqua around 15:40, and both
+        keep drifting. <b>Himawari</b> has no ticks at all. It never passes, because it never
+        leaves.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="height">
+    <div class="rail">Distance<span>low and fast, high and still</span></div>
+    <div class="col">
+      <h2>Low and fast, or high and still</h2>
+      <p class="note">
+        Shrink the Earth to a basketball and Sentinel-2 flies {fmt(S2.alt / R * BALL, 1)} cm
+        above its surface. Himawari hangs {fmt(HIMA.alt / R * BALL, 0)} cm away. That height
+        sets everything else. Close in, a satellite has to race around to stay up: Sentinel-2
+        does a lap every {fmt(S2.periodMin, 0)} minutes at {fmt(S2.v, 1)} km a second. The
+        ground beneath it slides past at {fmt(S2.ground, 1)} km a second — Jakarta to
+        Surabaya in about {fmt(JKT_SBY / S2.ground, 0)} seconds. Far out, one lap takes
+        exactly as long as one turn of the Earth, so Himawari keeps pace with the ground and
+        appears to stand still above 140.7° E.
+      </p>
+      <figure class="fig">
+        <svg viewBox="0 0 900 190" role="img" aria-label="To-scale drawing of Earth, the low orbits and Himawari's distance">
+          <defs>
+            <radialGradient id="eg" cx="40%" cy="38%" r="70%">
+              <stop offset="0" stop-color="#2d6b8a" /><stop offset="1" stop-color="#0d2230" />
+            </radialGradient>
+          </defs>
+          {(() => {
+            const er = 38, cx = 70, cy = 95, hx = cx + er * (1 + HIMA.alt / R);
+            const leo = er * (1 + S2.alt / R);
+            return (
+              <g>
+                <line x1={cx} y1={cy} x2={hx} y2={cy} stroke="var(--grid)" stroke-dasharray="3 5" />
+                <circle cx={cx} cy={cy} r={leo} fill="none" stroke={FAMILIES.light.color} stroke-width="1.5" />
+                <circle cx={cx} cy={cy} r={er} fill="url(#eg)" />
+                <circle cx={hx} cy={cy} r="5" fill={FAMILIES.light.color} />
+                <text x={cx} y={cy + er + 30} text-anchor="middle" class="svt">Earth</text>
+                <text x={cx + leo + 8} y={cy - 26} class="svt">Sentinel-2, Landsat, radar and the rest</text>
+                <text x={cx + leo + 8} y={cy - 10} class="svt dim">{fmt(Math.floor(LEO_MIN / 10) * 10)}–{fmt(Math.ceil(LEO_MAX / 10) * 10)} km up, hugging the surface</text>
+                <text x={hx} y={cy - 16} text-anchor="end" class="svt">Himawari</text>
+                <text x={hx} y={cy + 26} text-anchor="end" class="svt dim">{fmt(HIMA.alt, 0)} km up</text>
+              </g>
+            );
+          })()}
+        </svg>
+        <figcaption>Drawn to scale. The low orbits are the thin ring touching the Earth.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec wide" id="strips">
+    <div class="rail">Coverage<span>a strip at a time</span></div>
+    <div class="col">
+      <h2>Each pass records one strip. Its width decides how often a place is seen.</h2>
+      <p class="note">
+        A narrow strip means sharp detail but long waits: Landsat sees a strip 185 km wide,
+        about one-sixth the length of Java. A wide strip means a daily look, but at coarse
+        detail: VIIRS takes in more than half of Indonesia's width in one pass. Sentinel-1 is the odd one out.
+        Radar has to look sideways — pointed straight down, echoes from the left and right
+        would arrive at the same moment and couldn't be told apart — so its strip runs beside
+        its path, not beneath it.
+      </p>
+      <div class="seg strip-pick" role="radiogroup" aria-label="Instrument">
+        {STRIPS.map((s, i) => (
+          <button type="button" data-strip={s.key} role="radio" aria-checked={i === 2 ? "true" : "false"}>
+            {s.label} <span>{fmt(s.width)} km</span>
+          </button>
+        ))}
+      </div>
+      <figure class="fig">
+        <div class="tw"><svg id="stripmap" viewBox={`0 0 ${MW} ${MH}`} role="img"
+          aria-label="Map of Indonesia with the strip one pass records, at true width">
+          <clipPath id="mapclip"><rect width={MW} height={MH} /></clipPath>
+          <rect width={MW} height={MH} fill="var(--panel)" />
+          <path d={coastPath} fill="#1b2724" stroke="var(--grid)" stroke-width="0.6" />
+          <g clip-path="url(#mapclip)">
+            {STRIPS.map((s, i) => (
+              <g class="strip" data-strip={s.key} data-on={i === 2 ? "1" : "0"}>
+                <path d={s.path} fill={FAMILIES[s.fam].color} fill-opacity="0.32"
+                  stroke={FAMILIES[s.fam].color} stroke-width="1.2" />
+                <path d={s.trackPath} fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" />
+              </g>
+            ))}
+          </g>
+          <circle cx={X(106.85)} cy={Y(-6.2)} r="4" fill="#FFC857" stroke="var(--ground)" stroke-width="1.5" />
+          <text x={X(106.85) - 8} y={Y(-6.2) - 8} text-anchor="end" class="svt">Jakarta</text>
+        </svg></div>
+        <figcaption id="strip-cap">The dashed line is the satellite's path on one typical daytime pass.</figcaption>
+      </figure>
+
+      <h3>How often each one records Jakarta</h3>
+      <p class="note">
+        Sixteen days, which is one full repeat for Landsat, so even the slowest pattern
+        completes. A tick means Jakarta was inside the strip, and in daylight for the
+        instruments that need it.
+      </p>
+      <figure class="fig">
+        <div class="tw"><svg id="looks" viewBox="0 0 900 440" role="img"
+          aria-label="Times each satellite records Jakarta over sixteen days"></svg></div>
+        <figcaption><span id="looks-status">Calculating from the orbits…</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec wide" id="raw">
+    <div class="rail">Raw data<span>what comes down</span></div>
+    <div class="col">
+      <h2>What arrives is not a photograph</h2>
+      <p class="note">
+        A satellite sends back measurements. They become pictures only when someone decides
+        how to draw them. Here are two real downloads with almost nothing done to them.
+      </p>
+      <div class="raws">
+        <figure class="rawfig">
+          <img src="/learn/priok-radar.jpg" width="900" height="899" loading="lazy"
+            alt="Grey radar image of Jakarta Bay: dark water scattered with hundreds of bright points, several with cross-shaped flares" />
+          <figcaption>
+            <b>Radar, Jakarta Bay.</b> Sentinel-1D, 29 August 2026, 18:14 Jakarta time. Each
+            pixel is the strength of the echo from 10 m of ground. Calm water sends the pulse
+            away and reads dark: the open sea sits at −16.8 dB. Metal sends it straight back,
+            and the brightest target reaches +26.4 dB, about 20,000 times stronger. The crosses
+            are the radar's own ringing around very strong echoes.
+          </figcaption>
+        </figure>
+        <figure class="rawfig">
+          <canvas id="aerosol" width="664" height="372" role="img"
+            aria-label="Map of Indonesia coloured by how much ultraviolet light the air absorbed, with a small intense spot at the Sunda Strait"></canvas>
+          <figcaption>
+            <b>The air, 5 September 2026.</b> Sentinel-5P at 06:34 UTC. Each cell holds one
+            number: how strongly that column of air absorbed ultraviolet light. Near zero is
+            clean air. Farm and forest smoke over Borneo reads around 3 to 5. The Anak
+            Krakatau eruption, the small spot in the Sunda Strait, reached 12.5.
+            A few raw values: <code id="aer-sample">…</code>
+          </figcaption>
+        </figure>
+      </div>
+
+      <h3>From download to finding: one worked example</h3>
+      <p class="note">
+        The radar picture above came from a study of ships waiting outside Jakarta's port.
+        These are its real steps, in order, with the real numbers.
+      </p>
+      <ol class="steps">
+        <li><b>Find.</b> Search the public archive by place and date: 177 radar scenes of the port between January 2023 and August 2026.</li>
+        <li><b>Cut.</b> One scene is 28,651 × 22,180 pixels. We read only the 1,333-pixel square over the bay — a quarter of one percent of it.</li>
+        <li><b>Convert.</b> Turn echo strength into decibels, a scale where every step of 10 means ten times stronger. The sea sits at −16.8.</li>
+        <li><b>Detect.</b> Mark anything at least 10 dB brighter than the sea and three pixels or larger. That gives 193 targets.</li>
+        <li><b>Check.</b> Repeat on five passes twelve days apart. 27 targets appear every time, in the same spot. Ships leave; fish farms and platforms don't. Those 27 are removed.</li>
+        <li><b>Admit the limit.</b> What remains is still not a count of cargo ships: tugs and fishing boats echo just as brightly. That is why the study was never published as a finding.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec wide" id="fails">
+    <div class="rail">Where it fails<span>cloud</span></div>
+    <div class="col">
+      <h2>A camera can't see through cloud, and some places are almost never clear</h2>
+      <p class="note">
+        Every mark below is a day in 2025 when Landsat or Sentinel-2 passed over a volcano.
+        Bright marks are days clear enough to use, with no more than a fifth of the scene
+        under cloud. The satellites came back again and again. The sky rarely cooperated.
+      </p>
+      <div class="volcs">
+        {VOLCS.map((v) => (
+          <div class="volc">
+            <p class="volc-h"><b>{v.name}</b>
+              <span>Landsat: {v.lClear} clear of {v.landsat.length} passes · Sentinel-2: {v.sClear} of {v.s2.length}</span></p>
+            <svg viewBox="0 0 900 56" role="img"
+              aria-label={`${v.name}: ${v.lClear} clear Landsat passes of ${v.landsat.length}, ${v.sClear} clear Sentinel-2 passes of ${v.s2.length}, in 2025`}>
+              {MSTART.map((m, i) => (
+                <g>
+                  <line x1={70 + m / 365 * 820} x2={70 + m / 365 * 820} y1="0" y2="56" stroke="var(--rule)" />
+                  <text x={70 + (m + 14) / 365 * 820} y="54" text-anchor="middle" class="svt tiny">{MONTHS[i]}</text>
+                </g>
+              ))}
+              <text x="0" y="16" class="svt tiny">Landsat</text>
+              <text x="0" y="37" class="svt tiny">Sentinel-2</text>
+              {v.landsat.map((p) => (
+                <rect x={70 + p.d / 365 * 820 - 1.5} y="6" width="3" height="14" rx="1"
+                  fill={p.c <= 20 ? FAMILIES.light.color : "var(--grid)"}>
+                  <title>{p.date}: {Math.round(p.c)}% of the scene under cloud</title>
+                </rect>
+              ))}
+              {v.s2.map((p) => (
+                <rect x={70 + p.d / 365 * 820 - 1.5} y="27" width="3" height="14" rx="1"
+                  fill={p.c <= 20 ? FAMILIES.light.color : "var(--grid)"}>
+                  <title>{p.date}: {Math.round(p.c)}% of the scene under cloud</title>
+                </rect>
+              ))}
+            </svg>
+          </div>
+        ))}
+      </div>
+      <p class="note">
+        Cloud cover here is for the whole scene, which is how the archives report it. A summit
+        can poke through a cloudy scene, or hide under the one cloud on a clear one.
+        Lewotobi, in drier East Nusa Tenggara, gets far more clear days than Anak Krakatau in
+        the Sunda Strait. This is also why our rice case reads radar rather than photographs:
+        Java's wet season is exactly when the rice grows, and exactly when the cameras see
+        least.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="next">
+    <div class="rail">Where this leads<span>the cases</span></div>
+    <div class="col">
+      <h2>Where these satellites turn up in our work</h2>
+      <ul class="cases">
+        {caseRows.map((c) => (
+          <li><a href={c.href}>{c.title}</a><span>{c.sats.join(" · ")}</span></li>
+        ))}
+      </ul>
+      <p class="note">
+        Next in this series: how a camera sees colours we can't, and how radar sees through
+        cloud. <a href="/learn/">All lessons</a>
+      </p>
+    </div>
+  </section>
+
+  <p class="src">
+    Orbits: CelesTrak element sets, propagated with SGP4 (satellite.js). Earth: NASA Earth
+    Observatory, Blue Marble Next Generation (August 2004) and Black Marble (2016). Radar and
+    aerosol: contains modified Copernicus Sentinel data 2025–2026, via Microsoft Planetary
+    Computer. Landsat: USGS/NASA, via Planetary Computer. Coastlines: Natural Earth.
+  </p>
+</Page>
+
+<style>
+  .crumb { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin: 0 0 1.2rem; }
+  .crumb a { color: var(--muted); }
+  .hero { padding-bottom: 1.4rem; }
+  .eyebrow {
+    font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.1rem;
+  }
+  .hero h1 { max-width: 22ch; }
+  .hero .lead { max-width: 60ch; }
+
+  /* ── the stage: globe beside its readout, controls and picker beneath ── */
+  .stage {
+    display: grid; grid-template-columns: minmax(0, 1fr) 19rem;
+    grid-template-areas: "globe readout" "controls controls" "views views" "picker picker" "note note";
+    gap: 0.9rem 1.2rem; margin: 0.4rem 0 1rem;
+  }
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "globe" "controls" "views" "readout" "picker" "note"; }
+  }
+  .globe-box {
+    grid-area: globe; position: relative; aspect-ratio: 16 / 10; max-width: 100%;
+    background: #05080a; border: 1px solid var(--rule); overflow: hidden;
+    touch-action: pan-y;
+  }
+  @media (max-width: 700px) { .globe-box { aspect-ratio: 1 / 1; } }
+  .globe-box :global(.globe-canvas) { display: block; width: 100%; height: 100%; cursor: grab; }
+  .globe-box :global(.globe-canvas:active) { cursor: grabbing; }
+  /* Only on touch screens, where one finger is left to scroll the page. */
+  .touch-hint { display: none; position: absolute; left: 0.7rem; bottom: 0.6rem; z-index: 2; margin: 0;
+    font-family: var(--sans); font-size: 0.72rem; color: var(--muted); pointer-events: none;
+    background: color-mix(in srgb, var(--ground) 70%, transparent); padding: 0.2rem 0.5rem; border-radius: 2px; }
+  @media (hover: none) and (pointer: coarse) { .touch-hint { display: block; } }
+  .globe-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem;
+    font-family: var(--sans); font-size: 0.9rem; color: var(--muted); text-align: center; }
+
+  .readout {
+    grid-area: readout; background: var(--panel); border: 1px solid var(--rule);
+    padding: 1rem 1.1rem; font-family: var(--sans); font-size: 0.84rem; line-height: 1.5;
+    align-self: start;
+  }
+  .readout :global(h3) { margin: 0 0 0.25rem; font-size: 1.05rem; }
+  .readout :global(.ro-fam) { display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .readout :global(.ro-fam i), .chip i, .fam-h i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+  .readout :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.9rem; margin: 0.8rem 0; }
+  .readout :global(dt) { color: var(--muted); }
+  .readout :global(dd) { margin: 0; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .readout :global(.ro-detail) { color: var(--muted); margin: 0 0 0.7rem; }
+  .readout :global(.ro-cases) { margin: 0; padding: 0; list-style: none; }
+  .readout :global(.ro-cases li) { margin: 0 0 0.3rem; }
+  .readout :global(.off) { color: var(--flag); }
+  .ro-loading { color: var(--muted); margin: 0; }
+
+  .controls, .views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+  .controls { grid-area: controls; }
+  .views { grid-area: views; }
+  .btn {
+    font-family: var(--sans); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em;
+    color: var(--ground); background: var(--accent); border: 1px solid var(--accent);
+    padding: 0.45rem 0.9rem; border-radius: 2px; cursor: pointer;
+  }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--grid); }
+  .btn:hover { box-shadow: 0 0 16px -4px var(--glow); }
+  .btn:focus-visible, .seg button:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 2px; overflow: hidden; }
+  .seg button {
+    font-family: var(--sans); font-size: 0.78rem; color: var(--muted); background: transparent;
+    border: 0; border-right: 1px solid var(--grid); padding: 0.45rem 0.75rem; cursor: pointer;
+  }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-checked="true"] { background: var(--panel); color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  .seg button span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .clock { font-family: var(--sans); font-size: 0.82rem; color: var(--ink); font-variant-numeric: tabular-nums; margin-left: auto; }
+  @media (max-width: 700px) { .clock { margin-left: 0; width: 100%; } }
+
+  .picker { grid-area: picker; display: grid; gap: 0.9rem; }
+  .fam-h { font-family: var(--sans); font-size: 0.78rem; font-weight: 600; color: var(--ink);
+    margin: 0 0 0.45rem; display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: wrap; }
+  .fam-h span { font-weight: 400; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--sans); font-size: 0.8rem;
+    color: var(--ink); background: transparent; border: 1px solid var(--grid); border-radius: 999px;
+    padding: 0.3rem 0.75rem; cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--panel); border-color: var(--accent); box-shadow: 0 0 14px -6px var(--glow); }
+  .stage-note { grid-area: note; font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin: 0; max-width: 90ch; }
+
+  /* ── sections ── */
+  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
+  .note b { color: var(--ink); font-weight: 600; }
+  .fig { margin: 1.2rem 0 1.4rem; }
+  .fig figcaption, .rawfig figcaption { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); margin-top: 0.6rem; max-width: 80ch; }
+  .fig svg { display: block; width: 100%; height: auto; }
+  .svt { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+  .svt.dim { fill: var(--faint); }
+  .svt.tiny { font-size: 10px; }
+  :global(#lst text), :global(#looks text) { font-family: var(--sans); }
+  .strip-pick { margin: 0.2rem 0 0; }
+  .strip { display: none; }
+  .strip[data-on="1"] { display: inline; }
+
+  .raws { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.4rem; margin: 1rem 0 1.6rem; }
+  .rawfig { margin: 0; }
+  .rawfig img, .rawfig canvas { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: #05080a; }
+  .rawfig code { font-size: 0.78rem; white-space: normal; }
+  .steps { font-family: var(--sans); font-size: 0.88rem; line-height: 1.6; color: var(--muted); max-width: 74ch; padding-left: 1.3rem; }
+  .steps li { margin-bottom: 0.6rem; }
+  .steps b { color: var(--ink); }
+
+  .volcs { display: grid; gap: 1rem; margin: 1rem 0 1.2rem; }
+  .volc-h { font-family: var(--sans); font-size: 0.84rem; margin: 0 0 0.3rem; display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: baseline; }
+  .volc-h span { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+  .volc svg { display: block; width: 100%; height: auto; }
+
+  .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
+  .cases li { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; justify-content: space-between; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
+  .cases li span { color: var(--muted); font-size: 0.8rem; }
+  .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+</style>
+
+<script>
+  import { mountGlobe } from "../../scripts/learn/globe.js";
+  import { computeLooks } from "../../scripts/learn/passes.js";
+  import FALLBACK from "../../data/orbits.json";
+  import AER from "../../data/aerosol-2026-09-05.json";
+  import { SATELLITES, FAMILIES, casesFor } from "../../data/satellites.js";
+
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = (s) => document.querySelector(s);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const f0 = (x) => Math.round(x).toLocaleString("en-GB");
+
+  // Fresher orbits from the daily refresh if the API answers quickly; the copy built into
+  // the page otherwise. Either is a real element set -- they differ by age, not kind.
+  async function orbits() {
+    try {
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), 2500);
+      const r = await fetch("/assistant/api/orbits", { signal: c.signal, headers: { accept: "application/json" } });
+      clearTimeout(t);
+      if (r.ok) { const d = await r.json(); if (d.sats?.length >= 10) return d; }
+    } catch (e) {}
+    return FALLBACK;
+  }
+
+  const jakarta = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", weekday: "short",
+    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const hhmm = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
+
+  // Built once per selection; after that only the numbers change. Rebuilding the whole
+  // panel four times a second would replace a case link under the reader's finger and
+  // swallow the click.
+  let shownId = null;
+  function renderReadout(r) {
+    const el = $("#readout");
+    if (!r) { if (shownId !== null) { el.innerHTML = '<p class="ro-loading">Pick a satellite below, or click one on the globe.</p>'; shownId = null; } return; }
+    const s = SATELLITES[r.id], fam = FAMILIES[s.family];
+    if (r.id !== shownId) {
+      const cases = casesFor(r.id);
+      el.innerHTML = `
+        <span class="ro-fam"><i style="background:${fam.color}"></i>${esc(fam.label)}</span>
+        <h3>${esc(s.name)}</h3>
+        <p class="ro-detail">${esc(s.instrument)}</p>
+        <dl>
+          <dt>Height</dt><dd data-k="alt"></dd>
+          <dt>Speed</dt><dd data-k="speed"></dd>
+          <dt>One lap</dt><dd data-k="lap"></dd>
+          <dt>Below it</dt><dd data-k="below"></dd>
+          <dt>Local time there</dt><dd data-k="lst"></dd>
+          <dt>Recording</dt><dd data-k="rec"></dd>
+        </dl>
+        <p class="ro-detail">${esc(s.detail)}</p>
+        ${cases.length ? `<ul class="ro-cases">${cases.map((c) => `<li><a href="${c.href}">${esc(c.title)}</a></li>`).join("")}</ul>`
+          : '<p class="ro-detail">No published case reads its data yet.</p>'}`;
+      shownId = r.id;
+    }
+    const set = (k, v, html) => { const d = el.querySelector(`[data-k="${k}"]`); if (d) html ? (d.innerHTML = v) : (d.textContent = v); };
+    set("alt", `${f0(r.altKm)} km`);
+    set("speed", `${r.speedKms.toFixed(2)} km/s`);
+    set("lap", r.periodMin > 1000 ? "one day" : `${Math.round(r.periodMin)} minutes`);
+    set("below", `${Math.abs(r.lat).toFixed(1)}° ${r.lat < 0 ? "S" : "N"}, ${Math.abs(r.lon).toFixed(1)}° ${r.lon < 0 ? "W" : "E"}`);
+    set("lst", `${hhmm(r.lst)} · ${r.lit ? "daylight" : "night"}`);
+    set("rec", s.geostationary ? "Always: the whole disc"
+      : r.imaging ? "Yes" : '<span class="off">No — its instrument needs sunlight</span>', true);
+  }
+
+  function wireGlobe(g) {
+    let current = null;
+    const setChip = (id) => document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(+c.dataset.id === id)));
+    document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => g.select(+c.dataset.id)));
+    const playBtn = $("#play");
+    let playing = !reduced;
+    const syncPlay = () => { playBtn.textContent = playing ? "Pause" : "Play"; playBtn.setAttribute("aria-pressed", String(playing)); };
+    playBtn.addEventListener("click", () => { playing = !playing; g.play(playing); syncPlay(); });
+    document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () => {
+      g.setSpeed(+b.dataset.speed);
+      document.querySelectorAll("[data-speed]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+      if (!playing) { playing = true; g.play(true); syncPlay(); }
+    }));
+    if (reduced) document.querySelectorAll("[data-speed]").forEach((x) => x.setAttribute("aria-checked", String(x.dataset.speed === "1")));
+    syncPlay();
+    $("#now").addEventListener("click", () => g.now());
+    $("#centre").addEventListener("click", () => g.centreIndonesia());
+    $("#hima").addEventListener("click", () => g.findHimawari());
+    return {
+      onSelect(id) { current = id; setChip(id); },
+      onTick({ simMs, selected }) {
+        $("#clock").textContent = jakarta.format(new Date(simMs)) + " Jakarta time";
+        renderReadout(selected);
+      },
+    };
+  }
+
+  // ── charts from the pass computation ──
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+
+  function daytimeLst(p) {
+    const day = p.filter((x) => x.lst >= 5.5 && x.lst < 18.5).map((x) => x.lst).sort((a, b) => a - b);
+    return day.length ? day[0] : 99;
+  }
+
+  function drawLst(res) {
+    const svg = $("#lst"); svg.replaceChildren();
+    const ids = Object.keys(res).map(Number).sort((a, b) => daytimeLst(res[a].passes) - daytimeLst(res[b].passes));
+    const rows = [...ids, 41836];
+    const L = 130, Rr = 20, T = 30, rowH = 28, W = 900, H = T + rows.length * rowH + 34;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const x = (h) => L + (h / 24) * (W - L - Rr);
+    svg.append(el("rect", { x: x(6), y: T - 8, width: x(18) - x(6), height: rows.length * rowH + 8, fill: "#16211e" }));
+    [0, 3, 6, 9, 12, 15, 18, 21, 24].forEach((h) => {
+      svg.append(el("line", { x1: x(h), x2: x(h), y1: T - 8, y2: T + rows.length * rowH, stroke: "var(--grid)", "stroke-width": 1 }));
+      svg.append(el("text", { x: x(h), y: H - 12, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11 },
+        h === 0 || h === 24 ? "midnight" : h === 12 ? "noon" : hhmm(h)));
+    });
+    svg.append(el("text", { x: x(12), y: 16, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11 }, "daylight, roughly"));
+    rows.forEach((id, i) => {
+      const y = T + i * rowH + rowH / 2, s = SATELLITES[id], col = FAMILIES[s.family].color;
+      svg.append(el("text", { x: L - 12, y: y + 4, "text-anchor": "end", fill: "var(--ink)", "font-size": 12 }, s.name));
+      if (s.geostationary) {
+        svg.append(el("rect", { x: x(0), y: y - 5, width: x(24) - x(0), height: 10, rx: 3, fill: col, "fill-opacity": 0.55 }));
+        svg.append(el("text", { x: x(12), y: y + 4, "text-anchor": "middle", fill: "var(--ink)", "font-size": 11 }, "never passes — always there"));
+        return;
+      }
+      for (const p of res[id].passes) {
+        const t = el("rect", { x: x(p.lst) - 1.5, y: y - 8, width: 3, height: 16, rx: 1, fill: col, "fill-opacity": 0.85 });
+        t.append(el("title", {}, `${s.name}: ${hhmm(p.lst)} local solar time, heading ${p.south ? "south" : "north"}`));
+        svg.append(t);
+      }
+    });
+  }
+
+  function drawLooks(res, startMs, days) {
+    const svg = $("#looks"); svg.replaceChildren();
+    const ids = Object.keys(res).map(Number).filter((id) => SATELLITES[id].swath)
+      .sort((a, b) => res[b].looks.length - res[a].looks.length);
+    const rows = [41836, ...ids];
+    const L = 130, Rr = 70, T = 12, rowH = 28, W = 900, H = T + rows.length * rowH + 30;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const x = (ms) => L + ((ms - startMs) / (days * 86400000)) * (W - L - Rr);
+    for (let d = 0; d <= days; d += 2) {
+      svg.append(el("line", { x1: x(startMs + d * 86400000), x2: x(startMs + d * 86400000), y1: T, y2: T + rows.length * rowH, stroke: "var(--grid)" }));
+      svg.append(el("text", { x: x(startMs + d * 86400000), y: H - 10, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11 }, d === 0 ? "today" : `day ${d}`));
+    }
+    rows.forEach((id, i) => {
+      const y = T + i * rowH + rowH / 2, s = SATELLITES[id], col = FAMILIES[s.family].color;
+      svg.append(el("text", { x: L - 12, y: y + 4, "text-anchor": "end", fill: "var(--ink)", "font-size": 12 }, s.name));
+      if (s.geostationary) {
+        svg.append(el("rect", { x: x(startMs), y: y - 5, width: x(startMs + days * 86400000) - x(startMs), height: 10, rx: 3, fill: col, "fill-opacity": 0.55 }));
+        svg.append(el("text", { x: W - Rr + 8, y: y + 4, fill: "var(--ink)", "font-size": 11 }, f0(days * 144)));
+        return;
+      }
+      for (const m of res[id].looks) {
+        const t = el("rect", { x: x(m) - 1.5, y: y - 8, width: 3, height: 16, rx: 1, fill: col });
+        t.append(el("title", {}, `${s.name} records Jakarta: ${jakarta.format(new Date(m))}`));
+        svg.append(t);
+      }
+      svg.append(el("text", { x: W - Rr + 8, y: y + 4, fill: "var(--ink)", "font-size": 11 }, String(res[id].looks.length)));
+    });
+    svg.append(el("text", { x: W - Rr + 8, y: T - 1 + 0, fill: "var(--muted)", "font-size": 10 }, ""));
+  }
+
+  // ── the strip picker ──
+  const STRIP_NOTE = {
+    s1: "Sentinel-1's own path is the dashed line, 475 km away over the sea. The strip it records, off to one side, covers Jakarta.",
+  };
+  document.querySelectorAll("[data-strip]").forEach((b) => {
+    if (b.tagName !== "BUTTON") return;
+    b.addEventListener("click", () => {
+      const k = b.dataset.strip;
+      document.querySelectorAll("button[data-strip]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+      document.querySelectorAll("g.strip").forEach((gg) => gg.setAttribute("data-on", gg.dataset.strip === k ? "1" : "0"));
+      $("#strip-cap").textContent = STRIP_NOTE[k] ?? "The dashed line is the satellite's path on one typical daytime pass.";
+    });
+  });
+
+  // ── the aerosol grid, drawn from its numbers ──
+  function drawAerosol() {
+    const cv = $("#aerosol"); if (!cv) return;
+    const g = cv.getContext("2d"), { nx, ny, grid } = AER;
+    const img = g.createImageData(nx, ny);
+    const stops = [[0.8, [18, 26, 24]], [2.0, [40, 70, 80]], [3.5, [190, 140, 60]], [6.0, [222, 118, 40]], [9.0, [214, 64, 30]], [12.5, [255, 238, 214]]];
+    const ramp = (v) => {
+      if (v <= stops[0][0]) return [12, 18, 17];
+      for (let i = 1; i < stops.length; i++) if (v <= stops[i][0] || i === stops.length - 1) {
+        const [a0, c0] = stops[i - 1], [a1, c1] = stops[i], t = Math.max(0, Math.min(1, (v - a0) / (a1 - a0)));
+        return c0.map((c, k) => Math.round(c + (c1[k] - c) * t));
+      }
+    };
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      const v = grid[y][x], o = ((ny - 1 - y) * nx + x) * 4;
+      const c = v === null ? [8, 12, 11] : ramp(v);
+      img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+    }
+    const off = document.createElement("canvas"); off.width = nx; off.height = ny;
+    off.getContext("2d").putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(off, 0, 0, cv.width, cv.height);
+    // A handful of real cells, read straight out of the grid: clean air, haze, the plume.
+    const pick = [];
+    for (let y = 0; y < ny && pick.length < 8; y += 11) for (let x = 3; x < nx && pick.length < 8; x += 23) if (grid[y][x] !== null) pick.push(grid[y][x].toFixed(1));
+    let mx = -9; for (const row of grid) for (const v of row) if (v !== null && v > mx) mx = v;
+    $("#aer-sample").textContent = pick.join("  ") + "  …  " + mx.toFixed(1);
+  }
+  drawAerosol();
+
+  // ── boot ──
+  (async () => {
+    const data = await orbits();
+    $("#orbit-date").textContent = data.fetched.slice(0, 10);
+    const host = $("#globe");
+    let hooks;
+    const g = mountGlobe(host, {
+      orbits: data, reducedMotion: reduced,
+      textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg" },
+      onSelect: (id) => hooks?.onSelect(id),
+      onTick: (t) => hooks?.onTick(t),
+    });
+    if (!g) {
+      $("#fallback").hidden = false;
+      document.querySelectorAll(".controls button, .views button, .chip").forEach((b) => (b.disabled = true));
+      $("#readout").innerHTML = '<p class="ro-loading">The globe could not start here.</p>';
+    } else {
+      hooks = wireGlobe(g);
+      hooks.onSelect(42063);
+    }
+    const start = Date.now(), days = 16;
+    computeLooks(data, {
+      startMs: start, passDays: 7, lookDays: days,
+      onProgress: (p) => { $("#lst-status").textContent = $("#looks-status").textContent = `Calculating from the orbits… ${Math.round(p * 100)}%`; },
+      onDone: (res) => {
+        drawLst(res); drawLooks(res, start, days);
+        $("#lst-status").textContent = "";
+        $("#looks-status").textContent = "Himawari takes a picture every ten minutes, so it records Jakarta 144 times a day.";
+      },
+    });
+  })();
+</script>

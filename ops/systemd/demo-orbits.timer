@@ -1,0 +1,15 @@
+[Unit]
+Description=Demo Lab - refresh orbital elements once a day
+
+[Timer]
+# Daily is plenty: a position propagated from a day-old element set is off by a few
+# kilometres, invisible on the globe, and CelesTrak asks users not to fetch the same data
+# more often than it changes. The random delay keeps us off the top of the hour, when
+# every other scheduled client arrives at once.
+OnCalendar=*-*-* 02:17:00
+RandomizedDelaySec=20min
+Persistent=true
+Unit=demo-orbits.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Demo Lab - refresh satellite orbital elements for /learn/orbits/
+Documentation=file:///home/taufik/demo-lab/ops/orbits
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=taufik
+WorkingDirectory=/home/taufik/demo-lab
+# Stdlib only. A failed or short fetch keeps yesterday's file and exits non-zero, which
+# is what makes a problem visible in `systemctl --failed` rather than on the page.
+ExecStart=/usr/bin/python3 /home/taufik/demo-lab/ops/orbits
+Nice=10

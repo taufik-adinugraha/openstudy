@@ -1,0 +1,149 @@
+---
+// /learn/ — how the instruments behind the cases work, shown rather than explained.
+//
+// Each lesson follows one arc: something to play with first, then what the instrument
+// actually sends back, then how it becomes a finding, then where it fails — and every
+// lesson ends in the cases that used it. Formulas are not the vehicle; pictures are.
+//
+// Planned lessons are listed as planned and are not links. A syllabus that shows what is
+// coming is useful; a card that opens onto "coming soon" is a small broken promise.
+import Page from "../../layouts/Page.astro";
+
+const LESSONS = [
+  { href: "/learn/orbits/", live: true, kind: "Satellites",
+    title: "Where satellites are",
+    play: "Thirteen real satellites on a turning globe. Speed up time and watch each one paint the strip of ground it records.",
+    learn: "Why Sentinel-2 always crosses Indonesia at half past ten, why radar looks sideways, and why some volcanoes are almost never seen.",
+    cases: "Rice, forest, poverty, haze, air quality, night lights" },
+  { live: false, kind: "Satellites", title: "Colours we can't see",
+    play: "Mix a satellite's thirteen bands yourself and watch healthy crops, bare soil and water separate.",
+    cases: "Forest, poverty" },
+  { live: false, kind: "Satellites", title: "Seeing through cloud",
+    play: "Send a radar pulse and time its echo. Find out why ships glow and flooded paddies go black.",
+    cases: "Rice" },
+  { live: false, kind: "Satellites", title: "Measuring the air",
+    play: "Follow smoke and volcanic ash from space, and learn why the two are easy to confuse.",
+    cases: "Haze, air quality" },
+  { live: false, kind: "Satellites", title: "Lights at night",
+    play: "Indonesia after dark, year by year, and what brighter lights do and don't say about money.",
+    cases: "Night lights, poverty" },
+  { live: false, kind: "Models", title: "A tree of questions",
+    play: "Grow a decision tree on real regencies one split at a time, then let hundreds of small trees vote.",
+    cases: "Air quality, haze, poverty, rice" },
+  { live: false, kind: "Models", title: "Learning from examples",
+    play: "Train a small neural network and watch it learn — including a case where it learned less than a simple rule.",
+    cases: "Rice, haze" },
+  { live: false, kind: "Method", title: "How do you know it works?",
+    play: "Train on some islands and test on others, and see the same model look twice as good or half as good depending only on the test.",
+    cases: "Every case on the site" },
+];
+---
+
+<Page
+  title="Learn"
+  description="Hands-on lessons on the satellites and models behind the cases: play first, then see the raw data, how it becomes a finding, and where it fails."
+  current="/learn/"
+>
+  <section class="hero">
+    <p class="eyebrow">Learn</p>
+    <h1>How the instruments work,<br /><em>shown rather than explained.</em></h1>
+    <p class="lead">
+      Short lessons on the satellites and models behind the cases on this site. Each one
+      starts with something to play with, shows what the data looks like before anyone tidies
+      it, and ends in a case that used it — and in where it fails.
+    </p>
+  </section>
+
+  <section class="grid" aria-label="Lessons">
+    {LESSONS.map((l) => (
+      l.live ? (
+        <a class="card live" href={l.href}>
+          <svg class="mini" viewBox="0 0 200 110" aria-hidden="true">
+            <ellipse cx="100" cy="55" rx="78" ry="22" fill="none" stroke="var(--grid)" stroke-width="1" transform="rotate(-18 100 55)" />
+            <circle cx="100" cy="55" r="24" fill="#12303d" />
+            <g transform="rotate(-18 100 55)">
+              <circle r="3.6" fill="#1FA27A">
+                <animateMotion dur="7s" repeatCount="indefinite" path="M22,55 a78,22 0 1,0 156,0 a78,22 0 1,0 -156,0" />
+              </circle>
+            </g>
+          </svg>
+          <span class="status on">Live</span>
+          <span class="kind">{l.kind}</span>
+          <h2>{l.title}</h2>
+          <p class="play">{l.play}</p>
+          <p class="learn">{l.learn}</p>
+          <p class="cases">Leads to: {l.cases}</p>
+          <span class="go">Open the lesson →</span>
+        </a>
+      ) : (
+        <div class="card">
+          <span class="status">Planned</span>
+          <span class="kind">{l.kind}</span>
+          <h2>{l.title}</h2>
+          <p class="play">{l.play}</p>
+          <p class="cases">Leads to: {l.cases}</p>
+        </div>
+      )
+    ))}
+  </section>
+
+  <section class="sec" id="why">
+    <div class="rail">Why<span>this section exists</span></div>
+    <div class="col">
+      <p class="note">
+        The cases ask you to trust findings made with instruments most readers have never
+        used. A reader who knows how a satellite sees, and what makes a model look better
+        than it is, can judge those findings instead of taking them on faith. That's the
+        whole point of these lessons. The details of each source and library are on
+        <a href="/stack/">Stack</a>; how the findings are checked is under
+        <a href="/standards/">Method</a>.
+      </p>
+    </div>
+  </section>
+</Page>
+
+{/* SMIL ignores prefers-reduced-motion, so the one moving thing on this page is paused
+    by hand for readers who asked for less motion. */}
+<script is:inline>
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+    document.querySelectorAll("svg.mini").forEach((s) => s.pauseAnimations());
+</script>
+
+<style>
+  .hero { padding-bottom: 1.6rem; }
+  .eyebrow {
+    font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1.1rem;
+  }
+  .hero h1 { max-width: 22ch; }
+  .hero .lead { max-width: 58ch; }
+
+  .grid {
+    display: grid; gap: 1px; margin: 0.6rem 0 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    background: var(--rule); border: 1px solid var(--rule);
+  }
+  .card {
+    display: flex; flex-direction: column; gap: 0.35rem; position: relative;
+    background: var(--ground); padding: 1.1rem 1.15rem 1.2rem; color: var(--ink); text-decoration: none;
+  }
+  .card h2 { font-size: 1.2rem; margin: 0.2rem 0 0.2rem; }
+  .card .play, .card .learn { font-family: var(--sans); font-size: 0.84rem; line-height: 1.55; color: var(--muted); margin: 0; }
+  .card .learn { color: var(--ink); }
+  .card .cases { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); margin: 0.4rem 0 0; }
+  .card .kind { font-family: var(--sans); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .status {
+    position: absolute; top: 1rem; right: 1rem; font-family: var(--sans); font-size: 0.66rem;
+    font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    border: 1px solid var(--grid); padding: 0.12rem 0.45rem; border-radius: 2px;
+  }
+  .status.on { color: var(--accent); border-color: var(--accent); text-shadow: 0 0 12px var(--glow); }
+  .card:not(.live) { opacity: 0.78; }
+  .card.live { background: var(--panel); grid-column: span 2; }
+  @media (max-width: 38rem) { .card.live { grid-column: auto; } }
+  .card.live:hover { box-shadow: inset 0 0 0 1px var(--accent), 0 0 30px -18px var(--glow); }
+  .card.live:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .card .go { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--accent); margin-top: 0.6rem; }
+  .mini { width: 100%; max-width: 15rem; height: auto; margin: 0 0 0.3rem; }
+  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 70ch; }
+</style>

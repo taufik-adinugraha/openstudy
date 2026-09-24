@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Refresh the orbital elements that /learn/orbits/ draws its satellites from.
+
+    ops/orbits                      fetch, validate, write ops/state/orbits.json
+    ops/orbits --embed PATH         also write the same file to PATH (the build-time copy)
+    ops/orbits --check              print what the current snapshot holds and its age
+
+WHY A SNAPSHOT AND NOT A LIVE CALL. The page could ask CelesTrak directly from the
+visitor's browser, but then every visitor's address goes to a third party and the page
+breaks whenever that site is slow. Instead demo-orbits.timer runs this once a day, the
+assistant API hands the file over at /assistant/api/orbits, and the page falls back to
+a copy baked in at build time if even that is unavailable. A position computed from a
+day-old element set is off by a few kilometres; on a globe 700 pixels wide that is
+invisible.
+
+WHY IT REFUSES TO OVERWRITE. A fetch that comes back short, stale or malformed keeps the
+previous file and exits non-zero, so the timer's failure shows in `systemctl --failed`
+instead of the page quietly losing satellites. Every element set is checked: both line
+checksums, the catalogue number agreeing across the two lines, and an epoch no older than
+MAX_AGE_DAYS.
+
+Stdlib only, so systemd can run it with /usr/bin/python3 like ops/host.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+import time
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "ops" / "state" / "orbits.json"
+
+# The satellites behind the published cases, plus Himawari-9 as the one geostationary
+# contrast. The page carries what each one is FOR (instrument, swath, cases); this file
+# carries only where it is. Keep the two lists in step: src/data/satellites.js is keyed
+# by these catalogue numbers.
+#
+# Deliberately absent: Sentinel-1A (still in orbit, but its last archived scene is
+# 2026-06-29 -- it no longer images, and drawing a swath for it would be false) and
+# NOAA-21 (same instrument as NOAA-20, but no published case reads its data).
+WANT = {
+    62261: "SENTINEL-1C", 66315: "SENTINEL-1D",
+    40697: "SENTINEL-2A", 42063: "SENTINEL-2B", 60989: "SENTINEL-2C",
+    39084: "LANDSAT 8", 49260: "LANDSAT 9",
+    42969: "SENTINEL-5P",
+    37849: "SUOMI NPP", 43013: "NOAA 20",
+    25994: "TERRA", 27424: "AQUA",
+    41836: "HIMAWARI-9",
+}
+GROUPS = ("resource", "weather")          # two requests cover almost all of them
+GP = "https://celestrak.org/NORAD/elements/gp.php"
+UA = {"User-Agent": "openstudy.id orbit refresh, once a day (+https://openstudy.id/learn/orbits/)"}
+MAX_AGE_DAYS = 10
+
+
+def fetch(query: str) -> str:
+    req = urllib.request.Request(f"{GP}?{query}&FORMAT=tle", headers=UA)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read().decode("ascii", "replace")
+
+
+def checksum_ok(line: str) -> bool:
+    """TLE checksum: digits sum, each '-' counts 1, modulo 10, against column 69."""
+    if len(line) < 69 or not line[68].isdigit():
+        return False
+    s = sum(int(c) if c.isdigit() else (1 if c == "-" else 0) for c in line[:68])
+    return s % 10 == int(line[68])
+
+
+def epoch_of(line1: str) -> datetime:
+    """Columns 19-32 of line 1: two-digit year, then fractional day of year."""
+    yy = int(line1[18:20])
+    year = 2000 + yy if yy < 57 else 1900 + yy
+    doy = float(line1[20:32])
+    return datetime(year, 1, 1, tzinfo=timezone.utc) + timedelta(days=doy - 1)
+
+
+def parse(text: str) -> dict[int, tuple[str, str, str]]:
+    rows = [ln.rstrip() for ln in text.splitlines() if ln.strip()]
+    out = {}
+    for i in range(len(rows) - 2):
+        name, l1, l2 = rows[i], rows[i + 1], rows[i + 2]
+        if not (l1.startswith("1 ") and l2.startswith("2 ")):
+            continue
+        try:
+            cat = int(l1[2:7])
+        except ValueError:
+            continue
+        out[cat] = (name.strip(), l1, l2)
+    return out
+
+
+def build() -> dict:
+    found: dict[int, tuple[str, str, str]] = {}
+    for g in GROUPS:
+        try:
+            found.update({k: v for k, v in parse(fetch(f"GROUP={g}")).items() if k in WANT})
+        except OSError as e:
+            print(f"  group {g}: {e}", file=sys.stderr)
+        time.sleep(1)
+    for cat in sorted(set(WANT) - set(found)):         # stragglers, one request each
+        try:
+            found.update({k: v for k, v in parse(fetch(f"CATNR={cat}")).items() if k == cat})
+        except OSError as e:
+            print(f"  catalogue {cat}: {e}", file=sys.stderr)
+        time.sleep(1)
+
+    now = datetime.now(timezone.utc)
+    sats, problems = [], []
+    for cat, want_name in WANT.items():
+        if cat not in found:
+            problems.append(f"{want_name} ({cat}) missing from the feed")
+            continue
+        name, l1, l2 = found[cat]
+        if not (checksum_ok(l1) and checksum_ok(l2)):
+            problems.append(f"{want_name} ({cat}) failed its checksum")
+            continue
+        if int(l2[2:7]) != cat:
+            problems.append(f"{want_name} ({cat}) lines disagree on the catalogue number")
+            continue
+        ep = epoch_of(l1)
+        age = (now - ep).total_seconds() / 86400
+        if age > MAX_AGE_DAYS:
+            problems.append(f"{want_name} ({cat}) element set is {age:.1f} days old")
+            continue
+        sats.append({"id": cat, "name": name, "epoch": ep.strftime("%Y-%m-%dT%H:%MZ"),
+                     "tle1": l1, "tle2": l2})
+    return {
+        "fetched": now.strftime("%Y-%m-%dT%H:%MZ"),
+        "source": "CelesTrak general perturbations element sets (celestrak.org)",
+        "sats": sorted(sats, key=lambda s: s["id"]),
+        "problems": problems,
+    }
+
+
+def write_atomic(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".orbits.")
+    with os.fdopen(fd, "w") as f:
+        json.dump(data, f, separators=(",", ":"))
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def main(argv: list[str]) -> int:
+    if "--check" in argv:
+        try:
+            d = json.loads(OUT.read_text())
+        except (OSError, ValueError) as e:
+            print(f"no snapshot: {e}")
+            return 1
+        print(f"fetched {d['fetched']} · {len(d['sats'])} satellites")
+        for s in d["sats"]:
+            print(f"  {s['id']:>6}  {s['name']:<22} epoch {s['epoch']}")
+        return 0
+
+    d = build()
+    for p in d["problems"]:
+        print(f"  problem: {p}", file=sys.stderr)
+    if len(d["sats"]) < len(WANT):
+        print(f"kept the previous snapshot: {len(d['sats'])} of {len(WANT)} satellites passed",
+              file=sys.stderr)
+        return 1
+    d.pop("problems")
+    write_atomic(OUT, d)
+    print(f"  wrote {OUT.relative_to(ROOT)}  ({len(d['sats'])} satellites, fetched {d['fetched']})")
+    if "--embed" in argv:
+        dest = Path(argv[argv.index("--embed") + 1]).resolve()
+        write_atomic(dest, d)
+        print(f"  wrote {dest}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
