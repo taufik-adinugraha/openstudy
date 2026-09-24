@@ -100,69 +100,120 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
 
 <Page
   title="Where satellites are"
-  description="Thirteen real satellites on a turning globe: why each passes Indonesia at the same time every day, how wide a strip it records, what its data looks like when it arrives, and where cloud defeats it."
+  description="A true simulation of the satellites behind our cases: real orbits, the Earth turning beneath them, the strips they record, and when and how often each one passes over any place you pick."
   current="/learn/"
 >
-  <p class="crumb"><a href="/learn/">Learn</a> <span aria-hidden="true">/</span> Where satellites are</p>
-  <section class="hero">
-    <p class="eyebrow">Learn · Where satellites are</p>
-    <h1>A satellite doesn't fly over Jakarta.<br /><em>Jakarta turns underneath it.</em></h1>
-    <p class="lead">
-      Each ring below is a real orbit, and each dot is a real satellite, placed where it is
-      right now. Twelve of them supply the data behind the cases on this site. The thirteenth,
-      Himawari, is here because it breaks every rule the others follow. Drag to turn the
-      globe, and pick a satellite to see the strip of ground it records.
-    </p>
-  </section>
-
-  <section class="stage" aria-label="Interactive globe">
-    <div class="globe-box" id="globe">
-      <p class="touch-hint" aria-hidden="true">Two fingers to turn and zoom</p>
-      <div class="globe-fallback" id="fallback" hidden>
+  <section class="sim" id="sim" aria-label="Satellite simulation"
+    data-leo-min={Math.floor(LEO_MIN / 10) * 10} data-leo-max={Math.ceil(LEO_MAX / 10) * 10} data-geo-alt={Math.round(HIMA.alt)}>
+    <div class="stage" id="stage">
+      <div class="labels" id="labels"></div>
+      <div class="fallback" id="fallback" hidden>
         <img id="fb-still" alt="A still of the globe: Earth at night over Asia and Indonesia, with orbit rings and glowing satellites" />
         <div class="fb-text">
-          <p class="fb-h" id="fb-h">This browser isn't drawing 3D right now, so this is a still picture.</p>
+          <p class="fb-h" id="fb-h"></p>
           <p id="fb-body"></p>
           <p class="fb-tech" id="fb-tech"></p>
         </div>
       </div>
-    </div>
-    <aside class="readout" id="readout" aria-live="off">
-      <p class="ro-loading">Loading orbits…</p>
-    </aside>
-    <div class="controls" role="group" aria-label="Time">
-      <button type="button" class="btn" id="play" aria-pressed="true">Pause</button>
-      <div class="seg" role="radiogroup" aria-label="Speed">
-        <button type="button" data-speed="1" role="radio" aria-checked="false">Real time</button>
-        <button type="button" data-speed="60" role="radio" aria-checked="true">1 min / s</button>
-        <button type="button" data-speed="600" role="radio" aria-checked="false">10 min / s</button>
-        <button type="button" data-speed="3600" role="radio" aria-checked="false">1 hour / s</button>
+
+      <header class="title">
+        <p class="crumbs"><a href="/learn/">Learn</a> <span aria-hidden="true">/</span> Where satellites are</p>
+        <h1>Where the satellites are</h1>
+        <p class="truth">A true simulation from real orbital elements (CelesTrak, <span id="orbit-date">{ORBIT_DATE}</span>), not a live feed.</p>
+      </header>
+
+      <div class="pills">
+        <span class="pill"><i class="dot locus"></i><span id="pill-place">Jakarta</span><b id="pill-place-time">—</b></span>
+        <span class="pill"><i class="dot" id="pill-dot"></i><span id="pill-time">—</span></span>
       </div>
-      <button type="button" class="btn ghost" id="now">Back to now</button>
-      <span class="clock" id="clock">—</span>
-    </div>
-    <div class="views">
-      <button type="button" class="btn ghost" id="centre">Centre on Indonesia</button>
-      <button type="button" class="btn ghost" id="hima">Find Himawari</button>
-    </div>
-    <div class="picker" id="picker" aria-label="Choose a satellite">
-      {Object.entries(FAMILIES).map(([fk, f]) => (
-        <div class="fam">
-          <p class="fam-h"><i style={`background:${f.color}`}></i>{f.label}<span>{f.blurb}</span></p>
-          <div class="chips">
-            {ORDER.map((id) => [id, SATELLITES[id]]).filter(([, s]) => s.family === fk).map(([id, s]) => (
-              <button type="button" class="chip" data-id={id} aria-pressed="false">
-                <i style={`background:${f.color}`}></i>{s.name}
-              </button>
-            ))}
-          </div>
+
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="full" aria-label="Full screen" title="Full screen">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        </button>
+      </div>
+      <p class="toast" id="hint" hidden>Pinch, or hold ⌘ or Ctrl and scroll, to zoom. Scrolling alone moves the page.</p>
+      <p class="toast ride" id="ride-note" hidden>The satellite is drawn about 7,000 times its real size, and its shape is simplified. Everything else is to scale.</p>
+
+      <div class="caption" id="caption" aria-live="polite">
+        <p class="cap-k" id="cap-k">The idea</p>
+        <p class="cap-h" id="cap-h">A satellite doesn't fly over Jakarta. Jakarta turns underneath it.</p>
+        <p class="cap-s" id="cap-s">Every dot is a real satellite, where it is right now. Press the tour for a two-minute walk through, or explore on your own.</p>
+        <div class="cap-nav" id="cap-nav" hidden>
+          <button type="button" id="tour-back">Back</button>
+          <span class="dots" id="tour-dots"></span>
+          <button type="button" id="tour-next">Next</button>
+          <button type="button" id="tour-end">End tour</button>
         </div>
-      ))}
+      </div>
+
+      <nav class="bar" aria-label="Simulation">
+        <div class="modes">
+          <button type="button" class="mode" data-mode="place">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10 18s-6-5.2-6-9a6 6 0 0 1 12 0c0 3.8-6 9-6 9z" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+            Your place</button>
+          <button type="button" class="mode" data-mode="often">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16V9M8 16V5M13 16v-8M18 16V3" stroke="currentColor" stroke-width="1.8" /></svg>
+            How often</button>
+          <button type="button" class="mode" data-mode="ride">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="8" y="7" width="4" height="6" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M2 8h5v4H2zM13 8h5v4h-5z" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
+            Ride along</button>
+          <button type="button" class="mode" data-mode="far">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5" /><circle cx="17" cy="4" r="1.6" fill="currentColor" /><path d="M10 9.5 15.5 5" stroke="currentColor" stroke-dasharray="1.5 2" /></svg>
+            Far out</button>
+        </div>
+        <div class="speed" role="radiogroup" aria-label="Speed of time">
+          <button type="button" id="pause" aria-label="Pause time">❚❚</button>
+          <button type="button" data-speed="1" role="radio" aria-checked="false">Real time</button>
+          <button type="button" data-speed="60" role="radio" aria-checked="true">×60</button>
+          <button type="button" data-speed="600" role="radio" aria-checked="false">×600</button>
+          <button type="button" data-speed="3600" role="radio" aria-checked="false">1 h/s</button>
+          <button type="button" id="now" title="Back to now">Now</button>
+        </div>
+        <button type="button" class="tour" id="tour">
+          <span class="tri" aria-hidden="true"></span><span id="tour-t">Tour</span>
+        </button>
+      </nav>
     </div>
-    <p class="stage-note">
-      Instruments are switched on by plan, mostly over land and coastal seas, so the strip
-      shows where a satellite <em>could</em> look. Orbits from CelesTrak, updated
-      <span id="orbit-date">{ORBIT_DATE}</span>; the yellow dot is Jakarta.
+
+    <aside class="panel" id="panel" aria-label="Your place">
+      <section class="pp">
+        <p class="pp-k">Your place</p>
+        <h2 id="place-name">Jakarta</h2>
+        <p class="pp-sub" id="place-sub">—</p>
+        <div class="cities" id="cities"></div>
+        <p class="pp-note">Or click anywhere on the Earth to move the pin. Times here are local time by the sun at the pin, which anywhere in Indonesia is within about half an hour of the clock.</p>
+      </section>
+      <section class="pp sky">
+        <div>
+          <p class="pp-k">In the sky above it</p>
+          <p class="big"><b id="up-n">—</b><span>of 13 now</span></p>
+          <p class="pp-note">Above the pin's horizon at this moment. The lines on the globe point to them.</p>
+        </div>
+        <svg id="skyplot" viewBox="0 0 200 200" role="img" aria-label="Sky plot: satellites above the pin, by compass direction and height"></svg>
+      </section>
+      <section class="pp">
+        <p class="pp-k">Next time each one records this spot</p>
+        <ol class="next" id="next"></ol>
+        <p class="pp-note" id="next-note">Calculating from the orbits…</p>
+      </section>
+      <section class="pp">
+        <p class="pp-k">How often, over 16 days</p>
+        <div class="bars" id="bars"></div>
+        <button type="button" class="line-btn mode" data-mode="often">Watch sixteen days in under a minute</button>
+      </section>
+      <section class="pp" id="sel-card" aria-live="off"></section>
+    </aside>
+  </section>
+
+  <section class="lesson-intro">
+    <p class="eyebrow">The lesson, one step deeper</p>
+    <p class="lead">
+      Everything above is computed from the same orbits. Below: why the timing never
+      changes, how high they fly, how wide a strip each one records, what the data looks
+      like when it arrives, and where cloud defeats it.
     </p>
   </section>
 
@@ -420,107 +471,204 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
 </Page>
 
 <style>
-  .crumb { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin: 0 0 1.2rem; }
-  .crumb a { color: var(--muted); }
-  .hero { padding-bottom: 1.4rem; }
-  .eyebrow {
-    font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em;
-    text-transform: uppercase; color: var(--accent); margin: 0 0 1.1rem;
+  /* ── the simulation: full-bleed, and the whole first screen ─────────────────────── */
+  .sim {
+    --cond: "IBM Plex Sans Condensed", var(--sans);
+    --paper: #F3EAD3;                     /* the tour button: the one warm, lit control */
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 23rem;
+    width: calc(100vw - var(--sbw, 0px));
+    margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
+    margin-top: calc(-1 * clamp(2.5rem, 6vw, 4.5rem));
+    height: calc(100svh - 57px); min-height: 640px;
+    background: #030507; border-bottom: 1px solid var(--rule);
   }
-  .hero h1 { max-width: 22ch; }
-  .hero .lead { max-width: 60ch; }
+  .sim:fullscreen { width: 100vw; height: 100vh; margin: 0; }
+  .stage { position: relative; overflow: hidden; touch-action: pan-y; min-width: 0; }
+  @media (max-width: 1000px) {
+    .sim { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+    .stage { height: 76svh; min-height: 500px; }
+    .sim:fullscreen .stage { height: 100vh; }
+  }
+  .stage :global(.sim-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  .stage :global(.sim-canvas:active) { cursor: grabbing; }
 
-  /* ── the stage: globe beside its readout, controls and picker beneath ── */
-  .stage {
-    display: grid; grid-template-columns: minmax(0, 1fr) 19rem;
-    grid-template-areas: "globe readout" "controls controls" "views views" "picker picker" "note note";
-    gap: 0.9rem 1.2rem; margin: 0.4rem 0 1rem;
+  /* labels ride on the satellites; positions are set every frame by the engine */
+  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+  .labels :global(.sim-label) {
+    position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap;
+    font-family: var(--cond); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em;
+    text-transform: uppercase; color: var(--ink); background: rgba(3, 5, 7, 0.66);
+    border: 1px solid color-mix(in srgb, var(--c, #7a8a86) 72%, transparent); border-radius: 3px;
+    padding: 0.06rem 0.42rem; cursor: pointer; transition: opacity 0.2s ease;
   }
-  @media (max-width: 900px) {
-    .stage { grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: "globe" "controls" "views" "readout" "picker" "note"; }
+  .labels :global(.sim-label:hover), .labels :global(.sim-label:focus-visible) { background: rgba(3, 5, 7, 0.9); outline: none; box-shadow: 0 0 0 1px var(--c); }
+  .labels :global(.sim-label.on) { background: color-mix(in srgb, var(--c) 34%, rgba(3, 5, 7, 0.86)); box-shadow: 0 0 16px -4px var(--c); }
+  .labels :global(.sim-label.hid) { opacity: 0; pointer-events: none; }
+  .labels :global(.sim-label.pin) { --c: #FFC857; pointer-events: none; font-size: 0.8rem; text-transform: none; letter-spacing: 0.02em; }
+
+  .title { position: absolute; top: 1.3rem; left: 1.5rem; z-index: 2; max-width: min(34rem, 60%); pointer-events: none; }
+  .title a { pointer-events: auto; }
+  .crumbs { margin: 0 0 0.35rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
+  .crumbs a { color: var(--muted); }
+  .title h1 {
+    margin: 0; font-family: var(--cond); font-weight: 700; font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); line-height: 1.1;
   }
-  .globe-box {
-    grid-area: globe; position: relative; aspect-ratio: 16 / 10; max-width: 100%;
-    background: #05080a; border: 1px solid var(--rule); overflow: hidden;
-    touch-action: pan-y;
+  .truth { margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.76rem; color: var(--muted); }
+
+  .pills { position: absolute; top: 1.3rem; right: 1.2rem; z-index: 2; display: flex; gap: 0.45rem; flex-wrap: wrap; justify-content: flex-end; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--sans); font-size: 0.78rem; color: var(--ink);
+    background: rgba(3, 5, 7, 0.7); border: 1px solid var(--grid); border-radius: 999px; padding: 0.32rem 0.8rem;
   }
-  @media (max-width: 700px) { .globe-box { aspect-ratio: 1 / 1; } }
-  .globe-box :global(.globe-canvas) { display: block; width: 100%; height: 100%; cursor: grab; }
-  .globe-box :global(.globe-canvas:active) { cursor: grabbing; }
-  /* Only on touch screens, where one finger is left to scroll the page. */
-  .touch-hint { display: none; position: absolute; left: 0.7rem; bottom: 0.6rem; z-index: 2; margin: 0;
-    font-family: var(--sans); font-size: 0.72rem; color: var(--muted); pointer-events: none;
-    background: color-mix(in srgb, var(--ground) 70%, transparent); padding: 0.2rem 0.5rem; border-radius: 2px; }
-  @media (hover: none) and (pointer: coarse) { .touch-hint { display: block; } }
-  /* [hidden] loses to any author `display`, and this box sets display: grid -- so without
-     this line the "needs WebGL" notice sat on top of every working globe. */
-  .globe-fallback[hidden] { display: none; }
-  .globe-fallback { position: absolute; inset: 0; z-index: 3; background: #05080a; }
-  .globe-fallback img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
+  .pill b { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: inline-block; }
+  .dot.locus { background: var(--locus); box-shadow: 0 0 8px var(--locus); }
+  .dot.live { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+
+  .zoom { position: absolute; right: 1.2rem; top: 50%; transform: translateY(-50%); z-index: 2; display: grid; gap: 0.35rem; }
+  .zoom button {
+    width: 2.3rem; height: 2.3rem; display: grid; place-items: center; font-family: var(--sans); font-size: 1.15rem;
+    color: var(--ink); background: rgba(3, 5, 7, 0.72); border: 1px solid var(--grid); border-radius: 50%; cursor: pointer;
+  }
+  .zoom svg { width: 15px; height: 15px; }
+  .zoom button:hover { border-color: var(--accent); }
+
+  .toast {
+    position: absolute; left: 50%; top: 10.5rem; transform: translateX(-50%); z-index: 3; margin: 0; max-width: min(34rem, 86%);
+    font-family: var(--sans); font-size: 0.78rem; color: var(--ink); text-align: center;
+    background: rgba(3, 5, 7, 0.86); border: 1px solid var(--grid); border-radius: 999px; padding: 0.4rem 1rem;
+  }
+  .toast.ride { left: 1.5rem; top: 9.8rem; transform: none; max-width: 21rem; text-align: left; border-radius: 8px; font-size: 0.74rem; }
+  @media (max-width: 760px) { .toast.ride { left: 0.9rem; top: 7.4rem; max-width: 70%; } }
+
+  .caption {
+    position: absolute; left: 50%; bottom: 5.4rem; transform: translateX(-50%); z-index: 2;
+    width: min(46rem, calc(100% - 2rem)); text-align: center; pointer-events: none;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
+  }
+  .cap-k { margin: 0 0 0.35rem; font-family: var(--cond); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--locus); }
+  .cap-h { margin: 0 0 0.4rem; font-family: var(--cond); font-weight: 700; font-size: clamp(1.25rem, 3vw, 2.15rem); line-height: 1.12; color: var(--ink); text-wrap: balance; }
+  .cap-s { margin: 0 auto; max-width: 40rem; font-family: var(--sans); font-size: 0.9rem; line-height: 1.5; color: #c9d4d0; text-wrap: pretty; }
+  .cap-nav[hidden] { display: none; }        /* same trap as .fallback: display beats [hidden] */
+  .cap-nav { margin-top: 0.7rem; display: inline-flex; align-items: center; gap: 0.5rem; pointer-events: auto; text-shadow: none; }
+  .cap-nav button {
+    font-family: var(--sans); font-size: 0.76rem; color: var(--ink); background: rgba(3, 5, 7, 0.8);
+    border: 1px solid var(--grid); border-radius: 999px; padding: 0.28rem 0.8rem; cursor: pointer;
+  }
+  .dots { display: inline-flex; gap: 0.3rem; }
+  .dots :global(i) { width: 6px; height: 6px; border-radius: 50%; background: var(--grid); display: inline-block; }
+  .dots :global(i.on) { background: var(--locus); }
+
+  .bar {
+    position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 2;
+    display: flex; align-items: center; gap: 0.5rem; max-width: calc(100% - 1.5rem);
+    background: rgba(8, 12, 14, 0.82); border: 1px solid var(--grid); border-radius: 14px; padding: 0.4rem;
+    backdrop-filter: blur(8px);
+  }
+  .modes, .speed { display: flex; gap: 0.2rem; }
+  .mode {
+    display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 4.6rem;
+    font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: transparent; border: 0;
+    border-radius: 9px; padding: 0.38rem 0.5rem; cursor: pointer;
+  }
+  .mode svg { width: 20px; height: 20px; }
+  .mode:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
+  .mode[aria-pressed="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.12); box-shadow: inset 0 -2px 0 var(--accent); }
+  .speed { padding: 0 0.4rem; border-left: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+  .speed button {
+    font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: transparent; border: 0;
+    border-radius: 6px; padding: 0.35rem 0.45rem; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .speed button[aria-checked="true"] { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
+  .speed button:hover { color: var(--ink); }
+  .tour {
+    display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--cond); font-weight: 700;
+    font-size: 1.02rem; letter-spacing: 0.1em; text-transform: uppercase; color: #121212; background: var(--paper);
+    border: 0; border-radius: 10px; padding: 0.62rem 1.1rem; cursor: pointer;
+  }
+  .tour .tri { width: 0; height: 0; border-left: 9px solid #121212; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+  .tour[aria-pressed="true"] .tri { width: 9px; height: 11px; border: 0; border-left: 3px solid #121212; border-right: 3px solid #121212; }
+  .bar button:focus-visible, .zoom button:focus-visible, .cities button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 760px) {
+    .bar { left: 0.5rem; right: 0.5rem; transform: none; max-width: none; overflow-x: auto; bottom: 0.5rem; border-radius: 12px; }
+    .mode { min-width: 3.9rem; font-size: 0.68rem; }
+    .caption { bottom: 6.4rem; }
+    .cap-s { font-size: 0.8rem; }
+    .title { left: 0.9rem; top: 0.9rem; max-width: 70%; }
+    .truth { display: none; }
+    .pills { top: 4.2rem; left: 0.9rem; right: auto; justify-content: flex-start; }
+    .pills .pill:last-child { display: none; }     /* the panel below carries the date and speed */
+    .zoom { right: 0.6rem; top: 38%; }
+  }
+  @media (max-height: 760px) and (min-width: 761px) { .cap-s { display: none; } }
+
+  .fallback { position: absolute; inset: 0; z-index: 1; background: #05080a; }
+  .fallback[hidden] { display: none; }        /* [hidden] loses to any author display */
+  .fallback img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; }
   .fb-text {
-    position: absolute; left: 0; right: 0; bottom: 0; padding: 1rem 1.2rem;
-    background: linear-gradient(to top, rgba(5, 8, 10, 0.96) 70%, rgba(5, 8, 10, 0));
-    font-family: var(--sans); font-size: 0.84rem; line-height: 1.55; color: var(--muted);
+    position: absolute; left: 1.5rem; right: 1.5rem; top: 7rem; max-width: 42rem;
+    font-family: var(--sans); font-size: 0.86rem; line-height: 1.55; color: var(--muted);
+    background: rgba(5, 8, 10, 0.86); border: 1px solid var(--grid); border-radius: 8px; padding: 1rem 1.2rem;
   }
-  .fb-text p { margin: 0 0 0.45rem; max-width: 70ch; }
+  .fb-text p { margin: 0 0 0.45rem; }
   .fb-h { color: var(--ink); font-weight: 600; }
   .fb-tech { font-family: var(--mono); font-size: 0.72rem; opacity: 0.8; }
-  @media (max-width: 700px) { .fb-text { font-size: 0.78rem; padding: 0.8rem; } }
 
-  .readout {
-    grid-area: readout; background: var(--panel); border: 1px solid var(--rule);
-    padding: 1rem 1.1rem; font-family: var(--sans); font-size: 0.84rem; line-height: 1.5;
-    align-self: start;
+  /* ── the side panel: the pin's view of the sky ── */
+  .panel {
+    background: #080c0e; border-left: 1px solid var(--rule); overflow-y: auto; overscroll-behavior: contain;
+    font-family: var(--sans); font-size: 0.84rem;
   }
-  .readout :global(h3) { margin: 0 0 0.25rem; font-size: 1.05rem; }
-  .readout :global(.ro-fam) { display: inline-flex; align-items: center; gap: 0.4rem;
-    font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-  .readout :global(.ro-fam i), .chip i, .fam-h i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
-  .readout :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.9rem; margin: 0.8rem 0; }
-  .readout :global(dt) { color: var(--muted); }
-  .readout :global(dd) { margin: 0; font-variant-numeric: tabular-nums; color: var(--ink); }
-  .readout :global(.ro-detail) { color: var(--muted); margin: 0 0 0.7rem; }
-  .readout :global(.ro-cases) { margin: 0; padding: 0; list-style: none; }
-  .readout :global(.ro-cases li) { margin: 0 0 0.3rem; }
-  .readout :global(.off) { color: var(--flag); }
-  .ro-loading { color: var(--muted); margin: 0; }
+  @media (max-width: 1000px) { .panel { border-left: 0; border-top: 1px solid var(--rule); overflow: visible; } }
+  .pp { padding: 1.05rem 1.2rem; border-bottom: 1px solid var(--rule); }
+  .pp-k { margin: 0 0 0.5rem; font-family: var(--cond); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  .pp h2 { margin: 0; font-family: var(--cond); font-weight: 700; font-size: 1.5rem; letter-spacing: 0.02em; }
+  .pp-sub { margin: 0.15rem 0 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pp-note { margin: 0.5rem 0 0; font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
+  .cities { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .cities :global(button) {
+    font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: transparent; border: 1px solid var(--grid);
+    border-radius: 999px; padding: 0.2rem 0.6rem; cursor: pointer;
+  }
+  .cities :global(button[aria-pressed="true"]) { border-color: var(--locus); background: rgba(255, 200, 87, 0.1); }
+  .sky { display: grid; grid-template-columns: 1fr 8.8rem; gap: 0.8rem; align-items: center; }
+  .big { margin: 0; display: flex; align-items: baseline; gap: 0.4rem; }
+  .big b { font-family: var(--cond); font-weight: 700; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .big span { color: var(--muted); }
+  #skyplot { width: 100%; height: auto; }
+  .next { list-style: none; margin: 0; padding: 0; }
+  .next :global(li) { display: grid; grid-template-columns: 0.55rem 1fr auto; gap: 0.5rem; align-items: baseline; padding: 0.3rem 0; border-top: 1px solid var(--rule); }
+  .next :global(li:first-child) { border-top: 0; }
+  .next :global(i) { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .next :global(.when) { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+  .next :global(.when small) { display: block; color: var(--muted); font-size: 0.7rem; }
+  .bars :global(.row) { display: grid; grid-template-columns: 5.4rem 1fr 2.4rem; gap: 0.5rem; align-items: center; margin: 0.22rem 0; }
+  .bars :global(.row span) { color: var(--ink); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bars :global(.track) { height: 8px; background: var(--rule); border-radius: 4px; overflow: hidden; }
+  .bars :global(.fill) { height: 100%; border-radius: 4px; }
+  .bars :global(.row b) { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+  .line-btn {
+    margin-top: 0.7rem; width: 100%; font-family: var(--sans); font-size: 0.78rem; color: var(--ink);
+    background: transparent; border: 1px solid var(--grid); border-radius: 6px; padding: 0.45rem; cursor: pointer; flex-direction: row; justify-content: center;
+  }
+  .line-btn:hover { border-color: var(--accent); }
+  #sel-card :global(h3) { margin: 0.1rem 0 0.2rem; font-family: var(--cond); font-size: 1.25rem; }
+  #sel-card :global(.ro-fam) { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  #sel-card :global(.ro-fam i) { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  #sel-card :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.9rem; margin: 0.7rem 0; }
+  #sel-card :global(dt) { color: var(--muted); }
+  #sel-card :global(dd) { margin: 0; font-variant-numeric: tabular-nums; }
+  #sel-card :global(.ro-detail) { color: var(--muted); margin: 0 0 0.6rem; line-height: 1.5; }
+  #sel-card :global(.ro-cases) { margin: 0; padding: 0; list-style: none; }
+  #sel-card :global(.ro-cases li) { margin: 0 0 0.25rem; }
+  #sel-card :global(.off) { color: var(--flag); }
+  #sel-card :global(.ride-btn) { margin-top: 0.4rem; }
 
-  .controls, .views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-  .controls { grid-area: controls; }
-  .views { grid-area: views; }
-  .btn {
-    font-family: var(--sans); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em;
-    color: var(--ground); background: var(--accent); border: 1px solid var(--accent);
-    padding: 0.45rem 0.9rem; border-radius: 2px; cursor: pointer;
-  }
-  .btn.ghost { background: transparent; color: var(--ink); border-color: var(--grid); }
-  .btn:hover { box-shadow: 0 0 16px -4px var(--glow); }
-  .btn:focus-visible, .seg button:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 2px; overflow: hidden; }
-  .seg button {
-    font-family: var(--sans); font-size: 0.78rem; color: var(--muted); background: transparent;
-    border: 0; border-right: 1px solid var(--grid); padding: 0.45rem 0.75rem; cursor: pointer;
-  }
-  .seg button:last-child { border-right: 0; }
-  .seg button[aria-checked="true"] { background: var(--panel); color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
-  .seg button span { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .clock { font-family: var(--sans); font-size: 0.82rem; color: var(--ink); font-variant-numeric: tabular-nums; margin-left: auto; }
-  @media (max-width: 700px) { .clock { margin-left: 0; width: 100%; } }
+  .lesson-intro { margin-top: 3rem; }
 
-  .picker { grid-area: picker; display: grid; gap: 0.9rem; }
-  .fam-h { font-family: var(--sans); font-size: 0.78rem; font-weight: 600; color: var(--ink);
-    margin: 0 0 0.45rem; display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: wrap; }
-  .fam-h span { font-weight: 400; color: var(--muted); }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--sans); font-size: 0.8rem;
-    color: var(--ink); background: transparent; border: 1px solid var(--grid); border-radius: 999px;
-    padding: 0.3rem 0.75rem; cursor: pointer;
-  }
-  .btn:disabled, .seg button:disabled, .chip:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
-  .chip[aria-pressed="true"] { background: var(--panel); border-color: var(--accent); box-shadow: 0 0 14px -6px var(--glow); }
-  .stage-note { grid-area: note; font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin: 0; max-width: 90ch; }
+  .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+  .lesson-intro .lead { max-width: 62ch; }
 
   /* ── sections ── */
   .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
@@ -556,8 +704,9 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
 </style>
 
 <script>
-  import { mountGlobe } from "../../scripts/learn/globe.js";
+  import { createSim } from "../../scripts/learn/sim.js";
   import { computeLooks } from "../../scripts/learn/passes.js";
+  import { twoline2satrec, propagate, gstime, eciToEcf, ecfToLookAngles } from "satellite.js";
   import FALLBACK from "../../data/orbits.json";
   import AER from "../../data/aerosol-2026-09-05.json";
   import { SATELLITES, FAMILIES, casesFor } from "../../data/satellites.js";
@@ -566,86 +715,315 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   const $ = (s) => document.querySelector(s);
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const f0 = (x) => Math.round(x).toLocaleString("en-GB");
-
-  // Fresher orbits from the daily refresh if the API answers quickly; the copy built into
-  // the page otherwise. Either is a real element set -- they differ by age, not kind.
-  async function orbits() {
-    try {
-      const c = new AbortController(); const t = setTimeout(() => c.abort(), 2500);
-      const r = await fetch("/assistant/api/orbits", { signal: c.signal, headers: { accept: "application/json" } });
-      clearTimeout(t);
-      if (r.ok) { const d = await r.json(); if (d.sats?.length >= 10) return d; }
-    } catch (e) {}
-    return FALLBACK;
-  }
-
+  const hhmm = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
   const jakarta = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", weekday: "short",
     day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-  const hhmm = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
 
-  // Built once per selection; after that only the numbers change. Rebuilding the whole
-  // panel four times a second would replace a case link under the reader's finger and
-  // swallow the click.
-  let shownId = null;
-  function renderReadout(r) {
-    const el = $("#readout");
-    if (!r) { if (shownId !== null) { el.innerHTML = '<p class="ro-loading">Pick a satellite below, or click one on the globe.</p>'; shownId = null; } return; }
+  const SIM = $("#sim");
+  const LEO_MIN = +SIM.dataset.leoMin, LEO_MAX = +SIM.dataset.leoMax, GEO_ALT = +SIM.dataset.geoAlt;
+  // The section is full-bleed; 100vw includes a desktop scrollbar, so subtract it.
+  const setSbw = () => document.documentElement.style.setProperty("--sbw", `${innerWidth - document.documentElement.clientWidth}px`);
+  setSbw(); addEventListener("resize", setSbw);
+
+  const CITIES = [["Jakarta", -6.2, 106.85], ["Medan", 3.59, 98.67], ["Pontianak", -0.03, 109.34],
+    ["Surabaya", -7.25, 112.75], ["Denpasar", -8.65, 115.22], ["Makassar", -5.15, 119.43],
+    ["Ambon", -3.7, 128.18], ["Jayapura", -2.53, 140.72], ["Anak Krakatau", -6.1, 105.42]];
+  const SHORT = { 40697: "S2A", 42063: "S2B", 60989: "S2C", 39084: "L8", 49260: "L9", 37849: "NPP", 43013: "N20",
+    25994: "Terra", 27424: "Aqua", 41836: "Hima", 62261: "S1C", 66315: "S1D", 42969: "S5P" };
+  // "How often" paints the sharp cameras and the radar. The wide imagers are counted too,
+  // but their strips cover nearly everything every day and would wash the globe out.
+  const PAINT = [40697, 42063, 60989, 39084, 49260, 62261, 66315];
+  const GROUP_ORDER = ["Sentinel-2", "Landsat", "Sentinel-1 radar", "VIIRS", "MODIS", "Sentinel-5P"];
+  const COVER_SPEED = 28800;                      // 8 simulated hours a second: 16 days in 48 s
+  const SPEED_TEXT = { 1: "Real time", 60: "1 minute a second", 600: "10 minutes a second",
+    3600: "1 hour a second", [COVER_SPEED]: "8 hours a second" };
+
+  let sim = null, orbitsData = FALLBACK;
+  let pin = { lat: -6.2, lon: 106.85, name: "Jakarta" };
+  let pinLooks = null, pinStart = 0, cancelPin = null;
+  let mode = "free", playing = !reduced, speed = reduced ? 1 : 60;
+  let snap = null, lastSlow = 0, coverDone = false;
+
+  // ── captions ──
+  const DEFAULT_CAP = ["The idea", "A satellite doesn't fly over Jakarta. Jakarta turns underneath it.",
+    "Every dot is a real satellite, where it is right now. Take the tour for a two-minute walk through, or explore on your own."];
+  function caption(k, h, s) { $("#cap-k").textContent = k; $("#cap-h").textContent = h; $("#cap-s").textContent = s ?? ""; }
+  caption(...DEFAULT_CAP);
+
+  // ── time ──
+  function setSpeed(x) {
+    speed = x; sim?.setSpeed(x);
+    document.querySelectorAll("[data-speed]").forEach((b) => b.setAttribute("aria-checked", String(+b.dataset.speed === x)));
+    if (!playing) setPlaying(true);
+  }
+  function setPlaying(on) { playing = on; sim?.play(on); $("#pause").textContent = on ? "❚❚" : "▶"; $("#pause").setAttribute("aria-label", on ? "Pause time" : "Resume time"); }
+  document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () => { endTour(); setSpeed(+b.dataset.speed); }));
+  $("#pause").addEventListener("click", () => setPlaying(!playing));
+  $("#now").addEventListener("click", () => { sim?.now(); setSpeed(1); computePin(); });
+
+  // ── the pin ──
+  function renderCities() {
+    const box = $("#cities"); box.replaceChildren();
+    for (const [n, la, lo] of CITIES) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = n;
+      b.setAttribute("aria-pressed", String(pin.name === n));
+      b.addEventListener("click", () => movePin(la, lo, n));
+      box.append(b);
+    }
+  }
+  function placeText() {
+    const ns = pin.lat < 0 ? "S" : "N", ew = pin.lon < 0 ? "W" : "E";
+    return `${Math.abs(pin.lat).toFixed(1)}° ${ns}, ${Math.abs(pin.lon).toFixed(1)}° ${ew}`;
+  }
+  function movePin(lat, lon, name) {
+    pin = { lat, lon, name };
+    sim?.setPin(lat, lon, name);
+    $("#place-name").textContent = name || "Your pin";
+    $("#pill-place").textContent = name || placeText();
+    renderCities(); computePin();
+    if (mode === "often") startCoverage();
+    if (mode === "place") sim?.view("wide");
+  }
+  function computePin() {
+    cancelPin?.();
+    pinLooks = null; $("#next").replaceChildren(); $("#bars").replaceChildren();
+    $("#next-note").textContent = "Calculating from the orbits…";
+    const start = sim ? sim.simMs : Date.now();
+    cancelPin = computeLooks(orbitsData, {
+      startMs: start, passDays: 0, lookDays: 16, target: [pin.lat, pin.lon],
+      onDone: (res) => { pinLooks = res; pinStart = start; renderBars(); renderNext(); },
+    });
+  }
+  const localTime = (ms, lon) => { const d = new Date(ms); return (((d.getUTCHours() + d.getUTCMinutes() / 60 + lon / 15) % 24) + 24) % 24; };
+  function dur(ms) {
+    const m = Math.round(ms / 60000); if (m < 60) return `${m} min`;
+    const h = Math.floor(m / 60); if (h < 24) return `${h} h ${m % 60} min`;
+    return `${Math.floor(h / 24)} d ${h % 24} h`;
+  }
+  function renderNext() {
+    if (!pinLooks) return;
+    const now = sim ? sim.simMs : Date.now();
+    if (now > pinStart + 15 * 86400000 || now < pinStart - 3600000) { computePin(); return; }
+    const rows = Object.entries(pinLooks).map(([id, r]) => ({ id: +id, t: r.looks.find((m) => m > now) }))
+      .filter((r) => r.t).sort((a, b) => a.t - b.t);
+    const ol = $("#next"); ol.replaceChildren();
+    for (const r of rows) {
+      const s = SATELLITES[r.id], li = document.createElement("li");
+      li.innerHTML = `<i style="background:${FAMILIES[s.family].color}"></i><span>${esc(s.name)}</span>
+        <span class="when">in ${dur(r.t - now)}<small>${hhmm(localTime(r.t, pin.lon))} local time</small></span>`;
+      ol.append(li);
+    }
+    $("#next-note").textContent = "Inside the strip each instrument records, in daylight for those that need it. Himawari records it every ten minutes.";
+  }
+  function renderBars() {
+    const rows = Object.entries(pinLooks).map(([id, r]) => ({ id: +id, n: r.looks.length })).filter((r) => SATELLITES[r.id].swath).sort((a, b) => b.n - a.n);
+    const max = Math.max(1, ...rows.map((r) => r.n));
+    const box = $("#bars"); box.replaceChildren();
+    for (const r of rows) {
+      const s = SATELLITES[r.id], el = document.createElement("div"); el.className = "row";
+      el.innerHTML = `<span>${esc(s.name)}</span><div class="track"><div class="fill" style="width:${(r.n / max) * 100}%;background:${FAMILIES[s.family].color}"></div></div><b>${r.n}</b>`;
+      box.append(el);
+    }
+    const h = document.createElement("div"); h.className = "row";
+    h.innerHTML = `<span>Himawari-9</span><div class="track"><div class="fill" style="width:100%;background:${FAMILIES.light.color};opacity:.5"></div></div><b>${f0(16 * 144)}</b>`;
+    box.append(h);
+  }
+
+  // ── the sky plot: what is above the pin, by compass bearing and height ──
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const sv = (n, a, t) => { const e = document.createElementNS(SVGNS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+  function renderSky(list) {
+    const svg = $("#skyplot"); svg.replaceChildren();
+    const cx = 100, cy = 100, R0 = 84;
+    [0, 30, 60].forEach((el) => svg.append(sv("circle", { cx, cy, r: R0 * (1 - el / 90), fill: "none", stroke: "var(--grid)", "stroke-width": 1 })));
+    svg.append(sv("line", { x1: cx, y1: cy - R0, x2: cx, y2: cy + R0, stroke: "var(--rule)" }));
+    svg.append(sv("line", { x1: cx - R0, y1: cy, x2: cx + R0, y2: cy, stroke: "var(--rule)" }));
+    [["N", cx, cy - R0 - 5], ["S", cx, cy + R0 + 13], ["E", cx + R0 + 8, cy + 4], ["W", cx - R0 - 8, cy + 4]]
+      .forEach(([t, x, y]) => svg.append(sv("text", { x, y, "text-anchor": "middle", fill: "var(--muted)", "font-size": 10, "font-family": "var(--sans)" }, t)));
+    for (const o of list) {
+      const r = R0 * (1 - o.el / 90), a = o.az * Math.PI / 180, x = cx + r * Math.sin(a), y = cy - r * Math.cos(a);
+      const s = SATELLITES[o.id], col = FAMILIES[s.family].color;
+      const g = sv("g", {});
+      g.append(sv("circle", { cx: x, cy: y, r: 4.5, fill: col, stroke: "#030507", "stroke-width": 1.5 }));
+      g.append(sv("text", { x: x + 7, y: y + 3.5, fill: "var(--ink)", "font-size": 9, "font-family": "var(--sans)" }, SHORT[o.id]));
+      g.append(sv("title", {}, `${s.name}: ${Math.round(o.el)}° above the horizon, ${f0(o.km)} km away`));
+      svg.append(g);
+    }
+    $("#up-n").textContent = String(list.length);
+  }
+
+  // ── the selected satellite ──
+  let shownId;                                   // undefined: the placeholder renders once
+  function renderSel(r) {
+    const el = $("#sel-card");
+    if (!r) { if (shownId !== null) { el.innerHTML = '<p class="pp-k">A satellite</p><p class="pp-note">Click a name on the globe to see what it is and where it is.</p>'; shownId = null; } return; }
     const s = SATELLITES[r.id], fam = FAMILIES[s.family];
     if (r.id !== shownId) {
       const cases = casesFor(r.id);
-      el.innerHTML = `
+      el.innerHTML = `<p class="pp-k">Selected</p>
         <span class="ro-fam"><i style="background:${fam.color}"></i>${esc(fam.label)}</span>
-        <h3>${esc(s.name)}</h3>
-        <p class="ro-detail">${esc(s.instrument)}</p>
-        <dl>
-          <dt>Height</dt><dd data-k="alt"></dd>
-          <dt>Speed</dt><dd data-k="speed"></dd>
-          <dt>One lap</dt><dd data-k="lap"></dd>
-          <dt>Below it</dt><dd data-k="below"></dd>
-          <dt>Local time there</dt><dd data-k="lst"></dd>
-          <dt>Recording</dt><dd data-k="rec"></dd>
-        </dl>
+        <h3>${esc(s.name)}</h3><p class="ro-detail">${esc(s.instrument)}</p>
+        <dl><dt>Height</dt><dd data-k="alt"></dd><dt>Speed</dt><dd data-k="speed"></dd><dt>One lap</dt><dd data-k="lap"></dd>
+        <dt>Below it</dt><dd data-k="below"></dd><dt>Local time there</dt><dd data-k="lst"></dd><dt>Recording</dt><dd data-k="rec"></dd></dl>
         <p class="ro-detail">${esc(s.detail)}</p>
-        ${cases.length ? `<ul class="ro-cases">${cases.map((c) => `<li><a href="${c.href}">${esc(c.title)}</a></li>`).join("")}</ul>`
-          : '<p class="ro-detail">No published case reads its data yet.</p>'}`;
+        ${cases.length ? `<ul class="ro-cases">${cases.map((c) => `<li><a href="${c.href}">${esc(c.title)}</a></li>`).join("")}</ul>` : '<p class="ro-detail">No published case reads its data yet.</p>'}
+        <button type="button" class="line-btn ride-btn" data-ride="${r.id}">Ride along with ${esc(s.name)}</button>`;
+      el.querySelector("[data-ride]").addEventListener("click", () => { endTour(); setMode("ride"); });
       shownId = r.id;
     }
     const set = (k, v, html) => { const d = el.querySelector(`[data-k="${k}"]`); if (d) html ? (d.innerHTML = v) : (d.textContent = v); };
-    set("alt", `${f0(r.altKm)} km`);
-    set("speed", `${r.speedKms.toFixed(2)} km/s`);
+    set("alt", `${f0(r.altKm)} km`); set("speed", `${r.speedKms.toFixed(2)} km/s`);
     set("lap", r.periodMin > 1000 ? "one day" : `${Math.round(r.periodMin)} minutes`);
     set("below", `${Math.abs(r.lat).toFixed(1)}° ${r.lat < 0 ? "S" : "N"}, ${Math.abs(r.lon).toFixed(1)}° ${r.lon < 0 ? "W" : "E"}`);
     set("lst", `${hhmm(r.lst)} · ${r.lit ? "daylight" : "night"}`);
-    set("rec", s.geostationary ? "Always: the whole disc"
-      : r.imaging ? "Yes" : '<span class="off">No — its instrument needs sunlight</span>', true);
+    set("rec", s.geostationary ? "Always: the whole disc" : r.imaging ? "Yes" : '<span class="off">No — its instrument needs sunlight</span>', true);
   }
 
-  function wireGlobe(g) {
-    let current = null;
-    const setChip = (id) => document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(+c.dataset.id === id)));
-    document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => g.select(+c.dataset.id)));
-    const playBtn = $("#play");
-    let playing = !reduced;
-    const syncPlay = () => { playBtn.textContent = playing ? "Pause" : "Play"; playBtn.setAttribute("aria-pressed", String(playing)); };
-    playBtn.addEventListener("click", () => { playing = !playing; g.play(playing); syncPlay(); });
-    document.querySelectorAll("[data-speed]").forEach((b) => b.addEventListener("click", () => {
-      g.setSpeed(+b.dataset.speed);
-      document.querySelectorAll("[data-speed]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
-      if (!playing) { playing = true; g.play(true); syncPlay(); }
-    }));
-    if (reduced) document.querySelectorAll("[data-speed]").forEach((x) => x.setAttribute("aria-checked", String(x.dataset.speed === "1")));
-    syncPlay();
-    $("#now").addEventListener("click", () => g.now());
-    $("#centre").addEventListener("click", () => g.centreIndonesia());
-    $("#hima").addEventListener("click", () => g.findHimawari());
-    return {
-      onSelect(id) { current = id; setChip(id); },
-      onTick({ simMs, selected }) {
-        $("#clock").textContent = jakarta.format(new Date(simMs)) + " Jakarta time";
-        renderReadout(selected);
-      },
-    };
+  // ── modes ──
+  let selectedId = 42063;
+  function groupCounts(looks) {
+    const g = {}; for (const [id, n] of Object.entries(looks)) { const k = SATELLITES[id].group; g[k] = (g[k] || 0) + n; }
+    return GROUP_ORDER.map((k) => `${k} ${g[k] || 0}`).join(" · ");
   }
+  function startCoverage() { coverDone = false; sim?.setCoverage(PAINT); setSpeed(COVER_SPEED); }
+  function setMode(m) {
+    if (m === mode && m !== "free") m = "free";           // pressing the active mode turns it off
+    if (mode === "often") sim?.setCoverage(null);
+    if (mode === "ride") sim?.exitRide();
+    $("#ride-note").hidden = true;
+    mode = m;
+    document.querySelectorAll(".mode[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+    if (m === "place") { sim?.view("wide"); setSpeed(60); $("#panel").scrollTo?.({ top: 0, behavior: "smooth" }); }
+    else if (m === "often") { sim?.view("wide"); startCoverage();
+      caption("How often", `Sixteen days over ${pin.name || "your pin"}, in under a minute.`,
+        "Painted: the sharp cameras and the radar. The wide imagers see almost everywhere daily, so they are counted, not drawn."); }
+    else if (m === "ride") { const id = snap?.selected?.id ?? selectedId; const s = SATELLITES[id];
+      if (s?.geostationary) { sim?.select(42063); } sim?.ride(s?.geostationary ? 42063 : id); setSpeed(1); $("#ride-note").hidden = false; }
+    else if (m === "far") { sim?.view("far"); sim?.select(41836); setSpeed(600);
+      caption("Far out", `Himawari hangs ${f0(GEO_ALT)} km up, and never moves.`,
+        "It circles once a day, exactly as fast as the Earth turns, so it stays over one spot and photographs this whole half of the planet every ten minutes."); }
+    else { if (tourIdx < 0) caption(...DEFAULT_CAP); }
+  }
+  document.querySelectorAll(".mode[data-mode]").forEach((b) => b.addEventListener("click", () => { endTour(); setMode(b.dataset.mode); }));
+
+  // ── the tour: a fixed sequence of steps, each a caption and a move ──
+  const STEPS = [
+    { k: "Orbit", h: "Thirteen satellites carry the data behind our cases.",
+      s: () => `Each glowing dot is a real satellite, where it is right now. Most circle from pole to pole every 100 minutes, ${LEO_MIN}–${LEO_MAX} km up.`,
+      go: () => { setMode("free"); sim?.select(null); sim?.view("wide"); setSpeed(60); }, ms: 9000 },
+    { k: "The turn", h: "The rings stay put. The Earth turns underneath.",
+      s: "One day now passes every 24 seconds. Watch the pin slide east, under ring after ring.",
+      go: () => { sim?.view("wide"); setSpeed(3600); }, ms: 10000 },
+    { k: "One strip", h: "Each pass records one strip of ground.",
+      s: "Sentinel-2B's camera sees a strip 290 km wide. On the night side the strip stops, because a camera needs sunlight.",
+      go: () => { sim?.select(42063); setSpeed(600); }, ms: 12000 },
+    { k: "Sideways", h: "Radar looks sideways.",
+      s: "Sentinel-1C's strip runs 350 to 600 km to one side of its path. It brings its own signal, so darkness and cloud don't stop it.",
+      go: () => { sim?.select(62261); setSpeed(600); }, ms: 12000 },
+    { k: "Same time", h: "Sentinel-2 crosses Indonesia at about half past ten, every day.",
+      s: "Its orbit turns with the sun, once a year, so every pass comes at the same local time. The radar pair crosses at dawn and dusk.",
+      go: () => { sim?.select(42063); setSpeed(3600); }, ms: 10000 },
+    { k: "How often", h: null, s: null, go: () => setMode("often"), ms: null },
+    { k: "Far out", h: null, s: null, go: () => setMode("far"), ms: 11000 },
+    { k: "Up close", h: null, s: null, go: () => { sim?.select(42063); setMode("ride"); }, ms: 13000 },
+    { k: "Your turn", h: "Now pick a place.",
+      s: "Click anywhere on the Earth, or choose a city in the panel, to see who passes over it, when, and how often.",
+      go: () => { setMode("free"); sim?.view("wide"); setSpeed(60); }, ms: null },
+  ];
+  let tourIdx = -1, tourTimer = null;
+  function showStep(i) {
+    clearTimeout(tourTimer);
+    tourIdx = Math.max(0, Math.min(STEPS.length - 1, i));
+    const st = STEPS[tourIdx];
+    st.go();
+    if (st.h) caption(st.k, st.h, typeof st.s === "function" ? st.s() : st.s);
+    $("#tour-dots").innerHTML = STEPS.map((_, j) => `<i class="${j === tourIdx ? "on" : ""}"></i>`).join("");
+    $("#tour-back").disabled = tourIdx === 0;
+    $("#tour-next").textContent = tourIdx === STEPS.length - 1 ? "Done" : "Next";
+    if (st.ms && !reduced) tourTimer = setTimeout(() => showStep(tourIdx + 1), st.ms);
+  }
+  function startTour() { $("#cap-nav").hidden = false; $("#tour").setAttribute("aria-pressed", "true"); $("#tour-t").textContent = "Pause"; showStep(0); }
+  function endTour() {
+    if (tourIdx < 0) return;
+    clearTimeout(tourTimer); tourIdx = -1;
+    $("#cap-nav").hidden = true; $("#tour").setAttribute("aria-pressed", "false"); $("#tour-t").textContent = "Tour";
+  }
+  $("#tour").addEventListener("click", () => { if (tourIdx < 0) startTour(); else { endTour(); setMode("free"); } });
+  $("#tour-next").addEventListener("click", () => { if (tourIdx >= STEPS.length - 1) { endTour(); setMode("free"); } else showStep(tourIdx + 1); });
+  $("#tour-back").addEventListener("click", () => showStep(tourIdx - 1));
+  $("#tour-end").addEventListener("click", () => { endTour(); setMode("free"); });
+
+  // ── every tick from the engine ──
+  function onTick(t) {
+    snap = t;
+    $("#pill-place-time").textContent = `${hhmm(t.pin.lst)} local`;
+    const live = t.speed === 1 && Math.abs(t.simMs - Date.now()) < 5000 && t.playing;
+    $("#pill-dot").className = live ? "dot live" : "dot";
+    // The date AT THE PIN, by its sun time -- UTC would say Thursday while Jakarta is on Friday.
+    const day = new Date(t.simMs + (t.pin.lon / 15) * 3600000).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    $("#pill-time").textContent = live ? "Now, real time" : `${day} · ${SPEED_TEXT[t.speed] ?? `×${t.speed}`}`;
+    $("#place-sub").textContent = `${placeText()} · ${hhmm(t.pin.lst)} local · ${t.pin.lit ? "daylight" : "night"}`;
+    renderSky(t.overhead);
+    renderSel(t.selected);
+    if (t.selected) selectedId = t.selected.id;
+    if (performance.now() - lastSlow > 1000) { lastSlow = performance.now(); renderNext(); }
+
+    if (mode === "often" && t.coverage) {
+      const day = Math.min(16, Math.floor(t.coverage.days) + 1);
+      caption("How often", `Day ${day} of 16 over ${pin.name || "your pin"}`, `Times recorded so far: ${groupCounts(t.coverage.looks)}.`);
+      if (t.coverage.days >= 16 && !coverDone) {
+        coverDone = true; setPlaying(false);
+        caption("How often", `In 16 days, ${pin.name || "this spot"} was recorded ${Object.values(t.coverage.looks).reduce((a, b) => a + b, 0)} times by the low satellites.`,
+          `${groupCounts(t.coverage.looks)}. Himawari took ${f0(16 * 144)} pictures of it in the same time.`);
+        if (tourIdx === 5) tourTimer = setTimeout(() => showStep(6), reduced ? 0 : 6000);
+      }
+    } else if (mode === "ride" && t.selected) {
+      caption("Up close", `${SATELLITES[t.selected.id].name}, ${f0(t.selected.altKm)} km up, at ${t.selected.speedKms.toFixed(1)} km a second.`,
+        "The ground below slides past at real speed. Drag to look around; pinch or use the + button to move closer.");
+    } else if (mode === "place") {
+      caption("Your place", `Over ${pin.name || "your pin"} right now: ${t.overhead.length} of our satellites.`,
+        "The panel shows when each one next records this spot, and how often. Click anywhere on the Earth to move the pin.");
+    }
+  }
+
+  // ── when the globe cannot draw: say why, show a still, keep the panel live ──
+  function showFallback(r) {
+    const still = $("#fb-still"); if (!still.getAttribute("src")) still.src = "/learn/globe-still.jpg";
+    let h, body;
+    if (r && r.lost) { h = "The graphics card stopped responding, so the globe has paused."; body = "Reloading the page usually brings it back. The panel and everything below still work."; }
+    else if (r && r.webgl1) { h = "This browser is too old for the 3D globe, so this is a still picture."; body = "It has the first version of WebGL, the way web pages draw 3D, but not WebGL 2, which the globe needs. Updating the browser should fix it. The panel beside it and everything below still work."; }
+    else { h = "This browser isn't drawing 3D right now, so this is a still picture.";
+      body = "Web pages draw 3D through WebGL, and it's switched off here. In Chrome, open Settings, then System, and turn on “Use graphics acceleration when available”, then relaunch. If it's already on, quit and reopen Chrome: after its graphics process crashes, which can happen when the computer is short of memory, Chrome turns WebGL off for a while. Safari and Firefox work too. The panel beside it and everything below still work."; }
+    $("#fb-h").textContent = h; $("#fb-body").textContent = body;
+    $("#fb-tech").textContent = r && r.message ? `Technical detail: ${r.message}` : "";
+    $("#fallback").hidden = false;
+  }
+  // Without the engine, the panel still gets its sky from the same orbit maths, once a second.
+  function panelWithoutGlobe(data) {
+    const recs = data.sats.filter((s) => SATELLITES[s.id]).map((s) => ({ id: s.id, rec: twoline2satrec(s.tle1, s.tle2) }));
+    const tick = () => {
+      const ms = Date.now(), g = gstime(new Date(ms)), out = [];
+      const obs = { latitude: pin.lat * Math.PI / 180, longitude: pin.lon * Math.PI / 180, height: 0 };
+      for (const r of recs) {
+        const pv = propagate(r.rec, new Date(ms)); if (!pv || !pv.position || typeof pv.position === "boolean") continue;
+        const la = ecfToLookAngles(obs, eciToEcf(pv.position, g));
+        if (la.elevation > 0) out.push({ id: r.id, az: la.azimuth * 180 / Math.PI, el: la.elevation * 180 / Math.PI, km: la.rangeSat });
+      }
+      const lst = localTime(ms, pin.lon);
+      onTick({ simMs: ms, speed: 1, playing: true, mode: "free", overhead: out, selected: null, coverage: null,
+        pin: { ...pin, lst, lit: lst > 6 && lst < 18 } });
+    };
+    tick(); setInterval(tick, 1000);
+    document.querySelectorAll(".bar button, .zoom button, .mode").forEach((b) => (b.disabled = true));
+  }
+
+  // ── full screen and zoom ──
+  $("#zoom-in").addEventListener("click", () => sim?.zoomBy(0.78));
+  $("#zoom-out").addEventListener("click", () => sim?.zoomBy(1.28));
+  $("#full").addEventListener("click", () => { document.fullscreenElement ? document.exitFullscreen() : SIM.requestFullscreen?.(); });
+  document.addEventListener("fullscreenchange", () => sim?.fullscreenTouch(!!document.fullscreenElement));
+  let hintTimer;
+  function zoomHint() { const h = $("#hint"); h.hidden = false; clearTimeout(hintTimer); hintTimer = setTimeout(() => (h.hidden = true), 2600); }
 
   // ── charts from the pass computation ──
   const NS = "http://www.w3.org/2000/svg";
@@ -760,53 +1138,45 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   }
   drawAerosol();
 
-  // ── when the globe cannot draw ──
-  // Specific, because the two usual causes have different fixes, and the technical line
-  // lets a reader who reports it say exactly what their browser said.
-  function showFallback(r) {
-    const still = $("#fb-still");
-    if (!still.getAttribute("src")) still.src = "/learn/globe-still.jpg";   // fetched only when needed
-    let h, body;
-    if (r && r.lost) {
-      h = "The graphics card stopped responding, so the globe has paused.";
-      body = "Reloading the page usually brings it back. Everything below this box still works.";
-    } else if (r && r.webgl1) {
-      h = "This browser is too old for the 3D globe, so this is a still picture.";
-      body = "It has the first version of WebGL, the way web pages draw 3D, but not WebGL 2, which the globe needs. Updating the browser should fix it. Everything below this box still works.";
-    } else {
-      h = "This browser isn't drawing 3D right now, so this is a still picture.";
-      body = "Web pages draw 3D through WebGL, and it's switched off here. In Chrome, open Settings, then System, and turn on \u201cUse graphics acceleration when available\u201d, then relaunch. If it's already on, quit and reopen Chrome: after its graphics process crashes, which can happen when the computer is short of memory, Chrome turns WebGL off for a while. Safari and Firefox work too. Everything below this box still works.";
-    }
-    $("#fb-h").textContent = h;
-    $("#fb-body").textContent = body;
-    $("#fb-tech").textContent = r && r.message ? `Technical detail: ${r.message}` : "";
-    $("#fallback").hidden = false;
-  }
 
   // ── boot ──
+  // Fresher orbits from the daily refresh if the API answers quickly; the copy built into
+  // the page otherwise. Either is a real element set -- they differ by age, not kind.
+  async function loadOrbits() {
+    try {
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), 2500);
+      const r = await fetch("/assistant/api/orbits", { signal: c.signal, headers: { accept: "application/json" } });
+      clearTimeout(t);
+      if (r.ok) { const d = await r.json(); if (d.sats?.length >= 10) return d; }
+    } catch (e) {}
+    return FALLBACK;
+  }
   (async () => {
-    const data = await orbits();
-    $("#orbit-date").textContent = data.fetched.slice(0, 10);
-    const host = $("#globe");
-    let hooks;
-    const g = mountGlobe(host, {
-      orbits: data, reducedMotion: reduced,
-      textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg" },
-      onSelect: (id) => hooks?.onSelect(id),
-      onTick: (t) => hooks?.onTick(t),
-      onLost: (lost) => lost ? showFallback({ lost: true }) : ($("#fallback").hidden = true),
+    renderCities();
+    orbitsData = await loadOrbits();
+    $("#orbit-date").textContent = orbitsData.fetched.slice(0, 10);
+    const r = createSim($("#stage"), {
+      orbits: orbitsData, reducedMotion: reduced, labels: $("#labels"),
+      textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg",
+                  day4k: "/learn/earth-day-4k.jpg", night4k: "/learn/earth-night-4k.jpg" },
+      onTick, onSelect: (id) => { if (id) selectedId = id; },
+      onPin: ({ lat, lon }) => movePin(lat, lon, null),
+      onLost: (lost) => (lost ? showFallback({ lost: true }) : ($("#fallback").hidden = true)),
+      onZoomHint: zoomHint,
+      avoid: ["#caption", ".title", ".pills", ".bar", ".zoom"].map((q) => $(q)),
     });
-    if (!g || g.failed) {
-      showFallback(g);
-      document.querySelectorAll(".controls button, .views button, .chip").forEach((b) => (b.disabled = true));
-      $("#readout").innerHTML = '<p class="ro-loading">The 3D globe could not start in this browser. The charts further down still work.</p>';
-    } else {
-      hooks = wireGlobe(g);
-      hooks.onSelect(42063);
-    }
+    if (!r || r.failed) { showFallback(r); panelWithoutGlobe(orbitsData); }
+    else { sim = r; sim.select(42063); setSpeed(speed); if (!playing) setPlaying(false); }
+    // Shareable entry points: ?place=Medan, ?mode=often|ride|far|place, ?tour
+    const q = new URLSearchParams(location.search);
+    const city = CITIES.find((c) => c[0].toLowerCase() === (q.get("place") || "").toLowerCase());
+    if (city) movePin(city[1], city[2], city[0]); else computePin();
+    if (sim && q.has("tour")) startTour();
+    else if (sim && ["often", "ride", "far", "place"].includes(q.get("mode"))) setMode(q.get("mode"));
+    // The lesson charts below are about Jakarta: a week of crossing times, 16 days of looks.
     const start = Date.now(), days = 16;
-    computeLooks(data, {
-      startMs: start, passDays: 7, lookDays: days,
+    computeLooks(orbitsData, {
+      startMs: start, passDays: 7, lookDays: days, target: [-6.2, 106.85],
       onProgress: (p) => { $("#lst-status").textContent = $("#looks-status").textContent = `Calculating from the orbits… ${Math.round(p * 100)}%`; },
       onDone: (res) => {
         drawLst(res); drawLooks(res, start, days);

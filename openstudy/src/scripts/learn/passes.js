@@ -24,15 +24,19 @@ const unit = (v) => { const m = Math.hypot(v[0], v[1], v[2]); return [v[0] / m, 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const deg = Math.PI / 180;
-const J = [Math.cos(JAKARTA[0] * deg) * Math.cos(JAKARTA[1] * deg),
-           Math.cos(JAKARTA[0] * deg) * Math.sin(JAKARTA[1] * deg), Math.sin(JAKARTA[0] * deg)];
+const toVec = ([la, lo]) => [Math.cos(la * deg) * Math.cos(lo * deg), Math.cos(la * deg) * Math.sin(lo * deg), Math.sin(la * deg)];
 
 function sunEcf(ms) {
   const f = eciToEcf(sunEci(ms), gstime(new Date(ms)));
   return unit([f.x, f.y, f.z]);
 }
 
-export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, onProgress, onDone }) {
+// `target` is any [lat, lon]: the sim's pin moves it. passDays: 0 skips the Indonesia
+// crossing times, which do not depend on the target and need computing only once.
+// Returns a cancel function, so a pin moved mid-calculation abandons the stale run.
+export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, target = JAKARTA, onProgress, onDone }) {
+  const J = toVec(target);
+  let cancelled = false;
   const sats = orbits.sats
     .filter((s) => SATELLITES[s.id] && !SATELLITES[s.id].geostationary)
     .map((s) => ({ id: s.id, meta: SATELLITES[s.id], rec: twoline2satrec(s.tle1, s.tle2),
@@ -44,6 +48,7 @@ export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, onP
   const sunAt = (m) => { const key = Math.floor(m / 600000); if (!sunCache.has(key)) sunCache.set(key, sunEcf(m)); return sunCache.get(key); };
 
   function slice() {
+    if (cancelled) return;
     const t0 = performance.now();
     while (si < sats.length && performance.now() - t0 < 8) {
       const s = sats[si];
@@ -93,4 +98,5 @@ export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, onP
     else onDone?.(Object.fromEntries(sats.map((s) => [s.id, { passes: s.passes, looks: s.looks }])));
   }
   setTimeout(slice, 0);
+  return () => { cancelled = true; };
 }
