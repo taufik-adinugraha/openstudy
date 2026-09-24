@@ -17,6 +17,10 @@
 
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { twoline2satrec, propagate, gstime, eciToEcf, ecfToLookAngles } from "satellite.js";
 import { sunEci } from "./sun.js";
 import { SATELLITES, FAMILIES } from "../../data/satellites.js";
@@ -24,7 +28,7 @@ import { SATELLITES, FAMILIES } from "../../data/satellites.js";
 const R = 6371;
 const UP = new THREE.Vector3(0, 1, 0);
 const DEG = Math.PI / 180;
-const VIEWS = { wide: 5.4, earth: 1.9, far: 22 };
+const VIEWS = { wide: 6.6, earth: 1.9, far: 23 };   // wide: Earth ~45% of the height, room around it
 export const MODEL_SCALE = 7000;               // how much the ride-along model is enlarged
 
 const toScene = (v) => new THREE.Vector3(v.x / R, v.z / R, -v.y / R);
@@ -56,33 +60,67 @@ function glowTexture(hex, core = 0.16) {
 const EARTH_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
   void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal);
     vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-// Sampled raw, written raw: the photograph reaches the screen as encoded. City lights are
-// lifted and warmed -- Black Marble is radiance, and a straight copy hides most towns.
-const EARTH_FS = `uniform sampler2D dayTex; uniform sampler2D nightTex; uniform vec3 sun;
+// Everything is lit in linear light and written as HDR; OutputPass tone-maps (ACES) and
+// converts to sRGB once, and the bloom pass sees true brightness -- so city lights, the
+// sun's glint on the sea and the atmosphere's edge glow the way they do from orbit.
+const EARTH_FS = `uniform sampler2D dayTex; uniform sampler2D nightTex; uniform sampler2D landTex; uniform vec3 sun;
   varying vec2 vUv; varying vec3 vN; varying vec3 vP;
   void main(){
-    vec3 n = normalize(vN); float d = dot(n, sun);
-    float dayMix = smoothstep(-0.08, 0.14, d);
-    vec3 day = texture2D(dayTex, vUv).rgb * (0.14 + 0.95 * max(d, 0.0));
-    vec3 nt = texture2D(nightTex, vUv).rgb; float lum = dot(nt, vec3(0.299, 0.587, 0.114));
-    vec3 lights = vec3(1.0, 0.80, 0.52) * smoothstep(0.10, 0.55, lum) * 1.35 + nt * 0.08;
-    vec3 col = mix(lights, day, dayMix);
-    vec3 v = normalize(cameraPosition - vP); float rim = pow(1.0 - max(dot(v, n), 0.0), 2.6);
-    col += vec3(0.30, 0.58, 0.95) * rim * (0.06 + 0.75 * smoothstep(-0.2, 0.3, d));
-    gl_FragColor = vec4(col, 1.0); }`;
-// The blue edge of the atmosphere, brighter on the sunlit side, as it is from orbit.
+    vec3 n = normalize(vN), v = normalize(cameraPosition - vP);
+    float d = dot(n, sun);
+    float dayMix = smoothstep(-0.12, 0.12, d);
+    vec3 albedo = texture2D(dayTex, vUv).rgb;
+    float water = 1.0 - smoothstep(0.35, 0.65, texture2D(landTex, vUv).r);
+    float diff = clamp((d + 0.06) / 1.06, 0.0, 1.0);
+    vec3 dayCol = albedo * diff * 1.85;
+    // the sun's reflection on open water: a tight core and a wide sheen
+    vec3 h = normalize(sun + v); float nh = max(dot(n, h), 0.0);
+    // (kept below the bloom threshold except at its very core: facing the camera, a hotter
+    //  glint blew out into a white blob that hid the ocean it is meant to light)
+    dayCol += vec3(1.0, 0.9, 0.74) * water * (pow(nh, 220.0) * 1.15 + pow(nh, 18.0) * 0.05) * smoothstep(0.0, 0.25, d);
+    // blue haze where the view grazes the lit atmosphere
+    float fres = pow(1.0 - max(dot(v, n), 0.0), 3.0);
+    dayCol = mix(dayCol, vec3(0.28, 0.52, 1.0) * 1.1, fres * 0.6 * dayMix);
+    // the warm band along dawn and dusk
+    float tw = smoothstep(-0.2, 0.0, d) * (1.0 - smoothstep(0.0, 0.2, d));
+    dayCol += vec3(1.0, 0.42, 0.16) * tw * 0.16;
+    vec3 nt = texture2D(nightTex, vUv).rgb;
+    float lum = dot(nt, vec3(0.2126, 0.7152, 0.0722));
+    vec3 lights = vec3(1.0, 0.70, 0.40) * smoothstep(0.015, 0.30, lum) * 2.4 + nt * 0.05;
+    gl_FragColor = vec4(mix(lights, dayCol, dayMix), 1.0); }`;
 const HALO_VS = `varying vec3 vNV; varying vec3 vNW;
   void main(){ vNV = normalize(normalMatrix * normal); vNW = normalize(mat3(modelMatrix) * normal);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const HALO_FS = `uniform vec3 sun; varying vec3 vNV; varying vec3 vNW;
-  void main(){ float i = pow(max(0.0, 0.70 - dot(vNV, vec3(0.0, 0.0, 1.0))), 3.2);
-    float lit = smoothstep(-0.35, 0.45, dot(vNW, sun));
-    vec3 c = mix(vec3(0.08, 0.14, 0.30), vec3(0.36, 0.66, 1.0), lit);
-    gl_FragColor = vec4(c * i * (0.25 + 1.35 * lit), 1.0); }`;
+  void main(){ float i = pow(max(0.0, 0.72 - dot(vNV, vec3(0.0, 0.0, 1.0))), 3.0);
+    float s = dot(vNW, sun), lit = smoothstep(-0.3, 0.35, s);
+    float tw = smoothstep(-0.38, -0.05, s) * (1.0 - smoothstep(-0.05, 0.25, s));
+    vec3 c = mix(vec3(0.04, 0.08, 0.2), vec3(0.32, 0.62, 1.0), lit) + vec3(1.0, 0.42, 0.18) * tw * 0.9;
+    gl_FragColor = vec4(c * i * (0.25 + 2.4 * lit + 1.4 * tw), 1.0); }`;
+// Stars with size and colour: a few bright, many faint, crowded toward one band so the
+// sky has the grain of a real one rather than evenly sprinkled dots.
+const STAR_VS = `attribute float aSize; attribute vec3 aColor; uniform float uPx; varying vec3 vC;
+  void main(){ vC = aColor; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uPx; }`;
+const STAR_FS = `varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5);
+  gl_FragColor = vec4(vC * smoothstep(0.5, 0.0, d), 1.0); }`;
+// A strip drawn as a scanning beam: bright down the middle, soft at the edges, a glowing
+// leading line, older ground fading.
+const RIB_VS = `attribute float aSide; attribute float aIdx; uniform float uCount; uniform float uFade;
+  varying float vSide; varying float vAge;
+  void main(){ vSide = aSide; vAge = (uCount - 1.0 - aIdx) / uFade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const RIB_FS = `uniform vec3 uColor; uniform float uOpacity; varying float vSide; varying float vAge;
+  void main(){ float e = 1.0 - abs(vSide * 2.0 - 1.0);
+    float body = 0.3 + 0.7 * smoothstep(0.0, 0.85, e);
+    float fade = max(0.2, exp(-max(vAge, 0.0)));
+    float scan = (1.0 - smoothstep(0.0, 0.015, max(vAge, 0.0))) * 3.0;
+    gl_FragColor = vec4(uColor * (body * fade + scan * e) * smoothstep(0.0, 0.1, e) * uOpacity, 1.0); }`;
+// The instrument's view: faint at the satellite, brighter where it meets the ground.
+const BEAM_VS = `attribute float aTip; varying float vTip; void main(){ vTip = aTip; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const BEAM_FS = `uniform vec3 uColor; varying float vTip; void main(){ gl_FragColor = vec4(uColor * mix(0.34, 0.02, vTip), 1.0); }`;
 
 // ── a strip of ground, painted sample by sample ─────────────────────────────────────
 class Ribbon {
-  constructor(parent, color, cap, opacity) {
+  constructor(parent, color, cap, opacity, fade = 1e9) {
     this.cap = cap; this.count = 0;
     this.pos = new Float32Array(cap * 6);
     this.geo = new THREE.BufferGeometry();
@@ -92,8 +130,13 @@ class Ribbon {
     for (let i = 0; i < cap - 1; i++) { const a = i * 2; idx.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], i * 6); }
     this.geo.setIndex(new THREE.BufferAttribute(idx, 1));
     this.geo.setDrawRange(0, 0);
-    this.mesh = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity,
-      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const side = new Float32Array(cap * 2), idxA = new Float32Array(cap * 2);
+    for (let i = 0; i < cap; i++) { side[i * 2 + 1] = 1; idxA[i * 2] = idxA[i * 2 + 1] = i; }
+    this.geo.setAttribute("aSide", new THREE.BufferAttribute(side, 1));
+    this.geo.setAttribute("aIdx", new THREE.BufferAttribute(idxA, 1));
+    this.uni = { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity }, uCount: { value: 0 }, uFade: { value: fade } };
+    this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: RIB_VS, fragmentShader: RIB_FS,
+      transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2;
     parent.add(this.mesh);
   }
@@ -109,9 +152,10 @@ class Ribbon {
     if (this.count < this.cap - 1 || !rolling) this.attr.addUpdateRange(o, 6);
     this.count++;
     this.attr.needsUpdate = true;
+    this.uni.uCount.value = this.count;
     this.geo.setDrawRange(0, Math.max(0, (this.count - 1) * 6));
   }
-  clear() { this.count = 0; this.geo.setDrawRange(0, 0); }
+  clear() { this.count = 0; this.uni.uCount.value = 0; this.geo.setDrawRange(0, 0); }
   dispose() { this.mesh.parent?.remove(this.mesh); this.geo.dispose(); this.mesh.material.dispose(); }
 }
 
@@ -179,48 +223,72 @@ export function createSim(host, opts) {
   host.prepend(canvas);
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); onLost?.(true); });
   canvas.addEventListener("webglcontextrestored", () => onLost?.(false));
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setClearColor(0x030507, 1);
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(dpr);
+  renderer.setClearColor(0x020306, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.001, 300);
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.75, 0.55, 0.86);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  let inset = 0;                                   // px of the stage covered by a floating panel
   const controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, enablePan: false, enableZoom: false,
     rotateSpeed: 0.5, minDistance: 1.08, maxDistance: 34 });
   controls.touches = { ONE: -1, TWO: THREE.TOUCH.DOLLY_ROTATE };
 
-  // stars: many faint, a few bright
-  for (const [n, size, op, seed] of [[3200, 1.0, 0.45, 7], [260, 2.0, 0.8, 11]]) {
-    const r = rng(seed), p = new Float32Array(n * 3);
+  // stars
+  const starUni = { uPx: { value: dpr } };
+  {
+    const r = rng(7), n = 5200, pos = new Float32Array(n * 3), size = new Float32Array(n), col = new Float32Array(n * 3);
+    const band = new THREE.Vector3(0.35, 0.86, 0.36).normalize();         // the galactic plane's pole, roughly
     for (let i = 0; i < n; i++) {
-      const u = r() * 2 - 1, th = r() * Math.PI * 2, s = Math.sqrt(1 - u * u);
-      p.set([120 * s * Math.cos(th), 120 * u, 120 * s * Math.sin(th)], i * 3);
+      let v;
+      if (r() < 0.45) {                                                     // crowd toward the band
+        const a = r() * Math.PI * 2, t = (r() + r() + r() - 1.5) * 0.28;
+        const u = new THREE.Vector3().crossVectors(band, new THREE.Vector3(0, 0, 1)).normalize(), w = new THREE.Vector3().crossVectors(band, u);
+        v = u.multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a)).addScaledVector(band, t).normalize();
+      } else { const z = r() * 2 - 1, th = r() * Math.PI * 2, q = Math.sqrt(1 - z * z); v = new THREE.Vector3(q * Math.cos(th), z, q * Math.sin(th)); }
+      pos.set([v.x * 140, v.y * 140, v.z * 140], i * 3);
+      const m = Math.pow(r(), 6);                                           // most faint, a few bright
+      size[i] = 1.1 + m * 3.4;
+      const temp = r(), b = 0.35 + m * 1.6;
+      const c = temp < 0.12 ? [1.0, 0.78, 0.6] : temp < 0.3 ? [0.75, 0.85, 1.0] : [0.92, 0.95, 1.0];
+      col.set([c[0] * b, c[1] * b, c[2] * b], i * 3);
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3));
-    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xc8d6e0, size, sizeAttenuation: false,
-      transparent: true, opacity: op, depthWrite: false })));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
+    g.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+    scene.add(new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: starUni, vertexShader: STAR_VS, fragmentShader: STAR_FS,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   }
 
   // Earth, with sharper textures fetched only once the reader comes close
   const loader = new THREE.TextureLoader();
-  const raw = (url) => { const t = loader.load(url); t.colorSpace = THREE.NoColorSpace;
+  const tex = (url, srgb = true) => { const t = loader.load(url); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
-  const earthUni = { dayTex: { value: raw(textures.day) }, nightTex: { value: raw(textures.night) },
-    sun: { value: new THREE.Vector3(1, 0, 0) } };
+  const earthUni = { dayTex: { value: tex(textures.day) }, nightTex: { value: tex(textures.night) },
+    landTex: { value: textures.land ? tex(textures.land, false) : null }, sun: { value: new THREE.Vector3(1, 0, 0) } };
   const haloUni = { sun: earthUni.sun };
   const earth = new THREE.Group(); scene.add(earth);
   const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 80),
     new THREE.ShaderMaterial({ uniforms: earthUni, vertexShader: EARTH_VS, fragmentShader: EARTH_FS }));
   earth.add(globe);
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.07, 96, 48), new THREE.ShaderMaterial({
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.06, 96, 48), new THREE.ShaderMaterial({
     uniforms: haloUni, vertexShader: HALO_VS, fragmentShader: HALO_FS, side: THREE.BackSide,
     blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })));
   let sharp = false;
   function sharpen() {
     if (sharp || !textures.day4k) return; sharp = true;
-    loader.load(textures.day4k, (t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; earthUni.dayTex.value = t; });
-    loader.load(textures.night4k, (t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; earthUni.nightTex.value = t; });
+    loader.load(textures.day4k, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; earthUni.dayTex.value = t; });
+    loader.load(textures.night4k, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; earthUni.nightTex.value = t; });
   }
 
   // lights, for the ride-along model only (the Earth shades itself)
@@ -237,15 +305,16 @@ export function createSim(host, opts) {
   const pinGroup = new THREE.Group(); earth.add(pinGroup);
   const pinDot = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture("#FFC857", 0.3), depthWrite: false, transparent: true }));
   pinDot.scale.setScalar(0.05); pinGroup.add(pinDot);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.024, 48), new THREE.MeshBasicMaterial({ color: 0xffc857,
-    transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
-  pinGroup.add(ring);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.018, 0.022, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc857).multiplyScalar(1.6),
+    transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const ring2 = ring.clone(); ring2.material = ring.material.clone();
+  pinGroup.add(ring, ring2);
   function placePin() {
     const p = latLonVec(pin.lat, pin.lon, 1.003);
-    pinDot.position.copy(p); ring.position.copy(p);
+    pinDot.position.copy(p); ring.position.copy(p); ring2.position.copy(p);
     // lookAt() works in WORLD space and the ring lives on the turning Earth, so orient it
     // in the Earth's own frame: the ring's +z onto the local vertical.
-    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), p.clone().normalize());
+    ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), p.clone().normalize()); ring2.quaternion.copy(ring.quaternion);
   }
   placePin();
   const upLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
@@ -258,11 +327,14 @@ export function createSim(host, opts) {
   const sats = orbits.sats.filter((s) => SATELLITES[s.id]).map((s) => {
     const meta = SATELLITES[s.id], fam = FAMILIES[meta.family];
     const rec = twoline2satrec(s.tle1, s.tle2);
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(fam.color), depthWrite: false, transparent: true }));
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(fam.color, 0.12), depthWrite: false, transparent: true,
+      color: new THREE.Color(2.2, 2.2, 2.2), blending: THREE.AdditiveBlending }));
     sprite.userData.id = s.id; scene.add(sprite);
     const ringGeo = new THREE.BufferGeometry();
     ringGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(241 * 3), 3));
-    const orbit = new THREE.Line(ringGeo, new THREE.LineBasicMaterial({ color: fam.color, transparent: true, opacity: 0.22, depthWrite: false }));
+    ringGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(241 * 3), 3));
+    const orbit = new THREE.Line(ringGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false,
+      blending: THREE.AdditiveBlending }));
     scene.add(orbit);
     const label = document.createElement("button");
     label.type = "button"; label.className = "sim-label"; label.dataset.id = s.id;
@@ -288,8 +360,11 @@ export function createSim(host, opts) {
   // beam and nadir line for the selected satellite
   const beamGeo = new THREE.BufferGeometry();
   beamGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(66 * 3), 3));
-  const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12,
-    side: THREE.DoubleSide, depthWrite: false }));
+  const tip = new Float32Array(66); tip[0] = 1;
+  beamGeo.setAttribute("aTip", new THREE.BufferAttribute(tip, 1));
+  const beamUni = { uColor: { value: new THREE.Color(1, 1, 1) } };
+  const beam = new THREE.Mesh(beamGeo, new THREE.ShaderMaterial({ uniforms: beamUni, vertexShader: BEAM_VS, fragmentShader: BEAM_FS,
+    transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
   beam.frustumCulled = false; scene.add(beam);
   const fan = (() => { const i = []; for (let k = 1; k <= 64; k++) i.push(0, k, k + 1); return new THREE.BufferAttribute(new Uint16Array(i), 1); })();
   const nadir = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xe8efec, transparent: true, opacity: 0.35 }));
@@ -314,6 +389,20 @@ export function createSim(host, opts) {
     const a = s.orbit.geometry.attributes.position;
     for (let k = 0; k <= 240; k++) { const pv = state(s, ms + (k / 240) * s.periodMin * 60000); if (pv) { const v = toScene(pv.position); a.setXYZ(k, v.x, v.y, v.z); } }
     a.needsUpdate = true; s.orbit.geometry.computeBoundingSphere(); s.ringAt = ms;
+  }
+
+  // The orbit ring doubles as a light trail: bright just behind the satellite, fading back
+  // along a quarter of the orbit, and a faint thread for the rest.
+  function paintTrail(s) {
+    const c = s.orbit.geometry.attributes.color, N = 240;
+    const f = ((((simMs - s.ringAt) / (s.periodMin * 60000)) % 1) + 1) % 1 * N;
+    const on = s === selected, base = coverage ? 0.05 : on ? 0.28 : 0.1, len = N * 0.28, head = on ? 2.4 : 1.5;
+    for (let k = 0; k <= N; k++) {
+      const behind = (((f - k) % N) + N) % N;
+      const b = behind < len ? Math.max(base, head * Math.pow(1 - behind / len, 2.2)) : base;
+      c.setXYZ(k, s.color.r * b, s.color.g * b, s.color.b * b);
+    }
+    c.needsUpdate = true;
   }
 
   // One sample of a satellite's ground strip: paint it (if it has a ribbon) and check
@@ -350,11 +439,10 @@ export function createSim(host, opts) {
     selected = byId[id] ?? null;
     for (const s of sats) {
       const on = s === selected;
-      s.orbit.material.opacity = on ? 0.8 : coverage ? 0.1 : 0.22;
-      s.sprite.scale.setScalar((s.meta.geostationary ? 0.2 : 0.06) * (on ? 1.8 : 1));
+      s.sprite.scale.setScalar((s.meta.geostationary ? 0.2 : 0.055) * (on ? 1.8 : 1));
       s.label.classList.toggle("on", on);
     }
-    if (selected) { beam.material.color.set(selected.fam.color); }
+    if (selected) beamUni.uColor.value.set(selected.fam.color);
     beam.visible = nadir.visible = !!selected && mode !== "ride";
     if (!coverage) showStrip(selected && !selected.meta.geostationary ? selected.id : null);
     onSelect?.(selected ? selected.id : null);
@@ -364,7 +452,7 @@ export function createSim(host, opts) {
     if (stripOf && stripOf !== id && !coverage) { byId[stripOf]?.ribbon?.dispose(); if (byId[stripOf]) byId[stripOf].ribbon = null; }
     stripOf = id;
     const s = byId[id];
-    if (s && !s.ribbon) { s.ribbon = new Ribbon(earth, s.fam.color, 6000, 0.42); s.prevPt = null; s.lastSample = null; }
+    if (s && !s.ribbon) { s.ribbon = new Ribbon(earth, s.fam.color, 6000, 0.9, 900); s.prevPt = null; s.lastSample = null; }
   }
 
   // Coverage: paint strips for a set of satellites and count every time the pin falls
@@ -376,7 +464,7 @@ export function createSim(host, opts) {
     stripOf = null;
     if (!paint) { coverage = null; select(selected?.id); return; }
     coverage = { startMs: simMs, paint: new Set(paint) };
-    for (const s of sats) if (coverage.paint.has(s.id) && s.meta.swath) s.ribbon = new Ribbon(earth, s.fam.color, 16000, 0.2);
+    for (const s of sats) if (coverage.paint.has(s.id) && s.meta.swath) s.ribbon = new Ribbon(earth, s.fam.color, 16000, 0.3);
     select(selected?.id);
   }
 
@@ -395,7 +483,7 @@ export function createSim(host, opts) {
     return s && s.pos;
   }
   // Portrait screens have a narrow horizontal field of view; back off so the rings fit.
-  const fit = () => Math.max(1, 0.95 / camera.aspect);
+  const fit = () => Math.max(1, 0.95 / ((host.clientWidth - inset) / Math.max(1, host.clientHeight)));
   function view(name) {
     if (mode === "ride") exitRide();
     if (name === "far") {
@@ -532,6 +620,7 @@ export function createSim(host, opts) {
       // A plane precesses about a degree a day; at time-lapse speeds refreshing every 40
       // simulated minutes would recompute each ring a dozen times a second for nothing.
       if (Math.abs(simMs - s.ringAt) > Math.max(40 * 60000, speed * 2000)) refreshRing(s, simMs);
+      paintTrail(s);
       // strips and coverage: fixed simulated-time steps, independent of frame rate
       const painting = s.ribbon && (coverage || s.id === stripOf);
       if ((painting || coverage) && s.meta.swath) {
@@ -558,8 +647,12 @@ export function createSim(host, opts) {
     }
     upLines.geometry.setDrawRange(0, nUp * 2); la.needsUpdate = true; lc.needsUpdate = true;
     pulse = Math.max(0, pulse - dt * 1.4);
-    ring.scale.setScalar(1 + pulse * 2.5 + 0.12 * Math.sin(now / 420));
-    ring.material.opacity = 0.55 + 0.4 * pulse;
+    // two ripples, half a cycle apart, spreading and fading; a recorded look adds a flash
+    for (const [rg, off] of [[ring, 0], [ring2, 0.5]]) {
+      const k = ((now / 2400) + off) % 1;
+      rg.scale.setScalar(1 + k * 3.2 + pulse * 2);
+      rg.material.opacity = (1 - k) * 0.85 + pulse * 0.6;
+    }
 
     updateBeam();
     if (mode === "ride") updateRide();
@@ -574,7 +667,8 @@ export function createSim(host, opts) {
       if (k >= 1) tween = null;
     }
     controls.update();
-    renderer.render(scene, camera);
+    composer.render();
+    adapt(now);
 
     const w = host.clientWidth, h = host.clientHeight;
     const pinText = pin.name || `${Math.abs(pin.lat).toFixed(1)}° ${pin.lat < 0 ? "S" : "N"}, ${Math.abs(pin.lon).toFixed(1)}° ${pin.lon < 0 ? "W" : "E"}`;
@@ -645,6 +739,16 @@ export function createSim(host, opts) {
     ridePrev.pos = p.clone(); ridePrev.up = up.clone();
   }
 
+  // Bloom is the most expensive thing drawn. If the device cannot keep up, it goes first,
+  // then pixel density -- the picture gets plainer before it gets choppy.
+  let fT = [], quality = 2;
+  function adapt(now) {
+    fT.push(now); if (fT.length < 90) return;
+    const avg = (fT[fT.length - 1] - fT[0]) / (fT.length - 1); fT = [];
+    if (avg > 34 && quality === 2) { quality = 1; bloom.enabled = false; }
+    else if (avg > 34 && quality === 1) { quality = 0; dpr = 1; renderer.setPixelRatio(1); starUni.uPx.value = 1; resize(); }
+  }
+
   function readout(s) {
     if (!s || !s.pos) return null;
     const r = Math.hypot(s.pos.x, s.pos.y, s.pos.z), v = Math.hypot(s.vel.x, s.vel.y, s.vel.z);
@@ -678,11 +782,12 @@ export function createSim(host, opts) {
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
-    renderer.setSize(w, h, false); camera.aspect = w / h;
+    renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h); camera.aspect = w / h;
     // Shift the picture up by a tenth of the height: the Earth sits above centre and the
     // captions get open space below it. A view offset, not a moved target, so turning
     // the globe still turns it about its own centre.
-    camera.setViewOffset(w, h, 0, Math.round(h * (w < 760 ? 0.14 : 0.1)), w, h);
+    // and left by half the floating panel, so the Earth centres in the open space
+    camera.setViewOffset(w, h, Math.round(inset / 2), Math.round(h * (w < 760 ? 0.14 : 0.1)), w, h);
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(host); resize();
@@ -692,12 +797,20 @@ export function createSim(host, opts) {
 
   // First frame: aimed at the pin, the whole low-orbit shell in view.
   resize();
-  camera.position.copy(pinWorld().add(new THREE.Vector3(0, 0.28, 0)).normalize().multiplyScalar(VIEWS.wide * fit()));
+  // Open far out and glide in: the first thing a reader sees is the whole system turning.
+  const aim = pinWorld().add(new THREE.Vector3(0, 0.28, 0)).normalize();
+  if (reducedMotion) camera.position.copy(aim.clone().multiplyScalar(VIEWS.wide * fit()));
+  else {
+    const side = new THREE.Vector3().crossVectors(aim, UP).normalize();
+    camera.position.copy(aim.clone().addScaledVector(side, -0.9).add(new THREE.Vector3(0, 0.5, 0)).normalize().multiplyScalar(26));
+    flyTo(aim, VIEWS.wide * fit(), 3600);
+  }
   controls.update();
   run();
 
   return {
     select, view, ride, exitRide, zoomBy, setCoverage, setPin, setShown,
+    setInset(px) { inset = Math.max(0, px || 0); resize(); },
     setSpeed(x) { speed = x; }, play(on) { playing = on; },
     now() { simMs = Date.now(); for (const s of sats) { s.ribbon?.clear(); s.prevPt = null; s.lastSample = null; } if (coverage) setCoverage([...coverage.paint]); },
     fullscreenTouch(on) { controls.touches = on ? { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: -1, TWO: THREE.TOUCH.DOLLY_ROTATE }; },
