@@ -273,7 +273,17 @@ export function createSim(host, opts) {
       periodMin: (2 * Math.PI) / rec.no, pos: null, vel: null, prevPt: null, ahead: null, ribbon: null, lastSample: null };
   });
   const byId = Object.fromEntries(sats.map((s) => [s.id, s]));
+  // Which satellites the reader has chosen to see. A hidden one is not merely invisible:
+  // it is not propagated, painted, counted, pointed at, plotted or clickable.
+  let shown = new Set(sats.map((s) => s.id));
+  const isShown = (s) => shown.has(s.id);
   const pinLabel = document.createElement("span"); pinLabel.className = "sim-label pin"; labels?.append(pinLabel);
+  // The distance from the pin to the selected satellite, on the line between them.
+  const distLabel = document.createElement("span"); distLabel.className = "sim-label dist"; labels?.append(distLabel);
+  const selLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffc857,
+    dashSize: 0.02, gapSize: 0.014, transparent: true, opacity: 0.95, depthWrite: false }));
+  selLine.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+  selLine.frustumCulled = false; selLine.visible = false; scene.add(selLine);
 
   // beam and nadir line for the selected satellite
   const beamGeo = new THREE.BufferGeometry();
@@ -445,7 +455,7 @@ export function createSim(host, opts) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(sats.map((s) => s.sprite))[0];
+    const hit = ray.intersectObjects(sats.filter(isShown).map((s) => s.sprite))[0];
     if (hit) { select(hit.object.userData.id); return; }
     const g = ray.intersectObject(globe)[0];
     if (g) {
@@ -455,6 +465,15 @@ export function createSim(host, opts) {
       onPin?.({ lat, lon });
     }
   });
+  function setShown(ids) {
+    shown = new Set(ids);
+    for (const s of sats) {
+      const on = shown.has(s.id);
+      s.orbit.visible = on;
+      if (!on) { s.sprite.visible = false; s.label.classList.add("hid"); s.ahead = null; s.prevPt = null; s.lastSample = null; }
+    }
+    if (selected && !shown.has(selected.id)) { if (mode === "ride") exitRide(); select(null); }
+  }
   function setPin(lat, lon, name) {
     pin = { lat, lon, name }; placePin();
     if (coverage) setCoverage([...coverage.paint]);
@@ -505,6 +524,7 @@ export function createSim(host, opts) {
     const sd = sunDir(simMs); earthUni.sun.value.copy(sd); sunLight.position.copy(sd).multiplyScalar(10);
 
     for (const s of sats) {
+      if (!isShown(s)) continue;
       const pv = state(s, simMs);
       if (!pv) { s.sprite.visible = false; continue; }
       s.pos = pv.position; s.vel = pv.velocity;
@@ -528,7 +548,7 @@ export function createSim(host, opts) {
     const la = upLines.geometry.attributes.position, lc = upLines.geometry.attributes.color;
     let nUp = 0;
     for (const s of sats) {
-      if (!s.pos) continue;
+      if (!s.pos || !isShown(s)) continue;
       const sp = s.sprite.position;
       if (tmp.copy(sp).sub(pw).dot(pn) > 0) {
         la.setXYZ(nUp * 2, pw.x, pw.y, pw.z); la.setXYZ(nUp * 2 + 1, sp.x, sp.y, sp.z);
@@ -560,6 +580,18 @@ export function createSim(host, opts) {
     const pinText = pin.name || `${Math.abs(pin.lat).toFixed(1)}° ${pin.lat < 0 ? "S" : "N"}, ${Math.abs(pin.lon).toFixed(1)}° ${pin.lon < 0 ? "W" : "E"}`;
     if (pinLabel.textContent !== pinText) pinLabel.textContent = pinText;
     const items = [{ el: pinLabel, p: pw, pri: 3 }];
+    // Selected satellite above the pin's horizon: a dashed line and its distance.
+    const sl = selected && isShown(selected) && selected.pos && mode !== "ride" ? selected.sprite.position : null;
+    const up = sl && tmp.copy(sl).sub(pw).dot(pn) > 0;
+    selLine.visible = !!up;
+    if (up) {
+      const a = selLine.geometry.attributes.position; a.setXYZ(0, pw.x, pw.y, pw.z); a.setXYZ(1, sl.x, sl.y, sl.z);
+      a.needsUpdate = true; selLine.computeLineDistances();
+      const km = sl.distanceTo(pw) * R;
+      const txt = `${(Math.round(km / 10) * 10).toLocaleString("en-GB")} km`;
+      if (distLabel.textContent !== txt) distLabel.textContent = txt;
+      items.push({ el: distLabel, p: pw.clone().lerp(sl, 0.5), pri: 2.5 });
+    } else distLabel.classList.add("hid");
     for (const s of sats) if (s.pos && s.sprite.visible) items.push({ el: s.label, p: s.sprite.position, pri: s === selected ? 2 : 1 });
       else s.label.classList.add("hid");
     layoutLabels(items, w, h);
@@ -619,15 +651,17 @@ export function createSim(host, opts) {
     const p = subPoint(s.pos, simMs), [lat, lon] = vecLatLon(p);
     const d = new Date(simMs);
     const lst = (((d.getUTCHours() + d.getUTCMinutes() / 60 + lon / 15) % 24) + 24) % 24;
+    const la = ecfToLookAngles({ latitude: pin.lat * DEG, longitude: pin.lon * DEG, height: 0 }, eciToEcf(s.pos, gst(simMs)));
     return { id: s.id, altKm: r - R, speedKms: v, periodMin: s.periodMin, lat, lon, lst,
-      lit: sunlit(p, simMs), imaging: !s.meta.daylightOnly || sunlit(p, simMs) };
+      lit: sunlit(p, simMs), imaging: !s.meta.daylightOnly || sunlit(p, simMs),
+      fromPin: { km: la.rangeSat, el: la.elevation / DEG, az: la.azimuth / DEG } };
   }
 
   function overhead() {
     const obs = { latitude: pin.lat * DEG, longitude: pin.lon * DEG, height: 0 };
     const g = gst(simMs), out = [];
     for (const s of sats) {
-      if (!s.pos) continue;
+      if (!s.pos || !isShown(s)) continue;
       const la = ecfToLookAngles(obs, eciToEcf(s.pos, g));
       if (la.elevation > 0) out.push({ id: s.id, az: la.azimuth / DEG, el: la.elevation / DEG, km: la.rangeSat });
     }
@@ -663,7 +697,7 @@ export function createSim(host, opts) {
   run();
 
   return {
-    select, view, ride, exitRide, zoomBy, setCoverage, setPin,
+    select, view, ride, exitRide, zoomBy, setCoverage, setPin, setShown,
     setSpeed(x) { speed = x; }, play(on) { playing = on; },
     now() { simMs = Date.now(); for (const s of sats) { s.ribbon?.clear(); s.prevPt = null; s.lastSample = null; } if (coverage) setCoverage([...coverage.paint]); },
     fullscreenTouch(on) { controls.touches = on ? { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: -1, TWO: THREE.TOUCH.DOLLY_ROTATE }; },

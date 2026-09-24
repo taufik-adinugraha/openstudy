@@ -10,6 +10,10 @@
 // COULD look. Real missions also switch instruments on by plan, mostly over land, so a
 // real archive can hold fewer scenes than this, never more.
 //
+// 3. When does each one pass over the pin at all -- rise, highest point, set -- how
+//    high it climbs, and how far away it is at its closest? Visible is not recorded:
+//    a satellite low on the horizon can be 3,000 km away and image nothing near you.
+//
 // One-minute steps, run in slices of a few milliseconds so the globe above keeps turning
 // on a slow phone. About 280,000 SGP4 evaluations in all.
 
@@ -40,7 +44,30 @@ export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, tar
   const sats = orbits.sats
     .filter((s) => SATELLITES[s.id] && !SATELLITES[s.id].geostationary)
     .map((s) => ({ id: s.id, meta: SATELLITES[s.id], rec: twoline2satrec(s.tle1, s.tle2),
-      prev: null, inBox: [], passes: [], looks: [], ahead: null }));
+      prev: null, inBox: [], passes: [], looks: [], ahead: null, visits: [], vis: null }));
+  // The pin's own frame, for passes over it: position on the ground, and east/north there.
+  const JR = [J[0] * R, J[1] * R, J[2] * R];
+  const EAST = unit(cross([0, 0, 1], J)), NORTH = cross(J, EAST);
+  function look(s, ms) {
+    // Elevation, slant range and azimuth of satellite s from the pin at time ms.
+    const pv = propagate(s.rec, new Date(ms));
+    if (!pv || !pv.position || typeof pv.position === "boolean") return null;
+    const f = eciToEcf(pv.position, gstime(new Date(ms)));
+    const d = [f.x - JR[0], f.y - JR[1], f.z - JR[2]], km = Math.hypot(d[0], d[1], d[2]);
+    const el = Math.asin(dot(d, J) / km) / deg;
+    const az = ((Math.atan2(dot(d, EAST), dot(d, NORTH)) / deg) + 360) % 360;
+    const sub = unit([f.x, f.y, f.z]);
+    return { el, km, az, groundKm: Math.acos(Math.max(-1, Math.min(1, dot(sub, J)))) * R };
+  }
+  // One-minute steps find a pass; they cannot find its peak. Near the zenith a satellite
+  // 800 km up crosses some 32 degrees of sky a minute, so the top is re-scanned every 5 s.
+  function refine(s, t) {
+    let best = null;
+    for (let dt = -90000; dt <= 90000; dt += 5000) {
+      const l = look(s, t + dt); if (l && (!best || l.el > best.el)) best = { ...l, t: t + dt };
+    }
+    return best;
+  }
   const steps = lookDays * 1440;
   const total = steps * sats.length;
   let si = 0, k = 0, done = 0;
@@ -59,6 +86,21 @@ export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, tar
         const f = eciToEcf(pv.position, gstime(new Date(ms)));
         const p = unit([f.x, f.y, f.z]);
         const lat = Math.asin(p[2]) / deg, lon = Math.atan2(p[1], p[0]) / deg;
+
+        // 0. is it above the pin's horizon? Track each pass from rise to set.
+        {
+          const d = [f.x - JR[0], f.y - JR[1], f.z - JR[2]], km = Math.hypot(d[0], d[1], d[2]);
+          const el = Math.asin(dot(d, J) / km) / deg;
+          if (el > 0) {
+            if (!s.vis) s.vis = { rise: ms, peakT: ms, peakEl: el };
+            else if (el > s.vis.peakEl) { s.vis.peakT = ms; s.vis.peakEl = el; }
+          } else if (s.vis) {
+            const top = refine(s, s.vis.peakT);
+            if (top) s.visits.push({ rise: s.vis.rise, set: ms, peak: top.t, el: top.el, km: top.km,
+              az: top.az, groundKm: top.groundKm, north: pv.velocity.z > 0 });
+            s.vis = null;
+          }
+        }
 
         // 1. passes over Indonesia, first week only
         if (k < passDays * 1440) {
@@ -95,7 +137,11 @@ export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, tar
     }
     onProgress?.((done + k) / total);
     if (si < sats.length) setTimeout(slice, 0);
-    else onDone?.(Object.fromEntries(sats.map((s) => [s.id, { passes: s.passes, looks: s.looks }])));
+    else {
+      // A pass "records" the pin when one of the looks found above falls inside it.
+      for (const s of sats) for (const v of s.visits) v.records = s.looks.some((t) => t >= v.rise - 60000 && t <= v.set + 60000);
+      onDone?.(Object.fromEntries(sats.map((s) => [s.id, { passes: s.passes, looks: s.looks, visits: s.visits }])));
+    }
   }
   setTimeout(slice, 0);
   return () => { cancelled = true; };

@@ -137,6 +137,23 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       <p class="toast" id="hint" hidden>Pinch, or hold ⌘ or Ctrl and scroll, to zoom. Scrolling alone moves the page.</p>
       <p class="toast ride" id="ride-note" hidden>The satellite is drawn about 7,000 times its real size, and its shape is simplified. Everything else is to scale.</p>
 
+      <div class="chooser" id="chooser" role="dialog" aria-label="Choose which satellites to show" hidden>
+        <div class="ch-head">
+          <p class="pp-k">Show satellites</p>
+          <span class="ch-count" id="ch-count">13 of 13</span>
+          <button type="button" class="ch-close" id="ch-close">Done</button>
+        </div>
+        <div class="ch-presets" role="group" aria-label="Quick choices">
+          <button type="button" data-preset="all">All</button>
+          <button type="button" data-preset="cameras">Sharp cameras</button>
+          <button type="button" data-preset="radar">Radar</button>
+          <button type="button" data-preset="wide">Wide view &amp; air</button>
+          <button type="button" data-preset="himawari">Himawari</button>
+        </div>
+        <div class="ch-groups" id="ch-groups"></div>
+        <p class="ch-note">Hidden satellites leave the globe, the sky plot and every list and count in the panel. "How often" paints the shown ones.</p>
+      </div>
+
       <div class="caption" id="caption" aria-live="polite">
         <p class="cap-k" id="cap-k">The idea</p>
         <p class="cap-h" id="cap-h">A satellite doesn't fly over Jakarta. Jakarta turns underneath it.</p>
@@ -151,6 +168,9 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
 
       <nav class="bar" aria-label="Simulation">
         <div class="modes">
+          <button type="button" class="mode" id="pick" aria-expanded="false" aria-controls="chooser">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="6" r="1.8" fill="currentColor" /><circle cx="14" cy="4.5" r="1.8" fill="currentColor" /><circle cx="10" cy="11" r="1.8" fill="currentColor" /><circle cx="4" cy="15" r="1.8" fill="none" stroke="currentColor" stroke-width="1.2" /><circle cx="15.5" cy="14.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.2" /></svg>
+            Satellites <b class="count" id="pick-n">13</b></button>
           <button type="button" class="mode" data-mode="place">
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10 18s-6-5.2-6-9a6 6 0 0 1 12 0c0 3.8-6 9-6 9z" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
             Your place</button>
@@ -189,14 +209,14 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       <section class="pp sky">
         <div>
           <p class="pp-k">In the sky above it</p>
-          <p class="big"><b id="up-n">—</b><span>of 13 now</span></p>
+          <p class="big"><b id="up-n">—</b><span id="up-of">of 13 now</span></p>
           <p class="pp-note">Above the pin's horizon at this moment. The lines on the globe point to them.</p>
         </div>
         <svg id="skyplot" viewBox="0 0 200 200" role="img" aria-label="Sky plot: satellites above the pin, by compass direction and height"></svg>
       </section>
       <section class="pp">
-        <p class="pp-k">Next time each one records this spot</p>
-        <ol class="next" id="next"></ol>
+        <p class="pp-k">Next passes over this spot</p>
+        <ol class="passes" id="next"></ol>
         <p class="pp-note" id="next-note">Calculating from the orbits…</p>
       </section>
       <section class="pp">
@@ -504,6 +524,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   .labels :global(.sim-label:hover), .labels :global(.sim-label:focus-visible) { background: rgba(3, 5, 7, 0.9); outline: none; box-shadow: 0 0 0 1px var(--c); }
   .labels :global(.sim-label.on) { background: color-mix(in srgb, var(--c) 34%, rgba(3, 5, 7, 0.86)); box-shadow: 0 0 16px -4px var(--c); }
   .labels :global(.sim-label.hid) { opacity: 0; pointer-events: none; }
+  .labels :global(.sim-label.dist) { --c: #FFC857; pointer-events: none; text-transform: none; letter-spacing: 0.02em; font-size: 0.74rem; color: #FFE3A3; }
   .labels :global(.sim-label.pin) { --c: #FFC857; pointer-events: none; font-size: 0.8rem; text-transform: none; letter-spacing: 0.02em; }
 
   .title { position: absolute; top: 1.3rem; left: 1.5rem; z-index: 2; max-width: min(34rem, 60%); pointer-events: none; }
@@ -603,6 +624,39 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   }
   @media (max-height: 760px) and (min-width: 761px) { .cap-s { display: none; } }
 
+  /* the satellite chooser: over the globe, above the toolbar */
+  .chooser {
+    position: absolute; left: 50%; bottom: 6.3rem; transform: translateX(-50%); z-index: 4;
+    width: min(40rem, calc(100% - 2rem)); max-height: calc(100% - 9rem); overflow-y: auto;
+    background: rgba(8, 12, 14, 0.95); border: 1px solid var(--grid); border-radius: 12px; padding: 0.9rem 1rem;
+    font-family: var(--sans); font-size: 0.8rem; box-shadow: 0 18px 50px -20px #000;
+  }
+  .chooser[hidden] { display: none; }
+  .ch-head { display: flex; align-items: baseline; gap: 0.7rem; }
+  .ch-head .pp-k { margin: 0; }
+  .ch-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ch-close { margin-left: auto; font-family: var(--sans); font-size: 0.76rem; font-weight: 600; color: #121212; background: var(--paper);
+    border: 0; border-radius: 999px; padding: 0.3rem 0.9rem; cursor: pointer; }
+  .ch-presets { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.7rem 0 0.8rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--rule); }
+  /* The groups and chips are built by script, so they carry no scoped attribute; reach
+     them through the static .chooser, or they render as bare grey browser buttons. */
+  .ch-presets button, .chooser :global(.ch-chips button) {
+    display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.76rem; color: var(--muted);
+    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer;
+  }
+  .ch-presets button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: rgba(79, 216, 192, 0.1); }
+  .chooser :global(.ch-chips button[aria-pressed="true"]) { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 40%, transparent); background: rgba(255, 255, 255, 0.05); }
+  .chooser :global(.ch-chips button[aria-pressed="false"] i) { opacity: 0.25; }
+  .chooser :global(.ch-chips i), .chooser :global(.ch-fam i) { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .chooser :global(.ch-group + .ch-group) { margin-top: 0.6rem; }
+  .chooser :global(.ch-fam) { margin: 0 0 0.35rem; display: flex; align-items: center; gap: 0.4rem; color: var(--ink); font-weight: 600; font-size: 0.74rem; }
+  .chooser :global(.ch-chips) { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .ch-note { margin: 0.8rem 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.5; }
+  .chooser button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mode .count { font-weight: 600; font-size: 0.66rem; color: var(--ink); background: var(--rule); border-radius: 999px; padding: 0 0.35rem; margin-left: 0.15rem; }
+  #pick[aria-expanded="true"] { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
+  @media (max-width: 760px) { .chooser { bottom: 5.6rem; max-height: calc(100% - 7rem); } }
+
   .fallback { position: absolute; inset: 0; z-index: 1; background: #05080a; }
   .fallback[hidden] { display: none; }        /* [hidden] loses to any author display */
   .fallback img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; }
@@ -637,12 +691,19 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   .big b { font-family: var(--cond); font-weight: 700; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
   .big span { color: var(--muted); }
   #skyplot { width: 100%; height: auto; }
-  .next { list-style: none; margin: 0; padding: 0; }
-  .next :global(li) { display: grid; grid-template-columns: 0.55rem 1fr auto; gap: 0.5rem; align-items: baseline; padding: 0.3rem 0; border-top: 1px solid var(--rule); }
-  .next :global(li:first-child) { border-top: 0; }
-  .next :global(i) { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-  .next :global(.when) { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
-  .next :global(.when small) { display: block; color: var(--muted); font-size: 0.7rem; }
+  .passes { list-style: none; margin: 0; padding: 0; }
+  .passes :global(li) { display: grid; grid-template-columns: 0.55rem 1fr auto; gap: 0.55rem; align-items: start; padding: 0.45rem 0; border-top: 1px solid var(--rule); }
+  .passes :global(li:first-child) { border-top: 0; }
+  .passes :global(li.live) { background: linear-gradient(90deg, rgba(255, 200, 87, 0.07), transparent 70%); }
+  .passes :global(i) { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-top: 0.4rem; }
+  .passes :global(.ps-main) { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+  .passes :global(.ps-name) { color: var(--ink); }
+  .passes :global(.ps-meta) { color: var(--muted); font-size: 0.74rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+  .passes :global(.rec) { align-self: flex-start; margin-top: 0.15rem; font-size: 0.66rem; letter-spacing: 0.04em; color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 999px; padding: 0 0.45rem; }
+  .passes :global(.when) { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .passes :global(.when small) { display: block; color: var(--muted); font-size: 0.7rem; }
+  #sel-card :global(.pp-k.sub) { margin-top: 0.9rem; }
   .bars :global(.row) { display: grid; grid-template-columns: 5.4rem 1fr 2.4rem; gap: 0.5rem; align-items: center; margin: 0.22rem 0; }
   .bars :global(.row span) { color: var(--ink); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bars :global(.track) { height: 8px; background: var(--rule); border-radius: 4px; overflow: hidden; }
@@ -732,7 +793,24 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     25994: "Terra", 27424: "Aqua", 41836: "Hima", 62261: "S1C", 66315: "S1D", 42969: "S5P" };
   // "How often" paints the sharp cameras and the radar. The wide imagers are counted too,
   // but their strips cover nearly everything every day and would wash the globe out.
-  const PAINT = [40697, 42063, 60989, 39084, 49260, 62261, 66315];
+  const PRESETS = {
+    all: Object.keys(SATELLITES).map(Number),
+    cameras: [40697, 42063, 60989, 39084, 49260],
+    radar: [62261, 66315],
+    wide: [37849, 43013, 25994, 27424, 42969],
+    himawari: [41836],
+  };
+  const CODE = Object.fromEntries(Object.entries(SHORT).map(([id, c]) => [c.toLowerCase(), +id]));
+  let visibleIds = new Set(PRESETS.all);
+  const isVisible = (id) => visibleIds.has(+id);
+  // What "How often" paints: the shown satellites with a strip -- the narrow ones only,
+  // if any are shown, because the wide imagers' strips cover nearly everything daily and
+  // would wash out the rest. They are still counted.
+  function paintSet() {
+    const sw = [...visibleIds].filter((id) => SATELLITES[id].swath);
+    const narrow = sw.filter((id) => SATELLITES[id].swath < 500);
+    return narrow.length ? narrow : sw;
+  }
   const GROUP_ORDER = ["Sentinel-2", "Landsat", "Sentinel-1 radar", "VIIRS", "MODIS", "Sentinel-5P"];
   const COVER_SPEED = 28800;                      // 8 simulated hours a second: 16 days in 48 s
   const SPEED_TEXT = { 1: "Real time", 60: "1 minute a second", 600: "10 minutes a second",
@@ -780,7 +858,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     sim?.setPin(lat, lon, name);
     $("#place-name").textContent = name || "Your pin";
     $("#pill-place").textContent = name || placeText();
-    renderCities(); computePin();
+    renderCities(); computePin(); shownId = undefined;
     if (mode === "often") startCoverage();
     if (mode === "place") sim?.view("wide");
   }
@@ -800,23 +878,58 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     const h = Math.floor(m / 60); if (h < 24) return `${h} h ${m % 60} min`;
     return `${Math.floor(h / 24)} d ${h % 24} h`;
   }
+  const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  const compass = (az) => COMPASS[Math.round((((az % 360) + 360) % 360) / 45) % 8];
+  const sky = (el, az) => (el >= 80 ? "straight overhead" : `${Math.round(el)}° up in the ${compass(az)}`);
+  // Every coming pass of the shown satellites over the pin: when, how high, how far at its
+  // closest, how long in view, and whether the pin falls inside the strip it records.
+  function upcoming(now, ids) {
+    const out = [];
+    for (const [id, r] of Object.entries(pinLooks || {})) {
+      if (!ids.has(+id)) continue;
+      for (const v of r.visits || []) if (v.set > now) out.push({ id: +id, ...v });
+    }
+    return out.sort((a, b) => a.peak - b.peak);
+  }
+  function passRow(v, now, withName = true) {
+    const s = SATELLITES[v.id], li = document.createElement("li");
+    const live = v.rise <= now && now < v.set;
+    const mins = Math.max(1, Math.round((v.set - v.rise) / 60000));
+    li.className = live ? "live" : "";
+    li.innerHTML = `<i style="background:${FAMILIES[s.family].color}"></i>
+      <div class="ps-main">${withName ? `<span class="ps-name">${esc(s.name)}</span>` : ""}
+        <span class="ps-meta">${sky(v.el, v.az)} · ${f0(v.km)} km away · ${mins} min in view</span>
+        ${v.records ? '<span class="rec">records this spot</span>' : ""}</div>
+      <span class="when">${live ? "in the sky now" : `in ${dur(v.peak - now)}`}<small>${hhmm(localTime(v.peak, pin.lon))} local</small></span>`;
+    li.title = `Above the horizon ${hhmm(localTime(v.rise, pin.lon))}–${hhmm(localTime(v.set, pin.lon))} local time. Highest at ${hhmm(localTime(v.peak, pin.lon))}.`;
+    return li;
+  }
   function renderNext() {
     if (!pinLooks) return;
     const now = sim ? sim.simMs : Date.now();
     if (now > pinStart + 15 * 86400000 || now < pinStart - 3600000) { computePin(); return; }
-    const rows = Object.entries(pinLooks).map(([id, r]) => ({ id: +id, t: r.looks.find((m) => m > now) }))
-      .filter((r) => r.t).sort((a, b) => a.t - b.t);
     const ol = $("#next"); ol.replaceChildren();
-    for (const r of rows) {
-      const s = SATELLITES[r.id], li = document.createElement("li");
-      li.innerHTML = `<i style="background:${FAMILIES[s.family].color}"></i><span>${esc(s.name)}</span>
-        <span class="when">in ${dur(r.t - now)}<small>${hhmm(localTime(r.t, pin.lon))} local time</small></span>`;
+    const him = isVisible(41836) && snap?.overhead?.find((o) => o.id === 41836);
+    if (him) {
+      const li = document.createElement("li"); li.className = "live";
+      li.innerHTML = `<i style="background:${FAMILIES.light.color}"></i><div class="ps-main"><span class="ps-name">Himawari-9</span>
+        <span class="ps-meta">${sky(him.el, him.az)} · ${f0(him.km)} km away · never moves</span><span class="rec">records this spot every 10 min</span></div>
+        <span class="when">always there</span>`;
       ol.append(li);
     }
-    $("#next-note").textContent = "Inside the strip each instrument records, in daylight for those that need it. Himawari records it every ten minutes.";
+    for (const v of upcoming(now, visibleIds).slice(0, 10)) ol.append(passRow(v, now));
+    $("#next-note").textContent = visibleIds.size ? "In view means above the horizon; it records the spot only when the spot falls inside the strip its instrument images, in daylight for those that need it. Hover a row for the full window." : "No satellites shown. Choose some under Satellites.";
+    // the selected satellite's own next passes, in its card
+    const box = document.querySelector('#sel-card [data-k="passes"]');
+    if (box && shownId) {
+      box.replaceChildren();
+      const own = upcoming(now, new Set([shownId])).slice(0, 3);
+      if (SATELLITES[shownId].geostationary) box.innerHTML = '<li><span class="ps-meta">Never passes: it stays at the same point in the sky.</span></li>';
+      else for (const v of own) box.append(passRow(v, now, false));
+    }
   }
   function renderBars() {
-    const rows = Object.entries(pinLooks).map(([id, r]) => ({ id: +id, n: r.looks.length })).filter((r) => SATELLITES[r.id].swath).sort((a, b) => b.n - a.n);
+    const rows = Object.entries(pinLooks).map(([id, r]) => ({ id: +id, n: r.looks.length })).filter((r) => SATELLITES[r.id].swath && isVisible(r.id)).sort((a, b) => b.n - a.n);
     const max = Math.max(1, ...rows.map((r) => r.n));
     const box = $("#bars"); box.replaceChildren();
     for (const r of rows) {
@@ -824,6 +937,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       el.innerHTML = `<span>${esc(s.name)}</span><div class="track"><div class="fill" style="width:${(r.n / max) * 100}%;background:${FAMILIES[s.family].color}"></div></div><b>${r.n}</b>`;
       box.append(el);
     }
+    if (!isVisible(41836)) return;
     const h = document.createElement("div"); h.className = "row";
     h.innerHTML = `<span>Himawari-9</span><div class="track"><div class="fill" style="width:100%;background:${FAMILIES.light.color};opacity:.5"></div></div><b>${f0(16 * 144)}</b>`;
     box.append(h);
@@ -850,6 +964,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       svg.append(g);
     }
     $("#up-n").textContent = String(list.length);
+    $("#up-of").textContent = visibleIds.size === PRESETS.all.length ? "of 13 now" : `of the ${visibleIds.size} shown`;
   }
 
   // ── the selected satellite ──
@@ -864,7 +979,8 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
         <span class="ro-fam"><i style="background:${fam.color}"></i>${esc(fam.label)}</span>
         <h3>${esc(s.name)}</h3><p class="ro-detail">${esc(s.instrument)}</p>
         <dl><dt>Height</dt><dd data-k="alt"></dd><dt>Speed</dt><dd data-k="speed"></dd><dt>One lap</dt><dd data-k="lap"></dd>
-        <dt>Below it</dt><dd data-k="below"></dd><dt>Local time there</dt><dd data-k="lst"></dd><dt>Recording</dt><dd data-k="rec"></dd></dl>
+        <dt>Below it</dt><dd data-k="below"></dd><dt>Local time there</dt><dd data-k="lst"></dd><dt>Recording</dt><dd data-k="rec"></dd><dt>From ${esc(pin.name || "the pin")}</dt><dd data-k="from"></dd></dl>
+        <p class="pp-k sub">Its next passes over ${esc(pin.name || "the pin")}</p><ol class="passes" data-k="passes"></ol>
         <p class="ro-detail">${esc(s.detail)}</p>
         ${cases.length ? `<ul class="ro-cases">${cases.map((c) => `<li><a href="${c.href}">${esc(c.title)}</a></li>`).join("")}</ul>` : '<p class="ro-detail">No published case reads its data yet.</p>'}
         <button type="button" class="line-btn ride-btn" data-ride="${r.id}">Ride along with ${esc(s.name)}</button>`;
@@ -877,15 +993,26 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     set("below", `${Math.abs(r.lat).toFixed(1)}° ${r.lat < 0 ? "S" : "N"}, ${Math.abs(r.lon).toFixed(1)}° ${r.lon < 0 ? "W" : "E"}`);
     set("lst", `${hhmm(r.lst)} · ${r.lit ? "daylight" : "night"}`);
     set("rec", s.geostationary ? "Always: the whole disc" : r.imaging ? "Yes" : '<span class="off">No — its instrument needs sunlight</span>', true);
+    if (r.fromPin) set("from", `${f0(r.fromPin.km)} km away · ${r.fromPin.el > 0 ? sky(r.fromPin.el, r.fromPin.az) : "below the horizon"}`);
   }
 
   // ── modes ──
   let selectedId = 42063;
   function groupCounts(looks) {
     const g = {}; for (const [id, n] of Object.entries(looks)) { const k = SATELLITES[id].group; g[k] = (g[k] || 0) + n; }
-    return GROUP_ORDER.map((k) => `${k} ${g[k] || 0}`).join(" · ");
+    const shownGroups = new Set([...visibleIds].filter((id) => SATELLITES[id].swath).map((id) => SATELLITES[id].group));
+    return GROUP_ORDER.filter((k) => shownGroups.has(k)).map((k) => `${k} ${g[k] || 0}`).join(" · ");
   }
-  function startCoverage() { coverDone = false; sim?.setCoverage(PAINT); setSpeed(COVER_SPEED); }
+  function startCoverage() {
+    const paint = paintSet();
+    if (!paint.length) {
+      sim?.setCoverage(null);
+      caption("How often", "Himawari doesn't pass. It records the whole disc every ten minutes.",
+        "Choose some low satellites under Satellites to watch their strips build up.");
+      return false;
+    }
+    coverDone = false; sim?.setCoverage(paint); setSpeed(COVER_SPEED); return true;
+  }
   function setMode(m) {
     if (m === mode && m !== "free") m = "free";           // pressing the active mode turns it off
     if (mode === "often") sim?.setCoverage(null);
@@ -894,8 +1021,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     mode = m;
     document.querySelectorAll(".mode[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
     if (m === "place") { sim?.view("wide"); setSpeed(60); $("#panel").scrollTo?.({ top: 0, behavior: "smooth" }); }
-    else if (m === "often") { sim?.view("wide"); startCoverage();
-      caption("How often", `Sixteen days over ${pin.name || "your pin"}, in under a minute.`,
+    else if (m === "often") { sim?.view("wide"); if (startCoverage()) caption("How often", `Sixteen days over ${pin.name || "your pin"}, in under a minute.`,
         "Painted: the sharp cameras and the radar. The wide imagers see almost everywhere daily, so they are counted, not drawn."); }
     else if (m === "ride") { const id = snap?.selected?.id ?? selectedId; const s = SATELLITES[id];
       if (s?.geostationary) { sim?.select(42063); } sim?.ride(s?.geostationary ? 42063 : id); setSpeed(1); $("#ride-note").hidden = false; }
@@ -905,6 +1031,58 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     else { if (tourIdx < 0) caption(...DEFAULT_CAP); }
   }
   document.querySelectorAll(".mode[data-mode]").forEach((b) => b.addEventListener("click", () => { endTour(); setMode(b.dataset.mode); }));
+
+  // ── the satellite chooser ──
+  function buildChooser() {
+    const box = $("#ch-groups"); box.replaceChildren();
+    for (const [fk, f] of Object.entries(FAMILIES)) {
+      const g = document.createElement("div"); g.className = "ch-group";
+      g.innerHTML = `<p class="ch-fam"><i style="background:${f.color}"></i>${esc(f.label)}</p><div class="ch-chips"></div>`;
+      const chips = g.querySelector(".ch-chips");
+      for (const id of ORDER_IDS.filter((id) => SATELLITES[id].family === fk)) {
+        const b = document.createElement("button"); b.type = "button"; b.dataset.id = id;
+        b.innerHTML = `<i style="background:${f.color}"></i>${esc(SATELLITES[id].name)}`;
+        b.addEventListener("click", () => { const n = new Set(visibleIds); n.has(id) ? n.delete(id) : n.add(id); applyVisible(n); });
+        chips.append(b);
+      }
+      box.append(g);
+    }
+  }
+  function applyVisible(set, { quiet = false } = {}) {
+    visibleIds = new Set(set);
+    sim?.setShown([...visibleIds]);
+    document.querySelectorAll("#ch-groups button[data-id]").forEach((b) => b.setAttribute("aria-pressed", String(visibleIds.has(+b.dataset.id))));
+    const n = visibleIds.size, all = PRESETS.all.length;
+    $("#ch-count").textContent = `${n} of ${all}`;
+    $("#pick-n").textContent = String(n);
+    const match = Object.entries(PRESETS).find(([, ids]) => ids.length === n && ids.every((i) => visibleIds.has(i)));
+    document.querySelectorAll("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", String(match?.[0] === b.dataset.preset)));
+    if (pinLooks) { renderBars(); renderNext(); }
+    if (mode === "often") startCoverage();
+    // Keep the address shareable: ?show=radar, or a list of short codes.
+    if (!quiet) {
+      const q = new URLSearchParams(location.search);
+      if (match && match[0] === "all") q.delete("show"); else q.set("show", match ? match[0] : [...visibleIds].map((i) => SHORT[i]).join(","));
+      history.replaceState(null, "", `${location.pathname}${q.toString() ? `?${q}` : ""}${location.hash}`);
+    }
+  }
+  function parseShow(v) {
+    if (!v) return null;
+    if (PRESETS[v]) return PRESETS[v];
+    const ids = v.split(",").map((c) => CODE[c.trim().toLowerCase()]).filter(Boolean);
+    return ids.length ? ids : null;
+  }
+  const ORDER_IDS = [40697, 42063, 60989, 39084, 49260, 37849, 43013, 25994, 27424, 41836, 62261, 66315, 42969];
+  function toggleChooser(open) {
+    const c = $("#chooser"); const on = open ?? c.hidden;
+    c.hidden = !on; $("#pick").setAttribute("aria-expanded", String(on));
+    if (on) c.querySelector("button")?.focus();
+  }
+  $("#pick").addEventListener("click", () => toggleChooser());
+  $("#ch-close").addEventListener("click", () => { toggleChooser(false); $("#pick").focus(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#chooser").hidden) { toggleChooser(false); $("#pick").focus(); } });
+  document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => applyVisible(PRESETS[b.dataset.preset])));
+  buildChooser();
 
   // ── the tour: a fixed sequence of steps, each a caption and a move ──
   const STEPS = [
@@ -942,7 +1120,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     $("#tour-next").textContent = tourIdx === STEPS.length - 1 ? "Done" : "Next";
     if (st.ms && !reduced) tourTimer = setTimeout(() => showStep(tourIdx + 1), st.ms);
   }
-  function startTour() { $("#cap-nav").hidden = false; $("#tour").setAttribute("aria-pressed", "true"); $("#tour-t").textContent = "Pause"; showStep(0); }
+  function startTour() { if (visibleIds.size < PRESETS.all.length) applyVisible(PRESETS.all); toggleChooser(false); $("#cap-nav").hidden = false; $("#tour").setAttribute("aria-pressed", "true"); $("#tour-t").textContent = "Pause"; showStep(0); }
   function endTour() {
     if (tourIdx < 0) return;
     clearTimeout(tourTimer); tourIdx = -1;
@@ -1005,6 +1183,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       const ms = Date.now(), g = gstime(new Date(ms)), out = [];
       const obs = { latitude: pin.lat * Math.PI / 180, longitude: pin.lon * Math.PI / 180, height: 0 };
       for (const r of recs) {
+        if (!isVisible(r.id)) continue;
         const pv = propagate(r.rec, new Date(ms)); if (!pv || !pv.position || typeof pv.position === "boolean") continue;
         const la = ecfToLookAngles(obs, eciToEcf(pv.position, g));
         if (la.elevation > 0) out.push({ id: r.id, az: la.azimuth * 180 / Math.PI, el: la.elevation * 180 / Math.PI, km: la.rangeSat });
@@ -1170,6 +1349,8 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     // Shareable entry points: ?place=Medan, ?mode=often|ride|far|place, ?tour
     const q = new URLSearchParams(location.search);
     const city = CITIES.find((c) => c[0].toLowerCase() === (q.get("place") || "").toLowerCase());
+    applyVisible(parseShow(q.get("show")) ?? PRESETS.all, { quiet: true });
+    if (q.has("pick")) toggleChooser(true);
     if (city) movePin(city[1], city[2], city[0]); else computePin();
     if (sim && q.has("tour")) startTour();
     else if (sim && ["often", "ride", "far", "place"].includes(q.get("mode"))) setMode(q.get("mode"));
