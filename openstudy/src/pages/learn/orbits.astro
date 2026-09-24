@@ -14,7 +14,7 @@ import Page from "../../layouts/Page.astro";
 import ORBITS from "../../data/orbits.json";
 import VOLC from "../../data/volcano-passes-2025.json";
 import COAST from "../../data/indonesia-coast.json";
-import { SATELLITES, FAMILIES, CASE } from "../../data/satellites.js";
+import { SATELLITES, FAMILIES, CASE, ORDER } from "../../data/satellites.js";
 
 // ── height and speed from mean motion (near-circular orbits, so a is enough) ──
 const MU = 398600.4418, R = 6371;
@@ -146,7 +146,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
         <div class="fam">
           <p class="fam-h"><i style={`background:${f.color}`}></i>{f.label}<span>{f.blurb}</span></p>
           <div class="chips">
-            {Object.entries(SATELLITES).filter(([, s]) => s.family === fk).map(([id, s]) => (
+            {ORDER.map((id) => [id, SATELLITES[id]]).filter(([, s]) => s.family === fk).map(([id, s]) => (
               <button type="button" class="chip" data-id={id} aria-pressed="false">
                 <i style={`background:${f.color}`}></i>{s.name}
               </button>
@@ -449,6 +449,9 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     font-family: var(--sans); font-size: 0.72rem; color: var(--muted); pointer-events: none;
     background: color-mix(in srgb, var(--ground) 70%, transparent); padding: 0.2rem 0.5rem; border-radius: 2px; }
   @media (hover: none) and (pointer: coarse) { .touch-hint { display: block; } }
+  /* [hidden] loses to any author `display`, and this box sets display: grid -- so without
+     this line the "needs WebGL" notice sat on top of every working globe. */
+  .globe-fallback[hidden] { display: none; }
   .globe-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem;
     font-family: var(--sans); font-size: 0.9rem; color: var(--muted); text-align: center; }
 
@@ -502,6 +505,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     color: var(--ink); background: transparent; border: 1px solid var(--grid); border-radius: 999px;
     padding: 0.3rem 0.75rem; cursor: pointer;
   }
+  .btn:disabled, .seg button:disabled, .chip:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
   .chip[aria-pressed="true"] { background: var(--panel); border-color: var(--accent); box-shadow: 0 0 14px -6px var(--glow); }
   .stage-note { grid-area: note; font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin: 0; max-width: 90ch; }
 

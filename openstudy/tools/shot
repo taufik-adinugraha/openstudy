@@ -53,7 +53,13 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 rm -f "$OUT"
-"$CHROME" --headless=new --disable-gpu --hide-scrollbars \
+# SHOT_GL=1 for pages that draw with WebGL (the /learn/ globes). --disable-gpu leaves
+# WebGL off, so such a page screenshots as its no-WebGL fallback and the thing being
+# checked is never actually drawn. SwiftShader renders WebGL in software instead: slower,
+# but it exercises the real code path. Everything else about the run is unchanged.
+GPU_FLAGS=(--disable-gpu)
+[ "${SHOT_GL:-0}" = 1 ] && GPU_FLAGS=(--use-angle=swiftshader --enable-unsafe-swiftshader)
+"$CHROME" --headless=new "${GPU_FLAGS[@]}" --hide-scrollbars \
   --no-first-run --no-default-browser-check \
   --user-data-dir="$TMP" --window-size="$W,$H" \
   --virtual-time-budget=5000 --screenshot="$OUT" "$URL" >/dev/null 2>&1 &

@@ -100,6 +100,13 @@ export const SATELLITES = {
            cases: [] },
 };
 
+// Display order for the picker: by family, then the way a reader would group them --
+// sibling satellites together, newest-generation instruments first. Object keys that
+// look like integers iterate in numeric order, which put Terra first and scattered the
+// Sentinel-2s, so the order is stated rather than inherited.
+export const ORDER = [40697, 42063, 60989, 39084, 49260, 37849, 43013, 25994, 27424, 41836,
+                      62261, 66315, 42969];
+
 export function casesFor(id) {
   return (SATELLITES[id]?.cases ?? []).map((k) => CASE[k]).filter(Boolean);
 }
