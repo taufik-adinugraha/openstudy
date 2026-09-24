@@ -119,8 +119,12 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     <div class="globe-box" id="globe">
       <p class="touch-hint" aria-hidden="true">Two fingers to turn and zoom</p>
       <div class="globe-fallback" id="fallback" hidden>
-        <p>This globe needs WebGL, which this browser has switched off or does not support.
-        Everything below it still works.</p>
+        <img id="fb-still" alt="A still of the globe: Earth at night over Asia and Indonesia, with orbit rings and glowing satellites" />
+        <div class="fb-text">
+          <p class="fb-h" id="fb-h">This browser isn't drawing 3D right now, so this is a still picture.</p>
+          <p id="fb-body"></p>
+          <p class="fb-tech" id="fb-tech"></p>
+        </div>
       </div>
     </div>
     <aside class="readout" id="readout" aria-live="off">
@@ -452,8 +456,17 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   /* [hidden] loses to any author `display`, and this box sets display: grid -- so without
      this line the "needs WebGL" notice sat on top of every working globe. */
   .globe-fallback[hidden] { display: none; }
-  .globe-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem;
-    font-family: var(--sans); font-size: 0.9rem; color: var(--muted); text-align: center; }
+  .globe-fallback { position: absolute; inset: 0; z-index: 3; background: #05080a; }
+  .globe-fallback img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
+  .fb-text {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 1rem 1.2rem;
+    background: linear-gradient(to top, rgba(5, 8, 10, 0.96) 70%, rgba(5, 8, 10, 0));
+    font-family: var(--sans); font-size: 0.84rem; line-height: 1.55; color: var(--muted);
+  }
+  .fb-text p { margin: 0 0 0.45rem; max-width: 70ch; }
+  .fb-h { color: var(--ink); font-weight: 600; }
+  .fb-tech { font-family: var(--mono); font-size: 0.72rem; opacity: 0.8; }
+  @media (max-width: 700px) { .fb-text { font-size: 0.78rem; padding: 0.8rem; } }
 
   .readout {
     grid-area: readout; background: var(--panel); border: 1px solid var(--rule);
@@ -747,6 +760,29 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   }
   drawAerosol();
 
+  // ── when the globe cannot draw ──
+  // Specific, because the two usual causes have different fixes, and the technical line
+  // lets a reader who reports it say exactly what their browser said.
+  function showFallback(r) {
+    const still = $("#fb-still");
+    if (!still.getAttribute("src")) still.src = "/learn/globe-still.jpg";   // fetched only when needed
+    let h, body;
+    if (r && r.lost) {
+      h = "The graphics card stopped responding, so the globe has paused.";
+      body = "Reloading the page usually brings it back. Everything below this box still works.";
+    } else if (r && r.webgl1) {
+      h = "This browser is too old for the 3D globe, so this is a still picture.";
+      body = "It has the first version of WebGL, the way web pages draw 3D, but not WebGL 2, which the globe needs. Updating the browser should fix it. Everything below this box still works.";
+    } else {
+      h = "This browser isn't drawing 3D right now, so this is a still picture.";
+      body = "Web pages draw 3D through WebGL, and it's switched off here. In Chrome, open Settings, then System, and turn on \u201cUse graphics acceleration when available\u201d, then relaunch. If it's already on, quit and reopen Chrome: after its graphics process crashes, which can happen when the computer is short of memory, Chrome turns WebGL off for a while. Safari and Firefox work too. Everything below this box still works.";
+    }
+    $("#fb-h").textContent = h;
+    $("#fb-body").textContent = body;
+    $("#fb-tech").textContent = r && r.message ? `Technical detail: ${r.message}` : "";
+    $("#fallback").hidden = false;
+  }
+
   // ── boot ──
   (async () => {
     const data = await orbits();
@@ -758,11 +794,12 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg" },
       onSelect: (id) => hooks?.onSelect(id),
       onTick: (t) => hooks?.onTick(t),
+      onLost: (lost) => lost ? showFallback({ lost: true }) : ($("#fallback").hidden = true),
     });
-    if (!g) {
-      $("#fallback").hidden = false;
+    if (!g || g.failed) {
+      showFallback(g);
       document.querySelectorAll(".controls button, .views button, .chip").forEach((b) => (b.disabled = true));
-      $("#readout").innerHTML = '<p class="ro-loading">The globe could not start here.</p>';
+      $("#readout").innerHTML = '<p class="ro-loading">The 3D globe could not start in this browser. The charts further down still work.</p>';
     } else {
       hooks = wireGlobe(g);
       hooks.onSelect(42063);

@@ -96,7 +96,7 @@ const HALO_VS = `varying vec3 vN; void main(){ vN = normalize(normalMatrix * nor
 const HALO_FS = `varying vec3 vN; void main(){ float i = pow(0.66 - dot(vN, vec3(0,0,1.0)), 4.0);
   gl_FragColor = vec4(0.30, 0.62, 0.90, 1.0) * i * 1.4; }`;
 
-export function mountGlobe(host, { orbits, textures, onSelect, onTick, reducedMotion }) {
+export function mountGlobe(host, { orbits, textures, onSelect, onTick, onLost, reducedMotion }) {
   const canvas = document.createElement("canvas");
   canvas.className = "globe-canvas";
   canvas.setAttribute("role", "img");
@@ -106,9 +106,18 @@ export function mountGlobe(host, { orbits, textures, onSelect, onTick, reducedMo
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
   } catch (e) {
-    return null;                                     // the page shows its fallback
+    // three.js needs WebGL 2 (since r163). Say which of the two failures this is, because
+    // the fixes differ: WebGL 1 present means an old browser; neither means WebGL is off,
+    // usually graphics acceleration disabled, or Chrome blocking it after a GPU crash.
+    let webgl1 = false;
+    try { const c = document.createElement("canvas"); webgl1 = !!(c.getContext("webgl") || c.getContext("experimental-webgl")); } catch (_) {}
+    return { failed: true, webgl1, message: String((e && e.message) || e) };
   }
   host.prepend(canvas);
+  // A GPU process that crashes mid-visit leaves the canvas black with no error. Tell the
+  // page, so the reader sees why instead of an empty box.
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); onLost?.(true); });
+  canvas.addEventListener("webglcontextrestored", () => onLost?.(false));
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x05080a, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
