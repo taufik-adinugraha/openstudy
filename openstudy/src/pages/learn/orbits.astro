@@ -155,7 +155,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
           <button type="button" data-preset="himawari">Himawari</button>
         </div>
         <div class="ch-groups" id="ch-groups"></div>
-        <p class="ch-note">Hidden satellites leave the globe, the sky plot and every list and count in the panel. "How often" paints the shown ones.</p>
+        <p class="ch-note">Tip: double-click any satellite on the globe to show only that one; double-click it again to bring the rest back. Hidden satellites leave the globe, the sky plot and every list and count in the panel.</p>
       </div>
 
       <div class="caption" id="caption" aria-live="polite">
@@ -674,11 +674,9 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   .chooser :global(.ch-item) { display: inline-flex; align-items: center; }
   .chooser :global(.ch-item .only) {
     font-family: var(--sans); font-size: 0.66rem; color: var(--muted); background: transparent; border: 0;
-    padding: 0.2rem 0.35rem; cursor: pointer; opacity: 0; transition: opacity 0.15s;
+    padding: 0.2rem 0.4rem; cursor: pointer; text-decoration: underline; text-decoration-color: var(--grid); text-underline-offset: 2px;
   }
-  .chooser :global(.ch-item:hover .only), .chooser :global(.ch-item:focus-within .only) { opacity: 1; }
-  .chooser :global(.ch-item .only:hover) { color: var(--locus); }
-  @media (hover: none) { .chooser :global(.ch-item .only) { opacity: 1; } }
+  .chooser :global(.ch-item .only:hover) { color: var(--locus); text-decoration-color: var(--locus); }
   .ch-note { margin: 0.8rem 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.5; }
   .chooser button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mode .count { font-weight: 600; font-size: 0.66rem; color: var(--ink); background: var(--rule); border-radius: 999px; padding: 0 0.35rem; margin-left: 0.15rem; }
@@ -1458,6 +1456,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       onPin: ({ lat, lon }) => movePin(lat, lon, null),
       onLost: (lost) => (lost ? showFallback({ lost: true }) : ($("#fallback").hidden = true)),
       onZoomHint: zoomHint,
+      onSolo: (id) => toggleSolo(id),
       avoid: ["#caption", ".title", ".pills", ".bar", ".zoom", "#panel", "#sel-card", "#panel-open", "#chooser"].map((q) => $(q)),
     });
     if (!r || r.failed) { showFallback(r); panelWithoutGlobe(orbitsData); }

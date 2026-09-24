@@ -203,7 +203,7 @@ const modelKind = (meta) => (meta.family === "radar" ? "radar" : meta.geostation
 
 // ─────────────────────────────────────────────────────────────────────────────────────
 export function createSim(host, opts) {
-  const { orbits, textures, labels, reducedMotion, onTick, onSelect, onPin, onLook, onLost, onZoomHint } = opts;
+  const { orbits, textures, labels, reducedMotion, onTick, onSelect, onPin, onLook, onLost, onZoomHint, onSolo } = opts;
 
   const canvas = document.createElement("canvas");
   canvas.className = "sim-canvas";
@@ -339,7 +339,9 @@ export function createSim(host, opts) {
     const label = document.createElement("button");
     label.type = "button"; label.className = "sim-label"; label.dataset.id = s.id;
     label.style.setProperty("--c", fam.color); label.textContent = meta.name;
+    label.title = `${meta.name}: click to select, double-click to show only this one`;
     label.addEventListener("click", () => select(s.id));
+    label.addEventListener("dblclick", (e) => { e.preventDefault(); select(s.id); onSolo?.(s.id); });
     labels?.append(label);
     return { id: s.id, meta, fam, rec, sprite, orbit, label, ringAt: -Infinity, color: new THREE.Color(fam.color),
       periodMin: (2 * Math.PI) / rec.no, pos: null, vel: null, prevPt: null, ahead: null, ribbon: null, lastSample: null };
@@ -562,6 +564,14 @@ export function createSim(host, opts) {
     }
     if (selected && !shown.has(selected.id)) { if (mode === "ride") exitRide(); select(null); }
   }
+  // Double-click a satellite's dot: show only it (the page toggles back on a second one).
+  canvas.addEventListener("dblclick", (e) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(sats.filter(isShown).map((x) => x.sprite))[0];
+    if (hit) { select(hit.object.userData.id); onSolo?.(hit.object.userData.id); }
+  });
   function setPin(lat, lon, name) {
     pin = { lat, lon, name }; placePin();
     if (coverage) setCoverage([...coverage.paint]);
