@@ -73,6 +73,7 @@ def path_d(geom, proj, tol_px: float) -> str:
 
     polys = [geom] if isinstance(geom, Polygon) else list(getattr(geom, "geoms", []))
     out = []
+    largest = None
     for p in polys:
         if not isinstance(p, Polygon):
             continue
@@ -81,9 +82,14 @@ def path_d(geom, proj, tol_px: float) -> str:
             if len(xy) < 4:
                 continue
             area = 0.5 * abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1])))
+            d = "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in xy[:-1]) + "Z"
+            if largest is None or area > largest[0]:
+                largest = (area, d)
             if area < tol_px ** 2 * 4:
                 continue
-            out.append("M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in xy[:-1]) + "Z")
+            out.append(d)
+    if not out and largest is not None:              # a small unit keeps its largest ring: no unit disappears
+        out.append(largest[1])
     return "".join(out)
 
 
@@ -124,9 +130,9 @@ def rains() -> dict:
         out_units = []
         for u in g.itertuples():
             geom = u.geometry.simplify(tol_deg, preserve_topology=True)
-            d = path_d(geom, proj, 0.7)
+            d = path_d(geom, proj, 0.7) or path_d(u.geometry, proj, 0.0)
             if not d:
-                continue
+                raise SystemExit(f"{u.unit_id}: no outline to draw")
             if r == "java":
                 j = java_on.get(u.unit_id, {})
                 st = j.get("status", "not_yet")
