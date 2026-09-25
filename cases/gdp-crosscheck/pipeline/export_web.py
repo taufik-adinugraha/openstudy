@@ -93,6 +93,8 @@ def weak_text(c: dict) -> str | None:
     if not d.get("weak"):
         return None
     why = d.get("weak_why", "r2")
+    if why == "r2" and "fit" not in c:
+        return None                     # a check whose clauses carry their own labels (G-G4)
     if why == "r2":
         return RN.WEAK_WHY["r2"].format(r2=f"{c['fit']['r2']:.3f}")
     if why == "band_half_width":
@@ -222,8 +224,8 @@ def main() -> None:
     meta = {"outcome_words": OUTCOME_WORDS, "outcome_status": OUTCOME_STATUS, "status_note": STATUS_NOTE,
             "role_word": ROLE_WORD, "cannot_tell": list(CANNOT_TELL) + add, "disclosed": disclosed,
             "disclosed_registered": list(DISCLOSED), "departures": RN.DEPARTURES, "shared_source": RN.SHARED_SOURCE,
-            "timeline_text": timeline, "timeline": tl, "revisions": RN.REVISIONS, "reviewed": RN.REVIEWED,
-            "first_result": RN.FIRST_RESULT, "plain_mining": {
+            "timeline_text": timeline, "timeline": tl, "revisions": RN.REVISIONS,
+            "reviewed": (tl.get("freeze2") or "")[:10], "first_result": tl["run1"][:10], "plain_mining": {
                 "metal_ores": [p.format(n_fitted=raw["G-G4"]["clauses"]["metal_ores"]["fit"]["n_train"])
                                for p in RN.PLAIN_MINING["metal_ores"]], "coal": RN.PLAIN_MINING["coal"]},
             "sources": SOURCES, "references": REFERENCES, "prose": prose,

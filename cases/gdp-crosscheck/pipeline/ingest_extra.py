@@ -114,7 +114,7 @@ def comtrade() -> pd.DataFrame:
 
 
 def comtrade_by_partner() -> pd.DataFrame:
-    """Indonesia's own exports to each partner, yearly, totals only (added 2026-09-26 after review).
+    """Indonesia's own exports to each partner, yearly, totals only (added after review).
 
     Used only for a G-G7 sensitivity that decides nothing: the fixed partner panel's imports from
     Indonesia over Indonesia's exports to the same partners (a matched denominator). Downloaded after

@@ -1,6 +1,6 @@
 """Everything written AFTER the first results were published, kept apart from what was fixed before.
 
-The first build (checks run 2026-09-25 ~15:10 UTC, pages the same evening) was reviewed by five
+The first build was reviewed by five
 adversarial reviewers. Their findings and the orchestrator's decisions are applied here and in
 checks.py; nothing in config.py (the pass marks) or caveats.py (the reasons written before any check
 ran) is changed. Every text below is shown on the pages as written after the result was known.
@@ -9,8 +9,6 @@ Placeholders in braces are filled by export_web.py from the check records, never
 
 from __future__ import annotations
 
-REVIEWED = "2026-09-26"
-FIRST_RESULT = "2026-09-25"
 
 # ── notes written after the result was known ─────────────────────────────────────────────
 POST_RESULT = {

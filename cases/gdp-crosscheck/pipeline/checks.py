@@ -25,7 +25,7 @@ revisited:
     growth year 2014 and G-G6 from growth year 2016 (the household survey reports Kalimantan Utara
     inside Kalimantan Timur until 2014).
 
-Changes after the first published run, made on review (2026-09-26) and recorded in every affected
+Changes after the first published run, made on review and recorded in every affected
 record's `revisions` and `run_history`:
 
   * G-G7 is read as registered: all reporters' recorded imports over Indonesia's exports. The first
@@ -71,7 +71,7 @@ KALTIM = {"KALIMANTAN TIMUR", "KALIMANTAN UTARA"}
 KALTIM_FROM = {"G-G5": 2014, "G-G6": 2016}
 BAND_YEARS = (2012, 2019)                 # G-G6 and G-G7: "2012-2019 mean +/- 2 SD"
 STEADY_PERIODS = {"base": (2011, 2014), "mid": (2015, 2019), "late": (TEST_FROM, 9999)}
-# Descriptors and sensitivities (added on review, 2026-09-26; they decide nothing):
+# Descriptors and sensitivities (added on review; they decide nothing):
 WEAK_R2 = 0.1                             # a fit below this is labelled a weak test on every page
 COMPLETE_SHARE = 0.98                     # G-G7 (b): a year is "complete" when reporters covering at
                                           # least this share of the regular reporters' 2019 imports
@@ -351,7 +351,7 @@ def record(gid: str, body: dict, revisions: list | None = None, **extra) -> dict
     return rec
 
 
-REV_SECTOR = ["2026-09-26, on review: sensitivities that decide nothing (the fitted line's own uncertainty, "
+REV_SECTOR = ["On review: sensitivities that decide nothing (the fitted line's own uncertainty, "
               "an ordinary t test, the normal p) and descriptors (training R-squared, slope t, n) added; "
               "each row's role recorded. The registered outcome is unchanged."]
 
@@ -389,7 +389,7 @@ def g2() -> dict:
                                "outcome_if_it_decided": s2["outcome"], "fit": s2["fit"], "test": s2["test"],
                                "indicator_info": info2},
     }
-    rev = REV_SECTOR + [f"2026-09-26, on review: a sensitivity leaving out {PORT_BREAK_YEAR} (the port series' "
+    rev = REV_SECTOR + [f"On review: a sensitivity leaving out {PORT_BREAK_YEAR} (the port series' "
                         "coverage change) added; it decides nothing."]
     return record("G-G2", body, rev, official_item="3. Angkutan Laut", indicator_info=info, sensitivity=sens)
 
@@ -481,7 +481,7 @@ def g5() -> dict:
             "kaltim_from": KALTIM_FROM["G-G5"],
             "holes_years": [y for y in range(years[0]["year"], years[-1]["year"] + 1)
                             if y not in {r["year"] for r in years}]}
-    return record("G-G5", body, ["2026-09-26, on review: the province rule reworded to what is applied; row "
+    return record("G-G5", body, ["On review: the province rule reworded to what is applied; row "
                                  "roles and the years reaching the agree bar recorded. Outcome unchanged."])
 
 
@@ -578,7 +578,7 @@ def g6() -> dict:
         dev = (f"For Kalimantan Timur and Kalimantan Utara the band is built from {kt[0]}-{kt[1]}, not "
                f"{BAND_YEARS[0]}-{BAND_YEARS[1]}, because the survey reports them as one province until 2014 while "
                "the accounts report them separately.")
-    return record("G-G6", body, ["2026-09-26, on review: band years, row roles and band widths recorded. "
+    return record("G-G6", body, ["On review: band years, row roles and band widths recorded. "
                                  "Outcome unchanged."], deviation=dev)
 
 
@@ -663,8 +663,8 @@ def g7() -> dict:
                                              / rows[[r["year"] for r in rows].index(BAND_YEARS[1])]["partners_all_cif_usd"]),
             "sensitivities": sens, "sensitivity_list": slist, "series": rows,
             "source": "UN Comtrade public API (preview), HS, cmdCode TOTAL, totals only"}
-    rev = ["2026-09-26, on review: read as registered (all reporters' recorded imports over Indonesia's exports). "
-           "The first published build (2026-09-25) used a fixed panel of reporters as the status; that departure "
+    rev = ["On review: read as registered (all reporters' recorded imports over Indonesia's exports). "
+           "The first published build used a fixed panel of reporters as the status; that departure "
            "changed the outcome from disagrees to inconclusive, so it is reverted. The panel, now also against "
            "Indonesia's exports to the same partners, and a complete-reporting-years reading are shown as "
            "sensitivities that decide nothing."]
@@ -692,7 +692,7 @@ def g8(r1: dict, r2: dict) -> dict:
     return record("G-G8", {"outcome": out, "ratio_floor": floor, "pairs": pairs,
                            "base_years": list(STEADY_PERIODS["base"]),
                            "descriptors": {"weak": True, "weak_why": "floor_and_pairs"}},
-                  ["2026-09-26, on review: base years recorded. Outcome unchanged."])
+                  ["On review: base years recorded. Outcome unchanged."])
 
 
 # ── descriptive: PortWatch (not a gate) ──────────────────────────────────────────────────
