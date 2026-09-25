@@ -4,7 +4,7 @@
 
 PY := uv run python pipeline
 
-.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom
+.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom irrigation rainfed
 
 help:
 	@echo "inputs     copy/link the inputs other cases already hold -> data/inputs.json"
@@ -21,6 +21,8 @@ help:
 	@echo "outlook-onset  the 2026/27 onset range per regency, appended as an issue -> data/outlook_onset_issues.json"
 	@echo "outlook    G-K4: January-April forecast, backtested in pseudo-real time -> data/check_G-K4.json"
 	@echo "validate   every check into one record, refused if code/inputs moved since the freeze -> data/stats.json"
+	@echo "irrigation rain-fed share per regency, Kementan Satu Data 2019 -> data/irrigation.parquet"
+	@echo "rainfed    G-K3b: steeper where rain-fed? -> data/check_G-K3b.json"
 	@echo "calendar   G-K2: was the 2023/24 harvest later? -> data/check_G-K2.json"
 	@echo "harvest    G-K3a: late rains and crop-year harvested area, the panel -> data/check_G-K3a.json"
 
@@ -71,3 +73,9 @@ validate:
 
 zom:
 	$(PY)/zom_check.py
+
+irrigation:
+	$(PY)/irrigation.py
+
+rainfed:
+	$(PY)/rainfed.py

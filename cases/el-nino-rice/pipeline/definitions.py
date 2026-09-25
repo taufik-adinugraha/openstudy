@@ -162,3 +162,13 @@ EL_NINO_ONI = 0.5
 # rainfall; it checks that the rule is implemented as BMKG applies it.
 ZOM_CHECK = {"primary": "zom342 normals 1981-2010", "second": "zom699 normals 1991-2020",
              "within_dasarian": 1, "counted_as_gate": False}
+
+# ── rain-fed vs irrigated (G-K3b) ────────────────────────────────────────────────────
+# Rain-fed share = 1 - irrigated / total paddy land, Kementan Satu Data 2019 (irrigation.py;
+# "irrigated" = inside a PUPR irrigation scheme). The G-K3a panel gains onset anomaly x centred
+# rain-fed share; gamma is tested one-sided (negative = steeper where rain-fed), Conley 100 km.
+# "No difference" needs the 90% interval of gamma inside +/- |the G-K3a main effect on the same
+# sample|: going from all irrigated to all rain-fed changes the slope by less than the slope
+# itself. Status: steeper -> pass, no difference -> fail, inconclusive -> disclosed (evaluated,
+# published, and neither confirmed nor refuted). The minimum detectable effect is reported.
+RAINFED_OUTCOMES = {"steeper": "pass", "no difference": "fail", "inconclusive": "disclosed"}
