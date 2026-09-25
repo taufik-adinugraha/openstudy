@@ -166,8 +166,9 @@ def verify_thresholds() -> dict:
     then = {k: float(m.group(1)) for k, m in
             ((k, re.search(rf"^{k}\s*=\s*(-?[\d.]+)", src, re.M)) for k in now if k.startswith("GATE"))
             if m}
+    rwi_block = re.search(r"^RWI = \{.*?\}", src, re.M | re.S)     # not LGBM_PARAMS' seed
     for k in ("seed", "bootstrap"):
-        m = re.search(rf'"{k}":\s*(\d+)', src)
+        m = re.search(rf'"{k}":\s*(\d+)', rwi_block.group(0)) if rwi_block else None
         if m:
             then[k] = float(m.group(1))
     same = all(k in then and float(now[k]) == then[k] for k in now)
