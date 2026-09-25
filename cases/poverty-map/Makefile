@@ -3,19 +3,20 @@
 
 PY := uv run python pipeline
 
-.PHONY: rebuild ingest features train downscale validate export brief web help
+.PHONY: rebuild ingest features train downscale rwi validate export brief web help
 
 help:
-	@echo "rebuild    full DAG: ingest → features → train → downscale → validate → export"
+	@echo "rebuild    full DAG: ingest → features → train → downscale → rwi → validate → export"
 	@echo "ingest     boundaries (geoBoundaries ADM2 / COD-AB ADM3) + BPS P0/P1/P2 2016-2025 + rasters + Open Buildings cells"
 	@echo "features   zonal features per regency and kecamatan (buildings, lights, pop, land cover, roads, built-up)"
 	@echo "train      gradient boosting vs BPS regency P0 with spatial (province-block) cross-validation"
 	@echo "downscale  small-area estimation: regency model applied to kecamatan features, benchmarked to regency totals"
-	@echo "validate   gates G-F1..G-F4 → data/stats.json"
+	@echo "rwi        pre-registered comparison with Meta's Relative Wealth Index → data/rwi_check.json"
+	@echo "validate   gates G-F1..G-F6 → data/stats.json"
 	@echo "export     web view-models (GeoJSON/JSON ≤ 3 MB each) into web/public/data"
 	@echo "brief      insight brief from stats.json (D11; PR = human review)"
 
-rebuild: ingest features train downscale validate export
+rebuild: ingest features train downscale rwi validate export
 
 ingest:          ## raw pulls, all clipped to Indonesia (or Java when SCOPE=java)
 	$(PY)/ingest.py
@@ -29,7 +30,10 @@ train:           ## LightGBM + spatial CV → data/model/, data/cv_predictions.p
 downscale:       ## kecamatan estimates → data/estimates_adm3.parquet
 	$(PY)/downscale.py
 
-validate:        ## gates G-F1..G-F4
+rwi:             ## G-F5/G-F6 inputs: RWI tiles → kecamatan/regency, correlations → data/rwi_check.json
+	$(PY)/rwi.py
+
+validate:        ## gates G-F1..G-F6
 	$(PY)/validate.py
 
 export:          ## view-models for web/
