@@ -4,7 +4,7 @@
 
 PY := uv run python pipeline
 
-.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom irrigation rainfed prices-fetch prices farmers export oni-bases
+.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom irrigation rainfed prices-fetch prices farmers export oni-bases hero
 
 help:
 	@echo "inputs     copy/link the inputs other cases already hold -> data/inputs.json"
@@ -30,6 +30,8 @@ help:
 	@echo "calendar   G-K2: was the 2023/24 harvest later? -> data/check_G-K2.json"
 	@echo "harvest    G-K3a: late rains and crop-year harvested area, the panel -> data/check_G-K3a.json"
 	@echo "export     the records the three pages read -> web/src/data/*.json, web/public/data/* (after validate)"
+	@echo "hero       presentation, not a check: OISST weekly Pacific + CHIRPS Java frames -> web/src/data/hero.json,"
+	@echo "           web/public/data/hero/*, openstudy/public/tiles/elnino.svg (outside the freeze fingerprint)"
 
 inputs:
 	$(PY)/ingest_existing.py
@@ -99,3 +101,6 @@ export:
 
 oni-bases:
 	$(PY)/ingest_oni_bases.py
+
+hero:
+	$(PY)/presentation/hero.py

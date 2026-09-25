@@ -25,6 +25,7 @@ import S from "../data/summary.json";
 import MX from "../data/mechanism.json";
 import NAT from "../data/national.json";
 import M from "../data/map.json";
+import HERO from "../data/hero.json";
 import Mechanism from "../components/Mechanism.astro";
 import NationalChart from "../components/NationalChart.astro";
 import CheckFigure from "../components/CheckFigure.astro";
@@ -585,6 +586,8 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         <ul class="refs">
           <li>Funk, C., Peterson, P., Harrison, L. et al. (2026). The Climate Hazards Center Infrared Precipitation with Stations, Version 3. <i>Scientific Data</i> 13, 718, <a href="https://doi.org/10.1038/s41597-026-07096-4">doi:10.1038/s41597-026-07096-4</a>. Data: Climate Hazards Center, UCSB, <a href="https://doi.org/10.15780/G2JQ0P">doi:10.15780/G2JQ0P</a>, CC BY 4.0; final and preliminary pentads from <a href="https://data.chc.ucsb.edu/products/CHIRPS/v3.0/">data.chc.ucsb.edu/products/CHIRPS/v3.0</a>.</li>
           <li>NOAA Physical Sciences Laboratory, <a href="https://psl.noaa.gov/data/correlation/oni.data">ONI (oni.data)</a>, cached 2026-08-30; NOAA CPC, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">ONI on ERSST v6</a>, <a href="https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt">RONI</a> and <a href="https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for">weekly Niño indices</a>. US Government work.</li>
+          <li>Huang, B., Liu, C., Banzon, V. et al. (2021). Improvements of the Daily Optimum Interpolation Sea Surface Temperature (DOISST) Version 2.1. <i>Journal of Climate</i> 34, 2923–2939, <a href={`https://doi.org/${HERO.sources[0].cite_doi}`}>doi:{HERO.sources[0].cite_doi}</a>. Data: NOAA NCEI, OISST v2.1 daily files, <a href={`https://doi.org/${HERO.sources[0].doi}`}>doi:{HERO.sources[0].doi}</a>, from <a href={HERO.sources[0].url}>ncei.noaa.gov</a>; the {HERO.sst.normal.years[0]}–{HERO.sst.normal.years[1]} daily normal from <a href={HERO.sources[1].url}>NOAA PSL</a>. Public domain (US Government work). Used for the dashboard's opening map and its weekly Niño 3.4 box means, which are not an input to any check.</li>
+          <li>Natural Earth, 1:110m coastline and land, <a href={HERO.sources[3].url}>naturalearthdata.com</a>. Public domain.</li>
           <li>Han, J. et al. (2021). NESEA-Rice10: high-resolution annual paddy rice maps for Northeast and Southeast Asia from 2017 to 2019. <i>Earth System Science Data</i> 13, 5969–5986, <a href="https://doi.org/10.5194/essd-13-5969-2021">doi:10.5194/essd-13-5969-2021</a>. Data: Zenodo, <a href={`https://doi.org/${P.doi}`}>doi:{P.doi}</a>, CC BY 4.0.</li>
           <li>BPS (Statistics Indonesia), via <a href="https://webapi.bps.go.id/">webapi.bps.go.id</a>: {S.bps_tables.map((t: any) => `${t.what} (${t.table})`).join("; ")}.</li>
           <li>BMKG. Season zones (zona musim) and normal onsets, official set; <i>Pemutakhiran Zona Musim 1991–2020</i> (polygons: {S.zom699_polygons}). Press release, <a href={BM.url}>{day(BM.date, { year: true })}</a>.</li>

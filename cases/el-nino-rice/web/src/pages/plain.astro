@@ -28,6 +28,8 @@ import MX from "../data/mechanism.json";
 import NAT from "../data/national.json";
 import M from "../data/map.json";
 import RainMap from "../components/RainMap.astro";
+import HeroPacific from "../components/HeroPacific.astro";
+import __hero from "../components/HeroPacific.astro?raw";
 import { day, pct, spct, fix, word, wib, STATUS } from "../lib/fmt.js";
 
 const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
@@ -63,7 +65,7 @@ const CHAIN = [
 ];
 const __glossary = glossaryFor(
   __src.slice(__src.indexOf("\n---", 3)) + " " + NINO + " " +
-  CHAIN.map((c) => `${c.t} ${c.d} ${c.w}`).join(" ") + " " + __map + " " +
+  CHAIN.map((c) => `${c.t} ${c.d} ${c.w}`).join(" ") + " " + __map + " " + __hero + " " +
   [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
 );
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
@@ -109,6 +111,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             the highest since {first} on this measure, so that date is a stretch. This page shows when the
             rains may start in each regency. It does not forecast the harvest.
           </p>
+          <HeroPacific idp="plain-hero" still />
         </section>
 
         <h2>What happened to the harvest last time</h2>

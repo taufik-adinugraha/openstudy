@@ -1,0 +1,479 @@
+---
+// The opening picture: the Pacific this year, week by week, and the rain over Java on the same
+// timeline. Built by pipeline/presentation/hero.py; every number here comes from hero.json (or,
+// for the case's own index, summary.json), never typed. The frames are 8-bit grey sprites,
+// fetched only when the figure nears the screen, and coloured on a canvas through the case's
+// tokens, so both themes use the same data. The keyboard route is the scrubber and the buttons;
+// the table under the figure carries every week's numbers without colour or script.
+//
+// still: the plain page's version. The latest week of this year only: no controls, no
+// comparison, no table; the text summary stays.
+import H from "../data/hero.json";
+import S from "../data/summary.json";
+import { day, fix, sgn } from "../lib/fmt.js";
+
+interface Props { idp: string; still?: boolean; }
+const { idp, still = false } = Astro.props;
+const BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+
+const [Y, C1, C2] = H.years.map(String);
+const W = H.weeks as any[];
+const first = W[0], last = W[W.length - 1];
+const [n0, n1] = H.sst.normal.years;
+const NB = S.outlook.nino_bases.psl;
+const sl = H.sst.limits, rl = H.rain.limits;
+const deg = (v: number) => `${sgn(v)} °C`;
+const mm = (v: number) => `${sgn(v, 0)} mm`;
+const span = (a: string, b: string, year = false) => {
+  const [, ma] = a.split("-"), [, mb] = b.split("-");
+  if (a === b) return day(a, { year });
+  return ma === mb ? `${Number(a.slice(8))}–${day(b, { year })}` : `${day(a, { short: true })} – ${day(b, { short: true, year })}`;
+};
+const wk = (w: any, year = true) => span(w.start, w.end, year);
+const partial = (w: any) => (w.days < W[0].days ? ` (${w.days} days so far)` : "");
+const bx = H.sst.nino34_box;
+const BOXLAB = `${Math.abs(bx.north)}°N–${Math.abs(bx.south)}°S, ${360 - bx.west}°W–${360 - bx.east}°W`;
+const prelimWeek = (w: any) => (w.prelim_days ? `, ${w.prelim_days === w.days ? "all" : w.prelim_days} ${w.prelim_days === 1 ? "day" : "days"} preliminary` : "");
+
+// the latest week whose five-day rain is published, for the summary
+const rainIdx = W.map((w: any, i: number) => (w.rain[Y].diff_mm !== undefined ? i : -1)).filter((i: number) => i >= 0);
+const rw = W[rainIdx[rainIdx.length - 1]];
+const R = rw.rain[Y];
+const vLast = last.nino34[Y], vFirst = first.nino34[Y];
+const above = (v: number) => (v >= 0 ? "above" : "below");
+const higherThan = [C1, C2].filter((c) => vLast > last.nino34[c]);
+const cmp = higherThan.length === 2 ? `higher than in the same days of ${C1} (${deg(last.nino34[C1])}) and ${C2} (${deg(last.nino34[C2])})`
+  : higherThan.length === 0 ? `lower than in the same days of ${C1} (${deg(last.nino34[C1])}) and ${C2} (${deg(last.nino34[C2])})`
+  : `against ${deg(last.nino34[C1])} in the same days of ${C1} and ${deg(last.nino34[C2])} in ${C2}`;
+
+const CAPTION = [
+  `The Niño 3.4 box in the Pacific was ${fix(Math.abs(vLast), 2)} °C ${above(vLast)} its ${n0}–${n1} normal in the week of ${wk(last)}${partial(last)}, ${cmp}.`,
+  `In the week of ${wk(first, false)} it was ${fix(Math.abs(vFirst), 2)} °C ${above(vFirst)} normal.`,
+  `Over Java, the latest five days on record, ${span(R.from, R.to)}, brought ${fix(R.mm, 0)} mm of rain against a normal of ${fix(R.normal_mm, 0)} mm${R.status === "preliminary" ? " (preliminary)" : ""}.`,
+];
+const MEASURES = `The weekly box means come from daily satellite and ship sea temperatures (NOAA OISST). The case's checks use a different measure, NOAA PSL's three-month Niño 3.4 index (ONI).`;
+const ALT = `Map of the tropical Pacific from Indonesia to South America, coloured by how far the sea surface was from its ${n0}–${n1} normal in the week of ${wk(last)}, with the rain over Java against normal below it. ${CAPTION.join(" ")}`;
+
+const ticks = (l: any) => [l.lo, l.lo / 2, 0, l.hi / 2, l.hi];
+const CLIENT = {
+  base: `${BASE}/data/hero/`, years: H.years, files: { sst: H.sst.files, rain: H.rain.files },
+  sst: { cols: H.sst.grid.cols, rows: H.sst.grid.rows, west: H.sst.grid.west, east: H.sst.grid.east, south: H.sst.grid.south, north: H.sst.grid.north, box: H.sst.nino34_box },
+  rain: { cols: H.rain.grid.cols, rows: H.rain.grid.rows, west: H.rain.grid.west, north: H.rain.grid.north, res: H.rain.grid.res },
+  w: W.map((w: any) => [w.start, w.end, w.days, w.prelim_days, H.years.map((y: number) => w.nino34[y]),
+    H.years.map((y: number) => { const r = w.rain[y]; return [r.from, r.to, r.status, r.diff_mm ?? null, r.wanted_from ?? null, r.wanted_to ?? null]; })]),
+  still,
+};
+const rows = W.map((w: any) => ({ w, r: w.rain[Y] }));
+---
+<figure class={`hv${still ? " hv-still" : ""}`} id={idp} data-idp={idp}>
+  <script type="application/json" class="hv-data" set:html={JSON.stringify(CLIENT)} />
+  {!still && (
+    <div class="hv-head">
+      <p class="hv-title">The Pacific this year <span class="hv-dim">· sea-surface temperature against the {n0}–{n1} normal, weekly</span></p>
+      <div class="hv-compare" role="group" aria-label="Compare the same weeks of another strong El Niño year">
+        <span class="hv-dim" aria-hidden="true">Compare:</span>
+        <button type="button" data-year={C1} aria-pressed="false">{C1}</button>
+        <button type="button" data-year={C2} aria-pressed="false">{C2}</button>
+        <button type="button" data-year={Y} aria-pressed="true">this year</button>
+      </div>
+    </div>
+  )}
+  {still && <p class="hv-title">The Pacific, week of {wk(last)} <span class="hv-dim">· against the {n0}–{n1} normal</span></p>}
+  <div class="hv-map hv-frame">
+    <canvas class="hv-sst" role="img" aria-label={ALT}></canvas>
+    <span class="hv-yr" aria-hidden="true"></span>
+  </div>
+  <div class="hv-legend" role="group" aria-label="Sea-surface temperature against normal, °C">
+    <span class="hv-end">cooler</span>
+    <div class="hv-bar"><canvas class="hv-lg-sst" aria-hidden="true"></canvas>
+      <div class="hv-ticks">{ticks(sl).map((t) => <span>{t === 0 ? "0" : sgn(t, 0)}</span>)}</div></div>
+    <span class="hv-end">warmer, °C</span>
+    <span class="hv-key"><i class="hv-sw land"></i>land</span>
+  </div>
+
+  {!still && (
+    <div class="hv-controls">
+      <button type="button" class="hv-play" aria-label="Play the weeks" data-state="paused">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path class="i-play" d="M4 2.5v11l9-5.5z" /><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" /></svg>
+      </button>
+      <input class="hv-scrub" type="range" min="0" max={W.length - 1} step="1" value={W.length - 1}
+        aria-label="Week" aria-valuetext={`Week of ${wk(last)}`} />
+      <span class="hv-when" aria-live="polite">Week of {wk(last)}{partial(last)}</span>
+    </div>
+  )}
+
+  <div class="hv-lower">
+    <div class="hv-rainbox">
+      <p class="hv-title">Rain over Java <span class="hv-dim">· five days against the {H.rain.normal[0]}–{H.rain.normal[1]} normal</span></p>
+      <div class="hv-rainwrap hv-frame"><canvas class="hv-rain" role="img" aria-label={`Map of Java and Bali, coloured by rain in the five days ${span(R.from, R.to, true)} against normal.`}></canvas></div>
+      <div class="hv-legend" role="group" aria-label="Rain against normal, mm in five days">
+        <span class="hv-end">drier</span>
+        <div class="hv-bar"><canvas class="hv-lg-rain" aria-hidden="true"></canvas>
+          <div class="hv-ticks">{ticks(rl).map((t) => <span>{t === 0 ? "0" : sgn(t, 0)}</span>)}</div></div>
+        <span class="hv-end">wetter, mm</span>
+      </div>
+    </div>
+    <dl class="hv-read">
+      <div><dt>Niño 3.4 box, <span class="hv-r-yr">this year</span></dt><dd class="hv-r-nino">{deg(vLast)}</dd>
+        <dd class="hv-r-all hv-dim">{H.years.map((y: number, i: number) => `${i ? y : "this year"} ${sgn(last.nino34[y])}`).join(" · ")}</dd></div>
+      <div><dt>Rain over Java, <span class="hv-r-pent">{span(R.from, R.to)}</span></dt><dd class="hv-r-rain">{mm(R.diff_mm)}</dd>
+        <dd class="hv-r-rnote hv-dim">{fix(R.mm, 0)} mm against a normal of {fix(R.normal_mm, 0)} mm{R.status === "preliminary" ? ", preliminary" : ""}{R.latest_published ? `; the latest five days published (${span(R.wanted_from, R.wanted_to)} are not out yet)` : ""}</dd></div>
+      <div class="hv-case"><dt>The case's index, July–September {Y}</dt><dd>{fix(NB.estimate, 2)} °C</dd>
+        <dd class="hv-dim">NOAA PSL's three-month Niño 3.4 (ONI), estimated from {NB.weeks} weekly readings; a different measure from the weekly box mean</dd></div>
+    </dl>
+  </div>
+
+  <figcaption class="hv-cap">
+    {CAPTION.map((c) => <span>{c} </span>)}
+    <span class="hv-dim">{MEASURES}</span>
+    {still && <a href={`${BASE}/`}>See every week, and {C1} and {C2}, on the dashboard.</a>}
+  </figcaption>
+
+  {!still && (
+    <details class="hv-table">
+      <summary>The data, as a table</summary>
+      <div class="hv-tw">
+        <table>
+          <caption>Weekly mean of the Niño 3.4 box ({BOXLAB}) against {n0}–{n1}, from NOAA OISST v2.1,
+            and the CHIRPS five-day rain over Java that holds each week's midpoint. Days from {day(H.sst.preliminary_days[0], { year: true })} are preliminary.</caption>
+          <thead><tr><th scope="col">Week of {Y}</th><th scope="col">Niño 3.4 box, °C</th><th scope="col">Same days {C1}</th><th scope="col">Same days {C2}</th><th scope="col">Java rain, five days</th><th scope="col">Against normal, mm</th></tr></thead>
+          <tbody>
+            {rows.map(({ w, r }: any) => (
+              <tr>
+                <th scope="row">{wk(w, false)}{w.days < first.days ? ` (${w.days} days)` : ""}{w.prelim_days ? " *" : ""}</th>
+                <td class="num">{sgn(w.nino34[Y])}</td><td class="num">{sgn(w.nino34[C1])}</td><td class="num">{sgn(w.nino34[C2])}</td>
+                <td>{span(r.from, r.to)}{r.status === "preliminary" ? " (preliminary)" : ""}{r.latest_published ? ", the latest published" : ""}</td>
+                <td class="num">{r.diff_mm !== undefined ? `${sgn(r.diff_mm, 1)} (${fix(r.mm, 1)} of ${fix(r.normal_mm, 1)})` : "not yet published"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="hv-dim hv-fn">* includes preliminary days{prelimWeek(last)}. The Niño 3.4 box is averaged from the {H.sst.grid.res / 2}° grid; the map shows it at {H.sst.grid.res}°.</p>
+      </div>
+    </details>
+  )}
+</figure>
+
+<script>
+  import { day, sgn } from "../lib/fmt.js";
+
+  type Row = [string, string, number, number, number[], [string, string, string, number | null][]];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // ── colour: the tokens' five stops, mixed in OKLab ──────────────────────────────────────
+  const toLin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const toSrgb = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  function hexLab(hex: string) {
+    const h = hex.trim().replace("#", "");
+    const [r, g, b] = [0, 2, 4].map((i) => toLin(parseInt(h.slice(i, i + 2), 16) / 255));
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  }
+  function labRgb([L, a, b]: number[]) {
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+      s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map((v) => Math.round(255 * toSrgb(Math.min(1, Math.max(0, v)))));
+  }
+  /** 256 RGBA entries; byte 0 (land, sea or no data) is transparent. */
+  function lut(stops: string[]) {
+    const labs = stops.map(hexLab), out = new Uint8ClampedArray(256 * 4);
+    for (let i = 1; i < 256; i++) {
+      const t = ((i - 1) / 254) * (labs.length - 1), k = Math.min(Math.floor(t), labs.length - 2), f = t - k;
+      const rgb = labRgb(labs[k].map((v, j) => v + (labs[k + 1][j] - v) * f));
+      out.set([...rgb, 255], i * 4);
+    }
+    return out;
+  }
+
+  // ── data: grey PNG sprites, decoded without colour conversion ────────────────────────────
+  async function grey(url: string): Promise<Uint8Array> {
+    const blob = await (await fetch(url)).blob();
+    let src: CanvasImageSource & { width: number; height: number };
+    try {
+      src = await createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+    } catch {
+      const img = new Image();
+      img.src = URL.createObjectURL(blob);
+      await img.decode();
+      src = img;
+    }
+    const c = document.createElement("canvas");
+    c.width = src.width; c.height = src.height;
+    const x = c.getContext("2d", { willReadFrequently: true })!;
+    x.drawImage(src, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, out = new Uint8Array(c.width * c.height);
+    for (let i = 0; i < out.length; i++) out[i] = d[i * 4];
+    return out;
+  }
+
+  const span = (a: string, b: string, year = false) => {
+    if (a === b) return day(a, { year });
+    return a.slice(5, 7) === b.slice(5, 7) ? `${Number(a.slice(8))}–${day(b, { year })}` : `${day(a, { short: true })} – ${day(b, { short: true, year })}`;
+  };
+  const withYear = (iso: string, y: number) => `${y}${iso.slice(4)}`;
+
+  let geoP: Promise<any> | null = null;
+
+  function setup(fig: HTMLElement) {
+    const D = JSON.parse(fig.querySelector(".hv-data")!.textContent!);
+    const W: Row[] = D.w;
+    const N = W.length, THIS = D.years[0];
+    const $ = <T extends Element>(s: string) => fig.querySelector(s) as T | null;
+    const cvS = $<HTMLCanvasElement>(".hv-sst")!, cvR = $<HTMLCanvasElement>(".hv-rain")!;
+    const play = $<HTMLButtonElement>(".hv-play"), scrub = $<HTMLInputElement>(".hv-scrub"), when = $<HTMLElement>(".hv-when");
+    const yrTag = $<HTMLElement>(".hv-yr")!;
+    const st = { frame: N - 1, year: THIS as number, timer: 0 as any, playing: false };
+    const sst: Record<number, Uint8Array> = {}, rain: Record<number, Uint8Array> = {};
+    let geo: any = null, coast: Path2D | null = null, regs: Path2D | null = null;
+    let L: Record<string, any> = {};
+
+    const offS = document.createElement("canvas"); offS.width = D.sst.cols; offS.height = D.sst.rows;
+    const offR = document.createElement("canvas"); offR.width = D.rain.cols; offR.height = D.rain.rows;
+    const imS = offS.getContext("2d")!.createImageData(D.sst.cols, D.sst.rows);
+    const imR = offR.getContext("2d")!.createImageData(D.rain.cols, D.rain.rows);
+
+    function tokens() {
+      const cs = getComputedStyle(fig), v = (k: string) => cs.getPropertyValue(k).trim();
+      L = {
+        sst: lut(["--sst-cold", "--sst-cool", "--sst-mid", "--sst-warm", "--sst-hot"].map(v)),
+        rain: lut(["--rain-dry", "--rain-dryish", "--rain-mid", "--rain-wettish", "--rain-wet"].map(v)),
+        land: v("--hero-land"), coast: v("--hero-coast"), sea: v("--hero-sea"), line: v("--hero-outline"),
+        ink: v("--ink"), halo: v("--hero-halo"), font: v("--font-data") || "monospace",
+      };
+    }
+
+    /** Week k of a row-interleaved sprite: its row r sits at sprite row r * N + k. */
+    function fill(im: ImageData, src: Uint8Array | undefined, k: number, lutA: Uint8ClampedArray) {
+      const px = im.data, cols = im.width;
+      if (!src) { px.fill(0); return; }
+      for (let r = 0; r < im.height; r++) {
+        const base = (r * N + k) * cols;
+        for (let c = 0; c < cols; c++) {
+          const q = src[base + c] * 4, j = (r * cols + c) * 4;
+          px[j] = lutA[q]; px[j + 1] = lutA[q + 1]; px[j + 2] = lutA[q + 2]; px[j + 3] = lutA[q + 3];
+        }
+      }
+    }
+
+    function size(cv: HTMLCanvasElement) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      return { dpr, w, h };
+    }
+
+    function label(ctx: CanvasRenderingContext2D, t: string, x: number, y: number, align: CanvasTextAlign = "center", px = 12) {
+      ctx.font = `600 ${px}px ${L.font}`;
+      ctx.textAlign = align; ctx.textBaseline = "middle";
+      ctx.lineWidth = 3; ctx.strokeStyle = L.halo; ctx.lineJoin = "round";
+      ctx.strokeText(t, x, y);
+      ctx.fillStyle = L.ink; ctx.fillText(t, x, y);
+    }
+
+    function drawSst() {
+      const { dpr, w, h } = size(cvS), ctx = cvS.getContext("2d")!;
+      const g = D.sst, sx = w / (g.east - g.west), sy = h / (g.north - g.south);
+      const X = (lon: number) => (lon - g.west) * sx, Yp = (lat: number) => (g.north - lat) * sy;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = L.land; ctx.fillRect(0, 0, w, h);
+      const src = sst[st.year];
+      if (src) {
+        fill(imS, src, st.frame, L.sst);
+        offS.getContext("2d")!.putImageData(imS, 0, 0);
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(offS, 0, 0, w, h);
+      }
+      if (coast) {
+        ctx.save(); ctx.scale(w / ((g.east - g.west) * 10), h / ((g.north - g.south) * 10));
+        ctx.strokeStyle = L.coast; ctx.lineWidth = (1 / (w / ((g.east - g.west) * 10))); ctx.lineJoin = "round";
+        ctx.stroke(coast); ctx.restore();
+      }
+      const b = g.box, bx = X(b.west), by = Yp(b.north), bw = X(b.east) - bx, bh = Yp(b.south) - by;
+      ctx.setLineDash([5, 3]); ctx.lineWidth = 1.5; ctx.strokeStyle = L.ink; ctx.strokeRect(bx, by, bw, bh); ctx.setLineDash([]);
+      const small = w < 560;
+      label(ctx, "Niño 3.4 box", bx + bw / 2, small ? by + bh + 9 : by - 10, "center", small ? 11 : 12);
+      if (!small) label(ctx, "Pacific Ocean", X(212), Yp(17));
+      label(ctx, "Indonesia", X(121), Yp(small ? 6 : 5.5), "center", small ? 11 : 12);
+      label(ctx, "Java", X(110), Yp(-10.6), "center", small ? 11 : 12);
+    }
+
+    function drawRain() {
+      const { dpr, w, h } = size(cvR), ctx = cvR.getContext("2d")!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = L.sea; ctx.fillRect(0, 0, w, h);
+      if (!geo) return;
+      // the strip in the case map's own projection: its viewBox, from the latitude TOP down
+      const [, , VW, VH] = geo.regencies.viewBox, [lo0, la0, lo1, la1] = geo.regencies.bbox;
+      const TOP = -5.6, y0 = ((la1 - TOP) / (la1 - la0)) * VH, s = w / VW;
+      const mx = (lon: number) => ((lon - lo0) / (lo1 - lo0)) * VW, my = (lat: number) => ((la1 - lat) / (la1 - la0)) * VH;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+      ctx.transform(s, 0, 0, s, 0, -y0 * s);
+      const r = rain[st.year], G = D.rain;
+      const pent = W[st.frame][5][D.years.indexOf(st.year)];
+      if (r && pent[3] !== null) {
+        fill(imR, r, st.frame, L.rain);
+        offR.getContext("2d")!.putImageData(imR, 0, 0);
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+        const x0 = mx(G.west), x1 = mx(G.west + G.cols * G.res), yt = my(G.north), yb = my(G.north - G.rows * G.res);
+        ctx.drawImage(offR, x0, yt, x1 - x0, yb - yt);
+      }
+      if (regs) { ctx.globalAlpha = 0.75; ctx.strokeStyle = L.line; ctx.lineWidth = 0.6 / s; ctx.lineJoin = "round"; ctx.stroke(regs); ctx.globalAlpha = 1; }
+      ctx.restore();
+      if (!pent || pent[3] === null) label(ctx, "Rain for these five days is not yet published", w / 2, h / 2, "center", 12);
+    }
+
+    function legend(sel: string, lutA: Uint8ClampedArray) {
+      const cv = $<HTMLCanvasElement>(sel);
+      if (!cv) return;
+      cv.width = 256; cv.height = 1;
+      const x = cv.getContext("2d")!, im = x.createImageData(256, 1);
+      for (let i = 0; i < 256; i++) im.data.set(lutA.slice(Math.max(1, i) * 4, Math.max(1, i) * 4 + 4), i * 4);
+      x.putImageData(im, 0, 0);
+    }
+
+    function text() {
+      const r = W[st.frame], yi = D.years.indexOf(st.year), y = st.year;
+      const s0 = y === THIS ? r[0] : withYear(r[0], y), s1 = y === THIS ? r[1] : withYear(r[1], y);
+      const part = r[2] < W[0][2] ? ` (${r[2]} days${y === THIS ? " so far" : ""})` : "";
+      const pre = y === THIS && r[3] ? `, ${r[3] === r[2] ? "all" : r[3]} preliminary` : "";
+      if (when) when.textContent = `Week of ${span(s0, s1, true)}${part}${pre}`;
+      if (scrub) { scrub.value = String(st.frame); scrub.setAttribute("aria-valuetext", `Week of ${span(s0, s1, true)}`); }
+      const q = (c: string) => fig.querySelector(c);
+      q(".hv-r-yr")!.textContent = y === THIS ? "this year" : String(y);
+      q(".hv-r-nino")!.textContent = `${sgn(r[4][yi])} °C`;
+      q(".hv-r-all")!.textContent = D.years.map((yy: number, i: number) => `${i ? yy : "this year"} ${sgn(r[4][i])}`).join(" · ");
+      const p = r[5][yi];
+      q(".hv-r-pent")!.textContent = span(p[0], p[1], y !== THIS);
+      q(".hv-r-rain")!.textContent = p[3] === null ? "not yet published" : `${sgn(p[3], 0)} mm`;
+      q(".hv-r-rnote")!.textContent = p[3] === null ? "CHIRPS has not yet published these five days"
+        : `against the normal for these five days${p[2] === "preliminary" ? ", preliminary" : ""}${p[4] ? `; the latest published (${span(p[4], p[5])} are not out yet)` : ""}`;
+      yrTag.textContent = y === THIS ? "" : String(y);
+    }
+
+    function draw() { drawSst(); drawRain(); if (!D.still) text(); }
+
+    async function need(y: number) {
+      if (sst[y]) return;
+      const [a, b] = await Promise.all([grey(D.base + D.files.sst[y]), grey(D.base + D.files.rain[y])]);
+      sst[y] = a; rain[y] = b;
+    }
+
+    function stop() {
+      clearInterval(st.timer); st.playing = false;
+      if (play) { play.dataset.state = "paused"; play.setAttribute("aria-label", "Play the weeks"); }
+      if (when) when.setAttribute("aria-live", "polite");
+    }
+    function start(fromStart: boolean) {
+      if (fromStart || st.frame >= N - 1) st.frame = 0;
+      st.playing = true;
+      if (play) { play.dataset.state = "playing"; play.setAttribute("aria-label", "Pause"); }
+      if (when) when.setAttribute("aria-live", "off");
+      draw();
+      st.timer = setInterval(() => {
+        if (st.frame >= N - 1) { stop(); draw(); return; }
+        st.frame++; draw();
+      }, 400);
+    }
+
+    play?.addEventListener("click", () => (st.playing ? stop() : start(false)));
+    scrub?.addEventListener("input", () => { stop(); st.frame = Number(scrub.value); draw(); });
+    fig.querySelectorAll<HTMLButtonElement>(".hv-compare button").forEach((btn) => btn.addEventListener("click", async () => {
+      const y = Number(btn.dataset.year);
+      fig.querySelectorAll(".hv-compare button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      fig.setAttribute("aria-busy", "true");
+      try { await need(y); } finally { fig.removeAttribute("aria-busy"); }
+      st.year = y; draw();
+    }));
+
+    tokens();
+    const ro = new ResizeObserver(() => draw());
+    ro.observe(cvS); ro.observe(cvR);
+    new MutationObserver(() => { tokens(); legend(".hv-lg-sst", L.sst); legend(".hv-lg-rain", L.rain); draw(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { tokens(); draw(); });
+    legend(".hv-lg-sst", L.sst); legend(".hv-lg-rain", L.rain);
+
+    const io = new IntersectionObserver(async (ents) => {
+      if (!ents.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      geoP ??= fetch(D.base + "geo.json").then((r) => r.json());
+      const [g] = await Promise.all([geoP, need(THIS)]);
+      geo = g; coast = new Path2D(g.coast.d); regs = new Path2D(g.regencies.d);
+      if (D.still || reduce.matches) { st.frame = N - 1; draw(); return; }
+      start(true);
+    }, { rootMargin: "200px" });
+    io.observe(fig);
+    draw();
+  }
+
+  document.querySelectorAll<HTMLElement>("figure.hv").forEach(setup);
+</script>
+
+<style>
+  .hv { min-width: 0; max-width: 100%; margin: 0 0 28px; padding: 14px 16px 12px; border: 1px solid var(--hairline); border-radius: var(--radius);
+    background: var(--surface); }
+  .hv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin: 0 0 8px; }
+  .hv-title { margin: 0 0 6px; font-weight: 600; font-size: 0.95rem; color: var(--ink); }
+  .hv-head .hv-title { margin: 0; }
+  .hv-dim { color: var(--ink-muted); font-weight: 400; }
+  .hv-compare { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82rem; }
+  .hv-compare button, .hv-play { font: inherit; color: var(--ink); background: var(--surface-raised); border: 1px solid var(--hairline);
+    border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+  .hv-compare button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .hv-compare button:focus-visible, .hv-play:focus-visible, .hv-scrub:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* the canvases fill a box whose shape CSS sets, so their pixel size never feeds back into layout */
+  .hv-frame { position: relative; width: 100%; border-radius: 4px; overflow: hidden; }
+  .hv-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hv-map { aspect-ratio: 390 / 100; background: var(--hero-land); }
+  .hv-yr { position: absolute; right: 10px; bottom: 6px; font-family: var(--font-data); font-weight: 600; font-size: clamp(1.1rem, 3vw, 1.8rem);
+    color: var(--ink); text-shadow: 0 0 6px var(--hero-halo), 0 0 2px var(--hero-halo); pointer-events: none; }
+  .hv-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; font-size: 0.75rem; color: var(--ink-muted); }
+  .hv-bar { flex: 1 1 10rem; max-width: 22rem; }
+  .hv-bar canvas { display: block; width: 100%; height: 10px; border-radius: 2px; image-rendering: auto; }
+  .hv-ticks { display: flex; justify-content: space-between; font-family: var(--font-data); font-size: 0.75rem; color: var(--ink-muted); }
+  .hv-key { display: inline-flex; align-items: center; gap: 5px; }
+  .hv-sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; border: 1px solid var(--hero-coast); }
+  .hv-sw.land { background: var(--hero-land); }
+  .hv-controls { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; flex-wrap: wrap; }
+  .hv-play { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; }
+  .hv-play path { fill: currentColor; }
+  .hv-play[data-state="paused"] .i-pause, .hv-play[data-state="playing"] .i-play { display: none; }
+  .hv-scrub { flex: 1 1 12rem; accent-color: var(--accent); min-width: 0; }
+  .hv-when { font-family: var(--font-data); font-size: 0.82rem; color: var(--ink); min-width: 14rem; }
+  .hv-lower { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px 24px; margin: 12px 0 0; align-items: start; }
+  .hv-rainwrap { aspect-ratio: 1000 / 291; background: var(--hero-sea); }
+  .hv-read { margin: 0; display: grid; gap: 12px; overflow-wrap: anywhere; }
+  .hv-read div { margin: 0; }
+  .hv-read dt { font-size: 0.8rem; color: var(--ink-muted); }
+  .hv-read dd { margin: 0; }
+  .hv-r-nino, .hv-r-rain, .hv-case dd:first-of-type { font-weight: 600; font-size: 1.5rem; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .hv-read .hv-dim { font-size: 0.78rem; line-height: 1.45; }
+  .hv-case { padding-top: 10px; border-top: 1px solid var(--hairline); }
+  .hv-case dd:first-of-type { font-size: 1.2rem; }
+  .hv-cap { margin: 14px 0 0; font-size: 0.92rem; line-height: 1.55; max-width: 60rem; color: var(--ink); }
+  .hv-cap a { display: inline-block; margin-top: 4px; }
+  .hv-table { margin: 12px 0 0; border-top: 1px solid var(--hairline); }
+  .hv-table > summary { cursor: pointer; padding: 10px 0 4px; font-weight: 600; font-size: 0.9rem; }
+  .hv-tw { overflow-x: auto; }
+  .hv-table table { border-collapse: collapse; width: 100%; font-size: 0.82rem; }
+  .hv-table caption { text-align: left; color: var(--ink-muted); font-size: 0.78rem; padding: 4px 0 8px; }
+  .hv-table th, .hv-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+  .hv-table thead th { color: var(--ink-muted); font-weight: 500; }
+  .hv-table tbody th { font-weight: 500; }
+  .hv-table td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-data); }
+  .hv-fn { font-size: 0.78rem; margin: 8px 0 4px; }
+  .hv-still .hv-lower { grid-template-columns: minmax(0, 1fr); }
+  .hv-still .hv-case { border-top: 0; padding-top: 0; }
+  .hv-still .hv-read { grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
+  @media (max-width: 40rem) {
+    .hv { padding: 12px 10px 10px; }
+    .hv-lower { grid-template-columns: minmax(0, 1fr); }
+    .hv-read { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hv-case { grid-column: 1 / -1; }
+    .hv-when { min-width: 0; flex-basis: 100%; }
+  }
+</style>
