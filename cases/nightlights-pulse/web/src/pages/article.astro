@@ -322,6 +322,9 @@ const typicalFactor = Math.exp(absR[Math.floor(absR.length / 2)]);
 const offTwice = absR.filter((v) => v > Math.log(2)).length / absR.length;
 const richerThanLight = [...RES].sort((u, v) => v.r - u.r).slice(0, 3);
 const brighterThanOutput = [...RES].sort((u, v) => u.r - v.r).slice(0, 2);
+const richerThanList = richerThanLight
+  .map((q) => `${q.name} (GDP about ${Math.round(Math.exp(q.r))} times what its light predicts)`)
+  .reduce((acc, t, i, all) => (i === 0 ? t : acc + (i === all.length - 1 ? " and " : ", ") + t), "");
 const growthRow = A.ladder.find((l: any) => l.k.startsWith("Growth, annual"));
 const rkMin = Math.min(...rk), rkMax = Math.max(...rk);
 const javaLight = 0.667, javaGdp = 0.5702, javaLand = 0.066;
@@ -618,11 +621,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         {" "}{last.year}, the typical regency's GDP differs from what its light predicts by a factor of about
         {" "}<b>{typicalFactor.toFixed(1)}</b>, up or down. <b>{pct(offTwice, 0)}</b> of regencies, almost one
         in four, are off by more than a factor of two.</p>
-        <p>The misses follow a pattern (§10). Dense service cities earn far more than their light shows:
-        {richerThanLight.map((q, i) => (
-          <span>{i ? (i === richerThanLight.length - 1 ? " and " : ", ") : " "}{q.name} (GDP about
-          {" "}{Math.round(Math.exp(q.r))} times what its light predicts)</span>
-        ))}. At the other end, {brighterThanOutput.map((q) => q.name).join(" and ")} show far more light
+        <p>The misses follow a pattern (§10). The places that earn most above their light are
+        {" "}{richerThanList}. Their output is high-value but gives off little light: office and banking
+        districts, and oil and gas produced offshore or at a few sealed sites. At the other end, {brighterThanOutput.map((q) => q.name).join(" and ")} show far more light
         than their recorded output, by factors of about
         {" "}{brighterThanOutput.map((q) => Math.round(Math.exp(-q.r))).join(" and ")}. A place where the
         satellite and the statistics disagree this much is worth a second look, not a number to trust.</p>
