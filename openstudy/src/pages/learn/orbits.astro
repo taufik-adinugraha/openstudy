@@ -95,6 +95,11 @@ for (const [id, s] of Object.entries(SATELLITES)) {
   for (const k of s.cases) (byCase[k] ??= new Set()).add(s.group);
 }
 const caseRows = Object.entries(byCase).map(([k, set]) => ({ ...CASE[k], sats: [...set] }));
+
+// ── who owns and flies each one (src/data/satellites.js, each checked against the agency) ──
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const launchText = (d) => `${+d.slice(8, 10)} ${MONTH_NAMES[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+const ownerRows = ORDER.map((id) => ({ id, ...SATELLITES[id], fam: FAMILIES[SATELLITES[id].family] }));
 const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
 ---
 
@@ -230,7 +235,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       <section class="pp">
         <p class="pp-k">How often, over 16 days</p>
         <div class="bars" id="bars"></div>
-        <button type="button" class="line-btn mode" data-mode="often">Watch sixteen days in under a minute</button>
+        <button type="button" class="line-btn mode" data-mode="often">Watch the passes build up</button>
       </section>
     </aside>
   </section>
@@ -473,6 +478,35 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     </div>
   </section>
 
+  <section class="sec wide" id="owners">
+    <div class="rail">Who owns them<span>and who flies them</span></div>
+    <div class="col">
+      <h2>All thirteen are public missions</h2>
+      <p class="note">
+        The owner pays for a satellite and decides what it is for; the operator flies it day to
+        day and brings its data down. Europe's Sentinels belong to the European Union's
+        Copernicus programme and are flown by the European Space Agency. The American ones are
+        NASA's, or shared with the agencies that took them over: USGS for Landsat, NOAA for the
+        weather satellites. Himawari belongs to the Japan Meteorological Agency.
+      </p>
+      <div class="tablewrap">
+        <table class="owners">
+          <thead><tr><th scope="col">Satellite</th><th scope="col">Owner</th><th scope="col">Flown by</th><th scope="col">Launched</th></tr></thead>
+          <tbody>
+            {ownerRows.map((r) => (
+              <tr>
+                <th scope="row"><i class="fam" style={`background:${r.fam.color}`}></i>{r.name}{r.status && <small>{r.status}</small>}</th>
+                <td>{r.owner}</td>
+                <td>{r.operator}</td>
+                <td class="num">{launchText(r.launched)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section class="sec wide" id="next">
     <div class="rail">Where this leads<span>the cases</span></div>
     <div class="col">
@@ -493,7 +527,9 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     Orbits: CelesTrak element sets, propagated with SGP4 (satellite.js). Earth: NASA Earth
     Observatory, Blue Marble Next Generation (August 2004) and Black Marble (2016). Radar and
     aerosol: contains modified Copernicus Sentinel data 2025–2026, via Microsoft Planetary
-    Computer. Landsat: USGS/NASA, via Planetary Computer. Coastlines: Natural Earth.
+    Computer. Landsat: USGS/NASA, via Planetary Computer. Coastlines: Natural Earth. Owners,
+    operators, launch dates and status: the agencies' own pages (ESA, the European Commission,
+    USGS, NASA, NOAA, JMA), cross-checked against WMO OSCAR, September 2026.
   </p>
 </Page>
 
@@ -630,6 +666,14 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     font-size: 1.02rem; letter-spacing: 0.1em; text-transform: uppercase; color: #121212; background: var(--paper);
     border: 0; border-radius: 10px; padding: 0.62rem 1.1rem; cursor: pointer;
   }
+  .tablewrap { overflow-x: auto; margin: 0.4rem 0 1.2rem; }
+  .owners { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 0.84rem; }
+  .owners thead th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.4rem 1rem 0.5rem 0; border-bottom: 1px solid var(--rule); }
+  .owners td, .owners tbody th { text-align: left; padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink); font-weight: 400; }
+  .owners tbody th { font-weight: 600; white-space: nowrap; }
+  .owners tbody th small { display: block; white-space: normal; color: var(--muted); font-weight: 400; font-size: 0.74rem; margin-top: 0.2rem; max-width: 30ch; }
+  .owners .fam { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.5rem; vertical-align: 1px; }
+  .owners td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
   .reset { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.8rem; color: var(--muted);
     background: transparent; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; padding: 0.5rem 0.8rem; cursor: pointer; }
   .reset:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.32); }
@@ -798,6 +842,8 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   #sel-card :global(dt) { color: var(--muted); }
   #sel-card :global(dd) { margin: 0; font-variant-numeric: tabular-nums; }
   #sel-card :global(.ro-detail) { color: var(--muted); margin: 0 0 0.6rem; line-height: 1.5; }
+  #sel-card :global(.ro-owner) { color: var(--ink); font-size: 0.78rem; margin: -0.3rem 0 0.6rem; line-height: 1.45; }
+  #sel-card :global(.ro-status) { color: #FFD27A; font-size: 0.76rem; margin: -0.3rem 0 0.6rem; line-height: 1.45; }
   #sel-card :global(.ro-cases) { margin: 0; padding: 0; list-style: none; }
   #sel-card :global(.ro-cases li) { margin: 0 0 0.25rem; }
   #sel-card :global(.off) { color: var(--flag); }
@@ -1061,6 +1107,8 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       el.innerHTML = `<div class="sel-top"><span class="ro-fam"><i style="background:${fam.color}"></i>${esc(fam.label)}</span>
           <button type="button" class="sel-x" aria-label="Close">Close</button></div>
         <h3>${esc(s.name)}</h3><p class="ro-detail">${esc(s.instrument)}</p>
+        <p class="ro-owner">${esc(s.owner)} · flown by ${esc(s.operator)} · launched ${s.launched.slice(0, 4)}</p>
+        ${s.status ? `<p class="ro-status">${esc(s.status)}</p>` : ""}
         <dl><dt>Height</dt><dd data-k="alt"></dd><dt>Speed</dt><dd data-k="speed"></dd>
         <dt>Below it</dt><dd data-k="below"></dd><dt>Local time there</dt><dd data-k="lst"></dd>
         <dt>Recording</dt><dd data-k="rec"></dd><dt>From ${place}</dt><dd data-k="from"></dd></dl>
@@ -1280,7 +1328,8 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
         (snap ? `, ${hhmm(snap.pin.lst)} local time, ${snap.pin.lit ? "daylight" : "night"}.` : "."),
       `Caption on screen: ${$("#cap-k").textContent}. ${$("#cap-h").textContent} ${$("#cap-s").textContent}`,
     ];
-    if (sel) lines.push(`Selected satellite: ${sel.name}, in the group "${fam.label}", instrument: ${sel.instrument}. ${sel.detail}`);
+    if (sel) lines.push(`Selected satellite: ${sel.name}, in the group "${fam.label}", instrument: ${sel.instrument}. ${sel.detail} ` +
+      `Owner: ${sel.owner}. Flown by ${sel.operator}. Launched ${sel.launched}.${sel.status ? ` ${sel.status}` : ""}`);
     lines.push(`Shown on the globe: ${shown.length} of ${ORDER_IDS.length}${shown.length < ORDER_IDS.length ? ` (${shown.join(", ")})` : ""}.`);
     if (!$("#chooser").hidden) lines.push(`Open panel: "Show satellites". It lists every satellite under its group, each with an "only" button that shows that one alone, and quick choices: All, Sharp cameras, Radar, Wide view & air, Himawari.`);
     lines.push(`The groups, as this page defines them: ${Object.values(FAMILIES).map((f) => `"${f.label}": ${f.blurb}`).join(" ")}`);
