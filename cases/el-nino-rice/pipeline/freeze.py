@@ -27,6 +27,10 @@ def fingerprint() -> tuple[str, dict]:
     for name in ("paddy.json", "public.json"):                 # downloaded after the inputs snapshot
         if (DATA / name).exists():
             extra[name] = sha256(DATA / name)
+    for pattern in ("raw/pihps/*.json", "raw/satudata/*.xlsx", "raw/bmkg/*", "raw/nesea/*.zip",
+                    "raw/public/*", "chirps_pentad/*.npz"):
+        for f in sorted(DATA.glob(pattern)):
+            extra[str(f.relative_to(DATA))] = sha256(f)
     body = {
         "code": {str(p.relative_to(ROOT)): sha256(p) for p in files if p.exists()},
         "inputs": {k: v.get("sha256") or v.get("listing_sha256") for k, v in inputs.items()},
