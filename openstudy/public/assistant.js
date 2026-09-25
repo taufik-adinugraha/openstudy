@@ -27,6 +27,36 @@
 
   var ENDPOINT = "/assistant/api/ask";
   var STREAM = "/assistant/api/stream";
+
+  /* WHAT THE READER CAN SEE. Asked "i'm seeing this panel" on /learn/orbits/, the assistant
+     received those five words and a URL, and the reader pasted the panel's text in by hand to
+     be understood. Now each question carries the page's own account of its screen, where a
+     page gives one (window.openstudyView: the globe is WebGL, and no text walk can say which
+     satellite is selected), followed by the words inside the browser window. Never this
+     widget's own panel, which holds the reader's questions: what goes is page text only. */
+  var VIEW_MAX = 3000;
+  function visibleWords(limit) {
+    var H = window.innerHeight, W = window.innerWidth, out = [], seen = {}, n = 0, t;
+    var skip = ".ask-panel, .ask-fab, .ask-scrim, script, style, noscript, header, footer, nav, [hidden], [aria-hidden='true']";
+    var walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    while ((t = walk.nextNode()) && n < limit) {
+      var el = t.parentElement, w = (t.nodeValue || "").replace(/\s+/g, " ").trim();
+      if (!el || !w || seen[w] || el.closest(skip)) continue;
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
+      var cs = window.getComputedStyle(el);
+      if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) continue;
+      seen[w] = 1; out.push(w); n += w.length + 1;
+    }
+    return out.join(" ").slice(0, limit);
+  }
+  function pageView() {
+    var own = "";
+    try { if (typeof window.openstudyView === "function") own = String(window.openstudyView() || "").slice(0, VIEW_MAX); } catch (e) {}
+    var words = "";
+    try { words = visibleWords(Math.max(0, VIEW_MAX - own.length - 40)); } catch (e) {}
+    return own && words ? own + "\n\nWords on screen: " + words : own || words;
+  }
   var OPEN_KEY = "openstudy.ask.open";
 
   /* ── styles ───────────────────────────────────────────────────────────────────────
@@ -1065,7 +1095,7 @@
        unchanged and still correct. A reader should never lose an answer to an
        optimisation. */
     var body = JSON.stringify({ q: q, history: turns.slice(-8),
-                                path: location.pathname });
+                                path: location.pathname, view: pageView() });
 
     function finish(d, drawn) {
       thinking.remove();

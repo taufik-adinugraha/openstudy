@@ -1241,6 +1241,29 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   $("#tour-back").addEventListener("click", () => showStep(tourIdx - 1));
   $("#tour-end").addEventListener("click", () => { endTour(); setMode("free"); });
 
+  // ── what the reader is looking at, in words, for the site assistant ──
+  // public/assistant.js asks for this when a question is sent. The globe is WebGL and the
+  // panels are built by script, so the page itself has to say which satellite is selected,
+  // what is shown, and what its groups mean. Only what is on screen, in the page's own words.
+  const MODE_TEXT = { free: "exploring freely", place: "Your place", often: "How often (sixteen days of coverage painted over the pin)",
+    ride: "Ride along (the view from beside the selected satellite)", far: "Far out (Himawari's view, from geostationary height)" };
+  window.openstudyView = () => {
+    const sel = SATELLITES[snap?.selected?.id ?? selectedId], fam = sel ? FAMILIES[sel.family] : null;
+    const shown = [...visibleIds].map((id) => SATELLITES[id]?.name).filter(Boolean);
+    const lines = [
+      `Lesson: "Where satellites are" (/learn/orbits/), a live globe of ${ORDER_IDS.length} real satellites on today's orbits.`,
+      `Mode: ${MODE_TEXT[mode] ?? mode}. Clock: ${$("#pill-time").textContent}. Pin: ${pin.name || placeText()}` +
+        (snap ? `, ${hhmm(snap.pin.lst)} local time, ${snap.pin.lit ? "daylight" : "night"}.` : "."),
+      `Caption on screen: ${$("#cap-k").textContent}. ${$("#cap-h").textContent} ${$("#cap-s").textContent}`,
+    ];
+    if (sel) lines.push(`Selected satellite: ${sel.name}, in the group "${fam.label}", instrument: ${sel.instrument}. ${sel.detail}`);
+    lines.push(`Shown on the globe: ${shown.length} of ${ORDER_IDS.length}${shown.length < ORDER_IDS.length ? ` (${shown.join(", ")})` : ""}.`);
+    if (!$("#chooser").hidden) lines.push(`Open panel: "Show satellites". It lists every satellite under its group, each with an "only" button that shows that one alone, and quick choices: All, Sharp cameras, Radar, Wide view & air, Himawari.`);
+    lines.push(`The groups, as this page defines them: ${Object.values(FAMILIES).map((f) => `"${f.label}": ${f.blurb}`).join(" ")}`);
+    lines.push(`Who is in each group: ${Object.entries(FAMILIES).map(([k, f]) => `${f.label}: ${ORDER_IDS.filter((id) => SATELLITES[id].family === k).map((id) => SATELLITES[id].name).join(", ")}`).join("; ")}.`);
+    return lines.join("\n");
+  };
+
   // ── every tick from the engine ──
   function onTick(t) {
     snap = t;

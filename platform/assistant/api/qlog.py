@@ -57,7 +57,7 @@ PRUNE_BYTES = 1_500_000
 # whether anything was paid for at all — the exact question to ask before opening the paid
 # path to readers.
 FIELDS = ("ts", "at", "q", "page", "kind", "tier", "links", "also_refer", "source", "lang",
-          "ms", "limited", "mode", "model", "cost_usd", "chars", "ungrounded")
+          "ms", "limited", "mode", "model", "cost_usd", "chars", "ungrounded", "view_chars")
 
 
 def record(q: str, out: dict, ms: int, limited: bool, lang: str,
@@ -99,6 +99,9 @@ def record(q: str, out: dict, ms: int, limited: bool, lang: str,
         "model": out.get("model"),
         "cost_usd": out.get("cost_usd"),
         "chars": len(str(out.get("answer") or "")),
+        # HOW MUCH OF THE SCREEN CAME WITH THE QUESTION, never what it said: 0 tells a
+        # complaint that the assistant could not see the page apart from one where it could.
+        "view_chars": out.get("view_chars"),
     }
 
 

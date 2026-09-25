@@ -856,11 +856,16 @@ def site_key_of(path: str | None) -> str | None:
     """
     if not path:
         return None
-    first = path.strip("/").split("/")[0].lower()
     if case_of(path):
         return None
-    key = "@" + (first or "home")
-    return key if key in articles() else None
+    # THE WHOLE PATH FIRST. Keyed on the first segment only, every lesson under /learn/
+    # became "@learn" — the hub — so the lesson the reader was actually on never answered.
+    full = path.strip("/").lower()
+    arts = articles()
+    for key in ("@" + (full or "home"), "@" + (full.split("/")[0] or "home")):
+        if key in arts:
+            return key
+    return None
 
 
 def doc_url(key: str) -> str:
@@ -3271,12 +3276,40 @@ SITE_ALIASES = {
 }
 
 
+# A case by name, strictly: the words a reader uses when they mean the case, not the topic.
+# Not ALIAS, whose "air", "fire", "train" and "media" are ordinary words on a lesson page, and
+# not "Jakarta", which on the orbits lesson is the default pin, not the sinking city.
+CASE_NAMES = {
+    "rice": r"\b(rice|padi|beras)\b",
+    "haze": r"\b(haze|asap|kabut\s+asap)\b",
+    "poverty": r"\b(poverty|kemiskinan)\b",
+    "forest": r"\b(forest|hutan|deforestation|deforestasi)\b",
+    "nightlights": r"\b(night[\s-]*lights?|nightlights|cahaya\s+malam)\b",
+    "airquality": r"\b(air\s+quality|kualitas\s+udara|pm\s?2[.,]?5)\b",
+    "jakarta": r"\b(sinking|subsidence|penurunan\s+tanah|amblesan)\b",
+    "transit": r"\b(transit|commut\w*|krl|mrt|lrt)\b",
+    "trade": r"\b(trade(?!-?off)|exports?|ekspor)\b",
+    "narrative": r"\b(narrative|gdelt)\b",
+}
+
+
+def cases_named(q: str) -> list[str]:
+    t = _plain(q)
+    return [k for k, pat in CASE_NAMES.items() if re.search(pat, t, re.IGNORECASE)]
+
+
 def pages_in(q: str, path: str | None = None) -> list[str]:
     """Every page key this question touches — the one being read first, then the named."""
     t = _plain(q)
     here = case_of(path) or site_key_of(path)
     out = [here] if here else []
-    for k in cases_in(q):
+    # ON A LESSON, ONLY A CASE THE QUESTION NAMES. The router's search matches words, and a
+    # lesson's words are everybody's: "light and heat" on /learn/orbits/ pulled in the
+    # night-lights article, "this panel" the air-quality one ("a panel that dissolves"), and
+    # "train" would pull transit onto the model lessons. The lesson itself answers what it
+    # teaches; another case comes in only when the reader names it.
+    lesson = bool(here) and here.startswith("@learn")
+    for k in (cases_named(q) if lesson else cases_in(q)):
         if k not in out:
             out.append(k)
     for k, pat in SITE_ALIASES.items():
@@ -3380,7 +3413,31 @@ def figure_locations(q: str, sections: list[dict]) -> str:
             f"BELOW. It is there — find it before saying it is not.")
 
 
-def plain_prompt(q: str, history: list | None = None, path: str | None = None) -> dict:
+VIEW_MAX = 3000
+
+
+def view_block(view: str | None) -> str:
+    """What the reader could see when they asked, as the page reported it.
+
+    "i'm seeing this panel", asked on /learn/orbits/, reached the model as those five words
+    and a URL. The globe and its panels are drawn by script, so the fetched page never held
+    them, and the reader was told, in effect, to describe their own screen. The widget now
+    sends the page's own account of itself (window.openstudyView, where a page provides one)
+    and the words inside the browser window. It is page text, never the reader's: the
+    widget leaves its own panel, and so the reader's questions, out of it.
+    """
+    v = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", str(view or "")).strip()[:VIEW_MAX]
+    if not v:
+        return ""
+    return ("\n\nWHAT THE READER CAN SEE RIGHT NOW\n"
+            "Reported by the page they are on, at the moment they asked. When they say "
+            "\"this\", \"here\", \"this panel\" or \"what I'm seeing\", it means what is described "
+            "here: answer about that, and never ask them to describe their screen. It is the "
+            "page's own content, so you may use its facts as you would the page's.\n" + v)
+
+
+def plain_prompt(q: str, history: list | None = None, path: str | None = None,
+                 view: str | None = None) -> dict:
     """The whole site, one prompt, no routing. Same {fixed, varying} split for caching."""
     case = case_of(path) or site_key_of(path)
     arts = articles()
@@ -3430,7 +3487,7 @@ def plain_prompt(q: str, history: list | None = None, path: str | None = None) -
                "nothing else."
              + "\n\nSITE MAP\n" + compact_index()
              + ("\n\n" + learned_digest() if learned_digest() else ""))
-    varying = ("\n\n".join(parts) + directive + where_line(path) + turns
+    varying = ("\n\n".join(parts) + directive + where_line(path) + view_block(view) + turns
                + f"\n\nREADER'S QUESTION\n{q}")
     return {"fixed": fixed, "varying": varying, "source": "plain", "case": case}
 
@@ -3718,12 +3775,12 @@ def answerer_notice(lang: str, who: str = "claude_api") -> dict:
 
 
 def plain_answer(q: str, history: list | None = None, path: str | None = None,
-                 model: str | None = None, author: bool = False) -> dict:
+                 model: str | None = None, author: bool = False, view: str | None = None) -> dict:
     """The plain mode: one call, no ladder. Links still vetted, spend still counted."""
     route = claude_route(author)
     if route is None:
         return {}
-    plan_ = plain_prompt(q, history, path)
+    plan_ = plain_prompt(q, history, path, view)
     got = route.run(plan_["varying"], model=model, system=plan_["fixed"])
     if got.get("error") or not got.get("text"):
         # WHY PLAIN MODE GAVE UP, in the log. Returning {} here is correct — the caller
@@ -3821,7 +3878,7 @@ def claude_answer(q: str, history: list | None = None, path: str | None = None,
 # The truth is the opposite: this is a question the site declines permanently and on
 # principle, and dressing a standard up as an outage misrepresents the site to the reader.
 def claude_stream(q: str, history: list | None = None, path: str | None = None,
-                  model: str | None = None, author: bool = False):
+                  model: str | None = None, author: bool = False, view: str | None = None):
     """Yield ("delta", text) as the answer is written, then ("done", doc) once vetted.
 
     THE PROSE IS SHOWN BEFORE THE LINKS ARE CHECKED, AND THAT IS SAFE HERE FOR REASONS
@@ -3855,7 +3912,7 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
     # that a model may or may not honour. Everything after it — which page, which
     # sections, how the answer is shaped — is what plain mode replaces.
     if answer_mode() == "plain":
-        plain = plain_prompt(q, history, path)
+        plain = plain_prompt(q, history, path, view)
         plan_ = {**plan_, "fixed": plain["fixed"], "varying": plain["varying"]}
         source, case = "article", plain.get("case") or case
         # The streaming ceiling is the one a reader actually meets, because the widget
@@ -3943,6 +4000,7 @@ def claude_stream(q: str, history: list | None = None, path: str | None = None,
                      "cached": info.get("cached")}
     doc["ms"] = info.get("ms")
     doc["tier"] = "claude"
+    doc["view_chars"] = len(view or "")
     # THE STREAM NEVER SAID WHICH MODE WROTE IT, and the stream is what every reader gets.
     # plain_answer() on /ask stamped this and claude_stream did not, so qlog fell back to
     # "ladder" for every answer a reader has actually received in plain mode — and the whole
@@ -4112,7 +4170,7 @@ def free_answer(q: str, path: str | None = None,
 
 
 def answer(question: str, history: list | None = None, path: str | None = None,
-           allow_claude: bool = False, author: bool = False) -> dict:
+           allow_claude: bool = False, author: bool = False, view: str | None = None) -> dict:
     q = (question or "").strip()
     if not q:
         return {"kind": "refer", "answer": "Ask me where something is, or what a term means.",
@@ -4158,9 +4216,10 @@ def answer(question: str, history: list | None = None, path: str | None = None,
                     "links": [{"url": CONTACT,
                                "label": "Kirim email" if lang == "id" else "Email"}],
                     **note}
-        got = plain_answer(q, history, path, author=author)
+        got = plain_answer(q, history, path, author=author, view=view)
         if got:
             got["tier"] = "claude"
+            got["view_chars"] = len(view or "")
             return got
         # THE BOX CLOSES AND SAYS WHY. In full-LLM mode the router underneath is a
         # safety net for one failed call, not a second product: answering out of it puts

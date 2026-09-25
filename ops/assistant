@@ -45,8 +45,13 @@ SITE = "https://openstudy.id"
 
 CASES = ["jakarta", "transit", "haze", "poverty", "rice", "forest",
          "nightlights", "airquality", "trade", "narrative"]
+# THE LEARN PAGES WERE NEVER HERE. Asked from /learn/orbits/ what "light and heat" means, the
+# assistant had no word of the lesson: not in the map, not in the corpus, and the router,
+# finding nothing for the page itself, filled the prompt with the night-lights article
+# because the question said "light". The lessons are pages like any other.
 SITE_PAGES = ["", "work/", "about/", "stack/", "standards/", "rights/",
-              "contribute/", "cv/", "errata/", "people/"]
+              "contribute/", "cv/", "errata/", "people/",
+              "learn/", "learn/orbits/", "learn/trees/", "learn/networks/", "learn/validation/"]
 
 
 def fetch(path: str) -> str | None:
@@ -301,6 +306,7 @@ def warn_if_stale() -> None:
     sources = [ROOT / "shared" / "glossary.js"]
     sources += sorted(ROOT.glob("cases/*/web/src/pages/article.astro"))
     sources += sorted(ROOT.glob("openstudy/src/pages/*.astro"))
+    sources += sorted(ROOT.glob("openstudy/src/pages/learn/*.astro"))
     newest = max((p.stat().st_mtime for p in sources if p.exists()), default=0)
     for name in ("site_index.json", "articles.json"):
         f = api / name

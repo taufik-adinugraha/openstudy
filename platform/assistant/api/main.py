@@ -223,6 +223,9 @@ class Ask(BaseModel):
     # so the branch that reads the technical article was unreachable in production while
     # passing its tests locally. A feature is not deployed until something sends it input.
     path: str = Field(default="", max_length=200)
+    # WHAT THE READER CAN SEE: the page's own account of its screen, and the words in the
+    # window. Page text, not the reader's; brain.view_block() trims it to 3,000 characters.
+    view: str = Field(default="", max_length=6000)
 
 
 # ── the author's own key ─────────────────────────────────────────────────────────────
@@ -437,7 +440,7 @@ async def ask(body: Ask, request: Request) -> JSONResponse:
     out = await run_in_threadpool(
         brain.answer, body.q, [t.model_dump() for t in body.history],
         body.path or None, _may_spend(author) and remaining > 0 and not spend.over(),
-        author)
+        author, body.view or None)
 
     # AND SAY SO, WHEN THE BUDGET IS WHAT COST THEM THE ANSWER. plan() is asked a second
     # time as though the money were there: if it would have chosen Claude, this reader lost
@@ -567,7 +570,7 @@ async def stream(body: Ask, request: Request):
         if tier != "claude":
             # Not a streaming question. One event, the same shape, no special case client
             # side — and no threadpool hop for an answer that took a millisecond.
-            out = brain.answer(body.q, history, path, False, author=author)
+            out = brain.answer(body.q, history, path, False, author=author, view=body.view or None)
             out.update(meter)
             qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang, page=body.path)
             yield sse("done", out)
@@ -575,7 +578,7 @@ async def stream(body: Ask, request: Request):
 
         final = None
         for kind, payload in brain.claude_stream(body.q, history, path,
-                                                 author=author):
+                                                 author=author, view=body.view or None):
             if kind == "delta":
                 yield sse("delta", {"text": payload})
             elif kind == "error":
@@ -596,7 +599,7 @@ async def stream(body: Ask, request: Request):
                                       "label": "Kirim email" if lang == "id" else "Email"}],
                            **note}
                 else:
-                    out = brain.answer(body.q, history, path, False, author=author)
+                    out = brain.answer(body.q, history, path, False, author=author, view=body.view or None)
                 out.update(meter, replaces=True)
                 qlog.write(body.q, out, round((time.monotonic() - t0) * 1000), False, lang, page=body.path)
                 yield sse("done", out)
