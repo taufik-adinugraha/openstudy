@@ -18,7 +18,7 @@ export const GLOSSARY = {
   // ── instruments and data sources ────────────────────────────────────────
   "Sentinel-1": {
     term: "Sentinel-1",
-    plain: "A European radar satellite. Because radar makes its own signal it sees through cloud and at night, which matters in a country that is cloudy for half the year.",
+    plain: "Europe's radar satellites. Radar makes its own signal, so it sees through cloud and at night, which matters in the cloudy tropics.",
   },
   "Sentinel-5P": {
     term: "Sentinel-5P",
@@ -272,7 +272,7 @@ export const GLOSSARY = {
   // ── Indonesian institutions and surveys ─────────────────────────────────
   BPS: {
     term: "BPS",
-    plain: "Badan Pusat Statistik, Indonesia's national statistics agency. Its published figures are the benchmark every case here is scored against.",
+    plain: "Badan Pusat Statistik, Indonesia's national statistics agency. Several cases here compare their results with its published figures.",
   },
   BMKG: {
     term: "BMKG",
@@ -646,7 +646,7 @@ export const GLOSSARY = {
   // ── El Niño and the rice harvest, the vocabulary of the el-nino-rice case ───────────
   "El Niño": {
     term: "El Niño",
-    plain: "A warming of the sea surface across the central and eastern tropical Pacific that returns every few years and shifts rainfall and temperature around the world. Over much of Indonesia it brings a drier, longer dry season and later rains; it does not mean every place dries out equally.",
+    plain: "A warming of the sea surface across the central and eastern tropical Pacific that returns every few years and shifts rainfall and temperature around the world. Over much of Southeast Asia it tends to bring a drier, longer dry season and later rains; it does not mean every place dries out equally.",
   },
   "Niño 3.4": {
     term: "Niño 3.4",
@@ -662,7 +662,7 @@ export const GLOSSARY = {
   },
   "rainy-season onset": {
     term: "rainy-season onset",
-    plain: "The date the rains start in earnest (the onset). BMKG's rule looks for a wet ten-day period followed by two more, so a single early storm does not count.",
+    plain: "The date the rainy season starts (the onset): the start of the season, not of one storm. Each weather agency has its own rule, usually a run of wet days or wet ten-day periods, so that a single early shower does not count.",
   },
   CHIRPS: {
     term: "CHIRPS",
@@ -807,7 +807,7 @@ export const GLOSSARY = {
   },
   "major rice": {
     term: "major rice",
-    plain: "Thailand's main, wet-season rice crop (na pi), planted as the rains arrive. The second crop (na prang) grows in the dry season, mostly on irrigated land.",
+    plain: "Thailand's main rice crop (na pi), grown in the rainy season. Where fields are irrigated its planting does not have to wait for the rains. The second crop (na prang) grows in the dry season, mostly on irrigated land.",
   },
   "cropping intensity": {
     term: "cropping intensity",
@@ -817,13 +817,13 @@ export const GLOSSARY = {
     term: "preliminary rainfall",
     plain: "The first version of a rainfall estimate, released within days from few rain gauges. It is replaced weeks later by the final version, which can differ.",
   },
-  "provisional onset": {
-    term: "provisional onset",
-    plain: "A start date for the rains that rests partly on preliminary rainfall. It may move when the final rainfall arrives.",
+  provisional: {
+    term: "provisional",
+    plain: "Not final yet: a figure or a date that rests partly on early data and may change when the final data arrive.",
   },
   "first call": {
     term: "first call",
-    plain: "The first time a start date for the rains is announced from preliminary data. It is logged with the time it was made, so it can be scored later against the final data.",
+    plain: "The first date a daily check gives for the start of the rains in a place, using early rain data. It is saved with the time, so it can be compared with the final data later.",
   },
   "cell share": {
     term: "cell share",
@@ -864,6 +864,26 @@ export const GLOSSARY = {
   geoBoundaries: {
     term: "geoBoundaries",
     plain: "An open database of administrative boundaries for every country. Each layer keeps its own source and licence.",
+  },
+  "pass mark": {
+    term: "pass mark",
+    plain: "The value a result had to reach, written down before the data were compared, so that the verdict cannot be adjusted afterwards.",
+  },
+  "pilot area": {
+    term: "pilot area",
+    plain: "A small area chosen to try a method before using it more widely. Results there show whether the method works in that place, not across a whole region.",
+  },
+  "viewing track": {
+    term: "viewing track",
+    plain: "One of the fixed paths a satellite flies over a place. Images from the same track see the ground from the same angle; most places are crossed by more than one track.",
+  },
+  DJF: {
+    term: "DJF, JAS",
+    plain: "Three-month seasons named by their months' first letters: DJF is December, January and February; JAS is July, August and September. Pacific indices are averaged over such seasons.",
+  },
+  "Sentinel-1A": {
+    term: "Sentinel-1A, 1C and 1D",
+    plain: "The individual Sentinel-1 radar satellites. Sentinel-1A, the oldest, has stopped; 1C and 1D carry on. Each passes over the same place on a fixed cycle, so the number flying decides how often a place is seen.",
   },
 
   // ── air across ASEAN: ground monitors, a chemistry model, and how an estimate is scored ─────
@@ -1145,5 +1165,13 @@ GLOSSARY["preliminary CHIRPS"] = GLOSSARY["preliminary rainfall"];
 GLOSSARY["cell-share"] = GLOSSARY["cell share"];
 GLOSSARY["first calls"] = GLOSSARY["first call"];
 GLOSSARY["convolutional neural network"] = GLOSSARY.CNN;
+GLOSSARY["provisional onset"] = GLOSSARY.provisional;
+GLOSSARY["preliminary rain"] = GLOSSARY["preliminary rainfall"];
+GLOSSARY.permutation = GLOSSARY["permutation test"];
+GLOSSARY["Pearson r"] = GLOSSARY["Pearson correlation"];
+GLOSSARY.JAS = GLOSSARY.DJF;
+GLOSSARY["Sentinel-1C"] = GLOSSARY["Sentinel-1A"];
+GLOSSARY["Sentinel-1D"] = GLOSSARY["Sentinel-1A"];
+GLOSSARY["viewing tracks"] = GLOSSARY["viewing track"];
 
 export const TERM_COUNT = Object.keys(GLOSSARY).length;
