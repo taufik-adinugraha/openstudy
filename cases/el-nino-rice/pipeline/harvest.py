@@ -22,7 +22,7 @@ import pandas as pd
 from scipy import stats
 
 from calendar_shift import centroids, keep_regencies, panel_months
-from config import ALPHA, CROP_YEARS, DATA, GATES
+from config import ALPHA, CROP_YEARS, DATA, GATES, MAIN_HARVEST_MONTHS
 from definitions import CONLEY_KM, CONLEY_SENSITIVITY_KM, EXPOSURE_FIT_SEASONS, NINO_FOR_SEASON, PLACEBO_YEARS
 from mechanism import anomalies
 
@@ -38,6 +38,15 @@ def crop_year_area(m: pd.DataFrame) -> pd.DataFrame:
     g = m.groupby(["bps_code", "crop_year"]).agg(ha=("ha", "sum"), months=("month", "size"),
                                                  usable=("benchmark_usable", "all")).reset_index()
     return g[(g["months"] == 12) & g["crop_year"].isin(YEARS)]
+
+
+def jan_apr_area(m: pd.DataFrame) -> pd.DataFrame:
+    """The main harvest (BPS subround I, January-April) of crop year y/y+1, i.e. of year y+1."""
+    g = m[m["month"].isin(MAIN_HARVEST_MONTHS)].groupby(["bps_code", "year"]).agg(
+        ha_jan_apr=("ha", "sum"), months=("month", "size")).reset_index()
+    g = g[g["months"] == len(MAIN_HARVEST_MONTHS)]
+    g["crop_year"] = g["year"] - 1
+    return g[["bps_code", "crop_year", "ha_jan_apr"]]
 
 
 def two_way_demean(d: pd.DataFrame, cols: list[str], i="bps_code", t="crop_year", iters=200) -> pd.DataFrame:
@@ -112,7 +121,9 @@ def build_panel(col: str = "onset_days") -> pd.DataFrame:
     an = anomalies(on, col)                                            # seasons x regencies, days
     x = an.stack().rename("anom_days").reset_index().rename(columns={"season": "crop_year"})
     p = area.merge(x, on=["bps_code", "crop_year"])
+    p = p.merge(jan_apr_area(m[m["bps_code"].isin(keep)]), on=["bps_code", "crop_year"], how="left")
     p["y"] = np.log(p["ha"])
+    p["y_jan_apr"] = np.log(p["ha_jan_apr"].where(p["ha_jan_apr"] > 0))
     p["x"] = p["anom_days"] / 10.0
     # predicted exposure: slope of anomaly on season Nino 3.4 over 1981/82-2017/18, times Nino
     e = pd.read_parquet(DATA / "inputs" / "enso.parquet")
@@ -149,14 +160,19 @@ def main() -> None:
     p40 = build_panel("onset40_days")
     sens["onset_40mm"] = fit(p40, "x", CONLEY_KM)
     sens["without_unusable_cells"] = fit(p[p["usable"]], "x", CONLEY_KM)
+    # the second outcome (proposal, phase 3): timing. Not a gate; the outlook uses it.
+    pj = p.dropna(subset=["y_jan_apr"]).assign(y=lambda d: d["y_jan_apr"])
+    timing = {"jan_apr_area": fit(pj, "x", CONLEY_KM),
+              "note": "log January-April harvested area on the same onset anomaly; descriptive, not a check"}
     rec = {"id": "G-K3a", "name": GATE["name"], "kind": GATE["kind"], "rule": GATE["rule"],
            "status": "pass" if all(c["pass"] for c in clauses) else "fail", "clauses": clauses,
-           "primary": main_fit, "placebo": plc, "sensitivity": sens, "alpha": ALPHA,
+           "primary": main_fit, "placebo": plc, "sensitivity": sens, "timing": timing, "alpha": ALPHA,
            "outcome": "log harvested area, October-September (BPS KSA)"}
     (DATA / "check_G-K3a.json").write_text(json.dumps(rec, indent=1))
     print(f"  effect {main_fit['pct_per_10d']:.2f}% per 10 days, se {100 * main_fit['se']:.2f}, "
           f"p {main_fit['p_one_sided']:.4f}, n {main_fit['n']} ({main_fit['regencies']} regencies)")
     print(f"  placebo mean {100 * plc['mean_beta']:.2f}% per 10 days {plc['slopes']}")
+    print(f"  timing: January-April area {timing['jan_apr_area']['pct_per_10d']:.2f}% per 10 days")
     print(f"  G-K3a {rec['status']}; " + "; ".join(f"{k} {v['pct_per_10d']:.2f}% p {v['p_one_sided']:.3f}"
                                                    for k, v in sens.items()))
 
