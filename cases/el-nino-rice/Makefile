@@ -4,7 +4,7 @@
 
 PY := uv run python pipeline
 
-.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook
+.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate
 
 help:
 	@echo "inputs     copy/link the inputs other cases already hold -> data/inputs.json"
@@ -19,6 +19,7 @@ help:
 	@echo "mechanism  G-K1: late rains vs Nino 3.4, 1981-2025 -> data/check_G-K1.json"
 	@echo "outlook-onset  the 2026/27 onset range per regency, appended as an issue -> data/outlook_onset_issues.json"
 	@echo "outlook    G-K4: January-April forecast, backtested in pseudo-real time -> data/check_G-K4.json"
+	@echo "validate   every check into one record, refused if code/inputs moved since the freeze -> data/stats.json"
 	@echo "calendar   G-K2: was the 2023/24 harvest later? -> data/check_G-K2.json"
 	@echo "harvest    G-K3a: late rains and crop-year harvested area, the panel -> data/check_G-K3a.json"
 
@@ -63,3 +64,6 @@ outlook-onset:
 
 outlook:
 	$(PY)/outlook.py
+
+validate:
+	$(PY)/validate.py
