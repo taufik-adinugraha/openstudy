@@ -6,13 +6,15 @@
 
 PY := uv run python pipeline
 
-.PHONY: help official indicators portwatch extra coverage freeze checks validate export
+.PHONY: help official indicators portwatch extra comtrade-partners coverage timeline freeze checks validate export
 
 help:
 	@echo "official    BPS GDP and provincial GDP, quarterly, both sides -> data/official/"
 	@echo "indicators  BPS indicator tables (ports, factory output, electricity, mining, spending) -> data/indicators/"
 	@echo "portwatch   IMF PortWatch daily port calls and cargo, Indonesian ports -> data/indicators/portwatch.parquet"
 	@echo "extra       Susenas spending by province, UN Comtrade partner trade -> data/indicators/"
+	@echo "comtrade-partners  Indonesia's exports by partner (G-G7 sensitivity only; added after review) -> data/indicators/"
+	@echo "timeline    when each input was loaded, the rules committed and the freeze made -> data/timeline.json"
 	@echo "coverage    what each series covers: years, gaps, breaks; compares NOTHING with GDP -> data/coverage.json"
 	@echo "freeze      fingerprint code, pass marks, caveats and raw inputs BEFORE any check -> data/freeze.json"
 	@echo "checks      the eight pre-registered checks G-G1..G-G8 + PortWatch panel -> data/check_<id>.json"
@@ -33,6 +35,12 @@ coverage:
 
 extra:
 	$(PY)/ingest_extra.py
+
+comtrade-partners:
+	$(PY)/ingest_extra.py partners
+
+timeline:
+	$(PY)/timeline.py
 
 freeze:
 	$(PY)/freeze.py

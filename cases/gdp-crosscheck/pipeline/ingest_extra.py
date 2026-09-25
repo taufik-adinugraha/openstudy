@@ -113,7 +113,53 @@ def comtrade() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def comtrade_by_partner() -> pd.DataFrame:
+    """Indonesia's own exports to each partner, yearly, totals only (added 2026-09-26 after review).
+
+    Used only for a G-G7 sensitivity that decides nothing: the fixed partner panel's imports from
+    Indonesia over Indonesia's exports to the same partners (a matched denominator). Downloaded after
+    the first results were published; it changes no input the registered checks read.
+    """
+    rows = []
+    for y in YEARS:
+        dest = RAW / "comtrade" / f"idn_export_by_partner_totals_{y}.json"
+        if dest.exists():
+            j = json.loads(dest.read_text())
+        else:
+            q = {"period": y, "cmdCode": "TOTAL", "reporterCode": 360, "flowCode": "X", **TOTALS}
+            for attempt in range(5):
+                try:
+                    r = requests.get(COMTRADE, params=q, headers={"User-Agent": "openstudy-research"}, timeout=120)
+                    r.raise_for_status()
+                    j = r.json()
+                    break
+                except (requests.RequestException, ValueError):
+                    time.sleep(15 * (attempt + 1))
+            else:
+                raise SystemExit(f"Comtrade failed: exports by partner {y}")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(json.dumps(j))
+            time.sleep(3)
+        if len(j.get("data") or []) >= LIMIT:
+            raise SystemExit(f"Comtrade exports by partner {y}: capped at {LIMIT} rows")
+        for d in j.get("data") or []:
+            if d.get("partner2Code") not in (0, None) or d.get("motCode") not in (0, None) \
+                    or d.get("customsCode") not in ("C00", None):
+                continue
+            rows.append({"year": y, "partner": d.get("partnerCode"), "partner_name": d.get("partnerDesc"),
+                         "value_usd": d.get("primaryValue")})
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
+    import sys
+    out = DATA / "indicators"
+    out.mkdir(parents=True, exist_ok=True)
+    if sys.argv[1:] == ["partners"]:
+        p = comtrade_by_partner()
+        p.to_parquet(out / "comtrade_idn_exports_by_partner.parquet", index=False)
+        print(f"  Indonesia's exports by partner: {len(p)} rows, years {p['year'].min()}-{p['year'].max()}")
+        return
     out = DATA / "indicators"
     out.mkdir(parents=True, exist_ok=True)
     t = susenas_table()
