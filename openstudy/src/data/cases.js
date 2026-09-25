@@ -240,17 +240,17 @@ export const CASES = [
     slug: "riceasean", dir: "rice-asean",
     question: RICEASEAN.question,
     audience: "If you follow the rice season in Southeast Asia",
-    // Assembled by the case's pipeline from its check records (wording.answer), so the counts and
-    // the places cannot drift from the pages.
-    answer: RICEASEAN.answer,
+    // Assembled by the case's pipeline from its check records and season monitor (wording.answer_card), so the
+    // dates, counts and places cannot drift from the pages.
+    answer: RICEASEAN.answer_card,
     methods: "/riceasean/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
     operational: {
       verdict: "feasibility only",
-      scope: "Not as a forecast. The dashboard shows where each region's rains stand on the latest satellite rain when the site is published. A job on the research server logs Java's first onset calls every day so they can be scored when the final rain arrives; that check has not been scored yet.",
-      blocker: "The first calls rest on preliminary rain from few gauges and are untested until the final rain arrives. Planting and harvest figures arrive months late as provincial totals, and radar planting dates did not follow the official monthly figures closely enough to pass. Since one radar satellite stopped, parts of the region are seen by only one.",
-      needs: "The first-call check scored at the end of Java's season, the agencies' own station records, and planting dates below the province level.",
+      scope: "No. This is not a forecast. The dashboard is a snapshot: it shows the rains up to the date printed on it and changes only when the site is rebuilt. Each day a program on our research computer checks Java's rain and saves the first date it finds for the start of the rains in each regency or city. Those dates will be compared with the final rain data; that has not happened yet.",
+      blocker: "Our dates come from rainfall-only versions of the agencies' criteria and fall weeks before the agencies' own announcements, so they are not the official dates. The daily dates for Java rest on preliminary rain from few gauges and are untested until the final rain arrives. Official planting and harvest figures come as totals for whole provinces, and the radar's planting marks did not follow them closely enough to pass. Since Sentinel-1A stopped, Karawang is seen by one radar satellite.",
+      needs: "The early-date check scored at the end of Java's season, the agencies' own station records, and planting dates for districts or villages, not whole provinces.",
     },
     dash: "Rice Season Watch",
   },

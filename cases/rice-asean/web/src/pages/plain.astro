@@ -1,10 +1,9 @@
 ---
 // Rice Season Watch, in plain language.
 //
-// The page answers its question first, in straight sentences built from the records: where the
-// rains stand this season, whether they start later after a warm Pacific, and whether planting
-// follows. Then what the satellites can and cannot see, what the study cannot say, and the words
-// it uses. Every figure is imported (pipeline/export_web.py); no digit is typed into the prose.
+// The page answers its question first, with this season's dates, in sentences built from the records.
+// Each section opens with its answer. Every figure is imported (pipeline/export_web.py, hero.py); no
+// digit is typed into the prose.
 import "../styles/tokens.css";
 import OPS from "../data/operational.json";
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
@@ -12,12 +11,13 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&body=${encodeURIComponent(
       OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import { glossaryFor } from "../data/glossary.js";
+import { localGlossary } from "../lib/glossary_local.js";
 import __src from "./plain.astro?raw";
 import C from "../data/checks.json";
 import S from "../data/summary.json";
 import M from "../data/monitor.json";
 import FC from "../data/first_calls.json";
-import HR from "../data/hero_rains.json";
+import HR from "../data/hero_rains_small.json";
 import HeroRains from "../components/HeroRains.astro";
 import { day, pct, fix, word, seasonName } from "../lib/fmt.js";
 
@@ -26,80 +26,97 @@ const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id,
 const D = (id: string) => G[id].detail || {};
 const T = (id: string) => G[id].threshold;
 const O = (id: string) => G[id].outcome;
-const L = (id: string) => C.outcome_words[O(id)].label.toLowerCase();
-const RN = (r: string) => S.regions[r].name;
+const R = (r: string) => S.regions[r];
 const NORTH = ["mekong", "thai_central", "central_luzon", "tonle_sap"];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const list = (xs: string[]) => xs.length <= 1 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
-const ENSOtxt = (e: any) => `${e.anom > 0 ? "+" : e.anom < 0 ? "−" : ""}${fix(Math.abs(e.anom), 2)} °C`;
-const PACIFIC = M.enso.roni.anom >= 0.5 ? "The Pacific is warm this year." : M.enso.roni.anom <= -0.5
-  ? "The Pacific is cool this year." : "The Pacific is close to normal this year.";
+const signed = (x: number, d = 2) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${fix(Math.abs(x), d)}`;
 const J = M.java;
 const jBegun = J.available ? (J.status.onset || 0) + (J.status.onset_provisional || 0) : 0;
-const north = NORTH.map((r) => ({ r, name: RN(r), c: M.north[r].rules.country }));
-const started = north.filter((x) => x.c.region_onset != null);
 const [N0, N1] = M.normal_period;
-const vs = (x: any) => {
-  if (x.c.region_onset_days == null || x.c.normal_days == null) return "";
-  const d = Math.round(x.c.region_onset_days - x.c.normal_days);
+const vsUsual = (c: any) => {
+  const d = Math.round(c.region_onset_days - c.normal_days);
   return d === 0 ? "on the usual date" : `${Math.abs(d)} days ${d > 0 ? "later" : "earlier"} than usual`;
 };
+const agencyLine = (r: string) => {
+  const a = M.agency_2026[r];
+  if (!a || !a.agency) return "Cambodia has not published a rule, so we use BMKG's.";
+  const rows = a.rows;
+  if (!rows.length) return "";
+  if (a.agency === "srhmc") {
+    const ord = ["first", "second", "third", "fourth", "fifth"];
+    const k = rows.findIndex((x: any) => /not yet/i.test(x.quote || ""));
+    return `${cap(S.agency_short.srhmc)} made ${word(rows.length)} statements that do not agree: on ${list(rows.map((x: any) => day(x.date)))}${k >= 0 ? `; the ${ord[k]} said the season had not yet started` : ""}.`;
+  }
+  return `${S.agency_short[a.agency]} announced the start of its season on ${day(rows[0].date)}.`;
+};
+// Thailand: this rule fires weeks before TMD's announcements; under BMKG's rule the plain was early
+const tmd = D("G-R1").clauses?.tmd || {};
+const tmdWeeks = tmd.median_diff_days != null ? Math.round(Math.abs(tmd.median_diff_days) / 7) : null;
+const thaiC = M.north.thai_central.rules.country, thaiB = M.north.thai_central.rules.common;
+const thaiBmkg = thaiB?.region_onset_days != null ? Math.round(thaiB.region_onset_days - thaiB.normal_days) : null;
+const thaiNote = tmdWeeks != null ? `This version fires about ${word(tmdWeeks)} weeks before TMD's announcements; its "late" is against its own usual date, not TMD's.${thaiBmkg != null ? ` Under BMKG's rule the same plain was ${Math.abs(thaiBmkg)} days ${thaiBmkg < 0 ? "early" : "late"}.` : ""}` : "";
+const regionLine = (r: string) => {
+  const c = M.north[r].rules.country;
+  const u = R(r).unit_words;
+  const started = c.region_onset != null;
+  if (r === "tonle_sap" || c.dated < c.units)
+    return started ? `The rains have started in ${c.dated} of ${c.units} ${u}. In those ${u} the middle start date was ${day(c.region_onset)}, ${vsUsual(c)}.`
+      : `The rains have started in ${c.dated} of ${c.units} ${u}, fewer than half.`;
+  return started ? `The rains started around ${day(c.region_onset)}, ${vsUsual(c)}.` : "The rains have not started yet.";
+};
+const rulePlain = (r: string) => cap(R(r).rule_basis);
+// El Niño
+const ENSO = M.enso, WARM = C.enso_thresholds.warm;
+const djf = ENSO.roni_djf;
+const djfWord = djf ? (djf.anom <= C.enso_thresholds.cool ? "cool" : djf.anom >= WARM ? "warm" : "near normal") : "";
+// satellites
+const since = (p: string) => M.radar[p].since_s1a_end;
+const nSat = (p: string) => Object.keys(since(p).platforms_primary).length;
+const satNames = (p: string) => list(Object.keys(since(p).platforms_primary).sort().map((x: string) => x.replace("sentinel-", "Sentinel-").replace(/-(\d)([a-d])$/i, (_: string, a: string, b: string) => `-${a}${b.toUpperCase()}`)));
+const satLine = `The European radar satellite Sentinel-1A stopped on ${day(M.s1a.operations_ended, { year: true })}. An Giang is still seen by ${word(nSat("an_giang"))} satellites (${satNames("an_giang")}) on the viewing track we use, every ${since("an_giang").median_revisit_days_primary} days. Karawang is now seen by ${word(nSat("karawang"))} (${satNames("karawang")}), every ${since("karawang").median_revisit_days_primary} days, so a short flooding for planting can fall between two images.`;
+const R7 = D("G-R7").clauses || {}, R9 = D("G-R9").clauses || {}, R8 = D("G-R8");
+const rs = Object.values(R7).map((c: any) => c.r);
+const radarLine = O("G-R7") === "agrees" ? "The planting dates read from radar follow the official monthly figures in both areas."
+  : `The planting dates read from radar do not follow the official monthly figures closely enough (correlations of ${list(rs.map((r: number) => fix(r, 2)))}, where ${T("G-R7").agree_r} was needed).`;
+const cnnLine = `A model trained in Java counts ${fix(R8.model_mean_crops, 1)} rice crops a year in the An Giang area, where the official figure for the province is ${fix(R8.official_intensity, 1)}. That is within the mark we set in advance, but it compares one area about ${S.pilot_window_km} km across with a figure for the whole province, and says nothing about single fields.`;
+const shares = Object.values(R9).map((c: any) => c.matched_share);
+const oneSatLine = `A satellite passes over each place on more than one path. With one satellite, the planting dates from two paths matched for ${Math.round(Math.min(...shares) * 100)}–${Math.round(Math.max(...shares) * 100)}% of plantings. That is between our two marks (${Math.round(T("G-R9").disagree_matched * 100)}% and ${Math.round(T("G-R9").agree_matched * 100)}%), so the check cannot decide.`;
+// agencies
+const th1 = T("G-R1");
+const cl = D("G-R1").clauses || {};
+const agencyLines = [
+  cl.tmd && `Thailand (TMD): when we apply a rainfall-only version of TMD's criteria to satellite rain, our date comes about ${Math.round(Math.abs(cl.tmd.median_diff_days))} days ${cl.tmd.median_diff_days < 0 ? "before" : "after"} the date TMD announced, in a typical year. That is more than the ${th1.disagree_median_abs_days}-day limit we set in advance, so the check says "disagrees".`,
+  cl.pagasa && `Philippines (PAGASA): our date comes about ${Math.round(Math.abs(cl.pagasa.median_diff_days))} days ${cl.pagasa.median_diff_days < 0 ? "before" : "after"} PAGASA's. That is between our two marks (${th1.agree_median_abs_days} and ${th1.disagree_median_abs_days} days), so the check cannot decide.`,
+  cl.srhmc && `Southern Viet Nam (${S.agency_short.srhmc}): we found its announced dates for only ${cl.srhmc.years_found} years; the check needs ${th1.min_years}.`,
+].filter(Boolean);
+// planting
+const planting = C.answer_parts.planting;
+const t6 = (D("G-R6").seasons || []).filter((s: any) => s.testable);
+const mekongProvs = [...new Set(t6.flatMap((s: any) => s.provinces))];
+const r10 = D("G-R10");
+// the compact map's caption, passed to the map and to the glossary
+const javaStart = HR.regions.find((r: any) => r.key === "java")?.season_start;
+const mapCaption = `Each area is coloured by how early or late its rains started this year, compared with its usual date (${N0}–${N1}). Hatched means not started yet. On Java we look for the start from ${day(javaStart)}; none has started yet. Rain to ${day(HR.end, { year: true })}.`;
+const limits = [
+  "These are not the agencies' dates. Our rules are rainfall-only versions of the agencies' criteria; the agencies' own dates are the official ones.",
+  "Nothing here shows that El Niño delays planting or harvests.",
+  "The radar's planting marks are unconfirmed: the detector's monthly totals did not follow the official figures.",
+  `The model check compares one area about ${S.pilot_window_km} km across with a figure for a whole province; it says nothing about single fields.`,
+  `The Mekong result covers ${word(mekongProvs.length)} of the delta's ${R("mekong").n_provinces} provinces, in ${word(t6.length)} seasons; the Thai result covers only the lower Chao Phraya plain.`,
+  `${cap(word(S.order.length))} regions are not all of Southeast Asia.`,
+  S.scope_text,
+  "It does not show how much rice is lost to a late start. Harvests are not modelled here.",
+  "It does not use any agency's station data. All rainfall is from satellites and a few gauges, which can differ from what a weather station records.",
+  "It does not say what to do. There is no policy advice here.",
+];
+const opsRating = OPS.verdict === "feasibility only" ? `The site rates this case "${OPS.verdict}": it shows the method can be done, not that it is ready to guide decisions.` : `The site's readiness rating for this case is "${OPS.verdict}".`;
 
-// El Niño (G-R2), region by region, from the signs and the registered outcome.
-const R2 = D("G-R2").regions || {};
-const ensoRows = ["java", ...NORTH].map((r) => {
-  const v = R2[r] || {};
-  const dir = v.rho == null ? "neither later nor earlier" : v.rho > 0 ? "later" : "earlier";
-  const how = v.outcome === "agrees" ? "clearly enough to meet the mark set in advance"
-    : v.outcome === "disagrees" ? "so the expected link is not there" : "but not clearly enough to meet the mark";
-  return { r, name: RN(r), text: `the rains tend to start ${dir} after a warm Pacific, ${how}`, outcome: v.outcome };
-});
-const r2Agree = ensoRows.filter((e) => e.outcome === "agrees").map((e) => e.name);
-const ensoLead = O("G-R2") === "agrees"
-  ? (r2Agree.length === ensoRows.length ? `Yes. In all ${word(ensoRows.length)} regions the rains start later after a warm Pacific, clearly enough to meet the mark set in advance.`
-    : `Yes, in most of the regions: the rains start later after a warm Pacific in ${list(r2Agree)}.`)
-  : O("G-R2") === "disagrees"
-    ? `Not as expected. In ${word(D("G-R2").n_disagree)} of the ${word(ensoRows.length)} regions the rains do not start later after a warm Pacific.`
-    : `Not clearly. The link is strong enough to meet the mark set in advance in ${r2Agree.length ? list(r2Agree) : "none of the regions"}, and too weak elsewhere.`;
-const rho4 = D("G-R4").median_rho, rho5 = D("G-R5").median_rho;
-const plantThai = O("G-R4") === "not_testable"
-  ? `In the Thai Central Plain it cannot be tested: too few provinces' planting dates vary from year to year for a comparison.`
-  : O("G-R4") === "agrees" ? `In the Thai Central Plain, yes: main-season planting moves with the start of the rains in most provinces.`
-  : O("G-R4") === "disagrees" ? `In the Thai Central Plain, no: main-season planting does not move with the start of the rains.`
-  : `In the Thai Central Plain, not clearly: planting moves ${rho4 > 0 ? "a little with" : "against"} the rains, too weakly to meet the mark.`;
-const plantLuzon = O("G-R5") === "agrees" ? `In Central Luzon, yes: when the rains start late, more of the wet-season harvest slips into October to December.`
-  : O("G-R5") === "disagrees" ? `In Central Luzon, no: a late start of the rains does not push more of the wet-season harvest into October to December.`
-  : `In Central Luzon, not clearly: the wet-season harvest shifts ${rho5 > 0 ? "a little later" : "the other way"} when the rains start late, too weakly to meet the mark.`;
-const s6 = (D("G-R6").seasons || []).filter((s: any) => s.testable);
-const plantMekong = O("G-R6") === "not_testable"
-  ? `In the Mekong Delta it cannot be tested yet: the reports allow only ${word(s6.length)} season to be placed against the rains.`
-  : O("G-R6") === "agrees" ? `In the Mekong Delta, half the summer-autumn crop was sown before the rains began, in each of the ${word(s6.length)} seasons the reports allow us to test.`
-  : O("G-R6") === "disagrees" ? `In the Mekong Delta, half the summer-autumn crop was sown after the rains began, in each of the ${word(s6.length)} seasons the reports allow us to test.`
-  : `In the Mekong Delta, the seasons tested point different ways.`;
-const plantLead = [plantThai, plantLuzon, plantMekong];
-
-const R7 = D("G-R7").clauses || {}, R9 = D("G-R9").clauses || {};
-const r7dis = Object.values(R7).filter((c: any) => c.outcome === "disagrees").length;
-const radarLine = O("G-R7") === "agrees" ? "Radar planting dates follow the official monthly figures in both pilot areas."
-  : O("G-R7") === "disagrees" ? (r7dis === Object.keys(R7).length ? "Radar planting dates do not follow the official monthly figures closely enough in either pilot area."
-    : "Radar planting dates do not follow the official monthly figures closely enough in one of the two pilot areas.")
-  : "Radar planting dates follow the official monthly figures only loosely.";
-const cnnLine = O("G-R8") === "agrees" ? `A model trained in Java counts crops a year in the Mekong pilot close to the official figure (${fix(D("G-R8").model_mean_crops, 1)} against ${fix(D("G-R8").official_intensity, 1)}).`
-  : `A model trained in Java does not count crops a year correctly in the Mekong pilot: it finds ${fix(D("G-R8").model_mean_crops, 1)} crops a year where the official figure is ${fix(D("G-R8").official_intensity, 1)}.`;
-const oneSatLine = O("G-R9") === "agrees" ? "With a single satellite, two viewing tracks still date the same plantings."
-  : O("G-R9") === "disagrees" ? "With a single satellite, the two viewing tracks often do not date the same plantings."
-  : "With a single satellite, the two viewing tracks date the same plantings only part of the time.";
-const r1c = D("G-R1").clauses || {};
-const AG: Record<string, string> = { pagasa: "PAGASA", tmd: "TMD", srhmc: "Viet Nam's southern weather station" };
-const agencyLines = Object.entries(r1c).map(([k, c]: any) => c.outcome === "not_testable"
-  ? `${AG[k]}: not enough of its own declared dates could be found (${c.years_found} years).`
-  : `${AG[k]}: the rule ${c.outcome === "agrees" ? "gives much the same dates" : c.outcome === "disagrees" ? "gives different dates" : "gives dates that are close in some years and not in others"}; the typical gap is ${Math.round(c.median_abs_days)} days.`);
-
-const __glossary = glossaryFor(
-  __src.slice(__src.indexOf("\n---", 3)) + " " + [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" "),
-  [C.answer, ensoRows.map((e) => e.text), ensoLead, plantLead, radarLine, cnnLine, oneSatLine, agencyLines, C.lead, C.status_note,
-   C.gates.map((g: any) => [g.plain.question, g.label])]
-);
+const rendered = [C.answer, mapCaption, thaiNote, "not started", "provisional (rests on preliminary rain)",
+  NORTH.map((r) => [regionLine(r), rulePlain(r), agencyLine(r)]), C.answer_parts.enso, planting, radarLine, cnnLine,
+  oneSatLine, satLine, agencyLines, limits, C.plain_outcome_note, C.bug_fix_line, OPS.scope, OPS.blocker, OPS.needs, opsRating];
+const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 3)), rendered),
+  JSON.stringify(rendered) + __src);
 ---
 
 <html lang="en" data-case="riceasean" data-theme="dark">
@@ -108,8 +125,8 @@ const __glossary = glossaryFor(
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="When the rains start for rice in Southeast Asia, whether they start later after El Niño, and whether planting follows, in plain language." />
-    <meta name="twitter:description" content="When the rains start for rice in Southeast Asia, whether they start later after El Niño, and whether planting follows, in plain language." />
+    <meta property="og:description" content="When the rains start for the rice of five Southeast Asian regions, whether they start later after a warmer Pacific, and whether planting moves with them, in plain language." />
+    <meta name="twitter:description" content="When the rains start for the rice of five Southeast Asian regions, whether they start later after a warmer Pacific, and whether planting moves with them, in plain language." />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -117,7 +134,7 @@ const __glossary = glossaryFor(
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
     <meta property="og:title" content={`${S.question} — in plain language`} />
     <title>{S.question} — in plain language</title>
-    <meta name="description" content="When the rains start for rice in Southeast Asia, whether they start later after El Niño, and whether planting follows, in plain language." />
+    <meta name="description" content="When the rains start for the rice of five Southeast Asian regions, whether they start later after a warmer Pacific, and whether planting moves with them, in plain language." />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
   </head>
   <body>
@@ -132,90 +149,82 @@ const __glossary = glossaryFor(
         <div class="hero">
           <p class="eyebrow">Rice and the rains · {word(S.order.length)} regions of Southeast Asia</p>
           <h1>{S.question}</h1>
-          <p class="output">
-            {started.length === NORTH.length ? `This year the rains have started in all ${word(NORTH.length)} northern rice regions.`
-              : `This year the rains have started in ${word(started.length)} of the ${word(NORTH.length)} northern rice regions.`}
-            {" "}{J.available ? (jBegun === 0 ? "On Java they have not started yet." : `On Java they have started in ${jBegun} of ${J.regencies} regencies.`) : ""}
-            {" "}{C.answer}
-          </p>
+          <p class="output">{C.answer}</p>
         </div>
 
-        <HeroRains H={HR} idp="plain-rains" compact />
-        <p class="foot">This season's start of the rains in every district, against its usual date. The animated version is on
-        {" "}<a href={`${CASE_BASE}/`}>the dashboard</a>.</p>
+        <HeroRains H={HR} idp="plain-rains" compact thaiNote={thaiNote} caption={mapCaption} />
+        <p class="foot">The animated version is on <a href={`${CASE_BASE}/`}>the dashboard</a>.</p>
 
         <h2>This season so far</h2>
         <ul class="plainlist">
-          {north.map((x) => (
-            <li><b>{x.name}.</b> {x.c.region_onset ? `The rains started around ${day(x.c.region_onset)}${vs(x) ? `, ${vs(x)}` : ""}.` : "The rains have not started yet."}</li>
+          {NORTH.map((r) => (
+            <li><b>{R(r).name} ({R(r).country}).</b> {regionLine(r)} {rulePlain(r)}. {agencyLine(r)}{r === "thai_central" && thaiNote ? ` ${thaiNote}` : ""}</li>
           ))}
           {J.available && (
-            <li><b>{RN("java")}.</b> {jBegun === 0 ? `The rains have not started yet in any regency. Usually they start around ${day(J.normal)}.`
-              : `The rains have started in ${jBegun} of ${J.regencies} regencies. Usually they start around ${day(J.normal)}.`}</li>
+            <li><b>{R("java").name} ({R("java").country}).</b> {jBegun === 0 ? `The rains have not started yet in any of its ${J.regencies} ${R("java").unit_words}. They usually start around ${day(J.normal)}.`
+              : `The rains have started in ${jBegun} of ${J.regencies} ${R("java").unit_words}. They usually start around ${day(J.normal)}.`}</li>
           )}
         </ul>
-        <p>"Usually" means the middle date over {N0}–{N1}. Each country's weather agency has its own rule for when the rainy
-        season begins; we apply each rule to satellite rainfall over the rice fields. The latest rain data run to
-        {" "}{day(M.rain.daily_prelim_through, { year: true })}; the last few weeks are preliminary and can still change.</p>
-        <p>{PACIFIC} NOAA's official El Niño index stood at {ENSOtxt(M.enso.roni)} for {seasonName(M.enso.roni.season)} {M.enso.roni.year}.</p>
+        <p>We count a region as started once at least half its districts have started. "Usually" means the middle date over
+        {" "}{N0}–{N1}, on the same rule. Each country's weather agency has its own rule for when the rainy season starts,
+        except Cambodia, which has not published one. We apply a rainfall-only version of each rule to satellite rain over the
+        rice fields, and BMKG's rule in Cambodia. The latest rain data run to {day(M.rain.daily_prelim_through, { year: true })};
+        the last few weeks are preliminary and can still change.</p>
 
-        <h2>Do the rains start later after El Niño?</h2>
-        <p>{ensoLead}</p>
-        <ul class="plainlist">
-          {r2Agree.length !== ensoRows.length && ensoRows.map((e) => (<li><b>{e.name}:</b> {e.text}.</li>))}
-        </ul>
+        <h2>Do the rains start later after a warm Pacific?</h2>
+        <p>{O("G-R2") === "agrees" ? "Yes, as a tendency, and more strongly in some regions than in others." : O("G-R2") === "disagrees" ? "No, not as a rule." : "Not clearly."} {C.answer_parts.enso.join(" ")}</p>
+        {djf && (<p>This year's northern rains followed a {djfWord} Pacific winter: NOAA's El Niño index was {signed(djf.anom)} °C for
+        {" "}{seasonName(djf.season)} {djf.year}. It was {signed(ENSO.roni.anom)} °C for {seasonName(ENSO.roni.season)} {ENSO.roni.year};
+        {" "}{signed(WARM, 1)} °C or more counts as El Niño.</p>)}
         <p>{O("G-R3") === "agrees" ? "Using Indonesia's rule everywhere, instead of each country's own, does not change this answer."
-          : O("G-R3") === "disagrees" ? "Using Indonesia's rule everywhere, instead of each country's own, changes this answer in at least one region, so the answer depends on the rule."
-          : "Using Indonesia's rule everywhere, instead of each country's own, changes the answer in some regions, though not from one clear result to the opposite."}</p>
+          : O("G-R3") === "disagrees" ? "Using Indonesia's rule everywhere, instead of each country's own, changes this answer in at least one region."
+          : "Using Indonesia's rule everywhere, instead of each country's own, changes the answer in some regions."}</p>
 
-        <h2>Does planting follow the rain?</h2>
-        {plantLead.map((t) => (<p>{t}</p>))}
-        <p>Much of this rice is irrigated, so a late start of the rains need not delay planting. The official figures
-        also come as monthly or quarterly totals for whole provinces, which blur a shift of a week or two.</p>
+        <h2>Does planting move with the rains?</h2>
+        <p>Not clearly. {planting.join(" ")}</p>
+        <p>The Philippines reports harvests by quarter, not planting dates, so in Central Luzon we checked whether more of the
+        wet-season harvest falls in October to December when the rains start late. Much of this rice is irrigated, so a late
+        start of the rains does not have to delay planting. The official figures are monthly or quarterly totals for whole
+        provinces, which can hide a change of one or two weeks.</p>
+        <p class="fixline">{C.bug_fix_line} <a href={`${CASE_BASE}/article/#bug-fixes`}>What was fixed</a>.</p>
 
         <h2>Can satellites see planting?</h2>
-        <p>{radarLine} {cnnLine} {oneSatLine}</p>
-        <p>Radar sees through cloud. A field flooded for planting reflects little of the radar signal, so planting shows
-        as a sharp dip. We looked at two windows of paddy, one in Karawang on Java and one in An Giang in the Mekong
-        Delta. Since one of the two radar satellites stopped in {day(S.s1a_end, { year: true }).split(" ").slice(1).join(" ")}, parts of the region are seen by only one.</p>
+        <p>Partly. We tested radar in two areas of rice fields about {S.pilot_window_km} km across: Karawang in West Java and
+        An Giang in the Mekong Delta. Radar sees through cloud. A field flooded for planting sends back little of the radar
+        signal, so planting shows as a sharp drop in the signal. {radarLine}</p>
+        <p>{cnnLine} {oneSatLine}</p>
+        <p>{satLine}</p>
 
         <h2>Do our dates match the agencies' own?</h2>
+        <p>Not closely. Our dates come earlier than the dates the agencies announce.</p>
         <ul class="plainlist">{agencyLines.map((t) => (<li>{t}</li>))}</ul>
-        <p>The agencies declare one date for a wider area than ours, and some of their rules also use winds, which rainfall
-        data cannot show. So some difference is expected.</p>
+        <p>This does not mean an agency is wrong. The agency's date is the official one. It covers a wider area, and some agencies
+        also use winds, which rain data cannot show. Compare our dates with each other, not with the agency's calendar.</p>
 
         <h2>Can early calls be trusted?</h2>
-        <p>Each day, a job checks Java's rainfall and records the first time it calls a regency's rains as started on
-        preliminary data. {FC.n === 0 ? "No call has been made yet this season." : `It has made ${FC.n} calls so far.`} When the
-        final rainfall arrives, each call will be compared with the date the final data give. This check is waiting for data.</p>
+        <p>We do not know yet. Each day a program checks Java's rain and saves the first date it gives for the start of the rains
+        in each regency or city. {FC.n === 0 ? "No date has been saved yet this season." : `It has saved ${FC.n} so far.`} Each date
+        will be compared with the final rain data when they arrive. The check needs {r10.min_regencies} of them, at the latest by
+        {" "}{day(r10.deadline, { year: true })}.</p>
 
         <section class="limits">
           <h2>What this does not show</h2>
-          <ul>
-            <li>It does not show how much rice is lost to a late start. Harvests are not modelled here.</li>
-            <li>It does not show what farmers decided or why. The planting figures are provincial totals, and the radar
-            windows cover a small area.</li>
-            <li>It does not use any agency's station data. All rainfall is from satellites and a few gauges, which can
-            differ from what a weather station records.</li>
-            <li>It does not say what to do. There is no policy advice here.</li>
-            <li>A check that "agrees" means the evidence met a mark written in advance. It does not prove the link, and a
-            check that "disagrees" does not prove there is none.</li>
-          </ul>
+          <ul>{limits.map((t) => (<li>{t}</li>))}</ul>
         </section>
 
         <h2 id="operations">Can you plan with this?</h2>
         <p>{OPS.scope}</p>
         <p>{OPS.blocker}</p>
         <p><b>What it would need.</b> {OPS.needs}</p>
-        <p>The site's readiness rating for this case is "{OPS.verdict}".</p>
+        <p>{opsRating}</p>
 
         <h2>How it was checked, and by whom</h2>
-        <p>{S.author}. The {word(C.gates.length)} checks and their pass marks were written down and committed (commit {C.registered})
-        before any comparison was made. What had been seen before is listed on the technical page. A check that disagrees is
-        shown as it came out. {C.status_note}</p>
+        <p>{S.author}. The {word(C.gates.length)} checks and their pass marks were saved in a public, dated record (version
+        {" "}{C.registered}) before any comparison was made. Before writing the checks, the author had already seen some results;
+        the technical page lists them. {C.plain_outcome_note}</p>
         <p>The methods, each check as it was written, the full results and the sources are on
         {" "}<a href={`${CASE_BASE}/article/`}>the technical article</a>; <a href={`${CASE_BASE}/`}>the dashboard</a>
-        has this season's dates for every district.</p>
+        has this season's dates for every area.</p>
 
         {__glossary.length > 0 && (
           <details class="glossary">
@@ -257,35 +266,45 @@ const __glossary = glossaryFor(
       a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .skip { position: absolute; left: -999px; top: 0; }
       .skip:focus { left: 8px; top: 8px; z-index: 50; background: var(--surface); padding: 6px 10px; }
+      .dim { color: var(--ink-muted); }
       .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between;
         align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--ground) 92%, transparent);
         backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
       .bar .home { display: inline-flex; align-items: center; gap: 0.5rem; margin-right: auto; padding-right: 1rem;
         font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
-        color: var(--ink, #E8EAED); text-decoration: none; }
+        color: var(--ink); text-decoration: none; }
       .bar .home .mark { display: block; flex: 0 0 auto; }
       .bar .home .tld { color: var(--accent); }
       @media (max-width: 700px) { .bar .home .words { display: none; } }
       .bar { padding-left: max(24px, calc((100% - 40rem) / 2 + 24px)); padding-right: max(24px, calc((100% - 40rem) / 2 + 24px)); }
       @media (max-width: 30rem) { .bar { padding-left: 16px; padding-right: 16px; } }
-      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.1em; color: var(--accent); }
 
       .col { max-width: 40rem; margin: 0 auto; padding: 0 clamp(16px, 4vw, 22px); }
       .hero { padding: 56px 0 8px; }
       .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0; }
-      h1 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: clamp(2rem, 5.4vw, 2.9rem); line-height: 1.12; margin: 14px 0 18px; }
+      h1 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: clamp(1.9rem, 5.2vw, 2.7rem); line-height: 1.12; margin: 14px 0 18px; }
       h2 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 1.5rem; line-height: 1.25; margin: 2.4rem 0 0.7rem; }
       p { margin: 0 0 1rem; font-size: 1.04rem; }
-      .output { font-size: 1.2rem; line-height: 1.55; border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; }
+      .output { font-size: 1.12rem; line-height: 1.55; border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; }
       .plainlist { padding-left: 1.2rem; margin: 0 0 1rem; }
-      .plainlist li { margin: 0 0 0.5rem; }
+      .plainlist li { margin: 0 0 0.6rem; }
       .limits ul { padding-left: 1.2rem; margin: 0 0 1rem; }
       .limits li { margin: 0 0 0.6rem; font-size: 1rem; }
+      .fixline { font-size: 0.92rem; color: var(--ink-muted); border-left: 2px solid var(--hairline); padding-left: 10px; }
       .onward { margin-top: 2rem; font-size: 0.92rem; }
       .foot { color: var(--ink-muted); font-size: 0.86rem; line-height: 1.55; }
       .fixme { font-size: 0.86rem; color: var(--ink-muted); margin-bottom: 5rem; }
+      .tablebox { border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      .tablebox > summary { cursor: pointer; padding: 9px 12px; font-weight: 600; font-size: 0.9rem; }
+      .tw { overflow-x: auto; max-width: 100%; padding: 0 10px 10px; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+      caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding: 4px 0 8px; }
+      th, td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--hairline); }
+      thead th { color: var(--ink-muted); font-weight: 500; }
+      td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-data); font-size: 0.8rem; }
 
-      .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0; border: 1px solid var(--hairline, #2a2a2a); background: var(--surface); }
+      .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0; border: 1px solid var(--hairline); background: var(--surface); }
       .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
         font-size: 0.95rem; font-weight: 600; color: var(--ink); list-style: none; }
       .glossary > summary::-webkit-details-marker { display: none; }

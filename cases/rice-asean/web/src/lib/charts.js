@@ -8,6 +8,18 @@ export const W = 440;
 export const FS = 16;
 export const MAXW = 620;
 
+/** 300000 -> "300k", 1500000 -> "1.5M"; small numbers unchanged. */
+export function abbr(v) {
+  const a = Math.abs(v);
+  if (a >= 1e6) return `${+(v / 1e6).toFixed(1)}M`;
+  if (a >= 1e4) return `${+(v / 1e3).toFixed(0)}k`;
+  if (a >= 1e3) return `${+(v / 1e3).toFixed(1)}k`;
+  return String(+v.toFixed(2));
+}
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2025-10" -> "Oct 25". */
+export const monthLabel = (ym) => `${MON[Number(String(ym).slice(5, 7)) - 1]} ${String(ym).slice(2, 4)}`;
+
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const r1 = (x) => Math.round(x * 10) / 10;
 
@@ -28,8 +40,8 @@ const text = (x, y, s, { anchor = "start", fill = "var(--ink-muted)", weight = 4
   `<text x="${r1(x)}" y="${r1(y)}" text-anchor="${anchor}" fill="${fill}" font-weight="${weight}" font-size="${size}">${esc(s)}</text>`;
 
 /** Horizontal bars for values in [min, max] with labelled reference lines (e.g. pass marks). */
-export function hbars({ rows, min = -1, max = 1, refs = [], label, fmt = (v) => v.toFixed(2), color = "var(--s-radar)" }) {
-  const lw = 160, pad = 10, rowH = 32, top = 38;
+export function hbars({ rows, min = -1, max = 1, refs = [], label, fmt = (v) => v.toFixed(2), color = "var(--s-radar)", median = null }) {
+  const lw = 160, pad = 10, rowH = 32, top = 38 + Math.max(0, refs.length - 1) * (FS + 2);
   const x0 = lw + pad, x1 = W - 16;
   const sx = (v) => x0 + ((v - min) / (max - min)) * (x1 - x0);
   const h = top + rows.length * rowH + 30;
@@ -38,10 +50,15 @@ export function hbars({ rows, min = -1, max = 1, refs = [], label, fmt = (v) => 
     b += `<line x1="${r1(sx(t))}" x2="${r1(sx(t))}" y1="${top - 6}" y2="${h - 26}" stroke="var(--hairline)" />`;
     b += text(sx(t), h - 8, fmt(t).replace(/\.?0+$/, "") || "0", { anchor: "middle" });
   }
-  for (const r of refs) {
-    b += `<line x1="${r1(sx(r.v))}" x2="${r1(sx(r.v))}" y1="${top - 10}" y2="${h - 26}" stroke="var(--ink-muted)" stroke-dasharray="4 3" />`;
-    b += text(sx(r.v), top - 14, r.label, { anchor: r.anchor || "middle", size: FS });
-  }
+  refs.forEach((r, k) => {
+    const x = sx(r.v);
+    b += `<line x1="${r1(x)}" x2="${r1(x)}" y1="${top - 10}" y2="${h - 26}" stroke="var(--ink-muted)" stroke-dasharray="4 3" />`;
+    // keep the label inside the chart (estimated width), one line per mark
+    const w = String(r.label).length * FS * 0.55;
+    const anchor = x + w / 2 > W - 4 ? "end" : x - w / 2 < 4 ? "start" : "middle";
+    const lx = anchor === "end" ? Math.min(x + 4, W - 4) : anchor === "start" ? Math.max(x - 4, 4) : x;
+    b += text(lx, top - 16 - k * (FS + 2), r.label, { anchor, size: FS });
+  });
   const z = sx(Math.max(min, Math.min(max, 0)));
   rows.forEach((r, i) => {
     const y = top + i * rowH;
@@ -57,12 +74,17 @@ export function hbars({ rows, min = -1, max = 1, refs = [], label, fmt = (v) => 
     b += text(right ? xv + 5 : xv - 5, y + rowH / 2 + 5, fmt(r.value), { anchor: right ? "start" : "end", fill: "var(--ink)", size: FS });
   });
   b += `<line x1="${r1(z)}" x2="${r1(z)}" y1="${top - 6}" y2="${h - 26}" stroke="var(--ink-muted)" />`;
+  if (median != null) {
+    const xm = sx(Math.max(min, Math.min(max, median)));
+    b += `<line x1="${r1(xm)}" x2="${r1(xm)}" y1="${top - 4}" y2="${h - 26}" stroke="var(--ink)" stroke-width="2.5" />`;
+    b += text(xm + 92 > W ? xm - 4 : xm + 4, h - 30, `median ${fmt(median)}`, { anchor: xm + 92 > W ? "end" : "start", fill: "var(--ink)", size: FS });
+  }
   return svg(h, label, b);
 }
 
 /** Line chart over categorical x (months); several series on one y axis, with a legend. */
 export function lines({ x, series, label, yLabel, fmt = (v) => v.toFixed(2), every = 3, ymin = null }) {
-  const left = 52, right = 14, top = 40, bottom = 46, h = 300;
+  const left = 60, right = 14, top = 40, bottom = 50, h = 300;
   const all = series.flatMap((s) => s.values).filter((v) => v != null && isFinite(v));
   let lo = ymin ?? Math.min(0, ...all), hi = Math.max(...all, lo + 1e-9);
   const ticks = niceTicks(lo, hi, 4);
@@ -76,7 +98,9 @@ export function lines({ x, series, label, yLabel, fmt = (v) => v.toFixed(2), eve
     b += text(left - 6, sy(t) + 5, fmt(t), { anchor: "end" });
   }
   x.forEach((lab, i) => {
-    if (i % every === 0 || i === x.length - 1) b += text(sx(i), h - bottom + 20, lab, { anchor: "middle", size: FS });
+    const last = i === x.length - 1;
+    if (i % every === 0 || (last && i % every >= Math.ceil(every / 2)))
+      b += text(sx(i), h - bottom + 22, lab, { anchor: last ? "end" : i === 0 ? "start" : "middle", size: FS });
   });
   if (yLabel) b += text(left, 16, yLabel, { size: FS });
   let lx = left;
@@ -119,8 +143,8 @@ export function scatter({ points, label, xLabel, yLabel, diag = true, fmt = (v) 
 }
 
 /** Vertical bars over categories (counts or hectares). */
-export function vbars({ cats, values, label, fmt = (v) => String(Math.round(v)), color = "var(--s-radar)", every = 1, yLabel }) {
-  const left = 56, right = 12, top = 34, bottom = 44, h = 260;
+export function vbars({ cats, values, label, fmt = abbr, color = "var(--s-radar)", every = 1, yLabel }) {
+  const left = 58, right = 12, top = 34, bottom = 44, h = 260;
   const hi = Math.max(...values, 1e-9);
   const tk = niceTicks(0, hi, 4);
   if (tk[tk.length - 1] < hi) tk.push(+(tk[tk.length - 1] + (tk[1] - tk[0])).toFixed(10));
@@ -136,7 +160,9 @@ export function vbars({ cats, values, label, fmt = (v) => String(Math.round(v)),
     const v = values[i] || 0;
     const x = left + i * bw + 1;
     b += `<rect x="${r1(x)}" y="${r1(sy(v))}" width="${r1(Math.max(1, bw - 2))}" height="${r1(sy(0) - sy(v))}" rx="2" fill="${color}"><title>${esc(c)}: ${esc(fmt(v))}</title></rect>`;
-    if (i % every === 0 || i === cats.length - 1) b += text(x + bw / 2, h - bottom + 20, c, { anchor: "middle", size: FS });
+    const last = i === cats.length - 1;
+    if (i % every === 0 || (last && i % every >= Math.ceil(every / 2)))
+      b += text(x + bw / 2, h - bottom + 22, c, { anchor: last ? "end" : "middle", size: FS });
   });
   if (yLabel) b += text(left, 16, yLabel, { size: FS });
   return svg(h, label, b);

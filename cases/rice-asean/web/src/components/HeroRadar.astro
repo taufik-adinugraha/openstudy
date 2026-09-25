@@ -1,43 +1,50 @@
 ---
-// "Planting, seen by radar": the stored Sentinel-1 VH backscatter of one pilot window on its primary
-// orbit, one frame per acquisition, at 40 m, with the registered detector's planting events of each
-// acquisition tinted. The video and its frame list come from pipeline/hero.py; this lays them out.
+// Radar images of one pilot window of rice fields: the stored Sentinel-1 VH backscatter on one viewing
+// track, one frame per image, 40 m pixels, with the registered detector's possible plantings of each
+// image tinted. The video and its frame list come from pipeline/hero.py; this lays them out.
 import { day, n } from "../lib/fmt.js";
-interface Props { R: any; pilot: string; idp: string; base: string }
-const { R, pilot, idp, base } = Astro.props;
+interface Props { R: any; pilot: string; idp: string; base: string; r7?: string }
+const { R, pilot, idp, base, r7 = "" } = Astro.props;
 const P = R.pilots[pilot];
 const F = P.frames;
-const [lo, hi] = P.db;
+const [lo, hi] = R.db;
 const poster = F[P.poster_frame];
 const totalHa = F.reduce((a: number, f: any) => a + f.events_ha, 0);
+const plat = (p: string) => p.replace("sentinel-", "Sentinel-").replace(/-(\d)([a-d])$/i, (_: string, a: string, b: string) => `-${a}${b.toUpperCase()}`);
+const d0 = day(F[0].date, { year: true }), d1 = day(F[F.length - 1].date, { year: true });
 ---
 <figure class="hero-radar" id={idp} data-fps={P.fps} data-poster={P.poster_frame}>
-  <figcaption class="hv-cap"><b>{P.name}</b> <span class="dim">· Sentinel-1 VH, orbit {P.orbit.join(" ")}, {P.res_m} m</span></figcaption>
+  <figcaption class="hv-cap"><b>{P.name}</b> <span class="dim">· Sentinel-1 radar, one viewing track, {P.res_m} m pixels</span></figcaption>
   <div class="hv-frame">
-    <video muted playsinline loop preload="metadata" poster={`${base}/${P.files.poster}`} aria-label={`${P.name}: radar backscatter over the pilot's paddy, one frame per image from ${day(F[0].date, { year: true })} to ${day(F[F.length - 1].date, { year: true })}`}>
+    <video muted playsinline loop preload="none" poster={`${base}/${P.files.poster}`}
+      aria-label={`Radar time-lapse of rice fields in ${P.name}, ${F.length} images from ${d0} to ${d1}. Fields turn dark when flooded for planting and bright as rice grows; magenta marks fields where the detector found a possible planting.`}>
       <source src={`${base}/${P.files.webm}`} type="video/webm" />
       <source src={`${base}/${P.files.mp4}`} type="video/mp4" />
     </video>
   </div>
   <div class="hv-bar">
-    <button type="button" class="hr-play" data-play aria-pressed="false" aria-controls={`${idp}-range`}>Play</button>
-    <input type="range" id={`${idp}-range`} data-range min="0" max={F.length - 1} step="1" value={P.poster_frame} aria-label={`Image shown, ${P.name}`} />
-    <span class="hv-date" data-date>{day(poster.date, { short: true, year: true })}</span>
+    <button type="button" class="hr-play" data-play aria-controls={`${idp}-range`}>Play</button>
+    <span class="hr-end" aria-hidden="true">{day(F[0].date, { short: true, year: true })}</span>
+    <input type="range" id={`${idp}-range`} data-range min="0" max={F.length - 1} step="1" value={P.poster_frame}
+      aria-label={`Radar image shown, ${P.name}`} aria-valuetext={day(poster.date, { year: true })} />
+    <span class="hr-end" aria-hidden="true">{day(F[F.length - 1].date, { short: true, year: true })}</span>
   </div>
+  <p class="hv-date"><span class="dim">Image of</span> <b data-date>{day(poster.date, { year: true })}</b></p>
   <div class="hv-legend">
-    <span class="hv-scale"><span>{lo} dB</span><i aria-hidden="true"></i><span>{hi} dB</span></span>
-    <span><i class="hv-tint" aria-hidden="true"></i>planting dated on this image by the detector</span>
-    <span class="dim">dark = flooded field or water; bright = growing rice</span>
+    <span class="hv-scale"><span>weak echo, {lo} dB</span><i aria-hidden="true"></i><span>strong echo, {hi} dB</span></span>
+    <span><i class="hv-sw hv-nodata" aria-hidden="true"></i>not rice field, or no data</span>
+    <span><i class="hv-sw hv-tint" aria-hidden="true"></i>possible planting (detector output; its monthly totals did not follow the official figures, G-R7)</span>
   </div>
-  <script type="application/json" data-frames set:html={JSON.stringify(F.map((f: any) => [f.date, f.events_ha]))}></script>
-  <p class="hv-note">{F.length} images from {day(F[0].date, { year: true })} to {day(F[F.length - 1].date, { year: true })}; the detector dated
-  {n(totalHa)} hectares of planting on them. The still shows {day(poster.date, { year: true })}, the image with the most planting dated.</p>
+  <script type="application/json" data-frames set:html={JSON.stringify(F.map((f: any) => f.date))}></script>
+  <p class="hv-note">{F.length} images from {d0} to {d1}; the detector marks {n(totalHa)} hectares of possible planting on
+  them, and a field planted several times counts each time. The still shows {day(poster.date, { year: true })}, the image with
+  the most marked. Both areas use the same grey scale. {r7}</p>
   <details class="tablebox">
     <summary>Every image as a table</summary>
     <div class="tw"><table>
-      <caption>{P.name}: images on the primary orbit and the planting the detector dated on each</caption>
-      <thead><tr><th scope="col">Image</th><th scope="col">Satellite</th><th scope="col">Planting dated, ha</th></tr></thead>
-      <tbody>{F.map((f: any) => (<tr><th scope="row">{day(f.date, { short: true, year: true })}</th><td>{f.platform.replace("sentinel-", "Sentinel-").replace(/-(\d)([a-d])/i, (_: string, a: string, b: string) => `-${a}${b.toUpperCase()}`)}</td><td class="num">{n(f.events_ha)}</td></tr>))}</tbody>
+      <caption>{P.name}: images on one viewing track, their satellite, and the possible planting the detector marks on each</caption>
+      <thead><tr><th scope="col">Image</th><th scope="col">Satellite</th><th scope="col">Detector events, ha</th></tr></thead>
+      <tbody>{F.map((f: any) => (<tr><th scope="row">{day(f.date, { short: true, year: true })}</th><td>{plat(f.platform)}</td><td class="num">{n(f.events_ha)}</td></tr>))}</tbody>
     </table></div>
   </details>
 </figure>
@@ -45,15 +52,17 @@ const totalHa = F.reduce((a: number, f: any) => a + f.events_ha, 0);
 <style is:global>
   .hero-radar { margin: 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); min-width: 0; }
   .hv-cap { font-size: 0.88rem; margin: 0 0 6px; }
-  .hv-frame { position: relative; width: 100%; max-width: 30rem; aspect-ratio: 1; background: #1A2027; border-radius: 4px; overflow: hidden; }
+  .hv-frame { position: relative; width: 100%; max-width: 30rem; aspect-ratio: 1; background: var(--hv-nodata); border-radius: 4px; overflow: hidden; }
   .hv-frame video { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-  .hv-bar { display: flex; gap: 10px; align-items: center; margin: 8px 0 4px; max-width: 30rem; }
+  .hv-bar { display: flex; gap: 8px; align-items: center; margin: 8px 0 2px; max-width: 30rem; }
   .hv-bar input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 0; }
-  .hv-date { font-family: var(--font-data); font-size: 0.88rem; white-space: nowrap; min-width: 7.5rem; text-align: right; }
+  .hv-date { font-family: var(--font-data); font-size: 0.88rem; margin: 2px 0 4px; }
   .hv-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 0.82rem; margin: 4px 0; }
-  .hv-scale { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-data); }
-  .hv-scale i { display: inline-block; width: 90px; height: 10px; border-radius: 2px; background: linear-gradient(90deg, #1B1B1B, #777777, #EEEEEE); border: 1px solid var(--hairline); }
-  .hv-tint { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: #F2A541; margin-right: 5px; vertical-align: -1px; }
+  .hv-scale { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-data); font-size: 0.78rem; }
+  .hv-scale i { display: inline-block; width: 80px; height: 10px; border-radius: 2px; background: linear-gradient(90deg, var(--hv-grey-lo), var(--hv-grey-mid), var(--hv-grey-hi)); border: 1px solid var(--hairline); }
+  .hv-sw { display: inline-block; width: 13px; height: 13px; border-radius: 2px; margin-right: 5px; vertical-align: -2px; border: 1px solid var(--hairline); }
+  .hv-nodata { background: var(--hv-nodata); }
+  .hv-tint { background: var(--hv-tint-seen); }
   .hv-note { font-size: 0.84rem; color: var(--ink-muted); margin: 6px 0 0; }
 </style>
 
@@ -63,18 +72,27 @@ const totalHa = F.reduce((a: number, f: any) => a + f.events_ha, 0);
     const range = fig.querySelector<HTMLInputElement>("[data-range]")!;
     const btn = fig.querySelector<HTMLButtonElement>("[data-play]")!;
     const dateEl = fig.querySelector<HTMLElement>("[data-date]")!;
-    const frames: [string, number][] = JSON.parse(fig.querySelector("[data-frames]")!.textContent || "[]");
+    const frames: string[] = JSON.parse(fig.querySelector("[data-frames]")!.textContent || "[]");
     const fps = Number(fig.dataset.fps);
-    const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    const show = (i: number) => { range.value = String(i); dateEl.textContent = fmt(frames[i][0]); };
-    const seek = (i: number) => { v.currentTime = (i + 0.5) / fps; show(i); };
-    v.addEventListener("timeupdate", () => { if (!v.paused) show(Math.min(frames.length - 1, Math.floor(v.currentTime * fps))); });
-    const sync = () => { btn.textContent = v.paused ? "Play" : "Pause"; btn.setAttribute("aria-pressed", String(!v.paused)); };
+    const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const show = (i: number) => { const t = fmt(frames[i]); range.value = String(i); dateEl.textContent = t; range.setAttribute("aria-valuetext", t); };
+    const frameAt = (t: number) => Math.max(0, Math.min(frames.length - 1, Math.floor(t * fps + 1e-6)));
+    const seek = (i: number) => { if (v.readyState === 0) v.load(); v.currentTime = (i + 0.5) / fps; show(i); };
+    // the date follows the frame on screen (per decoded frame where the browser can say so)
+    const vfc = (v as any).requestVideoFrameCallback?.bind(v);
+    if (vfc) {
+      const onFrame = (_now: number, meta: any) => { show(frameAt(meta.mediaTime)); vfc(onFrame); };
+      vfc(onFrame);
+    } else {
+      v.addEventListener("timeupdate", () => { if (!v.paused) show(frameAt(v.currentTime)); });
+    }
+    const sync = () => { btn.textContent = v.paused ? "Play" : "Pause"; };
     v.addEventListener("play", sync); v.addEventListener("pause", sync);
-    btn.addEventListener("click", () => { if (v.paused) v.play(); else v.pause(); });
+    btn.addEventListener("click", () => { if (v.paused) v.play().catch(() => {}); else v.pause(); });
     range.addEventListener("input", () => { v.pause(); seek(Number(range.value)); });
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduce) {
+    const saveData = (navigator as any).connection?.saveData === true;
+    if (!reduce && !saveData) {
       const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); v.currentTime = 0; v.play().catch(() => {}); } }, { threshold: 0.3 });
       io.observe(fig);
     }

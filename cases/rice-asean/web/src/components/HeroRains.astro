@@ -1,85 +1,112 @@
 ---
-// "The rains arriving": each district of the five regions fills in on the day this season's rains
-// started under its country's rule, coloured by days early or late against its own normal. Drawn at
-// build time from hero_rains.json (pipeline/hero.py, from the frozen onset table and the live log), so
-// the page shows the season's latest state with no script; the script only replays it.
+// "The rains arriving": each unit of the five regions is coloured on the day this season's rains
+// started, on a rainfall-only version of its agency's criteria (BMKG's in Cambodia), by how many days
+// early or late that was against the unit's own usual date. Drawn at build time from the hero record
+// (pipeline/hero.py), so the page shows the season's latest state with no script; the script only
+// replays it. `compact` is the lighter still for the plain page.
 import { day, word } from "../lib/fmt.js";
-interface Props { H: any; idp: string; compact?: boolean }
-const { H, idp, compact = false } = Astro.props;
+interface Props { H: any; idp: string; compact?: boolean; thaiNote?: string; caption?: string }
+const { H, idp, compact = false, thaiNote = "", caption = "" } = Astro.props;
 const [N0, N1] = H.normal;
 const endLabel = day(H.end, { year: true });
-const total = H.regions.reduce((a: number, r: any) => a + r.n_units, 0);
-const started = H.regions.reduce((a: number, r: any) => a + r.started, 0);
-const CL = ["more than 15 days early", "5 to 15 days early", "within 5 days of normal", "5 to 15 days late", "more than 15 days late"];
-const ruleName: Record<string, string> = { bmkg: "BMKG's rule", vn_south: "Viet Nam's southern rule", tmd: "TMD's rule", pagasa: "PAGASA's rule" };
-const summary = H.regions.map((r: any) => `${r.name}: ${r.started} of ${r.n_units} districts started`).join("; ");
+const [b0, b1, b2, b3] = H.bins;
+// legend from the record's bins, on whole days (as the colours are assigned)
+const CL = [`more than ${-b0} days early`, `${-b1 + 1} to ${-b0} days early`, `within ${b2} days of usual`,
+  `${b2 + 1} to ${b3} days late`, `more than ${b3} days late`];
 const nClass = (r: any, c: string) => r.units.filter((u: any) => u.c === c).length;
+const nameOf = (r: any) => `${r.name} (${r.country})`;
+const aria = (r: any) => `${nameOf(r)}: ${r.started} of ${r.n_units} ${r.unit_words} started` +
+  (r.started ? `; ${H.classes.map((c: string, i: number) => `${nClass(r, c)} ${CL[i]}`).filter((t: string) => !t.startsWith("0 ")).join(", ")}` : "");
+const summary = H.regions.map((r: any) => `${r.name}: ${r.started} of ${r.n_units} ${r.unit_words} started`).join("; ");
+const javaReg = H.regions.find((r: any) => r.key === "java");
+const startLabel = day(H.start), endShort = day(H.end);
+const pat = `${idp}-hatch`;
 ---
-<figure class={`hero-rains${compact ? " compact" : ""}`} id={idp} data-start={H.start} data-days={H.days}>
+<figure class={`hero-rains${compact ? " compact" : ""}`} id={idp} data-start={H.start} data-days={H.days} style={`--hatch:url(#${pat})`}>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs><pattern id={pat} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="5" height="5" fill="var(--surface-raised)" /><line x1="0" y1="0" x2="0" y2="5" stroke="var(--idle)" stroke-width="1.2" />
+    </pattern></defs>
+  </svg>
   {!compact && (
     <div class="hr-bar">
       <div class="hr-date"><span class="hr-lab">Showing</span> <b data-date>{endLabel}</b></div>
       <div class="hr-ctl">
-        <button type="button" class="hr-play" data-play aria-pressed="false" aria-controls={`${idp}-range`}>Play</button>
-        <input type="range" id={`${idp}-range`} data-range min="0" max={H.days} step="1" value={H.days} aria-label="Day of the season shown on the map" />
+        <button type="button" class="hr-play" data-play aria-controls={`${idp}-range`}>Play</button>
+        <span class="hr-end" aria-hidden="true">{startLabel}</span>
+        <input type="range" id={`${idp}-range`} data-range min="0" max={H.days} step="1" value={H.days}
+          aria-label="Day of the season shown on the maps" aria-valuetext={endLabel} />
+        <span class="hr-end" aria-hidden="true">{endShort}</span>
       </div>
     </div>
   )}
+  <div class="hr-key">
+    {H.classes.map((c: string, i: number) => (<span><i class={`sw c${c}`} aria-hidden="true"></i>{CL[i]}</span>))}
+    <span><i class="sw off" aria-hidden="true"></i>not started</span>
+    <span><i class="sw prov" aria-hidden="true"></i>provisional (rests on preliminary rain)</span>
+  </div>
   <div class="hr-grid">
     {H.regions.map((r: any) => (
       <div class={`hr-reg${r.key === "java" ? " wide" : ""}`}>
-        <div class="hr-cap"><b>{r.name}</b> <span class="hr-n"><span data-count={r.key}>{r.started}</span> of {r.n_units} started</span></div>
-        <svg viewBox={`0 0 ${r.w} ${r.h}`} role="img" aria-label={`${r.name}: districts coloured by when this season's rains started against normal`}>
+        <div class="hr-cap"><b>{nameOf(r)}</b> <span class="hr-n"><span data-count={r.key}>{r.started}</span> of {r.n_units} started</span></div>
+        <svg viewBox={`0 0 ${r.w} ${r.h}`} role="img" aria-label={aria(r)}>
           <path class="hr-land" d={r.land} />
           {r.units.map((u: any) => (
-            <path class={`hr-u ${u.t != null && u.c ? `on c${u.c}` : "off"}${u.p ? " prov" : ""}`} data-t={u.t ?? ""} data-c={u.c ?? ""} d={u.d}><title>{u.n}: {u.t != null ? `${day(new Date(Date.parse(H.start + "T00:00:00Z") + u.t * 86400000).toISOString().slice(0, 10))}${u.a != null ? `, ${Math.abs(u.a)} days ${u.a > 0 ? "late" : u.a < 0 ? "early" : "(normal)"}` : ""}${u.p ? ", provisional" : ""}` : "not started"}</title></path>
+            <path class={`hr-u ${u.t != null && u.c ? `on c${u.c}` : "off"}${u.p ? " prov" : ""}`} data-t={u.t ?? ""} data-c={u.c ?? ""} d={u.d}><title>{u.n}: {u.t != null ? `${day(new Date(Date.parse(H.start + "T00:00:00Z") + u.t * 86400000).toISOString().slice(0, 10))}${u.a != null ? (u.a === 0 ? ", on its usual date" : `, ${Math.abs(u.a)} days ${u.a > 0 ? "late" : "early"}`) : ""}${u.p ? ", provisional" : ""}` : "not started"}</title></path>
           ))}
         </svg>
+        {r.key === "thai_central" && thaiNote && (<p class="hr-note-reg">{thaiNote}</p>)}
       </div>
     ))}
   </div>
   <figcaption>
-    <span class="hr-key">
-      {H.classes.map((c: string, i: number) => (<span><i class={`sw c${c}`} aria-hidden="true"></i>{CL[i]}</span>))}
-      <span><i class="sw off" aria-hidden="true"></i>not started</span>
-      <span><i class="sw prov" aria-hidden="true"></i>provisional (rests on preliminary rain)</span>
-    </span>
-    <span class="hr-note">Each district fills on the day its rains started this season under its country's rule; the colour is the
-    difference from its own median start over {N0}–{N1}. {summary}, on rain to {endLabel}. Java's {H.java.season} season began on
-    {day(H.regions.find((r: any) => r.key === "java")?.season_start)}; its regencies stay unfilled until the daily job calls them.
-    Land: {H.land_source}.</span>
+    {compact ? (
+      <span class="hr-note">{caption}</span>
+    ) : (
+      <span class="hr-note">Each district is coloured on the day its rains started this season, on a rainfall-only version of
+      its agency's criteria (winds and station counts left out; BMKG's in Cambodia); the colour is the difference from its
+      own median start over {N0}–{N1}. These are not the agencies' dates.
+      {summary}; rain to {endLabel}. Java's {H.java.season} season is searched from {day(javaReg?.season_start)}; its regencies
+      and cities stay unfilled until the daily check calls them. Land outlines: {H.land_source}.</span>
+    )}
   </figcaption>
-  {!compact && (
-    <details class="tablebox">
-      <summary>The map as a table</summary>
-      <div class="tw"><table>
-        <caption>Districts by this season's start of the rains against normal, rain to {endLabel}</caption>
-        <thead><tr><th scope="col">Region</th><th scope="col">Rule</th><th scope="col">Started</th>{CL.map((c) => (<th scope="col">{c}</th>))}<th scope="col">Provisional</th></tr></thead>
-        <tbody>{H.regions.map((r: any) => (<tr><th scope="row">{r.name}</th><td>{ruleName[r.rule]}</td><td class="num">{r.started} of {r.n_units}</td>{H.classes.map((c: string) => (<td class="num">{nClass(r, c)}</td>))}<td class="num">{r.units.filter((u: any) => u.p).length}</td></tr>))}</tbody>
-      </table></div>
-    </details>
-  )}
+  <details class="tablebox">
+    <summary>The map as a table</summary>
+    <div class="tw"><table>
+      <caption>Areas by this season's start of the rains against their usual date, rain to {endLabel}</caption>
+      <thead><tr><th scope="col">Region</th><th scope="col">Started</th>{CL.map((c) => (<th scope="col">{c}</th>))}<th scope="col">Provisional</th></tr></thead>
+      <tbody>{H.regions.map((r: any) => (<tr><th scope="row">{nameOf(r)}</th><td class="num">{r.started} of {r.n_units}</td>{H.classes.map((c: string) => (<td class="num">{nClass(r, c)}</td>))}<td class="num">{r.units.filter((u: any) => u.p).length}</td></tr>))}</tbody>
+    </table></div>
+  </details>
 </figure>
 
 <style is:global>
   .hero-rains { margin: 0 0 20px; padding: 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); min-width: 0; }
-  .hr-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+  .hr-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 0 0 8px; }
   .hr-date { font-family: var(--font-data); font-size: 0.95rem; }
-  .hr-date b { font-size: 1.15rem; color: var(--ink); }
+  .hr-date b { font-size: 1.15rem; color: var(--ink); display: inline-block; min-width: 11.5em; }
   .hr-lab { color: var(--ink-muted); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
-  .hr-ctl { display: flex; gap: 10px; align-items: center; flex: 1 1 16rem; max-width: 34rem; }
+  .hr-ctl { display: flex; gap: 8px; align-items: center; flex: 1 1 18rem; max-width: 36rem; min-width: 0; }
   .hr-ctl input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 0; }
+  .hr-end { font-family: var(--font-data); font-size: 0.75rem; color: var(--ink-muted); white-space: nowrap; }
   .hr-play { font: 600 0.85rem var(--font-body); color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-  .hr-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .hr-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 10px; font-size: 0.84rem; color: var(--ink); }
+  .hr-key .sw { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 5px; vertical-align: -2px; }
+  .hr-key .sw.off { background: repeating-linear-gradient(45deg, var(--surface-raised) 0 3px, var(--idle) 3px 4.2px); border: 1px solid var(--idle); }
+  .hr-key .sw.prov { background: none; border: 1.5px dashed var(--ink); }
+  .hr-grid { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 60rem) { .hr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .hr-reg { min-width: 0; }
   .hr-reg.wide { grid-column: 1 / -1; }
   .hr-reg svg { display: block; width: 100%; height: auto; }
   .hr-reg.wide svg { max-height: 16rem; }
   .hr-cap { font-size: 0.86rem; margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 2px 8px; }
-  .hr-n { color: var(--ink-muted); font-family: var(--font-data); font-size: 0.8rem; }
+  .hr-n { color: var(--ink-muted); font-family: var(--font-data); font-size: 0.8rem; white-space: nowrap; }
+  .hr-n [data-count] { display: inline-block; min-width: 3ch; text-align: right; }
+  .hr-note-reg { font-size: 0.8rem; color: var(--ink-muted); margin: 4px 0 0; line-height: 1.45; }
   .hr-land { fill: var(--surface-raised); stroke: var(--hairline); stroke-width: 0.8; }
   .hr-u { stroke: var(--surface); stroke-width: 0.6; transition: fill 120ms linear; }
-  .hr-u.off { fill: var(--ground); stroke: var(--idle); stroke-width: 0.5; stroke-opacity: 0.6; }
+  .hr-u.off { fill: var(--hatch); stroke: var(--idle); stroke-width: 1.1; }
   .hr-u.on.ce2, .sw.ce2 { fill: var(--div-e2); background: var(--div-e2); }
   .hr-u.on.ce1, .sw.ce1 { fill: var(--div-e1); background: var(--div-e1); }
   .hr-u.on.c0, .sw.c0 { fill: var(--div-0); background: var(--div-0); }
@@ -87,13 +114,11 @@ const nClass = (r: any, c: string) => r.units.filter((u: any) => u.c === c).leng
   .hr-u.on.cl2, .sw.cl2 { fill: var(--div-l2); background: var(--div-l2); }
   .hr-u.on.prov { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 3 2; }
   .hero-rains figcaption { margin-top: 10px; font-size: 0.84rem; color: var(--ink-muted); }
-  .hr-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 6px; color: var(--ink); }
-  .hr-key .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-  .hr-key .sw.off { background: var(--ground); border: 1px solid var(--idle); }
-  .hr-key .sw.prov { background: none; border: 1.5px dashed var(--ink); }
   .hr-note { display: block; }
+  .hero-rains .tablebox { margin-top: 10px; }
   .hero-rains.compact { padding: 10px; }
-  .hero-rains.compact .hr-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+  .hero-rains.compact .hr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-rains.compact .hr-key { font-size: 0.8rem; }
   @media (prefers-reduced-motion: reduce) { .hr-u { transition: none; } }
 </style>
 
@@ -117,12 +142,14 @@ const nClass = (r: any, c: string) => r.units.filter((u: any) => u.c === c).leng
         if (on) n[x.reg] = (n[x.reg] || 0) + 1;
       }
       for (const [k, e] of Object.entries(counters)) e.textContent = String(n[k] || 0);
-      dateEl.textContent = fmt(d);
+      const label = fmt(d);
+      dateEl.textContent = label;
       range.value = String(d);
+      range.setAttribute("aria-valuetext", label);
     };
     let raf = 0, t0 = 0, d0 = 0, playing = false;
     const PER_DAY = 55;                        // ms per day of the season
-    const stop = () => { playing = false; cancelAnimationFrame(raf); btn.textContent = "Play"; btn.setAttribute("aria-pressed", "false"); };
+    const stop = () => { playing = false; cancelAnimationFrame(raf); btn.textContent = "Play"; };
     const tick = (now: number) => {
       const d = Math.min(days, d0 + Math.floor((now - t0) / PER_DAY));
       set(d);
@@ -132,7 +159,7 @@ const nClass = (r: any, c: string) => r.units.filter((u: any) => u.c === c).leng
     const play = () => {
       if (Number(range.value) >= days) set(0);
       d0 = Number(range.value); t0 = performance.now(); playing = true;
-      btn.textContent = "Pause"; btn.setAttribute("aria-pressed", "true");
+      btn.textContent = "Pause";
       raf = requestAnimationFrame(tick);
     };
     btn.addEventListener("click", () => (playing ? stop() : play()));

@@ -1,29 +1,35 @@
 {
  "freeze": {
-  "digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-  "frozen": "2026-09-25T20:37:36Z",
-  "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
-  "freezes": 3,
-  "short": "95ec9f158e0c",
+  "digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+  "frozen": "2026-09-25T22:52:11Z",
+  "freezes": 4,
+  "short": "c18cd1604357",
   "history": [
    {
     "frozen": "2026-09-25T20:10:52Z",
     "digest": "6f2f6abc33a6",
-    "note": "phase B, before the first real run: code e1b1aaf, An Giang radar from 2022-01-01, agency dates, transcribed sown area",
+    "label": "before the first run",
     "n_code": 33,
     "n_inputs": 586
    },
    {
     "frozen": "2026-09-25T20:30:12Z",
     "digest": "7bea5fe72636",
-    "note": "V1: onset table rebuilt after the cell-share fix (only 2026 cell-share rows changed, 436 of 80270, see data/runs/onset_V1_diff.json); code 3a hero exporter listed; every check re-run",
+    "label": "after fixing this season's onset dates",
     "n_code": 33,
     "n_inputs": 586
    },
    {
     "frozen": "2026-09-25T20:37:36Z",
     "digest": "95ec9f158e0c",
-    "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
+    "label": "after fixing the Mekong sowing check",
+    "n_code": 33,
+    "n_inputs": 586
+   },
+   {
+    "frozen": "2026-09-25T22:52:11Z",
+    "digest": "c18cd1604357",
+    "label": "after removing two reservoirs and a forest area from Java's list; the answer's wording revised",
     "n_code": 33,
     "n_inputs": 586
    }
@@ -61,9 +67,26 @@
    ]
   }
  },
- "lead": "Of the ten checks, three agree with the expectation written in advance, four disagree, two are inconclusive and one is waiting for data.",
- "answer": "After a warm Pacific the rains start later in all five rice regions checked. Planting follows the rain in the Mekong Delta; it does not in the Thai Central Plain; the evidence cannot decide in Central Luzon.",
- "question": "When do the rains start for Southeast Asia's rice, and does planting follow?",
+ "lead": "Of the ten checks written in advance, three agree with their expectation, four disagree, two cannot decide and one is waiting for data.",
+ "answer": "This year the rains in the four regions north of the equator started 7 to 40 days later than usual, between 30 April and 21 July, on a rainfall-only version of each agency's criteria (BMKG's in Cambodia). On Java they have not started yet; they usually start around 11 November. This year's northern rains followed a cool Pacific winter (December to February 2026, relative ONI −0.91 °C). Over 1981–2025, the rains tended to start later after a warmer Pacific (December to February before the rains in the north; July to September on Java) and earlier after a cooler one. The link is strong in Java and the Mekong Delta, moderate in Central Luzon and weak in the Thai plain and the Tonle Sap. In the Thai Central Plain, main-season planting in the lower Chao Phraya plain, most of it irrigated, moves very little with the start of the rains (median rank correlation 0.07, below the mark set in advance). In Central Luzon, whether the wet-season harvest moves with the rains is too weak to say. In the Mekong Delta, in the two seasons that could be tested (2025 and 2026), half the summer-autumn crop was sown 18–26 days after the rains began; this shows the order, not that sowing waits for the rain.",
+ "answer_card": "This year the rains in the four regions north of the equator started 7 to 40 days later than usual, between 30 April and 21 July, on a rainfall-only version of each agency's criteria (BMKG's in Cambodia). On Java they have not started yet; they usually start around 11 November. Over 1981–2025, the rains tended to start later after a warmer Pacific. Main-season planting in the Thai plain moves very little with the rains; in Central Luzon it is too weak to say; in the Mekong Delta half the summer-autumn crop was sown after the rains began, in the two seasons tested.",
+ "answer_parts": {
+  "season": [
+   "This year the rains in the four regions north of the equator started 7 to 40 days later than usual, between 30 April and 21 July, on a rainfall-only version of each agency's criteria (BMKG's in Cambodia).",
+   "On Java they have not started yet; they usually start around 11 November.",
+   "This year's northern rains followed a cool Pacific winter (December to February 2026, relative ONI −0.91 °C)."
+  ],
+  "enso": [
+   "Over 1981–2025, the rains tended to start later after a warmer Pacific (December to February before the rains in the north; July to September on Java) and earlier after a cooler one.",
+   "The link is strong in Java and the Mekong Delta, moderate in Central Luzon and weak in the Thai plain and the Tonle Sap."
+  ],
+  "planting": [
+   "In the Thai Central Plain, main-season planting in the lower Chao Phraya plain, most of it irrigated, moves very little with the start of the rains (median rank correlation 0.07, below the mark set in advance).",
+   "In Central Luzon, whether the wet-season harvest moves with the rains is too weak to say.",
+   "In the Mekong Delta, in the two seasons that could be tested (2025 and 2026), half the summer-autumn crop was sown 18–26 days after the rains began; this shows the order, not that sowing waits for the rain."
+  ]
+ },
+ "question": "When do the rains start for the rice of five Southeast Asian regions, and does planting move with them?",
  "outcome_words": {
   "agrees": {
    "label": "Agrees",
@@ -74,7 +97,7 @@
    "gloss": "the evidence falls on the other side of the pass mark fixed in advance"
   },
   "inconclusive": {
-   "label": "Inconclusive",
+   "label": "Cannot decide",
    "gloss": "the evidence falls between the two marks fixed in advance"
   },
   "not_testable": {
@@ -82,7 +105,7 @@
    "gloss": "the data the rule needs could not be found or is too thin"
   },
   "pending": {
-   "label": "Pending",
+   "label": "Waiting for data",
    "gloss": "the data the rule scores has not arrived yet"
   }
  },
@@ -93,6 +116,8 @@
   "pending": "waiting for data"
  },
  "status_note": "A check's status says how the evidence compares with the pass mark written before the data were compared. \"Fail\" means the evidence came out on the other side of that mark; it says nothing about an agency or a farmer.",
+ "plain_outcome_note": "\"Agrees\" means the result met the pass mark we wrote down before looking at the data. \"Disagrees\" means it fell on the other side of that mark. \"Cannot decide\" means it fell between the two marks. These words describe the evidence, not an agency, a farmer or a government.",
+ "bug_fix_line": "This result changed twice on the day of the first run, after two bugs were fixed.",
  "gates": [
   {
    "id": "G-R1",
@@ -119,7 +144,7 @@
      "rho": 0.26851619784020775
     },
     "srhmc": {
-     "years_found": 7,
+     "years_found": 6,
      "median_abs_days": null,
      "rho": null
     }
@@ -144,31 +169,69 @@
      "what": "PAGASA's 1981-2018 table only (named periods, no declaration days)",
      "outcome_if_it_decided": "inconclusive",
      "decides": false
+    },
+    {
+     "key": "tmd_bmkg_rule",
+     "what": "BMKG's rule (area mean) in Thai Central Plain against TMD's declarations",
+     "outcome_if_it_decided": "disagrees",
+     "decides": false
+    },
+    {
+     "key": "tmd_five_day_total",
+     "what": "the 5-day-total version of TMD's rule against its declarations",
+     "outcome_if_it_decided": "disagrees",
+     "decides": false
+    },
+    {
+     "key": "pagasa_bmkg_rule",
+     "what": "BMKG's rule (area mean) in Central Luzon against PAGASA's declarations",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    },
+    {
+     "key": "pagasa_five_day_total",
+     "what": "the 5-day-total version of PAGASA's rule against its declarations",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    },
+    {
+     "key": "tmd_without_summaries",
+     "what": "TMD without the years taken from its monthly or annual summaries",
+     "outcome_if_it_decided": "disagrees",
+     "decides": false
+    },
+    {
+     "key": "srhmc_all_rows",
+     "what": "Viet Nam's southern station counting every statement found, including those for Ho Chi Minh City alone, single gauges and the 2015 forecast",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:03Z",
+   "computed": "2026-09-25T22:52:48Z",
    "first_run": "2026-09-25T20:11:50Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
     "D3",
     "D6",
-    "D17"
+    "D17",
+    "D18"
    ],
    "plain": {
-    "short": "Rule vs agency",
-    "question": "Does each country's rule, applied to satellite rain, give the dates the weather agency itself declared?"
+    "display": "Our rainfall-only rules match the agencies' dates",
+    "short": "Our rules vs the agencies",
+    "question": "Do our rainfall-only versions of the agencies' criteria, applied to satellite rain, give the dates the agencies announced?"
    },
    "label": "Disagrees",
    "gloss": "the evidence falls on the other side of the pass mark fixed in advance",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:38:03Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:52:48Z",
     "first_run": "2026-09-25T20:11:50Z",
     "decisions": [
      {
@@ -195,7 +258,7 @@
        "G-R5",
        "G-R6"
       ],
-      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in data/unit_summary.parquet; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
+      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in the case's list of units; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
      },
      {
       "id": "D3",
@@ -206,7 +269,7 @@
        "G-R4",
        "G-R5"
       ],
-      "text": "Spearman's rho is scipy.stats.spearmanr with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho."
+      "text": "Spearman's rho is Spearman's rank correlation with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho."
      },
      {
       "id": "D6",
@@ -223,6 +286,21 @@
        "G-R1"
       ],
       "text": "Viet Nam's southern station states one date for Nam Bo only in some years. A row counts when it declares the season for Nam Bo as a whole or for Tay Nam Bo (the Mekong Delta itself); statements for Ho Chi Minh City alone, single districts or single gauges are listed and not counted. TMD's announcements count when they declare the start of the rainy season for Thailand or upper Thailand."
+     },
+     {
+      "id": "D18",
+      "date": "2026-09-26",
+      "added_after_results": true,
+      "applies": [
+       "G-R1",
+       "G-R2",
+       "G-R4",
+       "G-R6",
+       "G-R7",
+       "G-R8",
+       "G-R9"
+      ],
+      "text": "Sensitivities added after the results, each deciding nothing. G-R1: BMKG's rule against the agencies' declarations; TMD without the years taken from its monthly or annual summaries; Viet Nam's southern station counting every statement found. G-R1 and G-R2: a 5-day-total version of the PAGASA and TMD rules, where a unit's onset is the first day on which more than half (PAGASA) or more than 60% (TMD) of its weighted cells have 25 mm or more over the next five days, with the rule's own search window. G-R4: BMKG's onset in place of TMD's. G-R6: the latest reported figure in place of the largest. G-R7 An Giang: without the month that carries the seasons sown before the span (July 2025), and also without August 2026. G-R8: models that give every cell two, or three, crops a year. G-R9: each primary-track event matched against the second track of a random other pixel (a random permutation of the pixels, seed 20260925)."
      }
     ],
     "run_history": [
@@ -245,6 +323,26 @@
       "outcome": "disagrees",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:52:48Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "disagrees",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [
+       {
+        "field": "clauses.srhmc.years_found",
+        "was": 7,
+        "now": 6
+       },
+       {
+        "field": "clauses.srhmc.n_compared",
+        "was": 7,
+        "now": 6
+       }
+      ],
+      "moved_count": 2
      }
     ],
     "revisions": [],
@@ -252,24 +350,39 @@
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "clauses": {
@@ -294,7 +407,11 @@
         "declared_days": 95,
         "region_days": 75.0,
         "diff_days": -20.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1981       JUN 04-08        32        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1982,
@@ -302,7 +419,11 @@
         "declared_days": 113,
         "region_days": 79.0,
         "diff_days": -34.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1982       JUN 22-26        35        DELAYED",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1983,
@@ -310,7 +431,11 @@
         "declared_days": 93,
         "region_days": 88.0,
         "diff_days": -5.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1983       JUN 02-06        31        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1984,
@@ -318,7 +443,11 @@
         "declared_days": 62,
         "region_days": 61.0,
         "diff_days": -1.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1984       MAY 02-06        25         EARLY",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1985,
@@ -326,7 +455,11 @@
         "declared_days": 96,
         "region_days": 61.5,
         "diff_days": -34.5,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1985       JUN 05-09        32        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1986,
@@ -334,7 +467,11 @@
         "declared_days": 73,
         "region_days": 65.0,
         "diff_days": -8.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1986       MAY 13-17        27        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1987,
@@ -342,7 +479,11 @@
         "declared_days": 98,
         "region_days": 81.0,
         "diff_days": -17.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1987       JUN 07-11        32        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1988,
@@ -350,7 +491,11 @@
         "declared_days": 84,
         "region_days": 76.0,
         "diff_days": -8.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1988       MAY 24-28        30        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1989,
@@ -358,7 +503,11 @@
         "declared_days": 74,
         "region_days": 61.0,
         "diff_days": -13.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1989       MAY 14-18        28        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1990,
@@ -366,7 +515,11 @@
         "declared_days": 79,
         "region_days": 68.0,
         "diff_days": -11.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1990       MAY 19-23        29        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1991,
@@ -374,7 +527,11 @@
         "declared_days": 103,
         "region_days": 61.0,
         "diff_days": -42.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1991          JUN 12-16               33       NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1992,
@@ -382,7 +539,11 @@
         "declared_days": 87,
         "region_days": 70.0,
         "diff_days": -17.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1992         MAY 27-31                30       NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1993,
@@ -390,7 +551,11 @@
         "declared_days": 114,
         "region_days": 90.0,
         "diff_days": -24.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1993          JUN 23-27               36        DELAYED",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1994,
@@ -398,7 +563,11 @@
         "declared_days": 92,
         "region_days": 61.0,
         "diff_days": -31.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1994          JUN 01-05               31        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1995,
@@ -406,7 +575,11 @@
         "declared_days": 72,
         "region_days": 69.0,
         "diff_days": -3.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1995         MAY 12-16                27         EARLY",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1996,
@@ -414,7 +587,11 @@
         "declared_days": 114,
         "region_days": 65.0,
         "diff_days": -49.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1996          JUN 23-27               36        DELAYED",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1997,
@@ -422,7 +599,11 @@
         "declared_days": 81,
         "region_days": 61.0,
         "diff_days": -20.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1997         MAY 21-25                29       NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1998,
@@ -430,7 +611,11 @@
         "declared_days": 83,
         "region_days": 80.0,
         "diff_days": -3.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1998         MAY 23-27                29       NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 1999,
@@ -438,7 +623,11 @@
         "declared_days": 92,
         "region_days": 61.0,
         "diff_days": -31.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "1999          JUN 01-05               31       NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2000,
@@ -446,7 +635,11 @@
         "declared_days": 70,
         "region_days": 61.0,
         "diff_days": -9.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2000         MAY 10-14                27         EARLY",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2001,
@@ -454,7 +647,11 @@
         "declared_days": 67,
         "region_days": 65.0,
         "diff_days": -2.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2001         MAY 07-11                26         EARLY",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2002,
@@ -462,7 +659,11 @@
         "declared_days": 83,
         "region_days": 76.0,
         "diff_days": -7.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2002         MAY 23-27                29       NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2003,
@@ -470,7 +671,11 @@
         "declared_days": 82,
         "region_days": 61.0,
         "diff_days": -21.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2003         MAY 22-26                29        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2004,
@@ -478,7 +683,11 @@
         "declared_days": 75,
         "region_days": 65.0,
         "diff_days": -10.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2004         MAY 15-19                28        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2005,
@@ -486,7 +695,11 @@
         "declared_days": 88,
         "region_days": 70.0,
         "diff_days": -18.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2005        MAY 28-01 JUN             30        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2006,
@@ -494,7 +707,11 @@
         "declared_days": 102,
         "region_days": 69.0,
         "diff_days": -33.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2006          JUN 11-15               33        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2007,
@@ -502,7 +719,11 @@
         "declared_days": 85,
         "region_days": 66.0,
         "diff_days": -19.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2007         MAY 25-29                30        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2008,
@@ -510,7 +731,11 @@
         "declared_days": 71,
         "region_days": 61.0,
         "diff_days": -10.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2008         MAY 11-15                27         EARLY",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2009,
@@ -518,7 +743,11 @@
         "declared_days": 63,
         "region_days": 62.0,
         "diff_days": -1.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2009           May 3-7                27         EARLY",
+        "note": "PAGASA's table prints 'May 3-7' with pentad 27, which is 11-15 May; the printed date is used",
+        "published": "2019-05-22"
        },
        {
         "year": 2010,
@@ -526,7 +755,11 @@
         "declared_days": 92,
         "region_days": 86.0,
         "diff_days": -6.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2010          JUN 01-05               31       NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2011,
@@ -534,7 +767,11 @@
         "declared_days": 83,
         "region_days": 65.0,
         "diff_days": -18.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2011         MAY 23-27                29       NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2012,
@@ -542,7 +779,11 @@
         "declared_days": 89,
         "region_days": 61.0,
         "diff_days": -28.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2012        May 29 - June 2           30        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2013,
@@ -550,7 +791,11 @@
         "declared_days": 99,
         "region_days": 66.0,
         "diff_days": -33.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2013         June 8 - 12              33        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2014,
@@ -558,7 +803,11 @@
         "declared_days": 98,
         "region_days": 81.0,
         "diff_days": -17.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2014          June 7 - 11             32        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2015,
@@ -566,7 +815,11 @@
         "declared_days": 108,
         "region_days": 62.0,
         "diff_days": -46.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2015         JUNE 17-21               34       DELAYED",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2016,
@@ -574,7 +827,11 @@
         "declared_days": 81,
         "region_days": 71.0,
         "diff_days": -10.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2016         May 21-25                29       NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2017,
@@ -582,7 +839,11 @@
         "declared_days": 85,
         "region_days": 61.0,
         "diff_days": -24.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2017         May 25 - 29              30        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2018,
@@ -590,7 +851,11 @@
         "declared_days": 94,
         "region_days": 67.0,
         "diff_days": -27.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+        "kind": "table_period_start",
+        "quote": "2018           June 3-7               32        NORMAL",
+        "note": null,
+        "published": "2019-05-22"
        },
        {
         "year": 2019,
@@ -598,7 +863,11 @@
         "declared_days": 105,
         "region_days": 62.0,
         "diff_days": -43.0,
-        "source": "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/ENAdvisory_6.pdf ; https://www.philstar.com/headlines/2019/06/15/1926632/its-official-rainy-season-here"
+        "source": "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/ENAdvisory_6.pdf ; https://www.philstar.com/headlines/2019/06/15/1926632/its-official-rainy-season-here",
+        "kind": "declared_on",
+        "quote": "Onset of the rainy season associated with the SW monsoon was officially declared on June 14.",
+        "note": null,
+        "published": "2019-06-14"
        },
        {
         "year": 2020,
@@ -606,7 +875,11 @@
         "declared_days": 103,
         "region_days": 65.0,
         "diff_days": -38.0,
-        "source": "https://www.pagasa.dost.gov.ph/press-release/71 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/MCAO_June%202020_Final.pdf"
+        "source": "https://www.pagasa.dost.gov.ph/press-release/71 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/MCAO_June%202020_Final.pdf",
+        "kind": "declared_on",
+        "quote": "The onset of the rainy season associated with the SW monsoon season was declared on June 12.",
+        "note": null,
+        "published": "2020-06-12"
        },
        {
         "year": 2021,
@@ -614,7 +887,11 @@
         "declared_days": 95,
         "region_days": 87.0,
         "diff_days": -8.0,
-        "source": "https://www.pagasa.dost.gov.ph/press-release/87"
+        "source": "https://www.pagasa.dost.gov.ph/press-release/87",
+        "kind": "declared_on",
+        "quote": "The passage of Tropical Storm Dante and the occurrence of widespread rainfall monitored by PAGASA in the last five days for areas under Type I climate confirm the onset of the rainy season.",
+        "note": null,
+        "published": "2021-06-04"
        },
        {
         "year": 2022,
@@ -622,7 +899,11 @@
         "declared_days": 78,
         "region_days": 71.0,
         "diff_days": -7.0,
-        "source": "https://www.pagasa.dost.gov.ph/press-release/113 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/LaNi%C3%B1aAdvisryNo9.pdf"
+        "source": "https://www.pagasa.dost.gov.ph/press-release/113 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/LaNi%C3%B1aAdvisryNo9.pdf",
+        "kind": "declared_on",
+        "quote": "the onset of the rainy season in areas under Climate Type I was officially declared on 18 May 2022.",
+        "note": null,
+        "published": "2022-05-18"
        },
        {
         "year": 2023,
@@ -630,7 +911,11 @@
         "declared_days": 93,
         "region_days": 66.0,
         "diff_days": -27.0,
-        "source": "https://www.pagasa.dost.gov.ph/press-release/138 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/cad/Climate%20Bulletin%202023_v5.pdf"
+        "source": "https://www.pagasa.dost.gov.ph/press-release/138 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/cad/Climate%20Bulletin%202023_v5.pdf",
+        "kind": "declared_on",
+        "quote": "The onset of the Southwest Monsoon (locally known as Habagat) was declared on 02 June 2023 after meeting the rainfall and wind pattern criteria used by PAGASA on the declaration of the rainy season",
+        "note": null,
+        "published": "2023-06-02"
        },
        {
         "year": 2024,
@@ -638,7 +923,11 @@
         "declared_days": 89,
         "region_days": 69.0,
         "diff_days": -20.0,
-        "source": "https://www.pagasa.dost.gov.ph/press-release/157 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/06042024_ENSO_Advisory12%20-%20Final_OS.pdf"
+        "source": "https://www.pagasa.dost.gov.ph/press-release/157 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/06042024_ENSO_Advisory12%20-%20Final_OS.pdf",
+        "kind": "declared_on",
+        "quote": "significant rainfall was observed that triggered the declaration of the onset of the rainy season over the western sections of Luzon and the Visayas last May 29",
+        "note": null,
+        "published": "2024-05-29"
        },
        {
         "year": 2025,
@@ -646,7 +935,11 @@
         "declared_days": 88,
         "region_days": 61.0,
         "diff_days": -27.0,
-        "source": "https://www.pagasa.dost.gov.ph/press-release/181 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/06042025__MCAO_OS.pdf"
+        "source": "https://www.pagasa.dost.gov.ph/press-release/181 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/06042025__MCAO_OS.pdf",
+        "kind": "period_start",
+        "quote": "the onset of the rainy season commenced between May 28 and June 01, 2025 (pentad).",
+        "note": null,
+        "published": "2025-06-02"
        }
       ]
      },
@@ -671,7 +964,11 @@
         "declared_days": 72,
         "region_days": 23.0,
         "diff_days": -49.0,
-        "source": "https://web.archive.org/web/20061009101840/http://www.tmd.go.th/program/news_show.php?no=105"
+        "source": "https://web.archive.org/web/20061009101840/http://www.tmd.go.th/program/news_show.php?no=105",
+        "kind": "declared_start",
+        "quote": "ฤดูฝนของประเทศไทยในปีนี้ได้เริ่มขึ้นแล้ว เมื่อวันที่ 12 พฤษภาคม 2548 (the south from 7 May)",
+        "note": null,
+        "published": "2005-05-18"
        },
        {
         "year": 2006,
@@ -679,7 +976,11 @@
         "declared_days": 65,
         "region_days": 28.0,
         "diff_days": -37.0,
-        "source": "https://web.archive.org/web/20061009102323/http://www.tmd.go.th/program/news/rainy_season06.pdf"
+        "source": "https://web.archive.org/web/20061009102323/http://www.tmd.go.th/program/news/rainy_season06.pdf",
+        "kind": "declared_start",
+        "quote": "ฤดูฝนของประเทศไทยในปีนี้ได้เริ่มขึ้นแล้ว เมื่อวันที่ 5 พฤษภาคม 2549",
+        "note": null,
+        "published": "2006-05-15"
        },
        {
         "year": 2007,
@@ -687,7 +988,11 @@
         "declared_days": 65,
         "region_days": 40.0,
         "diff_days": -25.0,
-        "source": "https://web.archive.org/web/20070705042947/http://www.tmd.go.th:80/climate/climate.php?FileID=4"
+        "source": "https://web.archive.org/web/20070705042947/http://www.tmd.go.th:80/climate/climate.php?FileID=4",
+        "kind": "summary_start",
+        "quote": "ประเทศไทยเริ่มเข้าสู่ฤดูฝนตั้งแต่วันที่ 5 พ.ค. (TMD monthly and annual summaries; no announcement archived)",
+        "note": null,
+        "published": "2007-06-07"
        },
        {
         "year": 2008,
@@ -695,7 +1000,11 @@
         "declared_days": 70,
         "region_days": 33.0,
         "diff_days": -37.0,
-        "source": "https://web.archive.org/web/20091229012030/http://www.tmd.go.th:80/programs/uploads/yearlySummary/anual2551.pdf"
+        "source": "https://web.archive.org/web/20091229012030/http://www.tmd.go.th:80/programs/uploads/yearlySummary/anual2551.pdf",
+        "kind": "summary_start",
+        "quote": "ตั้งแต่วันที่ 10 พ.ค. เป็นต้นไป… ได้เริ่มเข้าสู่ฤดูฝน (TMD annual summary; implied)",
+        "note": null,
+        "published": "2009-03-11"
        },
        {
         "year": 2009,
@@ -703,7 +1012,11 @@
         "declared_days": 69,
         "region_days": 17.0,
         "diff_days": -52.0,
-        "source": "https://web.archive.org/web/20090627204533/http://www.tmd.go.th:80/climate/climate.php?FileID=4"
+        "source": "https://web.archive.org/web/20090627204533/http://www.tmd.go.th:80/climate/climate.php?FileID=4",
+        "kind": "summary_start",
+        "quote": "ตั้งแต่วันที่ 9 พ.ค. เป็นต้นไป… ซึ่งถือเป็นการเข้าสู่ฤดูฝนของประเทศไทยในปีนี้ (TMD monthly summary; implied)",
+        "note": null,
+        "published": "2009-06-24"
        },
        {
         "year": 2010,
@@ -711,7 +1024,11 @@
         "declared_days": 81,
         "region_days": 46.0,
         "diff_days": -35.0,
-        "source": "https://web.archive.org/web/20100626044304/http://www.tmd.go.th:80/climate/climate.php?FileID=4"
+        "source": "https://web.archive.org/web/20100626044304/http://www.tmd.go.th:80/climate/climate.php?FileID=4",
+        "kind": "summary_start",
+        "quote": "เริ่มต้นเข้าสู่ฤดูฝนของประเทศไทยเมื่อวันที่ 21 (TMD monthly summary; annual: 'From the beginning of rainy season on May 21')",
+        "note": null,
+        "published": "2010-06-24"
        },
        {
         "year": 2011,
@@ -719,7 +1036,11 @@
         "declared_days": 66,
         "region_days": 0.0,
         "diff_days": -66.0,
-        "source": "https://web.archive.org/web/20201027185506/https://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2554.pdf"
+        "source": "https://web.archive.org/web/20201027185506/https://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2554.pdf",
+        "kind": "declared_start",
+        "quote": "ฤดูฝนของประเทศไทยได้เริ่มขึ้นตั้งแต่วันที่ 6 พฤษภาคม 2554",
+        "note": null,
+        "published": "2011-05-10"
        },
        {
         "year": 2012,
@@ -727,7 +1048,11 @@
         "declared_days": 65,
         "region_days": 7.0,
         "diff_days": -58.0,
-        "source": "https://web.archive.org/web/20121017211744/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2555.pdf"
+        "source": "https://web.archive.org/web/20121017211744/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2555.pdf",
+        "kind": "declared_start",
+        "quote": "ฤดูฝนของประเทศไทยในปีนี้ได้เริ่มขึ้นแล้ว เมื่อวันที่ 5 พฤษภาคม 2555",
+        "note": null,
+        "published": "2012-05-11"
        },
        {
         "year": 2013,
@@ -735,7 +1060,11 @@
         "declared_days": 78,
         "region_days": 39.0,
         "diff_days": -39.0,
-        "source": "https://web.archive.org/web/20130916114412/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2556.pdf"
+        "source": "https://web.archive.org/web/20130916114412/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2556.pdf",
+        "kind": "declared_start",
+        "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 18 พฤษภาคม 2556",
+        "note": null,
+        "published": "2013-05-21"
        },
        {
         "year": 2014,
@@ -743,7 +1072,11 @@
         "declared_days": 87,
         "region_days": 41.0,
         "diff_days": -46.0,
-        "source": "https://web.archive.org/web/20140625052505/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝนปรับใหม่-2557.pdf"
+        "source": "https://web.archive.org/web/20140625052505/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝนปรับใหม่-2557.pdf",
+        "kind": "declared_start",
+        "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 27 พฤษภาคม 2557 (the south from 10 May; file named 'revised')",
+        "note": null,
+        "published": "2014-06-02"
        },
        {
         "year": 2015,
@@ -751,7 +1084,11 @@
         "declared_days": 82,
         "region_days": 20.0,
         "diff_days": -62.0,
-        "source": "https://web.archive.org/web/20150907230104/http://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2558-up.pdf"
+        "source": "https://web.archive.org/web/20150907230104/http://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2558-up.pdf",
+        "kind": "declared_start",
+        "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 22 พฤษภาคม พ.ศ.2558",
+        "note": null,
+        "published": "2015-05-25"
        },
        {
         "year": 2016,
@@ -759,7 +1096,11 @@
         "declared_days": 78,
         "region_days": 28.0,
         "diff_days": -50.0,
-        "source": "https://web.archive.org/web/20160528080801/http://www.tmd.go.th:80/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2559.pdf"
+        "source": "https://web.archive.org/web/20160528080801/http://www.tmd.go.th:80/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2559.pdf",
+        "kind": "declared_start",
+        "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 18 พฤษภาคม พ.ศ.2559",
+        "note": null,
+        "published": "2016-05-21"
        },
        {
         "year": 2017,
@@ -767,7 +1108,11 @@
         "declared_days": 76,
         "region_days": 23.0,
         "diff_days": -53.0,
-        "source": "https://web.archive.org/web/20170627025015/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2560.pdf"
+        "source": "https://web.archive.org/web/20170627025015/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2560.pdf",
+        "kind": "declared_start",
+        "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 16 พฤษภาคม พ.ศ.2560",
+        "note": null,
+        "published": "2017-05-16"
        },
        {
         "year": 2018,
@@ -775,7 +1120,11 @@
         "declared_days": 86,
         "region_days": 6.0,
         "diff_days": -80.0,
-        "source": "https://web.archive.org/web/20200925171909/https://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2561.pdf"
+        "source": "https://web.archive.org/web/20200925171909/https://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2561.pdf",
+        "kind": "declared_start",
+        "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ ๒๖ พฤษภาคม พ.ศ.๒๕๖๑",
+        "note": null,
+        "published": "2018-05-28"
        },
        {
         "year": 2019,
@@ -783,7 +1132,11 @@
         "declared_days": 80,
         "region_days": 31.0,
         "diff_days": -49.0,
-        "source": "https://www.thairath.co.th/news/local/1569921 ; https://www.tmd.go.th/media/climate-yearly/yearly_2562_th.pdf"
+        "source": "https://www.thairath.co.th/news/local/1569921 ; https://www.tmd.go.th/media/climate-yearly/yearly_2562_th.pdf",
+        "kind": "advance_announcement",
+        "quote": "กรมอุตุนิยมวิทยา ประกาศการเริ่มต้นฤดูฝนของไทยจะเริ่มขึ้นในวันที่ 20 พ.ค. 62 (annual summary: เริ่มต้นเมื่อวันที่ 20 พฤษภาคม 2562)",
+        "note": null,
+        "published": "2019-05-17"
        },
        {
         "year": 2020,
@@ -791,7 +1144,11 @@
         "declared_days": 78,
         "region_days": 53.0,
         "diff_days": -25.0,
-        "source": "https://web.archive.org/web/20200520035527/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2563.pdf"
+        "source": "https://web.archive.org/web/20200520035527/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2563.pdf",
+        "kind": "declared_start",
+        "quote": "ฤดูฝนของประเทศไทยในปีนี้เริ่มต้นตั้งแต่วันที่ ๑๘ พฤษภาคม พ.ศ.๒๕๖๓",
+        "note": null,
+        "published": "2020-05-18"
        },
        {
         "year": 2021,
@@ -799,7 +1156,11 @@
         "declared_days": 75,
         "region_days": 32.0,
         "diff_days": -43.0,
-        "source": "https://web.archive.org/web/20210711114909/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2564.pdf"
+        "source": "https://web.archive.org/web/20210711114909/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2564.pdf",
+        "kind": "advance_announcement",
+        "quote": "ประเทศไทยคาดว่าจะ… เริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๕ พฤษภาคม ๒๕๖๔ (issued in advance; the May summary confirms)",
+        "note": null,
+        "published": "2021-05-12"
        },
        {
         "year": 2022,
@@ -807,7 +1168,11 @@
         "declared_days": 73,
         "region_days": 17.0,
         "diff_days": -56.0,
-        "source": "https://web.archive.org/web/20220511082741/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2565.pdf"
+        "source": "https://web.archive.org/web/20220511082741/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2565.pdf",
+        "kind": "advance_announcement",
+        "quote": "ประเทศไทยคาดว่าจะ… เริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๓ พฤษภาคม ๒๕๖๕ (issued in advance; the annual summary confirms)",
+        "note": null,
+        "published": "2022-05-11"
        },
        {
         "year": 2023,
@@ -815,7 +1180,11 @@
         "declared_days": 82,
         "region_days": 55.0,
         "diff_days": -27.0,
-        "source": "https://www.tmd.go.th/warning-and-events/special-events/ประกาศ-การเรมตนฤดฝนของประเทศไทย-พ-ศ-2566"
+        "source": "https://www.tmd.go.th/warning-and-events/special-events/ประกาศ-การเรมตนฤดฝนของประเทศไทย-พ-ศ-2566",
+        "kind": "advance_announcement",
+        "quote": "ประเทศไทยจะสิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝน ในวันที่ 22 พฤษภาคม 2566 (issued in advance; the annual summary confirms)",
+        "note": null,
+        "published": "2023-05-19"
        },
        {
         "year": 2024,
@@ -823,7 +1192,11 @@
         "declared_days": 80,
         "region_days": 7.0,
         "diff_days": -73.0,
-        "source": "https://www.tmd.go.th/warning-and-events/special-events/ประกาศเรมตนฤดฝน-ป-พ-ศ-2567"
+        "source": "https://www.tmd.go.th/warning-and-events/special-events/ประกาศเรมตนฤดฝน-ป-พ-ศ-2567",
+        "kind": "declared_start",
+        "quote": "ประเทศไทยได้สิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝนแล้ว เมื่อวันที่ 20 พฤษภาคม 2567",
+        "note": null,
+        "published": "2024-05-21"
        },
        {
         "year": 2025,
@@ -831,7 +1204,11 @@
         "declared_days": 75,
         "region_days": 29.0,
         "diff_days": -46.0,
-        "source": "https://www.tmd.go.th/media/climate/seasonal_announce/rainy_season_2025.jpg"
+        "source": "https://www.tmd.go.th/media/climate/seasonal_announce/rainy_season_2025.jpg",
+        "kind": "declared_start",
+        "quote": "ประเทศไทยได้สิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๕ พฤษภาคม ๒๕๖๘",
+        "note": null,
+        "published": "2025-05-15"
        }
       ]
      },
@@ -842,8 +1219,8 @@
        "vn_south",
        "cells"
       ],
-      "years_found": 7,
-      "n_compared": 7,
+      "years_found": 6,
+      "n_compared": 6,
       "median_abs_days": null,
       "rho": null,
       "median_diff_days": -13.0,
@@ -856,7 +1233,11 @@
         "declared_days": 67,
         "region_days": 56.0,
         "diff_days": -11.0,
-        "source": "https://tuoitre.vn/nam-bo-vao-mua-mua-200174.htm ; https://www.sggp.org.vn/nam-bo-vao-mua-mua-post139233.html"
+        "source": "https://tuoitre.vn/nam-bo-vao-mua-mua-200174.htm ; https://www.sggp.org.vn/nam-bo-vao-mua-mua-post139233.html",
+        "kind": "declared_on",
+        "quote": "đợt mưa này đã mở đầu cho mùa mưa ở Nam bộ (announced 7 May, on the rain of 'ba ngày qua')",
+        "note": null,
+        "published": "2007-05-08"
        },
        {
         "year": 2008,
@@ -864,15 +1245,23 @@
         "declared_days": 60,
         "region_days": 47.0,
         "diff_days": -13.0,
-        "source": "https://thanhnien.vn/nam-bo-chinh-thuc-vao-mua-mua-185204197.htm"
+        "source": "https://thanhnien.vn/nam-bo-chinh-thuc-vao-mua-mua-185204197.htm",
+        "kind": "declared_on",
+        "quote": "mùa mưa ở Nam Bộ đã chính thức bắt đầu (announced 30 April, on the rain of '2 ngày qua')",
+        "note": null,
+        "published": "2008-05-01"
        },
        {
         "year": 2010,
-        "declared": "2010-05-23",
-        "declared_days": 83,
+        "declared": "2010-05-22",
+        "declared_days": 82,
         "region_days": 77.0,
-        "diff_days": -6.0,
-        "source": "https://thanhnien.vn/nam-bo-vao-mua-mua-185355534.htm"
+        "diff_days": -5.0,
+        "source": "https://thanhnien.vn/nam-bo-vao-mua-mua-185355534.htm",
+        "kind": "declared_on",
+        "quote": "Nam Bộ đã bắt đầu vào mùa mưa… muộn hơn so với trung bình nhiều năm từ 15 - 20 ngày (said 'chiều qua', the afternoon before the article's 00:23, 23 May stamp: 22 May; corrected 2026-09-26)",
+        "note": null,
+        "published": "2010-05-23"
        },
        {
         "year": 2011,
@@ -880,7 +1269,11 @@
         "declared_days": 72,
         "region_days": 59.0,
         "diff_days": -13.0,
-        "source": "https://thanhnien.vn/nam-bo-vao-mua-mua-185364730.htm"
+        "source": "https://thanhnien.vn/nam-bo-vao-mua-mua-185364730.htm",
+        "kind": "period_start",
+        "quote": "Trong hai ngày 12 và 13.5, đồng loạt các tỉnh Nam Bộ đã đón những cơn mưa lớn… có thể xác nhận toàn Nam Bộ đã chính thức bước vào mùa mưa",
+        "note": null,
+        "published": "2011-05-13"
        },
        {
         "year": 2012,
@@ -888,7 +1281,11 @@
         "declared_days": 67,
         "region_days": 26.0,
         "diff_days": -41.0,
-        "source": "https://dantri.com.vn/thoi-su/nam-bo-buoc-vao-mua-mua-1336757246.htm"
+        "source": "https://dantri.com.vn/thoi-su/nam-bo-buoc-vao-mua-mua-1336757246.htm",
+        "kind": "declared_on",
+        "quote": "Nam bộ đã chính thức bước vào mùa mưa ('mới bắt đầu được vài ngày')",
+        "note": null,
+        "published": "2012-05-07"
        },
        {
         "year": 2014,
@@ -896,15 +1293,11 @@
         "declared_days": 80,
         "region_days": 56.0,
         "diff_days": -24.0,
-        "source": "https://thanhnien.vn/nam-bo-buoc-vao-mua-mua-bac-bo-nang-nong-18576263.htm"
-       },
-       {
-        "year": 2015,
-        "declared": "2015-05-25",
-        "declared_days": 85,
-        "region_days": 77.0,
-        "diff_days": -8.0,
-        "source": "https://www.sggp.org.vn/mua-mua-bao-nam-2015-el-nino-khong-che-mua-mua-nam-bo-post143027.html"
+        "source": "https://thanhnien.vn/nam-bo-buoc-vao-mua-mua-bac-bo-nang-nong-18576263.htm",
+        "kind": "declared_on",
+        "quote": "Nam bộ đang bước vào mùa mưa",
+        "note": null,
+        "published": "2014-05-20"
        }
       ]
      }
@@ -918,13 +1311,109 @@
       "rho": 0.3590202822849693,
       "outcome_if_it_decided": "inconclusive",
       "decides": false
+     },
+     "tmd_bmkg_rule": {
+      "what": "BMKG's rule (area mean) in Thai Central Plain against TMD's declarations",
+      "n": 21,
+      "median_abs_days": 34.0,
+      "median_diff_days": 33.0,
+      "rho": 0.684847089902419,
+      "outcome_if_it_decided": "disagrees",
+      "decides": false,
+      "added_after_results": true
+     },
+     "tmd_five_day_total": {
+      "what": "the 5-day-total version of TMD's rule against its declarations",
+      "n": 21,
+      "median_abs_days": 39.0,
+      "median_diff_days": -39.0,
+      "rho": 0.3714950676189708,
+      "outcome_if_it_decided": "disagrees",
+      "decides": false,
+      "added_after_results": true
+     },
+     "pagasa_bmkg_rule": {
+      "what": "BMKG's rule (area mean) in Central Luzon against PAGASA's declarations",
+      "n": 45,
+      "median_abs_days": 14.0,
+      "median_diff_days": -6.0,
+      "rho": 0.4437240395763864,
+      "outcome_if_it_decided": "inconclusive",
+      "decides": false,
+      "added_after_results": true
+     },
+     "pagasa_five_day_total": {
+      "what": "the 5-day-total version of PAGASA's rule against its declarations",
+      "n": 45,
+      "median_abs_days": 19.0,
+      "median_diff_days": -19.0,
+      "rho": 0.2875941690135106,
+      "outcome_if_it_decided": "inconclusive",
+      "decides": false,
+      "added_after_results": true
+     },
+     "tmd_without_summaries": {
+      "what": "TMD without the years taken from its monthly or annual summaries",
+      "n": 17,
+      "median_abs_days": 49.0,
+      "median_diff_days": -49.0,
+      "rho": 0.31030375869694893,
+      "outcome_if_it_decided": "disagrees",
+      "decides": false,
+      "added_after_results": true
+     },
+     "srhmc_all_rows": {
+      "what": "Viet Nam's southern station counting every statement found, including those for Ho Chi Minh City alone, single gauges and the 2015 forecast",
+      "n": 12,
+      "median_abs_days": 10.5,
+      "median_diff_days": -10.5,
+      "rho": 0.8148160820692397,
+      "outcome_if_it_decided": "inconclusive",
+      "decides": false,
+      "added_after_results": true
+     }
+    },
+    "rule_behaviour": {
+     "central_luzon": {
+      "rule": "pagasa",
+      "wet_days_in_10_25mm_pentads_may": 4.176234829240756,
+      "share_25_50mm_pentads_all_five_days_wet": 0.7667954156904958,
+      "unit_seasons": 5850,
+      "share_unit_seasons_on_1_may": 0.2924786324786325,
+      "region_seasons_on_1_may": 12,
+      "region_seasons": 45,
+      "censored_unit_seasons": 0
+     },
+     "thai_central": {
+      "rule": "tmd",
+      "wet_days_in_10_25mm_pentads_mar_apr": 3.059621479133963,
+      "median_unit_day": 28.0,
+      "median_unit_date": "2001-03-29",
+      "earliest_region_onsets": [
+       {
+        "season": 2011,
+        "days": 0.0,
+        "date": "2011-03-01"
+       },
+       {
+        "season": 1989,
+        "days": 5.0,
+        "date": "1989-03-06"
+       },
+       {
+        "season": 2018,
+        "days": 6.0,
+        "date": "2018-03-07"
+       }
+      ],
+      "censored_unit_seasons": 0
      }
     }
    }
   },
   {
    "id": "G-R2",
-   "name": "The rains start later after El Nino",
+   "name": "The rains start later after El Niño",
    "rule": "in each of the five regions, the Spearman rho across seasons between the region onset (country rule; BMKG's for the Tonle Sap) and RONI (DJF before the onset in the north, JAS in Java) is >= 0.3 with one-sided permutation p < 0.05 (agrees; later onset after a warmer Pacific), <= 0.0 (disagrees), else inconclusive. The check agrees if at least 4 of the 5 regions agree and none disagrees; disagrees if 2 or more regions disagree; else inconclusive. The share of units with rho >= 0.3 is shown beside it.",
    "threshold": {
     "agree_rho": 0.3,
@@ -937,7 +1426,7 @@
    "outcome": "agrees",
    "numbers": {
     "java": {
-     "rho": 0.6822496998250651,
+     "rho": 0.6893488560938854,
      "p": 9.999000099990002e-05,
      "n": 45,
      "unit_share": 1.0
@@ -995,31 +1484,39 @@
      "what": "the classic ONI (current CPC basis) in place of RONI",
      "outcome_if_it_decided": "agrees",
      "decides": false
+    },
+    {
+     "key": "five_day_total",
+     "what": "the 5-day-total version of the PAGASA and TMD rules in Central Luzon and the Thai plain",
+     "outcome_if_it_decided": null,
+     "decides": false
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:08Z",
+   "computed": "2026-09-25T22:52:53Z",
    "first_run": "2026-09-25T20:11:55Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
     "D3",
     "D4",
-    "D5"
+    "D5",
+    "D18"
    ],
    "plain": {
+    "display": "The rains start later after a warmer Pacific",
     "short": "El Niño and the start",
-    "question": "Do the rains start later after a warm Pacific winter (or, in Java, a warm July to September)?"
+    "question": "Do the rains start later after a warmer Pacific (December to February before the rains in the north; July to September on Java)?"
    },
    "label": "Agrees",
    "gloss": "the evidence meets the pass mark fixed in advance",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:38:08Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:52:53Z",
     "first_run": "2026-09-25T20:11:55Z",
     "decisions": [
      {
@@ -1046,7 +1543,7 @@
        "G-R5",
        "G-R6"
       ],
-      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in data/unit_summary.parquet; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
+      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in the case's list of units; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
      },
      {
       "id": "D3",
@@ -1057,7 +1554,7 @@
        "G-R4",
        "G-R5"
       ],
-      "text": "Spearman's rho is scipy.stats.spearmanr with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho."
+      "text": "Spearman's rho is Spearman's rank correlation with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho."
      },
      {
       "id": "D4",
@@ -1066,7 +1563,7 @@
        "G-R2",
        "G-R3"
       ],
-      "text": "Permutation p: the ENSO values are shuffled across the region's seasons 10,000 times, each shuffle numpy.random.default_rng(20260925).permutation drawn in sequence, a fresh generator for each region and index; p = (1 + shuffles with rho >= observed) / (1 + 10,000)."
+      "text": "Permutation p: the ENSO values are shuffled across the region's seasons 10,000 times, each shuffle a random permutation with seed 20260925, drawn in sequence, a fresh generator for each region and index; p = (1 + shuffles with rho >= observed) / (1 + 10,000)."
      },
      {
       "id": "D5",
@@ -1075,6 +1572,21 @@
        "G-R2"
       ],
       "text": "The share of units with rho >= 0.3 counts units with at least 10 dated seasons; each unit's rho is its own onset day against the same ENSO season."
+     },
+     {
+      "id": "D18",
+      "date": "2026-09-26",
+      "added_after_results": true,
+      "applies": [
+       "G-R1",
+       "G-R2",
+       "G-R4",
+       "G-R6",
+       "G-R7",
+       "G-R8",
+       "G-R9"
+      ],
+      "text": "Sensitivities added after the results, each deciding nothing. G-R1: BMKG's rule against the agencies' declarations; TMD without the years taken from its monthly or annual summaries; Viet Nam's southern station counting every statement found. G-R1 and G-R2: a 5-day-total version of the PAGASA and TMD rules, where a unit's onset is the first day on which more than half (PAGASA) or more than 60% (TMD) of its weighted cells have 25 mm or more over the next five days, with the rule's own search window. G-R4: BMKG's onset in place of TMD's. G-R6: the latest reported figure in place of the largest. G-R7 An Giang: without the month that carries the seasons sown before the span (July 2025), and also without August 2026. G-R8: models that give every cell two, or three, crops a year. G-R9: each primary-track event matched against the second track of a random other pixel (a random permutation of the pixels, seed 20260925)."
      }
     ],
     "run_history": [
@@ -1097,38 +1609,97 @@
       "outcome": "agrees",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:52:53Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "agrees",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [
+       {
+        "field": "regions.java.rho",
+        "was": 0.6822496998250651,
+        "now": 0.6893488560938854
+       },
+       {
+        "field": "regions.java.units.units_tested",
+        "was": 122,
+        "now": 119
+       },
+       {
+        "field": "regions.java.units.units_rho_ge_0_3",
+        "was": 122,
+        "now": 119
+       },
+       {
+        "field": "regions.java.units.median_unit_rho",
+        "was": 0.5755390927925783,
+        "now": 0.5757834307853038
+       }
+      ],
+      "moved_count": 4
      }
     ],
-    "revisions": [],
+    "revisions": [
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
+     }
+    ],
     "revisions_all": [
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "regions": {
      "java": {
       "rule": "bmkg",
       "variant": "area_mean",
-      "rho": 0.6822496998250651,
+      "rho": 0.6893488560938854,
       "p": 9.999000099990002e-05,
       "n_seasons": 45,
       "outcome": "agrees",
@@ -1137,278 +1708,278 @@
         "season": 1981,
         "onset_days": 81.0,
         "enso": -0.16,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1982,
         "onset_days": 132.0,
         "enso": 1.14,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1983,
         "onset_days": 71.0,
         "enso": -0.23,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1984,
         "onset_days": 31.0,
         "enso": -0.17,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1985,
         "onset_days": 112.0,
         "enso": -0.2,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1986,
         "onset_days": 81.0,
         "enso": 0.57,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1987,
         "onset_days": 112.0,
         "enso": 1.3,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1988,
         "onset_days": 102.0,
         "enso": -1.36,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1989,
         "onset_days": 92.0,
         "enso": -0.38,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1990,
         "onset_days": 112.0,
         "enso": 0.33,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1991,
         "onset_days": 102.0,
         "enso": 0.83,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1992,
         "onset_days": 102.0,
         "enso": 0.3,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1993,
         "onset_days": 102.0,
         "enso": 0.46,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1994,
         "onset_days": 153.0,
         "enso": 0.6,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1995,
         "onset_days": 102.0,
         "enso": -0.57,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1996,
         "onset_days": 81.0,
         "enso": -0.2,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1997,
         "onset_days": 142.0,
         "enso": 1.84,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1998,
         "onset_days": 51.0,
         "enso": -1.14,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 1999,
         "onset_days": 71.0,
         "enso": -0.86,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2000,
         "onset_days": 71.0,
         "enso": -0.29,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2001,
-        "onset_days": 76.0,
+        "onset_days": 81.0,
         "enso": -0.02,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2002,
         "onset_days": 122.0,
         "enso": 0.8,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2003,
         "onset_days": 102.0,
         "enso": 0.09,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2004,
         "onset_days": 112.0,
         "enso": 0.69,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2005,
         "onset_days": 112.0,
         "enso": -0.11,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2006,
         "onset_days": 122.0,
         "enso": 0.36,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2007,
         "onset_days": 122.0,
         "enso": -0.79,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2008,
         "onset_days": 81.0,
         "enso": -0.17,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2009,
         "onset_days": 132.0,
         "enso": 0.42,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2010,
         "onset_days": 20.0,
         "enso": -1.39,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2011,
         "onset_days": 81.0,
         "enso": -0.41,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2012,
         "onset_days": 102.0,
         "enso": 0.43,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2013,
         "onset_days": 102.0,
         "enso": -0.38,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2014,
         "onset_days": 102.0,
         "enso": -0.09,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2015,
         "onset_days": 122.0,
         "enso": 1.54,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2016,
         "onset_days": 41.0,
         "enso": -0.81,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2017,
         "onset_days": 81.0,
         "enso": -0.46,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2018,
         "onset_days": 112.0,
         "enso": 0.16,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2019,
         "onset_days": 122.0,
         "enso": -0.12,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2020,
         "onset_days": 81.0,
         "enso": -0.85,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2021,
         "onset_days": 81.0,
         "enso": -0.76,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2022,
         "onset_days": 61.0,
         "enso": -0.94,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2023,
         "onset_days": 142.0,
         "enso": 0.79,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2024,
         "onset_days": 92.0,
         "enso": -0.56,
-        "n_dated": 122
+        "n_dated": 119
        },
        {
         "season": 2025,
         "onset_days": 81.0,
         "enso": -0.59,
-        "n_dated": 122
+        "n_dated": 119
        }
       ],
       "units": {
-       "units_tested": 122,
-       "units_rho_ge_0_3": 122,
+       "units_tested": 119,
+       "units_rho_ge_0_3": 119,
        "share": 1.0,
-       "median_unit_rho": 0.5755390927925783
+       "median_unit_rho": 0.5757834307853038
       },
       "name": "Java",
       "enso_season": "JAS of the season's first year"
@@ -2574,7 +3145,7 @@
       "what": "the classic ONI (current CPC basis) in place of RONI",
       "regions": {
        "java": {
-        "rho": 0.6700160758767266,
+        "rho": 0.6737641576053142,
         "p": 9.999000099990002e-05,
         "n_seasons": 45,
         "outcome_if_it_decided": "agrees"
@@ -2606,6 +3177,25 @@
       },
       "outcome_if_it_decided": "agrees",
       "decides": false
+     },
+     "five_day_total": {
+      "what": "the 5-day-total version of the PAGASA and TMD rules in Central Luzon and the Thai plain",
+      "regions": {
+       "central_luzon": {
+        "rho": 0.44887514007627516,
+        "p": 0.0015998400159984002,
+        "n_seasons": 45,
+        "outcome_if_it_decided": "agrees"
+       },
+       "thai_central": {
+        "rho": 0.5033138902784934,
+        "p": 0.00039996000399960006,
+        "n_seasons": 45,
+        "outcome_if_it_decided": "agrees"
+       }
+      },
+      "decides": false,
+      "added_after_results": true
      }
     }
    }
@@ -2655,26 +3245,27 @@
    ],
    "sensitivities": [],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:10Z",
+   "computed": "2026-09-25T22:52:55Z",
    "first_run": "2026-09-25T20:11:56Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
     "D4"
    ],
    "plain": {
+    "display": "The rule does not decide the answer",
     "short": "Rule choice",
-    "question": "Does the answer to the El Niño question change if every region uses Indonesia's rule instead of its own?"
+    "question": "Does the answer to the El Niño question change if every region uses BMKG's rule instead of its own?"
    },
    "label": "Agrees",
    "gloss": "the evidence meets the pass mark fixed in advance",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:38:10Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:52:55Z",
     "first_run": "2026-09-25T20:11:56Z",
     "decisions": [
      {
@@ -2701,7 +3292,7 @@
        "G-R5",
        "G-R6"
       ],
-      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in data/unit_summary.parquet; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
+      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in the case's list of units; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
      },
      {
       "id": "D4",
@@ -2710,7 +3301,7 @@
        "G-R2",
        "G-R3"
       ],
-      "text": "Permutation p: the ENSO values are shuffled across the region's seasons 10,000 times, each shuffle numpy.random.default_rng(20260925).permutation drawn in sequence, a fresh generator for each region and index; p = (1 + shuffles with rho >= observed) / (1 + 10,000)."
+      "text": "Permutation p: the ENSO values are shuffled across the region's seasons 10,000 times, each shuffle a random permutation with seed 20260925, drawn in sequence, a fresh generator for each region and index; p = (1 + shuffles with rho >= observed) / (1 + 10,000)."
      }
     ],
     "run_history": [
@@ -2733,6 +3324,15 @@
       "outcome": "agrees",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:52:55Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "agrees",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [],
+      "moved_count": 0
      }
     ],
     "revisions": [],
@@ -2740,24 +3340,39 @@
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "regions": {
@@ -2823,19 +3438,28 @@
     "share_positive": 0.75
    },
    "clauses": [],
-   "sensitivities": [],
+   "sensitivities": [
+    {
+     "key": "bmkg_onset",
+     "what": "BMKG's onset (area mean) in place of TMD's",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    }
+   ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:12Z",
+   "computed": "2026-09-25T22:52:58Z",
    "first_run": "2026-09-25T20:11:59Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
     "D3",
-    "D7"
+    "D7",
+    "D18"
    ],
    "plain": {
+    "display": "Thai planting moves with the rains",
     "short": "Thai planting",
     "question": "In the Thai Central Plain, does main-season planting move with the start of the rains?"
    },
@@ -2843,9 +3467,9 @@
    "gloss": "the evidence falls on the other side of the pass mark fixed in advance",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:38:12Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:52:58Z",
     "first_run": "2026-09-25T20:11:59Z",
     "decisions": [
      {
@@ -2872,7 +3496,7 @@
        "G-R5",
        "G-R6"
       ],
-      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in data/unit_summary.parquet; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
+      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in the case's list of units; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
      },
      {
       "id": "D3",
@@ -2883,7 +3507,7 @@
        "G-R4",
        "G-R5"
       ],
-      "text": "Spearman's rho is scipy.stats.spearmanr with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho."
+      "text": "Spearman's rho is Spearman's rank correlation with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho."
      },
      {
       "id": "D7",
@@ -2892,6 +3516,21 @@
        "G-R4"
       ],
       "text": "OAE's 'percent of planted area' rows (item ร้อยละเนื้อที่เพาะปลูก) of the major crop are the monthly shares; weights are divided by their sum (they need not add to 100); a province-year's crop year starts in the calendar year of its first month row (Buddhist-era year minus 543), and days count from 1 March of that year, which is also the onset season it is paired with. SD is the sample SD (n - 1)."
+     },
+     {
+      "id": "D18",
+      "date": "2026-09-26",
+      "added_after_results": true,
+      "applies": [
+       "G-R1",
+       "G-R2",
+       "G-R4",
+       "G-R6",
+       "G-R7",
+       "G-R8",
+       "G-R9"
+      ],
+      "text": "Sensitivities added after the results, each deciding nothing. G-R1: BMKG's rule against the agencies' declarations; TMD without the years taken from its monthly or annual summaries; Viet Nam's southern station counting every statement found. G-R1 and G-R2: a 5-day-total version of the PAGASA and TMD rules, where a unit's onset is the first day on which more than half (PAGASA) or more than 60% (TMD) of its weighted cells have 25 mm or more over the next five days, with the rule's own search window. G-R4: BMKG's onset in place of TMD's. G-R6: the latest reported figure in place of the largest. G-R7 An Giang: without the month that carries the seasons sown before the span (July 2025), and also without August 2026. G-R8: models that give every cell two, or three, crops a year. G-R9: each primary-track event matched against the second track of a random other pixel (a random permutation of the pixels, seed 20260925)."
      }
     ],
     "run_history": [
@@ -2914,6 +3553,15 @@
       "outcome": "disagrees",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:52:58Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "disagrees",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [],
+      "moved_count": 0
      }
     ],
     "revisions": [],
@@ -2921,24 +3569,39 @@
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "provinces": {
@@ -6787,6 +7450,16 @@
     "n_informative": 16,
     "median_rho": 0.07106236188480211,
     "share_positive": 0.75,
+    "sensitivities": {
+     "bmkg_onset": {
+      "what": "BMKG's onset (area mean) in place of TMD's",
+      "median_rho": 0.10640327674979522,
+      "share_positive": 0.875,
+      "outcome_if_it_decided": "inconclusive",
+      "decides": false,
+      "added_after_results": true
+     }
+    },
     "licence": "OAE open data, CC BY-NC (CKAN licence field); derived statistics only"
    }
   },
@@ -6822,10 +7495,10 @@
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:14Z",
+   "computed": "2026-09-25T22:52:59Z",
    "first_run": "2026-09-25T20:12:00Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
@@ -6833,16 +7506,17 @@
     "D8"
    ],
    "plain": {
+    "display": "The Luzon wet-season harvest moves with the rains",
     "short": "Luzon harvest",
-    "question": "In Central Luzon, does more of the wet-season harvest slip into October to December when the rains start late?"
+    "question": "In Central Luzon, does more of the wet-season harvest fall in October to December when the rains start late?"
    },
-   "label": "Inconclusive",
+   "label": "Cannot decide",
    "gloss": "the evidence falls between the two marks fixed in advance",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:38:14Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:52:59Z",
     "first_run": "2026-09-25T20:12:00Z",
     "decisions": [
      {
@@ -6869,7 +7543,7 @@
        "G-R5",
        "G-R6"
       ],
-      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in data/unit_summary.parquet; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
+      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in the case's list of units; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
      },
      {
       "id": "D3",
@@ -6880,7 +7554,7 @@
        "G-R4",
        "G-R5"
       ],
-      "text": "Spearman's rho is scipy.stats.spearmanr with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho."
+      "text": "Spearman's rho is Spearman's rank correlation with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho."
      },
      {
       "id": "D8",
@@ -6911,6 +7585,15 @@
       "outcome": "inconclusive",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:52:59Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "inconclusive",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [],
+      "moved_count": 0
      }
     ],
     "revisions": [],
@@ -6918,24 +7601,39 @@
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "provinces": {
@@ -8248,17 +8946,19 @@
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:14Z",
+   "computed": "2026-09-25T22:52:59Z",
    "first_run": "2026-09-25T20:12:00Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
     "D9",
-    "D10"
+    "D10",
+    "D18"
    ],
    "plain": {
+    "display": "Half the Mekong crop is sown before the rains",
     "short": "Mekong sowing",
     "question": "In the Mekong Delta, is half the summer-autumn crop sown before the rains start?"
    },
@@ -8266,9 +8966,9 @@
    "gloss": "the evidence falls on the other side of the pass mark fixed in advance",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:38:14Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:52:59Z",
     "first_run": "2026-09-25T20:12:00Z",
     "decisions": [
      {
@@ -8295,7 +8995,7 @@
        "G-R5",
        "G-R6"
       ],
-      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in data/unit_summary.parquet; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
+      "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in the case's list of units; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
      },
      {
       "id": "D9",
@@ -8304,7 +9004,7 @@
        "G-R6",
        "G-R7"
       ],
-      "text": "Sown area is the season-to-date figure transcribed from each monthly report (vn_sown.py), placed at the end of the report's month. Kien Giang's narrative often says 'as of the 15th'; placing those figures on the 15th is shown beside G-R6 and decides nothing. A month with no report is bridged by linear interpolation between the reports on either side. Kien Giang's 2025 summer-autumn season uses only reports before the merger (to June 2025)."
+      "text": "Sown area is the season-to-date figure transcribed from each monthly report, placed at the end of the report's month. Kien Giang's narrative often says 'as of the 15th'; placing those figures on the 15th is shown beside G-R6 and decides nothing. A month with no report is bridged by linear interpolation between the reports on either side. Kien Giang's 2025 summer-autumn season uses only reports before the merger (to June 2025)."
      },
      {
       "id": "D10",
@@ -8313,6 +9013,21 @@
        "G-R6"
       ],
       "text": "The 50% date is compared with the province onset (Viet Nam's rule, cells) in days from 1 March of the season's year. A season whose first report is already at or above 50% ('on or before' its month end) precedes the onset if that month end does; otherwise it cannot be placed and is not a testable season. Merged An Giang's area is the pre-merger An Giang and Kien Giang units."
+     },
+     {
+      "id": "D18",
+      "date": "2026-09-26",
+      "added_after_results": true,
+      "applies": [
+       "G-R1",
+       "G-R2",
+       "G-R4",
+       "G-R6",
+       "G-R7",
+       "G-R8",
+       "G-R9"
+      ],
+      "text": "Sensitivities added after the results, each deciding nothing. G-R1: BMKG's rule against the agencies' declarations; TMD without the years taken from its monthly or annual summaries; Viet Nam's southern station counting every statement found. G-R1 and G-R2: a 5-day-total version of the PAGASA and TMD rules, where a unit's onset is the first day on which more than half (PAGASA) or more than 60% (TMD) of its weighted cells have 25 mm or more over the next five days, with the rule's own search window. G-R4: BMKG's onset in place of TMD's. G-R6: the latest reported figure in place of the largest. G-R7 An Giang: without the month that carries the seasons sown before the span (July 2025), and also without August 2026. G-R8: models that give every cell two, or three, crops a year. G-R9: each primary-track event matched against the second track of a random other pixel (a random permutation of the pixels, seed 20260925)."
      }
     ],
     "run_history": [
@@ -8335,54 +9050,80 @@
       "outcome": "disagrees",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:52:59Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "disagrees",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [],
+      "moved_count": 0
      }
     ],
     "revisions": [
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
      }
     ],
     "revisions_all": [
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "seasons": [
@@ -8390,6 +9131,7 @@
       "area": "Kien Giang",
       "season": "HT 2024",
       "year": 2024,
+      "latest_instead_of_largest": null,
       "provinces": [
        "Kiên Giang"
       ],
@@ -8430,6 +9172,13 @@
       "area": "Kien Giang",
       "season": "HT 2025",
       "year": 2025,
+      "latest_instead_of_largest": {
+       "date50_days": 65.93919190486324,
+       "shift_days": 0.0,
+       "latest_ha": 276100.0,
+       "decides": false,
+       "added_after_results": true
+      },
       "provinces": [
        "Kiên Giang"
       ],
@@ -8466,6 +9215,13 @@
       "area": "An Giang (merged)",
       "season": "HT 2026",
       "year": 2026,
+      "latest_instead_of_largest": {
+       "date50_days": 81.14048733904258,
+       "shift_days": -0.14921292588256563,
+       "latest_ha": 503000.0,
+       "decides": false,
+       "added_after_results": true
+      },
       "provinces": [
        "An Giang",
        "Kiên Giang"
@@ -8513,6 +9269,7 @@
         "area": "Kien Giang",
         "season": "HT 2024",
         "year": 2024,
+        "latest_instead_of_largest": null,
         "provinces": [
          "Kiên Giang"
         ],
@@ -8553,6 +9310,7 @@
         "area": "Kien Giang",
         "season": "HT 2025",
         "year": 2025,
+        "latest_instead_of_largest": null,
         "provinces": [
          "Kiên Giang"
         ],
@@ -8589,6 +9347,7 @@
         "area": "An Giang (merged)",
         "season": "HT 2026",
         "year": 2026,
+        "latest_instead_of_largest": null,
         "provinces": [
          "An Giang",
          "Kiên Giang"
@@ -8637,7 +9396,7 @@
   {
    "id": "G-R7",
    "name": "Radar planting dates match the official calendar in the pilots",
-   "rule": "the fixed detector (RADAR_DETECTOR), primary orbit. Karawang: the window's monthly planted hectares moved forward by 100 days (CROP_LAG_DAYS) and summed to calendar months, against BPS KSA monthly harvested area for Karawang regency, May 2023 to December 2025; An Giang: the window's monthly planted hectares against the monthly increments of merged An Giang's season-to-date sown area, all seasons (a season's first reported cumulative falls in its report month), July 2025 to the last report. Both series as shares of their own totals over the overlap; Pearson r. A clause agrees if r >= 0.6, disagrees if r < 0.3, else inconclusive. The check agrees if both clauses agree, disagrees if either disagrees, else inconclusive. The lag that maximises r (60-150 days) is shown and decides nothing. The windows are about 10 km across; the official figures cover the whole province.",
+   "rule": "the fixed detector [the detector set out above], primary orbit. Karawang: the window's monthly planted hectares moved forward by 100 days and summed to calendar months, against BPS KSA monthly harvested area for Karawang regency, May 2023 to December 2025; An Giang: the window's monthly planted hectares against the monthly increments of merged An Giang's season-to-date sown area, all seasons (a season's first reported cumulative falls in its report month), July 2025 to the last report. Both series as shares of their own totals over the overlap; Pearson r. A clause agrees if r >= 0.6, disagrees if r < 0.3, else inconclusive. The check agrees if both clauses agree, disagrees if either disagrees, else inconclusive. The lag that maximises r (60-150 days) is shown and decides nothing. The windows are about 10 km across; the official figures cover the whole province.",
    "threshold": {
     "agree_r": 0.6,
     "disagree_r": 0.3
@@ -8679,29 +9438,43 @@
      "what": "also counting the 2024-25 winter-spring and wet-season crops that first appear in the merged reports' year totals",
      "r": 0.4735881484726471,
      "decides": false
+    },
+    {
+     "key": "an_giang:without_july_2025",
+     "what": "without July 2025, the month that carries the summer-autumn 2025 crop sown before the span",
+     "r": 0.5122562496543397,
+     "decides": false
+    },
+    {
+     "key": "an_giang:without_july_2025_aug_2026",
+     "what": "without July 2025 and August 2026",
+     "r": 0.6681981769143958,
+     "decides": false
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:40:00Z",
+   "computed": "2026-09-25T22:54:55Z",
    "first_run": "2026-09-25T20:13:33Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D9",
     "D11",
-    "D12"
+    "D12",
+    "D18"
    ],
    "plain": {
-    "short": "Radar vs calendar",
+    "display": "Radar planting dates follow the official monthly figures",
+    "short": "Radar vs official figures",
     "question": "Do planting dates read from radar follow the official monthly figures in the two pilot areas?"
    },
    "label": "Disagrees",
    "gloss": "the evidence falls on the other side of the pass mark fixed in advance",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:40:00Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:54:55Z",
     "first_run": "2026-09-25T20:13:33Z",
     "decisions": [
      {
@@ -8711,7 +9484,7 @@
        "G-R6",
        "G-R7"
       ],
-      "text": "Sown area is the season-to-date figure transcribed from each monthly report (vn_sown.py), placed at the end of the report's month. Kien Giang's narrative often says 'as of the 15th'; placing those figures on the 15th is shown beside G-R6 and decides nothing. A month with no report is bridged by linear interpolation between the reports on either side. Kien Giang's 2025 summer-autumn season uses only reports before the merger (to June 2025)."
+      "text": "Sown area is the season-to-date figure transcribed from each monthly report, placed at the end of the report's month. Kien Giang's narrative often says 'as of the 15th'; placing those figures on the 15th is shown beside G-R6 and decides nothing. A month with no report is bridged by linear interpolation between the reports on either side. Kien Giang's 2025 summer-autumn season uses only reports before the merger (to June 2025)."
      },
      {
       "id": "D11",
@@ -8728,6 +9501,21 @@
        "G-R7"
       ],
       "text": "Radar monthly planted hectares are detector events on the primary orbit's full stored record (all platforms), counted in the month of their date (Karawang: date + 100 days). BPS KSA is the Karawang regency row (not the province row). The months compared are those in the registered span that both series have. The 60-150 day lag scan (every whole day) is run for Karawang, where the rule moves planting to harvest; An Giang compares planting with sowing and has no lag."
+     },
+     {
+      "id": "D18",
+      "date": "2026-09-26",
+      "added_after_results": true,
+      "applies": [
+       "G-R1",
+       "G-R2",
+       "G-R4",
+       "G-R6",
+       "G-R7",
+       "G-R8",
+       "G-R9"
+      ],
+      "text": "Sensitivities added after the results, each deciding nothing. G-R1: BMKG's rule against the agencies' declarations; TMD without the years taken from its monthly or annual summaries; Viet Nam's southern station counting every statement found. G-R1 and G-R2: a 5-day-total version of the PAGASA and TMD rules, where a unit's onset is the first day on which more than half (PAGASA) or more than 60% (TMD) of its weighted cells have 25 mm or more over the next five days, with the rule's own search window. G-R4: BMKG's onset in place of TMD's. G-R6: the latest reported figure in place of the largest. G-R7 An Giang: without the month that carries the seasons sown before the span (July 2025), and also without August 2026. G-R8: models that give every cell two, or three, crops a year. G-R9: each primary-track event matched against the second track of a random other pixel (a random permutation of the pixels, seed 20260925)."
      }
     ],
     "run_history": [
@@ -8750,6 +9538,15 @@
       "outcome": "disagrees",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:54:55Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "disagrees",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [],
+      "moved_count": 0
      }
     ],
     "revisions": [],
@@ -8757,24 +9554,39 @@
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "clauses": {
@@ -9437,6 +10249,20 @@
         "what": "also counting the 2024-25 winter-spring and wet-season crops that first appear in the merged reports' year totals",
         "r": 0.4735881484726471,
         "decides": false
+       },
+       "without_july_2025": {
+        "what": "without July 2025, the month that carries the summer-autumn 2025 crop sown before the span",
+        "r": 0.5122562496543397,
+        "n_months": 13,
+        "decides": false,
+        "added_after_results": true
+       },
+       "without_july_2025_aug_2026": {
+        "what": "without July 2025 and August 2026",
+        "r": 0.6681981769143958,
+        "n_months": 12,
+        "decides": false,
+        "added_after_results": true
        }
       },
       "outcome": "disagrees"
@@ -9462,27 +10288,42 @@
     "cells": 8715
    },
    "clauses": [],
-   "sensitivities": [],
+   "sensitivities": [
+    {
+     "key": "all_two",
+     "what": "a model that gives every cell two crops a year",
+     "outcome_if_it_decided": "disagrees",
+     "decides": false
+    },
+    {
+     "key": "all_three",
+     "what": "a model that gives every cell three crops a year",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    }
+   ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:40:22Z",
+   "computed": "2026-09-25T22:55:16Z",
    "first_run": "2026-09-25T20:13:53Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D13",
-    "D14"
+    "D14",
+    "D18"
    ],
    "plain": {
+    "display": "A model trained in Java counts crops a year in the Mekong",
     "short": "Model transfer",
-    "question": "Does a model trained in Java count crops per year correctly in the Mekong Delta?"
+    "question": "Does a model trained in Java count how many rice crops a field grows each year in the Mekong Delta?"
    },
    "label": "Agrees",
    "gloss": "the evidence meets the pass mark fixed in advance",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:40:22Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:55:16Z",
     "first_run": "2026-09-25T20:13:53Z",
     "decisions": [
      {
@@ -9491,7 +10332,7 @@
       "applies": [
        "G-R8"
       ],
-      "text": "The CNN is rice-security's dl_karawang_fold.pt with its stored channel normalisation; its preprocessing is that case's own code (backscatter.normalise_incidence, resample, smooth; core's STEP0/STEP1 and int16 rounding), run unchanged on its own grid (SAR_START 2022-07-01 to SAR_END 2026-08-31, 6-day steps, steps 1-252). A 100 m cell is a 5 x 5 block of the pilot's 20 m grid with at least 13 paddy pixels; its value on a date is the linear-power mean of its paddy pixels, converted to dB, when at least 13 of them are valid. Every primary-orbit acquisition is used, including those outside the grid's span, so the interpolation reaches both ends of the window (the reason the fetch was extended to 2022). A cell whose 252 steps are not all finite is left out and counted. The class is the arg-max of the four outputs; crops per year = the class number."
+      "text": "The CNN is the rice-security case's model (the version trained without Karawang) with its stored channel normalisation; its preprocessing is that case's own code (its orbit normalisation, resampling to six-day steps, smoothing and rounding), run unchanged on its own grid (SAR_START 2022-07-01 to SAR_END 2026-08-31, 6-day steps, steps 1-252). A 100 m cell is a 5 x 5 block of the pilot's 20 m grid with at least 13 paddy pixels; its value on a date is the linear-power mean of its paddy pixels, converted to dB, when at least 13 of them are valid. Every primary-orbit acquisition is used, including those outside the grid's span, so the interpolation reaches both ends of the window (the reason the fetch was extended to 2022). A cell whose 252 steps are not all finite is left out and counted. The class is the arg-max of the four outputs; crops per year = the class number."
      },
      {
       "id": "D14",
@@ -9500,6 +10341,21 @@
        "G-R8"
       ],
       "text": "Official cropping intensity: NSO planted area of pre-merger An Giang, (spring + autumn + winter) / spring for each of 2022, 2023 and 2024, then the mean of the three ratios; a missing winter value counts as zero (recorded)."
+     },
+     {
+      "id": "D18",
+      "date": "2026-09-26",
+      "added_after_results": true,
+      "applies": [
+       "G-R1",
+       "G-R2",
+       "G-R4",
+       "G-R6",
+       "G-R7",
+       "G-R8",
+       "G-R9"
+      ],
+      "text": "Sensitivities added after the results, each deciding nothing. G-R1: BMKG's rule against the agencies' declarations; TMD without the years taken from its monthly or annual summaries; Viet Nam's southern station counting every statement found. G-R1 and G-R2: a 5-day-total version of the PAGASA and TMD rules, where a unit's onset is the first day on which more than half (PAGASA) or more than 60% (TMD) of its weighted cells have 25 mm or more over the next five days, with the rule's own search window. G-R4: BMKG's onset in place of TMD's. G-R6: the latest reported figure in place of the largest. G-R7 An Giang: without the month that carries the seasons sown before the span (July 2025), and also without August 2026. G-R8: models that give every cell two, or three, crops a year. G-R9: each primary-track event matched against the second track of a random other pixel (a random permutation of the pixels, seed 20260925)."
      }
     ],
     "run_history": [
@@ -9522,6 +10378,15 @@
       "outcome": "agrees",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:55:16Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "agrees",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [],
+      "moved_count": 0
      }
     ],
     "revisions": [],
@@ -9529,28 +10394,62 @@
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "model_mean_crops": 2.4858290304073436,
     "official_intensity": 2.6839484825169913,
+    "sensitivities": {
+     "all_two": {
+      "what": "a model that gives every cell two crops a year",
+      "crops": 2.0,
+      "gap": 0.6839484825169913,
+      "outcome_if_it_decided": "disagrees",
+      "decides": false,
+      "added_after_results": true
+     },
+     "all_three": {
+      "what": "a model that gives every cell three crops a year",
+      "crops": 3.0,
+      "gap": 0.31605151748300875,
+      "outcome_if_it_decided": "inconclusive",
+      "decides": false,
+      "added_after_results": true
+     }
+    },
+    "window_ha": 8715.0,
     "gap": 0.19811945210964765,
     "official_years": [
      {
@@ -9614,7 +10513,7 @@
   {
    "id": "G-R9",
    "name": "One satellite is enough to date planting",
-   "rule": "in each pilot, Sentinel-1A acquisitions only (a single satellite, 12-day revisit), 2023-01-01 to 2026-06-30: detector events on the primary orbit are matched, pixel by pixel, to the nearest event on the second orbit (RADAR_DETECTOR) within 30 days. A clause agrees if at least 70% of events match and the median absolute date difference is <= 12 days; disagrees if fewer than 50% match or the median is > 24 days; else inconclusive. The check agrees if both pilots agree, disagrees if either disagrees, else inconclusive. The Sentinel-1D-only months since July 2026 are counted beside it.",
+   "rule": "in each pilot, Sentinel-1A acquisitions only (a single satellite, 12-day revisit), 2023-01-01 to 2026-06-30: detector events on the primary orbit are matched, pixel by pixel, to the nearest event on the second orbit [the detector set out above] within 30 days. A clause agrees if at least 70% of events match and the median absolute date difference is <= 12 days; disagrees if fewer than 50% match or the median is > 24 days; else inconclusive. The check agrees if both pilots agree, disagrees if either disagrees, else inconclusive. The Sentinel-1D-only months since July 2026 are counted beside it.",
    "threshold": {
     "agree_matched": 0.7,
     "agree_median_days": 12,
@@ -9646,26 +10545,41 @@
      "outcome": "inconclusive"
     }
    ],
-   "sensitivities": [],
+   "sensitivities": [
+    {
+     "key": "karawang:random_pixel",
+     "what": "each primary-track event matched against the second track of a random other pixel",
+     "r": null,
+     "decides": false
+    },
+    {
+     "key": "an_giang:random_pixel",
+     "what": "each primary-track event matched against the second track of a random other pixel",
+     "r": null,
+     "decides": false
+    }
+   ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:42:41Z",
+   "computed": "2026-09-25T22:57:46Z",
    "first_run": "2026-09-25T20:15:41Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
-    "D15"
+    "D15",
+    "D18"
    ],
    "plain": {
+    "display": "Two tracks of one satellite date the same plantings",
     "short": "One satellite",
-    "question": "With one radar satellite, do two viewing tracks date the same plantings?"
+    "question": "With one radar satellite, do its two viewing tracks date the same plantings?"
    },
-   "label": "Inconclusive",
+   "label": "Cannot decide",
    "gloss": "the evidence falls between the two marks fixed in advance",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:42:41Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:57:46Z",
     "first_run": "2026-09-25T20:15:41Z",
     "decisions": [
      {
@@ -9675,6 +10589,21 @@
        "G-R9"
       ],
       "text": "Sentinel-1A only means acquisitions whose platform is exactly sentinel-1a, dated 2023-01-01 to 2026-06-30 inclusive; the detector runs on that subset of each orbit. A primary event matches the nearest second-orbit event of the same pixel within 30 days (inclusive; ties go to the earlier; not one-to-one). The median is over matched events. Sentinel-1D-only months: calendar months from July 2026 to the last acquisition in which every acquisition of the pilot, on any orbit, is sentinel-1d."
+     },
+     {
+      "id": "D18",
+      "date": "2026-09-26",
+      "added_after_results": true,
+      "applies": [
+       "G-R1",
+       "G-R2",
+       "G-R4",
+       "G-R6",
+       "G-R7",
+       "G-R8",
+       "G-R9"
+      ],
+      "text": "Sensitivities added after the results, each deciding nothing. G-R1: BMKG's rule against the agencies' declarations; TMD without the years taken from its monthly or annual summaries; Viet Nam's southern station counting every statement found. G-R1 and G-R2: a 5-day-total version of the PAGASA and TMD rules, where a unit's onset is the first day on which more than half (PAGASA) or more than 60% (TMD) of its weighted cells have 25 mm or more over the next five days, with the rule's own search window. G-R4: BMKG's onset in place of TMD's. G-R6: the latest reported figure in place of the largest. G-R7 An Giang: without the month that carries the seasons sown before the span (July 2025), and also without August 2026. G-R8: models that give every cell two, or three, crops a year. G-R9: each primary-track event matched against the second track of a random other pixel (a random permutation of the pixels, seed 20260925)."
      }
     ],
     "run_history": [
@@ -9697,6 +10626,15 @@
       "outcome": "inconclusive",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:57:46Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "inconclusive",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [],
+      "moved_count": 0
      }
     ],
     "revisions": [],
@@ -9704,24 +10642,39 @@
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "clauses": {
@@ -9730,6 +10683,15 @@
       "matched_share": 0.6298958377967397,
       "median_abs_days": 9.0,
       "events_primary": 1003531,
+      "sensitivities": {
+       "random_pixel": {
+        "what": "each primary-track event matched against the second track of a random other pixel",
+        "matched_share": 0.2551341214172756,
+        "median_abs_days": 15.0,
+        "decides": false,
+        "added_after_results": true
+       }
+      },
       "events_second": 854958,
       "matched": 632120,
       "acquisitions_primary": 95,
@@ -9800,6 +10762,15 @@
       "matched_share": 0.6713432689464793,
       "median_abs_days": 1.0,
       "events_primary": 1346134,
+      "sensitivities": {
+       "random_pixel": {
+        "what": "each primary-track event matched against the second track of a random other pixel",
+        "matched_share": 0.5274571476539482,
+        "median_abs_days": 11.0,
+        "decides": false,
+        "added_after_results": true
+       }
+      },
       "events_second": 1240494,
       "matched": 903718,
       "acquisitions_primary": 88,
@@ -9893,24 +10864,25 @@
    "clauses": [],
    "sensitivities": [],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:42:41Z",
+   "computed": "2026-09-25T22:57:46Z",
    "first_run": "2026-09-25T20:15:41Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D16"
    ],
    "plain": {
+    "display": "Start dates called early stay the same",
     "short": "Early calls",
-    "question": "Do the onset dates called on early, preliminary rain hold up when the final rain data arrive?"
+    "question": "Do the start dates called on early, preliminary rain stay the same when the final rain data arrive?"
    },
-   "label": "Pending",
+   "label": "Waiting for data",
    "gloss": "the data the rule scores has not arrived yet",
    "detail": {
     "registered": "2ca6679",
-    "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-    "frozen": "2026-09-25T20:37:36Z",
-    "computed": "2026-09-25T20:42:41Z",
+    "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+    "frozen": "2026-09-25T22:52:11Z",
+    "computed": "2026-09-25T22:57:46Z",
     "first_run": "2026-09-25T20:15:41Z",
     "decisions": [
      {
@@ -9942,31 +10914,69 @@
       "outcome": "pending",
       "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
       "refrozen_since_previous_run": true
+     },
+     {
+      "run": "2026-09-25T22:57:46Z",
+      "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+      "outcome": "pending",
+      "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+      "refrozen_since_previous_run": true,
+      "moved": [],
+      "moved_count": 0
      }
     ],
-    "revisions": [],
+    "revisions": [
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
+     }
+    ],
     "revisions_all": [
      {
       "id": "V1",
       "date": "2026-09-25",
-      "kind": "bug fix in an input, after the first run",
-      "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-      "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+      "title": "This season's onset dates",
+      "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+      "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+      "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+      "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
      },
      {
       "id": "V2",
       "date": "2026-09-25",
-      "kind": "bug fix in a check's code, after a run",
-      "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-      "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+      "title": "The Mekong sowing check's verdict",
+      "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read 'inconclusive'",
+      "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
       "affects": [
        "G-R6"
       ],
-      "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+      "affects_text": "the Mekong sowing check (G-R6)",
+      "unaffected": "every other check"
+     },
+     {
+      "id": "V3",
+      "date": "2026-09-26",
+      "title": "Java's list of regencies and cities",
+      "found_by": "a review of the unit list",
+      "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+      "affects": [
+       "G-R2",
+       "G-R10"
+      ],
+      "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+      "unaffected": "every other region and every other check"
      }
     ],
     "calls": 0,
@@ -9979,9 +10989,16 @@
    }
   }
  ],
+ "enso_thresholds": {
+  "warm": 0.5,
+  "cool": -0.5
+ },
+ "wording_revision": {
+  "date": "2026-09-26",
+  "what": "wording only: the answer sentence and the plain check names; no computation changed"
+ },
  "decisions": [
   {
-   "id": "D1",
    "date": "2026-09-25",
    "applies": [
     "G-R1",
@@ -9991,10 +11008,10 @@
     "G-R5",
     "G-R6"
    ],
-   "text": "Onset day for PAGASA's rule, whose own search window is 1 May-31 July, is counted from 1 March like every northern rule (the common definition); a censored PAGASA unit-season counts as 1 August, the day after its own window ends (day 153 from 1 March). Censored under the other rules: 1 November in the north, 1 April in Java."
+   "text": "Onset day for PAGASA's rule, whose own search window is 1 May-31 July, is counted from 1 March like every northern rule (the common definition); a censored PAGASA unit-season counts as 1 August, the day after its own window ends (day 153 from 1 March). Censored under the other rules: 1 November in the north, 1 April in Java.",
+   "added_after_results": false
   },
   {
-   "id": "D2",
    "date": "2026-09-25",
    "applies": [
     "G-R1",
@@ -10004,10 +11021,10 @@
     "G-R5",
     "G-R6"
    ],
-   "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in data/unit_summary.parquet; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset."
+   "text": "'At least half of the units are dated': the denominator is every unit of the region (or province) in the case's list of units; the region (province) onset is the median of the dated units' onset days (a half day when their number is even). The same half rule applies to a province onset.",
+   "added_after_results": false
   },
   {
-   "id": "D3",
    "date": "2026-09-25",
    "applies": [
     "G-R1",
@@ -10015,152 +11032,166 @@
     "G-R4",
     "G-R5"
    ],
-   "text": "Spearman's rho is scipy.stats.spearmanr with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho."
+   "text": "Spearman's rho is Spearman's rank correlation with average ranks for ties, over the seasons (years) where both values exist. Fewer than 3 pairs, or a constant series, gives no rho.",
+   "added_after_results": false
   },
   {
-   "id": "D4",
    "date": "2026-09-25",
    "applies": [
     "G-R2",
     "G-R3"
    ],
-   "text": "Permutation p: the ENSO values are shuffled across the region's seasons 10,000 times, each shuffle numpy.random.default_rng(20260925).permutation drawn in sequence, a fresh generator for each region and index; p = (1 + shuffles with rho >= observed) / (1 + 10,000)."
+   "text": "Permutation p: the ENSO values are shuffled across the region's seasons 10,000 times, each shuffle a random permutation with seed 20260925, drawn in sequence, a fresh generator for each region and index; p = (1 + shuffles with rho >= observed) / (1 + 10,000).",
+   "added_after_results": false
   },
   {
-   "id": "D5",
    "date": "2026-09-25",
    "applies": [
     "G-R2"
    ],
-   "text": "The share of units with rho >= 0.3 counts units with at least 10 dated seasons; each unit's rho is its own onset day against the same ENSO season."
+   "text": "The share of units with rho >= 0.3 counts units with at least 10 dated seasons; each unit's rho is its own onset day against the same ENSO season.",
+   "added_after_results": false
   },
   {
-   "id": "D6",
    "date": "2026-09-25",
    "applies": [
     "G-R1"
    ],
-   "text": "A declared onset is the first day of the period the agency names (PAGASA's 1961-2018 table names a 5-day period, and its criteria say 'a start of a five-day period'). Where the agency names no period and gives only the day it declared the onset (PAGASA 2019-2024 and 2026; any TMD or Nam Bo declaration worded that way), that day is used; it can trail the period's start by a few days, so PAGASA's table years alone are shown beside the check and decide nothing. An agency is testable when its declared dates cover at least 10 years of 1981-2025; the comparison uses those years that also have a region onset. Differences are region onset minus declared date, in days."
+   "text": "A declared onset is the first day of the period the agency names (PAGASA's 1961-2018 table names a 5-day period, and its criteria say 'a start of a five-day period'). Where the agency names no period and gives only the day it declared the onset (PAGASA 2019-2024 and 2026; any TMD or Nam Bo declaration worded that way), that day is used; it can trail the period's start by a few days, so PAGASA's table years alone are shown beside the check and decide nothing. An agency is testable when its declared dates cover at least 10 years of 1981-2025; the comparison uses those years that also have a region onset. Differences are region onset minus declared date, in days.",
+   "added_after_results": false
   },
   {
-   "id": "D7",
    "date": "2026-09-25",
    "applies": [
     "G-R4"
    ],
-   "text": "OAE's 'percent of planted area' rows (item ร้อยละเนื้อที่เพาะปลูก) of the major crop are the monthly shares; weights are divided by their sum (they need not add to 100); a province-year's crop year starts in the calendar year of its first month row (Buddhist-era year minus 543), and days count from 1 March of that year, which is also the onset season it is paired with. SD is the sample SD (n - 1)."
+   "text": "OAE's 'percent of planted area' rows (item ร้อยละเนื้อที่เพาะปลูก) of the major crop are the monthly shares; weights are divided by their sum (they need not add to 100); a province-year's crop year starts in the calendar year of its first month row (Buddhist-era year minus 543), and days count from 1 March of that year, which is also the onset season it is paired with. SD is the sample SD (n - 1).",
+   "added_after_results": false
   },
   {
-   "id": "D8",
    "date": "2026-09-25",
    "applies": [
     "G-R5"
    ],
-   "text": "'All ecosystems' is PSA's 'Palay' row (its own total of irrigated and rain-fed); the largest gap between that row and irrigated + rain-fed is recorded. A year with Q3 + Q4 missing or zero is left out; years 1987-2025."
+   "text": "'All ecosystems' is PSA's 'Palay' row (its own total of irrigated and rain-fed); the largest gap between that row and irrigated + rain-fed is recorded. A year with Q3 + Q4 missing or zero is left out; years 1987-2025.",
+   "added_after_results": false
   },
   {
-   "id": "D9",
    "date": "2026-09-25",
    "applies": [
     "G-R6",
     "G-R7"
    ],
-   "text": "Sown area is the season-to-date figure transcribed from each monthly report (vn_sown.py), placed at the end of the report's month. Kien Giang's narrative often says 'as of the 15th'; placing those figures on the 15th is shown beside G-R6 and decides nothing. A month with no report is bridged by linear interpolation between the reports on either side. Kien Giang's 2025 summer-autumn season uses only reports before the merger (to June 2025)."
+   "text": "Sown area is the season-to-date figure transcribed from each monthly report, placed at the end of the report's month. Kien Giang's narrative often says 'as of the 15th'; placing those figures on the 15th is shown beside G-R6 and decides nothing. A month with no report is bridged by linear interpolation between the reports on either side. Kien Giang's 2025 summer-autumn season uses only reports before the merger (to June 2025).",
+   "added_after_results": false
   },
   {
-   "id": "D10",
    "date": "2026-09-25",
    "applies": [
     "G-R6"
    ],
-   "text": "The 50% date is compared with the province onset (Viet Nam's rule, cells) in days from 1 March of the season's year. A season whose first report is already at or above 50% ('on or before' its month end) precedes the onset if that month end does; otherwise it cannot be placed and is not a testable season. Merged An Giang's area is the pre-merger An Giang and Kien Giang units."
+   "text": "The 50% date is compared with the province onset (Viet Nam's rule, cells) in days from 1 March of the season's year. A season whose first report is already at or above 50% ('on or before' its month end) precedes the onset if that month end does; otherwise it cannot be placed and is not a testable season. Merged An Giang's area is the pre-merger An Giang and Kien Giang units.",
+   "added_after_results": false
   },
   {
-   "id": "D11",
    "date": "2026-09-25",
    "applies": [
     "G-R7"
    ],
-   "text": "'All seasons' of merged An Giang are the seasons its reports follow as season-to-date progress: summer-autumn 2025, autumn-winter 2025, the 2025-26 wet-season and winter-spring crops, summer-autumn 2026 and autumn-winter 2026. The 2024-25 winter-spring and wet-season crops, harvested before the merger and printed only in year-total rows from August 2025, are left out; counting them is shown beside the check and decides nothing. An increment is the change from the season's previous report (negative when a report revises down; kept as printed); a season's first report counts whole in its month; a month without a row for a season adds nothing for it."
+   "text": "'All seasons' of merged An Giang are the seasons its reports follow as season-to-date progress: summer-autumn 2025, autumn-winter 2025, the 2025-26 wet-season and winter-spring crops, summer-autumn 2026 and autumn-winter 2026. The 2024-25 winter-spring and wet-season crops, harvested before the merger and printed only in year-total rows from August 2025, are left out; counting them is shown beside the check and decides nothing. An increment is the change from the season's previous report (negative when a report revises down; kept as printed); a season's first report counts whole in its month; a month without a row for a season adds nothing for it.",
+   "added_after_results": false
   },
   {
-   "id": "D12",
    "date": "2026-09-25",
    "applies": [
     "G-R7"
    ],
-   "text": "Radar monthly planted hectares are detector events on the primary orbit's full stored record (all platforms), counted in the month of their date (Karawang: date + 100 days). BPS KSA is the Karawang regency row (not the province row). The months compared are those in the registered span that both series have. The 60-150 day lag scan (every whole day) is run for Karawang, where the rule moves planting to harvest; An Giang compares planting with sowing and has no lag."
+   "text": "Radar monthly planted hectares are detector events on the primary orbit's full stored record (all platforms), counted in the month of their date (Karawang: date + 100 days). BPS KSA is the Karawang regency row (not the province row). The months compared are those in the registered span that both series have. The 60-150 day lag scan (every whole day) is run for Karawang, where the rule moves planting to harvest; An Giang compares planting with sowing and has no lag.",
+   "added_after_results": false
   },
   {
-   "id": "D13",
    "date": "2026-09-25",
    "applies": [
     "G-R8"
    ],
-   "text": "The CNN is rice-security's dl_karawang_fold.pt with its stored channel normalisation; its preprocessing is that case's own code (backscatter.normalise_incidence, resample, smooth; core's STEP0/STEP1 and int16 rounding), run unchanged on its own grid (SAR_START 2022-07-01 to SAR_END 2026-08-31, 6-day steps, steps 1-252). A 100 m cell is a 5 x 5 block of the pilot's 20 m grid with at least 13 paddy pixels; its value on a date is the linear-power mean of its paddy pixels, converted to dB, when at least 13 of them are valid. Every primary-orbit acquisition is used, including those outside the grid's span, so the interpolation reaches both ends of the window (the reason the fetch was extended to 2022). A cell whose 252 steps are not all finite is left out and counted. The class is the arg-max of the four outputs; crops per year = the class number."
+   "text": "The CNN is the rice-security case's model (the version trained without Karawang) with its stored channel normalisation; its preprocessing is that case's own code (its orbit normalisation, resampling to six-day steps, smoothing and rounding), run unchanged on its own grid (SAR_START 2022-07-01 to SAR_END 2026-08-31, 6-day steps, steps 1-252). A 100 m cell is a 5 x 5 block of the pilot's 20 m grid with at least 13 paddy pixels; its value on a date is the linear-power mean of its paddy pixels, converted to dB, when at least 13 of them are valid. Every primary-orbit acquisition is used, including those outside the grid's span, so the interpolation reaches both ends of the window (the reason the fetch was extended to 2022). A cell whose 252 steps are not all finite is left out and counted. The class is the arg-max of the four outputs; crops per year = the class number.",
+   "added_after_results": false
   },
   {
-   "id": "D14",
    "date": "2026-09-25",
    "applies": [
     "G-R8"
    ],
-   "text": "Official cropping intensity: NSO planted area of pre-merger An Giang, (spring + autumn + winter) / spring for each of 2022, 2023 and 2024, then the mean of the three ratios; a missing winter value counts as zero (recorded)."
+   "text": "Official cropping intensity: NSO planted area of pre-merger An Giang, (spring + autumn + winter) / spring for each of 2022, 2023 and 2024, then the mean of the three ratios; a missing winter value counts as zero (recorded).",
+   "added_after_results": false
   },
   {
-   "id": "D15",
    "date": "2026-09-25",
    "applies": [
     "G-R9"
    ],
-   "text": "Sentinel-1A only means acquisitions whose platform is exactly sentinel-1a, dated 2023-01-01 to 2026-06-30 inclusive; the detector runs on that subset of each orbit. A primary event matches the nearest second-orbit event of the same pixel within 30 days (inclusive; ties go to the earlier; not one-to-one). The median is over matched events. Sentinel-1D-only months: calendar months from July 2026 to the last acquisition in which every acquisition of the pilot, on any orbit, is sentinel-1d."
+   "text": "Sentinel-1A only means acquisitions whose platform is exactly sentinel-1a, dated 2023-01-01 to 2026-06-30 inclusive; the detector runs on that subset of each orbit. A primary event matches the nearest second-orbit event of the same pixel within 30 days (inclusive; ties go to the earlier; not one-to-one). The median is over matched events. Sentinel-1D-only months: calendar months from July 2026 to the last acquisition in which every acquisition of the pilot, on any orbit, is sentinel-1d.",
+   "added_after_results": false
   },
   {
-   "id": "D16",
    "date": "2026-09-25",
    "applies": [
     "G-R10"
    ],
-   "text": "A call is logged when a regency's BMKG onset for 2026/27 is first 'onset_provisional' (its three dasarian include preliminary CHIRPS). Regencies already dated at the job's first run count, with that run's time and a flag. An onset dated on final data alone was never an early call and is not logged. A regency is scorable when final CHIRPS covers the called date + 30 days and the final-data onset is either dated or known to be more than 10 days after the call; 'within 10 days' means an absolute difference of at most 10 calendar days. If fewer than 60 regencies are scorable on 30 April 2027, the check is not testable."
+   "text": "A call is logged when a regency's BMKG onset for 2026/27 is first 'onset_provisional' (its three dasarian include preliminary CHIRPS). Regencies already dated at the job's first run count, with that run's time and a flag. An onset dated on final data alone was never an early call and is not logged. A regency is scorable when final CHIRPS covers the called date + 30 days and the final-data onset is either dated or known to be more than 10 days after the call; 'within 10 days' means an absolute difference of at most 10 calendar days. If fewer than 60 regencies are scorable on 30 April 2027, the check is not testable.",
+   "added_after_results": false
   },
   {
-   "id": "D17",
    "date": "2026-09-25",
    "applies": [
     "G-R1"
    ],
-   "text": "Viet Nam's southern station states one date for Nam Bo only in some years. A row counts when it declares the season for Nam Bo as a whole or for Tay Nam Bo (the Mekong Delta itself); statements for Ho Chi Minh City alone, single districts or single gauges are listed and not counted. TMD's announcements count when they declare the start of the rainy season for Thailand or upper Thailand."
+   "text": "Viet Nam's southern station states one date for Nam Bo only in some years. A row counts when it declares the season for Nam Bo as a whole or for Tay Nam Bo (the Mekong Delta itself); statements for Ho Chi Minh City alone, single districts or single gauges are listed and not counted. TMD's announcements count when they declare the start of the rainy season for Thailand or upper Thailand.",
+   "added_after_results": false
+  },
+  {
+   "date": "2026-09-26",
+   "applies": [
+    "G-R1",
+    "G-R2",
+    "G-R4",
+    "G-R6",
+    "G-R7",
+    "G-R8",
+    "G-R9"
+   ],
+   "text": "Sensitivities added after the results, each deciding nothing. G-R1: BMKG's rule against the agencies' declarations; TMD without the years taken from its monthly or annual summaries; Viet Nam's southern station counting every statement found. G-R1 and G-R2: a 5-day-total version of the PAGASA and TMD rules, where a unit's onset is the first day on which more than half (PAGASA) or more than 60% (TMD) of its weighted cells have 25 mm or more over the next five days, with the rule's own search window. G-R4: BMKG's onset in place of TMD's. G-R6: the latest reported figure in place of the largest. G-R7 An Giang: without the month that carries the seasons sown before the span (July 2025), and also without August 2026. G-R8: models that give every cell two, or three, crops a year. G-R9: each primary-track event matched against the second track of a random other pixel (a random permutation of the pixels, seed 20260925).",
+   "added_after_results": true
   }
  ],
  "revisions": [
   {
-   "id": "V1",
+   "title": "This season's onset dates",
    "date": "2026-09-25",
-   "kind": "bug fix in an input, after the first run",
-   "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-   "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary days filling only what the final record lacks; the onset table was rebuilt and compared row by row: only 2026 cell-share rows changed. No threshold, definition or detector changed.",
-   "affects": [
-    "G-R6"
-   ],
-   "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and every radar check; they were re-run under the new freeze with the same inputs"
+   "change": "When the onset table was built, this season's rain was read from the preliminary file instead of the final one for the three national rules' cell-share versions, so none of this season's dates under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's rows changed, every earlier season is identical. No threshold, definition or detector changed.",
+   "affects": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+   "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"
   },
   {
-   "id": "V2",
+   "title": "The Mekong sowing check's verdict",
    "date": "2026-09-25",
-   "kind": "bug fix in a check's code, after a run",
-   "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet the outcome was 'inconclusive'",
-   "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy boolean, which never is; so a season that fell after the onset was not counted as falling after it. The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
-   "affects": [
-    "G-R6"
-   ],
-   "unaffected": "every other check (re-run under the new freeze with the same inputs)"
+   "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its marks and the inputs are unchanged.",
+   "affects": "the Mekong sowing check (G-R6)",
+   "unaffected": "every other check"
+  },
+  {
+   "title": "Java's list of regencies and cities",
+   "date": "2026-09-26",
+   "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+   "affects": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) and the Java figures on the dashboard",
+   "unaffected": "every other region and every other check"
   }
  ],
  "disclosed": [
   "the el-nino-rice case's Java results: regency onset tracks July-September Nino 3.4 (rho 0.674, PSL ONI); the 2023/24 harvest came about a week later, short of that case's mark",
-  "BMKG's 22 September 2026 outlook (most of Java's rains late), from a reviewer of the el-nino-rice case",
-  "the phase-A report: status counts of the onset tables (every unit-season dated under the three country rules; BMKG's rule censored in about 5% of Thai unit-seasons in 1981-1991), radar acquisitions per orbit, and each official table's coverage and columns",
+  "BMKG's 22 September 2026 outlook (most of Java's rains late)",
+  "the data-coverage report: status counts of the onset tables (every unit-season dated under the three country rules; BMKG's rule censored in about 5% of Thai unit-seasons in 1981-1991), radar acquisitions per orbit, and each official table's coverage and columns",
   "one line of An Giang's August 2026 report while reading its columns: summer-autumn sown area 503,000 ha, 99.5% of plan",
-  "the literature's expectation that El Nino winters delay the next summer monsoon over Indochina and the Philippines, and delay Java's onset in the same year"
+  "the literature's expectation that El Niño winters delay the next summer monsoon over Indochina and the Philippines, and delay Java's onset in the same year"
  ]
 }

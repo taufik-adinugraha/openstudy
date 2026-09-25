@@ -1,26 +1,30 @@
 {
- "question": "When do the rains start for Southeast Asia's rice, and does planting follow?",
+ "question": "When do the rains start for the rice of five Southeast Asian regions, and does planting move with them?",
  "author": "Analysis: Taufik Adi Nugraha (openstudy.id)",
  "regions": {
   "java": {
    "name": "Java",
    "country": "Indonesia",
-   "units": 122,
-   "paddy_weighted": 92,
-   "area_fallback": 30,
-   "mapped_paddy_ha": 1243244,
-   "unit_layer": "el-nino-rice data/regencies.parquet (BPS kabupaten/kota)",
-   "unit_licence": null,
-   "unit_source": null,
-   "unit_year": null,
+   "units": 119,
+   "paddy_weighted": 90,
+   "area_fallback": 29,
+   "mapped_paddy_ha": 1242094,
+   "unit_layer": "Java regencies and cities (kabupaten and kota)",
+   "unit_licence": "CC BY-IGO",
+   "unit_source": "HDX COD-AB Indonesia administrative boundaries (OCHA; source BPS)",
+   "unit_year": "2020-04-08",
    "parent_licence": null,
    "flags": {},
+   "unit_url": "https://data.humdata.org/dataset/cod-ab-idn",
+   "unit_word": "regency or city",
+   "unit_words": "regencies and cities",
+   "rule_basis": "a rainfall-only version of BMKG's criteria",
    "provinces": {
     "Banten": 8,
     "DI Yogyakarta": 5,
     "DKI Jakarta": 6,
-    "Jawa Barat": 28,
-    "Jawa Tengah": 37,
+    "Jawa Barat": 27,
+    "Jawa Tengah": 35,
     "Jawa Timur": 38
    },
    "n_provinces": 6,
@@ -44,6 +48,10 @@
    "unit_year": "2020",
    "parent_licence": "Public Domain",
    "flags": {},
+   "unit_url": null,
+   "unit_word": "district",
+   "unit_words": "districts",
+   "rule_basis": "a rainfall-only version of the Southern Regional Hydro-Meteorological Center's criteria",
    "provinces": {
     "An Giang": 11,
     "Bạc Liêu": 7,
@@ -78,8 +86,12 @@
    "unit_licence": "Creative Commons Attribution 3.0 Intergovernmental Organisations (CC BY 3.0 IGO)",
    "unit_source": "Royal Thai Survey Department, OCHA ROAP",
    "unit_year": "2019",
-   "parent_licence": "Open Data Commons Open Database License 1.0",
+   "parent_licence": "Open Data Commons Open Database License 1.0; © OpenStreetMap contributors",
    "flags": {},
+   "unit_url": null,
+   "unit_word": "district",
+   "unit_words": "districts",
+   "rule_basis": "a rainfall-only version of TMD's criteria (winds and station counts left out)",
    "provinces": {
     "Ang Thong Province": 7,
     "Bangkok": 50,
@@ -121,6 +133,10 @@
    "flags": {
     "Aurora": "Pacific side of the Sierra Madre; not PAGASA climate type I"
    },
+   "unit_url": null,
+   "unit_word": "municipality or city",
+   "unit_words": "municipalities and cities",
+   "rule_basis": "a rainfall-only version of PAGASA's criteria (winds and station counts left out)",
    "provinces": {
     "Aurora": 8,
     "Bataan": 12,
@@ -149,8 +165,12 @@
    "unit_licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
    "unit_source": "Open Development Mekong, Open Development Cambodia",
    "unit_year": "2014",
-   "parent_licence": "Open Data Commons Open Database License 1.0",
+   "parent_licence": "Open Data Commons Open Database License 1.0; © OpenStreetMap contributors",
    "flags": {},
+   "unit_url": null,
+   "unit_word": "district",
+   "unit_words": "districts",
+   "rule_basis": "a rainfall-only version of BMKG's criteria",
    "provinces": {
     "Bantey Meanchey": 9,
     "Battambang": 14,
@@ -181,14 +201,14 @@
    "agency": "BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)",
    "rule": "a dasarian (10-day period) with >= 50 mm, followed by the next two dasarian each >= 50 mm; onset = first day of the first dasarian",
    "wording": "Awal musim hujan ditetapkan berdasarkan jumlah curah hujan selama satu dasarian (10 hari) yang mencapai atau melebihi 50 milimeter, dan diikuti oleh dua dasarian berikutnya.",
-   "source": "BMKG Stasiun Klimatologi Sumatera Selatan, Buletin Prediksi Musim Hujan 2025/2026, section B, https://staklim-sumsel.bmkg.go.id/wp-content/uploads/2023/09/Buletin-PMH-2025-2026.pdf (also el-nino-rice config.ONSET_RULE)",
+   "source": "BMKG Stasiun Klimatologi Sumatera Selatan, Buletin Prediksi Musim Hujan 2025/2026, section B, https://staklim-sumsel.bmkg.go.id/wp-content/uploads/2023/09/Buletin-PMH-2025-2026.pdf",
    "dropped": [],
    "variants": [
     "area_mean"
    ],
    "cells": null,
    "confidence": null,
-   "note": "applied as the COMMON rule in every region; Java's table is el-nino-rice's data/onset.parquet",
+   "note": "applied as the COMMON rule in every region; Java's table is the El Niño case's Java onset table",
    "timestep": "dasarian"
   },
   "vn_south": {
@@ -272,8 +292,42 @@
   "central_luzon": "pagasa",
   "tonle_sap": null
  },
+ "rule_basis": {
+  "bmkg": "a rainfall-only version of BMKG's criteria",
+  "vn_south": "a rainfall-only version of the Southern Regional Hydro-Meteorological Center's criteria",
+  "tmd": "a rainfall-only version of TMD's criteria (winds and station counts left out)",
+  "pagasa": "a rainfall-only version of PAGASA's criteria (winds and station counts left out)"
+ },
+ "agency_short": {
+  "pagasa": "PAGASA",
+  "tmd": "TMD",
+  "srhmc": "the Southern Regional Hydro-Meteorological Center",
+  "bmkg": "BMKG"
+ },
+ "unit_words": {
+  "java": [
+   "regency or city",
+   "regencies and cities"
+  ],
+  "mekong": [
+   "district",
+   "districts"
+  ],
+  "thai_central": [
+   "district",
+   "districts"
+  ],
+  "central_luzon": [
+   "municipality or city",
+   "municipalities and cities"
+  ],
+  "tonle_sap": [
+   "district",
+   "districts"
+  ]
+ },
  "common_definitions": "Common definitions (every check uses these unless it says otherwise) onset version  each country rule is taken in its CELL-SHARE variant (\"cells\"), the analogue of the agencies' station-share conditions; BMKG's common rule in its AREA-MEAN variant, as BMKG applies it to a zone's mean. Viet Nam's rule: criterion 1 OR 2 (criterion None in onset.parquet). The other variants are sensitivities that decide nothing. Cambodia has no published rule, so the Tonle Sap uses BMKG's. onset day      days from the season's search start (1 March in the north; 1 August in Java). A censored unit-season counts as the window's last day + 1; undetermined and not_yet are left out. onset_provisional counts as onset. region onset   the median over the region's units, for a season in which at least half of the units are dated (onset, provisional or censored). province onset the same median over the units inside one province. seasons        the north: 1981-2025 (2026 is not complete everywhere); Java: 1981/82-2025/26. ENSO           NOAA CPC's relative index RONI (official since 1 February 2026), 3-month seasons: the north uses DJF ending in the onset year (the winter peak before the monsoon); Java uses JAS of the season's first year. ONI (current CPC basis) is a sensitivity that decides nothing. permutation    10,000 shuffles of the seasons, seed 20260925, one-sided in the stated direction. outcome        agrees -> pass, disagrees -> fail, inconclusive or not testable -> disclosed, waiting for data -> pending.",
- "detector_text": "Radar planting detector (fixed here, before any detection; no tuning afterwards): per paddy pixel and per relative orbit, the VH gamma0 series in dB (int16 dB x 100 / 100); smoothed by a centred running median of 3 acquisitions; a planting event is a trough of the smoothed series with prominence >= 4.0 dB (scipy.signal.find_peaks on -VH, prominence=4.0); two troughs closer than 60 days keep the deeper; the event's date is the trough's acquisition date (flooding and transplanting). Each event stands for one 20 m pixel (0.04 ha). Primary orbit per pilot = the relative orbit with the most acquisitions 2023-01-01..2025-12-31 in coverage.json: Karawang ascending 98 (80), An Giang ascending 26 (94).",
+ "detector_text": "Radar planting detector (fixed here, before any detection; no tuning afterwards): per paddy pixel and per relative orbit, the VH gamma0 series in dB (int16 dB x 100 / 100); smoothed by a centred running median of 3 acquisitions; a planting event is a trough of the smoothed series with prominence >= 4.0 dB (scipy.signal.find_peaks on -VH, prominence=4.0); two troughs closer than 60 days keep the deeper; the event's date is the trough's acquisition date (flooding and transplanting). Each event stands for one 20 m pixel (0.04 ha). Primary orbit per pilot = the relative orbit with the most acquisitions 2023-01-01..2025-12-31 in [the data-coverage record]: Karawang ascending 98 (80), An Giang ascending 26 (94).",
  "detector": {
   "band": "vh",
   "smooth_median_n": 3,
@@ -324,8 +378,7 @@
  "pilot_res_m": 20,
  "pilot_start": "2023-01-01",
  "pilot_start_an_giang": "2022-01-01",
- "scope_decision": "Scope decision (the phase-A agent asked): the Thai Central Plain stays the lower Chao Phraya plain for v1. The upper plain (Phichit, Phitsanulok, Kamphaeng Phet, Sukhothai) is more rain-fed and would make the planting check more informative, but adding it now would rebuild units and series; it is a second ring for v2, disclosed on the pages.",
- "thai_scope_v1": "v1: the lower Chao Phraya plain, from Nakhon Sawan (where the Ping and Nan meet) to the Gulf. The upper plain (Phichit, Phitsanulok, Kamphaeng Phet, Sukhothai) and the Mae Klong and Bang Pakong basins are left out of v1 and can be added as a second ring.",
+ "scope_text": "The Thai Central Plain here is the lower Chao Phraya plain, from Nakhon Sawan to the Gulf. The more rain-fed upper plain (Phichit, Phitsanulok, Kamphaeng Phet, Sukhothai) and the Mae Klong and Bang Pakong basins are not included.",
  "vn_merger": {
   "effective": "2025-07-01",
   "act": "Nghi quyet 202/2025/QH15 (12 June 2025)",
@@ -369,10 +422,10 @@
  ],
  "disclosed": [
   "the el-nino-rice case's Java results: regency onset tracks July-September Nino 3.4 (rho 0.674, PSL ONI); the 2023/24 harvest came about a week later, short of that case's mark",
-  "BMKG's 22 September 2026 outlook (most of Java's rains late), from a reviewer of the el-nino-rice case",
-  "the phase-A report: status counts of the onset tables (every unit-season dated under the three country rules; BMKG's rule censored in about 5% of Thai unit-seasons in 1981-1991), radar acquisitions per orbit, and each official table's coverage and columns",
+  "BMKG's 22 September 2026 outlook (most of Java's rains late)",
+  "the data-coverage report: status counts of the onset tables (every unit-season dated under the three country rules; BMKG's rule censored in about 5% of Thai unit-seasons in 1981-1991), radar acquisitions per orbit, and each official table's coverage and columns",
   "one line of An Giang's August 2026 report while reading its columns: summer-autumn sown area 503,000 ha, 99.5% of plan",
-  "the literature's expectation that El Nino winters delay the next summer monsoon over Indochina and the Philippines, and delay Java's onset in the same year"
+  "the literature's expectation that El Niño winters delay the next summer monsoon over Indochina and the Philippines, and delay Java's onset in the same year"
  ],
  "coverage": {
   "rain": {
@@ -741,7 +794,7 @@
    "NSO Viet Nam: autumn rice combines he thu and thu dong; no separate thu dong table",
    "Radar: the CNN classifies cropping intensity (non-rice/single/double/triple) on 100 m six-day series; it does not date planting"
   ],
-  "built": "2026-09-25T20:29:47Z"
+  "built": "2026-09-25T22:43:33Z"
  },
  "sown_notes": [
   "Year-total rows ('Lua ca nam', 'Lua 3 vu', 'Lua Mua va Lua Dong Xuan') are sums of season rows and are not transcribed.",
@@ -749,6 +802,183 @@
   "No April 2025 report is on the site; Kien Giang's He Thu 2025 goes from the March to the May report.",
   "4356's narrative 'Trong thang 5/2026, dien tich xuong giong cay lua 259,67 ngan ha' is the month's own sowing, not season-to-date; the annex figure is used.",
   "4359's narrative 'Rieng thang 6/2026, dien tich xuong giong vu lua He Thu la 155.500 ha' is the month's own sowing; the annex figure is used."
+ ],
+ "reports": [
+  {
+   "id": "4086",
+   "province": "Kien Giang",
+   "month": "2024-07",
+   "number": "141/BC-CTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/KTXH.2024/BC%20TINH%20HINH%20KT-XH%20T7.7T.2024%20DP.pdf"
+  },
+  {
+   "id": "4120",
+   "province": "Kien Giang",
+   "month": "2024-08",
+   "number": "159/BC-CTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BÁO%20CÁO%20TÌNH%20HÌNH%20KINH%20TẾ%20-%20XÃ%20HỘI%20THÁNG%208%20VÀ%208%20THÁNG%20NĂM%202024.pdf"
+  },
+  {
+   "id": "4135",
+   "province": "Kien Giang",
+   "month": "2024-09",
+   "number": "198 /BC-CTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20KTXH%20T9%20.%209T.%20Dp.pdf"
+  },
+  {
+   "id": "4162",
+   "province": "Kien Giang",
+   "month": "2024-10",
+   "number": "218/BC-CTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20T.HINH%20KT-XH%20T10%2610T.2024%20DP.pdf"
+  },
+  {
+   "id": "4168",
+   "province": "Kien Giang",
+   "month": "2024-11",
+   "number": "242 /BC-CTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20T.HINH%20KT-XH%20T11%2611T.2024%20DP.pdf"
+  },
+  {
+   "id": "4179",
+   "province": "Kien Giang",
+   "month": "2024-12",
+   "number": "01/BC-CTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BAO%20CAO%20KT-XH%20T12%26%20NAM%202024-KG.DP.pdf"
+  },
+  {
+   "id": "4187",
+   "province": "Kien Giang",
+   "month": "2025-01",
+   "number": "16/BC-CTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/bao%20cao%20kt-xh%20t01%20nam%202025-kg.dp.pdf"
+  },
+  {
+   "id": "4194",
+   "province": "Kien Giang",
+   "month": "2025-02",
+   "number": "32/BC-CTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T02%2602T.2025.%20KG.DP.CO%20MOC.pdf"
+  },
+  {
+   "id": "4208",
+   "province": "Kien Giang",
+   "month": "2025-03",
+   "number": "27/BC-CCTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T3%26QI.2025.%20KG.DP.pdf"
+  },
+  {
+   "id": "4224",
+   "province": "Kien Giang",
+   "month": "2025-05",
+   "number": "60/BC-CCTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T5%265T.2025.%20Kien%20Giang.pdf"
+  },
+  {
+   "id": "4233",
+   "province": "Kien Giang",
+   "month": "2025-06",
+   "number": "92/BC-CCTK",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T6%266T.2025.%20Kien%20Giang.pdf"
+  },
+  {
+   "id": "4238",
+   "province": "An Giang",
+   "month": "2025-07",
+   "number": "14 /BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/91_BC%20KTXH%20thang%207_DP.pdf"
+  },
+  {
+   "id": "4250",
+   "province": "An Giang",
+   "month": "2025-08",
+   "number": "28 /BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/bc_tinh_hinh_kt_xh_t8_8t_2025.pdf"
+  },
+  {
+   "id": "4258",
+   "province": "An Giang",
+   "month": "2025-09",
+   "number": "62   /BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20KTXH%20T9%20%26%209T.2025.%20An%20Giang%20.DP.pdf"
+  },
+  {
+   "id": "4287",
+   "province": "An Giang",
+   "month": "2025-10",
+   "number": "80/BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20KTXH%20T10%20%26%2010T.2025.%20An%20Giang.DP.pdf"
+  },
+  {
+   "id": "4297",
+   "province": "An Giang",
+   "month": "2025-11",
+   "number": "109 /BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20KTXH%20T11%20%26%2011T.2025.%20An%20Giang.DP.pdf"
+  },
+  {
+   "id": "4303",
+   "province": "An Giang",
+   "month": "2025-12",
+   "number": "13 1 /BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T12%26%20NAM%202025.%20An%20Giang.DP.pdf"
+  },
+  {
+   "id": "4316",
+   "province": "An Giang",
+   "month": "2026-01",
+   "number": "16/BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T1%20NAM%202026.%20An%20Giang.DP.pdf"
+  },
+  {
+   "id": "4322",
+   "province": "An Giang",
+   "month": "2026-02",
+   "number": "27/BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T02%26%2002T%20NAM%202026.%20An%20Giang.DP.pdf"
+  },
+  {
+   "id": "4340",
+   "province": "An Giang",
+   "month": "2026-03",
+   "number": null,
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T3%26%20QI%20NAM%202026.%20An%20Giang.DP.pdf"
+  },
+  {
+   "id": "4346",
+   "province": "An Giang",
+   "month": "2026-04",
+   "number": "63/BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T4%26%204T%20NAM%202026.%20An%20Giang.DP..pdf"
+  },
+  {
+   "id": "4356",
+   "province": "An Giang",
+   "month": "2026-05",
+   "number": "79 /BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T5%26%205T%20NAM%202026.%20An%20Giang.DP%20(1).pdf"
+  },
+  {
+   "id": "4359",
+   "province": "An Giang",
+   "month": "2026-06",
+   "number": "105/BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T6%26%206T%20NAM%202026.%20An%20Giang.pdf"
+  },
+  {
+   "id": "4364",
+   "province": "An Giang",
+   "month": "2026-07",
+   "number": "119/BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T7%26%207T%20NAM%202026.%20An%20Giang.DP.pdf"
+  },
+  {
+   "id": "4367",
+   "province": "An Giang",
+   "month": "2026-08",
+   "number": "148/BC-TKT",
+   "url": "https://ctk.angiang.gov.vn/Documents/TinTuc/BC%20TINH%20HINH%20KT-XH%20T8%26%208T%20NAM%202026.%20An%20Giang.DP.pdf"
+  }
  ],
  "agency": {
   "agencies": {
@@ -762,12 +992,12 @@
     ]
    },
    "srhmc": {
-    "rows": 12,
-    "read": 7,
-    "read_in_1981_2025": 7,
+    "rows": 15,
+    "read": 6,
+    "read_in_1981_2025": 6,
     "span": [
      2007,
-     2025
+     2026
     ],
     "not_found": "1981-2006: no station declaration online; 2009, 2013, 2016-2019: forecasts or unattributed columns only; 2023: a range ('hầu hết tập trung trong tuần đầu tháng 5'), no day; 2026: three conflicting statements (5, 13 and 22 May)"
    },
@@ -786,7 +1016,7 @@
    {
     "agency": "pagasa",
     "year": 1961,
-    "declared": "1961-05-23T00:00:00.000",
+    "declared": "1961-05-23",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 23-27",
@@ -794,13 +1024,19 @@
     "class": "NORMAL",
     "quote": "1961       MAY 23-27        29        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1962,
-    "declared": "1962-06-11T00:00:00.000",
+    "declared": "1962-06-11",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 11-15",
@@ -808,13 +1044,19 @@
     "class": "NORMAL",
     "quote": "1962       JUN 11-15        33        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1963,
-    "declared": "1963-06-01T00:00:00.000",
+    "declared": "1963-06-01",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 01-05",
@@ -822,13 +1064,19 @@
     "class": "NORMAL",
     "quote": "1963       JUN 01-05        31        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1964,
-    "declared": "1964-05-31T00:00:00.000",
+    "declared": "1964-05-31",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 31-04 JUN",
@@ -836,13 +1084,19 @@
     "class": "NORMAL",
     "quote": "1964     MAY 31-04 JUN      31        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1965,
-    "declared": "1965-05-22T00:00:00.000",
+    "declared": "1965-05-22",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 22-26",
@@ -850,13 +1104,19 @@
     "class": "NORMAL",
     "quote": "1965       MAY 22-26        29        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1966,
-    "declared": "1966-05-06T00:00:00.000",
+    "declared": "1966-05-06",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 06-10",
@@ -864,13 +1124,19 @@
     "class": "EARLY",
     "quote": "1966       MAY 06-10        26         EARLY",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1967,
-    "declared": "1967-05-29T00:00:00.000",
+    "declared": "1967-05-29",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 29-02 JUN",
@@ -878,13 +1144,19 @@
     "class": "NORMAL",
     "quote": "1967     MAY 29-02 JUN      31        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1968,
-    "declared": "1968-06-25T00:00:00.000",
+    "declared": "1968-06-25",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 25-29",
@@ -892,13 +1164,19 @@
     "class": "DELAYED",
     "quote": "1968       JUN 25-29        36        DELAYED",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1969,
-    "declared": "1969-06-09T00:00:00.000",
+    "declared": "1969-06-09",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 09-13",
@@ -906,13 +1184,19 @@
     "class": "NORMAL",
     "quote": "1969       JUN 09-13        33        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1970,
-    "declared": "1970-06-08T00:00:00.000",
+    "declared": "1970-06-08",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 08-12",
@@ -920,13 +1204,19 @@
     "class": "NORMAL",
     "quote": "1970       JUN 08-12        33        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1971,
-    "declared": "1971-06-09T00:00:00.000",
+    "declared": "1971-06-09",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 09-13",
@@ -934,13 +1224,19 @@
     "class": "NORMAL",
     "quote": "1971       JUN 09-13        33        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1972,
-    "declared": "1972-05-18T00:00:00.000",
+    "declared": "1972-05-18",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 18-22",
@@ -948,13 +1244,19 @@
     "class": "NORMAL",
     "quote": "1972       MAY 18-22        28        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1973,
-    "declared": "1973-06-09T00:00:00.000",
+    "declared": "1973-06-09",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 09-13",
@@ -962,13 +1264,19 @@
     "class": "NORMAL",
     "quote": "1973       JUN 09-13        33        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1974,
-    "declared": "1974-05-29T00:00:00.000",
+    "declared": "1974-05-29",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 29-02 JUN",
@@ -976,13 +1284,19 @@
     "class": "NORMAL",
     "quote": "1974     MAY 29-02 JUN      31        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1975,
-    "declared": "1975-05-31T00:00:00.000",
+    "declared": "1975-05-31",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 31-04 JUN",
@@ -990,13 +1304,19 @@
     "class": "NORMAL",
     "quote": "1975     MAY 31-04 JUN      31        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1976,
-    "declared": "1976-05-17T00:00:00.000",
+    "declared": "1976-05-17",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 17-21",
@@ -1004,13 +1324,19 @@
     "class": "NORMAL",
     "quote": "1976       MAY 17-21        28        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1977,
-    "declared": "1977-06-24T00:00:00.000",
+    "declared": "1977-06-24",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 24-28",
@@ -1018,13 +1344,19 @@
     "class": "DELAYED",
     "quote": "1977       JUN 24-28        36        DELAYED",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1978,
-    "declared": "1978-05-26T00:00:00.000",
+    "declared": "1978-05-26",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 26-30",
@@ -1032,13 +1364,19 @@
     "class": "NORMAL",
     "quote": "1978       MAY 26-30        30        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1979,
-    "declared": "1979-05-11T00:00:00.000",
+    "declared": "1979-05-11",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 11-15",
@@ -1046,13 +1384,19 @@
     "class": "EARLY",
     "quote": "1979       MAY 11-15        27         EARLY",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1980,
-    "declared": "1980-06-29T00:00:00.000",
+    "declared": "1980-06-29",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 29-03 JUL",
@@ -1060,13 +1404,19 @@
     "class": "DELAYED",
     "quote": "1980     JUN 29-03 JUL      37        DELAYED",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1981,
-    "declared": "1981-06-04T00:00:00.000",
+    "declared": "1981-06-04",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 04-08",
@@ -1074,13 +1424,19 @@
     "class": "NORMAL",
     "quote": "1981       JUN 04-08        32        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1982,
-    "declared": "1982-06-22T00:00:00.000",
+    "declared": "1982-06-22",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 22-26",
@@ -1088,13 +1444,19 @@
     "class": "DELAYED",
     "quote": "1982       JUN 22-26        35        DELAYED",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1983,
-    "declared": "1983-06-02T00:00:00.000",
+    "declared": "1983-06-02",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 02-06",
@@ -1102,13 +1464,19 @@
     "class": "NORMAL",
     "quote": "1983       JUN 02-06        31        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1984,
-    "declared": "1984-05-02T00:00:00.000",
+    "declared": "1984-05-02",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 02-06",
@@ -1116,13 +1484,19 @@
     "class": "EARLY",
     "quote": "1984       MAY 02-06        25         EARLY",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1985,
-    "declared": "1985-06-05T00:00:00.000",
+    "declared": "1985-06-05",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 05-09",
@@ -1130,13 +1504,19 @@
     "class": "NORMAL",
     "quote": "1985       JUN 05-09        32        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1986,
-    "declared": "1986-05-13T00:00:00.000",
+    "declared": "1986-05-13",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 13-17",
@@ -1144,13 +1524,19 @@
     "class": "NORMAL",
     "quote": "1986       MAY 13-17        27        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1987,
-    "declared": "1987-06-07T00:00:00.000",
+    "declared": "1987-06-07",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 07-11",
@@ -1158,13 +1544,19 @@
     "class": "NORMAL",
     "quote": "1987       JUN 07-11        32        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1988,
-    "declared": "1988-05-24T00:00:00.000",
+    "declared": "1988-05-24",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 24-28",
@@ -1172,13 +1564,19 @@
     "class": "NORMAL",
     "quote": "1988       MAY 24-28        30        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1989,
-    "declared": "1989-05-14T00:00:00.000",
+    "declared": "1989-05-14",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 14-18",
@@ -1186,13 +1584,19 @@
     "class": "NORMAL",
     "quote": "1989       MAY 14-18        28        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1990,
-    "declared": "1990-05-19T00:00:00.000",
+    "declared": "1990-05-19",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 19-23",
@@ -1200,13 +1604,19 @@
     "class": "NORMAL",
     "quote": "1990       MAY 19-23        29        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1991,
-    "declared": "1991-06-12T00:00:00.000",
+    "declared": "1991-06-12",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 12-16",
@@ -1214,13 +1624,19 @@
     "class": "NORMAL",
     "quote": "1991          JUN 12-16               33       NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1992,
-    "declared": "1992-05-27T00:00:00.000",
+    "declared": "1992-05-27",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 27-31",
@@ -1228,13 +1644,19 @@
     "class": "NORMAL",
     "quote": "1992         MAY 27-31                30       NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1993,
-    "declared": "1993-06-23T00:00:00.000",
+    "declared": "1993-06-23",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 23-27",
@@ -1242,13 +1664,19 @@
     "class": "DELAYED",
     "quote": "1993          JUN 23-27               36        DELAYED",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1994,
-    "declared": "1994-06-01T00:00:00.000",
+    "declared": "1994-06-01",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 01-05",
@@ -1256,13 +1684,19 @@
     "class": "NORMAL",
     "quote": "1994          JUN 01-05               31        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1995,
-    "declared": "1995-05-12T00:00:00.000",
+    "declared": "1995-05-12",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 12-16",
@@ -1270,13 +1704,19 @@
     "class": "EARLY",
     "quote": "1995         MAY 12-16                27         EARLY",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1996,
-    "declared": "1996-06-23T00:00:00.000",
+    "declared": "1996-06-23",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 23-27",
@@ -1284,13 +1724,19 @@
     "class": "DELAYED",
     "quote": "1996          JUN 23-27               36        DELAYED",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1997,
-    "declared": "1997-05-21T00:00:00.000",
+    "declared": "1997-05-21",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 21-25",
@@ -1298,13 +1744,19 @@
     "class": "NORMAL",
     "quote": "1997         MAY 21-25                29       NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1998,
-    "declared": "1998-05-23T00:00:00.000",
+    "declared": "1998-05-23",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 23-27",
@@ -1312,13 +1764,19 @@
     "class": "NORMAL",
     "quote": "1998         MAY 23-27                29       NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 1999,
-    "declared": "1999-06-01T00:00:00.000",
+    "declared": "1999-06-01",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 01-05",
@@ -1326,13 +1784,19 @@
     "class": "NORMAL",
     "quote": "1999          JUN 01-05               31       NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2000,
-    "declared": "2000-05-10T00:00:00.000",
+    "declared": "2000-05-10",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 10-14",
@@ -1340,13 +1804,19 @@
     "class": "EARLY",
     "quote": "2000         MAY 10-14                27         EARLY",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2001,
-    "declared": "2001-05-07T00:00:00.000",
+    "declared": "2001-05-07",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 07-11",
@@ -1354,13 +1824,19 @@
     "class": "EARLY",
     "quote": "2001         MAY 07-11                26         EARLY",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2002,
-    "declared": "2002-05-23T00:00:00.000",
+    "declared": "2002-05-23",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 23-27",
@@ -1368,13 +1844,19 @@
     "class": "NORMAL",
     "quote": "2002         MAY 23-27                29       NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2003,
-    "declared": "2003-05-22T00:00:00.000",
+    "declared": "2003-05-22",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 22-26",
@@ -1382,13 +1864,19 @@
     "class": "NORMAL",
     "quote": "2003         MAY 22-26                29        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2004,
-    "declared": "2004-05-15T00:00:00.000",
+    "declared": "2004-05-15",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 15-19",
@@ -1396,13 +1884,19 @@
     "class": "NORMAL",
     "quote": "2004         MAY 15-19                28        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2005,
-    "declared": "2005-05-28T00:00:00.000",
+    "declared": "2005-05-28",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 28-01 JUN",
@@ -1410,13 +1904,19 @@
     "class": "NORMAL",
     "quote": "2005        MAY 28-01 JUN             30        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2006,
-    "declared": "2006-06-11T00:00:00.000",
+    "declared": "2006-06-11",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 11-15",
@@ -1424,13 +1924,19 @@
     "class": "NORMAL",
     "quote": "2006          JUN 11-15               33        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2007,
-    "declared": "2007-05-25T00:00:00.000",
+    "declared": "2007-05-25",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 25-29",
@@ -1438,13 +1944,19 @@
     "class": "NORMAL",
     "quote": "2007         MAY 25-29                30        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2008,
-    "declared": "2008-05-11T00:00:00.000",
+    "declared": "2008-05-11",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 11-15",
@@ -1452,13 +1964,19 @@
     "class": "EARLY",
     "quote": "2008         MAY 11-15                27         EARLY",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2009,
-    "declared": "2009-05-03T00:00:00.000",
+    "declared": "2009-05-03",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "May 3-7",
@@ -1466,13 +1984,19 @@
     "class": "EARLY",
     "quote": "2009           May 3-7                27         EARLY",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": "PAGASA's table prints 'May 3-7' with pentad 27, which is 11-15 May; the printed date is used",
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2010,
-    "declared": "2010-06-01T00:00:00.000",
+    "declared": "2010-06-01",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUN 01-05",
@@ -1480,13 +2004,19 @@
     "class": "NORMAL",
     "quote": "2010          JUN 01-05               31       NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2011,
-    "declared": "2011-05-23T00:00:00.000",
+    "declared": "2011-05-23",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "MAY 23-27",
@@ -1494,13 +2024,19 @@
     "class": "NORMAL",
     "quote": "2011         MAY 23-27                29       NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2012,
-    "declared": "2012-05-29T00:00:00.000",
+    "declared": "2012-05-29",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "May 29-June 2",
@@ -1508,13 +2044,19 @@
     "class": "NORMAL",
     "quote": "2012        May 29 - June 2           30        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2013,
-    "declared": "2013-06-08T00:00:00.000",
+    "declared": "2013-06-08",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "June 8-12",
@@ -1522,13 +2064,19 @@
     "class": "NORMAL",
     "quote": "2013         June 8 - 12              33        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2014,
-    "declared": "2014-06-07T00:00:00.000",
+    "declared": "2014-06-07",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "June 7-11",
@@ -1536,13 +2084,19 @@
     "class": "NORMAL",
     "quote": "2014          June 7 - 11             32        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2015,
-    "declared": "2015-06-17T00:00:00.000",
+    "declared": "2015-06-17",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "JUNE 17-21",
@@ -1550,13 +2104,19 @@
     "class": "DELAYED",
     "quote": "2015         JUNE 17-21               34       DELAYED",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2016,
-    "declared": "2016-05-21T00:00:00.000",
+    "declared": "2016-05-21",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "May 21-25",
@@ -1564,13 +2124,19 @@
     "class": "NORMAL",
     "quote": "2016         May 21-25                29       NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2017,
-    "declared": "2017-05-25T00:00:00.000",
+    "declared": "2017-05-25",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "May 25-29",
@@ -1578,13 +2144,19 @@
     "class": "NORMAL",
     "quote": "2017         May 25 - 29              30        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2018,
-    "declared": "2018-06-03T00:00:00.000",
+    "declared": "2018-06-03",
     "kind": "table_period_start",
     "published": "2019-05-22",
     "printed": "June 3-7",
@@ -1592,13 +2164,19 @@
     "class": "NORMAL",
     "quote": "2018           June 3-7               32        NORMAL",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "table period",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2019,
-    "declared": "2019-06-14T00:00:00.000",
+    "declared": "2019-06-14",
     "kind": "declared_on",
     "published": "2019-06-14",
     "printed": null,
@@ -1606,13 +2184,20 @@
     "class": null,
     "quote": "Onset of the rainy season associated with the SW monsoon was officially declared on June 14.",
     "source_url": "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/ENAdvisory_6.pdf ; https://www.philstar.com/headlines/2019/06/15/1926632/its-official-rainy-season-here",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/ENAdvisory_6.pdf",
+     "https://www.philstar.com/headlines/2019/06/15/1926632/its-official-rainy-season-here"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2020,
-    "declared": "2020-06-12T00:00:00.000",
+    "declared": "2020-06-12",
     "kind": "declared_on",
     "published": "2020-06-12",
     "printed": null,
@@ -1620,13 +2205,20 @@
     "class": null,
     "quote": "The onset of the rainy season associated with the SW monsoon season was declared on June 12.",
     "source_url": "https://www.pagasa.dost.gov.ph/press-release/71 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/MCAO_June%202020_Final.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://www.pagasa.dost.gov.ph/press-release/71",
+     "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/MCAO_June%202020_Final.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2021,
-    "declared": "2021-06-04T00:00:00.000",
+    "declared": "2021-06-04",
     "kind": "declared_on",
     "published": "2021-06-04",
     "printed": null,
@@ -1634,13 +2226,19 @@
     "class": null,
     "quote": "The passage of Tropical Storm Dante and the occurrence of widespread rainfall monitored by PAGASA in the last five days for areas under Type I climate confirm the onset of the rainy season.",
     "source_url": "https://www.pagasa.dost.gov.ph/press-release/87",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://www.pagasa.dost.gov.ph/press-release/87"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2022,
-    "declared": "2022-05-18T00:00:00.000",
+    "declared": "2022-05-18",
     "kind": "declared_on",
     "published": "2022-05-18",
     "printed": null,
@@ -1648,13 +2246,20 @@
     "class": null,
     "quote": "the onset of the rainy season in areas under Climate Type I was officially declared on 18 May 2022.",
     "source_url": "https://www.pagasa.dost.gov.ph/press-release/113 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/LaNi%C3%B1aAdvisryNo9.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://www.pagasa.dost.gov.ph/press-release/113",
+     "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/LaNi%C3%B1aAdvisryNo9.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2023,
-    "declared": "2023-06-02T00:00:00.000",
+    "declared": "2023-06-02",
     "kind": "declared_on",
     "published": "2023-06-02",
     "printed": null,
@@ -1662,13 +2267,20 @@
     "class": null,
     "quote": "The onset of the Southwest Monsoon (locally known as Habagat) was declared on 02 June 2023 after meeting the rainfall and wind pattern criteria used by PAGASA on the declaration of the rainy season",
     "source_url": "https://www.pagasa.dost.gov.ph/press-release/138 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/cad/Climate%20Bulletin%202023_v5.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://www.pagasa.dost.gov.ph/press-release/138",
+     "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/cad/Climate%20Bulletin%202023_v5.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2024,
-    "declared": "2024-05-29T00:00:00.000",
+    "declared": "2024-05-29",
     "kind": "declared_on",
     "published": "2024-05-29",
     "printed": null,
@@ -1676,13 +2288,20 @@
     "class": null,
     "quote": "significant rainfall was observed that triggered the declaration of the onset of the rainy season over the western sections of Luzon and the Visayas last May 29",
     "source_url": "https://www.pagasa.dost.gov.ph/press-release/157 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/06042024_ENSO_Advisory12%20-%20Final_OS.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://www.pagasa.dost.gov.ph/press-release/157",
+     "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/06042024_ENSO_Advisory12%20-%20Final_OS.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2025,
-    "declared": "2025-05-28T00:00:00.000",
+    "declared": "2025-05-28",
     "kind": "period_start",
     "published": "2025-06-02",
     "printed": null,
@@ -1690,13 +2309,20 @@
     "class": null,
     "quote": "the onset of the rainy season commenced between May 28 and June 01, 2025 (pentad).",
     "source_url": "https://www.pagasa.dost.gov.ph/press-release/181 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/06042025__MCAO_OS.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "period named in a statement",
+    "sources": [
+     "https://www.pagasa.dost.gov.ph/press-release/181",
+     "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/06042025__MCAO_OS.pdf"
+    ]
    },
    {
     "agency": "pagasa",
     "year": 2026,
-    "declared": "2026-06-04T00:00:00.000",
+    "declared": "2026-06-04",
     "kind": "declared_on",
     "published": "2026-06-04",
     "printed": null,
@@ -1704,13 +2330,20 @@
     "class": null,
     "quote": "The onset of the rainy season was declared on June 04",
     "source_url": "https://pagasa.dost.gov.ph/press-release/214 ; https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/ENSO%20Advisory2%20OS.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://pagasa.dost.gov.ph/press-release/214",
+     "https://pubfiles.pagasa.dost.gov.ph/pagasaweb/files/climate/monthlyclimateassessment/ENSO%20Advisory2%20OS.pdf"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2007,
-    "declared": "2007-05-07T00:00:00.000",
+    "declared": "2007-05-07",
     "kind": "declared_on",
     "published": "2007-05-08",
     "printed": null,
@@ -1718,13 +2351,20 @@
     "class": null,
     "quote": "đợt mưa này đã mở đầu cho mùa mưa ở Nam bộ (announced 7 May, on the rain of 'ba ngày qua')",
     "source_url": "https://tuoitre.vn/nam-bo-vao-mua-mua-200174.htm ; https://www.sggp.org.vn/nam-bo-vao-mua-mua-post139233.html",
+    "note": null,
     "use": true,
-    "area": "Nam Bo (most provinces)"
+    "area": "Nam Bo (most provinces)",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://tuoitre.vn/nam-bo-vao-mua-mua-200174.htm",
+     "https://www.sggp.org.vn/nam-bo-vao-mua-mua-post139233.html"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2008,
-    "declared": "2008-04-30T00:00:00.000",
+    "declared": "2008-04-30",
     "kind": "declared_on",
     "published": "2008-05-01",
     "printed": null,
@@ -1732,27 +2372,39 @@
     "class": null,
     "quote": "mùa mưa ở Nam Bộ đã chính thức bắt đầu (announced 30 April, on the rain of '2 ngày qua')",
     "source_url": "https://thanhnien.vn/nam-bo-chinh-thuc-vao-mua-mua-185204197.htm",
+    "note": null,
     "use": true,
-    "area": "Nam Bo"
+    "area": "Nam Bo",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://thanhnien.vn/nam-bo-chinh-thuc-vao-mua-mua-185204197.htm"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2010,
-    "declared": "2010-05-23T00:00:00.000",
+    "declared": "2010-05-22",
     "kind": "declared_on",
     "published": "2010-05-23",
     "printed": null,
     "pentad": null,
     "class": null,
-    "quote": "Nam Bộ đã bắt đầu vào mùa mưa… muộn hơn so với trung bình nhiều năm từ 15 - 20 ngày",
+    "quote": "Nam Bộ đã bắt đầu vào mùa mưa… muộn hơn so với trung bình nhiều năm từ 15 - 20 ngày (said 'chiều qua', the afternoon before the article's 00:23, 23 May stamp: 22 May; corrected 2026-09-26)",
     "source_url": "https://thanhnien.vn/nam-bo-vao-mua-mua-185355534.htm",
+    "note": null,
     "use": true,
-    "area": "Nam Bo (not yet all of it)"
+    "area": "Nam Bo (not yet all of it)",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://thanhnien.vn/nam-bo-vao-mua-mua-185355534.htm"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2011,
-    "declared": "2011-05-12T00:00:00.000",
+    "declared": "2011-05-12",
     "kind": "period_start",
     "published": "2011-05-13",
     "printed": null,
@@ -1760,13 +2412,19 @@
     "class": null,
     "quote": "Trong hai ngày 12 và 13.5, đồng loạt các tỉnh Nam Bộ đã đón những cơn mưa lớn… có thể xác nhận toàn Nam Bộ đã chính thức bước vào mùa mưa",
     "source_url": "https://thanhnien.vn/nam-bo-vao-mua-mua-185364730.htm",
+    "note": null,
     "use": true,
-    "area": "Nam Bo (all provinces)"
+    "area": "Nam Bo (all provinces)",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "period named in a statement",
+    "sources": [
+     "https://thanhnien.vn/nam-bo-vao-mua-mua-185364730.htm"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2012,
-    "declared": "2012-05-07T00:00:00.000",
+    "declared": "2012-05-07",
     "kind": "declared_on",
     "published": "2012-05-07",
     "printed": null,
@@ -1774,13 +2432,19 @@
     "class": null,
     "quote": "Nam bộ đã chính thức bước vào mùa mưa ('mới bắt đầu được vài ngày')",
     "source_url": "https://dantri.com.vn/thoi-su/nam-bo-buoc-vao-mua-mua-1336757246.htm",
+    "note": null,
     "use": true,
-    "area": "Nam Bo"
+    "area": "Nam Bo",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://dantri.com.vn/thoi-su/nam-bo-buoc-vao-mua-mua-1336757246.htm"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2014,
-    "declared": "2014-05-20T00:00:00.000",
+    "declared": "2014-05-20",
     "kind": "declared_on",
     "published": "2014-05-20",
     "printed": null,
@@ -1788,27 +2452,39 @@
     "class": null,
     "quote": "Nam bộ đang bước vào mùa mưa",
     "source_url": "https://thanhnien.vn/nam-bo-buoc-vao-mua-mua-bac-bo-nang-nong-18576263.htm",
+    "note": null,
     "use": true,
-    "area": "Nam Bo"
+    "area": "Nam Bo",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://thanhnien.vn/nam-bo-buoc-vao-mua-mua-bac-bo-nang-nong-18576263.htm"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2015,
-    "declared": "2015-05-25T00:00:00.000",
-    "kind": "period_start",
+    "declared": "2015-05-25",
+    "kind": "forecast",
     "published": "2015-05-25",
     "printed": null,
     "pentad": null,
     "class": null,
-    "quote": "miền Tây Nam bộ chỉ thực sự bước vào mùa mưa từ tuần này (từ thứ hai 25-5)",
+    "quote": "miền Tây Nam bộ chỉ thực sự bước vào mùa mưa từ tuần này (từ thứ hai 25-5) (a forecast for the coming week, given in a weekend interview; forecasts are not counted; corrected 2026-09-26)",
     "source_url": "https://www.sggp.org.vn/mua-mua-bao-nam-2015-el-nino-khong-che-mua-mua-nam-bo-post143027.html",
-    "use": true,
-    "area": "Tay Nam Bo (the Mekong Delta)"
+    "note": null,
+    "use": false,
+    "area": "Tay Nam Bo (the Mekong Delta)",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "forecast (not counted)",
+    "sources": [
+     "https://www.sggp.org.vn/mua-mua-bao-nam-2015-el-nino-khong-che-mua-mua-nam-bo-post143027.html"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2020,
-    "declared": "2020-05-20T00:00:00.000",
+    "declared": "2020-05-20",
     "kind": "declared_on",
     "published": "2020-05-20",
     "printed": null,
@@ -1816,13 +2492,19 @@
     "class": null,
     "quote": "Riêng TP.HCM đã chính thức bước vào mùa mưa",
     "source_url": "https://thanhnien.vn/tphcm-nam-bo-nang-nong-ngay-mua-mua-la-thoi-tiet-bat-thuong-185957284.htm",
+    "note": null,
     "use": false,
-    "area": "Ho Chi Minh City only"
+    "area": "Ho Chi Minh City only",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://thanhnien.vn/tphcm-nam-bo-nang-nong-ngay-mua-mua-la-thoi-tiet-bat-thuong-185957284.htm"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2021,
-    "declared": "2021-04-22T00:00:00.000",
+    "declared": "2021-04-22",
     "kind": "declared_on",
     "published": "2021-04-22",
     "printed": null,
@@ -1830,13 +2512,19 @@
     "class": null,
     "quote": "TP.HCM đã bước vào mùa mưa",
     "source_url": "https://thanhnien.vn/tphcm-da-vao-mua-mua-du-bao-thuong-xuat-hien-mua-vao-chieu-toi-1851059766.htm",
+    "note": null,
     "use": false,
-    "area": "Ho Chi Minh City only"
+    "area": "Ho Chi Minh City only",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "declaration day",
+    "sources": [
+     "https://thanhnien.vn/tphcm-da-vao-mua-mua-du-bao-thuong-xuat-hien-mua-vao-chieu-toi-1851059766.htm"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2022,
-    "declared": "2022-04-12T00:00:00.000",
+    "declared": "2022-04-12",
     "kind": "period_start",
     "published": "2022-04-14",
     "printed": null,
@@ -1844,13 +2532,19 @@
     "class": null,
     "quote": "Ngày bắt đầu mùa mưa năm 2022, 2023 và TBNN (chart: TPHCM 12-Apr)",
     "source_url": "https://thanhnien.vn/mua-mua-o-tphcm-nam-bo-keo-dai-den-khi-nao-185231008163145403.htm",
+    "note": null,
     "use": false,
-    "area": "Ho Chi Minh City gauge only"
+    "area": "Ho Chi Minh City gauge only",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "period named in a statement",
+    "sources": [
+     "https://thanhnien.vn/mua-mua-o-tphcm-nam-bo-keo-dai-den-khi-nao-185231008163145403.htm"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2024,
-    "declared": "2024-05-05T00:00:00.000",
+    "declared": "2024-05-05",
     "kind": "period_start",
     "published": "2024-05-23",
     "printed": null,
@@ -1858,13 +2552,19 @@
     "class": null,
     "quote": "TP.Thủ Đức và Bình Chánh là 2 nơi bắt đầu mùa mưa sớm nhất ở TP.HCM từ ngày 5.5",
     "source_url": "https://thanhnien.vn/cac-quan-huyen-o-tphcm-mua-khac-nhau-co-bat-thuong-185240523112100721.htm",
+    "note": null,
     "use": false,
-    "area": "two Ho Chi Minh City districts only"
+    "area": "two Ho Chi Minh City districts only",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "period named in a statement",
+    "sources": [
+     "https://thanhnien.vn/cac-quan-huyen-o-tphcm-mua-khac-nhau-co-bat-thuong-185240523112100721.htm"
+    ]
    },
    {
     "agency": "srhmc",
     "year": 2025,
-    "declared": "2025-04-22T00:00:00.000",
+    "declared": "2025-04-22",
     "kind": "period_start",
     "published": "2025-05-11",
     "printed": null,
@@ -1872,13 +2572,79 @@
     "class": null,
     "quote": "An Ninh KV3 - Kiên Giang (27-4), Trần Văn Thời - Cà Mau (2-5), Bình Long - Bình Phước (26-4), Giồng Riềng - Kiên Giang (22-4)",
     "source_url": "https://tuoitre.vn/du-bao-mua-mua-o-nam-bo-khac-thuong-moi-nam-20250511075634092.htm",
+    "note": null,
     "use": false,
-    "area": "single gauges only (earliest: Giong Rieng, Kien Giang)"
+    "area": "single gauges only (earliest: Giong Rieng, Kien Giang)",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "period named in a statement",
+    "sources": [
+     "https://tuoitre.vn/du-bao-mua-mua-o-nam-bo-khac-thuong-moi-nam-20250511075634092.htm"
+    ]
+   },
+   {
+    "agency": "srhmc",
+    "year": 2026,
+    "declared": "2026-05-05",
+    "kind": "statement",
+    "published": "2026-05-05",
+    "printed": null,
+    "pentad": null,
+    "class": null,
+    "quote": "Như vậy đến hiện tại, Nam Bộ đã chính thức bước vào mùa mưa",
+    "source_url": "https://tuoitre.vn/plo/mua-mua-nam-bo-2026-khac-biet-gi-so-voi-moi-nam-post907138.html",
+    "note": "one of three conflicting statements in 2026",
+    "use": false,
+    "area": "Nam Bo",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "statement (not counted)",
+    "sources": [
+     "https://tuoitre.vn/plo/mua-mua-nam-bo-2026-khac-biet-gi-so-voi-moi-nam-post907138.html"
+    ]
+   },
+   {
+    "agency": "srhmc",
+    "year": 2026,
+    "declared": "2026-05-13",
+    "kind": "statement",
+    "published": "2026-05-13",
+    "printed": null,
+    "pentad": null,
+    "class": null,
+    "quote": "TPHCM và các tỉnh miền Tây… vẫn chưa chính thức vào mùa mưa (not yet; onset expected 16-20 May)",
+    "source_url": "https://tuoitre.vn/nld/thoi-diem-tphcm-va-nam-bo-cham-dut-nang-nong-gay-gat-chinh-thuc-buoc-vao-mua-mua-196260513093102944.htm",
+    "note": "one of three conflicting statements in 2026",
+    "use": false,
+    "area": "Nam Bo",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "statement (not counted)",
+    "sources": [
+     "https://tuoitre.vn/nld/thoi-diem-tphcm-va-nam-bo-cham-dut-nang-nong-gay-gat-chinh-thuc-buoc-vao-mua-mua-196260513093102944.htm"
+    ]
+   },
+   {
+    "agency": "srhmc",
+    "year": 2026,
+    "declared": "2026-05-22",
+    "kind": "statement",
+    "published": "2026-05-22",
+    "printed": null,
+    "pentad": null,
+    "class": null,
+    "quote": "hiện tại Nam bộ đã chính thức bước vào mùa mưa… nhiều nơi ghi nhận những trận mưa lớn từ ngày 15.5",
+    "source_url": "https://thanhnien.vn/vao-mua-mua-sao-nam-bo-van-nang-nong-185260521213841857.htm",
+    "note": "one of three conflicting statements in 2026",
+    "use": false,
+    "area": "Nam Bo",
+    "agency_name": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam",
+    "kind_label": "statement (not counted)",
+    "sources": [
+     "https://thanhnien.vn/vao-mua-mua-sao-nam-bo-van-nang-nong-185260521213841857.htm"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2005,
-    "declared": "2005-05-12T00:00:00.000",
+    "declared": "2005-05-12",
     "kind": "declared_start",
     "published": "2005-05-18",
     "printed": null,
@@ -1886,13 +2652,19 @@
     "class": null,
     "quote": "ฤดูฝนของประเทศไทยในปีนี้ได้เริ่มขึ้นแล้ว เมื่อวันที่ 12 พฤษภาคม 2548 (the south from 7 May)",
     "source_url": "https://web.archive.org/web/20061009101840/http://www.tmd.go.th/program/news_show.php?no=105",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20061009101840/http://www.tmd.go.th/program/news_show.php?no=105"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2006,
-    "declared": "2006-05-05T00:00:00.000",
+    "declared": "2006-05-05",
     "kind": "declared_start",
     "published": "2006-05-15",
     "printed": null,
@@ -1900,13 +2672,19 @@
     "class": null,
     "quote": "ฤดูฝนของประเทศไทยในปีนี้ได้เริ่มขึ้นแล้ว เมื่อวันที่ 5 พฤษภาคม 2549",
     "source_url": "https://web.archive.org/web/20061009102323/http://www.tmd.go.th/program/news/rainy_season06.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20061009102323/http://www.tmd.go.th/program/news/rainy_season06.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2007,
-    "declared": "2007-05-05T00:00:00.000",
+    "declared": "2007-05-05",
     "kind": "summary_start",
     "published": "2007-06-07",
     "printed": null,
@@ -1914,13 +2692,19 @@
     "class": null,
     "quote": "ประเทศไทยเริ่มเข้าสู่ฤดูฝนตั้งแต่วันที่ 5 พ.ค. (TMD monthly and annual summaries; no announcement archived)",
     "source_url": "https://web.archive.org/web/20070705042947/http://www.tmd.go.th:80/climate/climate.php?FileID=4",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "monthly or annual summary",
+    "sources": [
+     "https://web.archive.org/web/20070705042947/http://www.tmd.go.th:80/climate/climate.php?FileID=4"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2008,
-    "declared": "2008-05-10T00:00:00.000",
+    "declared": "2008-05-10",
     "kind": "summary_start",
     "published": "2009-03-11",
     "printed": null,
@@ -1928,13 +2712,19 @@
     "class": null,
     "quote": "ตั้งแต่วันที่ 10 พ.ค. เป็นต้นไป… ได้เริ่มเข้าสู่ฤดูฝน (TMD annual summary; implied)",
     "source_url": "https://web.archive.org/web/20091229012030/http://www.tmd.go.th:80/programs/uploads/yearlySummary/anual2551.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "monthly or annual summary",
+    "sources": [
+     "https://web.archive.org/web/20091229012030/http://www.tmd.go.th:80/programs/uploads/yearlySummary/anual2551.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2009,
-    "declared": "2009-05-09T00:00:00.000",
+    "declared": "2009-05-09",
     "kind": "summary_start",
     "published": "2009-06-24",
     "printed": null,
@@ -1942,13 +2732,19 @@
     "class": null,
     "quote": "ตั้งแต่วันที่ 9 พ.ค. เป็นต้นไป… ซึ่งถือเป็นการเข้าสู่ฤดูฝนของประเทศไทยในปีนี้ (TMD monthly summary; implied)",
     "source_url": "https://web.archive.org/web/20090627204533/http://www.tmd.go.th:80/climate/climate.php?FileID=4",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "monthly or annual summary",
+    "sources": [
+     "https://web.archive.org/web/20090627204533/http://www.tmd.go.th:80/climate/climate.php?FileID=4"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2010,
-    "declared": "2010-05-21T00:00:00.000",
+    "declared": "2010-05-21",
     "kind": "summary_start",
     "published": "2010-06-24",
     "printed": null,
@@ -1956,13 +2752,19 @@
     "class": null,
     "quote": "เริ่มต้นเข้าสู่ฤดูฝนของประเทศไทยเมื่อวันที่ 21 (TMD monthly summary; annual: 'From the beginning of rainy season on May 21')",
     "source_url": "https://web.archive.org/web/20100626044304/http://www.tmd.go.th:80/climate/climate.php?FileID=4",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "monthly or annual summary",
+    "sources": [
+     "https://web.archive.org/web/20100626044304/http://www.tmd.go.th:80/climate/climate.php?FileID=4"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2011,
-    "declared": "2011-05-06T00:00:00.000",
+    "declared": "2011-05-06",
     "kind": "declared_start",
     "published": "2011-05-10",
     "printed": null,
@@ -1970,13 +2772,19 @@
     "class": null,
     "quote": "ฤดูฝนของประเทศไทยได้เริ่มขึ้นตั้งแต่วันที่ 6 พฤษภาคม 2554",
     "source_url": "https://web.archive.org/web/20201027185506/https://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2554.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20201027185506/https://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2554.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2012,
-    "declared": "2012-05-05T00:00:00.000",
+    "declared": "2012-05-05",
     "kind": "declared_start",
     "published": "2012-05-11",
     "printed": null,
@@ -1984,13 +2792,19 @@
     "class": null,
     "quote": "ฤดูฝนของประเทศไทยในปีนี้ได้เริ่มขึ้นแล้ว เมื่อวันที่ 5 พฤษภาคม 2555",
     "source_url": "https://web.archive.org/web/20121017211744/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2555.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20121017211744/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2555.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2013,
-    "declared": "2013-05-18T00:00:00.000",
+    "declared": "2013-05-18",
     "kind": "declared_start",
     "published": "2013-05-21",
     "printed": null,
@@ -1998,13 +2812,19 @@
     "class": null,
     "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 18 พฤษภาคม 2556",
     "source_url": "https://web.archive.org/web/20130916114412/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2556.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20130916114412/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2556.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2014,
-    "declared": "2014-05-27T00:00:00.000",
+    "declared": "2014-05-27",
     "kind": "declared_start",
     "published": "2014-06-02",
     "printed": null,
@@ -2012,13 +2832,19 @@
     "class": null,
     "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 27 พฤษภาคม 2557 (the south from 10 May; file named 'revised')",
     "source_url": "https://web.archive.org/web/20140625052505/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝนปรับใหม่-2557.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20140625052505/http://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝนปรับใหม่-2557.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2015,
-    "declared": "2015-05-22T00:00:00.000",
+    "declared": "2015-05-22",
     "kind": "declared_start",
     "published": "2015-05-25",
     "printed": null,
@@ -2026,13 +2852,19 @@
     "class": null,
     "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 22 พฤษภาคม พ.ศ.2558",
     "source_url": "https://web.archive.org/web/20150907230104/http://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2558-up.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20150907230104/http://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2558-up.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2016,
-    "declared": "2016-05-18T00:00:00.000",
+    "declared": "2016-05-18",
     "kind": "declared_start",
     "published": "2016-05-21",
     "printed": null,
@@ -2040,13 +2872,19 @@
     "class": null,
     "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 18 พฤษภาคม พ.ศ.2559",
     "source_url": "https://web.archive.org/web/20160528080801/http://www.tmd.go.th:80/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2559.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20160528080801/http://www.tmd.go.th:80/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2559.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2017,
-    "declared": "2017-05-16T00:00:00.000",
+    "declared": "2017-05-16",
     "kind": "declared_start",
     "published": "2017-05-16",
     "printed": null,
@@ -2054,13 +2892,19 @@
     "class": null,
     "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 16 พฤษภาคม พ.ศ.2560",
     "source_url": "https://web.archive.org/web/20170627025015/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2560.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20170627025015/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2560.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2018,
-    "declared": "2018-05-26T00:00:00.000",
+    "declared": "2018-05-26",
     "kind": "declared_start",
     "published": "2018-05-28",
     "printed": null,
@@ -2068,27 +2912,40 @@
     "class": null,
     "quote": "…ได้เริ่มขึ้นแล้ว เมื่อวันที่ ๒๖ พฤษภาคม พ.ศ.๒๕๖๑",
     "source_url": "https://web.archive.org/web/20200925171909/https://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2561.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20200925171909/https://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2561.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2019,
-    "declared": "2019-05-20T00:00:00.000",
-    "kind": "declared_start",
+    "declared": "2019-05-20",
+    "kind": "advance_announcement",
     "published": "2019-05-17",
     "printed": null,
     "pentad": null,
     "class": null,
     "quote": "กรมอุตุนิยมวิทยา ประกาศการเริ่มต้นฤดูฝนของไทยจะเริ่มขึ้นในวันที่ 20 พ.ค. 62 (annual summary: เริ่มต้นเมื่อวันที่ 20 พฤษภาคม 2562)",
     "source_url": "https://www.thairath.co.th/news/local/1569921 ; https://www.tmd.go.th/media/climate-yearly/yearly_2562_th.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "advance announcement",
+    "sources": [
+     "https://www.thairath.co.th/news/local/1569921",
+     "https://www.tmd.go.th/media/climate-yearly/yearly_2562_th.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2020,
-    "declared": "2020-05-18T00:00:00.000",
+    "declared": "2020-05-18",
     "kind": "declared_start",
     "published": "2020-05-18",
     "printed": null,
@@ -2096,55 +2953,79 @@
     "class": null,
     "quote": "ฤดูฝนของประเทศไทยในปีนี้เริ่มต้นตั้งแต่วันที่ ๑๘ พฤษภาคม พ.ศ.๒๕๖๓",
     "source_url": "https://web.archive.org/web/20200520035527/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2563.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://web.archive.org/web/20200520035527/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2563.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2021,
-    "declared": "2021-05-15T00:00:00.000",
-    "kind": "declared_start",
+    "declared": "2021-05-15",
+    "kind": "advance_announcement",
     "published": "2021-05-12",
     "printed": null,
     "pentad": null,
     "class": null,
     "quote": "ประเทศไทยคาดว่าจะ… เริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๕ พฤษภาคม ๒๕๖๔ (issued in advance; the May summary confirms)",
     "source_url": "https://web.archive.org/web/20210711114909/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2564.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "advance announcement",
+    "sources": [
+     "https://web.archive.org/web/20210711114909/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2564.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2022,
-    "declared": "2022-05-13T00:00:00.000",
-    "kind": "declared_start",
+    "declared": "2022-05-13",
+    "kind": "advance_announcement",
     "published": "2022-05-11",
     "printed": null,
     "pentad": null,
     "class": null,
     "quote": "ประเทศไทยคาดว่าจะ… เริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๓ พฤษภาคม ๒๕๖๕ (issued in advance; the annual summary confirms)",
     "source_url": "https://web.archive.org/web/20220511082741/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2565.pdf",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "advance announcement",
+    "sources": [
+     "https://web.archive.org/web/20220511082741/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2565.pdf"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2023,
-    "declared": "2023-05-22T00:00:00.000",
-    "kind": "declared_start",
+    "declared": "2023-05-22",
+    "kind": "advance_announcement",
     "published": "2023-05-19",
     "printed": null,
     "pentad": null,
     "class": null,
     "quote": "ประเทศไทยจะสิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝน ในวันที่ 22 พฤษภาคม 2566 (issued in advance; the annual summary confirms)",
     "source_url": "https://www.tmd.go.th/warning-and-events/special-events/ประกาศ-การเรมตนฤดฝนของประเทศไทย-พ-ศ-2566",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "advance announcement",
+    "sources": [
+     "https://www.tmd.go.th/warning-and-events/special-events/ประกาศ-การเรมตนฤดฝนของประเทศไทย-พ-ศ-2566"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2024,
-    "declared": "2024-05-20T00:00:00.000",
+    "declared": "2024-05-20",
     "kind": "declared_start",
     "published": "2024-05-21",
     "printed": null,
@@ -2152,13 +3033,19 @@
     "class": null,
     "quote": "ประเทศไทยได้สิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝนแล้ว เมื่อวันที่ 20 พฤษภาคม 2567",
     "source_url": "https://www.tmd.go.th/warning-and-events/special-events/ประกาศเรมตนฤดฝน-ป-พ-ศ-2567",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://www.tmd.go.th/warning-and-events/special-events/ประกาศเรมตนฤดฝน-ป-พ-ศ-2567"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2025,
-    "declared": "2025-05-15T00:00:00.000",
+    "declared": "2025-05-15",
     "kind": "declared_start",
     "published": "2025-05-15",
     "printed": null,
@@ -2166,13 +3053,19 @@
     "class": null,
     "quote": "ประเทศไทยได้สิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๕ พฤษภาคม ๒๕๖๘",
     "source_url": "https://www.tmd.go.th/media/climate/seasonal_announce/rainy_season_2025.jpg",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://www.tmd.go.th/media/climate/seasonal_announce/rainy_season_2025.jpg"
+    ]
    },
    {
     "agency": "tmd",
     "year": 2026,
-    "declared": "2026-05-15T00:00:00.000",
+    "declared": "2026-05-15",
     "kind": "declared_start",
     "published": "2026-05-14",
     "printed": null,
@@ -2180,15 +3073,46 @@
     "class": null,
     "quote": "ฤดูฝนของประเทศไทยในปีนี้ เริ่มต้นตั้งแต่วันที่ ๑๕ พฤษภาคม พ.ศ. ๒๕๖๙",
     "source_url": "https://www.tmd.go.th/media/climate/seasonal_announce/rainy_season_2026.png",
+    "note": null,
     "use": true,
-    "area": null
+    "area": null,
+    "agency_name": "Thai Meteorological Department (TMD)",
+    "kind_label": "declared start",
+    "sources": [
+     "https://www.tmd.go.th/media/climate/seasonal_announce/rainy_season_2026.png"
+    ]
    }
+  ]
+ },
+ "kind_labels": {
+  "table_period_start": "table period",
+  "declared_on": "declaration day",
+  "period_start": "period named in a statement",
+  "declared_start": "declared start",
+  "summary_start": "monthly or annual summary",
+  "advance_announcement": "advance announcement",
+  "forecast": "forecast (not counted)",
+  "statement": "statement (not counted)"
+ },
+ "behaviour_bins": {
+  "wet_mm": 1.0,
+  "light_mm": [
+   10,
+   25
+  ],
+  "heavy_mm": [
+   25,
+   50
+  ],
+  "pagasa_window": [
+   "05-01",
+   "07-31"
   ]
  },
  "sources": [
   {
    "key": "chirps",
-   "what": "Rainfall: CHIRPS v3, 5-day and daily, final and preliminary",
+   "what": "Rainfall: CHIRPS v3, 5-day and daily, final and preliminary; the daily fields split each 5-day total by ERA5's daily ratios (final) or IMERG Late's (preliminary)",
    "cite": "Funk, C., Peterson, P., Harrison, L. et al. The Climate Hazards Center Infrared Precipitation with Stations, Version 3. Scientific Data (2026)",
    "doi": "10.1038/s41597-026-07096-4",
    "data_doi": "10.15780/G2JQ0P",
@@ -2197,7 +3121,7 @@
   },
   {
    "key": "nesea",
-   "what": "Where the paddy is: NESEA-Rice10, the 2019 annual map, 10 m",
+   "what": "Where the paddy is: NESEA-Rice10, the annual paddy map, 10 m",
    "cite": "Han, J. et al. NESEA-Rice10: high-resolution annual paddy rice maps for Northeast and Southeast Asia from 2017 to 2019. Earth System Science Data (2021)",
    "doi": "10.5194/essd-13-5969-2021",
    "data_doi": "10.5281/zenodo.5645344",
@@ -2207,23 +3131,43 @@
   {
    "key": "s1",
    "what": "Radar: Sentinel-1 radiometrically terrain-corrected backscatter (sentinel-1-rtc)",
-   "cite": "Copernicus Sentinel data, processed by Catalyst; Microsoft Planetary Computer",
+   "cite": "Contains modified Copernicus Sentinel data 2022–2026, processed by Catalyst; Microsoft Planetary Computer",
    "url": "https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc",
    "licence": "CC BY 4.0"
   },
   {
+   "key": "s1a_end",
+   "what": "Sentinel-1A's end of operations (29 June 2026, announced 30 June)",
+   "cite": "ESA, 'Time to say goodbye to Sentinel-1A' (2026)",
+   "url": "https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-1/Time_to_say_goodbye_to_Sentinel-1A",
+   "licence": "no licence stated; cited"
+  },
+  {
    "key": "geoboundaries",
-   "what": "District and province boundaries: geoBoundaries gbOpen (each layer's licence as geoBoundaries records it, below)",
+   "what": "District and province boundaries outside Java: geoBoundaries gbOpen (each layer's licence as geoBoundaries records it, below)",
    "cite": "Runfola, D. et al. geoBoundaries: A global database of political administrative boundaries. PLoS ONE (2020)",
    "doi": "10.1371/journal.pone.0231866",
    "url": "https://www.geoboundaries.org",
-   "licence": "per layer"
+   "licence": "per layer; the Thai and Cambodian province layers: © OpenStreetMap contributors (ODbL)"
+  },
+  {
+   "key": "java_boundaries",
+   "what": "Java's regencies and cities: HDX COD-AB Indonesia administrative boundaries (OCHA; source BPS), 2020-04-08, simplified for the web",
+   "url": "https://data.humdata.org/dataset/cod-ab-idn",
+   "licence": "CC BY-IGO"
+  },
+  {
+   "key": "naturalearth",
+   "what": "Land outlines on the maps: Natural Earth, 1:10m land",
+   "url": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/",
+   "licence": "public domain"
   },
   {
    "key": "enso",
-   "what": "The Pacific: NOAA CPC relative ONI (RONI, the official index since February 2026) and the classic ONI",
+   "what": "The Pacific: NOAA CPC relative ONI (RONI, the official index since February 2026), the classic ONI, and the weekly Niño 3.4 anomaly (traditional, 1991-2020 base)",
    "url": "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt",
    "url2": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
+   "url3": "https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for",
    "licence": "US government work, public domain"
   },
   {
@@ -2234,71 +3178,79 @@
   },
   {
    "key": "psa",
-   "what": "Philippines: PSA OpenSTAT, palay area harvested by province and quarter",
+   "what": "Philippines: PSA OpenSTAT, palay area harvested by province and quarter (table 0022E4EAHC0)",
    "url": "https://openstat.psa.gov.ph/PXWeb/pxweb/en/DB/DB__2E__CS/0022E4EAHC0.px/",
-   "licence": "none stated; cited, and only what the check needs is shown"
+   "licence": "no licence stated; cited; only what the check needs is shown"
   },
   {
    "key": "nso",
-   "what": "Viet Nam: General Statistics Office / NSO PX-Web, rice planted area by province and season",
+   "what": "Viet Nam: NSO PX-Web, rice planted area by province and season (tables E06.16, E06.19, E06.22)",
    "url": "https://pxweb.nso.gov.vn/pxweb/en/",
-   "licence": "none stated; cited, and only what the check needs is shown"
+   "licence": "no licence stated; cited; only what the check needs is shown"
   },
   {
    "key": "angiang",
-   "what": "Viet Nam: An Giang provincial statistics office, monthly socio-economic reports (Kien Giang's before July 2025)",
+   "what": "Viet Nam: the An Giang provincial statistics office's monthly socio-economic reports (Kiên Giang's before July 2025); each report used is listed on the article",
    "url": "https://ctk.angiang.gov.vn",
-   "licence": "none stated; cited, and only the figures the checks use are shown"
+   "licence": "no licence stated; cited; only the figures the checks use are shown"
   },
   {
    "key": "bps",
-   "what": "Indonesia: BPS area sample survey (KSA), monthly harvested area by regency",
-   "url": "https://www.bps.go.id",
+   "what": "Indonesia: BPS area sample survey (KSA), monthly harvested area by regency, West Java (var 935, domain 3200)",
+   "url": "https://jabar.bps.go.id",
    "licence": "BPS terms of use; cited"
   },
   {
    "key": "camstat",
    "what": "Cambodia: CamStat paddy statistics by province (loaded; no check uses them)",
    "url": "https://nsiws-stable-camstat-live.officialstatistics.org",
-   "licence": "none stated; not shown"
+   "licence": "no licence stated; cited; not shown"
   },
   {
    "key": "pagasa",
    "what": "PAGASA: amended criteria for the onset of the rainy season, with its 1961-2018 onset table (22 May 2019), and its yearly declarations",
    "url": "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf",
-   "licence": "cited"
+   "licence": "no licence stated; cited"
   },
   {
    "key": "tmd",
    "what": "Thai Meteorological Department: announcements of the start of the rainy season",
    "url": "https://www.tmd.go.th",
-   "licence": "cited"
+   "licence": "no licence stated; cited"
   },
   {
    "key": "srhmc",
-   "what": "Southern Regional Hydro-Meteorological Station (Viet Nam): declarations that Nam Bo has entered the rainy season, as quoted by the press",
+   "what": "Southern Regional Hydro-Meteorological Center (Viet Nam): statements that Nam Bộ has entered the rainy season, as quoted by the press",
    "url": "https://tuoitre.vn",
-   "licence": "cited"
+   "licence": "no licence stated; cited"
   },
   {
    "key": "bmkg",
    "what": "BMKG: the onset rule (Buletin Prediksi Musim Hujan 2025/2026)",
    "url": "https://staklim-sumsel.bmkg.go.id/wp-content/uploads/2023/09/Buletin-PMH-2025-2026.pdf",
-   "licence": "cited"
+   "licence": "no licence stated; cited"
   },
   {
    "key": "moron",
    "what": "TMD's station-level wet spell, as reported by Moron et al., International Journal of Climatology (2025)",
    "doi": "10.1002/joc.8884",
-   "licence": "cited"
+   "licence": "no licence stated; cited"
   },
   {
    "key": "cnn",
-   "what": "The cropping-intensity CNN and its preprocessing: openstudy.id's rice-security case",
+   "what": "The cropping-intensity model and its preprocessing: openstudy.id's rice-security case",
    "url": "https://openstudy.id/rice/article/",
    "licence": "the case's own"
+  },
+  {
+   "key": "openrice",
+   "what": "The model's training labels: Open-SEA-Rice-10 (cropping intensity, 10 m, 2021)",
+   "data_doi": "10.5281/zenodo.14627003",
+   "url": "https://zenodo.org/records/14627003",
+   "licence": "CC BY 4.0"
   }
  ],
+ "published": "2026-09-25",
  "registered_rules": [
   {
    "id": "G-R1",
@@ -2314,7 +3266,7 @@
   },
   {
    "id": "G-R2",
-   "name": "The rains start later after El Nino",
+   "name": "The rains start later after El Niño",
    "rule": "in each of the five regions, the Spearman rho across seasons between the region onset (country rule; BMKG's for the Tonle Sap) and RONI (DJF before the onset in the north, JAS in Java) is >= 0.3 with one-sided permutation p < 0.05 (agrees; later onset after a warmer Pacific), <= 0.0 (disagrees), else inconclusive. The check agrees if at least 4 of the 5 regions agree and none disagrees; disagrees if 2 or more regions disagree; else inconclusive. The share of units with rho >= 0.3 is shown beside it.",
    "threshold": {
     "agree_rho": 0.3,
@@ -2366,7 +3318,7 @@
   {
    "id": "G-R7",
    "name": "Radar planting dates match the official calendar in the pilots",
-   "rule": "the fixed detector (RADAR_DETECTOR), primary orbit. Karawang: the window's monthly planted hectares moved forward by 100 days (CROP_LAG_DAYS) and summed to calendar months, against BPS KSA monthly harvested area for Karawang regency, May 2023 to December 2025; An Giang: the window's monthly planted hectares against the monthly increments of merged An Giang's season-to-date sown area, all seasons (a season's first reported cumulative falls in its report month), July 2025 to the last report. Both series as shares of their own totals over the overlap; Pearson r. A clause agrees if r >= 0.6, disagrees if r < 0.3, else inconclusive. The check agrees if both clauses agree, disagrees if either disagrees, else inconclusive. The lag that maximises r (60-150 days) is shown and decides nothing. The windows are about 10 km across; the official figures cover the whole province.",
+   "rule": "the fixed detector [the detector set out above], primary orbit. Karawang: the window's monthly planted hectares moved forward by 100 days and summed to calendar months, against BPS KSA monthly harvested area for Karawang regency, May 2023 to December 2025; An Giang: the window's monthly planted hectares against the monthly increments of merged An Giang's season-to-date sown area, all seasons (a season's first reported cumulative falls in its report month), July 2025 to the last report. Both series as shares of their own totals over the overlap; Pearson r. A clause agrees if r >= 0.6, disagrees if r < 0.3, else inconclusive. The check agrees if both clauses agree, disagrees if either disagrees, else inconclusive. The lag that maximises r (60-150 days) is shown and decides nothing. The windows are about 10 km across; the official figures cover the whole province.",
    "threshold": {
     "agree_r": 0.6,
     "disagree_r": 0.3
@@ -2384,7 +3336,7 @@
   {
    "id": "G-R9",
    "name": "One satellite is enough to date planting",
-   "rule": "in each pilot, Sentinel-1A acquisitions only (a single satellite, 12-day revisit), 2023-01-01 to 2026-06-30: detector events on the primary orbit are matched, pixel by pixel, to the nearest event on the second orbit (RADAR_DETECTOR) within 30 days. A clause agrees if at least 70% of events match and the median absolute date difference is <= 12 days; disagrees if fewer than 50% match or the median is > 24 days; else inconclusive. The check agrees if both pilots agree, disagrees if either disagrees, else inconclusive. The Sentinel-1D-only months since July 2026 are counted beside it.",
+   "rule": "in each pilot, Sentinel-1A acquisitions only (a single satellite, 12-day revisit), 2023-01-01 to 2026-06-30: detector events on the primary orbit are matched, pixel by pixel, to the nearest event on the second orbit [the detector set out above] within 30 days. A clause agrees if at least 70% of events match and the median absolute date difference is <= 12 days; disagrees if fewer than 50% match or the median is > 24 days; else inconclusive. The check agrees if both pilots agree, disagrees if either disagrees, else inconclusive. The Sentinel-1D-only months since July 2026 are counted beside it.",
    "threshold": {
     "agree_matched": 0.7,
     "agree_median_days": 12,

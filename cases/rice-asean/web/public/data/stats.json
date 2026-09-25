@@ -3,10 +3,10 @@
  "slug": "riceasean",
  "registered": "2ca6679",
  "freeze": {
-  "digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-  "frozen": "2026-09-25T20:37:36Z",
-  "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
-  "freezes": 3
+  "digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+  "frozen": "2026-09-25T22:52:11Z",
+  "note": "Java: two reservoirs and a forest area removed from the unit list (onset table rebuilt: 138 Java rows removed, no other row changed); wording of the answer and check names revised (no computation changed); agency-date corrections; sensitivities added after the results; every check re-run",
+  "freezes": 4
  },
  "outcome_status": {
   "agrees": "pass",
@@ -41,7 +41,7 @@
      "rho": 0.26851619784020775
     },
     "srhmc": {
-     "years_found": 7,
+     "years_found": 6,
      "median_abs_days": null,
      "rho": null
     }
@@ -66,19 +66,56 @@
      "what": "PAGASA's 1981-2018 table only (named periods, no declaration days)",
      "outcome_if_it_decided": "inconclusive",
      "decides": false
+    },
+    {
+     "key": "tmd_bmkg_rule",
+     "what": "BMKG's rule (area mean) in Thai Central Plain against TMD's declarations",
+     "outcome_if_it_decided": "disagrees",
+     "decides": false
+    },
+    {
+     "key": "tmd_five_day_total",
+     "what": "the 5-day-total version of TMD's rule against its declarations",
+     "outcome_if_it_decided": "disagrees",
+     "decides": false
+    },
+    {
+     "key": "pagasa_bmkg_rule",
+     "what": "BMKG's rule (area mean) in Central Luzon against PAGASA's declarations",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    },
+    {
+     "key": "pagasa_five_day_total",
+     "what": "the 5-day-total version of PAGASA's rule against its declarations",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    },
+    {
+     "key": "tmd_without_summaries",
+     "what": "TMD without the years taken from its monthly or annual summaries",
+     "outcome_if_it_decided": "disagrees",
+     "decides": false
+    },
+    {
+     "key": "srhmc_all_rows",
+     "what": "Viet Nam's southern station counting every statement found, including those for Ho Chi Minh City alone, single gauges and the 2015 forecast",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:03Z",
+   "computed": "2026-09-25T22:52:48Z",
    "first_run": "2026-09-25T20:11:50Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
     "D3",
     "D6",
-    "D17"
+    "D17",
+    "D18"
    ]
   },
   {
@@ -96,7 +133,7 @@
    "outcome": "agrees",
    "numbers": {
     "java": {
-     "rho": 0.6822496998250651,
+     "rho": 0.6893488560938854,
      "p": 9.999000099990002e-05,
      "n": 45,
      "unit_share": 1.0
@@ -154,19 +191,26 @@
      "what": "the classic ONI (current CPC basis) in place of RONI",
      "outcome_if_it_decided": "agrees",
      "decides": false
+    },
+    {
+     "key": "five_day_total",
+     "what": "the 5-day-total version of the PAGASA and TMD rules in Central Luzon and the Thai plain",
+     "outcome_if_it_decided": null,
+     "decides": false
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:08Z",
+   "computed": "2026-09-25T22:52:53Z",
    "first_run": "2026-09-25T20:11:55Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
     "D3",
     "D4",
-    "D5"
+    "D5",
+    "D18"
    ]
   },
   {
@@ -214,10 +258,10 @@
    ],
    "sensitivities": [],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:10Z",
+   "computed": "2026-09-25T22:52:55Z",
    "first_run": "2026-09-25T20:11:56Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
@@ -244,17 +288,25 @@
     "share_positive": 0.75
    },
    "clauses": [],
-   "sensitivities": [],
+   "sensitivities": [
+    {
+     "key": "bmkg_onset",
+     "what": "BMKG's onset (area mean) in place of TMD's",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    }
+   ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:12Z",
+   "computed": "2026-09-25T22:52:58Z",
    "first_run": "2026-09-25T20:11:59Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
     "D3",
-    "D7"
+    "D7",
+    "D18"
    ]
   },
   {
@@ -289,10 +341,10 @@
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:14Z",
+   "computed": "2026-09-25T22:52:59Z",
    "first_run": "2026-09-25T20:12:00Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
@@ -327,15 +379,16 @@
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:38:14Z",
+   "computed": "2026-09-25T22:52:59Z",
    "first_run": "2026-09-25T20:12:00Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D1",
     "D2",
     "D9",
-    "D10"
+    "D10",
+    "D18"
    ]
   },
   {
@@ -383,17 +436,30 @@
      "what": "also counting the 2024-25 winter-spring and wet-season crops that first appear in the merged reports' year totals",
      "r": 0.4735881484726471,
      "decides": false
+    },
+    {
+     "key": "an_giang:without_july_2025",
+     "what": "without July 2025, the month that carries the summer-autumn 2025 crop sown before the span",
+     "r": 0.5122562496543397,
+     "decides": false
+    },
+    {
+     "key": "an_giang:without_july_2025_aug_2026",
+     "what": "without July 2025 and August 2026",
+     "r": 0.6681981769143958,
+     "decides": false
     }
    ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:40:00Z",
+   "computed": "2026-09-25T22:54:55Z",
    "first_run": "2026-09-25T20:13:33Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D9",
     "D11",
-    "D12"
+    "D12",
+    "D18"
    ]
   },
   {
@@ -413,15 +479,29 @@
     "cells": 8715
    },
    "clauses": [],
-   "sensitivities": [],
+   "sensitivities": [
+    {
+     "key": "all_two",
+     "what": "a model that gives every cell two crops a year",
+     "outcome_if_it_decided": "disagrees",
+     "decides": false
+    },
+    {
+     "key": "all_three",
+     "what": "a model that gives every cell three crops a year",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    }
+   ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:40:22Z",
+   "computed": "2026-09-25T22:55:16Z",
    "first_run": "2026-09-25T20:13:53Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D13",
-    "D14"
+    "D14",
+    "D18"
    ]
   },
   {
@@ -459,14 +539,28 @@
      "outcome": "inconclusive"
     }
    ],
-   "sensitivities": [],
+   "sensitivities": [
+    {
+     "key": "karawang:random_pixel",
+     "what": "each primary-track event matched against the second track of a random other pixel",
+     "r": null,
+     "decides": false
+    },
+    {
+     "key": "an_giang:random_pixel",
+     "what": "each primary-track event matched against the second track of a random other pixel",
+     "r": null,
+     "decides": false
+    }
+   ],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:42:41Z",
+   "computed": "2026-09-25T22:57:46Z",
    "first_run": "2026-09-25T20:15:41Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
-    "D15"
+    "D15",
+    "D18"
    ]
   },
   {
@@ -489,10 +583,10 @@
    "clauses": [],
    "sensitivities": [],
    "registered": "2ca6679",
-   "computed": "2026-09-25T20:42:41Z",
+   "computed": "2026-09-25T22:57:46Z",
    "first_run": "2026-09-25T20:15:41Z",
-   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
-   "runs": 3,
+   "freeze_digest": "c18cd1604357d0df734b9fe9df7a31d4332ef95a947fa7969e16768478bf8244",
+   "runs": 4,
    "decisions": [
     "D16"
    ]
