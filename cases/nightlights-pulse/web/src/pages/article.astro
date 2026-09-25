@@ -471,6 +471,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         in GDP, and proposing lights as a composite input where national accounts are weak.
         <a href="#ref-cn">Chen &amp; Nordhaus (2011)</a> made the boundary condition explicit: lights add
         statistical value only where conventional data are poor.</p>
+        <p>The link between light and growth is real, but it has a scope. Henderson et al. estimate it for
+        whole countries. <a href="#ref-martinez">Martinez (2022)</a> uses the same link to show that
+        autocracies overstate their yearly GDP growth by about 35%: their reported growth runs ahead of
+        their light. Big shocks show clearly. In India, night lights fell during the 2020 lockdown, and fell
+        more in districts with more infections (<a href="#ref-beyer">Beyer, Franco-Bedoya &amp; Galdo,
+        2021</a>). Inside a country the link is much less stable. <a href="#ref-bickenbach">Bickenbach et
+        al. (2016)</a> find that how light growth relates to GDP growth differs a great deal from region to
+        region in Brazil and India, and in the United States and Western Europe; urban counties in Brazil
+        are the main exception. Year-to-year growth between Indonesian regencies (§7) falls in this second
+        group.</p>
         <p>The decisive prior work for our setting is <a href="#ref-gibson">Gibson, Olivia, Boe-Gibson &amp; Li
         (2021)</a>, who chose Indonesia precisely because it is one of the few developing countries publishing
         GDP at the second sub-national level. Their verdict was blunt: using VIIRS composites for 2015–16,
@@ -654,9 +664,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         satellite and the statistics disagree this much is worth a second look, not a number to trust.</p>
 
         <h3>Growth</h3>
-        <p>None of this makes lights a growth measure. Year on year, a regency's light growth explains
-        {" "}<b>{pct(growthRow.r2, 1)}</b> of the differences in its GDP growth (§7), and a forecast built on
-        it did worse than simply assuming last year's growth again (§8).</p>
+        <p>Studies elsewhere do find a link between light and growth. It shows clearly for whole countries
+        and after big shocks, such as India's 2020 lockdown. One study even uses it to show that
+        autocracies overstate their growth (§2). What does not work is small, year-to-year growth
+        differences between regions inside one country, and that is the case here. Year on year, a
+        regency's light growth explains <b>{pct(growthRow.r2, 1)}</b> of the differences in its GDP growth
+        (§7), and a forecast built on it did worse than simply assuming last year's growth again (§8). The
+        link is not zero, but it is far too small to use.</p>
 
         <h3>What this settles, and what it does not</h3>
         <ul>
@@ -845,6 +859,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           doi:10.1016/j.jdeveco.2020.102602</li>
           <li id="ref-cn">Chen, X. &amp; Nordhaus, W.D. (2011). Using luminosity data as a proxy for economic
           statistics. <i>PNAS</i> 108(21), 8589–8594. doi:10.1073/pnas.1017031108</li>
+          <li id="ref-martinez">Martinez, L.R. (2022). How Much Should We Trust the Dictator's GDP Growth
+          Estimates? <i>Journal of Political Economy</i> 130(10). doi:10.1086/720458</li>
+          <li id="ref-bickenbach">Bickenbach, F., Bode, E., Nunnenkamp, P. &amp; Söder, M. (2016). Night
+          lights and regional GDP. <i>Review of World Economics</i> 152, 425–447. doi:10.1007/s10290-016-0246-0</li>
+          <li id="ref-beyer">Beyer, R.C.M., Franco-Bedoya, S. &amp; Galdo, V. (2021). Examining the economic
+          impact of COVID-19 in India through daily electricity consumption and nighttime light intensity.
+          <i>World Development</i> 140.</li>
           <li id="ref-roman">Román, M.O. et al. (2018). NASA's Black Marble nighttime lights product suite.
           <i>Remote Sensing of Environment</i> 210, 113–143. doi:10.1016/j.rse.2018.03.017</li>
           <li id="ref-elvidge">Elvidge, C.D. &amp; Zhizhin, M. (2021). Global Gas Flare Survey by Infrared
