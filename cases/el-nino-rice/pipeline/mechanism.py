@@ -72,7 +72,17 @@ def java_index(a: pd.DataFrame, weights: pd.Series) -> pd.Series:
 
 
 def spearman(x, y) -> float:
+    # As plain arrays: a season-indexed Series against a 0..n array aligns on the index, finds no
+    # overlap and returns NaN. That is what the first run (freeze de6958d7) did; see RUN_HISTORY.
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
     return float(pd.Series(x).rank().corr(pd.Series(y).rank()))
+
+
+RUN_HISTORY = ("first run 2026-09-25 14:45 UTC (freeze de6958d7): Java rho and every regency rho came out NaN "
+               "because spearman() aligned a season-indexed Series with a 0..n array; the NaN also made the "
+               "permutation p meaningless. Fixed (plain arrays) and re-run under a new freeze; thresholds, "
+               "definitions and inputs unchanged. The LOYO gain did not use spearman() and was unaffected.")
 
 
 def loyo(on, col, keep_codes, weights, nino) -> dict:
@@ -173,7 +183,7 @@ def main() -> None:
     sens = evaluate(on, "onset40_days", regs, nino, perms)
     rec = {"id": "G-K1", "name": GATE["name"], "kind": GATE["kind"], "rule": GATE["rule"],
            "status": "pass" if primary["pass"] else "fail", "primary": primary, "sensitivity_40mm": sens,
-           "permutations": perms,
+           "permutations": perms, "run_history": RUN_HISTORY,
            "excluded": {"no_distinct_onset": regs.index[regs["java"] & regs["no_distinct_onset"]].tolist(),
                         "too_little_paddy": regs.index[regs["java"] & ~regs["no_distinct_onset"]
                                                        & (regs["paddy_size_ha"] < MIN_CITY_PADDY_HA)].tolist()}}
