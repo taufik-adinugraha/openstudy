@@ -172,3 +172,26 @@ ZOM_CHECK = {"primary": "zom342 normals 1981-2010", "second": "zom699 normals 19
 # itself. Status: steeper -> pass, no difference -> fail, inconclusive -> disclosed (evaluated,
 # published, and neither confirmed nor refuted). The minimum detectable effect is reported.
 RAINFED_OUTCOMES = {"steeper": "pass", "no difference": "fail", "inconclusive": "disclosed"}
+
+# ── prices (G-K5, R-K1) ──────────────────────────────────────────────────────────────
+# Domestic retail price: Bank Indonesia PIHPS, national, "Beras Kualitas Medium I" (the grade
+# the retail ceiling refers to), daily values averaged to months (PIHPS's own "monthly"
+# report is the first working day, not a mean). FAO FPMA's BPS-sourced series breaks in
+# January 2023 (-17% in a month, its district base changed), exactly where the test starts, so
+# it is shown only as a cross-check. PIHPS is "all rights reserved": its series is used, cited,
+# and not republished; the page shows the model and its errors.
+# Import parity (IDR/kg) = World Bank Thai 5% (USD/t) x monthly mean USD/IDR (ECB) / 1000.
+# Domestic supply anomaly S = log of national production over the 12 months to t (BPS var
+# 2345), minus its mean over the fit window. Sensitivity: log production over the 3 months to
+# t minus the same calendar months' mean.
+# Primary, exactly as pre-registered: log P = a + b log(import parity) + c S, OLS, fitted on
+# every month to December 2022 with all three (from December 2018). Sensitivity: + linear
+# trend. Out of sample, January 2023 - December 2024: G-K5 passes when EVERY month's fitted
+# price is within +/-10% of the actual; otherwise the split is published as "not identified".
+# R-K1: the change in the fitted log price from December 2022 to February 2024 is split into
+# b x change in log import parity (world) and c x change in S (domestic), always shown
+# side by side, whether or not G-K5 passes.
+PRICE_SERIES = "PIHPS national, Beras Kualitas Medium I, daily -> monthly mean"
+PRICE_FIT_END = (2022, 12)
+PRICE_TEST = ((2023, 1), (2024, 12))
+PRICE_SPLIT = ((2022, 12), (2024, 2))

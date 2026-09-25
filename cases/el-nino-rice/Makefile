@@ -4,7 +4,7 @@
 
 PY := uv run python pipeline
 
-.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom irrigation rainfed
+.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom irrigation rainfed prices-fetch prices
 
 help:
 	@echo "inputs     copy/link the inputs other cases already hold -> data/inputs.json"
@@ -23,6 +23,8 @@ help:
 	@echo "validate   every check into one record, refused if code/inputs moved since the freeze -> data/stats.json"
 	@echo "irrigation rain-fed share per regency, Kementan Satu Data 2019 -> data/irrigation.parquet"
 	@echo "rainfed    G-K3b: steeper where rain-fed? -> data/check_G-K3b.json"
+	@echo "prices-fetch  PIHPS daily national rice prices -> data/raw/pihps/ (not republished)"
+	@echo "prices     G-K5 + R-K1: world price vs domestic harvest in the 2023-24 rise -> data/check_G-K5.json"
 	@echo "calendar   G-K2: was the 2023/24 harvest later? -> data/check_G-K2.json"
 	@echo "harvest    G-K3a: late rains and crop-year harvested area, the panel -> data/check_G-K3a.json"
 
@@ -79,3 +81,9 @@ irrigation:
 
 rainfed:
 	$(PY)/rainfed.py
+
+prices-fetch:
+	$(PY)/prices.py fetch
+
+prices:
+	$(PY)/prices.py
