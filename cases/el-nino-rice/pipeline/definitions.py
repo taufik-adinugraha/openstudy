@@ -195,3 +195,17 @@ PRICE_SERIES = "PIHPS national, Beras Kualitas Medium I, daily -> monthly mean"
 PRICE_FIT_END = (2022, 12)
 PRICE_TEST = ((2023, 1), (2024, 12))
 PRICE_SPLIT = ((2022, 12), (2024, 2))
+
+# ── farmers (G-K6) ───────────────────────────────────────────────────────────────────
+# The provincial revenue measure: real revenue index R[p, y] = (P[p, y] / P[p, 2018]) x
+# (Q[p, y] / Q[p, 2018]) / (IKRT[y] / 100), where P = BPS's annual average farm-level price of
+# harvested paddy (GKP; "Statistik Harga Produsen Gabah", table by province, one edition a
+# year), Q = BPS paddy production (bps_prov), IKRT = BPS's rural consumption price index
+# (2018 = 100, annual mean). The ratio form cancels the GKP/GKG unit difference.
+# 2023/24 is calendar 2024 (its main harvest); the normal is the mean of 2018-2022.
+# Irrigated-dominant: >= 50% of the province's paddy land irrigated (Satu Data 2019);
+# rain-fed-dominant: below. Provinces with a price in 2018 and 2024 and at least three of
+# 2018-2022. G-K6 passes when the median change in irrigated-dominant provinces is > 0 AND in
+# rain-fed-dominant provinces < 0; either way it is published, with every province shown.
+FARMERS = {"price": "GKP farm level, annual average, BPS HPG editions", "event_year": 2024,
+           "normal_years": (2018, 2022), "irrigated_dominant_share": 0.5}
