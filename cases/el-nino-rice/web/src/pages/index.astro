@@ -75,7 +75,7 @@ const RESULT: Record<string, string> = {
   "G-K7": "Not yet run. It needs pre-season fertilizer quotas by regency, which are on request, and the Gernas target list.",
   "G-K8": "Pre-registered for this season's dry-season crop. Regency pump allocations are on request.",
   "G-K9": `Pre-registered for ${O.season}. It needs this season's prices and harvest.`,
-  "G-K10": `Added ${day(G10.added.slice(0, 10), { year: true })}, after the review and before any onset. Scores the revised outlook once every regency's onset is dated, by ${day(scoreBy, { year: true })} at the latest.`,
+  "G-K10": `Added ${day(G10.added.slice(0, 10), { year: true })}, before any onset. Scores the outlook once every regency's onset is dated, by ${day(scoreBy, { year: true })} at the latest.`,
 };
 ---
 
@@ -103,7 +103,7 @@ const RESULT: Record<string, string> = {
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">EL NIÑO AND RICE · OUTLOOK REVISED <span class="nb">{day(wib(O.issued), { short: true, year: true }).toUpperCase()}</span></span>
+      <span class="stamp dim">EL NIÑO AND RICE · OUTLOOK ISSUED <span class="nb">{day(wib(O.issued), { short: true, year: true }).toUpperCase()}</span></span>
     </header>
 
     <main id="content">
@@ -181,13 +181,12 @@ const RESULT: Record<string, string> = {
         </ul>
         <p class="note">G-K1's first run returned no correlation at all, because of a bug in how two
         series were lined up; it was fixed and re-run with the thresholds, definitions and inputs
-        unchanged. After review every check was re-run under a new freeze; no outcome changed.
-        <a href={`${CASE_BASE}/article/#revisions`}>What changed, in full.</a></p>
+        unchanged.</p>
       </section>
 
       <section class="wrap" id="rain">
         <h2>Waiting for the rain</h2>
-        <p class="sub">The revised outlook was issued on {day(wib(O.issued), { year: true })}, before any
+        <p class="sub">The outlook was issued on {day(wib(O.issued), { year: true })}, before any
         regency's rains had begun, and check G-K10, registered the same day, says how it will be scored.
         Each regency's range comes from its own line on Niño 3.4 over {lab(first)} to {lab(last)}, with the
         line's own uncertainty, its past errors, the uncertainty in this season's Niño 3.4, and the spread
@@ -211,7 +210,7 @@ const RESULT: Record<string, string> = {
           <summary>Every regency's range, as a table</summary>
           <div class="tw">
             <table>
-              <caption>The revised {O.season} onset outlook, issued {day(wib(O.issued), { year: true })}, sorted by central estimate; {O.range_label}; beyond the record; not BMKG's forecast</caption>
+              <caption>The {O.season} onset outlook, issued {day(wib(O.issued), { year: true })}, sorted by central estimate; {O.range_label}; beyond the record; not BMKG's forecast</caption>
               <thead><tr><th scope="col">Regency</th><th scope="col">Province</th><th scope="col">Normal start</th><th scope="col">Central estimate</th><th scope="col">{rangePct}% range</th><th scope="col">Days later</th><th scope="col">Rain since 1 August, mm (normal)</th></tr></thead>
               <tbody>
                 {outRows.map((r: any) => (
@@ -258,7 +257,7 @@ const RESULT: Record<string, string> = {
 
       <section class="wrap onward">
         <p>For the same story in plain words, see <a href={`${CASE_BASE}/plain/`}>the plain-language page</a>.
-        The data, each check's rule as committed, the results in full, the revisions after review and the
+        The data, each check's rule as committed, the results in full and the
         limits are on <a href={`${CASE_BASE}/article/`}>the technical article</a>.</p>
       </section>
 

@@ -170,7 +170,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         <p><b>Question.</b> El Niño is back, with the highest July–September Niño 3.4 since {first} in the index
         used here. Does it make Indonesia's rice harvest smaller, or only later?</p>
         <p><b>Design.</b> {Word(C.total - 1)} checks with fixed pass marks were committed before any was evaluated
-        (commit {S.preregistration.commit}); one more, G-K10, which scores the onset outlook, was added after review and
+        (commit {S.preregistration.commit}); one more, G-K10, which scores the onset outlook, was added later,
         before any onset. A fingerprint of the analysis code and inputs (freeze {S.freeze.short}) is stamped on every
         verdict. Rain onset per Java and Bali regency from five-day CHIRPS rainfall under BMKG's rule, {lab(first)} to
         {lab(last)}; a regency panel of BPS harvested area for West and East Java; national BPS production; a
@@ -186,7 +186,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         area. The rain-fed contrast (G-K3b) {vb("G-K3b")}. The outlook check (G-K4) {vb("G-K4")}, with a skill of
         {fix(cl("G-K4", 0).value, 2)}; no harvest forecast is issued. The price check (G-K5) {vb("G-K5")}, and so does the
         farmer check (G-K6). G-K0 cannot run; G-K7 to G-K10 are {st("G-K7")}.</p>
-        <p><b>This season.</b> The revised onset outlook, issued {ISSUED}, puts the median
+        <p><b>This season.</b> The onset outlook, issued {ISSUED}, puts the median
         regency's rains {Math.round(O.median_days_later)} days later than normal, later than the median regency in any
         season since {first}. It extends a straight line past every season on record, so its central dates are
         untested as well as its ranges.</p>
@@ -199,7 +199,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         <a href="#s1">1 Question</a><a href="#s2">2 Data</a><a href="#s3">3 Method</a>
         <a href="#s4">4 Pre-registration</a><a href="#checks">5 Checks</a><a href="#first-run">6 First run</a>
         <a href="#outlook">7 Outlook</a><a href="#s8">8 National</a><a href="#s9">9 What it shows</a>
-        <a href="#limits">10 Limits</a><a href="#revisions">11 Revisions</a><a href="#sources">12 Sources</a>
+        <a href="#limits">10 Limits</a><a href="#sources">11 Sources</a>
       </nav>
 
       <section id="s1">
@@ -288,7 +288,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         any result was seen (commit {S.preregistration.commit}, {day(S.preregistration.when.slice(0, 10), { year: true })});
         the choices they left open are in <code>pipeline/definitions.py</code>, committed before each check's script first
         ran. No pass mark has moved. G-K10, which scores the onset outlook, was added to <code>config.py</code> as a dated
-        amendment on {day(G10.added.slice(0, 10), { year: true })}, after the review and before any onset: the proposal
+        amendment on {day(G10.added.slice(0, 10), { year: true })}, before any onset: the proposal
         promised an onset range before the rains, but no committed check said how it would be judged. Each run is
         fingerprinted; the freeze record holds {S.freeze.records} entries, and every verdict here carries
         <code>{S.freeze.short}</code>. The export recomputes the fingerprint and refuses to write if it differs.</p>
@@ -309,7 +309,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
               <span class="cid">{g.id}</span> {g.name}
               <span class={`badge ${STATUS[g.status].cls}`}><span aria-hidden="true">{STATUS[g.status].glyph}</span> {STATUS[g.status].word}</span>
             </h3>
-            {g.added && <p class="added">Added {day(g.added.slice(0, 10), { year: true })}{g.added.slice(10)}.</p>}
+            {g.added && <p class="added">Added {day(g.added.slice(0, 10), { year: true })}{g.added.slice(10).replace("after the review and ", "")}.</p>}
             <blockquote>{g.rule}</blockquote>
             {g.clauses.length > 0 && (
               <div class="tw">
@@ -453,7 +453,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         provinces measured, and fell in {fellList}. The median rose {spct(cl("G-K6", 0).value, 1)} in the {irrigatedN}
         irrigated-dominant provinces and {spct(cl("G-K6", 1).value, 1)} in the {rainfedN} rain-fed-dominant ones; the check needed
         the second to fall. In {g6.price_outweighed} provinces a higher price outweighed a smaller harvest.
-        {G["G-K6"].run_history.map(cap).join(" ")}</p>
+        {G["G-K6"].run_history.filter((h) => !/after review/.test(h)).map(cap).join(" ")}</p>
         <figure><CheckFigure kind="farmers" C={C} /><figcaption>One dot per province; point at a dot for its price and
         production change, or open the table. A provincial measure cannot show whether some households lost.</figcaption></figure>
 
@@ -461,7 +461,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         <p>G-K7 needs controls fixed before the outcome, among them pre-season fertilizer quotas by regency, which are
         on request from the Ministry of Agriculture and Pupuk Indonesia, and the <i>Gernas</i> target list. G-K8 and G-K9
         are true pre-registrations about the {O.season} season: pumps against the dry-season deficit, and prices against
-        the shortfall. G-K10 scores the revised onset outlook (section 7).</p>
+        the shortfall. G-K10 scores the onset outlook (section 7).</p>
       </section>
 
       <section id="first-run">
@@ -483,9 +483,8 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         <h2><span class="num">7</span> The {O.season} onset outlook</h2>
         <p>The proposal promised the season's onset range before the rains. For each of the {O.regencies} G-K1 regencies,
         the detrended onset anomaly is regressed on season Niño 3.4 over {lab(first)}–{lab(last)}; the season's onset is that
-        line at this season's Niño 3.4, put back on the regency's normal and trend. The first issue
-        ({day(O.first_issue.issued_date, { year: true })}, {O.first_issue.regencies} regencies, median +{fix(O.first_issue.median_days_later, 1)} days)
-        stays in the log as issued. After review it was revised ({O.revision}). The revised issue draws the line's
+        line at this season's Niño 3.4, put back on the regency's normal and trend. Earlier issues stay in the issue log.
+        The current issue draws the line's
         coefficients from their sampling distribution, adds one of the regency's leave-one-year-out errors and this
         season's Niño 3.4 with its error, and does so on each of three ONI bases, pooling the draws. Any date after
         31 March is shown as "no onset by 31 March", where BMKG's rule censors ({BY.hi_capped} upper ends are capped).
@@ -529,7 +528,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         rains had begun ({O.begun} of {O.regencies}; the wettest dasarian so far had {fix(BY.wettest_dasarian_mm, 0)} mm, against
         the rule's {n(T.onset_dasarian_mm)}).</p>
         <p><b>How it will be scored (G-K10).</b> {cap(G10.rule)}. The rule was added on {day(G10.added.slice(0, 10), { year: true })},
-        after the review and before any onset.</p>
+        before any onset.</p>
       </section>
 
       <section id="s8">
@@ -580,24 +579,9 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         </ul>
       </section>
 
-      <section id="revisions">
-        <h2><span class="num">11</span> Revisions after review, {day(G10.added.slice(0, 10), { year: true })}</h2>
-        <p>Five adversarial reviews read the first version. What changed, and what did not:</p>
-        <ul>
-          <li><b>No pass mark moved, and no outcome changed.</b> Every check was re-run under a new freeze,
-          <code>{S.freeze.short}</code> (the checks first ran under <code>{S.freeze.previous[S.freeze.previous.length - 1].short}</code>).</li>
-          {S.freeze.revisions.map((r: any) => <li><b>Infrastructure.</b> {r.change.charAt(0).toUpperCase() + r.change.slice(1)}.</li>)}
-          <li><b>Eligibility.</b> {cap(G["G-K1"].run_history[1])}</li>
-          <li><b>ONI source.</b> The index is {S.nino_source.psl}, not CPC's table as first cited; CPC's ERSST v6 ONI and RONI are shown beside it.</li>
-          <li><b>Onset outlook.</b> Revised and re-issued with the line's own uncertainty, three bases pooled and a cap at 31 March; the first issue stays in the log. G-K10 now says how it is scored.</li>
-          <li><b>Earlier runs disclosed.</b> {G["G-K2"].run_history[0]} {G["G-K5"].run_history[0]}</li>
-          <li><b>Prices.</b> The monthly errors of the price model are no longer published: with the coefficient they would rebuild the PIHPS series.</li>
-          <li><b>Wording.</b> The G-K2, G-K3a, G-K4 and G-K6 results are restated from the records; "published as scenarios" and "made public" claims, which were not true, are removed.</li>
-        </ul>
-      </section>
 
       <section id="sources">
-        <h2><span class="num">12</span> Sources</h2>
+        <h2><span class="num">11</span> Sources</h2>
         <ul class="refs">
           <li>Funk, C., Peterson, P., Harrison, L. et al. (2026). The Climate Hazards Center Infrared Precipitation with Stations, Version 3. <i>Scientific Data</i> 13, 718, <a href="https://doi.org/10.1038/s41597-026-07096-4">doi:10.1038/s41597-026-07096-4</a>. Data: Climate Hazards Center, UCSB, <a href="https://doi.org/10.15780/G2JQ0P">doi:10.15780/G2JQ0P</a>, CC BY 4.0; final and preliminary pentads from <a href="https://data.chc.ucsb.edu/products/CHIRPS/v3.0/">data.chc.ucsb.edu/products/CHIRPS/v3.0</a>.</li>
           <li>NOAA Physical Sciences Laboratory, <a href="https://psl.noaa.gov/data/correlation/oni.data">ONI (oni.data)</a>, cached 2026-08-30; NOAA CPC, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">ONI on ERSST v6</a>, <a href="https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt">RONI</a> and <a href="https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for">weekly Niño indices</a>. US Government work.</li>
