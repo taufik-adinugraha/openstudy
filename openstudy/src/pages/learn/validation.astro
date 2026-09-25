@@ -1,0 +1,1151 @@
+---
+// Learn · 4 · How do you know it works: cross-validation, and why time changes the rules.
+//
+// The method on its own, on made-up data (src/scripts/learn/toydata.js): points drawn one by
+// one from a curve, and a series in which each day carries over part of the day before. No
+// case is discussed; the page ends by naming the cases that use each kind of split.
+//
+// The top is a lab: one simple model, tested by a split you choose, with its score set
+// beside the truth, which we can know exactly because we made the data. Below, one idea at
+// a time: why a model's score on its own examples means nothing, why one split is luck,
+// k-fold, what goes wrong when rows are connected in time, the ways to split a series, how
+// far off the wrong split is, windows that reach across the line, places and groups, and
+// where cross-validation itself fails.
+//
+// Every number is computed in the browser, except the check that the splits and the model
+// match scikit-learn's, which is src/data/cv-check.json (openstudy/tools/cv-check/run.sh).
+import Page from "../../layouts/Page.astro";
+import CHECK from "../../data/cv-check.json";
+import { CASE } from "../../data/satellites.js";
+
+const SK = CHECK.scikit_learn;
+const DIFF = SK.neighbours.max_abs_difference;
+const DIFF_E = DIFF ? Math.floor(Math.log10(DIFF)) : 0, DIFF_M = DIFF ? Math.round(DIFF / 10 ** DIFF_E) : 0;
+---
+
+<Page
+  title="How do you know it works"
+  description="Cross-validation in a lab you can change: test one model with shuffled folds, blocks, or past against future, and see each score set beside the truth. Why time changes the rules."
+  current="/learn/"
+>
+  <section class="lab" id="lab" aria-label="Cross-validation lab">
+    <div class="lab-main">
+      <header class="title">
+        <p class="crumbs"><a href="/learn/">Learn</a> / How do you know it works</p>
+        <h1>How do you know it works</h1>
+        <p class="truth">One simple model, tested the way you choose. Because the data is made up, the
+          real error on new data is known exactly, so you can see whether each test tells the truth.</p>
+      </header>
+      <div class="plotwrap">
+        <svg id="main" viewBox="0 0 900 360" role="img" aria-label="The data, which rows the model learned from and was tested on, and its guesses"></svg>
+        <div class="legend">
+          <span><i class="dot tr"></i>learned from</span>
+          <span><i class="dot ring"></i>tested on</span>
+          <span><i class="ln acc"></i>the model's guesses</span>
+          <span><i class="ln miss"></i>its misses</span>
+          <span id="lg-band"><i class="band"></i>where each of the next 30 days could land (8 times in 10)</span>
+        </div>
+      </div>
+      <div class="foldbar">
+        <button type="button" class="play" id="play" aria-label="Pause">❚❚</button>
+        <button type="button" class="mini" id="prev">Previous fold</button>
+        <button type="button" class="mini" id="next">Next fold</button>
+        <p class="epoch" id="fold-label">Fold <b>1</b> of 5</p>
+      </div>
+      <svg id="strip" viewBox="0 0 900 120" role="img" aria-label="Every fold: which rows it learned from and which it was tested on"></svg>
+      <p class="qread" id="main-read"></p>
+    </div>
+
+    <aside class="panel" id="panel" aria-label="Settings and results">
+      <section class="pp">
+        <p class="pp-k">The data</p>
+        <div class="seg" role="radiogroup" aria-label="Kind of data" data-param="data">
+          <button type="button" role="radio" data-v="independent">Separate draws</button>
+          <button type="button" role="radio" data-v="series">A series over time</button>
+        </div>
+        <div class="ctl" id="ctl-memory">
+          <p class="ctl-h"><b>Memory</b> <span>how much of each day carries into the next</span></p>
+          <div class="seg" role="radiogroup" aria-label="Memory" data-param="memory">
+            {[0, 0.5, 0.8, 0.9, 0.95, 0.99].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}</div>
+        </div>
+      </section>
+      <section class="pp">
+        <p class="pp-k">The test</p>
+        <div class="ctl">
+          <p class="ctl-h"><b>How to split</b></p>
+          <div class="seg" role="radiogroup" aria-label="How to split the rows" data-param="scheme">
+            <button type="button" role="radio" data-v="shuffled">Shuffled</button>
+            <button type="button" role="radio" data-v="blocks">Blocks</button>
+            <button type="button" role="radio" data-v="forward">Past → future</button>
+          </div>
+        </div>
+        <div class="ctl two">
+          <div><p class="ctl-h"><b>Folds</b></p>
+            <div class="seg" role="radiogroup" aria-label="Folds" data-param="folds">
+              {[3, 5, 8].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}</div></div>
+        </div>
+        <div class="ctl">
+          <p class="ctl-h"><b>The model: k</b> <span>it averages the answers of its k nearest examples</span></p>
+          <div class="seg" role="radiogroup" aria-label="Neighbours averaged, k" data-param="k">
+            {[1, 2, 5, 10, 20, 50, 100].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}</div>
+        </div>
+        <div class="presets">
+          <span>Try:</span>
+          <button type="button" data-preset="shuffle">Shuffle a series</button>
+          <button type="button" data-preset="respect">Respect time</button>
+          <button type="button" data-preset="nomemory">No memory</button>
+          <button type="button" data-preset="draws">Separate draws</button>
+        </div>
+      </section>
+      <section class="pp score">
+        <p class="pp-k">What the test says, and the truth</p>
+        <p class="big"><b id="sc-cv">–</b><span>typical miss, as this test reports it</span></p>
+        <p class="big t"><b id="sc-truth">–</b><span id="sc-truth-l">typical miss on the next 30 days</span></p>
+        <p class="verdict" id="sc-verdict"></p>
+        <svg id="bars" viewBox="0 0 340 118" role="img" aria-label="Each fold's typical miss, their pooled score and the truth"></svg>
+        <svg id="byk" viewBox="0 0 340 176" role="img" aria-label="The test's score and the truth for every choice of k"></svg>
+        <p class="sub" id="byk-read"></p>
+      </section>
+    </aside>
+  </section>
+
+  <section class="lesson-intro">
+    <p class="eyebrow">The lesson, one step deeper</p>
+    <p class="lead">
+      The lab is the whole idea at once. Below, one step at a time: why a model's score on its own
+      examples flatters it, why one test is luck, how k-fold steadies it, why days that follow one
+      another break the usual rules, and where testing itself can mislead.
+    </p>
+  </section>
+
+  <section class="sec wide" id="flatter">
+    <div class="rail">The first rule<span>test on the unseen</span></div>
+    <div class="col">
+      <h2>Scored on its own examples, a flexible model looks better than it is</h2>
+      <p class="note">
+        The model in this lesson is about as simple as they come: to guess a point, it finds the k
+        examples nearest to it and averages their answers. With k = 1 it repeats the nearest
+        example exactly, so on the examples it learned from it makes no mistakes at all. On new
+        points it does badly. A model's score on its own examples measures how well it memorised
+        them, not how well it will do, and the more flexible the model, the bigger the flattery.
+        The only fair test uses points it has never seen.
+      </p>
+      <div class="growbar">
+        <span class="lbl">Neighbours averaged</span>
+        <div class="seg" role="radiogroup" aria-label="Neighbours averaged" id="f-k">
+          {[100, 50, 20, 10, 5, 2, 1].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 1 ? "true" : "false"}>k = {v}</button>)}
+        </div>
+      </div>
+      <div class="twofig">
+        <svg id="f-fit" viewBox="0 0 440 300" role="img" aria-label="The points, the curve they came from, and the model's guess"></svg>
+        <svg id="f-err" viewBox="0 0 440 300" role="img" aria-label="Error on the examples, on new points, and as five-fold cross-validation reports it"></svg>
+      </div>
+      <p class="qread" id="f-read"></p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="lottery">
+    <div class="rail">One split is luck<span>so take turns</span></div>
+    <div class="col">
+      <h2>One test split is a lottery ticket</h2>
+      <p class="note">
+        The simplest fair test keeps some points back, say 30%, trains on the rest and scores on
+        those. But which points happen to land in the 30% changes the score. Below, the same 200
+        points and the same model (k = 5) are split at random 400 times. Then the same is done with
+        five-fold cross-validation, where every point takes one turn in the test and the five scores
+        are pooled. Both land near the truth on average; one wobbles much less. Steady is not the same
+        as right, though: reshuffling the same 200 points can't undo the luck of having drawn these
+        200 in the first place.
+      </p>
+      <figure class="fig">
+        <svg id="lot" viewBox="0 0 900 300" role="img" aria-label="Scores from 400 single splits and from 400 five-fold cross-validations"></svg>
+      </figure>
+      <p class="qread" id="lot-read"></p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="kfold">
+    <div class="rail">k-fold<span>everyone takes a turn</span></div>
+    <div class="col">
+      <h2>Every row takes one turn as the test</h2>
+      <p class="note">
+        Deal the rows into a few groups, called folds. Train on all but one fold and test on the one
+        left out; repeat until every fold has been the test once. This is k-fold cross-validation,
+        where k counts the folds (not the model's neighbours). Each strip below is one fold; each
+        square is one row of data, and every square turns amber exactly once. More folds means each
+        model learns from more of the data, and more models to train.
+      </p>
+      <div class="growbar">
+        <span class="lbl">Folds</span>
+        <div class="seg" role="radiogroup" aria-label="Folds" id="kf-k">
+          {[2, 4, 5, 10, 20].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 5 ? "true" : "false"}>{v === 20 ? "20: leave one out" : v}</button>)}
+        </div>
+      </div>
+      <figure class="fig">
+        <svg id="kf" viewBox="0 0 900 200" role="img" aria-label="Twenty rows dealt into folds"></svg>
+      </figure>
+      <p class="qread" id="kf-read"></p>
+      <p class="note">
+        Cross-validation is also how a setting like the model's k gets chosen: try each, keep the one
+        with the best pooled score. That winner's score is then a little flattering, because it was picked
+        for doing well. The honest habit is to lock away a final test set that no choice ever
+        touches, or to run a second cross-validation around the whole choosing, which is called
+        <b>nested</b> cross-validation.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="series">
+    <div class="rail">When time matters<span>yesterday and tomorrow</span></div>
+    <div class="col">
+      <h2>When rows follow one another, shuffling lets the model copy its neighbours</h2>
+      <p class="note">
+        Shuffled folds assume every row is a separate draw, so any row is as good a test as any
+        other. Days in a series are not like that: today looks like yesterday, and like tomorrow.
+        Shuffle the days into folds and almost every test day has its neighbours on both sides in
+        the training set. The model doesn't need to have learned anything; it can copy them. Pick a
+        test day below and see which examples it borrows from.
+      </p>
+      <div class="growbar">
+        <div class="seg" role="radiogroup" aria-label="How to split" id="s-scheme">
+          <button type="button" role="radio" data-v="shuffled" aria-checked="true">Shuffled</button>
+          <button type="button" role="radio" data-v="forward" aria-checked="false">Past → future</button>
+        </div>
+        <span class="lbl">Memory</span>
+        <div class="seg" role="radiogroup" aria-label="Memory" id="s-mem">
+          {[0, 0.5, 0.9, 0.99].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 0.9 ? "true" : "false"}>{v}</button>)}
+        </div>
+      </div>
+      <div class="growbar">
+        <button type="button" class="mini" id="snb-prev">Earlier day</button>
+        <button type="button" class="mini" id="snb-next">Later day</button>
+      </div>
+      <figure class="fig">
+        <svg id="snb" viewBox="0 0 900 300" role="img" aria-label="Sixty days of the series, one test day, and the five training days the model averages for it"></svg>
+      </figure>
+      <p class="qread big-read" id="snb-read"></p>
+      <p class="note">
+        That is the whole problem, and it doesn't need a date column to happen. Anything that
+        changes slowly, like a running total, a season or a trend, tells the model roughly when a row
+        is from, and so who its neighbours are. What matters is whether the model can use
+        the test row's closeness to training rows. Give it yesterday's value as an input (and as
+        many earlier days as it needs, so that its misses no longer follow one another) and it
+        learns the memory as a rule instead of peeking at it: then, for guessing tomorrow, even
+        shuffled folds come out close to right (Bergmeir, Hyndman and Koo, 2018). The safe course is
+        to test the way the model will be used.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="schemes">
+    <div class="rail">Ways to split<span>and what each answers</span></div>
+    <div class="col">
+      <h2>Every split answers a different question</h2>
+      <p class="note">
+        The choice of split is a choice of question. Ask the one the model will face when it is
+        used. Sixty rows in time order, five folds each:
+      </p>
+      <div class="schemes" id="sch"></div>
+    </div>
+  </section>
+
+  <section class="sec wide" id="mistake">
+    <div class="rail">How far off<span>and the wrong choice</span></div>
+    <div class="col">
+      <h2>The stronger the memory, the more shuffled folds flatter</h2>
+      <p class="note">
+        One series can be lucky, so here are a hundred for each amount of memory, all made the same
+        way, each tested three ways with the same model (k = 5). Set against the truth, the real
+        typical miss on the next 30 days.
+      </p>
+      <figure class="fig">
+        <svg id="mc" viewBox="0 0 900 330" role="img" aria-label="Each test's average score and the truth, for each amount of memory"></svg>
+      </figure>
+      <p class="qread" id="mc-read"></p>
+      <h2 class="h2b">And it picks the wrong model</h2>
+      <p class="note">
+        A test that flatters also misleads the choosing. For each of a hundred series with memory
+        0.9, each test picks the k that scores best by its own reckoning; the top row is the k that
+        really does best on the next 30 days.
+      </p>
+      <figure class="fig">
+        <svg id="pick" viewBox="0 0 900 230" role="img" aria-label="How often each test picks each k, and how often each k is really best"></svg>
+      </figure>
+      <p class="qread" id="pick-read"></p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="windows">
+    <div class="rail">Gaps<span>windows across the line</span></div>
+    <div class="col">
+      <h2>When a row's window reaches across the line</h2>
+      <p class="note">
+        Real rows are often built from windows of time. A row's inputs might be the last 7 days'
+        average, and its answer the total over the next 7 days. Then a training row just before the
+        test block has an answer made partly of test days, and a training row just after it has
+        inputs made of test days. Either way the test leaks into training. And the test rows' own
+        answers run past the end of the block, so the days the test is scored on reach further than
+        the block itself. The cure is a <b>gap</b>: leave out training rows close to the test block,
+        at least as many days before it as the answer looks ahead, and after it as many as the
+        inputs look back plus the answer looks ahead.
+      </p>
+      <div class="growbar wrap">
+        <div class="seg" role="radiogroup" aria-label="How to split" id="w-scheme">
+          <button type="button" role="radio" data-v="forward" aria-checked="false">Past → future</button>
+          <button type="button" role="radio" data-v="blocks" aria-checked="true">Blocks</button>
+        </div>
+        <div class="grp"><span class="lbl">Inputs look back</span>
+        <div class="seg" role="radiogroup" aria-label="Days the inputs look back" id="w-back">
+          {[0, 7, 14].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 7 ? "true" : "false"}>{v} days</button>)}
+        </div></div>
+        <div class="grp"><span class="lbl">Answer looks ahead</span>
+        <div class="seg" role="radiogroup" aria-label="Days the answer looks ahead" id="w-ahead">
+          {[1, 7, 14].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 7 ? "true" : "false"}>{v} {v === 1 ? "day" : "days"}</button>)}
+        </div></div>
+        <div class="grp"><span class="lbl">Gap</span>
+        <div class="seg" role="radiogroup" aria-label="Gap" id="w-gap">
+          {[0, 7, 14, 21, 28].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 0 ? "true" : "false"}>{v} days</button>)}
+        </div></div>
+      </div>
+      <figure class="fig">
+        <svg id="win" viewBox="0 0 900 250" role="img" aria-label="A hundred days, the test block, and the training rows whose windows reach into it"></svg>
+      </figure>
+      <p class="qread" id="win-read"></p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="space">
+    <div class="rail">Not only time<span>places and groups</span></div>
+    <div class="col">
+      <h2>Places and people have neighbours too</h2>
+      <p class="note">
+        Everything above holds on a map. Nearby places share weather, soil, prices and roads, so a
+        test point with training points all around it is an easy test, and a model used on a new
+        region will do worse than that test says. The same goes for groups: many rows from one
+        person, one farm or one district are not separate draws. If the model will be used on new
+        places or new groups, the test must hold out whole blocks of the map, or whole groups.
+      </p>
+      <div class="growbar">
+        <div class="seg" role="radiogroup" aria-label="How to split" id="sp-scheme">
+          <button type="button" role="radio" data-v="shuffled" aria-checked="true">Shuffled</button>
+          <button type="button" role="radio" data-v="blocks" aria-checked="false">Blocks of the map</button>
+        </div>
+      </div>
+      <div class="spacefig">
+        <canvas id="sp" role="img" aria-label="Points on a map; one fold's test points joined to their nearest training point"></canvas>
+        <p class="qread" id="sp-read"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wide" id="fails">
+    <div class="rail">Where it fails<span>four ways</span></div>
+    <div class="col">
+      <h2>Anything learned from the data belongs inside the fold</h2>
+      <p class="note">
+        Here are 50 rows and 1,000 columns of pure noise, each row labelled yes or no at random, so
+        nothing can be predicted. Pick the 20 columns that best match the labels, then cross-validate
+        a simple rule built on them. If the columns were picked using all 50 rows, the test rows
+        helped choose them, and noise looks like knowledge. Picked again inside each fold, from that
+        fold's training rows only, the rule does about as well as a coin. The same goes for
+        scaling, filling in gaps, or balancing the classes: anything fitted to data is part of the
+        model, and must be refitted inside every fold.
+      </p>
+      <div class="leakfig">
+        <div class="leak-n"><b id="lk-wrong">–</b><span>right, columns picked with all rows</span></div>
+        <div class="leak-n ok"><b id="lk-right">–</b><span>right, columns picked inside each fold</span></div>
+        <div class="leak-n coin"><b>50%</b><span>a coin</span></div>
+        <button type="button" class="line-btn quiet" id="lk-again">Draw new noise</button>
+      </div>
+      <p class="qread" id="lk-read"></p>
+
+      <h2 class="h2b">Try enough models and the best score is partly luck</h2>
+      <p class="note">
+        Every model tried against the same folds is another ticket in the lottery. Try a hundred and
+        the best one's score is flattered by the luck that made it best. This is why the final test
+        set is locked away until every choice is made, and opened once.
+      </p>
+
+      <h2 class="h2b">No split can show a future unlike the past</h2>
+      <p class="note">
+        Past-to-future testing assumes the next stretch of time behaves like the ones before it. A
+        new policy, a drought worse than any in the record, a change in how the data is collected:
+        no test built from the past can see these coming. The honest response is to say so, and to
+        keep scoring the model as new data arrives.
+      </p>
+
+      <h2 class="h2b">A thousand rows can be ten examples</h2>
+      <p class="note">
+        Rows from the same place, person or day are not separate pieces of evidence. A model built
+        on a thousand rows from ten districts has, for the question "will it work in a new
+        district?", ten examples. Count what is truly independent, split by that, and expect the
+        uncertainty to be wider than the row count suggests.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="used">
+    <div class="rail">Used in<span>on this site</span></div>
+    <div class="col">
+      <ul class="cases">
+        <li><a href="/poverty/article/#s5">{CASE.poverty.title}</a><span>shuffled folds, 200 km blocks of the map, and whole provinces held out one at a time, scored side by side</span></li>
+        <li><a href="/haze/article/#s7">{CASE.haze.title}</a><span>whole fire seasons held out, then whole squares of the map as well</span></li>
+        <li><a href="/airquality/article/#s6">{CASE.airquality.title}</a><span>one split in time: trained on the first three quarters of the observed hours, tested on the last quarter</span></li>
+        <li><a href="/nightlights/article/#s8">{CASE.nightlights.title}</a><span>trained on earlier years, tested on the latest</span></li>
+        <li><a href="/rice/article/#s14">{CASE.rice.title}</a><span>one regency held out at a time</span></li>
+      </ul>
+      <p class="note"><a href="/learn/">All lessons</a></p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="about">
+    <div class="rail">About these tests<span>what they are</span></div>
+    <div class="col">
+      <p class="note">
+        Every split and the model on this page are written out by hand in about a hundred lines of
+        JavaScript. The model averages the answers of the k nearest examples; ties go to the earlier
+        one. The lab's score pools the folds' squared misses before taking the root, so it measures
+        the same thing as the truth. For the series, the truth is the typical miss over every way
+        the next 30 days could go, worked out exactly from how the series was made; for separate
+        draws, over every point that could be drawn, from the curve and the noise.
+      </p>
+      <p class="note">
+        Checked ({CHECK.checked}) against scikit-learn {SK.version}: the folds match its KFold in
+        {SK.kfold.identical} of {SK.kfold.configs} settings and its TimeSeriesSplit in
+        {SK.time_series_split.identical} of {SK.time_series_split.configs}, row for row (including
+        the {SK.time_series_split.refused_by_both} settings both refuse as impossible); the model's
+        {SK.neighbours.guesses} guesses match its nearest-neighbour model {DIFF === 0 ? "exactly" : <>to within {DIFF_M} × 10<sup>{DIFF_E}</sup></>}. Shuffled folds use
+        every row exactly once, gaps hold, and no past-to-future fold ever trains on the future.
+      </p>
+    </div>
+  </section>
+
+  <p class="src">
+    All data on this page is made up in your browser from a fixed seed, so everyone sees the same
+    points and series. Bergmeir, Hyndman, Koo, "A note on the validity of cross-validation for
+    evaluating autoregressive time series prediction", Computational Statistics &amp; Data Analysis
+    120 (2018). Roberts et al., "Cross-validation strategies for data with temporal, spatial,
+    hierarchical, or phylogenetic structure", Ecography 40 (2017). Hastie, Tibshirani, Friedman,
+    The Elements of Statistical Learning, 2nd ed. (2009), section 7.10.2, "The wrong and right way
+    to do cross-validation". Ambroise, McLachlan, "Selection bias in gene extraction on the basis of
+    microarray gene-expression data", PNAS 99 (2002). Cawley, Talbot, "On over-fitting in model
+    selection and subsequent selection bias in performance evaluation", JMLR 11 (2010). López de
+    Prado, Advances in Financial Machine Learning (2018), chapter 7, on gaps around test blocks.
+  </p>
+</Page>
+
+<style>
+  .lab {
+    --cond: "IBM Plex Sans Condensed", var(--sans);
+    --pw: 23rem;
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--pw);
+    width: calc(100vw - var(--sbw, 0px));
+    margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
+    margin-top: calc(-1 * clamp(2.5rem, 6vw, 4.5rem));
+    min-height: clamp(640px, calc(100svh - 57px), 1000px);
+    background: radial-gradient(ellipse 80% 70% at 35% 38%, #0d1719 0%, #05080a 70%);
+    border-bottom: 1px solid var(--rule);
+  }
+  .lab-main { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; padding: 1.4rem 1.6rem; }
+  .title { max-width: 50rem; }
+  .crumbs { margin: 0 0 0.35rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
+  .crumbs a { color: var(--muted); }
+  .title h1 { margin: 0; font-family: var(--cond); font-weight: 700; font-size: clamp(1.3rem, 2.6vw, 1.9rem); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); line-height: 1.1; }
+  .truth { margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); max-width: 70ch; }
+  .plotwrap { max-width: 64rem; }
+  #main { display: block; width: 100%; height: auto; border: 1px solid #1e2926; border-radius: 4px; background: rgba(0, 0, 0, 0.18); }
+  :global(#main text), :global(#strip text), :global(#bars text), :global(#byk text) { font-family: var(--sans); font-size: 11px; fill: var(--muted); }
+  #strip { display: block; width: 100%; max-width: 64rem; height: auto; cursor: pointer; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; align-items: center; margin-top: 0.45rem; font-family: var(--sans); font-size: 0.72rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot.tr { background: #8fa6a0; } .dot.gp { background: #c77b6f; }
+  .dot.ring { border: 1.8px solid #FFD27A; width: 8px; height: 8px; }
+  .ln { display: inline-block; width: 16px; height: 0; border-top: 2px solid #4FD8C0; }
+  .ln.miss { border-top: 1.5px solid rgba(255, 210, 122, 0.55); }
+  .band { display: inline-block; width: 16px; height: 9px; background: rgba(232, 239, 236, 0.16); border-radius: 2px; }
+  .foldbar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; max-width: 64rem; }
+  .play { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(79, 216, 192, 0.6); background: rgba(79, 216, 192, 0.14); color: var(--ink); font-size: 0.85rem; cursor: pointer; }
+  .play:hover { background: rgba(79, 216, 192, 0.24); }
+  .epoch { margin: 0 0 0 auto; font-family: var(--cond); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .epoch :global(b) { color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .mini { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer; }
+  .mini:hover { border-color: var(--accent); }
+
+  .panel { border-left: 1px solid rgba(255, 255, 255, 0.07); background: rgba(9, 13, 15, 0.82); font-family: var(--sans); font-size: 0.84rem; overflow-y: auto; max-height: clamp(640px, calc(100svh - 57px), 1000px); position: sticky; top: 0; }
+  .pp { padding: 1rem 1.3rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .pp:first-child { padding-right: 4.8rem; }
+  .pp:last-child { border-bottom: 0; }
+  .pp-k { margin: 0 0 0.65rem; font-family: var(--cond); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .ctl { margin: 0.8rem 0 0; }
+  .ctl.off { display: none; }
+  .ctl.two { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .ctl-h { margin: 0 0 0.3rem; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+  .ctl-h b { font-weight: 600; color: var(--ink); font-size: 0.82rem; }
+  .ctl-h span { font-size: 0.7rem; color: var(--faint); }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: rgba(0, 0, 0, 0.25); }
+  .seg button { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.28rem 0.55rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-checked="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 216, 192, 0.45); }
+  .presets { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.9rem; font-size: 0.74rem; color: var(--muted); }
+  .presets button { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.2rem 0.55rem; cursor: pointer; }
+  .presets button:hover { border-color: var(--accent); }
+  .score .big { margin: 0; display: flex; align-items: baseline; gap: 0.55rem; }
+  .score .big + .big { margin-top: 0.35rem; }
+  .score .big b { font-family: var(--cond); font-size: 2.3rem; font-weight: 700; color: #FFD27A; line-height: 1; font-variant-numeric: tabular-nums; min-width: 3.2ch; }
+  .score .big.t b { color: var(--ink); }
+  .score .big span { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+  .verdict { margin: 0.6rem 0 0.5rem; font-size: 0.8rem; color: var(--ink); display: flex; gap: 0.45rem; align-items: baseline; }
+  .verdict :global(i) { font-style: normal; font-weight: 700; }
+  .verdict.warn :global(i) { color: #ffb86b; } .verdict.ok :global(i) { color: #7ee0b5; }
+  .score .sub { margin: 0.2rem 0 0; font-size: 0.76rem; color: var(--muted); }
+  .score .sub :global(b) { color: var(--ink); font-weight: 600; }
+  #bars, #byk { display: block; width: 100%; height: auto; margin-top: 0.4rem; }
+  #byk { cursor: pointer; }
+  @media (max-width: 900px) {
+    .lab { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .lab-main { padding: 1rem 0.9rem; }
+    .panel { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--rule); }
+    .score { max-width: 34rem; }
+  }
+
+  .lesson-intro { margin-top: 3rem; }
+  .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+  .lesson-intro .lead { max-width: 62ch; }
+  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
+  .note b { color: var(--ink); font-weight: 600; }
+  .h2b { margin-top: 2.6rem; }
+  .fig { margin: 0.6rem 0 1rem; }
+  .fig svg { display: block; width: 100%; height: auto; }
+  :global(.fig text), :global(.twofig text), :global(.schemes text) { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+  .qread { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); margin: 0.4rem 0 0.8rem; max-width: 76ch; min-height: 1.5em; }
+  .qread :global(b) { color: var(--ink); font-weight: 600; }
+  .big-read { min-height: 3em; }
+  .line-btn { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
+  .line-btn:hover { background: rgba(79, 216, 192, 0.2); }
+  .line-btn.quiet { background: transparent; border-color: var(--grid); font-weight: 500; }
+  .growbar { display: flex; flex-wrap: wrap; gap: 0.5rem 0.7rem; align-items: center; margin: 0.4rem 0 0.8rem; }
+  .lbl { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); }
+  .grp { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .twofig { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin: 0.4rem 0 0.6rem; max-width: 60rem; }
+  .twofig svg { display: block; width: 100%; height: auto; }
+  @media (max-width: 760px) { .twofig { grid-template-columns: minmax(0, 1fr); } }
+  #snb { cursor: pointer; }
+  .schemes { display: grid; gap: 1.1rem; margin: 0.4rem 0 1rem; max-width: 60rem; }
+  .schemes :global(.sch) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0.4rem 1.4rem; align-items: center; }
+  .schemes :global(.sch svg) { display: block; width: 100%; height: auto; }
+  .schemes :global(.sch h3) { margin: 0 0 0.2rem; font-family: var(--sans); font-size: 0.92rem; color: var(--ink); }
+  .schemes :global(.sch p) { margin: 0; font-family: var(--sans); font-size: 0.84rem; line-height: 1.55; color: var(--muted); }
+  .schemes :global(.sch p b) { color: var(--ink); font-weight: 600; }
+  @media (max-width: 760px) { .schemes :global(.sch) { grid-template-columns: minmax(0, 1fr); } }
+  .spacefig { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; margin: 0.4rem 0 1rem; }
+  #sp { width: 100%; aspect-ratio: 1; border: 1px solid #1e2926; border-radius: 4px; display: block; background: #070b0c; }
+  @media (max-width: 760px) { .spacefig { grid-template-columns: minmax(0, 1fr); } #sp { max-width: 22rem; } }
+  .leakfig { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: flex-start; margin: 0.4rem 0 0.6rem; }
+  .leakfig .line-btn { align-self: center; }
+  .leak-n { display: flex; flex-direction: column; gap: 0.2rem; font-family: var(--sans); }
+  .leak-n b { font-family: var(--cond, var(--sans)); font-size: 2.2rem; font-weight: 700; color: #ffb86b; line-height: 1; font-variant-numeric: tabular-nums; }
+  .leak-n.ok b { color: var(--ink); } .leak-n.coin b { color: var(--faint); }
+  .leak-n span { font-size: 0.78rem; color: var(--muted); max-width: 20ch; }
+  .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
+  .cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
+  .cases li span { color: var(--muted); font-size: 0.8rem; }
+  .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+</style>
+
+<script>
+  import { kFold, blockedKFold, timeSeriesSplit, fitNeighbours, rmse, crossValidate } from "../../scripts/learn/cv.js";
+  import { makeLine, makeSeries, curve, rng } from "../../scripts/learn/toydata.js";
+
+  const $ = (s) => document.querySelector(s);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); parent?.append(e); return e; };
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const range = (a, b) => Int32Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
+  const f2 = (v) => v.toFixed(2);
+  const niceStep = (r) => { const p = 10 ** Math.floor(Math.log10(r)), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+  const ACC = "#4FD8C0", AMB = "#FFD27A", INK = "#E8EFEC", MUTED = "#9BAAA5", FAINT = "#73847f", BLUE = "#62aefc", GRID = "#1e2926";
+  const DOT = { train: "#8fa6a0", gap: "#c77b6f", unused: "#34443f" };
+  const CELL = { 1: "#3f5f58", 2: "#d9b35f", 3: "#8a4f47", 0: "#141d1b" };      // train, test, gap, unused
+
+  // ── the made-up data ──
+  const N_IND = 200, NOISE = 0.25, IND_SEED = 5, N_SER = 300, H = 30, SER_SEED = 131, Z80 = 1.2816;
+  const KS = [1, 2, 5, 10, 20, 50, 100], KS_FLEX = [...KS].reverse();         // left to right: smoother → more flexible
+  const IND = makeLine({ n: N_IND, noise: NOISE, seed: IND_SEED });
+  const seriesCache = new Map();
+  const series = (m, seed = SER_SEED) => { const key = `${m}:${seed}`; if (!seriesCache.has(key)) seriesCache.set(key, makeSeries({ n: N_SER, memory: m, seed })); return seriesCache.get(key); };
+
+  // the truth, worked out exactly from how the data was made: for separate draws, over every
+  // point that could be drawn; for a series, over every way the next 30 days could go (day h
+  // ahead has mean memory^h × the last day, and spread sqrt(1 − memory^2h))
+  // new points land anywhere on 0..1 with the same noise, so the expected squared miss is the
+  // model's distance from the curve, averaged along it, plus the noise's own share
+  function truthInd(k) {
+    const p = fitNeighbours(IND.X, IND.y, range(0, N_IND), k), M = 4000; let s = 0;
+    for (let i = 0; i < M; i++) { const x = (i + 0.5) / M; s += (p(x) - curve(x)) ** 2; }
+    return Math.sqrt(s / M + NOISE * NOISE);
+  }
+  function truthSeries(S, k) {
+    const p = fitNeighbours(S.t, S.y, range(0, S.n), k), last = S.y[S.n - 1], m = S.memory; let s = 0;
+    for (let h = 1; h <= H; h++) { const mu = m ** h * last; s += (mu - p(S.n - 1 + h)) ** 2 + (1 - m ** (2 * h)); }
+    return Math.sqrt(s / H);
+  }
+  function makeSplit(scheme, n, folds, isSeries, seed = 1) {
+    if (scheme === "shuffled") return kFold(n, folds, { shuffle: true, seed });
+    if (scheme === "blocks") return kFold(n, folds);
+    return timeSeriesSplit(n, folds, isSeries ? { testSize: H } : {});
+  }
+  // each row's part in a fold: 0 unused, 1 learned from, 2 tested on, 3 left out as a gap
+  function roles(f, n) { const r = new Uint8Array(n); for (const i of f.train) r[i] = 1; for (const i of f.test) r[i] = 2; for (const i of f.gap) r[i] = 3; return r; }
+  // draw a strip of cells as runs of one colour
+  function cells(svg, role, span, x0, x1, y, h, extra = null) {
+    const cw = (x1 - x0) / span;
+    let i = 0;
+    while (i < role.length) { let j = i; while (j + 1 < role.length && role[j + 1] === role[i]) j++; el("rect", { x: x0 + i * cw, y, width: (j - i + 1) * cw, height: h, fill: CELL[role[i]] }, svg); i = j + 1; }
+    if (extra) el("rect", { x: x0 + role.length * cw, y, width: extra * cw, height: h, fill: CELL[2] }, svg);
+  }
+
+  // ══════════════════════════ the lab ══════════════════════════
+  const DEFAULTS = { data: "series", memory: 0.9, scheme: "shuffled", folds: 5, k: 5 };
+  const PRESETS = {
+    shuffle: { data: "series", memory: 0.9, scheme: "shuffled" },
+    respect: { data: "series", memory: 0.9, scheme: "forward" },
+    nomemory: { data: "series", memory: 0, scheme: "shuffled" },
+    draws: { data: "independent", scheme: "shuffled" },
+  };
+  const lab = { ...DEFAULTS, fold: 0, playing: !reduced };
+  {
+    const q = new URLSearchParams(location.search);
+    const pick = (k, ok, num = true) => { const v = num ? parseFloat(q.get(k)) : q.get(k); return ok.includes(v) ? v : null; };
+    lab.data = pick("data", ["independent", "series"], false) ?? lab.data;
+    lab.memory = pick("memory", [0, 0.5, 0.8, 0.9, 0.95, 0.99]) ?? lab.memory;
+    lab.scheme = pick("scheme", ["shuffled", "blocks", "forward"], false) ?? lab.scheme;
+    lab.folds = pick("folds", [3, 5, 8]) ?? lab.folds; lab.k = pick("k", KS) ?? lab.k;
+  }
+  let cur = null;
+  function compute() {
+    const isSeries = lab.data === "series", S = isSeries ? series(lab.memory) : null;
+    const x = isSeries ? S.t : IND.X, y = isSeries ? S.y : IND.y, n = isSeries ? N_SER : N_IND;
+    const split = makeSplit(lab.scheme, n, lab.folds, isSeries);
+    const cv = {}, truth = {};
+    for (const k of KS) { cv[k] = crossValidate(split, x, y, k); truth[k] = isSeries ? truthSeries(S, k) : truthInd(k); }
+    cur = { isSeries, S, x, y, n, split, cv, truth };
+    lab.fold = Math.min(lab.fold, split.length - 1);
+  }
+  function syncControls() {
+    document.querySelectorAll("#panel .seg[data-param]").forEach((g) => { const p = g.dataset.param; g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(String(lab[p]) === b.dataset.v))); });
+    $("#ctl-memory").classList.toggle("off", lab.data !== "series");
+    $("#lg-band").style.display = lab.data === "series" ? "" : "none";
+    $("#play").textContent = lab.playing ? "❚❚" : "▶"; $("#play").setAttribute("aria-label", lab.playing ? "Pause" : "Step through the folds");
+    const q = new URLSearchParams();
+    for (const k of Object.keys(DEFAULTS)) if (lab[k] !== DEFAULTS[k]) q.set(k, lab[k]);
+    history.replaceState(null, "", `${location.pathname}${q.toString() ? `?${q}` : ""}${location.hash}`);
+  }
+
+  function renderMain() {
+    const svg = $("#main"); svg.replaceChildren();
+    const W0 = 900, H0 = 360, L = 40, R = 12, T = 12, B = 26;
+    const { isSeries, x, y, n, split } = cur, f = split[lab.fold], k = lab.k, role = roles(f, n);
+    const span = isSeries ? n + H : 1, [y0, y1] = isSeries ? [-3.4, 3.4] : [-1.25, 1.75];
+    const xs = (v) => L + ((isSeries ? v + 0.5 : v) / span) * (W0 - L - R);
+    const ys = (v) => T + (1 - (clamp(v, y0, y1) - y0) / (y1 - y0)) * (H0 - T - B);
+    const stp = isSeries ? 1 : 0.5;
+    for (let v = Math.ceil(y0 / stp) * stp; v <= y1 + 1e-9; v += stp) { el("line", { x1: L, x2: W0 - R, y1: ys(v), y2: ys(v), stroke: GRID }, svg); el("text", { x: L - 6, y: ys(v) + 4, "text-anchor": "end" }, svg).textContent = +v.toFixed(1); }
+    if (isSeries) {
+      for (const d of [1, 100, 200, 300]) el("text", { x: xs(d - 1), y: H0 - 8, "text-anchor": "middle" }, svg).textContent = `day ${d}`;
+      // the next 30 days: where they could go, and what the model trained on all 300 days guesses
+      el("rect", { x: xs(n - 0.5), y: T, width: W0 - R - xs(n - 0.5), height: H0 - T - B, fill: "rgba(255,255,255,0.035)" }, svg);
+      el("text", { x: xs(n - 0.5) + 6, y: T + 13 }, svg).textContent = "the next 30 days";
+      const pAll = fitNeighbours(x, y, range(0, n), k), last = y[n - 1], m = cur.S.memory;
+      let up = "", dn = "";
+      for (let h = 0; h <= H; h++) { const mu = m ** h * last, sd = Math.sqrt(Math.max(0, 1 - m ** (2 * h))), X = xs(n - 1 + h).toFixed(1); up += `${h ? "L" : "M"}${X},${ys(mu + Z80 * sd).toFixed(1)}`; dn = `L${X},${ys(mu - Z80 * sd).toFixed(1)}` + dn; }
+      el("path", { d: up + dn + "Z", fill: "rgba(232,239,236,0.1)" }, svg);
+      let fc = ""; for (let h = 1; h <= H; h++) fc += `${h > 1 ? "L" : "M"}${xs(n - 1 + h).toFixed(1)},${ys(pAll(n - 1 + h)).toFixed(1)}`;
+      el("path", { d: fc, fill: "none", stroke: ACC, "stroke-width": 2.2 }, svg);
+      let d = ""; for (let i = 0; i < n; i++) d += `${i ? "L" : "M"}${xs(i).toFixed(1)},${ys(y[i]).toFixed(1)}`;
+      el("path", { d, fill: "none", stroke: "rgba(201,211,207,0.28)", "stroke-width": 1 }, svg);
+    } else {
+      for (const v of [0, 0.25, 0.5, 0.75, 1]) el("text", { x: xs(v), y: H0 - 8, "text-anchor": "middle" }, svg).textContent = v;
+      let d = ""; for (let s = 0; s <= 200; s++) d += `${s ? "L" : "M"}${xs(s / 200).toFixed(1)},${ys(curve(s / 200)).toFixed(1)}`;
+      el("path", { d, fill: "none", stroke: FAINT, "stroke-width": 1.3, "stroke-dasharray": "5 4" }, svg);
+    }
+    // this fold's model
+    const p = fitNeighbours(x, y, f.train, k);
+    if (!isSeries) { let d = ""; for (let s = 0; s <= 450; s++) { const v = s / 450; d += `${s ? "L" : "M"}${xs(v).toFixed(1)},${ys(p(v)).toFixed(1)}`; } el("path", { d, fill: "none", stroke: ACC, "stroke-width": 2 }, svg); }
+    for (const i of f.test) el("line", { x1: xs(x[i]), x2: xs(x[i]), y1: ys(y[i]), y2: ys(p(x[i])), stroke: "rgba(255,210,122,0.5)", "stroke-width": 1.2 }, svg);
+    if (isSeries) {                                  // guesses: a line along unbroken test stretches, a tick elsewhere
+      const t = Array.from(f.test); let run = [];
+      const flush = () => { if (run.length > 1) el("path", { d: run.map((i, j) => `${j ? "L" : "M"}${xs(i).toFixed(1)},${ys(p(i)).toFixed(1)}`).join(""), fill: "none", stroke: ACC, "stroke-width": 2 }, svg); else for (const i of run) el("line", { x1: xs(i) - 3.5, x2: xs(i) + 3.5, y1: ys(p(i)), y2: ys(p(i)), stroke: ACC, "stroke-width": 2.2 }, svg); run = []; };
+      for (const i of t) { if (run.length && i !== run[run.length - 1] + 1) flush(); run.push(i); }
+      flush();
+    }
+    const r = isSeries ? 2 : 2.8;
+    for (let i = 0; i < n; i++) if (role[i] !== 2) el("circle", { cx: xs(x[i]), cy: ys(y[i]), r: role[i] === 1 ? r : r * 0.8, fill: role[i] === 1 ? DOT.train : role[i] === 3 ? DOT.gap : DOT.unused, "fill-opacity": role[i] === 1 ? 0.85 : 0.7 }, svg);
+    for (const i of f.test) el("circle", { cx: xs(x[i]), cy: ys(y[i]), r: r + 1.1, fill: "none", stroke: AMB, "stroke-width": 1.5 }, svg);
+  }
+
+  function renderStrip() {
+    const svg = $("#strip"), { split, n, isSeries } = cur, W0 = 900, L = 62, R = 58, RH = 12, RG = 6, top = 6;
+    const rows = split.length + (isSeries ? 1 : 0), H0 = top + rows * (RH + RG) + 18, span = isSeries ? n + H : n;
+    svg.setAttribute("viewBox", `0 0 ${W0} ${H0}`); svg.replaceChildren();
+    split.forEach((f, r) => {
+      const y = top + r * (RH + RG), on = r === lab.fold;
+      cells(svg, roles(f, n), span, L, W0 - R, y, RH);
+      if (on) el("rect", { x: L - 2, y: y - 2, width: W0 - R - L + 4, height: RH + 4, fill: "none", stroke: INK, "stroke-width": 1.2, rx: 2 }, svg);
+      const t = el("text", { x: L - 8, y: y + RH - 2, "text-anchor": "end", fill: on ? INK : MUTED }, svg); t.textContent = `Fold ${r + 1}`;
+      el("text", { x: W0 - R + 8, y: y + RH - 2, fill: on ? AMB : MUTED }, svg).textContent = f2(cur.cv[lab.k].per[r]);
+      el("rect", { x: 0, y: y - RG / 2, width: W0, height: RH + RG, fill: "transparent", "data-fold": r }, svg);
+    });
+    if (isSeries) {
+      const y = top + split.length * (RH + RG) + 2;
+      cells(svg, new Uint8Array(n).fill(1), span, L, W0 - R, y, RH, H);
+      el("text", { x: L - 8, y: y + RH - 2, "text-anchor": "end", fill: INK }, svg).textContent = "For real";
+      el("text", { x: W0 - R + 8, y: y + RH - 2, fill: INK }, svg).textContent = f2(cur.truth[lab.k]);
+    }
+    el("text", { x: L, y: H0 - 3 }, svg).textContent = isSeries ? "day 1" : "the 200 points, in the order they were drawn";
+    if (isSeries) { el("text", { x: L + (n / span) * (W0 - L - R), y: H0 - 3, "text-anchor": "end" }, svg).textContent = "day 300"; el("text", { x: W0 - R, y: H0 - 3, "text-anchor": "end" }, svg).textContent = "next 30"; }
+  }
+
+  function renderScore() {
+    const k = lab.k, cv = cur.cv[k].mean, tr = cur.truth[k], ratio = cv / tr;
+    $("#sc-cv").textContent = f2(cv); $("#sc-truth").textContent = f2(tr);
+    $("#sc-truth-l").textContent = cur.isSeries ? "the truth: typical miss on the next 30 days" : "the truth: typical miss on new points";
+    const v = $("#sc-verdict");
+    v.className = `verdict ${ratio < 0.85 || ratio > 1.18 ? "warn" : "ok"}`;
+    v.innerHTML = ratio < 0.85 ? `<i>▲</i><span>Too hopeful: the test reports misses ${Math.round((1 - ratio) * 100)}% smaller than the real ones.</span>`
+      : ratio > 1.18 ? `<i>▼</i><span>Too gloomy: the test reports misses ${Math.round((ratio - 1) * 100)}% bigger than the real ones.</span>`
+      : Math.abs(ratio - 1) < 0.01 ? `<i>✓</i><span>Spot on: the same as the truth.</span>`
+      : `<i>✓</i><span>Close: within ${Math.round(Math.abs(ratio - 1) * 100)}% of the truth.</span>`;
+    // each fold's miss
+    const svg = $("#bars"); svg.replaceChildren();
+    const per = cur.cv[k].per, top = Math.max(...per, tr, cv) * 1.15, L = 30, R = 8, T = 14, B = 18, W0 = 340, H0 = 118;
+    const bw = (W0 - L - R) / per.length, ys = (v2) => T + (1 - v2 / top) * (H0 - T - B);
+    for (const g of [0, top / 2]) { el("line", { x1: L, x2: W0 - R, y1: ys(g), y2: ys(g), stroke: GRID }, svg); if (g) el("text", { x: L - 4, y: ys(g) + 4, "text-anchor": "end" }, svg).textContent = f2(g); }
+    per.forEach((p, i) => { el("rect", { x: L + i * bw + bw * 0.18, y: ys(p), width: bw * 0.64, height: ys(0) - ys(p), rx: 2, fill: i === lab.fold ? AMB : "#6b5a33" }, svg); el("text", { x: L + i * bw + bw / 2, y: H0 - 5, "text-anchor": "middle" }, svg).textContent = i + 1; });
+    el("line", { x1: L, x2: W0 - R, y1: ys(cv), y2: ys(cv), stroke: AMB, "stroke-width": 1.5, "stroke-dasharray": "4 3" }, svg);
+    el("line", { x1: L, x2: W0 - R, y1: ys(tr), y2: ys(tr), stroke: INK, "stroke-width": 1.5 }, svg);
+    el("text", { x: W0 - R, y: 10, "text-anchor": "end" }, svg).textContent = "each fold's typical miss · dashed: pooled · white: truth";
+    // score and truth for every k
+    const s2 = $("#byk"); s2.replaceChildren();
+    const W1 = 340, H1 = 176, L1 = 30, R1 = 10, T1 = 16, B1 = 32;
+    const vals = KS.flatMap((q) => [cur.cv[q].mean, cur.truth[q]]), hi = Math.max(...vals) * 1.1;
+    const xk = (q) => L1 + (KS_FLEX.indexOf(q) / (KS.length - 1)) * (W1 - L1 - R1), yk = (v2) => T1 + (1 - v2 / hi) * (H1 - T1 - B1);
+    for (const g of [0, hi / 2, hi]) { el("line", { x1: L1, x2: W1 - R1, y1: yk(g), y2: yk(g), stroke: GRID }, s2); if (g) el("text", { x: L1 - 4, y: yk(g) + 4, "text-anchor": "end" }, s2).textContent = f2(g); }
+    el("line", { x1: xk(k), x2: xk(k), y1: T1, y2: H1 - B1, stroke: "#2c3a36", "stroke-width": 8, "stroke-opacity": 0.6 }, s2);
+    const line = (get, attrs) => el("path", { d: KS_FLEX.map((q, i) => `${i ? "L" : "M"}${xk(q).toFixed(1)},${yk(get(q)).toFixed(1)}`).join(""), fill: "none", ...attrs }, s2);
+    line((q) => cur.truth[q], { stroke: INK, "stroke-width": 1.8 });
+    line((q) => cur.cv[q].mean, { stroke: AMB, "stroke-width": 1.8, "stroke-dasharray": "4 3" });
+    const best = (get) => KS.reduce((b, q) => (get(q) < get(b) ? q : b), KS[0]);
+    const bT = best((q) => cur.truth[q]), bC = best((q) => cur.cv[q].mean);
+    for (const q of KS) { el("circle", { cx: xk(q), cy: yk(cur.truth[q]), r: 2.6, fill: INK }, s2); el("circle", { cx: xk(q), cy: yk(cur.cv[q].mean), r: 2.6, fill: AMB }, s2); el("text", { x: xk(q), y: H1 - B1 + 13, "text-anchor": "middle", fill: q === k ? INK : MUTED }, s2).textContent = q; el("rect", { x: xk(q) - 16, y: 0, width: 32, height: H1, fill: "transparent", "data-k": q }, s2); }
+    el("circle", { cx: xk(bT), cy: yk(cur.truth[bT]), r: 6, fill: "none", stroke: INK, "stroke-width": 1.4 }, s2);
+    el("circle", { cx: xk(bC), cy: yk(cur.cv[bC].mean), r: 6, fill: "none", stroke: AMB, "stroke-width": 1.4 }, s2);
+    el("text", { x: L1, y: H1 - 4 }, s2).textContent = "k: smoother ←     → follows every wiggle";
+    el("text", { x: W1 - R1, y: 10, "text-anchor": "end" }, s2).textContent = "for every k · dashed: this test · white: truth";
+    const onNew = cur.isSeries ? "the next 30 days" : "new points";
+    $("#byk-read").innerHTML = bT === bC ? `This test and the truth agree on the best choice: <b>k = ${bT}</b>.`
+      : cur.truth[bC] <= cur.truth[bT] * 1.01 ? `This test would choose <b>k = ${bC}</b>, which on ${onNew} does as well as the best, <b>k = ${bT}</b>.`
+      : `This test would choose <b>k = ${bC}</b>; on ${onNew} the best is <b>k = ${bT}</b>. Click the chart to try any k.`;
+  }
+
+  function renderRead() {
+    const f = cur.split[lab.fold], F = cur.split.length, unit = cur.isSeries ? "days" : "points";
+    $("#fold-label").innerHTML = `Fold <b>${lab.fold + 1}</b> of ${F}`;
+    const a = f.test[0] + 1, b = f.test[f.test.length - 1] + 1, miss = `Its typical miss: <b>${f2(cur.cv[lab.k].per[lab.fold])}</b>.`;
+    $("#main-read").innerHTML =
+      lab.scheme === "shuffled" ? `Fold ${lab.fold + 1}: learns from <b>${f.train.length}</b> ${unit} and is tested on the other <b>${f.test.length}</b>, scattered all through. ${miss}`
+      : lab.scheme === "blocks" ? `Fold ${lab.fold + 1}: tested on ${unit} <b>${a}–${b}</b>, learning from ${!cur.isSeries ? `the other ${f.train.length}` : a === 1 ? "everything after it" : b === cur.n ? "everything before it" : "all the rest, on both sides"}. ${miss}`
+      : `Fold ${lab.fold + 1}: learns from ${unit} <b>1–${f.train[f.train.length - 1] + 1}</b> and is tested on the <b>${f.test.length}</b> that come next (${a}–${b}). ${miss}`;
+  }
+  function renderAll() { renderMain(); renderStrip(); renderScore(); renderRead(); }
+  const renderFold = renderAll;
+
+  let timer = 0;
+  function schedulePlay() { clearTimeout(timer); if (lab.playing && onScreen && !document.hidden) timer = setTimeout(() => { lab.fold = (lab.fold + 1) % cur.split.length; renderFold(); schedulePlay(); }, 1700); }
+  let onScreen = true;
+  new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; schedulePlay(); }, { rootMargin: "40px" }).observe($("#lab"));
+  document.addEventListener("visibilitychange", schedulePlay);
+  document.querySelectorAll("#panel .seg[data-param]").forEach((g) => g.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const p = g.dataset.param, v = p === "data" || p === "scheme" ? b.dataset.v : parseFloat(b.dataset.v);
+    if (lab[p] === v) return;
+    lab[p] = v; if (p !== "k") lab.fold = 0;
+    compute(); syncControls(); renderAll(); schedulePlay();
+  }));
+  document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => { Object.assign(lab, PRESETS[b.dataset.preset]); lab.fold = 0; compute(); syncControls(); renderAll(); schedulePlay(); }));
+  $("#play").addEventListener("click", () => { lab.playing = !lab.playing; syncControls(); schedulePlay(); });
+  $("#prev").addEventListener("click", () => { lab.playing = false; lab.fold = (lab.fold - 1 + cur.split.length) % cur.split.length; syncControls(); renderFold(); schedulePlay(); });
+  $("#next").addEventListener("click", () => { lab.playing = false; lab.fold = (lab.fold + 1) % cur.split.length; syncControls(); renderFold(); schedulePlay(); });
+  $("#strip").addEventListener("click", (e) => { const t = e.target.closest("[data-fold]"); if (!t) return; lab.playing = false; lab.fold = +t.dataset.fold; syncControls(); renderFold(); schedulePlay(); });
+  $("#byk").addEventListener("click", (e) => { const t = e.target.closest("[data-k]"); if (!t) return; lab.k = +t.dataset.k; syncControls(); renderAll(); });
+
+  // ══════════════════════════ the first rule ══════════════════════════
+  const fl = { k: 1, rows: null };
+  function drawFlatter() {
+    const all = range(0, N_IND);
+    if (!fl.rows) fl.rows = KS.map((k) => { const p = fitNeighbours(IND.X, IND.y, all, k); return { k, own: rmse(p, IND.X, IND.y, all), fresh: truthInd(k), cv: crossValidate(kFold(N_IND, 5, { shuffle: true, seed: 1 }), IND.X, IND.y, k).mean }; });
+    const p = fitNeighbours(IND.X, IND.y, all, fl.k);
+    // the fit
+    let svg = $("#f-fit"); svg.replaceChildren();
+    const W0 = 440, H0 = 300, L = 34, R = 8, T = 10, B = 24, xs = (v) => L + v * (W0 - L - R), ys = (v) => T + (1 - (clamp(v, -1.25, 1.75) + 1.25) / 3) * (H0 - T - B);
+    for (const v of [-1, 0, 1]) { el("line", { x1: L, x2: W0 - R, y1: ys(v), y2: ys(v), stroke: GRID }, svg); el("text", { x: L - 6, y: ys(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
+    let d = ""; for (let s = 0; s <= 200; s++) d += `${s ? "L" : "M"}${xs(s / 200).toFixed(1)},${ys(curve(s / 200)).toFixed(1)}`;
+    el("path", { d, fill: "none", stroke: FAINT, "stroke-width": 1.3, "stroke-dasharray": "5 4" }, svg);
+    for (let i = 0; i < N_IND; i++) el("circle", { cx: xs(IND.X[i]), cy: ys(IND.y[i]), r: 2.6, fill: DOT.train, "fill-opacity": 0.8 }, svg);
+    d = ""; for (let s = 0; s <= 450; s++) { const v = s / 450; d += `${s ? "L" : "M"}${xs(v).toFixed(1)},${ys(p(v)).toFixed(1)}`; }
+    el("path", { d, fill: "none", stroke: ACC, "stroke-width": 1.8 }, svg);
+    el("text", { x: L, y: H0 - 6 }, svg).textContent = `k = ${fl.k}: the model's guess (teal) and the curve the points came from (dashed)`;
+    // the errors
+    svg = $("#f-err"); svg.replaceChildren();
+    const L2 = 40, hi = 0.42, xk = (k) => L2 + (KS_FLEX.indexOf(k) / (KS.length - 1)) * (W0 - L2 - R - 10), yk = (v) => T + 8 + (1 - v / hi) * (H0 - T - 8 - B - 16);
+    for (const v of [0, 0.1, 0.2, 0.3, 0.4]) { el("line", { x1: L2, x2: W0 - R, y1: yk(v), y2: yk(v), stroke: GRID }, svg); el("text", { x: L2 - 6, y: yk(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
+    el("rect", { x: xk(fl.k) - 12, y: T, width: 24, height: H0 - T - B - 8, fill: "#2c3a36", "fill-opacity": 0.5 }, svg);
+    const series2 = [["own", MUTED, "4 3", "on its own examples"], ["fresh", INK, "", "on new points: the truth"], ["cv", AMB, "2 3", "five-fold cross-validation"]];
+    series2.forEach(([key, col, dash, label], j) => {
+      el("path", { d: KS_FLEX.map((k, i) => `${i ? "L" : "M"}${xk(k).toFixed(1)},${yk(fl.rows.find((r) => r.k === k)[key]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": 2, "stroke-dasharray": dash }, svg);
+      const lx = L2 + 4, ly = yk(0.1) + 4 - j * 16 - 12;
+      el("line", { x1: lx, x2: lx + 18, y1: ly - 4, y2: ly - 4, stroke: col, "stroke-width": 2, "stroke-dasharray": dash }, svg);
+      el("text", { x: lx + 24, y: ly, fill: col }, svg).textContent = label;
+    });
+    for (const k of KS) el("text", { x: xk(k), y: H0 - B + 4, "text-anchor": "middle", fill: k === fl.k ? INK : MUTED }, svg).textContent = k;
+    el("text", { x: L2, y: H0 - 4 }, svg).textContent = "k: smoother ←     → follows every wiggle";
+    el("text", { x: W0 - R, y: 12, "text-anchor": "end" }, svg).textContent = "typical miss";
+    const row = fl.rows.find((r) => r.k === fl.k);
+    $("#f-read").innerHTML = `With k = ${fl.k}: typical miss <b>${f2(row.own)}</b> on its own examples, <b>${f2(row.fresh)}</b> on new points, and <b>${f2(row.cv)}</b> by five-fold cross-validation. ` +
+      (fl.k === 1 ? "Perfect on what it has seen, poor on what it hasn't." : fl.k >= 50 ? "Now too smooth: it misses the wave itself, on old and new points alike." : "Cross-validation, never shown the new points, lands close to the truth.");
+  }
+  document.querySelectorAll("#f-k button").forEach((b) => b.addEventListener("click", () => { fl.k = +b.dataset.v; document.querySelectorAll("#f-k button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); drawFlatter(); }));
+
+  // ══════════════════════════ one split is luck ══════════════════════════
+  function drawLottery() {
+    const k = 5, all = Array.from(range(0, N_IND)), truth = truthInd(k), single = [], five = [];
+    for (let s = 0; s < 400; s++) {
+      const r = rng(7000 + s), idx = all.slice();
+      for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      single.push(rmse(fitNeighbours(IND.X, IND.y, Int32Array.from(idx.slice(0, 140)), k), IND.X, IND.y, Int32Array.from(idx.slice(140))));
+      five.push(crossValidate(kFold(N_IND, 5, { shuffle: true, seed: 100 + s }), IND.X, IND.y, k).mean);
+    }
+    const svg = $("#lot"); svg.replaceChildren();
+    const W0 = 900, L = 40, R = 16, lo = 0.19, hi = 0.36, bin = 0.004, nb = Math.round((hi - lo) / bin), xs = (v) => L + ((v - lo) / (hi - lo)) * (W0 - L - R);
+    const hist = (a) => { const h = new Array(nb).fill(0); for (const v of a) h[clamp(Math.floor((v - lo) / bin), 0, nb - 1)]++; return h; };
+    const hs = hist(single), hf = hist(five), top = Math.max(...hs, ...hf);
+    const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))]; };
+    [[hs, 20, "One split, 30% held back: 400 tries", MUTED, single], [hf, 150, "Five-fold cross-validation: 400 shuffles", AMB, five]].forEach(([h, y0, label, col, a]) => {
+      const hh = 105, ys = (c) => y0 + hh - (c / top) * hh;
+      el("text", { x: L, y: y0 - 4, fill: col }, svg).textContent = label;
+      h.forEach((c, i) => { if (c) el("rect", { x: xs(lo + i * bin) + 0.6, y: ys(c), width: (W0 - L - R) / nb - 1.2, height: y0 + hh - ys(c), fill: col, "fill-opacity": 0.75 }, svg); });
+      el("line", { x1: xs(q(a, 0.05)), x2: xs(q(a, 0.95)), y1: y0 + hh + 6, y2: y0 + hh + 6, stroke: col, "stroke-width": 2 }, svg);
+      el("line", { x1: L, x2: W0 - R, y1: y0 + hh, y2: y0 + hh, stroke: "#2c3a36" }, svg);
+    });
+    el("line", { x1: xs(truth), x2: xs(truth), y1: 12, y2: 270, stroke: INK, "stroke-width": 1.5, "stroke-dasharray": "5 4" }, svg);
+    el("text", { x: xs(truth) + 6, y: 24, fill: INK }, svg).textContent = `the truth, ${f2(truth)}`;
+    for (let v = 0.23; v <= 0.35; v += 0.03) el("text", { x: xs(v), y: 290, "text-anchor": "middle" }, svg).textContent = v.toFixed(2);
+    el("text", { x: L, y: 290 }, svg).textContent = "typical miss reported:";
+    $("#lot-read").innerHTML = `Nine times in ten, a single split reported between <b>${f2(q(single, 0.05))}</b> and <b>${f2(q(single, 0.95))}</b>; five-fold, between <b>${f2(q(five, 0.05))}</b> and <b>${f2(q(five, 0.95))}</b>. The truth is ${f2(truth)}. Same data, same model: the spread is the luck of the split.`;
+  }
+
+  // ══════════════════════════ k-fold ══════════════════════════
+  const kf = { k: 5 };
+  function drawKfold() {
+    const n = 20, folds = kFold(n, kf.k, { shuffle: true, seed: 4 }), svg = $("#kf");
+    const RH = kf.k > 10 ? 6 : 16, RG = kf.k > 10 ? 2 : 6, L = 70, R = 10, W0 = 900, top = 8, H0 = top + folds.length * (RH + RG) + 10;
+    svg.setAttribute("viewBox", `0 0 ${W0} ${H0}`); svg.replaceChildren();
+    const cw = (W0 - L - R) / n;
+    folds.forEach((f, r) => {
+      const y = top + r * (RH + RG), role = roles(f, n);
+      for (let i = 0; i < n; i++) el("rect", { x: L + i * cw + 1, y, width: cw - 2, height: RH, rx: 2, fill: CELL[role[i]] }, svg);
+      if (kf.k <= 10) el("text", { x: L - 8, y: y + RH - 3, "text-anchor": "end" }, svg).textContent = `Fold ${r + 1}`;
+    });
+    const tr = n - Math.ceil(n / kf.k);
+    $("#kf-read").innerHTML = kf.k === 20 ? `<b>Leave one out</b>: 20 models, each learning from 19 rows and tested on one. The most training data per model, the most models to train, and scores that swing a lot from row to row.`
+      : `<b>${kf.k} models</b>, each learning from about <b>${tr}</b> of the 20 rows and tested on the other ${n - tr}. ${kf.k === 2 ? "Each model sees only half the data, so the test is a little pessimistic." : kf.k <= 5 ? "Five or ten folds is the usual choice." : "Ten folds: most of the data for each model, and ten models to train."}`;
+  }
+  document.querySelectorAll("#kf-k button").forEach((b) => b.addEventListener("click", () => { kf.k = +b.dataset.v; document.querySelectorAll("#kf-k button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); drawKfold(); }));
+
+  // ══════════════════════════ yesterday and tomorrow ══════════════════════════
+  const sn = { scheme: "shuffled", mem: 0.9, day: 191 };
+  const SN_FROM = 162;                                 // the window opens on days 163-224
+  function nearest(train, t, k) {
+    return Array.from(train).map((i) => [i, Math.abs(i - t)]).sort((a, b) => a[1] - b[1] || a[0] - b[0]).slice(0, k).map((a) => a[0]);
+  }
+  // the 62 days shown: from SN_FROM, moved only as far as needed to hold the day and its examples
+  function snWindow(nb) {
+    const a0 = Math.min(sn.day, ...nb), b0 = Math.max(sn.day, ...nb);
+    let lo = clamp(Math.min(SN_FROM, a0 - 2), 0, N_SER - 62);
+    if (b0 + 2 >= lo + 62) lo = Math.min(N_SER - 62, b0 + 3 - 62);
+    return [lo, lo + 62];
+  }
+  function snFold() { return makeSplit(sn.scheme, N_SER, 5, true).find((q) => q.test.includes(sn.day)); }
+  function drawNeighbours() {
+    const S = series(sn.mem), f = snFold();
+    const nb = nearest(f.train, sn.day, 5), guess = nb.reduce((s, i) => s + S.y[i], 0) / 5, actual = S.y[sn.day];
+    const [lo, hiD] = snWindow(nb), role = roles(f, N_SER);
+    const svg = $("#snb"); svg.replaceChildren();
+    const W0 = 900, H0 = 300, L = 40, R = 12, T = 30, B = 30, xs = (d) => L + ((d - lo + 0.5) / (hiD - lo)) * (W0 - L - R), ys = (v) => T + (1 - (clamp(v, -3.2, 3.2) + 3.2) / 6.4) * (H0 - T - B);
+    for (const v of [-2, 0, 2]) { el("line", { x1: L, x2: W0 - R, y1: ys(v), y2: ys(v), stroke: GRID }, svg); el("text", { x: L - 6, y: ys(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
+    let d = ""; for (let i = lo; i < hiD; i++) d += `${i > lo ? "L" : "M"}${xs(i).toFixed(1)},${ys(S.y[i]).toFixed(1)}`;
+    el("path", { d, fill: "none", stroke: "rgba(201,211,207,0.3)", "stroke-width": 1.2 }, svg);
+    for (let i = lo; i < hiD; i++) { if (role[i] === 2) continue; el("circle", { cx: xs(i), cy: ys(S.y[i]), r: 3.2, fill: role[i] === 1 ? DOT.train : DOT.unused, "fill-opacity": role[i] === 1 ? 0.85 : 0.6 }, svg); }
+    for (let i = lo; i < hiD; i++) if (role[i] === 2 && i !== sn.day) el("circle", { cx: xs(i), cy: ys(S.y[i]), r: 4, fill: "none", stroke: AMB, "stroke-width": 1.3, "stroke-opacity": 0.55 }, svg);
+    for (const i of nb) {
+      const x1 = xs(sn.day), x2 = xs(i), top2 = Math.min(ys(S.y[sn.day]), ys(S.y[i])) - 26 - Math.abs(x2 - x1) * 0.12;
+      el("path", { d: `M${x1},${ys(S.y[sn.day])} Q${(x1 + x2) / 2},${top2} ${x2},${ys(S.y[i])}`, fill: "none", stroke: ACC, "stroke-width": 1.4, "stroke-opacity": 0.8 }, svg);
+      el("circle", { cx: x2, cy: ys(S.y[i]), r: 5, fill: "none", stroke: ACC, "stroke-width": 1.6 }, svg);
+    }
+    el("line", { x1: xs(sn.day), x2: xs(sn.day), y1: ys(actual), y2: ys(guess), stroke: "rgba(255,210,122,0.7)", "stroke-width": 1.4, "stroke-dasharray": "3 3" }, svg);
+    el("line", { x1: xs(sn.day) - 9, x2: xs(sn.day) + 9, y1: ys(guess), y2: ys(guess), stroke: ACC, "stroke-width": 2.6 }, svg);
+    el("circle", { cx: xs(sn.day), cy: ys(actual), r: 6, fill: AMB }, svg);
+    for (let dd = Math.ceil(lo / 10) * 10; dd < hiD; dd += 10) el("text", { x: xs(dd), y: H0 - 8, "text-anchor": "middle" }, svg).textContent = `day ${dd + 1}`;
+    el("text", { x: L, y: 14 }, svg).textContent = "click any day to test it · amber: the test day and its fold · teal rings: the five examples it averages · teal bar: its guess";
+    const dist = nb.map((i) => i - sn.day).sort((a, b) => Math.abs(a) - Math.abs(b) || a - b);
+    const both = dist.some((v) => v > 0) && dist.some((v) => v < 0);
+    const days = (v) => `${Math.abs(v)} day${Math.abs(v) === 1 ? "" : "s"} ${v < 0 ? "before" : "after"}`;
+    $("#snb-read").innerHTML = `Day <b>${sn.day + 1}</b>: its five examples are ${dist.map(days).join(", ")}. It guesses <b>${f2(guess)}</b>; the day was <b>${f2(actual)}</b>, a miss of <b>${f2(Math.abs(guess - actual))}</b>. ` +
+      (both ? (sn.mem >= 0.5 ? "With neighbours on both sides, it is filling in a gap, not predicting anything." : "Its neighbours are close, but with no memory they say nothing about this day.")
+        : sn.mem >= 0.5 ? "Everything it knows ends before its test month began: this is what predicting the future feels like." : "With no memory, being far away costs nothing: the neighbours never helped.");
+  }
+  // past-to-future folds test days 151-300 only, so a day is chosen from those
+  const snSet = (d) => { sn.day = clamp(d, 150, N_SER - 1); drawNeighbours(); };
+  $("#snb").addEventListener("click", (e) => {
+    const r = $("#snb").getBoundingClientRect(), vx = ((e.clientX - r.left) / r.width) * 900;
+    const [lo, hiD] = snWindow(nearest(snFold().train, sn.day, 5));
+    snSet(Math.round(lo + ((vx - 40) / (900 - 52)) * (hiD - lo) - 0.5));
+  });
+  $("#snb-prev").addEventListener("click", () => snSet(sn.day - 1));
+  $("#snb-next").addEventListener("click", () => snSet(sn.day + 1));
+  const segSet = (sel, fn) => document.querySelectorAll(`${sel} button`).forEach((b) => b.addEventListener("click", () => { document.querySelectorAll(`${sel} button`).forEach((x) => x.setAttribute("aria-checked", String(x === b))); fn(b.dataset.v); }));
+  segSet("#s-scheme", (v) => { sn.scheme = v; drawNeighbours(); });
+  segSet("#s-mem", (v) => { sn.mem = +v; drawNeighbours(); });
+
+  // ══════════════════════════ ways to split ══════════════════════════
+  function drawSchemes() {
+    const n = 60, box = $("#sch"); box.replaceChildren();
+    const list = [
+      ["Shuffled folds", kFold(n, 5, { shuffle: true, seed: 3 }), "Answers: <b>how well does it do on rows like these, drawn at random?</b> Right when rows are separate draws; on a series, it lets every test day lean on its neighbours."],
+      ["Blocks", kFold(n, 5), "Answers: <b>how well can it fill in a missing stretch?</b> Much closer than shuffling: only the days at a block's edges have close neighbours, and the middle of a long block is far from anything it learned, so on a series it can even read a little gloomy. It still learns from the future, so it answers \"fill in a gap\", not \"forecast\"."],
+      ["Blocks with a gap", blockedKFold(n, 5, { gap: 3 }), "The rows just either side of the test block are left out (dark red), so less can be copied across the edges. A gap only shrinks the copying: the slower the memory fades, the wider it has to be. And the model still learns from the future."],
+      ["Past → future", timeSeriesSplit(n, 5), "Answers: <b>how well does it predict what comes next, from everything before?</b> The test that matches forecasting. Early folds learn from little, so it reads slightly pessimistic."],
+      ["Recent past → future", timeSeriesSplit(n, 5, { maxTrain: 20 }), "The same, but learning from a fixed recent window only: for when old history misleads, as after a change in how things work."],
+    ];
+    for (const [name, folds, text] of list) {
+      const row = document.createElement("div"); row.className = "sch";
+      const svg = document.createElementNS(NS, "svg"); const RH = 8, RG = 4, H0 = folds.length * (RH + RG) + 16;
+      svg.setAttribute("viewBox", `0 0 480 ${H0}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `${name}: five folds over sixty rows`);
+      folds.forEach((f, r) => cells(svg, roles(f, n), n, 0, 480, r * (RH + RG), RH));
+      el("text", { x: 0, y: H0 - 2 }, svg).textContent = "first row"; el("text", { x: 480, y: H0 - 2, "text-anchor": "end" }, svg).textContent = "last row";
+      const txt = document.createElement("div"); txt.innerHTML = `<h3>${name}</h3><p>${text}</p>`;
+      row.append(svg, txt); box.append(row);
+    }
+  }
+
+  // ══════════════════════════ how far off ══════════════════════════
+  const MEMS = [0, 0.5, 0.8, 0.9, 0.95, 0.99];
+  function drawMistake() {
+    const R = 100, K = 5, res = [];
+    const fixed = { blocks: kFold(N_SER, 5), forward: timeSeriesSplit(N_SER, 5, { testSize: H }) };
+    let mi = 0;
+    const one = () => {
+      const m = MEMS[mi], a = { truth: 0, shuffled: 0, blocks: 0, forward: 0 };
+      for (let r = 0; r < R; r++) {
+        const S = makeSeries({ n: N_SER, memory: m, seed: 2000 + r });
+        a.truth += truthSeries(S, K) / R;
+        a.shuffled += crossValidate(kFold(N_SER, 5, { shuffle: true, seed: r + 1 }), S.t, S.y, K).mean / R;
+        a.blocks += crossValidate(fixed.blocks, S.t, S.y, K).mean / R;
+        a.forward += crossValidate(fixed.forward, S.t, S.y, K).mean / R;
+      }
+      res.push({ m, ...a }); plotMC(res); mi++;
+      if (mi < MEMS.length) setTimeout(one, 0); else setTimeout(drawPick, 0);
+    };
+    one();
+  }
+  function plotMC(res) {
+    const svg = $("#mc"); svg.replaceChildren();
+    const W0 = 900, H0 = 330, L = 46, R = 170, T = 14, B = 40, hi = 1.4;
+    const xs = (i) => L + (i / (MEMS.length - 1)) * (W0 - L - R), ys = (v) => T + (1 - v / hi) * (H0 - T - B);
+    for (let v = 0; v <= hi + 1e-9; v += 0.2) { el("line", { x1: L, x2: W0 - R, y1: ys(v), y2: ys(v), stroke: GRID }, svg); el("text", { x: L - 6, y: ys(v) + 4, "text-anchor": "end" }, svg).textContent = v.toFixed(1); }
+    MEMS.forEach((m, i) => el("text", { x: xs(i), y: H0 - 20, "text-anchor": "middle" }, svg).textContent = m);
+    el("text", { x: (L + W0 - R) / 2, y: H0 - 4, "text-anchor": "middle" }, svg).textContent = "memory: how much of each day carries into the next";
+    el("text", { x: L, y: 10 }, svg).textContent = "average typical miss, 100 series each";
+    const lines = [["truth", INK, "", "The truth", 2.6], ["forward", ACC, "", "Past → future", 2], ["blocks", BLUE, "6 4", "Blocks", 2], ["shuffled", AMB, "2 4", "Shuffled", 2.2]];
+    for (const [key, col, dash, label, w] of lines) {
+      el("path", { d: res.map((r, i) => `${i ? "L" : "M"}${xs(i).toFixed(1)},${ys(r[key]).toFixed(1)}`).join(""), fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash }, svg);
+      for (let i = 0; i < res.length; i++) el("circle", { cx: xs(i), cy: ys(res[i][key]), r: 3.2, fill: col }, svg);
+    }
+    if (res.length === MEMS.length) {
+      const last = res[res.length - 1], ends = lines.map(([key, col, , label]) => ({ y: ys(last[key]), col, label }));
+      ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);
+      for (const e of ends) el("text", { x: xs(MEMS.length - 1) + 10, y: e.y + 4, fill: e.col }, svg).textContent = e.label;
+      const r9 = res.find((r) => r.m === 0.9), r0 = res[0];
+      $("#mc-read").innerHTML = `With no memory, all three agree with the truth (about <b>${f2(r0.truth)}</b>). At memory 0.9, shuffled folds report <b>${f2(r9.shuffled)}</b> when the real miss is <b>${f2(r9.truth)}</b>; past-to-future reports <b>${f2(r9.forward)}</b>. ` +
+        `Blocks, <b>${f2(r9.blocks)}</b>, answer a different question: filling in a missing stretch, from both sides.`;
+    }
+  }
+  function drawPick() {
+    const R = 100, m = 0.9, counts = { truth: {}, shuffled: {}, forward: {} };
+    const fwd = timeSeriesSplit(N_SER, 5, { testSize: H });
+    let r = 0;
+    const chunk = () => {
+      for (let c = 0; c < 20 && r < R; c++, r++) {
+        const S = makeSeries({ n: N_SER, memory: m, seed: 2000 + r }), sh = kFold(N_SER, 5, { shuffle: true, seed: r + 1 });
+        const sc = { truth: {}, shuffled: {}, forward: {} };
+        for (const k of KS) { sc.truth[k] = truthSeries(S, k); sc.shuffled[k] = crossValidate(sh, S.t, S.y, k).mean; sc.forward[k] = crossValidate(fwd, S.t, S.y, k).mean; }
+        for (const key of Object.keys(counts)) { const b = KS.reduce((a, k) => (sc[key][k] < sc[key][a] ? k : a), KS[0]); counts[key][b] = (counts[key][b] || 0) + 1; }
+      }
+      plotPick(counts, r);
+      if (r < R) setTimeout(chunk, 0);
+    };
+    chunk();
+  }
+  function plotPick(counts, done) {
+    const svg = $("#pick"); svg.replaceChildren();
+    const W0 = 900, L = 200, R = 20, T = 30, RH = 52;
+    const xs = (i) => L + (i + 0.5) * ((W0 - L - R) / KS.length);
+    KS_FLEX.forEach((k, i) => el("text", { x: xs(i), y: 16, "text-anchor": "middle" }, svg).textContent = `k = ${k}`);
+    const rows = [["truth", INK, "Best on the next 30 days"], ["shuffled", AMB, "Chosen by shuffled folds"], ["forward", ACC, "Chosen by past → future"]];
+    rows.forEach(([key, col, label], j) => {
+      const y = T + j * RH + RH / 2;
+      el("text", { x: L - 14, y: y + 4, "text-anchor": "end", fill: col }, svg).textContent = label;
+      el("line", { x1: L, x2: W0 - R, y1: y, y2: y, stroke: GRID }, svg);
+      KS_FLEX.forEach((k, i) => { const c = counts[key][k] || 0; if (!c) return; el("circle", { cx: xs(i), cy: y, r: 3 + Math.sqrt(c) * 2.1, fill: col, "fill-opacity": 0.8 }, svg); el("text", { x: xs(i) + 6 + Math.sqrt(c) * 2.1, y: y + 4, fill: INK }, svg).textContent = c; });
+    });
+    el("text", { x: L, y: T + 3 * RH + 16 }, svg).textContent = `circle size: how many of the ${done} series`;
+    if (done >= 100) {
+      const small = (key) => (counts[key][1] || 0) + (counts[key][2] || 0), big = (key) => (counts[key][20] || 0) + (counts[key][50] || 0) + (counts[key][100] || 0);
+      $("#pick-read").innerHTML = `Shuffled folds chose k = 1 or 2 in <b>${small("shuffled")}</b> of 100 series: a model that copies its nearest days. Really, k of 20 or more was best in <b>${big("truth")}</b>. Past-to-future chose that way in <b>${big("forward")}</b>.`;
+    }
+  }
+
+  // ══════════════════════════ gaps ══════════════════════════
+  const wn = { scheme: "blocks", back: 7, ahead: 7, gap: 0 };
+  function drawWindows() {
+    const svg = $("#win"); svg.replaceChildren();
+    const W0 = 900, L = 30, R = 20, N = 100, xs = (d) => L + (d / N) * (W0 - L - R), cw = (W0 - L - R) / N;
+    const [s, e] = wn.scheme === "blocks" ? [40, 59] : [70, 89], yT = 150, reach = e + wn.ahead;   // the test is scored on days up to reach
+    el("rect", { x: xs(s), y: 20, width: xs(e + 1) - xs(s), height: 190, fill: "rgba(255,210,122,0.08)" }, svg);
+    if (wn.scheme === "blocks") el("rect", { x: xs(e + 1), y: 20, width: xs(reach + 1) - xs(e + 1), height: 190, fill: "rgba(255,210,122,0.035)" }, svg);
+    el("text", { x: (xs(s) + xs(e + 1)) / 2, y: 34, "text-anchor": "middle", fill: AMB }, svg).textContent = "test days";
+    if (wn.scheme === "blocks" && wn.ahead > 1) el("text", { x: xs(e + 1) + 4, y: 50, fill: AMB, "fill-opacity": 0.7 }, svg).textContent = "their answers";
+    let leaky = 0, removed = 0;
+    for (let t = 0; t < N; t++) {
+      const test = t >= s && t <= e, after = t > e;
+      if (test) { el("rect", { x: xs(t) + 0.5, y: yT, width: cw - 1, height: 14, fill: CELL[2] }, svg); continue; }
+      if (wn.scheme === "forward" && after) { el("rect", { x: xs(t) + 0.5, y: yT, width: cw - 1, height: 14, fill: CELL[0] }, svg); continue; }
+      const inGap = (t < s && t >= s - wn.gap) || (after && t <= e + wn.gap);
+      if (inGap) { removed++; el("rect", { x: xs(t) + 0.5, y: yT, width: cw - 1, height: 14, fill: CELL[3] }, svg); continue; }
+      const leak = (t < s && t + wn.ahead >= s) || (after && t - wn.back <= reach);
+      if (leak) leaky++;
+      el("rect", { x: xs(t) + 0.5, y: yT, width: cw - 1, height: 14, fill: leak ? "#ff6f61" : CELL[1] }, svg);
+    }
+    // the windows of the training rows nearest the edges
+    const show = [];
+    const before = s - 1 - wn.gap; if (before >= 0) show.push(before);
+    if (wn.scheme === "blocks") { const aft = e + 1 + wn.gap; if (aft < N) show.push(aft); }
+    show.forEach((t, j) => {
+      const y = 70 + j * 36, reaches = (t < s && t + wn.ahead >= s) || (t > e && t - wn.back <= reach);
+      if (wn.back > 0) el("rect", { x: xs(t - wn.back), y, width: xs(t) - xs(t - wn.back), height: 9, rx: 2, fill: ACC, "fill-opacity": 0.75 }, svg);
+      el("rect", { x: xs(t + 1), y: y + 12, width: xs(t + 1 + wn.ahead) - xs(t + 1), height: 9, rx: 2, fill: "#c9a24f", "fill-opacity": 0.85 }, svg);
+      el("line", { x1: xs(t) + cw / 2, x2: xs(t) + cw / 2, y1: y - 4, y2: yT, stroke: reaches ? "#ff6f61" : MUTED, "stroke-width": 1.2, "stroke-dasharray": "3 3" }, svg);
+      el("text", { x: xs(t) + cw / 2 + (t < s ? -4 : 4), y: y - 6, "text-anchor": t < s ? "end" : "start", fill: reaches ? "#ff8f84" : MUTED }, svg).textContent =
+        `day ${t + 1}: ${reaches ? (t < s ? "its answer uses test days" : "its inputs use days the test is scored on") : "clear of the test"}`;
+    });
+    for (const d of [1, 20, 40, 60, 80, 100]) el("text", { x: xs(d - 1) + cw / 2, y: yT + 32, "text-anchor": d === 100 ? "end" : d === 1 ? "start" : "middle" }, svg).textContent = `day ${d}`;
+    el("text", { x: L, y: 234 }, svg).textContent = "training rows: grey clear · red reaching into the test · dark red left out by the gap · teal bar: inputs · gold bar: answer";
+    const needBefore = wn.ahead, needAfter = wn.back + wn.ahead;
+    $("#win-read").innerHTML = (leaky ? `<b>${leaky}</b> training row${leaky > 1 ? "s" : ""} reach${leaky > 1 ? "" : "es"} into the test days. ` : "<b>No</b> training row reaches into the test days. ") +
+      `To be clean this split needs a gap of at least <b>${needBefore}</b> day${needBefore > 1 ? "s" : ""} before the test block` + (wn.scheme === "blocks" ? ` and <b>${needAfter}</b> after it` : "") +
+      `. ${removed ? `The gap costs ${removed} training rows.` : ""}`;
+  }
+  segSet("#w-scheme", (v) => { wn.scheme = v; drawWindows(); });
+  segSet("#w-back", (v) => { wn.back = +v; drawWindows(); });
+  segSet("#w-ahead", (v) => { wn.ahead = +v; drawWindows(); });
+  segSet("#w-gap", (v) => { wn.gap = +v; drawWindows(); });
+
+  // ══════════════════════════ places ══════════════════════════
+  const sp = { scheme: "shuffled" };
+  const SP_N = 300, SP = (() => { const r = rng(4242), P = new Float64Array(SP_N * 2); for (let i = 0; i < SP_N * 2; i++) P[i] = r(); return P; })();
+  function spFolds() {
+    if (sp.scheme === "shuffled") return kFold(SP_N, 5, { shuffle: true, seed: 2 });
+    // 5 × 5 blocks of the map, dealt at random into 5 folds
+    const r = rng(77), order = Array.from({ length: 25 }, (_, i) => i);
+    for (let i = 24; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    const foldOf = new Int32Array(25); order.forEach((b, i) => (foldOf[b] = i % 5));
+    const blk = (i) => Math.min(4, Math.floor(SP[i * 2] * 5)) + 5 * Math.min(4, Math.floor(SP[i * 2 + 1] * 5));
+    return Array.from({ length: 5 }, (_, f) => { const test = [], train = []; for (let i = 0; i < SP_N; i++) (foldOf[blk(i)] === f ? test : train).push(i); return { train: Int32Array.from(train), test: Int32Array.from(test), gap: new Int32Array(0), foldOf }; });
+  }
+  function medianNearest(f) {
+    const d = [];
+    for (const i of f.test) { let bd = Infinity; for (const j of f.train) bd = Math.min(bd, Math.hypot(SP[i * 2] - SP[j * 2], SP[i * 2 + 1] - SP[j * 2 + 1])); d.push(bd); }
+    d.sort((a, b) => a - b); return d[d.length >> 1];
+  }
+  function drawSpace() {
+    const cv = $("#sp"), c = cv.getContext("2d"), rct = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), S = rct.width;
+    if (S < 10) return;
+    cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, S, S);
+    const folds = spFolds(), f = folds[0], X = (i) => SP[i * 2] * S, Y = (i) => (1 - SP[i * 2 + 1]) * S;
+    if (sp.scheme === "blocks") {
+      c.fillStyle = "rgba(255,210,122,0.07)";
+      for (let b = 0; b < 25; b++) if (f.foldOf[b] === 0) c.fillRect((b % 5) * S / 5, (4 - Math.floor(b / 5)) * S / 5, S / 5, S / 5);
+      c.strokeStyle = "rgba(155,170,165,0.18)"; c.lineWidth = 1;
+      for (let q = 1; q < 5; q++) { c.beginPath(); c.moveTo(q * S / 5, 0); c.lineTo(q * S / 5, S); c.moveTo(0, q * S / 5); c.lineTo(S, q * S / 5); c.stroke(); }
+    }
+    const d = [];
+    c.strokeStyle = "rgba(79,216,192,0.75)"; c.lineWidth = 1.2;
+    for (const i of f.test) {
+      let best = -1, bd = Infinity;
+      for (const j of f.train) { const dd = Math.hypot(SP[i * 2] - SP[j * 2], SP[i * 2 + 1] - SP[j * 2 + 1]); if (dd < bd) { bd = dd; best = j; } }
+      d.push(bd); c.beginPath(); c.moveTo(X(i), Y(i)); c.lineTo(X(best), Y(best)); c.stroke();
+    }
+    for (const j of f.train) { c.fillStyle = DOT.train; c.beginPath(); c.arc(X(j), Y(j), 2.4, 0, 2 * Math.PI); c.fill(); }
+    for (const i of f.test) { c.strokeStyle = AMB; c.lineWidth = 1.5; c.beginPath(); c.arc(X(i), Y(i), 3.6, 0, 2 * Math.PI); c.stroke(); }
+    d.sort((a, b) => a - b);
+    const med = d[d.length >> 1];
+    $("#sp-read").innerHTML = `One fold of five: amber rings are tested, grey dots learned from, and each teal line joins a test point to its nearest training point. ` +
+      `Half the test points have one within <b>${(med * 100).toFixed(1)}%</b> of the map's width. ` +
+      (sp.scheme === "shuffled" ? "Every test point is surrounded: an easy test, which is fine only if the model will be used among places it already knows."
+        : `Whole squares are held out, so a test point's nearest help is about ${Math.round(med / medianNearest(kFold(SP_N, 5, { shuffle: true, seed: 2 })[0]))} times as far away as with shuffled folds: the test that matches using the model on a new region.`);
+  }
+  let spDrawn = false;
+  segSet("#sp-scheme", (v) => { sp.scheme = v; drawSpace(); });
+  new ResizeObserver(() => { if (spDrawn) drawSpace(); }).observe($("#sp"));
+
+  // ══════════════════════════ where it fails: choosing inside the fold ══════════════════════════
+  let lkSeed = 1;
+  function leakOnce(seed, wrong) {
+    const n = 50, p = 1000, keep = 20, r = rng(seed * 7717 + 3);
+    const g = () => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+    const X = Array.from({ length: n }, () => Float64Array.from({ length: p }, g)), y = Array.from({ length: n }, (_, i) => (r() < 0.5 ? 1 : 0));
+    const pick = (rows) => {
+      let my = 0; for (const i of rows) my += y[i]; my /= rows.length;
+      const sc = [];
+      for (let j = 0; j < p; j++) { let mx = 0; for (const i of rows) mx += X[i][j]; mx /= rows.length; let sxy = 0, sxx = 0; for (const i of rows) { const a = X[i][j] - mx; sxy += a * (y[i] - my); sxx += a * a; } sc.push([j, sxy / Math.sqrt(sxx + 1e-12)]); }
+      return sc.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, keep);
+    };
+    const all = Array.from({ length: n }, (_, i) => i), global = wrong ? pick(all) : null;
+    let ok = 0;
+    for (const f of kFold(n, 5, { shuffle: true, seed })) {
+      const feats = global || pick(Array.from(f.train));
+      const score = (i) => feats.reduce((s, [j, c]) => s + Math.sign(c) * X[i][j], 0);
+      let m1 = 0, m0 = 0, n1 = 0, n0 = 0; for (const i of f.train) { if (y[i]) { m1 += score(i); n1++; } else { m0 += score(i); n0++; } }
+      const th = ((n1 ? m1 / n1 : 0) + (n0 ? m0 / n0 : 0)) / 2, up = (n1 ? m1 / n1 : 0) >= (n0 ? m0 / n0 : 0);
+      for (const i of f.test) ok += ((score(i) > th) === up ? 1 : 0) === y[i] ? 1 : 0;
+    }
+    return ok / n;
+  }
+  function drawLeak() {
+    const R = 20; let w = 0, rt = 0;
+    for (let s = 0; s < R; s++) { w += leakOnce(lkSeed * 100 + s, true) / R; rt += leakOnce(lkSeed * 100 + s, false) / R; }
+    $("#lk-wrong").textContent = `${Math.round(w * 100)}%`; $("#lk-right").textContent = `${Math.round(rt * 100)}%`;
+    $("#lk-read").innerHTML = `Averaged over ${R} fresh draws of noise. The second number wobbles around 50% from one press to the next; the first is what a careless analysis would publish.`;
+  }
+  $("#lk-again").addEventListener("click", () => { lkSeed++; drawLeak(); });
+
+  // ── start: the lab now, each section as it comes near ──
+  compute(); syncControls(); renderAll(); schedulePlay();
+  const later = {
+    flatter: drawFlatter, lottery: drawLottery, kfold: drawKfold, series: drawNeighbours, schemes: drawSchemes,
+    mistake: drawMistake, windows: drawWindows, space: () => { spDrawn = true; drawSpace(); }, fails: drawLeak,
+  };
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && later[e.target.id]) { const f = later[e.target.id]; delete later[e.target.id]; io.unobserve(e.target); f(); } }, { rootMargin: "400px" });
+  for (const id of Object.keys(later)) io.observe(document.getElementById(id));
+</script>

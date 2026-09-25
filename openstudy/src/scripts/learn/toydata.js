@@ -1,6 +1,6 @@
-// Made-up data for the trees lesson: small enough to see every point, shaped to show
-// what trees do well and badly. Seeded, so the page, the hub card and the check against
-// LightGBM (openstudy/tools/gbm-check) all draw exactly the same points.
+// Made-up data for the model lessons: small enough to see every point, shaped to show
+// what each method does well and badly. Seeded, so the pages, the hub cards and the
+// checks (openstudy/tools/*-check) all draw exactly the same points.
 
 export function rng(seed) {                           // mulberry32
   let a = seed >>> 0;
@@ -57,4 +57,16 @@ export function makeLine({ n = 120, noise = 0.18, seed = 3, from = 0, to = 1 } =
   const X = new Float64Array(n), y = new Float64Array(n);
   for (let i = 0; i < n; i++) { const x = from + r() * (to - from); X[i] = x; y[i] = curve(x) + gauss(r) * noise; }
   return { X, y, n };
+}
+
+// A series over time in which each day carries over part of the day before: `memory` is
+// how much (0: every day a fresh draw; 0.95: today is mostly yesterday). The spread of
+// values is the same whatever the memory, so only the dependence between days changes.
+export function makeSeries({ n = 240, memory = 0.9, seed = 5 } = {}) {
+  const r = rng(seed * 104723 + n);                   // the same shocks whatever the memory
+  const y = new Float64Array(n), t = new Float64Array(n), fresh = Math.sqrt(1 - memory * memory);
+  y[0] = gauss(r);
+  for (let i = 1; i < n; i++) y[i] = memory * y[i - 1] + fresh * gauss(r);
+  for (let i = 0; i < n; i++) t[i] = i;
+  return { t, y, n, memory };
 }

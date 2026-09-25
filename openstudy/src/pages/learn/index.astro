@@ -24,6 +24,10 @@ const LESSONS = [
     play: "A small neural network trains in your browser. Add layers and neurons, change how it learns, and see what every neuron picks out.",
     learn: "What one neuron does, how a network learns by rolling downhill, how the blame for a mistake flows backwards, what \"deep\" adds, and where networks go wrong.",
     cases: "Rice, haze" },
+  { href: "/learn/validation/", viz: "cv", kind: "Models", title: "How do you know it works",
+    play: "Test one simple model with shuffled folds, blocks, or past against future, and see each score set beside the truth.",
+    learn: "Why a model's score on its own examples flatters it, how cross-validation tests it fairly, and why days that follow one another break the usual rules.",
+    cases: "Poverty, haze, air quality, night lights, rice" },
 ];
 ---
 
@@ -51,7 +55,13 @@ const LESSONS = [
             <p class="play">{l.play}</p>
             <p class="learn">{l.learn}</p>
             <p class="cases">Leads to: {l.cases}</p>
-            {l.viz === "networks" ? (
+            {l.viz === "cv" ? (
+              <ul class="key" aria-label="Colours in the picture">
+                <li><i style="background:#8fa6a0"></i>Days it learned from</li>
+                <li><i class="ring"></i>Days it was tested on</li>
+                <li><i class="bar"></i>Its guesses</li>
+              </ul>
+            ) : l.viz === "networks" ? (
               <ul class="key" aria-label="Colours in the picture">
                 <li><i style="background:#62aefc"></i>Blue points</li>
                 <li><i style="background:#f0a35e"></i>Orange points</li>
@@ -71,7 +81,15 @@ const LESSONS = [
             )}
             <span class="go">Open the lesson →</span>
           </div>
-          {l.viz === "networks" ? (
+          {l.viz === "cv" ? (
+            <div class="view" id="card-cv" aria-hidden="true">
+              <div class="hud">
+                <p class="hud-t" id="cc-phase">Shuffled folds · fold 1 of 5</p>
+                <p class="hud-s stack" id="cc-est">&nbsp;</p>
+                <p class="hud-n">Made-up series · the model averages the 5 nearest days</p>
+              </div>
+            </div>
+          ) : l.viz === "networks" ? (
             <div class="view" id="card-networks" aria-hidden="true">
               <div class="hud">
                 <p class="hud-t">Round <b id="cn-round">0</b> of 160</p>
@@ -123,6 +141,7 @@ const LESSONS = [
   import { mountCardGlobe } from "../../scripts/learn/card-globe.js";
   import { mountCardTrees } from "../../scripts/learn/card-trees.js";
   import { mountCardNetworks } from "../../scripts/learn/card-networks.js";
+  import { mountCardCv } from "../../scripts/learn/card-cv.js";
   import FALLBACK from "../../data/orbits.json";
   const view = document.getElementById("card-globe");
   async function orbits() {
@@ -139,6 +158,12 @@ const LESSONS = [
     reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
     hud: { round: document.getElementById("cn-round"), acc: document.getElementById("cn-acc") },
     hoverTarget: netView.closest(".card"),
+  });
+  const cvView = document.getElementById("card-cv");
+  if (cvView) mountCardCv(cvView, {
+    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    hud: { phase: document.getElementById("cc-phase"), est: document.getElementById("cc-est") },
+    hoverTarget: cvView.closest(".card"),
   });
   const treesView = document.getElementById("card-trees");
   if (treesView) mountCardTrees(treesView, {
@@ -205,6 +230,10 @@ const LESSONS = [
   .key li { display: flex; align-items: center; gap: 0.4rem; }
   .key i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .key i.ramp { width: 38px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, #1d4a73, #10171a, #6b3f16); }
+  .key i.ring { background: none; border: 1.6px solid #FFD27A; width: 7px; height: 7px; }
+  .key i.bar { width: 16px; height: 2px; border-radius: 1px; background: #4FD8C0; }
+  .hud-s.stack { text-align: right; line-height: 1.55; }
+  .hud-s.stack :global(b) { color: var(--ink); font-weight: 600; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
   .key i.pin { background: var(--locus); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px color-mix(in srgb, var(--locus) 55%, transparent); }
   .view { position: relative; min-height: 25rem; background: #060909; overflow: hidden; border-left: 1px solid var(--rule); }
   .view :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
