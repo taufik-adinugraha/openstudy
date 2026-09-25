@@ -46,6 +46,7 @@ ORDER = ["thai_central", "tonle_sap", "mekong", "central_luzon", "java"]
 IW = 400.0                                          # inset width, SVG units
 BINS = [-15, -5, 5, 15]                             # days early/late: <-15, -15..-5, -5..5, 5..15, >15
 CLASSES = ["e2", "e1", "0", "l1", "l2"]
+VP9_CRF, X264_CRF = 44, 31                          # sized for about 3 MB across both pilots and formats
 TILE_COL = {"e2": "#7FB0FF", "e1": "#4F80CC", "0": "#7D8794", "l1": "#B97B3C", "l2": "#F2A65A"}
 
 
@@ -225,12 +226,13 @@ def radar_video(pilot: str, fps: int = 6, since: str = "2023-01-01") -> dict:
         per_frame.append({"date": str(day.date()), "events_ha": round(float(len(sel)) * RADAR_DETECTOR["pixel_ha"], 2),
                           "platform": r["acq"]["platform"].iloc[i]})
     ff = ffmpeg()
+    # native 40 m size (the page scales it up with pixelated rendering): about a quarter of the bytes
     base = [ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{n}x{n}", "-r", str(fps),
-            "-i", "-", "-vf", f"scale={2 * n}:{2 * n}:flags=neighbor"]
-    subprocess.run(base + ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "38", "-row-mt", "1", "-pix_fmt", "yuv420p",
-                           str(out_dir / f"{pilot}.webm")], input=bytes(raw), check=True)
-    subprocess.run(base + ["-c:v", "libx264", "-crf", "28", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags",
-                           "+faststart", str(out_dir / f"{pilot}.mp4")], input=bytes(raw), check=True)
+            "-i", "-"]
+    subprocess.run(base + ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", str(VP9_CRF), "-row-mt", "1", "-deadline", "good",
+                           "-pix_fmt", "yuv420p", str(out_dir / f"{pilot}.webm")], input=bytes(raw), check=True)
+    subprocess.run(base + ["-c:v", "libx264", "-crf", str(X264_CRF), "-preset", "slow", "-pix_fmt", "yuv420p",
+                           "-movflags", "+faststart", str(out_dir / f"{pilot}.mp4")], input=bytes(raw), check=True)
     best = int(np.argmax([f["events_ha"] for f in per_frame]))
     fb = n * n * 3
     subprocess.run([ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{n}x{n}", "-i", "-",
