@@ -99,6 +99,18 @@ def region_units(key: str):
                                                 "unit": {"layer": reg["gb"]["unit"], **umeta}}
 
 
+# Fixed 2026-09-26 after the checks had run: the boundary file el-nino-rice's regency list is built on
+# carries two reservoirs (Waduk Cirata, Wadung Kedungombo) and a forest area (Hutan) as if they were
+# regencies. They are dropped here, as the other cases drop them (el-nino-rice export_web NOT_REGENCY),
+# leaving Java's regencies and cities (kabupaten and kota).
+NOT_REGENCY = ("Waduk", "Wadung", "Hutan")
+# Java's layer, as el-nino-rice records it
+JAVA_BOUNDARIES = {"boundarySource": "HDX COD-AB Indonesia administrative boundaries (OCHA; source BPS)",
+                   "boundaryLicense": "CC BY-IGO", "boundaryYearRepresented": "2020-04-08",
+                   "url": "https://data.humdata.org/dataset/cod-ab-idn", "note": "simplified for the web",
+                   "layer": "Java regencies and cities (kabupaten and kota)"}
+
+
 def java_units():
     import geopandas as gpd
 
@@ -109,7 +121,8 @@ def java_units():
     g = g.merge(regs[["bps_code", "province"]], on="bps_code").to_crs(4326)
     g["unit_id"] = "java:" + g["bps_code"]
     g["name"] = g["name"].astype(str)
-    g["region"], g["country"], g["level"] = "java", "Indonesia", "BPS kabupaten/kota"
+    g = g[~g["name"].str.split().str[0].isin(NOT_REGENCY)]
+    g["region"], g["country"], g["level"] = "java", "Indonesia", "regencies and cities (kabupaten and kota)"
     g["source"] = "el-nino-rice (poverty-map adm2, BPS codes)"
     g["licence"] = "as recorded by cases/poverty-map (BPS / Indonesia Geospasial)"
     g["flag"] = ""
@@ -125,7 +138,7 @@ def main() -> None:
     import pandas as pd
 
     GB.mkdir(parents=True, exist_ok=True)
-    parts, meta = [java_units()], {"java": {"unit": {"layer": REGIONS["java"]["unit_source"]}}}
+    parts, meta = [java_units()], {"java": {"unit": dict(JAVA_BOUNDARIES), "not_regency_dropped": list(NOT_REGENCY)}}
     for key in NEW_REGIONS:
         u, m = region_units(key)
         parts.append(u)

@@ -143,28 +143,51 @@ DECISIONS = [
              "declares the season for Nam Bo as a whole or for Tay Nam Bo (the Mekong Delta itself); statements for "
              "Ho Chi Minh City alone, single districts or single gauges are listed and not counted. TMD's "
              "announcements count when they declare the start of the rainy season for Thailand or upper Thailand."},
+    {"id": "D18", "date": "2026-09-26", "added_after_results": True,
+     "applies": ["G-R1", "G-R2", "G-R4", "G-R6", "G-R7", "G-R8", "G-R9"],
+     "text": "Sensitivities added after the results, each deciding nothing. G-R1: BMKG's rule against the agencies' "
+             "declarations; TMD without the years taken from its monthly or annual summaries; Viet Nam's southern "
+             "station counting every statement found. G-R1 and G-R2: a 5-day-total version of the PAGASA and TMD "
+             "rules, where a unit's onset is the first day on which more than half (PAGASA) or more than 60% (TMD) of "
+             "its weighted cells have 25 mm or more over the next five days, with the rule's own search window. "
+             "G-R4: BMKG's onset in place of TMD's. G-R6: the latest reported figure in place of the largest. G-R7 "
+             "An Giang: without the month that carries the seasons sown before the span (July 2025), and also "
+             "without August 2026. G-R8: models that give every cell two, or three, crops a year. G-R9: each "
+             "primary-track event matched against the second track of a random other pixel "
+             "(numpy.random.default_rng(20260925).permutation of the pixels)."},
 ]
 
 
-# ── revisions after a result (dated; each one re-frozen and disclosed in every run_history) ──
+# ── bug fixes after the first run (dated; each re-frozen, every check re-run, disclosed in run_history) ──
 REVISIONS = [
-    {"id": "V1", "date": "2026-09-25", "kind": "bug fix in an input, after the first run",
-     "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
-     "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season "
-               "under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern "
-               "regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary "
-               "days filling only what the final record lacks; the onset table was rebuilt and compared row by row: "
-               "only 2026 cell-share rows changed. No threshold, definition or detector changed.",
-     "affects": ["G-R6"], "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and "
-                                        "every radar check; they were re-run under the new freeze with the same inputs"},
-    {"id": "V2", "date": "2026-09-25", "kind": "bug fix in a check's code, after a run",
-     "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet "
-                 "the outcome was 'inconclusive'",
-     "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy "
-               "boolean, which never is; so a season that fell after the onset was not counted as falling after it. "
-               "The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
-     "affects": ["G-R6"], "unaffected": "every other check (re-run under the new freeze with the same inputs)"},
+    {"id": "V1", "date": "2026-09-25", "title": "This season's onset dates",
+     "found_by": "the first run of the Mekong sowing check found no onset for merged An Giang's 2026 season",
+     "change": "When the onset table was built, this season's rain was read from the preliminary file instead of "
+               "the final one for the three national rules' cell-share versions, so none of this season's dates "
+               "under those rules was set. Fixed; the table was rebuilt and compared row by row: only this season's "
+               "rows changed, every earlier season is identical. No threshold, definition or detector changed.",
+     "affects": ["G-R6"], "affects_text": "the Mekong sowing check (G-R6) and this season's dates on the dashboard",
+     "unaffected": "every check that reads only earlier seasons (G-R1 to G-R5) and every radar check"},
+    {"id": "V2", "date": "2026-09-25", "title": "The Mekong sowing check's verdict",
+     "found_by": "reading the check's record: both testable seasons were half sown after the onset, yet it read "
+                 "'inconclusive'",
+     "change": "The check's code did not count a season half sown after the onset as such. Fixed; the rule, its "
+               "marks and the inputs are unchanged.",
+     "affects": ["G-R6"], "affects_text": "the Mekong sowing check (G-R6)",
+     "unaffected": "every other check"},
+    {"id": "V3", "date": "2026-09-26", "title": "Java's list of regencies and cities",
+     "found_by": "a review of the unit list",
+     "change": "Java's list held two reservoirs and a forest area that the boundary file carries as if they were "
+               "regencies. They were removed, leaving Java's regencies and cities; the Java rain series, onset table "
+               "and normal were rebuilt from the same data. No threshold, definition or detector changed.",
+     "affects": ["G-R2", "G-R10"], "affects_text": "the El Niño check's Java clause (G-R2), the early-call log (G-R10) "
+                                                  "and the Java figures on the dashboard",
+     "unaffected": "every other region and every other check"},
 ]
+# The same re-freeze carried a wording change only: the answer sentence and the check names shown on the pages
+# (wording.py) were rewritten to say only what was measured. No computation changed.
+WORDING_REVISION = {"date": "2026-09-26", "what": "wording only: the answer sentence and the plain check names; "
+                                                  "no computation changed"}
 
 
 def decisions_for(gid: str) -> list:
@@ -317,6 +340,10 @@ def record(gid: str, body: dict) -> dict:
     entry = {"run": now, "freeze_digest": RUN["digest"], "outcome": body["outcome"], "note": RUN.get("note")}
     if hist and hist[-1].get("freeze_digest") != RUN["digest"]:
         entry["refrozen_since_previous_run"] = True
+    if prev:
+        moved = moved_numbers(prev, clean(body))
+        entry["moved"] = moved[:40]
+        entry["moved_count"] = len(moved)
     hist.append(entry)
     g = GATE[gid]
     rec = {"id": gid, "name": g["name"], "rule": g["rule"], "threshold": g["threshold"], "registered": "2ca6679",
@@ -328,6 +355,29 @@ def record(gid: str, body: dict) -> dict:
     return rec
 
 
+SKIP_KEYS = {"run_history", "computed", "frozen", "freeze_digest", "first_run", "decisions", "revisions",
+             "revisions_all", "sensitivities", "series", "scan", "pairs", "reports", "months", "radar_share",
+             "official_share", "radar_ha", "official_ha", "gap_histogram", "scores", "rule_behaviour", "descriptors"}
+
+
+def moved_numbers(prev: dict, new: dict, path: str = "") -> list:
+    """Numbers in the new record that differ from the previous run's (the registered result fields only)."""
+    out = []
+    for k, v in new.items():
+        if k in SKIP_KEYS or k not in prev:
+            continue
+        p, q = prev[k], v
+        key = f"{path}{k}"
+        if isinstance(q, dict) and isinstance(p, dict):
+            out += moved_numbers(p, q, key + ".")
+        elif isinstance(q, (int, float)) and isinstance(p, (int, float)) and not isinstance(q, bool):
+            if abs(float(q) - float(p)) > 1e-9:
+                out.append({"field": key, "was": p, "now": q})
+        elif isinstance(q, str) and isinstance(p, str) and k == "outcome" and p != q:
+            out.append({"field": key, "was": p, "now": q})
+    return out
+
+
 def clause_outcome_corr(med_abs, rho, th) -> str:
     if med_abs is None or rho is None:
         return "not_testable"
@@ -336,6 +386,100 @@ def clause_outcome_corr(med_abs, rho, th) -> str:
     if med_abs > th["disagree_median_abs_days"] or rho < th["disagree_rho"]:
         return "disagrees"
     return "inconclusive"
+
+
+# ── added after the results (D18): a 5-day-total version of the daily rules, and how the rules behave ──
+_DAILY: dict = {}
+DIAG_MONTHS = {"central_luzon": (5,), "thai_central": (3, 4)}
+
+
+def daily_variant(region: str) -> dict:
+    """The 5-day-total version of the region's rule (units' onset days) and wet days per pentad at cell level,
+    both from the final daily cubes of 1981-2025 (read once)."""
+    if region in _DAILY:
+        return _DAILY[region]
+    from onset import first_hit, rsum, window
+    from series import daily_cubes, weights
+
+    rule = COUNTRY[region][0]
+    need = {"pagasa": 0.5, "tmd": 0.6}[rule]
+    ids, rr, cc, w1, _ = weights(region)
+    rows, wet10, all5, n25 = [], [], [], 0
+    for y, cube, src in daily_cubes(region):
+        if src != "final" or not (1981 <= y <= 2025):
+            continue
+        X = cube[:, rr, cc].astype(float)
+        live = np.isfinite(X).any(0)
+        W = w1[:, live]
+        X = X[:, live]
+        W = W / np.where(W.sum(1, keepdims=True) > 0, W.sum(1, keepdims=True), 1)
+        days = pd.date_range(dt.date(y, 1, 1), periods=X.shape[0], freq="D")
+        last = int(np.flatnonzero(np.isfinite(X).any(1)).max())
+        s5, k5 = rsum(X, 0, 4)
+        share = (np.nan_to_num(s5, nan=-1.0) >= 25.0).astype(float) @ W.T
+        k = np.repeat(k5.all(1)[:, None], len(ids), 1)
+        w0, we = window(region, y, rule)
+        lo, hi = (w0 - days[0].date()).days, (we - days[0].date()).days
+        st, idx, _ = first_hit(share > need, k, lo, hi, last, 4)
+        start, end = season_start(region, y), window_end(region, y, rule)
+        for u, s_, i in zip(ids, st, idx):
+            d = ((days[i].date() - start).days if s_ == "onset" else
+                 (end + dt.timedelta(days=1) - start).days if s_ == "censored" else np.nan)
+            rows.append({"unit_id": u, "season": y, "days": d, "status": s_})
+        # wet days (>= 1 mm) in the first five CHIRPS pentads of each diagnostic month (all five days long)
+        for m in DIAG_MONTHS[region]:
+            d0 = (dt.date(y, m, 1) - dt.date(y, 1, 1)).days
+            for pk in range(5):
+                blk = X[d0 + 5 * pk: d0 + 5 * pk + 5]
+                if blk.shape[0] < 5:
+                    continue
+                tot = blk.sum(0)
+                wet = (blk >= 1.0).sum(0)
+                sel = np.isfinite(tot) & (tot >= 10) & (tot < 25)
+                wet10 += wet[sel].tolist()
+                sel2 = np.isfinite(tot) & (tot >= 25) & (tot < 50)
+                all5 += (wet[sel2] == 5).tolist()
+                n25 += int(sel2.sum())
+    out = {"units": pd.DataFrame(rows), "rule": rule, "share_needed": need,
+           "wet_days_10_25mm": float(np.mean(wet10)) if wet10 else None, "pentads_10_25mm": len(wet10),
+           "share_all5_wet_25_50mm": float(np.mean(all5)) if all5 else None, "pentads_25_50mm": n25,
+           "months": list(DIAG_MONTHS[region])}
+    _DAILY[region] = out
+    return out
+
+
+def rule_behaviour() -> dict:
+    """How the rainfall-only rules behave on CHIRPS daily data (added after the results; decides nothing)."""
+    out = {}
+    lz = unit_days("central_luzon", "pagasa", "cells")
+    lz = lz[lz["season"].between(1981, 2025)]
+    may1 = (dt.date(2000, 5, 1) - dt.date(2000, 3, 1)).days
+    rl = region_onset("central_luzon")
+    dl = daily_variant("central_luzon")
+    out["central_luzon"] = {"rule": "pagasa", "wet_days_in_10_25mm_pentads_may": dl["wet_days_10_25mm"],
+                            "share_25_50mm_pentads_all_five_days_wet": dl["share_all5_wet_25_50mm"],
+                            "unit_seasons": int(lz["days"].notna().sum()),
+                            "share_unit_seasons_on_1_may": float((lz["days"] == may1).mean()),
+                            "region_seasons_on_1_may": int((rl["days"] == may1).sum()),
+                            "region_seasons": int(rl["days"].notna().sum()),
+                            "censored_unit_seasons": int((lz["status"] == "censored").sum())}
+    th = unit_days("thai_central", "tmd", "cells")
+    th = th[th["season"].between(1981, 2025)]
+    rt = region_onset("thai_central").dropna(subset=["days"]).sort_values("days")
+    dt_ = daily_variant("thai_central")
+    out["thai_central"] = {"rule": "tmd", "wet_days_in_10_25mm_pentads_mar_apr": dt_["wet_days_10_25mm"],
+                           "median_unit_day": float(th["days"].median()),
+                           "median_unit_date": str(dt.date(2001, 3, 1) + dt.timedelta(days=int(th["days"].median()))),
+                           "earliest_region_onsets": [{"season": int(r.season), "days": float(r.days),
+                                                       "date": str(dt.date(int(r.season), 3, 1)
+                                                                   + dt.timedelta(days=int(r.days)))}
+                                                      for r in rt.head(3).itertuples()],
+                           "censored_unit_seasons": int((th["status"] == "censored").sum())}
+    return out
+
+
+def total_only_onset(region: str) -> pd.DataFrame:
+    return area_onset(daily_variant(region)["units"], units_of(region), seasons_for(region))
 
 
 # ── G-R1: the rule matches the agency ───────────────────────────────────────────────────
@@ -359,7 +503,8 @@ def g_r1() -> dict:
             rd = ro.get(int(r.year), np.nan)
             pairs.append({"year": int(r.year), "declared": str(r.declared)[:10], "declared_days": dd,
                           "region_days": rd, "diff_days": rd - dd if np.isfinite(rd) else None,
-                          "source": r.source_url})
+                          "source": r.source_url, "kind": r.kind, "quote": r.quote,
+                          "note": getattr(r, "note", None), "published": getattr(r, "published", None)})
         found = len(a)
         comp = [p for p in pairs if p["diff_days"] is not None]
         if found < th["min_years"]:
@@ -383,6 +528,40 @@ def g_r1() -> dict:
         sens["pagasa_table_only"] = {"what": "PAGASA's 1981-2018 table only (named periods, no declaration days)",
                                      "n": len(comp), "median_abs_days": med, "rho": rho,
                                      "outcome_if_it_decided": clause_outcome_corr(med, rho, th), "decides": False}
+    # added after the results (D18); each decides nothing
+    def against(rows, onset) -> dict:
+        ro_ = onset.set_index("season")["days"]
+        comp_ = [(dd, ro_.get(y, np.nan)) for y, dd in rows]
+        comp_ = [(a_, b_) for a_, b_ in comp_ if np.isfinite(b_)]
+        if len(comp_) < th["min_years"]:
+            return {"n": len(comp_), "outcome_if_it_decided": "not_testable", "decides": False}
+        diffs = [b_ - a_ for a_, b_ in comp_]
+        med_ = float(np.median(np.abs(diffs)))
+        rho_, _ = spearman([a_ for a_, _ in comp_], [b_ for _, b_ in comp_])
+        return {"n": len(comp_), "median_abs_days": med_, "median_diff_days": float(np.median(diffs)), "rho": rho_,
+                "outcome_if_it_decided": clause_outcome_corr(med_, rho_, th), "decides": False,
+                "added_after_results": True}
+
+    def declared(agency, keep=None):
+        a_ = ag[(ag["agency"] == agency) & ag["year"].between(1981, 2025)]
+        a_ = a_[a_["use"]] if keep is None else a_[keep(a_)]
+        a_ = a_.drop_duplicates("year", keep="first")
+        return [(int(r.year), (pd.Timestamp(r.declared).date() - dt.date(int(r.year), 3, 1)).days)
+                for r in a_.itertuples()]
+
+    for agency in ("tmd", "pagasa"):
+        region = AGENCY_REGION[agency]
+        sens[f"{agency}_bmkg_rule"] = {"what": f"BMKG's rule (area mean) in {REGIONS[region]['name']} against "
+                                               f"{agency.upper()}'s declarations",
+                                       **against(declared(agency), region_onset(region, COMMON))}
+        sens[f"{agency}_five_day_total"] = {"what": f"the 5-day-total version of {agency.upper()}'s rule against its "
+                                                    "declarations", **against(declared(agency), total_only_onset(region))}
+    sens["tmd_without_summaries"] = {"what": "TMD without the years taken from its monthly or annual summaries",
+                                     **against(declared("tmd", lambda a_: a_["use"] & (a_["kind"] != "summary_start")),
+                                               region_onset("thai_central"))}
+    sens["srhmc_all_rows"] = {"what": "Viet Nam's southern station counting every statement found, including those "
+                                      "for Ho Chi Minh City alone, single gauges and the 2015 forecast",
+                              **against(declared("srhmc", lambda a_: a_["year"] > 0), region_onset("mekong"))}
     tested = [c["outcome"] for c in clauses.values() if c["outcome"] != "not_testable"]
     if not tested:
         outcome = "pending"
@@ -392,7 +571,8 @@ def g_r1() -> dict:
         outcome = "disagrees"
     else:
         outcome = "inconclusive"
-    return record("G-R1", {"outcome": outcome, "clauses": clauses, "n_testable": len(tested), "sensitivities": sens})
+    return record("G-R1", {"outcome": outcome, "clauses": clauses, "n_testable": len(tested), "sensitivities": sens,
+                           "rule_behaviour": rule_behaviour()})
 
 
 # ── G-R2 / G-R3: El Nino and the start ──────────────────────────────────────────────────
@@ -454,12 +634,27 @@ def g_r2() -> dict:
         sens[region] = {"rho": s["rho"], "p": s["p"], "n_seasons": s["n_seasons"], "outcome_if_it_decided": s["outcome"]}
     outcome = combine_r2(per)
     oni_outcome = combine_r2({k: {"outcome": v["outcome_if_it_decided"]} for k, v in sens.items()})
+    five = {}
+    for region in ("central_luzon", "thai_central"):
+        ro = total_only_onset(region)
+        x = ro["days"].to_numpy(float)
+        e = np.array([enso_for(region, int(y), roni) for y in ro["season"]])
+        rho, n = spearman(x, e)
+        pv = perm_p(x, e, rho)
+        th2 = T["G-R2"]
+        o = ("inconclusive" if rho is None else "agrees" if rho >= th2["agree_rho"] and pv < th2["alpha"]
+             else "disagrees" if rho <= th2["disagree_rho"] else "inconclusive")
+        five[region] = {"rho": rho, "p": pv, "n_seasons": n, "outcome_if_it_decided": o}
     return record("G-R2", {"outcome": outcome, "regions": per, "index": "RONI (NOAA CPC relative ONI)",
                            "n_agree": sum(v["outcome"] == "agrees" for v in per.values()),
                            "n_disagree": sum(v["outcome"] == "disagrees" for v in per.values()),
                            "sensitivities": {"oni": {"what": "the classic ONI (current CPC basis) in place of RONI",
                                                      "regions": sens, "outcome_if_it_decided": oni_outcome,
-                                                     "decides": False}}})
+                                                     "decides": False},
+                                             "five_day_total": {"what": "the 5-day-total version of the PAGASA and TMD "
+                                                                        "rules in Central Luzon and the Thai plain",
+                                                                "regions": five, "decides": False,
+                                                                "added_after_results": True}}})
 
 
 def g_r3(r2: dict) -> dict:
@@ -528,8 +723,24 @@ def g_r4() -> dict:
         outcome = "disagrees"
     else:
         outcome = "inconclusive"
+    ub = unit_days("thai_central", "bmkg", "area_mean")
+    brhos = []
+    for prov, v in inf.items():
+        c = pd.DataFrame(v["series"])
+        pb = area_onset(ub, units_of("thai_central", [prov]), sorted(c["year"])).set_index("season")["days"]
+        r_, _ = spearman(c["centre_days"], [pb.get(y, np.nan) for y in c["year"]])
+        if r_ is not None:
+            brhos.append(r_)
+    bmed = float(np.median(brhos)) if brhos else None
+    bpos = sum(r_ > 0 for r_ in brhos) / len(brhos) if brhos else None
+    bout = ("not_testable" if len(brhos) < th["min_provinces"] else "agrees" if bmed >= th["agree_median_rho"]
+            and bpos >= th["agree_share_positive"] else "disagrees" if bmed <= th["disagree_median_rho"] else "inconclusive")
     return record("G-R4", {"outcome": outcome, "provinces": provs, "n_provinces": len(provs), "n_informative": len(inf),
                            "median_rho": med, "share_positive": share_pos,
+                           "sensitivities": {"bmkg_onset": {"what": "BMKG's onset (area mean) in place of TMD's",
+                                                            "median_rho": bmed, "share_positive": bpos,
+                                                            "outcome_if_it_decided": bout, "decides": False,
+                                                            "added_after_results": True}},
                            "licence": "OAE open data, CC BY-NC (CKAN licence field); derived statistics only"})
 
 
@@ -631,7 +842,17 @@ def g_r6() -> dict:
                 precedes, testable = (bool(d50 < po), bool(d50 != po))
                 if d50 == po:
                     precedes = None
+            latest = None
+            if placement == "month_end" and not on_before and d50 is not None:
+                half_l = pts[-1][1] / 2
+                for (x0, y0, _), (x1, y1, _) in zip(pts, pts[1:]):
+                    if y0 < half_l <= y1:
+                        latest = x0 + (half_l - y0) / (y1 - y0) * (x1 - x0)
+                        break
             row = {"area": prov if prov == "Kien Giang" else "An Giang (merged)", "season": key, "year": year,
+                   "latest_instead_of_largest": ({"date50_days": latest, "shift_days": latest - d50,
+                                                  "latest_ha": pts[-1][1], "decides": False,
+                                                  "added_after_results": True} if latest is not None else None),
                    "provinces": provinces, "reports": [{"date": p[2], "sown_ha": p[1]} for p in pts],
                    "largest_ha": top, "half_ha": half, "date50_days": d50,
                    "date50": str(dt.date(year, 3, 1) + dt.timedelta(days=int(math.floor(d50)))) if d50 is not None else None,
@@ -737,12 +958,23 @@ def g_r7() -> dict:
     ac = compare(detector.monthly_ha(ev2, 0), inc_full, months)
     alt = compare(detector.monthly_ha(ev2, 0), pd.Series({p: an_giang_increments(AG_SEASONS_IN + AG_SEASONS_OUT)
                                                           .get(p, 0.0) for p in months}), months)
+    m_wo = [p for p in months if str(p) != "2025-07"]
+    m_wo2 = [p for p in m_wo if str(p) != "2026-08"]
+    wo = compare(detector.monthly_ha(ev2, 0), inc_full, m_wo)
+    wo2 = compare(detector.monthly_ha(ev2, 0), inc_full, m_wo2)
     ac.update({"events": int(len(ev2)), "pixels": int(radar("an_giang")["vh"].shape[1]),
                "orbit": RADAR_DETECTOR["primary_orbit"]["an_giang"],
                "official": "merged An Giang season-to-date sown area, monthly increments", "seasons": list(AG_SEASONS_IN),
                "sensitivities": {"with_prior_crops": {"what": "also counting the 2024-25 winter-spring and wet-season "
                                                       "crops that first appear in the merged reports' year totals",
-                                                      "r": alt["r"], "decides": False}}})
+                                                      "r": alt["r"], "decides": False},
+                                 "without_july_2025": {"what": "without July 2025, the month that carries the "
+                                                               "summer-autumn 2025 crop sown before the span",
+                                                       "r": wo["r"], "n_months": wo["n_months"], "decides": False,
+                                                       "added_after_results": True},
+                                 "without_july_2025_aug_2026": {"what": "without July 2025 and August 2026",
+                                                                "r": wo2["r"], "n_months": wo2["n_months"],
+                                                                "decides": False, "added_after_results": True}}})
     out["an_giang"] = ac
     for c in out.values():
         c["outcome"] = ("agrees" if c["r"] is not None and c["r"] >= th["agree_r"] else
@@ -843,7 +1075,16 @@ def g_r8() -> dict:
     gap = abs(model_mean - official) if model_mean is not None else None
     outcome = ("inconclusive" if gap is None else "agrees" if gap <= th["agree_abs"] else
                "disagrees" if gap > th["disagree_abs"] else "inconclusive")
+
+    def by_gap(g_):
+        return "agrees" if g_ <= th["agree_abs"] else "disagrees" if g_ > th["disagree_abs"] else "inconclusive"
+
+    base = {f"all_{w}": {"what": f"a model that gives every cell {w} crops a year", "crops": c_,
+                         "gap": abs(c_ - official), "outcome_if_it_decided": by_gap(abs(c_ - official)),
+                         "decides": False, "added_after_results": True}
+            for w, c_ in (("two", 2.0), ("three", 3.0))}
     return record("G-R8", {"outcome": outcome, "model_mean_crops": model_mean, "official_intensity": official,
+                           "sensitivities": base, "window_ha": n_cells * 1.0,
                            "gap": gap, "official_years": years, "cells": n_cells, "cells_scored": int(good.sum()),
                            "cells_left_out": int((~good).sum()),
                            "class_share": {c: float((cls == i).mean()) if len(cls) else None
@@ -911,7 +1152,14 @@ def g_r9() -> dict:
             o = "disagrees"
         else:
             o = "inconclusive"
+        perm = np.random.default_rng(SEED).permutation(radar(pilot)["vh"].shape[1])
+        okr, gapr = match(pa, ea, perm[pb], eb, th["match_window_days"])
+        rnd = {"what": "each primary-track event matched against the second track of a random other pixel",
+               "matched_share": float(okr.mean()) if len(okr) else None,
+               "median_abs_days": float(np.nanmedian(gapr)) if okr.any() else None, "decides": False,
+               "added_after_results": True}
         out[pilot] = {"outcome": o, "matched_share": share, "median_abs_days": med, "events_primary": int(len(ea)),
+                      "sensitivities": {"random_pixel": rnd},
                       "events_second": int(len(eb)), "matched": int(ok.sum()),
                       "acquisitions_primary": int(len(da)), "acquisitions_second": int(len(db)),
                       "primary_orbit": RADAR_DETECTOR["primary_orbit"][pilot],

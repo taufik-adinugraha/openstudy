@@ -28,6 +28,9 @@ import pandas as pd
 from config import DATA, RAW
 
 OUT = DATA / "agency"
+AGENCY_NAME = {"pagasa": "PAGASA (Philippine Atmospheric, Geophysical and Astronomical Services Administration)",
+               "tmd": "Thai Meteorological Department (TMD)",
+               "srhmc": "Southern Regional Hydro-Meteorological Center (SRHMC), Viet Nam"}
 PDF = RAW / "agency" / "pagasa_amended_criteria_onset.pdf"
 PAGASA_DECK = "https://pubfiles.pagasa.dost.gov.ph/climps/climateforum/amended_criteria_onset.pdf"
 MONTHS = {"MAY": 5, "JUN": 6, "JUNE": 6, "JUL": 7, "JULY": 7, "APR": 4}
@@ -89,11 +92,11 @@ TMD_DECL: list[tuple] = [
     (2016, '2016-05-18', 'declared_start', '2016-05-21', '…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 18 พฤษภาคม พ.ศ.2559', 'https://web.archive.org/web/20160528080801/http://www.tmd.go.th:80/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2559.pdf'),
     (2017, '2017-05-16', 'declared_start', '2017-05-16', '…ได้เริ่มขึ้นแล้ว เมื่อวันที่ 16 พฤษภาคม พ.ศ.2560', 'https://web.archive.org/web/20170627025015/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2560.pdf'),
     (2018, '2018-05-26', 'declared_start', '2018-05-28', '…ได้เริ่มขึ้นแล้ว เมื่อวันที่ ๒๖ พฤษภาคม พ.ศ.๒๕๖๑', 'https://web.archive.org/web/20200925171909/https://www.tmd.go.th/programs/uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2561.pdf'),
-    (2019, '2019-05-20', 'declared_start', '2019-05-17', 'กรมอุตุนิยมวิทยา ประกาศการเริ่มต้นฤดูฝนของไทยจะเริ่มขึ้นในวันที่ 20 พ.ค. 62 (annual summary: เริ่มต้นเมื่อวันที่ 20 พฤษภาคม 2562)', 'https://www.thairath.co.th/news/local/1569921 ; https://www.tmd.go.th/media/climate-yearly/yearly_2562_th.pdf'),
+    (2019, '2019-05-20', 'advance_announcement', '2019-05-17', 'กรมอุตุนิยมวิทยา ประกาศการเริ่มต้นฤดูฝนของไทยจะเริ่มขึ้นในวันที่ 20 พ.ค. 62 (annual summary: เริ่มต้นเมื่อวันที่ 20 พฤษภาคม 2562)', 'https://www.thairath.co.th/news/local/1569921 ; https://www.tmd.go.th/media/climate-yearly/yearly_2562_th.pdf'),
     (2020, '2020-05-18', 'declared_start', '2020-05-18', 'ฤดูฝนของประเทศไทยในปีนี้เริ่มต้นตั้งแต่วันที่ ๑๘ พฤษภาคม พ.ศ.๒๕๖๓', 'https://web.archive.org/web/20200520035527/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2563.pdf'),
-    (2021, '2021-05-15', 'declared_start', '2021-05-12', 'ประเทศไทยคาดว่าจะ… เริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๕ พฤษภาคม ๒๕๖๔ (issued in advance; the May summary confirms)', 'https://web.archive.org/web/20210711114909/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2564.pdf'),
-    (2022, '2022-05-13', 'declared_start', '2022-05-11', 'ประเทศไทยคาดว่าจะ… เริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๓ พฤษภาคม ๒๕๖๕ (issued in advance; the annual summary confirms)', 'https://web.archive.org/web/20220511082741/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2565.pdf'),
-    (2023, '2023-05-22', 'declared_start', '2023-05-19', 'ประเทศไทยจะสิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝน ในวันที่ 22 พฤษภาคม 2566 (issued in advance; the annual summary confirms)', 'https://www.tmd.go.th/warning-and-events/special-events/ประกาศ-การเรมตนฤดฝนของประเทศไทย-พ-ศ-2566'),
+    (2021, '2021-05-15', 'advance_announcement', '2021-05-12', 'ประเทศไทยคาดว่าจะ… เริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๕ พฤษภาคม ๒๕๖๔ (issued in advance; the May summary confirms)', 'https://web.archive.org/web/20210711114909/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2564.pdf'),
+    (2022, '2022-05-13', 'advance_announcement', '2022-05-11', 'ประเทศไทยคาดว่าจะ… เริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๓ พฤษภาคม ๒๕๖๕ (issued in advance; the annual summary confirms)', 'https://web.archive.org/web/20220511082741/https://www.tmd.go.th/programs//uploads/weatherclimate/ประกาศเริ่มต้นฤดูฝน2565.pdf'),
+    (2023, '2023-05-22', 'advance_announcement', '2023-05-19', 'ประเทศไทยจะสิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝน ในวันที่ 22 พฤษภาคม 2566 (issued in advance; the annual summary confirms)', 'https://www.tmd.go.th/warning-and-events/special-events/ประกาศ-การเรมตนฤดฝนของประเทศไทย-พ-ศ-2566'),
     (2024, '2024-05-20', 'declared_start', '2024-05-21', 'ประเทศไทยได้สิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝนแล้ว เมื่อวันที่ 20 พฤษภาคม 2567', 'https://www.tmd.go.th/warning-and-events/special-events/ประกาศเรมตนฤดฝน-ป-พ-ศ-2567'),
     (2025, '2025-05-15', 'declared_start', '2025-05-15', 'ประเทศไทยได้สิ้นสุดฤดูร้อนและเริ่มต้นเข้าสู่ฤดูฝน ในวันที่ ๑๕ พฤษภาคม ๒๕๖๘', 'https://www.tmd.go.th/media/climate/seasonal_announce/rainy_season_2025.jpg'),
     (2026, '2026-05-15', 'declared_start', '2026-05-14', 'ฤดูฝนของประเทศไทยในปีนี้ เริ่มต้นตั้งแต่วันที่ ๑๕ พฤษภาคม พ.ศ. ๒๕๖๙', 'https://www.tmd.go.th/media/climate/seasonal_announce/rainy_season_2026.png'),
@@ -113,8 +116,9 @@ SRHMC_DECL = [
     (2008, "2008-04-30", "declared_on", "2008-05-01", "Nam Bo", True,
      "mùa mưa ở Nam Bộ đã chính thức bắt đầu (announced 30 April, on the rain of '2 ngày qua')",
      "https://thanhnien.vn/nam-bo-chinh-thuc-vao-mua-mua-185204197.htm"),
-    (2010, "2010-05-23", "declared_on", "2010-05-23", "Nam Bo (not yet all of it)", True,
-     "Nam Bộ đã bắt đầu vào mùa mưa… muộn hơn so với trung bình nhiều năm từ 15 - 20 ngày",
+    (2010, "2010-05-22", "declared_on", "2010-05-23", "Nam Bo (not yet all of it)", True,
+     "Nam Bộ đã bắt đầu vào mùa mưa… muộn hơn so với trung bình nhiều năm từ 15 - 20 ngày (said 'chiều qua', the "
+     "afternoon before the article's 00:23, 23 May stamp: 22 May; corrected 2026-09-26)",
      "https://thanhnien.vn/nam-bo-vao-mua-mua-185355534.htm"),
     (2011, "2011-05-12", "period_start", "2011-05-13", "Nam Bo (all provinces)", True,
      "Trong hai ngày 12 và 13.5, đồng loạt các tỉnh Nam Bộ đã đón những cơn mưa lớn… có thể xác nhận toàn Nam Bộ "
@@ -124,8 +128,9 @@ SRHMC_DECL = [
      "https://dantri.com.vn/thoi-su/nam-bo-buoc-vao-mua-mua-1336757246.htm"),
     (2014, "2014-05-20", "declared_on", "2014-05-20", "Nam Bo", True, "Nam bộ đang bước vào mùa mưa",
      "https://thanhnien.vn/nam-bo-buoc-vao-mua-mua-bac-bo-nang-nong-18576263.htm"),
-    (2015, "2015-05-25", "period_start", "2015-05-25", "Tay Nam Bo (the Mekong Delta)", True,
-     "miền Tây Nam bộ chỉ thực sự bước vào mùa mưa từ tuần này (từ thứ hai 25-5)",
+    (2015, "2015-05-25", "forecast", "2015-05-25", "Tay Nam Bo (the Mekong Delta)", False,
+     "miền Tây Nam bộ chỉ thực sự bước vào mùa mưa từ tuần này (từ thứ hai 25-5) (a forecast for the coming week, "
+     "given in a weekend interview; forecasts are not counted; corrected 2026-09-26)",
      "https://www.sggp.org.vn/mua-mua-bao-nam-2015-el-nino-khong-che-mua-mua-nam-bo-post143027.html"),
     (2020, "2020-05-20", "declared_on", "2020-05-20", "Ho Chi Minh City only", False,
      "Riêng TP.HCM đã chính thức bước vào mùa mưa",
@@ -142,6 +147,16 @@ SRHMC_DECL = [
      "An Ninh KV3 - Kiên Giang (27-4), Trần Văn Thời - Cà Mau (2-5), Bình Long - Bình Phước (26-4), Giồng Riềng - "
      "Kiên Giang (22-4)", "https://tuoitre.vn/du-bao-mua-mua-o-nam-bo-khac-thuong-moi-nam-20250511075634092.htm"),
 ]
+# 2026: three statements by the station's deputy director that conflict (recorded, not counted; 2026 is
+# outside G-R1's span in any case)
+SRHMC_2026 = [
+    ("2026-05-05", "2026-05-05", "Như vậy đến hiện tại, Nam Bộ đã chính thức bước vào mùa mưa",
+     "https://tuoitre.vn/plo/mua-mua-nam-bo-2026-khac-biet-gi-so-voi-moi-nam-post907138.html"),
+    ("2026-05-13", "2026-05-13", "TPHCM và các tỉnh miền Tây… vẫn chưa chính thức vào mùa mưa (not yet; onset expected 16-20 May)",
+     "https://tuoitre.vn/nld/thoi-diem-tphcm-va-nam-bo-cham-dut-nang-nong-gay-gat-chinh-thuc-buoc-vao-mua-mua-196260513093102944.htm"),
+    ("2026-05-22", "2026-05-22", "hiện tại Nam bộ đã chính thức bước vào mùa mưa… nhiều nơi ghi nhận những trận mưa lớn từ ngày 15.5",
+     "https://thanhnien.vn/vao-mua-mua-sao-nam-bo-van-nang-nong-185260521213841857.htm"),
+]
 SRHMC_NOT_FOUND = ("1981-2006: no station declaration online; 2009, 2013, 2016-2019: forecasts or unattributed "
                    "columns only; 2023: a range ('hầu hết tập trung trong tuần đầu tháng 5'), no day; 2026: three "
                    "conflicting statements (5, 13 and 22 May)")
@@ -156,9 +171,11 @@ def pagasa_table() -> list[dict]:
     for m in pat.finditer(block):
         y, mon, d0, rest, pentad, cls = m.groups()
         start = dt.date(int(y), MONTHS[mon.upper()], int(d0))
+        note = ("PAGASA's table prints 'May 3-7' with pentad 27, which is 11-15 May; the printed date is used"
+                if int(y) == 2009 else None)
         rows.append({"agency": "pagasa", "year": int(y), "declared": start, "kind": "table_period_start",
                      "published": "2019-05-22", "printed": f"{mon} {d0}-{rest}".strip(), "pentad": int(pentad),
-                     "class": cls, "quote": m.group(0).strip(), "source_url": PAGASA_DECK})
+                     "class": cls, "quote": m.group(0).strip(), "source_url": PAGASA_DECK, "note": note})
     years = [r["year"] for r in rows]
     if sorted(years) != list(range(1961, 2019)):
         raise SystemExit(f"PAGASA table parse: {len(rows)} rows, years {sorted(set(range(1961, 2019)) - set(years))} "
@@ -176,12 +193,18 @@ def main() -> None:
     for y, d, kind, pub, area, use, quote, url in SRHMC_DECL:
         rows.append({"agency": "srhmc", "year": y, "declared": dt.date.fromisoformat(d), "kind": kind,
                      "published": pub, "quote": quote, "source_url": url, "area": area, "use": use})
+    for d26, pub, quote, url in SRHMC_2026:
+        rows.append({"agency": "srhmc", "year": 2026, "declared": dt.date.fromisoformat(d26), "kind": "statement",
+                     "published": pub, "quote": quote, "source_url": url, "area": "Nam Bo", "use": False,
+                     "note": "one of three conflicting statements in 2026"})
     for r in rows:
         r.setdefault("use", True)
         r.setdefault("area", None)
+        r.setdefault("note", None)
     d = pd.DataFrame(rows)
     d = d.sort_values(["agency", "year"]).reset_index(drop=True)
     dup = d[d["use"] & d.duplicated(["agency", "year", "use"], keep=False)]
+    d["agency_name"] = d["agency"].map(AGENCY_NAME)
     if len(dup):
         raise SystemExit(f"two dates for one agency-year: {dup[['agency', 'year']].values.tolist()}")
     d.to_parquet(OUT / "agency_dates.parquet", index=False)

@@ -134,6 +134,33 @@ NOTES = [
 ]
 
 
+SEASON_WORDS = {"HT": ("hèthu",), "DX": ("đôngxuân", "đ.xuân"), "TD": ("thuđông", "vụ3"), "MUA": ("mùa",)}
+
+
+def squash(line: str) -> str:
+    """Lower case with every space removed: some reports' text layer spaces out letters ('L úa T hu Đ ôn g')."""
+    return re.sub(r"\s+", "", line).lower()
+
+
+def header_ok(header: str, season: str, crop_year: str) -> bool:
+    """The season header names this season, and its crop year when it prints one."""
+    h = squash(header)
+    if season == "MUA" and ("đôngxuân" in h or "hèthu" in h or "3vụ" in h):
+        return False                                    # a year-total row ('Lua Mua va Lua Dong Xuan')
+    if not any(w in h for w in SEASON_WORDS[season]):
+        return False
+    years = set(re.findall(r"(20\d\d)", h))
+    return not years or years == set(re.findall(r"(20\d\d)", crop_year))
+
+
+def under_header(lines: list[str], i: int, season: str, crop_year: str) -> bool:
+    """Walk up from line i to the nearest line that opens a season row ('Lua ...') and check it."""
+    for j in range(i, max(-1, i - 40), -1):
+        if squash(lines[j]).startswith("lúa"):
+            return header_ok(lines[j], season, crop_year)
+    return False
+
+
 def number(s: str, source: str) -> float:
     v = float(s.replace(".", "").replace(",", "."))
     return v * 1000.0 if source == "narrative" else v              # the narrative figure is in thousand ha
@@ -156,6 +183,18 @@ def main() -> None:
             pat = rf"Lúa vụ[^\n]*\s{re.escape(printed)}\s"
         if not re.search(pat, t):
             problems.append(f"{rid} {season}: {printed!r} not found as printed")
+        else:
+            # Checked 2026-09-26: the figure must sit under ITS season's header, not just on any sown-area line.
+            lines = t.splitlines()
+            s_code, cy = season.split(" ", 1)
+            hits = [i for i, ln in enumerate(lines) if re.search(pat, ln + "\n")]
+            if source == "narrative":
+                ok = any(any(w in squash(" ".join(lines[max(0, i - 2):i + 1])) for w in SEASON_WORDS[s_code])
+                         for i in range(len(lines)) if printed in lines[i])
+            else:
+                ok = any(under_header(lines, i, s_code, cy) for i in hits)
+            if not ok:
+                problems.append(f"{rid} {season}: {printed!r} is not under a {season} header")
         prov, y, m, _ = REPORTS[rid]
         s, cy = season.split(" ", 1)
         rows.append({"report_id": rid, "province": prov, "report_year": y, "report_month": m,
@@ -171,7 +210,7 @@ def main() -> None:
          "site": "https://ctk.angiang.gov.vn", "reports": {k: {"province": v[0], "month": f"{v[1]}-{v[2]:02d}",
                                                                 "number": v[3]} for k, v in REPORTS.items()},
          "rows": len(d), "notes": NOTES, "licence": "none stated"}, indent=1, ensure_ascii=False))
-    print(f"  {len(d)} rows from {d['report_id'].nunique()} reports; every figure found as printed")
+    print(f"  {len(d)} rows from {d['report_id'].nunique()} reports; every figure found as printed, under its season")
 
 
 if __name__ == "__main__":

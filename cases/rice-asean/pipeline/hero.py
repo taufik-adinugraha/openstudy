@@ -34,8 +34,9 @@ import pandas as pd
 import requests
 
 import detector
+import wording
 from checks import COUNTRY, season_start, unit_days
-from config import DATA, PILOTS, RADAR_DETECTOR, REGIONS, REPO, ROOT
+from config import DATA, PILOTS, RADAR_DETECTOR, REGIONS, REPO, ROOT, S1A_END
 
 WEB = ROOT / "web"
 NE_URL = "https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip"
@@ -44,10 +45,12 @@ NORMAL = (1991, 2020)
 START = dt.date(2026, 3, 1)                         # the northern search start of this season
 ORDER = ["thai_central", "tonle_sap", "mekong", "central_luzon", "java"]
 IW = 400.0                                          # inset width, SVG units
-BINS = [-15, -5, 5, 15]                             # days early/late: <-15, -15..-5, -5..5, 5..15, >15
+BINS = [-15, -5, 5, 15]            # days early/late, on rounded days: < -15, -15..-6, -5..5, 6..15, > 15
 CLASSES = ["e2", "e1", "0", "l1", "l2"]
 VP9_CRF, X264_CRF = 48, 33                          # sized for about 3 MB across both pilots and formats
-TINT = 0.42                                         # the detector's events: a faint amber wash, the field still visible
+TINT = 0.42                                         # the detector's events: a faint wash, the field still visible
+TINT_RGB = (224, 64, 192)          # magenta: a hue the rains map does not use (tokens --hv-tint)
+NODATA_RGB = (32, 58, 84)          # not paddy / no data: dark slate blue, off the grey ramp (tokens --hv-nodata)
 TILE_COL = {"e2": "#7FB0FF", "e1": "#4F80CC", "0": "#7D8794", "l1": "#B97B3C", "l2": "#F2A65A"}
 
 
@@ -64,9 +67,19 @@ def land():
 
 
 def cls(a):
+    """The class of a whole-day difference, matching the legend built from BINS on the page."""
     if a is None or not np.isfinite(a):
         return None
-    return CLASSES[sum(a >= b for b in BINS)]
+    a = int(round(a))
+    if a < BINS[0]:
+        return "e2"
+    if a < BINS[1]:
+        return "e1"
+    if a <= BINS[2]:
+        return "0"
+    if a <= BINS[3]:
+        return "l1"
+    return "l2"
 
 
 def path_d(geom, proj, tol_px: float) -> str:
@@ -102,6 +115,12 @@ def unit_normals(region: str) -> tuple[pd.Series, pd.DataFrame]:
 
 
 def rains() -> dict:
+    rec = rains_at(0.7, "hero_rains.json")
+    rains_at(2.4, "hero_rains_small.json")           # a lighter still for the plain page
+    return rec
+
+
+def rains_at(tol_px: float, name: str) -> dict:
     import geopandas as gpd
     from shapely.geometry import box
 
@@ -122,7 +141,7 @@ def rains() -> dict:
         sc = IW / ((e0 - w0) * kx)
         ih = (n0 - s0) * sc
         proj = lambda x, y: ((x - w0) * kx * sc, (n0 - y) * sc)      # noqa: E731
-        tol_deg = 0.7 / sc
+        tol_deg = tol_px / sc
         normals, ud = unit_normals(r)
         season = 2026
         cur = ud[ud["season"] == season].set_index("unit_id")
@@ -131,7 +150,7 @@ def rains() -> dict:
         out_units = []
         for u in g.itertuples():
             geom = u.geometry.simplify(tol_deg, preserve_topology=True)
-            d = path_d(geom, proj, 0.7) or path_d(u.geometry, proj, 0.0)
+            d = path_d(geom, proj, tol_px) or path_d(u.geometry, proj, 0.0)
             if not d:
                 raise SystemExit(f"{u.unit_id}: no outline to draw")
             if r == "java":
@@ -152,8 +171,9 @@ def rains() -> dict:
                               "p": 1 if st == "onset_provisional" else 0, "s": st})
         clip = box(w0, s0, e0, n0)
         lnd = ne[ne.intersects(clip)].geometry.intersection(clip).simplify(tol_deg * 1.5)
-        land_d = "".join(path_d(gm, proj, 1.2) for gm in lnd if not gm.is_empty)
+        land_d = "".join(path_d(gm, proj, tol_px * 1.7) for gm in lnd if not gm.is_empty)
         regions.append({"key": r, "name": REGIONS[r]["name"], "country": REGIONS[r]["country"],
+                        "unit_words": wording.UNIT_WORDS[r][1], "rule_basis": wording.RULE_BASIS[COUNTRY[r][0]],
                         "rule": COUNTRY[r][0], "w": IW, "h": round(ih, 1), "land": land_d, "units": out_units,
                         "season_start": str(start), "offset": offset,
                         "started": sum(1 for x in out_units if x["t"] is not None),
@@ -163,8 +183,8 @@ def rains() -> dict:
            "land_source": "Natural Earth 1:10m land (public domain)",
            "java": {"season": java_now["season"], "run": java_now["run"], "final_through": java_now["final_through"],
                     "prelim_through": java_now["prelim_through"]}}
-    (WEB / "src" / "data" / "hero_rains.json").write_text(json.dumps(rec, separators=(",", ":"), ensure_ascii=False))
-    print(f"  rains: {sum(len(x['units']) for x in regions)} units, {(WEB / 'src' / 'data' / 'hero_rains.json').stat().st_size // 1024} KB")
+    (WEB / "src" / "data" / name).write_text(json.dumps(rec, separators=(",", ":"), ensure_ascii=False))
+    print(f"  rains ({name}): {sum(len(x['units']) for x in regions)} units, {(WEB / 'src' / 'data' / name).stat().st_size // 1024} KB")
     return rec
 
 
@@ -183,9 +203,13 @@ def ffmpeg() -> str:
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
-def radar_video(pilot: str, fps: int = 6, since: str = "2023-01-01") -> dict:
+def radar_frames(pilot: str, since: str = "2023-01-01") -> dict:
+    """The primary orbit's frames at 40 m (linear-power means of the 20 m paddy pixels), the detector's events,
+    and each frame's own acquisition row (so its date and satellite are its own)."""
     r = detector.load(pilot)
+    a = r["acq"]
     state, orbit = RADAR_DETECTOR["primary_orbit"][pilot]
+    idx = np.flatnonzero(((a["orbit_state"] == state) & (a["orbit"] == orbit)).to_numpy())
     vh, dates = detector.orbit_stack(r, state, orbit)
     px, ev = detector.events_for(vh, dates)
     keep = np.flatnonzero(dates >= pd.Timestamp(since))
@@ -194,46 +218,47 @@ def radar_video(pilot: str, fps: int = 6, since: str = "2023-01-01") -> dict:
     n += n % 2
     blk = rows * n + cols
     nb = n * n
-    counts = np.bincount(blk, minlength=nb)
-    paddy = counts > 0
-    ev_day = pd.to_datetime(ev).normalize()
-    frames, stats = [], []
-    vals_all = []
+    frames = []
     for i in keep:
         v = vh[i].astype("float64")
         ok = v != detector.NODATA
         lin = np.where(ok, 10.0 ** (v / 1000.0), 0.0)
-        s = np.bincount(blk[ok], weights=lin[ok], minlength=nb)
+        s_ = np.bincount(blk[ok], weights=lin[ok], minlength=nb)
         c = np.bincount(blk[ok], minlength=nb)
         with np.errstate(divide="ignore", invalid="ignore"):
-            db = np.where(c > 0, 10 * np.log10(s / np.maximum(c, 1)), np.nan)
-        frames.append(db)
-        vals_all.append(db[np.isfinite(db)][::7])
-    lo, hi = np.percentile(np.concatenate(vals_all), [2, 98])
-    lo, hi = math.floor(lo), math.ceil(hi)
+            frames.append(np.where(c > 0, 10 * np.log10(s_ / np.maximum(c, 1)), np.nan))
+    platforms = [a["platform"].iloc[idx[i]] for i in keep]
+    fdates = [pd.Timestamp(a["date"].iloc[idx[i]]).normalize() for i in keep]
+    assert all(fd == pd.Timestamp(dates[i]).normalize() for fd, i in zip(fdates, keep))
+    return {"r": r, "state": state, "orbit": orbit, "keep": keep, "dates": dates, "px": px, "ev": ev, "n": n,
+            "blk": blk, "paddy": np.bincount(blk, minlength=nb) > 0, "frames": frames, "platforms": platforms,
+            "fdates": fdates}
+
+
+def radar_video(pilot: str, F: dict, lo: float, hi: float, fps: int = 6) -> dict:
+    n, blk, nb = F["n"], F["blk"], F["n"] * F["n"]
+    ev_day = pd.to_datetime(F["ev"]).normalize()
     out_dir = WEB / "public" / "hero"
     out_dir.mkdir(parents=True, exist_ok=True)
     raw = bytearray()
-    tint = np.array([242, 165, 65], dtype=np.float64)
-    bg = np.array([26, 32, 39], dtype=np.uint8)
+    tint = np.array(TINT_RGB, dtype=np.float64)
+    bg = np.array(NODATA_RGB, dtype=np.uint8)
     per_frame = []
-    for k, i in enumerate(keep):
-        db = frames[k]
+    for db, day, plat in zip(F["frames"], F["fdates"], F["platforms"]):
         g = grey((db - lo) / (hi - lo))
         rgb = np.repeat(g[:, None], 3, axis=1).astype(np.float64)
         rgb[~np.isfinite(db)] = bg
-        rgb[~paddy] = bg
-        day = pd.Timestamp(dates[i]).normalize()
+        rgb[~F["paddy"]] = bg
         hit = np.zeros(nb, bool)
-        sel = px[ev_day == day]
+        sel = F["px"][ev_day == day]
         if len(sel):
             hit[np.unique(blk[sel])] = True
         rgb[hit] = (1 - TINT) * rgb[hit] + TINT * tint
         raw += rgb.reshape(n, n, 3).astype(np.uint8).tobytes()
         per_frame.append({"date": str(day.date()), "events_ha": round(float(len(sel)) * RADAR_DETECTOR["pixel_ha"], 2),
-                          "platform": r["acq"]["platform"].iloc[i]})
+                          "platform": plat})
     ff = ffmpeg()
-    # native 40 m size (the page scales it up with pixelated rendering): about a quarter of the bytes
+    # native 40 m size (the page scales it up with pixelated rendering)
     base = [ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{n}x{n}", "-r", str(fps),
             "-i", "-"]
     subprocess.run(base + ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", str(VP9_CRF), "-row-mt", "1", "-deadline", "good",
@@ -243,20 +268,33 @@ def radar_video(pilot: str, fps: int = 6, since: str = "2023-01-01") -> dict:
     best = int(np.argmax([f["events_ha"] for f in per_frame]))
     fb = n * n * 3
     subprocess.run([ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{n}x{n}", "-i", "-",
-                    "-vf", f"scale={2 * n}:{2 * n}:flags=neighbor", "-frames:v", "1",
-                    str(out_dir / f"{pilot}_poster.png")], input=bytes(raw[best * fb:(best + 1) * fb]), check=True)
+                    "-frames:v", "1", str(out_dir / f"{pilot}_poster.png")],
+                   input=bytes(raw[best * fb:(best + 1) * fb]), check=True)
     sizes = {k: (out_dir / f"{pilot}{k}").stat().st_size for k in (".webm", ".mp4", "_poster.png")}
-    print(f"  radar {pilot}: {len(keep)} frames {n}x{n}, dB {lo}..{hi}, sizes {sizes}")
-    return {"name": PILOTS[pilot]["name"],
-            "frames": per_frame, "fps": fps, "size_px": n, "res_m": 40, "db": [lo, hi], "orbit": [state, orbit],
-            "poster_frame": best, "files": {"webm": f"hero/{pilot}.webm", "mp4": f"hero/{pilot}.mp4",
-                                            "poster": f"hero/{pilot}_poster.png"}, "bytes": sizes}
+    # the frames' own satellites after Sentinel-1A's end must match the monitor's count for the same orbit
+    mon = json.loads((DATA / "monitor.json").read_text())
+    want = mon["radar"][pilot]["since_s1a_end"]["platforms_primary"]
+    got = pd.Series([f["platform"] for f in per_frame if f["date"] > S1A_END]).value_counts().to_dict()
+    assert got == want, f"{pilot}: hero platforms after {S1A_END} {got} != monitor {want}"
+    tint_seen = tuple(int(round((1 - TINT) * 119 + TINT * c)) for c in TINT_RGB)     # over mid-grey (L* 50)
+    print(f"  radar {pilot}: {len(per_frame)} frames {n}x{n}, dB {lo}..{hi}, sizes {sizes}, platforms since end {got}")
+    return {"name": PILOTS[pilot]["name"], "frames": per_frame, "fps": fps, "size_px": n, "res_m": 40, "db": [lo, hi],
+            "orbit": [F["state"], F["orbit"]], "poster_frame": best,
+            "files": {"webm": f"hero/{pilot}.webm", "mp4": f"hero/{pilot}.mp4", "poster": f"hero/{pilot}_poster.png"},
+            "bytes": sizes, "colours": {"nodata": "#%02X%02X%02X" % NODATA_RGB, "tint": "#%02X%02X%02X" % TINT_RGB,
+                                        "tint_seen": "#%02X%02X%02X" % tint_seen},
+            "platforms_after_s1a_end": got}
 
 
 def radar() -> dict:
-    rec = {"pilots": {p: radar_video(p) for p in ("an_giang", "karawang")},
-           "source": "Copernicus Sentinel-1 RTC via Microsoft Planetary Computer (CC BY 4.0)",
-           "detector": "config.RADAR_DETECTOR (registered): tinted where a planting trough is dated on that acquisition"}
+    F = {p: radar_frames(p) for p in ("an_giang", "karawang")}
+    vals = np.concatenate([db[np.isfinite(db)][::7] for f in F.values() for db in f["frames"]])
+    lo, hi = np.percentile(vals, [2, 98])
+    lo, hi = math.floor(lo), math.ceil(hi)                 # one dB scale for both pilots
+    rec = {"pilots": {p: radar_video(p, F[p], lo, hi) for p in F}, "db": [lo, hi],
+           "source": "Contains modified Copernicus Sentinel data, processed by Catalyst, via Microsoft Planetary Computer "
+                     "(CC BY 4.0)",
+           "detector": "the registered detector: tinted where it dates a possible planting on that image"}
     (WEB / "src" / "data" / "hero_radar.json").write_text(json.dumps(rec, indent=1))
     return rec
 
@@ -287,19 +325,23 @@ def tile_path(d: str, k: float, ox: float, oy: float) -> str:
 
 
 def tile(rec: dict) -> None:
-    """Each district's outline, grouped by colour and by the step of the loop in which it fills, so one
-    SMIL <animate> drives each group (a small file that still carries every district's own date)."""
+    """Each district's outline, grouped by colour and by the step of the loop in which it fills. Motion is CSS
+    @keyframes with steps(1) per group, so the site's reduced-motion rule stops it; the base fill is the
+    season's final state, which is then the still. The loop starts at the first district's start of the
+    rains, not on 1 March, and holds the final state before it repeats."""
     W, H = 400, 240
     slots = {"thai_central": (6, 6, 90, 116), "tonle_sap": (104, 6, 90, 116), "mekong": (204, 6, 90, 116),
              "central_luzon": (304, 6, 90, 116), "java": (6, 128, 388, 106)}
-    dur, steps = 9.0, 72
-    total = rec["days"]
+    dur, steps, off = 8.0, 60, "#29313B"
+    ts = [u["t"] for reg in rec["regions"] for u in reg["units"] if u["t"] is not None and u["c"] is not None]
+    t0, t1 = min(ts), max(ts)
     groups: dict = {}
-    waits = []
+    waits, frames = [], []
     for reg in rec["regions"]:
         x0, y0, sw, sh = slots[reg["key"]]
         k = min(sw / reg["w"], sh / reg["h"])
         ox, oy = x0 + (sw - reg["w"] * k) / 2, y0 + (sh - reg["h"] * k) / 2
+        frames.append(f'<rect x="{x0 - 3}" y="{y0 - 3}" width="{sw + 6}" height="{sh + 6}" rx="6" fill="#121820"/>')
         for u in reg["units"]:
             d = tile_path(u["d"], k, ox, oy)
             if not d:
@@ -308,34 +350,39 @@ def tile(rec: dict) -> None:
             if u["t"] is None or u["c"] is None:
                 waits.append(d)
                 continue
-            step = min(steps - 1, max(1, round(u["t"] / total * 0.88 * steps)))
+            frac = (u["t"] - t0) / max(1, t1 - t0)
+            step = min(steps - 1, max(1, round((0.04 + 0.78 * frac) * steps)))
             groups.setdefault((u["c"], step), []).append(d)
-    body = []
-    for (c, step), ds in sorted(groups.items(), key=lambda kv: kv[0][1]):
+    css, body = [], []
+    for gi, ((c, step), ds) in enumerate(sorted(groups.items(), key=lambda kv: kv[0][1])):
         col = TILE_COL[c]
-        body.append(f'<path fill="{col}" d="{"".join(ds)}"><animate attributeName="fill" values="#1E252E;{col}" '
-                    f'keyTimes="0;{step / steps:.3f}" dur="{dur}s" repeatCount="indefinite" calcMode="discrete"/></path>')
-    svg = f'''<svg viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        pct = step / steps * 100
+        css.append(f"@keyframes a{gi}{{0%{{fill:{off}}}{pct:.1f}%,100%{{fill:{col}}}}}"
+                   f".g{gi}{{animation:a{gi} {dur}s steps(1,end) infinite}}")
+        body.append(f'<path class="u g{gi}" fill="{col}" d="{"".join(ds)}"/>')
+    svg = f'''<svg viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t">
+<title id="t">Rice Season Watch: when this season's rains started in each district of five rice regions</title>
 <style type="text/css">/* <![CDATA[ */
 /* Rice Season Watch: the rains arriving. Every district of the five rice regions fills on the day this
-   season's rains started under its country's rule, coloured by days early (blue) or late (amber) against
-   its own normal; Java's season is under way and its regencies wait, outlined. One loop is the season
-   from March to the latest rain on record. Built by cases/rice-asean/pipeline/hero.py. */
-path {{ stroke: #0D1115; stroke-width: 0.35; stroke-linejoin: round; }}
-.wt {{ fill: #161C23; stroke: #6B7684; stroke-width: 0.4; }}
+   season's rains started (a rainfall-only version of each agency's criteria; BMKG's in Cambodia), coloured
+   by days early (blue) or late (amber) against its own usual date; Java's season is under way and its
+   regencies and cities wait, outlined. Built by cases/rice-asean/pipeline/hero.py. */
+.u {{ stroke: #0D1115; stroke-width: 0.3; stroke-linejoin: round; }}
+.wt {{ fill: #1A212A; stroke: #8A95A3; stroke-width: 0.45; }}
+{"".join(css)}
 @media (prefers-reduced-motion: reduce) {{
   * {{ animation: none !important; }}
-  animate, animateTransform, animateMotion {{ display: none !important; }}
 }}
 /* ]]> */</style>
 <rect width="{W}" height="{H}" fill="#0D1115"/>
+{"".join(frames)}
 {"".join(body)}
 <path class="wt" d="{"".join(waits)}"/>
 </svg>
 '''
     out = REPO / "openstudy" / "public" / "tiles" / "riceasean.svg"
     out.write_text(svg)
-    print(f"  tile: {len(svg) // 1024} KB, {len(groups)} animated groups -> {out}")
+    print(f"  tile: {len(svg) // 1024} KB, {len(groups)} animated groups (CSS keyframes) -> {out}")
 
 
 def main() -> None:

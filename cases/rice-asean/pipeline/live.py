@@ -10,9 +10,12 @@ Run once a day from cron on the research VM. Each run:
      on rain that includes preliminary fields (status onset_provisional), with the call time; a
      regency already in the log is never touched again (decision D16 in checks.py);
   4. writes data/live/java_now.json (the season's state, for the dashboard) and the fields it read
-     (data/live/java_pentads_<year>.npz), and commits the log to the branch live/riceasean of this
-     repository with git plumbing, so the log's history is public and dated without touching the
-     checked-out branch.
+     (data/live/java_pentads_<year>.npz), and commits the log to the branch live/riceasean of the
+     repository on the research server with git plumbing (the checked-out branch is not touched).
+     The commits carry git's timestamps; they live on the research server, not on a public host.
+     So that a reader can check the log later, each run records the branch's latest commit hash and
+     the CSV's SHA-256 in java_now.json, and every published page carries both values as they were
+     at publishing time.
 score() compares each call with the onset on final fields only; checks.py (G-R10) uses it.
 
     uv run python pipeline/live.py            # the daily run
@@ -222,7 +225,19 @@ def main() -> None:
                                                    "calls_logged", "new_calls", "job_sha")}, default=str) + "\n")
     c = commit_log(f"rice-asean live: {len(new)} new first calls ({now}; final to {final_through}, "
                    f"preliminary to {prelim_through})")
+    state["log_commit"] = branch_head()
+    state["log_sha256"] = hashlib.sha256(LOG.read_bytes()).hexdigest() if LOG.exists() else None
+    (OUT / "java_now.json").write_text(json.dumps(state, indent=1, default=str))
     print(f"  {now}: {status}; {len(new)} new calls; log commit {c or 'unchanged'}")
+
+
+def branch_head() -> str | None:
+    """The latest commit of the log's branch on this server's repository."""
+    try:
+        return subprocess.run(["git", "-C", str(REPO), "rev-parse", "--verify", "-q", BRANCH], capture_output=True,
+                              text=True, check=True).stdout.strip() or None
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
 
 
 # ── scoring (G-R10) ─────────────────────────────────────────────────────────────────────

@@ -183,6 +183,9 @@ def bmkg(region: str, d: pd.DataFrame, seasons) -> pd.DataFrame:
 def java_reused() -> pd.DataFrame:
     on = pd.read_parquet(EL_NINO / "onset.parquet")
     on = on[on["java"]].copy()
+    # only this case's Java units (boundaries.java_units drops the reservoir and forest polygons)
+    keep = set(pd.read_parquet(DATA / "unit_summary.parquet").query("region == 'java'")["unit_id"])
+    on = on[("java:" + on["bps_code"].astype(str)).isin(keep)]
     out = pd.DataFrame({"region": "java", "unit_id": "java:" + on["bps_code"].astype(str), "season": on["season"],
                         "rule": "bmkg", "variant": "area_mean", "status": on["status"],
                         "onset_date": pd.to_datetime(on.get("onset_date")).dt.date,

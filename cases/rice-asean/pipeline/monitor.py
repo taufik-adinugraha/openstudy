@@ -99,7 +99,8 @@ def java_now(pts: pd.DataFrame) -> dict:
     ud = unit_days("java", "bmkg", "area_mean")
     hist = area_onset(ud, units_of("java"), range(NORMAL[0], NORMAL[1] + 1))
     clim = float(np.nanmedian(hist["days"]))
-    return {"available": True, "season": j["season"], "box": list(REGIONS["java"]["box"]), "run": j["run"], "final_through": j["final_through"],
+    return {"available": True, "season": j["season"], "box": list(REGIONS["java"]["box"]),
+            "log_commit": j.get("log_commit"), "log_sha256": j.get("log_sha256"), "run": j["run"], "final_through": j["final_through"],
             "prelim_through": j["prelim_through"], "status": j["status"], "regencies": j["regencies"],
             "calls_logged": j["calls_logged"], "normal_days": clim,
             "normal": str(start + dt.timedelta(days=int(clim))), "points": units}
@@ -125,6 +126,7 @@ def radar_now() -> dict:
                       "monthly_planted_ha": [{"month": str(k), "ha": float(m.get(k, 0.0))} for k in last12],
                       "since_s1a_end": {"acquisitions": int(len(since)),
                                         "platforms": since["platform"].value_counts().to_dict(),
+                                        "platforms_primary": prim["platform"].value_counts().to_dict(),
                                         "median_revisit_days_any_orbit": float(np.median(gaps)) if len(gaps) else None,
                                         "median_revisit_days_primary": float(np.median(pg)) if len(pg) else None},
                       "note": "a trough is only confirmed once the backscatter has risen after it, so the latest "
@@ -134,12 +136,64 @@ def radar_now() -> dict:
 
 def enso_now() -> dict:
     rec = json.loads((DATA / "enso" / "enso.json").read_text())
-    out = {"fetched": {k: v.get("fetched") for k, v in rec["files"].items()}}
+    out = {"fetched": {k: v.get("fetched") for k, v in rec["files"].items()},
+           "urls": {k: v.get("url") for k, v in rec["files"].items()}}
     for k in ("roni", "oni"):
-        e = pd.read_parquet(DATA / "enso" / f"{k}.parquet").iloc[-1]
+        t = pd.read_parquet(DATA / "enso" / f"{k}.parquet")
+        e = t.iloc[-1]
         out[k] = {"season": e["season"], "year": int(e["year"]), "anom": float(e["anom"])}
+        # the winter before this season's northern rains (the season G-R2 pairs with a northern onset)
+        w = t[(t["season"] == "DJF") & (t["year"] == NOW_SEASON["mekong"])]
+        if len(w):
+            out[f"{k}_djf"] = {"season": "DJF", "year": int(w.iloc[0]["year"]), "anom": float(w.iloc[0]["anom"])}
     w = pd.read_parquet(DATA / "enso" / "nino34_weekly.parquet").iloc[-1]
     out["nino34_weekly"] = {"week": str(pd.Timestamp(w["week"]).date()), "anom": float(w["anom"])}
+    return out
+
+
+# Sentinel-1A: the registered G-R9 window ends on config.S1A_END; ESA's own dates, for the pages.
+S1A_ESA = {"operations_ended": "2026-06-29", "announced": "2026-06-30",
+           "url": "https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-1/Time_to_say_goodbye_to_Sentinel-1A",
+           "source": "ESA, 'Time to say goodbye to Sentinel-1A', 30 June 2026"}
+
+
+def agency_2026() -> dict:
+    """Each agency's own 2026 statement, per region (from the agency-date record)."""
+    a = pd.read_parquet(DATA / "agency" / "agency_dates.parquet")
+    a = a[a["year"] == 2026]
+    out = {}
+    for agency, region in (("tmd", "thai_central"), ("pagasa", "central_luzon"), ("srhmc", "mekong")):
+        g = a[a["agency"] == agency].sort_values("declared")
+        out[region] = {"agency": agency, "rows": [{"date": str(r.declared)[:10], "kind": r.kind, "quote": r.quote,
+                                                   "url": r.source_url.split(" ; ")[0]} for r in g.itertuples()]}
+    out["tonle_sap"] = {"agency": None, "rows": [], "note": "Cambodia has no published onset rule; BMKG's is used"}
+    return out
+
+
+def radar_platforms() -> dict:
+    a = pd.read_parquet(DATA / "radar" / "acquisitions.parquet")
+    out = {}
+    for pilot, g in a.groupby("pilot"):
+        s1a = g[g["platform"] == "sentinel-1a"]
+        out[pilot] = {"first": str(g["date"].min())[:10], "last": str(g["date"].max())[:10],
+                      "last_s1a": str(s1a["date"].max())[:10] if len(s1a) else None}
+    yrs = pd.to_datetime(a["date"]).dt.year
+    out["years"] = [int(yrs.min()), int(yrs.max())]
+    return out
+
+
+def moved(prev: dict, new: dict, path: str = "") -> list:
+    out = []
+    for k, v in new.items():
+        if k in ("points", "built", "monthly_planted_ha", "fetched") or k not in prev:
+            continue
+        p = prev[k]
+        if isinstance(v, dict) and isinstance(p, dict):
+            out += moved(p, v, f"{path}{k}.")
+        elif isinstance(v, (int, float)) and isinstance(p, (int, float)) and not isinstance(v, bool) and p != v:
+            out.append({"field": f"{path}{k}", "was": p, "now": v})
+        elif isinstance(v, str) and isinstance(p, str) and p != v and k in ("region_onset", "normal", "run"):
+            out.append({"field": f"{path}{k}", "was": p, "now": v})
     return out
 
 
@@ -148,6 +202,8 @@ def main() -> None:
     rec = {"built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rain": rain_days(),
            "north": {r: region_now(r, pts) for r in ("mekong", "thai_central", "central_luzon", "tonle_sap")},
            "java": java_now(pts), "radar": radar_now(), "enso": enso_now(), "normal_period": list(NORMAL),
+           "agency_2026": agency_2026(), "s1a": {"registered_end": S1A_END, **S1A_ESA},
+           "radar_platforms": radar_platforms(),
            "descriptive": True}
 
     def safe(x):
@@ -161,7 +217,13 @@ def main() -> None:
             return None if not np.isfinite(x) else float(x)
         return x
 
-    (DATA / "monitor.json").write_text(json.dumps(safe(rec), indent=1, default=str))
+    f = DATA / "monitor.json"
+    rec = safe(rec)
+    if f.exists():
+        prev = json.loads(f.read_text())
+        rec["moved_since_previous"] = moved(prev, json.loads(json.dumps(rec, default=str)))
+        rec["previous_built"] = prev.get("built")
+    f.write_text(json.dumps(rec, indent=1, default=str))
     print(f"  monitor: north {[(r, v['rules']['country']['region_onset']) for r, v in rec['north'].items()]}; "
           f"java {rec['java'].get('status')}")
 
