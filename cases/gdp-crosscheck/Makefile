@@ -5,12 +5,13 @@
 
 PY := uv run python pipeline
 
-.PHONY: help official indicators portwatch coverage
+.PHONY: help official indicators portwatch extra coverage
 
 help:
 	@echo "official    BPS GDP and provincial GDP, quarterly, both sides -> data/official/"
 	@echo "indicators  BPS indicator tables (ports, factory output, electricity, mining, spending) -> data/indicators/"
 	@echo "portwatch   IMF PortWatch daily port calls and cargo, Indonesian ports -> data/indicators/portwatch.parquet"
+	@echo "extra       Susenas spending by province, UN Comtrade partner trade -> data/indicators/"
 	@echo "coverage    what each series covers: years, gaps, breaks; compares NOTHING with GDP -> data/coverage.json"
 
 official:
@@ -24,3 +25,6 @@ portwatch:
 
 coverage:
 	$(PY)/coverage.py
+
+extra:
+	$(PY)/ingest_extra.py
