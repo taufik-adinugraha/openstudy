@@ -4,7 +4,7 @@
 
 PY := uv run python pipeline
 
-.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom irrigation rainfed prices-fetch prices farmers
+.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom irrigation rainfed prices-fetch prices farmers export
 
 help:
 	@echo "inputs     copy/link the inputs other cases already hold -> data/inputs.json"
@@ -28,6 +28,7 @@ help:
 	@echo "farmers    G-K6: real rice revenue 2024 vs 2018-22, irrigated- vs rain-fed-dominant provinces -> data/check_G-K6.json"
 	@echo "calendar   G-K2: was the 2023/24 harvest later? -> data/check_G-K2.json"
 	@echo "harvest    G-K3a: late rains and crop-year harvested area, the panel -> data/check_G-K3a.json"
+	@echo "export     the records the three pages read -> web/src/data/*.json, web/public/data/* (after validate)"
 
 inputs:
 	$(PY)/ingest_existing.py
@@ -91,3 +92,6 @@ prices:
 
 farmers:
 	$(PY)/farmers.py
+
+export:
+	$(PY)/export_web.py
