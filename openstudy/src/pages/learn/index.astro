@@ -8,6 +8,7 @@
 // Planned lessons are listed as planned and are not links. A syllabus that shows what is
 // coming is useful; a card that opens onto "coming soon" is a small broken promise.
 import Page from "../../layouts/Page.astro";
+import { FAMILIES } from "../../data/satellites.js";
 
 const LESSONS = [
   { href: "/learn/orbits/", live: true, kind: "Satellites",
@@ -58,22 +59,26 @@ const LESSONS = [
     {LESSONS.map((l) => (
       l.live ? (
         <a class="card live" href={l.href}>
-          <svg class="mini" viewBox="0 0 200 110" aria-hidden="true">
-            <ellipse cx="100" cy="55" rx="78" ry="22" fill="none" stroke="var(--grid)" stroke-width="1" transform="rotate(-18 100 55)" />
-            <circle cx="100" cy="55" r="24" fill="#12303d" />
-            <g transform="rotate(-18 100 55)">
-              <circle r="3.6" fill="#1FA27A">
-                <animateMotion dur="7s" repeatCount="indefinite" path="M22,55 a78,22 0 1,0 156,0 a78,22 0 1,0 -156,0" />
-              </circle>
-            </g>
-          </svg>
-          <span class="status on">Live</span>
-          <span class="kind">{l.kind}</span>
-          <h2>{l.title}</h2>
-          <p class="play">{l.play}</p>
-          <p class="learn">{l.learn}</p>
-          <p class="cases">Leads to: {l.cases}</p>
-          <span class="go">Open the lesson →</span>
+          <div class="txt">
+            <p class="tags"><span class="status on">Live</span><span class="kind">{l.kind}</span></p>
+            <h2>{l.title}</h2>
+            <p class="play">{l.play}</p>
+            <p class="learn">{l.learn}</p>
+            <p class="cases">Leads to: {l.cases}</p>
+            <ul class="key" aria-label="Colours on the globe">
+              {Object.values(FAMILIES).map((f) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
+              <li><i class="pin"></i>Jakarta</li>
+            </ul>
+            <span class="go">Open the lesson →</span>
+          </div>
+          <div class="view" id="card-globe" aria-hidden="true">
+            <div class="hud">
+              <p class="hud-t"><span id="cg-date">&nbsp;</span> <b id="cg-time">05:30</b> WIB</p>
+              <p class="hud-s" id="cg-speed">&nbsp;</p>
+              <ol class="hud-log" id="cg-log"></ol>
+              <p class="hud-n">Heights drawn 3× real</p>
+            </div>
+          </div>
         </a>
       ) : (
         <div class="card">
@@ -102,11 +107,30 @@ const LESSONS = [
   </section>
 </Page>
 
-{/* SMIL ignores prefers-reduced-motion, so the one moving thing on this page is paused
-    by hand for readers who asked for less motion. */}
-<script is:inline>
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
-    document.querySelectorAll("svg.mini").forEach((s) => s.pauseAnimations());
+{/* The card's globe: the lesson's twelve low satellites on today's orbits, in a 2D canvas.
+    Fresher elements from the daily refresh when the API answers quickly, the copy built
+    into the page otherwise -- the same choice the lesson makes. */}
+<script>
+  import { mountCardGlobe } from "../../scripts/learn/card-globe.js";
+  import FALLBACK from "../../data/orbits.json";
+  const view = document.getElementById("card-globe");
+  async function orbits() {
+    try {
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), 1500);
+      const r = await fetch("/assistant/api/orbits", { signal: c.signal, headers: { accept: "application/json" } });
+      clearTimeout(t);
+      if (r.ok) { const d = await r.json(); if (d.sats?.length >= 10) return d; }
+    } catch (e) {}
+    return FALLBACK;
+  }
+  if (view) orbits().then((o) => mountCardGlobe(view, {
+    orbits: o,
+    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg", land: "/learn/earth-land.png" },
+    hud: { date: document.getElementById("cg-date"), time: document.getElementById("cg-time"),
+           speed: document.getElementById("cg-speed"), log: document.getElementById("cg-log") },
+    hoverTarget: view.closest(".card"),
+  }));
 </script>
 
 <style>
@@ -118,14 +142,17 @@ const LESSONS = [
   .hero h1 { max-width: 22ch; }
   .hero .lead { max-width: 58ch; }
 
+  /* Hairlines come from each card's own 1px shadow meeting its neighbour's across the
+     1px gap, not from the grid's background showing through -- so an unfilled cell at
+     the end of the last row is empty ground, not a grey block. */
   .grid {
     display: grid; gap: 1px; margin: 0.6rem 0 1rem;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-    background: var(--rule); border: 1px solid var(--rule);
   }
   .card {
     display: flex; flex-direction: column; gap: 0.35rem; position: relative;
     background: var(--ground); padding: 1.1rem 1.15rem 1.2rem; color: var(--ink); text-decoration: none;
+    box-shadow: 0 0 0 1px var(--rule);
   }
   .card h2 { font-size: 1.2rem; margin: 0.2rem 0 0.2rem; }
   .card .play, .card .learn { font-family: var(--sans); font-size: 0.84rem; line-height: 1.55; color: var(--muted); margin: 0; }
@@ -139,11 +166,51 @@ const LESSONS = [
   }
   .status.on { color: var(--accent); border-color: var(--accent); text-shadow: 0 0 12px var(--glow); }
   .card:not(.live) { opacity: 0.78; }
-  .card.live { background: var(--panel); grid-column: span 2; }
-  @media (max-width: 38rem) { .card.live { grid-column: auto; } }
-  .card.live:hover { box-shadow: inset 0 0 0 1px var(--accent), 0 0 30px -18px var(--glow); }
-  .card.live:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .card .go { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--accent); margin-top: 0.6rem; }
-  .mini { width: 100%; max-width: 15rem; height: auto; margin: 0 0 0.3rem; }
+
+  /* The one live lesson takes the whole first row: words on the left, its globe on the
+     right as a dark pane of glass with the readouts in its corners. */
+  .card.live {
+    grid-column: 1 / -1; display: grid; grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 1.2fr);
+    padding: 0; background: var(--panel); gap: 0;
+  }
+  .card.live .txt { display: flex; flex-direction: column; gap: 0.35rem; padding: 1.4rem 1.5rem 1.5rem; }
+  .card.live h2 { font-size: 1.55rem; }
+  .card.live .play { font-size: 0.9rem; }
+  .card.live .learn { font-size: 0.9rem; }
+  .card.live .go { margin-top: auto; padding-top: 1rem; }
+  .card.live .tags { display: flex; align-items: center; gap: 0.7rem; margin: 0 0 0.2rem; }
+  .card.live .status { position: static; }
+  .card.live:hover { box-shadow: 0 0 0 1px var(--accent), 0 0 34px -16px var(--glow); }
+  .card.live:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .card.live:hover .go { text-decoration: underline; text-underline-offset: 3px; }
+
+  .key { list-style: none; padding: 0; margin: 0.9rem 0 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem;
+    font-family: var(--sans); font-size: 0.76rem; color: var(--muted); }
+  .key li { display: flex; align-items: center; gap: 0.4rem; }
+  .key i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .key i.pin { background: var(--locus); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px color-mix(in srgb, var(--locus) 55%, transparent); }
+  .view { position: relative; min-height: 25rem; background: #060909; overflow: hidden; border-left: 1px solid var(--rule); }
+  .view :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: absolute; inset: 0; pointer-events: none; font-family: var(--mono); font-size: 0.68rem; color: var(--muted); }
+  .hud p, .hud ol { position: absolute; margin: 0; text-shadow: 0 0 6px #060909, 0 0 2px #060909; }
+  .hud-t { top: 0.8rem; left: 0.9rem; letter-spacing: 0.04em; }
+  .hud-t b { color: var(--ink); font-weight: 600; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+  .hud-s { top: 0.85rem; right: 0.9rem; }
+  .hud-n { bottom: 0.8rem; right: 0.9rem; color: var(--faint); }
+  .hud-log { bottom: 0.75rem; left: 0.9rem; list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.18rem; max-width: 60%; }
+  .hud-log :global(li) { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; opacity: 0.62; }
+  .hud-log :global(li:last-child) { opacity: 1; color: var(--ink); }
+  .hud-log :global(li i) { width: 7px; height: 7px; border-radius: 50%; flex: none; box-shadow: 0 0 6px currentColor; }
+  .hud-log :global(li b) { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hud-log :global(li.fresh) { animation: logIn 0.5s ease-out; }
+  @keyframes logIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 46rem) {
+    .card.live { grid-template-columns: 1fr; }
+    .view { order: -1; min-height: 19rem; border-left: 0; border-bottom: 1px solid var(--rule); }
+    .hud-log { max-width: calc(100% - 1.8rem); }
+    .hud-log :global(li:nth-last-child(n+3)) { display: none; }
+  }
   .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 70ch; }
 </style>

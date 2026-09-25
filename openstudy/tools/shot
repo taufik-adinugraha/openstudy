@@ -59,7 +59,10 @@ rm -f "$OUT"
 # but it exercises the real code path. Everything else about the run is unchanged.
 GPU_FLAGS=(--disable-gpu)
 [ "${SHOT_GL:-0}" = 1 ] && GPU_FLAGS=(--use-angle=swiftshader --enable-unsafe-swiftshader)
-"$CHROME" --headless=new "${GPU_FLAGS[@]}" --hide-scrollbars \
+# SHOT_FLAGS: extra switches, e.g. SHOT_FLAGS=--force-prefers-reduced-motion to check the
+# still frame a page draws for readers who asked for less motion.
+read -r -a EXTRA_FLAGS <<< "${SHOT_FLAGS:-}"
+"$CHROME" --headless=new "${GPU_FLAGS[@]}" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"} --hide-scrollbars \
   --no-first-run --no-default-browser-check \
   --user-data-dir="$TMP" --window-size="$W,$H" \
   --virtual-time-budget=5000 --screenshot="$OUT" "$URL" >/dev/null 2>&1 &

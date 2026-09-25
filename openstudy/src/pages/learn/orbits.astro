@@ -184,7 +184,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
           <button type="button" class="mode" data-mode="ride">
             <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="8" y="7" width="4" height="6" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M2 8h5v4H2zM13 8h5v4h-5z" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
             Ride along</button>
-          <button type="button" class="mode" data-mode="far">
+          <button type="button" class="mode" data-mode="far" hidden>
             <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5" /><circle cx="17" cy="4" r="1.6" fill="currentColor" /><path d="M10 9.5 15.5 5" stroke="currentColor" stroke-dasharray="1.5 2" /></svg>
             Far out</button>
         </div>
@@ -614,6 +614,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   .mode svg { width: 20px; height: 20px; }
   .mode:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
   .mode[aria-pressed="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.12); box-shadow: inset 0 -2px 0 var(--accent); }
+  .mode[hidden] { display: none; }
   .speed { padding: 0 0.4rem; border-left: 1px solid var(--grid); border-right: 1px solid var(--grid); }
   .speed button {
     font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: transparent; border: 0;
@@ -1096,6 +1097,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   }
   function setMode(m) {
     if (m === mode && m !== "free") m = "free";           // pressing the active mode turns it off
+    const wasFar = mode === "far";
     if (mode === "often") sim?.setCoverage(null);
     if (mode === "ride") sim?.exitRide();
     $("#ride-note").hidden = true;
@@ -1109,7 +1111,15 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     else if (m === "far") { sim?.view("far"); sim?.select(41836); setSpeed(600);
       caption("Far out", `Himawari hangs ${f0(GEO_ALT)} km up, and never moves.`,
         "It circles once a day, exactly as fast as the Earth turns, so it stays over one spot and photographs this whole half of the planet every ten minutes."); }
-    else { if (tourIdx < 0) caption(...DEFAULT_CAP); }
+    else { if (wasFar) sim?.view("wide"); if (tourIdx < 0) caption(...DEFAULT_CAP); }
+  }
+  // Far out is a view of Himawari: the other twelve fly within about 800 km of the ground
+  // and from that distance only hug the globe. So the button is offered while Himawari is
+  // the one selected, and choosing any other satellite comes back in from far out.
+  function syncFar(id) {
+    const himawari = id === 41836;
+    document.querySelector('.mode[data-mode="far"]').hidden = !himawari;
+    if (!himawari && mode === "far") setMode("free");
   }
   document.querySelectorAll(".mode[data-mode]").forEach((b) => b.addEventListener("click", () => { endTour(); setMode(b.dataset.mode); }));
 
@@ -1452,7 +1462,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
       orbits: orbitsData, reducedMotion: reduced, labels: $("#labels"),
       textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg", land: "/learn/earth-land.png",
                   day4k: "/learn/earth-day-4k.jpg", night4k: "/learn/earth-night-4k.jpg" },
-      onTick, onSelect: (id) => { if (id) selectedId = id; },
+      onTick, onSelect: (id) => { if (id) selectedId = id; syncFar(id); },
       onPin: ({ lat, lon }) => movePin(lat, lon, null),
       onLost: (lost) => (lost ? showFallback({ lost: true }) : ($("#fallback").hidden = true)),
       onZoomHint: zoomHint,
