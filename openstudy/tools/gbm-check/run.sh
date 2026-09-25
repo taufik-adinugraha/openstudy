@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Check the lesson's browser engine against LightGBM and write src/data/gbm-check.json,
-# which /learn/trees/ quotes. Needs node, uv and (for LightGBM) libgomp; run it on the
-# server, never the laptop:
+# Check the trees lesson's engine against LightGBM on the lesson's own made-up data and
+# write src/data/gbm-check.json, which /learn/trees/ quotes. Needs node, uv and (for
+# LightGBM) libgomp; run it on the server, never the laptop:
 #
-#   rsync -a openstudy/tools/gbm-check/ openstudy/src/scripts/learn/gbm.js openstudy/src/data/regencies.json openstudy:work/gbmcheck/
+#   rsync -a openstudy/tools/gbm-check/ openstudy/src/scripts/learn/gbm.js openstudy/src/scripts/learn/toydata.js openstudy:work/gbmcheck/
 #   ssh openstudy 'cd ~/work/gbmcheck && ./run.sh' > openstudy/src/data/gbm-check.json
 #
 # That server has no system libgomp; scikit-learn's wheel bundles one, exposed under the

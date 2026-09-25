@@ -9,11 +9,6 @@
 // coming is useful; a card that opens onto "coming soon" is a small broken promise.
 import Page from "../../layouts/Page.astro";
 import { FAMILIES } from "../../data/satellites.js";
-import W from "../../data/work.json";
-
-const V = Object.fromEntries(W.poverty.validation.map((v) => [v.folds, v.r2]));
-const UNITS = W.poverty.units, NTREES = W.poverty.params.n_estimators;
-const pc = (x) => `${Math.round(x * 100)}%`;
 
 const LESSONS = [
   { href: "/learn/orbits/", live: true, viz: "orbits", kind: "Satellites",
@@ -34,8 +29,8 @@ const LESSONS = [
     play: "Indonesia after dark, year by year, and what brighter lights do and don't say about money.",
     cases: "Night lights, poverty" },
   { href: "/learn/trees/", live: true, viz: "trees", kind: "Models", title: "A tree of questions",
-    play: `A boosted-tree model trains in your browser on Indonesia's ${UNITS} regencies. Change its step size, its trees and its clues, and watch what each one does.`,
-    learn: `How a tree picks its questions, why hundreds of small trees that fix each other's mistakes beat one big one, and why the same model scores ${pc(V[10])} or ${pc(V[38])} depending only on how it is tested.`,
+    play: "A boosted-tree model trains in your browser on points you can see. Change its step size, its trees, its leaves and its bins, and watch what each one does.",
+    learn: "How a tree chooses its questions, why hundreds of small trees that correct each other beat one big one, what makes LightGBM fast, and where trees fail.",
     cases: "Poverty, haze, air quality, rice" },
   { live: false, kind: "Models", title: "Learning from examples",
     play: "Train a small neural network and watch it learn — including a case where it learned less than a simple rule.",
@@ -77,8 +72,10 @@ const LESSONS = [
                 <li><i class="pin"></i>Jakarta</li>
               </ul>
             ) : (
-              <ul class="key" aria-label="Colours on the map">
-                <li><i class="ramp"></i>The model's guess of each regency's poverty rate, from 3% to 30% and over</li>
+              <ul class="key" aria-label="Colours in the picture">
+                <li><i style="background:#62aefc"></i>Blue points</li>
+                <li><i style="background:#f0a35e"></i>Orange points</li>
+                <li><i class="ramp"></i>The model's guess for every spot</li>
               </ul>
             )}
             <span class="go">Open the lesson →</span>
@@ -95,9 +92,9 @@ const LESSONS = [
           ) : (
             <div class="view" id="card-trees" aria-hidden="true">
               <div class="hud">
-                <p class="hud-t">Tree <b id="ct-tree">0</b> of {NTREES}</p>
-                <p class="hud-s">Typical miss <b id="ct-miss">–</b> points</p>
-                <p class="hud-n">Fitting all {UNITS} regencies, not a test</p>
+                <p class="hud-t">Tree <b id="ct-tree">0</b> of 150</p>
+                <p class="hud-s">Unseen points right <b id="ct-acc">–</b></p>
+                <p class="hud-n">Made-up points · LightGBM's default settings</p>
               </div>
             </div>
           )}
@@ -135,8 +132,6 @@ const LESSONS = [
 <script>
   import { mountCardGlobe } from "../../scripts/learn/card-globe.js";
   import { mountCardTrees } from "../../scripts/learn/card-trees.js";
-  import REG from "../../data/regencies.json";
-  import COAST from "../../data/indonesia-coast.json";
   import FALLBACK from "../../data/orbits.json";
   const view = document.getElementById("card-globe");
   async function orbits() {
@@ -150,9 +145,8 @@ const LESSONS = [
   }
   const treesView = document.getElementById("card-trees");
   if (treesView) mountCardTrees(treesView, {
-    data: REG, coast: COAST,
     reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
-    hud: { tree: document.getElementById("ct-tree"), miss: document.getElementById("ct-miss") },
+    hud: { tree: document.getElementById("ct-tree"), acc: document.getElementById("ct-acc") },
     hoverTarget: treesView.closest(".card"),
   });
   if (view) orbits().then((o) => mountCardGlobe(view, {
@@ -221,7 +215,7 @@ const LESSONS = [
     font-family: var(--sans); font-size: 0.76rem; color: var(--muted); }
   .key li { display: flex; align-items: center; gap: 0.4rem; }
   .key i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-  .key i.ramp { width: 38px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, #3b3122, #98702a, #efb64f, #fff3d6); }
+  .key i.ramp { width: 38px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, #1d4a73, #10171a, #6b3f16); }
   .key i.pin { background: var(--locus); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px color-mix(in srgb, var(--locus) 55%, transparent); }
   .view { position: relative; min-height: 25rem; background: #060909; overflow: hidden; border-left: 1px solid var(--rule); }
   .view :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
