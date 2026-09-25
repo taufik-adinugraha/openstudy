@@ -1,0 +1,203 @@
+---
+// The opening picture: Indonesia's ports, seen through ship tracking (IMF PortWatch), week by week.
+// mode="full" (dashboard): the map, a slim timeline of national calls and cargo beside BPS's official
+// quarterly growth, play/pause and a week scrubber; it plays once on load unless motion is reduced.
+// mode="still" (plain page): the latest week only, smaller, no controls.
+//
+// Every figure here is imported from web/src/data/hero.json (pipeline/presentation/hero.py) or from
+// the check records; the canvas reads web/public/data/hero/frames.json from the same run. Ship
+// tracking is presentation here: it decides nothing.
+import H from "../data/hero.json";
+import { f } from "../lib/charts.js";
+import * as V from "../lib/view.js";
+
+interface Props { mode?: "full" | "still" }
+const { mode = "full" } = Astro.props;
+const full = mode === "full";
+const g2 = V.BY["G-G2"];
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const SRC = `${CASE_BASE}/data/hero/frames.json`;
+const LW = H.latest_week;
+const B = H.base;
+const int = (n: number) => Math.round(n).toLocaleString("en-US");
+const mt = (t: number) => f(t / 1e6, 1);
+const legendLabel = (t: number) => `${t >= 1e6 ? f(t / 1e6, 0) : f(t / 1e6, 1)} million t`;
+const sgn = (v: number) => (v < 0 ? "−" : v > 0 ? "+" : "") + f(Math.abs(v), 2);
+const topText = V.join(H.top.map((p) => `${p.name} (${mt(p.cargo_t)} million tonnes)`));
+const idxBase = `${B.year} = ${B.value}`;
+const gq = H.gdp;
+const lwGdp = LW.quarter_gdp == null ? `not yet published for ${LW.quarter}` : `${sgn(LW.quarter_gdp)}% in ${LW.quarter}`;
+const years = H.table.years;
+const yLabel = (y: number) => (H.table.partial[String(y)] ? `${y} to ${H.table.partial[String(y)].through.replace(/ \d{4}$/, "")}` : String(y));
+const aspect = `${H.bbox[2] - H.bbox[0]} / ${H.bbox[3] - H.bbox[1]}`;
+const mapLabel = `Map of Indonesia with a dot for each of the ${H.n_ports} ports IMF PortWatch tracks, its area set by that week's cargo. `
+  + `The five largest ports by cargo in ${H.latest_year} are labelled: ${V.join(H.top.map((p) => p.name))}. `
+  + (full ? "The read-out above the map gives the week shown and its national totals." : `The week shown is ${LW.label}.`);
+const timeLabel = `Timeline from ${H.first_week.label} to ${LW.label}: national weekly cargo and ship calls, each as an index (${idxBase}), `
+  + `and BPS's official GDP growth for each quarter from ${gq.first} to ${gq.last}. The table below has the values.`;
+---
+<figure class={`ph ${full ? "ph-full" : "ph-still"}`} data-ports-hero data-mode={mode} data-src={SRC}>
+  <div class="ph-head">
+    <p class="ph-title">{full ? "Ships calling at Indonesia's ports, week by week" : `Ships calling at Indonesia's ports, ${LW.label}`}</p>
+    <div class="ph-readout" aria-live="polite">
+      {full && (
+        <button type="button" class="ph-play" aria-label="Play" aria-pressed="false" data-state="paused">
+          <svg class="i-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+          <svg class="i-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" fill="currentColor"/></svg>
+        </button>
+      )}
+      {full && <span class="ph-date" data-o="date">{LW.label}</span>}
+      <span class="kv"><b data-o="cargo">{mt(LW.cargo_t)} million tonnes</b> of cargo</span>
+      <span class="kv"><b data-o="calls">{int(LW.calls)}</b> ship calls</span>
+      {full && <span class="kv">index <b data-o="idx">{f(LW.idx_cargo, 0)} and {f(LW.idx_calls, 0)}</b> for cargo and calls ({idxBase})</span>}
+      {full && <span class="kv">official GDP growth <b data-o="gdp">{lwGdp}</b></span>}
+    </div>
+  </div>
+
+  <div class="ph-map" style={`aspect-ratio: ${aspect}`}>
+    <canvas role="img" aria-label={mapLabel}></canvas>
+    <p class="ph-fallback">The map draws in the browser with JavaScript. The table below has the same data.</p>
+  </div>
+
+  <ul class="ph-legend">
+    <li class="ph-size"><span>Dot area: a port's cargo that week</span>
+      {H.legend_t.map((t) => (
+        <span class="ph-ref"><svg data-legend-t={t} width="2" height="2" aria-hidden="true" focusable="false"><circle cx="1" cy="1" r="0" /></svg>{legendLabel(t)}</span>
+      ))}
+    </li>
+    <li><i class="ph-pos"></i>a port with no cargo that week</li>
+  </ul>
+
+  {full && (
+    <>
+      <div class="ph-time"><canvas role="img" aria-label={timeLabel}></canvas></div>
+      <div class="ph-scrubwrap"><input class="ph-scrub" type="range" min="0" max={H.n_weeks - 1} step="1" value={H.n_weeks - 1}
+        aria-label="Week shown" aria-valuetext={LW.label} /></div>
+      <ul class="ph-legend ph-tkeys">
+        <li><i class="k-cargo"></i>cargo</li>
+        <li><i class="k-calls"></i>ship calls</li>
+        <li>index, {idxBase}: thick lines average the latest {H.ma_weeks} weeks, thin lines show each week</li>
+        <li><i class="k-gdp"></i>official GDP growth, each quarter (BPS)</li>
+      </ul>
+    </>
+  )}
+
+  <figcaption>
+    {full ? (
+      <>
+        <p>The map shows the cargo loaded and unloaded at each of the {H.n_ports} Indonesian ports that IMF PortWatch tracks,
+          week by week from {H.first_week.label} to {LW.label}. A dot's area is the port's cargo that week, which PortWatch
+          estimates from ships' satellite position signals (AIS) and the change in each ship's draught. The timeline gives
+          national cargo and ship calls, each as an index ({idxBase}): every week, and the average of the latest
+          {" "}{H.ma_weeks} weeks. Beneath them is BPS's official GDP growth for each quarter, against the same quarter a year earlier.</p>
+        <p><b>Ship tracking is shown, not tested.</b> The registered sea-transport check ({g2.id}) uses {g2.plain.evidence},
+          from BPS. PortWatch is a separate, descriptive source, and it decides nothing
+          (<a href={`${CASE_BASE}/#ships`}>ship tracking, section 07</a>).</p>
+        <p class="ph-src">Sources: UN Global Platform; IMF PortWatch (<a href="https://portwatch.imf.org/">portwatch.imf.org</a>).
+          Map: Natural Earth. Weekly sums of PortWatch's daily data; on the map each port's weekly cargo is rounded to steps of
+          {" "}{int(H.scale_t)} tonnes.</p>
+      </>
+    ) : (
+      <>
+        <p>Each dot is one of the {H.n_ports} Indonesian ports that IMF PortWatch tracks from ships' satellite position
+          signals. Its area is the cargo loaded and unloaded there in the latest complete week. Ship tracking is shown, not
+          tested: none of the checks uses it. The <a href={`${CASE_BASE}/`}>dashboard</a> plays every week since {B.year}.</p>
+        <p class="ph-src">Sources: UN Global Platform; IMF PortWatch (<a href="https://portwatch.imf.org/">portwatch.imf.org</a>). Map: Natural Earth.</p>
+      </>
+    )}
+  </figcaption>
+
+  {full && (
+    <>
+      <p class="ph-summary">In the latest complete week, {LW.label}, ships made {int(LW.calls)} calls at these ports and
+        carried an estimated {mt(LW.cargo_t)} million tonnes of cargo. Against the average week of {B.year}, that is
+        {" "}{f(LW.idx_cargo, 0)} for cargo and {f(LW.idx_calls, 0)} for calls ({idxBase}). The five largest ports by cargo in
+        {" "}{H.latest_year} were {topText}. From {gq.first} to {gq.last}, BPS's official growth for the whole economy ranged from
+        {" "}{sgn(gq.min.yoy)}% in {gq.min.period} to {sgn(gq.max.yoy)}% in {gq.max.period}, each against the same quarter a
+        year earlier; {gq.latest.period} was {sgn(gq.latest.yoy)}%.</p>
+      <details class="data ph-data">
+        <summary>The data, as a table</summary>
+        <p class="small">Cargo is PortWatch's estimate of tonnes loaded and unloaded (import plus export, all ship types).
+          {" "}{V.Word(H.ports_without_cargo.length)} ports had ship calls but no cargo estimate in any week
+          ({V.join(H.ports_without_cargo)}), and {V.word(H.ports_without_calls.length)} had no calls
+          ({V.join(H.ports_without_calls)}); they show as position marks only. The tables use unrounded sums.</p>
+        <div class="tw"><table class="vals">
+          <caption>Cargo by port and year, million tonnes: all ports, and the largest {H.table.ports.length} by cargo in {H.latest_year}</caption>
+          <thead><tr><th scope="col" class="l">Port</th>{years.map((y) => <th scope="col">{yLabel(y)}</th>)}</tr></thead>
+          <tbody>
+            <tr><th scope="row" class="l">All {H.n_ports} ports</th>{years.map((y) => <td>{mt(H.table.all[String(y)])}</td>)}</tr>
+            {H.table.ports.map((p) => (
+              <tr><th scope="row" class="l">{p.rank}. {p.name}</th>{years.map((y) => <td>{mt(p.cargo_t[String(y)])}</td>)}</tr>
+            ))}
+          </tbody>
+        </table></div>
+        <div class="tw"><table class="vals ph-months">
+          <caption>All {H.n_ports} ports, each complete month</caption>
+          <thead><tr><th scope="col" class="l">Month</th><th scope="col">Ship calls</th><th scope="col">Cargo, million tonnes</th></tr></thead>
+          <tbody>{H.months.map((m) => <tr><th scope="row" class="l">{m.month}</th><td>{int(m.calls)}</td><td>{mt(m.cargo_t)}</td></tr>)}</tbody>
+        </table></div>
+      </details>
+    </>
+  )}
+</figure>
+
+<script>
+  import { mountAll } from "../lib/hero.js";
+  mountAll();
+</script>
+
+<style>
+  .ph { margin: 26px 0 6px; min-width: 0; }
+  .ph-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin: 0 0 6px; }
+  .ph-title { margin: 0; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--ink); }
+  .ph-readout { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0;
+    font-family: var(--font-data); font-size: 0.8rem; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .ph-readout b { color: var(--ink); font-weight: 600; }
+  .ph-date { color: var(--ink); font-weight: 600; min-width: 12.5em; }
+  .ph-play { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%;
+    border: 1px solid var(--ink-muted); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ph-play:hover { background: var(--surface-raised); }
+  .ph-play .i-pause, .ph-play[data-state="playing"] .i-play { display: none; }
+  .ph-play[data-state="playing"] .i-pause { display: block; }
+  .ph-map { position: relative; width: 100%; }
+  .ph-map canvas, .ph-time canvas { display: block; max-width: 100%; }
+  .ph-map canvas { position: absolute; inset: 0; }
+  .ph-fallback { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; text-align: center;
+    padding: 12px; font-size: 0.86rem; color: var(--ink-muted); }
+  .ph[data-ready] .ph-fallback { display: none; }
+  .ph-legend { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 6px 0 4px; padding: 0;
+    font-family: var(--font-data); font-size: 0.74rem; color: var(--ink-muted); }
+  .ph-legend li { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ph-ref { display: inline-flex; align-items: center; gap: 5px; }
+  .ph-ref svg { display: block; overflow: visible; }
+  .ph-ref circle { fill: color-mix(in srgb, var(--tested) 40%, transparent); stroke: var(--tested); stroke-width: 1; }
+  .ph-pos { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--ink-muted); }
+  .ph-time { margin-top: 10px; width: 100%; touch-action: none; cursor: pointer; }
+  .ph-scrubwrap { margin: 2px 0 0; }
+  .ph-scrub { display: block; width: 100%; height: 24px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+  .ph-scrub::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--hairline); }
+  .ph-scrub::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px;
+    border-radius: 50%; background: var(--ink); border: 2px solid var(--ground); }
+  .ph-scrub::-moz-range-track { height: 4px; border-radius: 2px; background: var(--hairline); }
+  .ph-scrub::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); border: 2px solid var(--ground); }
+  .ph-scrub:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ph-tkeys i { display: inline-block; width: 22px; height: 0; }
+  .ph-tkeys .k-cargo { border-top: 2.2px solid var(--tested); }
+  .ph-tkeys .k-calls { border-top: 1.8px dashed var(--fitted); }
+  .ph-tkeys .k-gdp { width: 8px; height: 12px; background: var(--official); border-radius: 1px; }
+  .ph figcaption { margin: 10px 0 0; max-width: 52rem; font-size: 0.86rem; color: var(--ink-muted); }
+  .ph figcaption p { margin: 0 0 6px; }
+  .ph figcaption b { color: var(--ink); font-weight: 600; }
+  .ph-src { font-size: 0.8rem; }
+  .ph-summary { margin: 8px 0 0; max-width: 52rem; font-size: 0.86rem; color: var(--ink-muted); }
+  .ph-data table + .tw, .ph-data .tw + .tw { margin-top: 14px; }
+  .ph-months { max-width: 30rem; }
+  .ph-still { margin: 0.4rem 0 1.8rem; padding: 0.9rem 1rem 0.6rem; border: 1px solid var(--hairline); border-radius: var(--radius); }
+  .ph-still .ph-title { font-family: "IBM Plex Sans", var(--font-body); font-size: 0.92rem; }
+  .ph-still figcaption p { font-family: "IBM Plex Sans", var(--font-body); font-size: 0.86rem; line-height: 1.5; color: var(--ink-muted); }
+  .ph-still .ph-legend li { font-size: 0.72rem; line-height: 1.4; }
+  @media (max-width: 40rem) {
+    .ph-readout { font-size: 0.76rem; gap: 2px 12px; }
+    .ph-date { min-width: 0; flex: 1 1 60%; }
+  }
+</style>

@@ -16,6 +16,7 @@ import S from "../data/summary.json";
 import C from "../data/checks.json";
 import M from "../data/meta.json";
 import PW from "../data/portwatch.json";
+import HERO from "../data/hero.json";
 import Pill from "../components/Pill.astro";
 import Sector from "../components/Sector.astro";
 import G5Block from "../components/G5Block.astro";
@@ -423,17 +424,20 @@ const DESC = `Eight pre-registered checks of BPS's official growth against evide
         <p><b>Departures from the proposal:</b></p>
         <ul class="small">{M.departures.map((d) => <li>{d}</li>)}</ul>
         <p class="small">Reproduce: on a machine with the repository, <code>make official indicators portwatch extra comtrade-partners coverage freeze checks validate timeline export</code>
-          {" "}in <code>cases/gdp-crosscheck</code>.</p>
+          {" "}in <code>cases/gdp-crosscheck</code>. The dashboard's opening map is drawn by <code>make hero</code>, which reads the
+          PortWatch inputs, decides nothing and sits outside the freeze.</p>
       </section>
 
       <section id="refs">
         <h2><span class="num">8</span> Sources and references</h2>
         <ol class="refs">
           {M.sources.map((s) => <li><b>{s.name}.</b> {s.what} <a href={s.url}>{s.url}</a>{s.endpoint && <> Endpoint: <code class="digest">{s.endpoint}</code></>}</li>)}
+          {HERO.sources.map((s) => <li><b>{s.name}.</b> {s.what} <a href={s.url}>{s.url}</a>{s.endpoint && <> Endpoint: <code class="digest">{s.endpoint}</code></>}</li>)}
           {M.references.map((r) => <li id={`ref-${r.id}`}>{r.text} <a href={r.url}>{r.url}</a></li>)}
         </ol>
-        <p class="small">BPS data are published for public use; UN Comtrade's public API and IMF PortWatch are open. Only
-          aggregates and derived growth rates are shown. Figures are rounded for reading; every result was decided on unrounded
+        <p class="small">BPS data are published for public use, and UN Comtrade's public API is open. IMF PortWatch data are
+          reused under the IMF's terms for data, with the attribution PortWatch asks for; the opening map shows weekly sums per
+          port. Only aggregates and derived growth rates are shown. Figures are rounded for reading; every result was decided on unrounded
           numbers.</p>
       </section>
 
