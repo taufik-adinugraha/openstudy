@@ -46,7 +46,8 @@ ORDER = ["thai_central", "tonle_sap", "mekong", "central_luzon", "java"]
 IW = 400.0                                          # inset width, SVG units
 BINS = [-15, -5, 5, 15]                             # days early/late: <-15, -15..-5, -5..5, 5..15, >15
 CLASSES = ["e2", "e1", "0", "l1", "l2"]
-VP9_CRF, X264_CRF = 52, 36                          # sized for about 3 MB across both pilots and formats
+VP9_CRF, X264_CRF = 48, 33                          # sized for about 3 MB across both pilots and formats
+TINT = 0.42                                         # the detector's events: a faint amber wash, the field still visible
 TILE_COL = {"e2": "#7FB0FF", "e1": "#4F80CC", "0": "#7D8794", "l1": "#B97B3C", "l2": "#F2A65A"}
 
 
@@ -115,7 +116,7 @@ def rains() -> dict:
     for r in ORDER:
         g = units[units["region"] == r].copy()
         w0, s0, e0, n0 = g.total_bounds
-        m = 0.12 * max(e0 - w0, n0 - s0)
+        m = min(0.35, 0.08 * max(e0 - w0, n0 - s0))
         w0, s0, e0, n0 = w0 - m, s0 - m, e0 + m, n0 + m
         kx = math.cos(math.radians((s0 + n0) / 2))
         sc = IW / ((e0 - w0) * kx)
@@ -227,7 +228,7 @@ def radar_video(pilot: str, fps: int = 6, since: str = "2023-01-01") -> dict:
         sel = px[ev_day == day]
         if len(sel):
             hit[np.unique(blk[sel])] = True
-        rgb[hit] = 0.35 * rgb[hit] + 0.65 * tint
+        rgb[hit] = (1 - TINT) * rgb[hit] + TINT * tint
         raw += rgb.reshape(n, n, 3).astype(np.uint8).tobytes()
         per_frame.append({"date": str(day.date()), "events_ha": round(float(len(sel)) * RADAR_DETECTOR["pixel_ha"], 2),
                           "platform": r["acq"]["platform"].iloc[i]})
