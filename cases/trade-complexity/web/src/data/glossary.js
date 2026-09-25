@@ -768,6 +768,103 @@ export const GLOSSARY = {
     term: "PIHPS",
     plain: "Bank Indonesia's daily survey of food prices in markets across the country. Its terms do not allow the series to be republished, so these pages show only what a model made of it.",
   },
+  // ── rainy seasons, radar planting and the agencies behind them (Rice Season Watch) ──
+  RONI: {
+    term: "RONI",
+    plain: "The relative Oceanic Niño Index: how much warmer the central Pacific is than the tropical oceans as a whole, so that every ocean warming together is not mistaken for El Niño. It is NOAA's official El Niño index, in place of the classic ONI.",
+  },
+  PAGASA: {
+    term: "PAGASA",
+    plain: "The Philippine weather agency. Each year it declares when the rainy season has started over the western Philippines, using rainfall and wind at a set of stations.",
+  },
+  TMD: {
+    term: "TMD",
+    plain: "The Thai Meteorological Department, Thailand's weather agency. Each year it announces the start of the rainy season for upper Thailand.",
+  },
+  OAE: {
+    term: "OAE",
+    plain: "Thailand's Office of Agricultural Economics. Among its crop statistics is the share of each province's rice planted in each month.",
+  },
+  PSA: {
+    term: "PSA",
+    plain: "The Philippine Statistics Authority, the national statistics office. It reports rice area harvested by province and quarter, not planting dates.",
+  },
+  NSO: {
+    term: "NSO",
+    plain: "Viet Nam's national statistics office (formerly the General Statistics Office). It reports rice area, yield and production by province and season.",
+  },
+  "Nam Bộ": {
+    term: "Nam Bộ",
+    plain: "Southern Viet Nam: the South East and the Mekong Delta together. Its weather station declares when the region's rainy season has started.",
+  },
+  "summer-autumn crop": {
+    term: "summer-autumn crop",
+    plain: "In the Mekong Delta, the rice crop (vụ Hè Thu) sown around the end of the dry season, often with river and canal water, and harvested in the middle of the year.",
+  },
+  "winter-spring crop": {
+    term: "winter-spring crop",
+    plain: "The Mekong Delta's main rice crop (vụ Đông Xuân), sown towards the end of the year after the floods and harvested in spring. It is usually the largest and highest-yielding crop.",
+  },
+  "major rice": {
+    term: "major rice",
+    plain: "Thailand's main, wet-season rice crop (na pi), planted as the rains arrive. The second crop (na prang) grows in the dry season, mostly on irrigated land.",
+  },
+  "cropping intensity": {
+    term: "cropping intensity",
+    plain: "How many rice crops a field carries in a year: one, two or three. Official statistics estimate it as the area sown in all seasons divided by the area of the main season.",
+  },
+  "preliminary rainfall": {
+    term: "preliminary rainfall",
+    plain: "The first version of a rainfall estimate, released within days from few rain gauges. It is replaced weeks later by the final version, which can differ.",
+  },
+  "provisional onset": {
+    term: "provisional onset",
+    plain: "A start date for the rains that rests partly on preliminary rainfall. It may move when the final rainfall arrives.",
+  },
+  "first call": {
+    term: "first call",
+    plain: "The first time a start date for the rains is announced from preliminary data. It is logged with the time it was made, so it can be scored later against the final data.",
+  },
+  "cell share": {
+    term: "cell share",
+    plain: "The share of a district's rainfall grid cells that meet a rule on the same day. It stands in for rules that require a share of weather stations to meet them, since gridded rain has no stations.",
+  },
+  "area mean": {
+    term: "area mean",
+    plain: "Rainfall averaged over a whole district and treated as if it were one station. Averaging makes light rain look more common, since some part of a district is almost always wet.",
+  },
+  "terrain-corrected": {
+    term: "terrain-corrected",
+    plain: "Radar backscatter adjusted for the slope of the ground and the angle of view, so that values from different passes and places can be compared.",
+  },
+  "relative orbit": {
+    term: "relative orbit",
+    plain: "One of the repeating tracks a radar satellite flies. Images from the same track see the ground from the same angle, so they are compared with each other and not mixed with other tracks.",
+  },
+  prominence: {
+    term: "prominence",
+    plain: "How far a dip in a curve stands below the lower of the two rises around it. It separates a real dip, such as a field being flooded for planting, from small wiggles.",
+  },
+  "running median": {
+    term: "running median",
+    plain: "Each value replaced by the middle one of itself and its neighbours. It removes single spikes without moving the real turns in a series.",
+  },
+  CNN: {
+    term: "CNN",
+    plain: "A convolutional neural network: a model that learns to recognise shapes by sliding small learned filters along a sequence or an image. It is only as good as the kind of data it was trained on.",
+  },
+  "Pearson correlation": {
+    term: "Pearson correlation",
+    plain: "How closely two series rise and fall together along a straight line. Unlike a rank correlation it uses the values themselves, so a few large values can dominate it.",
+  },
+  crosswalk: {
+    term: "crosswalk",
+    plain: "A table that maps old units to new ones when boundaries change, so a series can be carried across the change without mixing areas.",
+  },
+  geoBoundaries: {
+    term: "geoBoundaries",
+    plain: "An open database of administrative boundaries for every country. Each layer keeps its own source and licence.",
+  },
 };
 
 /**
@@ -850,9 +947,24 @@ function proseOf(text) {
     .replace(/\s+/g, " ");
 }
 
-/** Terms this text actually uses, in the order they are defined. */
-export function glossaryFor(text) {
-  const hay = proseOf(text);
+/** Every string inside the records a page renders, so prose built from them is scanned too. */
+function stringsOf(x, out = []) {
+  if (typeof x === "string") out.push(x);
+  else if (Array.isArray(x)) for (const v of x) stringsOf(v, out);
+  else if (x && typeof x === "object") for (const v of Object.values(x)) stringsOf(v, out);
+  return out;
+}
+
+/**
+ * Terms this text actually uses, in the order they are defined.
+ *
+ * `rendered` is the prose a page builds from its JSON records (sentences, rule texts,
+ * labels): a term a reader meets only in record-built prose was invisible to a scan of
+ * the source, so the page could use it without defining it. Pass the prose-bearing parts
+ * of the records, not whole data files: every string passed is treated as read.
+ */
+export function glossaryFor(text, ...rendered) {
+  const hay = proseOf(text) + " " + stringsOf(rendered).join(" ").replace(/\s+/g, " ");
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   // UNIQUE BY IDENTITY FIRST. An entry reachable under two keys — "rank correlation" and
   // "rank-correlation" pointing at one object — appears twice in Object.values, so the
@@ -906,5 +1018,15 @@ GLOSSARY.onset = GLOSSARY["rainy-season onset"];
 GLOSSARY["rain onset"] = GLOSSARY["rainy-season onset"];
 GLOSSARY.LOYO = GLOSSARY["leave-one-year-out"];
 GLOSSARY["import-parity"] = GLOSSARY["import parity"];
+
+GLOSSARY["relative ONI"] = GLOSSARY.RONI;
+GLOSSARY["Nam Bo"] = GLOSSARY["Nam Bộ"];
+GLOSSARY["he thu"] = GLOSSARY["summer-autumn crop"];
+GLOSSARY["dong xuan"] = GLOSSARY["winter-spring crop"];
+GLOSSARY["na pi"] = GLOSSARY["major rice"];
+GLOSSARY["preliminary CHIRPS"] = GLOSSARY["preliminary rainfall"];
+GLOSSARY["cell-share"] = GLOSSARY["cell share"];
+GLOSSARY["first calls"] = GLOSSARY["first call"];
+GLOSSARY["convolutional neural network"] = GLOSSARY.CNN;
 
 export const TERM_COUNT = Object.keys(GLOSSARY).length;
