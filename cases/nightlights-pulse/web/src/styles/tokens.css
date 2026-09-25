@@ -173,6 +173,20 @@
   --ramp-3: #D9628A; --ramp-4: #F6C9DE;
 }
 
+/* ── Case: GDP cross-check — ledger ink, periwinkle, and the evidence in apricot ──────
+   --official stays the site's teal (official statistics, everywhere); the evidence each
+   official figure is checked against gets its own warm hue, validated against this
+   surface for colour-vision separation from the teal. The accent is the case's identity
+   and never a data series. */
+[data-case="gdp"] {
+  --ground: #0D1017; --surface: #151A24; --surface-raised: #1C2330;
+  --ink: #E7E9EF; --ink-muted: #9AA1B2; --hairline: #252C3A;
+  --accent: #9AA8FF;          /* periwinkle — links, eyebrows, the case's identity */
+  --accent-ink: #151B3D;
+  --evidence: #D4833C;        /* apricot — independent evidence series only */
+  --agree: #9AA8FF; --parts: #E88AAE; --unsure: #9AA1B2;
+}
+
 /* ── Light fallback (accessibility/print) ───────────────────────────── */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -204,12 +218,25 @@
     --accent: #A3541B; --accent-ink: #F6E5D6;
     --peer: #2E7A6E; --structure: #6C7686;
   }
+  :root[data-case="gdp"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="gdp"] {
+    --ground: #F8F8F5; --surface: #EEEFEB; --surface-raised: #FFFFFF;
+    --ink: #1A1E28; --ink-muted: #5A6072; --hairline: #DEDFD8;
+    --accent: #3E4DB5; --accent-ink: #E6E9FA;
+    --evidence: #A5591A; --agree: #3E4DB5; --parts: #A8325F; --unsure: #5A6072;
+  }
 }
 :root[data-theme="light"] {
   --ground: #FAF9F5; --surface: #F1EFE8; --surface-raised: #FFFFFF;
   --ink: #1C232E; --ink-muted: #5B6473; --hairline: #E3E0D7;
   --accent: #147A8C; --accent-ink: #E4F2F5;
   --official: #177368; --up: #8A6215; --down: #55688F; --alert: #A6521F;
+}
+:root[data-case="gdp"][data-theme="light"] {
+  --ground: #F8F8F5; --surface: #EEEFEB; --surface-raised: #FFFFFF;
+  --ink: #1A1E28; --ink-muted: #5A6072; --hairline: #DEDFD8;
+  --accent: #3E4DB5; --accent-ink: #E6E9FA;
+  --evidence: #A5591A; --agree: #3E4DB5; --parts: #A8325F; --unsure: #5A6072;
 }
 
 /* ── Base application ───────────────────────────────────────────────── */
