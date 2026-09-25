@@ -24,7 +24,7 @@ import pandas as pd
 
 from config import ALPHA, CROP_YEARS, DATA, GATES, MIN_CITY_PADDY_HA, PANEL_PROVINCES
 from definitions import (CALENDAR_NINO, HARVEST_CENTRE_MONTHS, HARVEST_CENTRE_SENSITIVITY, PERMUTATIONS,
-                         SEED, SPATIAL_K)
+                         SEED, SPATIAL_K, ZERO_FILL_TOLERANCE_HA)
 from mechanism import anomalies
 
 GATE = next(g for g in GATES if g["id"] == "G-K2")
@@ -34,9 +34,24 @@ EVENT = 2023
 
 
 def panel_months() -> pd.DataFrame:
-    m = pd.read_parquet(DATA / "inputs" / "bps_kab_month.parquet")
-    m = m[(~m["is_province_row"]) & m["province"].isin(PANEL_PROVINCES) & m["month"].between(1, 12)].copy()
-    m["bps_code"] = m["region"].astype(str)
+    """Regency x month harvested area, absent months filled with zero only where the published
+    annual total confirms they are nil (definitions.ZERO_FILL_TOLERANCE_HA)."""
+    raw = pd.read_parquet(DATA / "inputs" / "bps_kab_month.parquet")
+    raw = raw[(~raw["is_province_row"]) & raw["province"].isin(PANEL_PROVINCES)].copy()
+    raw["bps_code"] = raw["region"].astype(str)
+    annual = raw[raw["month"] == 0].set_index(["bps_code", "year"])["ha"]
+    m = raw[raw["month"].between(1, 12)].copy()
+    m["zero_filled"] = False
+    add = []
+    for (code, y), g in m.groupby(["bps_code", "year"]):
+        absent = sorted(set(range(1, 13)) - set(g["month"]))
+        if not absent or (code, y) not in annual.index:
+            continue
+        if abs(float(annual[(code, y)]) - float(g["ha"].sum())) <= ZERO_FILL_TOLERANCE_HA:
+            base = g.iloc[0]
+            add += [{**base.to_dict(), "month": k, "ha": 0.0, "zero_filled": True} for k in absent]
+    if add:
+        m = pd.concat([m, pd.DataFrame(add)], ignore_index=True)
     return m
 
 

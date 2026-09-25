@@ -95,6 +95,11 @@ SPATIAL_K = 6
 # The effect in % per 10 days is 100 * beta; G-K3a needs beta <= -0.005 with one-sided p < 0.05.
 # Errors: Conley, uniform kernel, 100 km between regency centroids within a year, plus every
 # pair of years within a regency (serial correlation). Sensitivity: 50 and 200 km.
+# The BPS API leaves out empty cells, so a month absent from a regency's year is either nil
+# ("-") or not available ("..."). It is taken as zero when the year's published annual total
+# equals the sum of its published months within ZERO_FILL_TOLERANCE_HA (checked 2026-09-25: all
+# 16 such West/East Java regency-years match within 2 ha); otherwise that crop year is dropped.
+ZERO_FILL_TOLERANCE_HA = 5.0
 CONLEY_KM = 100.0
 CONLEY_SENSITIVITY_KM = (50.0, 200.0)
 # Predicted exposure: each regency's slope of onset anomaly on season Nino 3.4 over 1981/82-
