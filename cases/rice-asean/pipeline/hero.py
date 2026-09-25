@@ -1,0 +1,326 @@
+"""The dashboard's opening visual and the home-page tile (presentation; judges nothing; outside the freeze).
+
+Panel A, "The rains arriving": every unit of the five regions, drawn from its own simplified
+boundary with faint land around it (Natural Earth 1:10m land, public domain). For each unit: the
+day this season's rains started under its country's rule (BMKG's for the Tonle Sap and Java), the
+unit's own median start over NORMAL (the same rule), and the difference in days. Java's 2026/27
+season is under way; its units stay unfilled until the daily job calls them.
+    -> web/src/data/hero_rains.json
+
+Panel B, "Planting, seen by radar": the stored Sentinel-1 VH backscatter of each pilot window on its
+primary orbit, one frame per acquisition from 2023, averaged to 40 m in linear power, on a
+perceptual greyscale in dB, with the registered detector's planting events of that acquisition
+tinted. Encoded as WebM (VP9) and MP4 (H.264) with ffmpeg (imageio-ffmpeg's static binary).
+    -> web/public/hero/<pilot>.webm, .mp4, <pilot>_poster.png and web/src/data/hero_radar.json
+
+Tile: openstudy/public/tiles/riceasean.svg, the units filling in by start date, looping (SMIL, so
+it animates inside an <img>; a reduced-motion still shows the season's end state).
+
+    uv run --with imageio-ffmpeg python pipeline/hero.py [rains] [radar] [tile]
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import io
+import json
+import math
+import subprocess
+import sys
+import zipfile
+
+import numpy as np
+import pandas as pd
+import requests
+
+import detector
+from checks import COUNTRY, season_start, unit_days
+from config import DATA, PILOTS, RADAR_DETECTOR, REGIONS, REPO, ROOT
+
+WEB = ROOT / "web"
+NE_URL = "https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip"
+NE_DIR = DATA / "raw" / "naturalearth"
+NORMAL = (1991, 2020)
+START = dt.date(2026, 3, 1)                         # the northern search start of this season
+ORDER = ["thai_central", "tonle_sap", "mekong", "central_luzon", "java"]
+IW = 400.0                                          # inset width, SVG units
+BINS = [-15, -5, 5, 15]                             # days early/late: <-15, -15..-5, -5..5, 5..15, >15
+CLASSES = ["e2", "e1", "0", "l1", "l2"]
+TILE_COL = {"e2": "#7FB0FF", "e1": "#4F80CC", "0": "#7D8794", "l1": "#B97B3C", "l2": "#F2A65A"}
+
+
+# ── Panel A ────────────────────────────────────────────────────────────────────────────
+def land():
+    import geopandas as gpd
+
+    NE_DIR.mkdir(parents=True, exist_ok=True)
+    shp = NE_DIR / "ne_10m_land.shp"
+    if not shp.exists():
+        b = requests.get(NE_URL, timeout=300, headers={"User-Agent": "curl/8.5.0"}).content
+        zipfile.ZipFile(io.BytesIO(b)).extractall(NE_DIR)
+    return gpd.read_file(shp)
+
+
+def cls(a):
+    if a is None or not np.isfinite(a):
+        return None
+    return CLASSES[sum(a >= b for b in BINS)]
+
+
+def path_d(geom, proj, tol_px: float) -> str:
+    from shapely.geometry import MultiPolygon, Polygon
+
+    polys = [geom] if isinstance(geom, Polygon) else list(getattr(geom, "geoms", []))
+    out = []
+    for p in polys:
+        if not isinstance(p, Polygon):
+            continue
+        for ring in [p.exterior, *p.interiors]:
+            xy = [proj(x, y) for x, y in ring.coords]
+            if len(xy) < 4:
+                continue
+            area = 0.5 * abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1])))
+            if area < tol_px ** 2 * 4:
+                continue
+            out.append("M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in xy[:-1]) + "Z")
+    return "".join(out)
+
+
+def unit_normals(region: str) -> tuple[pd.Series, pd.DataFrame]:
+    rule, variant = COUNTRY[region]
+    ud = unit_days(region, rule, variant)
+    hist = ud[ud["season"].between(*NORMAL)].dropna(subset=["days"])
+    return hist.groupby("unit_id")["days"].median(), ud
+
+
+def rains() -> dict:
+    import geopandas as gpd
+    from shapely.geometry import box
+
+    units = gpd.read_parquet(DATA / "units.parquet")
+    names = pd.read_parquet(DATA / "unit_summary.parquet").set_index("unit_id")
+    ne = land()
+    java_now = json.loads((DATA / "live" / "java_now.json").read_text())
+    java_on = {u["unit_id"]: u for u in java_now["units"]}
+    lg = json.loads((DATA / "chirps_prelim" / "log.json").read_text())
+    end = dt.date.fromisoformat(max(lg["days"]["preliminary"][-1], java_now["prelim_through"]))
+    regions = []
+    for r in ORDER:
+        g = units[units["region"] == r].copy()
+        w0, s0, e0, n0 = g.total_bounds
+        m = 0.12 * max(e0 - w0, n0 - s0)
+        w0, s0, e0, n0 = w0 - m, s0 - m, e0 + m, n0 + m
+        kx = math.cos(math.radians((s0 + n0) / 2))
+        sc = IW / ((e0 - w0) * kx)
+        ih = (n0 - s0) * sc
+        proj = lambda x, y: ((x - w0) * kx * sc, (n0 - y) * sc)      # noqa: E731
+        tol_deg = 0.7 / sc
+        normals, ud = unit_normals(r)
+        season = 2026
+        cur = ud[ud["season"] == season].set_index("unit_id")
+        start = season_start(r, season)
+        offset = (start - START).days                          # Java's season starts 1 August
+        out_units = []
+        for u in g.itertuples():
+            geom = u.geometry.simplify(tol_deg, preserve_topology=True)
+            d = path_d(geom, proj, 0.7)
+            if not d:
+                continue
+            if r == "java":
+                j = java_on.get(u.unit_id, {})
+                st = j.get("status", "not_yet")
+                days = (dt.date.fromisoformat(j["onset"]) - start).days if j.get("onset") else None
+            else:
+                st = cur.loc[u.unit_id, "status"] if u.unit_id in cur.index else "not_yet"
+                days = cur.loc[u.unit_id, "days"] if u.unit_id in cur.index else None
+                days = None if days is None or not np.isfinite(days) else float(days)
+                if st == "censored":
+                    days = None
+            nrm = normals.get(u.unit_id)
+            a = (days - nrm) if (days is not None and nrm is not None and np.isfinite(nrm)) else None
+            out_units.append({"id": u.unit_id, "n": names.loc[u.unit_id, "name"] if u.unit_id in names.index else "",
+                              "d": d, "t": None if days is None else int(round(days)) + offset,
+                              "a": None if a is None else int(round(a)), "c": cls(a),
+                              "p": 1 if st == "onset_provisional" else 0, "s": st})
+        clip = box(w0, s0, e0, n0)
+        lnd = ne[ne.intersects(clip)].geometry.intersection(clip).simplify(tol_deg * 1.5)
+        land_d = "".join(path_d(gm, proj, 1.2) for gm in lnd if not gm.is_empty)
+        regions.append({"key": r, "name": REGIONS[r]["name"], "country": REGIONS[r]["country"],
+                        "rule": COUNTRY[r][0], "w": IW, "h": round(ih, 1), "land": land_d, "units": out_units,
+                        "season_start": str(start), "offset": offset,
+                        "started": sum(1 for x in out_units if x["t"] is not None),
+                        "n_units": len(out_units)})
+    rec = {"start": str(START), "end": str(end), "days": (end - START).days, "normal": list(NORMAL), "bins": BINS,
+           "classes": CLASSES, "regions": regions,
+           "land_source": "Natural Earth 1:10m land (public domain)",
+           "java": {"season": java_now["season"], "run": java_now["run"], "final_through": java_now["final_through"],
+                    "prelim_through": java_now["prelim_through"]}}
+    (WEB / "src" / "data" / "hero_rains.json").write_text(json.dumps(rec, separators=(",", ":"), ensure_ascii=False))
+    print(f"  rains: {sum(len(x['units']) for x in regions)} units, {(WEB / 'src' / 'data' / 'hero_rains.json').stat().st_size // 1024} KB")
+    return rec
+
+
+# ── Panel B ────────────────────────────────────────────────────────────────────────────
+def grey(v: np.ndarray) -> np.ndarray:
+    """0..1 -> sRGB grey that steps evenly in perceived lightness (CIE L* 10..94)."""
+    L = 10 + 84 * np.clip(v, 0, 1)
+    Y = np.where(L > 8, ((L + 16) / 116) ** 3, L / 903.3)
+    s = np.where(Y <= 0.0031308, 12.92 * Y, 1.055 * Y ** (1 / 2.4) - 0.055)
+    return np.round(255 * np.clip(s, 0, 1)).astype(np.uint8)
+
+
+def ffmpeg() -> str:
+    import imageio_ffmpeg
+
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def radar_video(pilot: str, fps: int = 6, since: str = "2023-01-01") -> dict:
+    r = detector.load(pilot)
+    state, orbit = RADAR_DETECTOR["primary_orbit"][pilot]
+    vh, dates = detector.orbit_stack(r, state, orbit)
+    px, ev = detector.events_for(vh, dates)
+    keep = np.flatnonzero(dates >= pd.Timestamp(since))
+    rows, cols = r["rows"].astype(int) // 2, r["cols"].astype(int) // 2       # 20 m -> 40 m blocks
+    n = int(max(rows.max(), cols.max())) + 1
+    n += n % 2
+    blk = rows * n + cols
+    nb = n * n
+    counts = np.bincount(blk, minlength=nb)
+    paddy = counts > 0
+    ev_day = pd.to_datetime(ev).normalize()
+    frames, stats = [], []
+    vals_all = []
+    for i in keep:
+        v = vh[i].astype("float64")
+        ok = v != detector.NODATA
+        lin = np.where(ok, 10.0 ** (v / 1000.0), 0.0)
+        s = np.bincount(blk[ok], weights=lin[ok], minlength=nb)
+        c = np.bincount(blk[ok], minlength=nb)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            db = np.where(c > 0, 10 * np.log10(s / np.maximum(c, 1)), np.nan)
+        frames.append(db)
+        vals_all.append(db[np.isfinite(db)][::7])
+    lo, hi = np.percentile(np.concatenate(vals_all), [2, 98])
+    lo, hi = math.floor(lo), math.ceil(hi)
+    out_dir = WEB / "public" / "hero"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw = bytearray()
+    tint = np.array([242, 165, 65], dtype=np.float64)
+    bg = np.array([26, 32, 39], dtype=np.uint8)
+    per_frame = []
+    for k, i in enumerate(keep):
+        db = frames[k]
+        g = grey((db - lo) / (hi - lo))
+        rgb = np.repeat(g[:, None], 3, axis=1).astype(np.float64)
+        rgb[~np.isfinite(db)] = bg
+        rgb[~paddy] = bg
+        day = pd.Timestamp(dates[i]).normalize()
+        hit = np.zeros(nb, bool)
+        sel = px[ev_day == day]
+        if len(sel):
+            hit[np.unique(blk[sel])] = True
+        rgb[hit] = 0.35 * rgb[hit] + 0.65 * tint
+        raw += rgb.reshape(n, n, 3).astype(np.uint8).tobytes()
+        per_frame.append({"date": str(day.date()), "events_ha": round(float(len(sel)) * RADAR_DETECTOR["pixel_ha"], 2),
+                          "platform": r["acq"]["platform"].iloc[i]})
+    ff = ffmpeg()
+    base = [ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{n}x{n}", "-r", str(fps),
+            "-i", "-", "-vf", f"scale={2 * n}:{2 * n}:flags=neighbor"]
+    subprocess.run(base + ["-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "38", "-row-mt", "1", "-pix_fmt", "yuv420p",
+                           str(out_dir / f"{pilot}.webm")], input=bytes(raw), check=True)
+    subprocess.run(base + ["-c:v", "libx264", "-crf", "28", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags",
+                           "+faststart", str(out_dir / f"{pilot}.mp4")], input=bytes(raw), check=True)
+    best = int(np.argmax([f["events_ha"] for f in per_frame]))
+    fb = n * n * 3
+    subprocess.run([ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{n}x{n}", "-i", "-",
+                    "-vf", f"scale={2 * n}:{2 * n}:flags=neighbor", "-frames:v", "1",
+                    str(out_dir / f"{pilot}_poster.png")], input=bytes(raw[best * fb:(best + 1) * fb]), check=True)
+    sizes = {k: (out_dir / f"{pilot}{k}").stat().st_size for k in (".webm", ".mp4", "_poster.png")}
+    print(f"  radar {pilot}: {len(keep)} frames {n}x{n}, dB {lo}..{hi}, sizes {sizes}")
+    return {"name": PILOTS[pilot]["name"],
+            "frames": per_frame, "fps": fps, "size_px": n, "res_m": 40, "db": [lo, hi], "orbit": [state, orbit],
+            "poster_frame": best, "files": {"webm": f"hero/{pilot}.webm", "mp4": f"hero/{pilot}.mp4",
+                                            "poster": f"hero/{pilot}_poster.png"}, "bytes": sizes}
+
+
+def radar() -> dict:
+    rec = {"pilots": {p: radar_video(p) for p in ("an_giang", "karawang")},
+           "source": "Copernicus Sentinel-1 RTC via Microsoft Planetary Computer (CC BY 4.0)",
+           "detector": "config.RADAR_DETECTOR (registered): tinted where a planting trough is dated on that acquisition"}
+    (WEB / "src" / "data" / "hero_radar.json").write_text(json.dumps(rec, indent=1))
+    return rec
+
+
+# ── tile ───────────────────────────────────────────────────────────────────────────────
+def centroid(d: str) -> tuple[float, float]:
+    import re
+
+    xy = np.array([[float(a), float(b)] for a, b in re.findall(r"([-\d.]+) ([-\d.]+)", d)])
+    return float(xy[:, 0].mean()), float(xy[:, 1].mean())
+
+
+def tile(rec: dict) -> None:
+    """Units as dots, grouped by colour and by the step of the loop in which they fill, so one SMIL
+    <animate> drives each group (small file, still per-unit data)."""
+    W, H = 400, 240
+    slots = {"thai_central": (6, 6, 90, 116), "tonle_sap": (104, 6, 90, 116), "mekong": (204, 6, 90, 116),
+             "central_luzon": (304, 6, 90, 116), "java": (6, 128, 388, 106)}
+    dur, steps = 9.0, 72
+    total = rec["days"]
+    groups: dict = {}
+    waits, frames = [], []
+    for reg in rec["regions"]:
+        x0, y0, sw, sh = slots[reg["key"]]
+        k = min(sw / reg["w"], sh / reg["h"])
+        ox, oy = x0 + (sw - reg["w"] * k) / 2, y0 + (sh - reg["h"] * k) / 2
+        frames.append(f'<rect x="{x0 - 2}" y="{y0 - 2}" width="{sw + 4}" height="{sh + 4}" rx="5" fill="#131920"/>')
+        rad = 2.3 if reg["key"] != "java" else 1.9
+        for u in reg["units"]:
+            cx, cy = centroid(u["d"])
+            x, y = ox + cx * k, oy + cy * k
+            dot = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad}"/>'
+            if u["t"] is None or u["c"] is None:
+                waits.append(dot)
+                continue
+            step = min(steps - 1, max(1, round(u["t"] / total * 0.88 * steps)))
+            groups.setdefault((u["c"], step), []).append(dot)
+    body = []
+    for (c, step), dots in sorted(groups.items(), key=lambda kv: kv[0][1]):
+        col = TILE_COL[c]
+        body.append(f'<g fill="{col}"><animate attributeName="fill" values="#1E252E;{col}" keyTimes="0;{step / steps:.3f}" '
+                    f'dur="{dur}s" repeatCount="indefinite" calcMode="discrete"/>{"".join(dots)}</g>')
+    svg = f'''<svg viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<style type="text/css">/* <![CDATA[ */
+/* Rice Season Watch: the rains arriving. Every district of the five rice regions lights on the day this
+   season's rains started under its country's rule, coloured by days early (blue) or late (amber) against
+   its own normal; Java's season is under way and its regencies wait as hollow rings. One loop is the
+   season from March to the latest rain on record. Built by cases/rice-asean/pipeline/hero.py. */
+.wt circle {{ fill: none; stroke: #6B7684; stroke-width: 0.9; }}
+@media (prefers-reduced-motion: reduce) {{
+  * {{ animation: none !important; }}
+  animate, animateTransform, animateMotion {{ display: none !important; }}
+}}
+/* ]]> */</style>
+<rect width="{W}" height="{H}" fill="#0D1115"/>
+{"".join(frames)}
+{"".join(body)}
+<g class="wt">{"".join(waits)}</g>
+</svg>
+'''
+    out = REPO / "openstudy" / "public" / "tiles" / "riceasean.svg"
+    out.write_text(svg)
+    print(f"  tile: {len(svg) // 1024} KB, {len(groups)} animated groups -> {out}")
+
+
+def main() -> None:
+    todo = sys.argv[1:] or ["rains", "radar", "tile"]
+    rec = rains() if ("rains" in todo or "tile" in todo) else None
+    if "radar" in todo:
+        radar()
+    if "tile" in todo:
+        tile(rec)
+
+
+if __name__ == "__main__":
+    main()
