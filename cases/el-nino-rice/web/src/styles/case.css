@@ -1,0 +1,41 @@
+/* El Niño case: local token adjustments after the design review (2026-09-26).
+ *
+ * The shared tokens.css copies carry this case's first palette. Their other copies were being
+ * edited by another case at the time, so these corrections live here, scoped to this case, and
+ * supersede the shared values on this case's pages only. Fold them into the shared block the
+ * next time the copies are updated together.
+ *
+ *   - the map's lowest classes reach 3:1 against the panel in both themes, and the ramp shifts
+ *     hue from brown to yellow so neighbouring classes stay apart;
+ *   - "not in the outlook" is a neutral grey at 3:1 with a visible hatch, never a dim ramp step;
+ *   - the light theme's warm pole, pass and inconclusive colours reach 4.5:1 for text;
+ *   - the two series colours that were literals (#199e70, #9085e9) are tokens with light values.
+ */
+[data-case="elnino"] {
+  --late-0: #9A5838; --late-1: #B4602E; --late-2: #D5802F; --late-3: #EDAA48; --late-4: #FFE08A;
+  --idle: #5E6877; --idle-hatch: #9AA3B0;
+  --s-jan: #199e70; --s-rest: #9085e9;
+  --band: rgba(217, 89, 38, 0.32);
+}
+:root[data-theme="light"][data-case="elnino"] {
+  --late-0: #C08447; --late-1: #A0612B; --late-2: #80431C; --late-3: #61300F; --late-4: #3F1D07;
+  --idle: #737C8A; --idle-hatch: #C3C9D2;
+  --warm: #B8471A; --pass: #1A7247; --disclosed: #7A5D0F;
+  --s-jan: #0E7A55; --s-rest: #5B4BC4;
+  --band: rgba(184, 71, 26, 0.26);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-case="elnino"]:not([data-theme="dark"]) {
+    --late-0: #C08447; --late-1: #A0612B; --late-2: #80431C; --late-3: #61300F; --late-4: #3F1D07;
+    --idle: #737C8A; --idle-hatch: #C3C9D2;
+    --warm: #B8471A; --pass: #1A7247; --disclosed: #7A5D0F;
+    --s-jan: #0E7A55; --s-rest: #5B4BC4;
+    --band: rgba(184, 71, 26, 0.26);
+  }
+}
+[data-case="elnino"] .fixme { color: var(--ink-muted); }
+html[data-case="elnino"] { scroll-padding-top: 76px; }
+
+/* Charts drawn twice, wide and narrow, so their text reads at about 12 px at either width. */
+.v-ph { display: none; }
+@media (max-width: 40rem) { .v-dk.chart-only { display: none; } .v-ph { display: block; } }

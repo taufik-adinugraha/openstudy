@@ -1,51 +1,56 @@
 ---
-// Late, not only lost: BPS national monthly rice production, January-April beside the rest of
-// the year. Descriptive, and seen before the checks were written (config.DISCLOSED); the page
-// that uses it says so. Values from national.json (BPS var 2345, tonnes of unhusked grain).
+// BPS national monthly rice production, January-April beside the rest of the year. Descriptive,
+// and seen before the checks were written (config.DISCLOSED); the pages that use it say so.
+// Values from national.json (BPS var 2345, tonnes of unhusked grain). `W` is the drawing width
+// in viewBox units: pages render a wide and a narrow copy so the text reads at about 12 px.
 import { mt, spct, ticks, scale } from "../lib/fmt.js";
+import DataTable from "./DataTable.astro";
 
-interface Props { NAT: any; idp: string; }
-const { NAT, idp } = Astro.props;
+interface Props { NAT: any; idp: string; W?: number; table?: boolean; }
+const { NAT, idp, W = 640, table = true } = Astro.props;
+const narrow = W < 500;
 const Y = NAT.years as any[];
-const W = 960, H = 300, L = 46, R = 12, T = 34, B = 34;
+const H = narrow ? 260 : 290, L = narrow ? 26 : 40, R = 8, T = 34, B = 30;
 const vmax = Math.max(...Y.map((d) => Math.max(d.jan_apr_t, d.may_dec_t ?? 0)));
 const ymax = Math.ceil(vmax / 5e6) * 5e6;
 const y = scale(0, ymax, H - B, T);
 const slot = (W - L - R) / Y.length;
-const bw = Math.min(24, slot / 2 - 5);
+const bw = Math.min(24, slot / 2 - 3);
 const yt = ticks(0, ymax / 1e6, 4);
 const falls = new Set(NAT.large_falls.map((f: any) => f.year));
 const ROWS = Y.map((d) => [d.year, d.jan_apr_t, d.may_dec_t, d.jan_apr_change ?? null, d.may_dec_change ?? null]);
-const top = (v: number) => y(v);
-// a column with a 4px rounded data end, square at the baseline
 const col = (x0: number, v: number) => {
-  const yt0 = top(v), yb = y(0), r = Math.min(4, (yb - yt0) / 2);
+  const yt0 = y(v), yb = y(0), r = Math.min(4, (yb - yt0) / 2);
   return `M${x0} ${yb}V${yt0 + r}Q${x0} ${yt0} ${x0 + r} ${yt0}H${x0 + bw - r}Q${x0 + bw} ${yt0} ${x0 + bw} ${yt0 + r}V${yb}Z`;
 };
+const TABLE = Y.map((d) => [d.year, mt(d.jan_apr_t, 2), d.jan_apr_change == null ? "" : spct(d.jan_apr_change, 1),
+  d.may_dec_t ? mt(d.may_dec_t, 2) : "not yet published", d.may_dec_change == null ? "" : spct(d.may_dec_change, 1)]);
 ---
 <figure class="nat" id={idp}>
   <div class="leg" aria-hidden="true">
-    <span><i class="s1"></i>January–April (the main harvest)</span>
-    <span><i class="s2"></i>May–December</span>
+    <span class="k"><i class="s1"></i>January–April (the main harvest)</span>
+    <span class="k"><i class="s2"></i>May–December</span>
   </div>
   <svg viewBox={`0 0 ${W} ${H}`} role="img"
-    aria-label={`Column chart of national rice production by year, ${Y[0].year} to ${Y[Y.length - 1].year}, in two parts: January to April and May to December. January to April fell sharply in ${[...falls].join(" and ")}.`}>
-    {yt.map((v) => (<g><line class={v === 0 ? "zero" : "grid"} x1={L} x2={W - R} y1={y(v * 1e6)} y2={y(v * 1e6)} /><text class="tk" x={L - 8} y={y(v * 1e6) + 4} text-anchor="end">{v}</text></g>))}
-    <text class="tk" x={L} y={T - 14}>million tonnes of grain</text>
+    aria-label={`Column chart of national rice production by year, ${Y[0].year} to ${Y[Y.length - 1].year}, January to April and May to December. January to April fell sharply in ${[...falls].join(" and ")}.`}>
+    {yt.map((v) => (<g><line class={v === 0 ? "zero" : "grid"} x1={L} x2={W - R} y1={y(v * 1e6)} y2={y(v * 1e6)} /><text class="tk" x={L - 5} y={y(v * 1e6) + 4} text-anchor="end">{v}</text></g>))}
+    <text class="tk" x={L} y={T - 18}>million tonnes of grain</text>
     {Y.map((d, i) => {
       const x0 = L + i * slot + slot / 2 - bw - 1;
       return (
         <g class="yr" data-i={i}>
           <path class="s1" d={col(x0, d.jan_apr_t)} />
           {d.may_dec_t ? <path class="s2" d={col(x0 + bw + 2, d.may_dec_t)} /> : <text class="na" x={x0 + bw + 2 + bw / 2} y={y(0) - 6} text-anchor="middle">…</text>}
-          {falls.has(d.year) && <text class="dl" x={x0 + bw + 1} y={top(Math.max(d.jan_apr_t, d.may_dec_t ?? 0)) - 8} text-anchor="middle">Jan–Apr {spct(d.jan_apr_change, 1)}</text>}
-          <text class="tk" x={L + i * slot + slot / 2} y={H - B + 16} text-anchor="middle">{d.year}</text>
+          {falls.has(d.year) && <text class="dl" x={x0 + bw} y={y(Math.max(d.jan_apr_t, d.may_dec_t ?? 0)) - 6} text-anchor="middle">{narrow ? "" : "Jan–Apr "}{spct(d.jan_apr_change, 1)}</text>}
+          <text class="tk" x={L + i * slot + slot / 2} y={H - B + 16} text-anchor="middle">{narrow ? `'${String(d.year).slice(2)}` : d.year}</text>
           <rect class="hit" x={L + i * slot} y={T} width={slot} height={H - B - T} />
         </g>
       );
     })}
   </svg>
   <div class="ntip" hidden></div>
+  {table && <DataTable caption={`BPS national rice production (${NAT.table}), tonnes of unhusked grain, and the change on the year before`}
+    cols={["Year", "January–April", "Change", "May–December", "Change"]} rows={TABLE} num={[1, 2, 3, 4]} />}
 </figure>
 
 <script is:inline define:vars={{ idp, ROWS }}>
@@ -79,20 +84,20 @@ const col = (x0: number, v: number) => {
   .nat { position: relative; margin: 0; padding: 14px 14px 8px; border: 1px solid var(--hairline);
     border-radius: var(--radius); background: var(--surface); }
   .leg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 4px; }
-  .leg span { display: inline-flex; align-items: center; gap: 6px; }
+  .leg .k { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .leg i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; }
-  .leg .s1, path.s1 { background: #199e70; fill: #199e70; }
-  .leg .s2, path.s2 { background: #9085e9; fill: #9085e9; }
+  .leg .s1, path.s1 { background: var(--s-jan); fill: var(--s-jan); }
+  .leg .s2, path.s2 { background: var(--s-rest); fill: var(--s-rest); }
   svg { display: block; width: 100%; height: auto; overflow: visible; }
   .grid { stroke: var(--hairline); stroke-width: 1; }
   .zero { stroke: var(--ink-muted); stroke-width: 1; }
-  .tk { fill: var(--ink-muted); font-size: 11px; font-family: var(--font-data); }
-  .dl { fill: var(--ink); font-size: 11.5px; font-weight: 600; font-family: var(--font-data); }
+  .tk { fill: var(--ink-muted); font-size: 12px; font-family: var(--font-data); }
+  .dl { fill: var(--ink); font-size: 12px; font-weight: 600; font-family: var(--font-data); }
   .na { fill: var(--ink-muted); font-size: 12px; }
   .hit { fill: transparent; }
   .yr.on .hit { fill: var(--ink); opacity: 0.06; }
   .ntip { position: absolute; z-index: 5; pointer-events: none; max-width: 18rem; padding: 6px 9px;
     border: 1px solid var(--hairline); border-radius: 4px; background: var(--surface-raised);
     color: var(--ink); font-size: 0.8rem; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
-  @media (max-width: 40rem) { .tk { font-size: 22px; } .dl { font-size: 22px; } .nat { padding: 12px 10px 8px; } }
+  @media (max-width: 40rem) { .nat { padding: 12px 10px 8px; } }
 </style>

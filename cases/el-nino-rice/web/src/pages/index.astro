@@ -1,12 +1,14 @@
 ---
-// Case K dashboard — El Niño and Indonesia's rice.
+// Case K dashboard — El Niño and Indonesia's rice. Revised after review (2026-09-26).
 //
 // Four things, in the order a reader needs them: the pre-registered checks at a glance;
-// "waiting for the rain", the 2026/27 onset outlook per regency; forty-five seasons of
-// Java's rains beside the Pacific; and the national harvest split into January-April and
-// the rest of the year. Every figure is imported from the records pipeline/export_web.py
-// wrote from the case's check files (freeze-verified), never typed.
+// "waiting for the rain", the revised 2026/27 onset outlook per regency, flagged as beyond the
+// record and set beside BMKG's official outlook; forty-five seasons of Java's rains beside the
+// Pacific; and the national harvest split into January-April and the rest of the year. Every
+// figure is imported from the records pipeline/export_web.py wrote from the check files
+// (freeze-verified), never typed. Findings only: no interpretation or policy reading.
 import "../styles/tokens.css";
+import "../styles/case.css";
 import OPS from "../data/operational.json";
 // Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
 // the issue template arrive with the operational block, so neither is copied per template.
@@ -23,13 +25,16 @@ import RainMap from "../components/RainMap.astro";
 import WaitingCurve from "../components/WaitingCurve.astro";
 import Mechanism from "../components/Mechanism.astro";
 import NationalChart from "../components/NationalChart.astro";
-import { day, pct, spct, fix, word, STATUS } from "../lib/fmt.js";
+import { day, pct, spct, fix, word, n, wib, STATUS } from "../lib/fmt.js";
 
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
 const cl = (id: string, i: number) => G[id].clauses[i];
 const th = (id: string) => G[id].threshold;
 const O = S.outlook;
+const NB = O.nino_bases;
+const BY = O.beyond;
+const BM = S.bmkg_outlook;
 const CN = C.counts;
 const rangePct = Math.round(O.range * 100);
 const lab = (s: number) => `${s}/${String((s + 1) % 100).padStart(2, "0")}`;
@@ -37,28 +42,40 @@ const seasons = MX.seasons;
 const first = seasons[0].s, last = seasons[seasons.length - 1].s;
 const warmest = [...seasons].sort((a: any, b: any) => b.nino - a.nino).slice(0, 5);
 const warmestAllLate = warmest.every((d: any) => d.a > 0);
+const warmLo = Math.min(...warmest.map((d: any) => d.a)), warmHi = Math.max(...warmest.map((d: any) => d.a));
 const falls = NAT.large_falls;
+const f24 = falls[falls.length - 1], f20 = falls[0];
+const EVENT = lab(f24.year - 1);
 const finalEnd = O.final_through;
-const prelimFrom = (() => { const d = new Date(Date.parse(finalEnd + "T00:00:00Z") + 86400000); return d.toISOString().slice(0, 10); })();
-const g2 = G["G-K2"].detail, g3 = G["G-K3a"].detail, g3b = G["G-K3b"].detail, g4 = G["G-K4"].detail,
-  g5 = G["G-K5"].detail, g6 = G["G-K6"].detail, g1 = G["G-K1"].detail;
+const prelimFrom = new Date(Date.parse(finalEnd + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+const g1 = G["G-K1"].detail, g2 = G["G-K2"].detail, g3 = G["G-K3a"].detail, g3b = G["G-K3b"].detail,
+  g4 = G["G-K4"].detail, g5 = G["G-K5"].detail, g6 = G["G-K6"].detail;
 const zom = S.zom.zom342;
+const area = g3.design.area_by_crop_year_mha;
+const evArea = area[String(f24.year - 1)];
+const otherArea = Object.entries(area).filter(([k]) => Number(k) !== f24.year - 1).map(([, v]) => v as number);
+const near = BY.nearest_seasons_loyo[String(NB.psl.record_max.season)];
+const Jan = `${Number(O.season.slice(0, 4)) + 1}`;
 const outRows = M.regencies.filter((r: any) => r.st === "outlook").sort((a: any, b: any) => a.o.central.localeCompare(b.o.central) || a.n.localeCompare(b.n));
+const hiText = (r: any) => (r.o.hi_capped ? `no onset by ${day(O.cap)}` : day(r.o.hi, { short: true }));
+const G10 = G["G-K10"];
+const scoreBy = G10.threshold.score_by;
 
 // One line per check, built from its record. Thresholds come from the pre-registration
 // (config.GATES, exported with each check), results from the check's own file.
 const RESULT: Record<string, string> = {
-  "G-K0": `Cannot run as written: BMKG publishes no observed onset per season zone. Beside it, not counted: CHIRPS under BMKG's rule lands within one dasarian of BMKG's normal onset in ${pct(zom.within_1_climatology)} of ${zom.zones} Java and Bali zones.`,
-  "G-K1": `Rank correlation ${fix(cl("G-K1", 0).value, 2)} (needs ${th("G-K1").rho}). Predicts each season ${pct(cl("G-K1", 1).value)} better than the average (needs ${pct(th("G-K1").loyo_mae_gain)}). Holds in ${pct(cl("G-K1", 2).value)} of ${g1.regencies} regencies (needs ${pct(th("G-K1").regency_share)}).`,
-  "G-K2": `Median regency's 2023/24 harvest ${fix(g2.median_shift_weeks, 1)} weeks later than normal. ${pct(cl("G-K2", 0).value)} of ${g2.regencies} regencies were ${th("G-K2").weeks_late} or more weeks late (needs ${pct(th("G-K2").regency_share)}); the shift barely follows the onset (${fix(cl("G-K2", 1).value, 2)}, needs ${th("G-K2").rho}).`,
-  "G-K3a": `${spct(g3.primary.pct_per_10d / 100, 2)} harvested area per ten days late: the wrong sign, and not distinguishable from zero. It needed a loss of at least ${th("G-K3a").min_effect_pct_per_10d}%.`,
-  "G-K3b": `From all-irrigated to all-rain-fed the slope changes by ${fix(g3b.gamma_pct_per_10d_per_rainfed_share, 2)} points, well within chance. This data could only detect a difference of ${fix(g3b.minimum_detectable_effect_pct, 1)} points or more.`,
-  "G-K4": `Skill ${fix(cl("G-K4", 0).value, 2)} against the average of the last three years (needs ${th("G-K4").skill}): worse than that simple benchmark. Published as scenarios, not a forecast.`,
-  "G-K5": `The price model stayed within ${pct(th("G-K5").band)} in ${pct(cl("G-K5", 0).value)} of ${g5.models.primary.test_months} test months (needs every month). World and domestic parts not identified.`,
-  "G-K6": `Real rice revenue rose in 2024 in irrigated-dominant provinces (median ${spct(cl("G-K6", 0).value)}) and also in rain-fed-dominant ones (${spct(cl("G-K6", 1).value)}); the check needed the second to fall.`,
+  "G-K0": `Cannot run as written: we found no public archive of BMKG's observed onsets per season zone for past seasons. Beside it, not counted: CHIRPS under BMKG's rule lands within ten days (one dasarian) of BMKG's normal onset in ${pct(zom.within_1_climatology)} of ${zom.zones} Java and Bali zones.`,
+  "G-K1": `Rank correlation ${fix(cl("G-K1", 0).value, 2)} (needs ${th("G-K1").rho}). Its errors were ${pct(cl("G-K1", 1).value)} smaller on average than the long-run average's (needs ${pct(th("G-K1").loyo_mae_gain)}). Holds in ${pct(cl("G-K1", 2).value)} of ${g1.regencies} regencies (needs ${pct(th("G-K1").regency_share)}).`,
+  "G-K2": `The typical regency's harvest came about a week later (${fix(g2.median_shift_weeks, 2)} weeks; later in ${g2.later_count} of ${g2.regencies}). The check needed ${th("G-K2").weeks_late} weeks in ${pct(th("G-K2").regency_share)}; ${pct(cl("G-K2", 0).value, 1)} reached it. The delay did not follow the rain's delay (ρ ${fix(cl("G-K2", 1).value, 2)}).`,
+  "G-K3a": `Within each year, regencies whose rains came later did not lose harvested area (${spct(g3.primary.pct_per_10d / 100, 2)} per ten days late). That rules out a within-year loss of ${th("G-K3a").min_effect_pct_per_10d}% or more; the test cannot see the Java-wide change from year to year.`,
+  "G-K3b": `From all-irrigated to all-rain-fed the slope changes by ${fix(g3b.gamma_pct_per_10d_per_rainfed_share, 2)} points, well within chance. This data could detect only ${fix(g3b.minimum_detectable_effect_pct, 1)} points or more, and "no difference" could not be reached.`,
+  "G-K4": `Skill ${fix(cl("G-K4", 0).value, 2)} against the average of the last ${word(g4.climatology_years)} years (needs ${th("G-K4").skill}). No harvest forecast is issued. The registered fallback is to publish harvest scenarios; none is published yet.`,
+  "G-K5": `The price model stayed within ${pct(th("G-K5").band)} in ${g5.models.primary.months_within_band} of ${g5.models.primary.test_months} test months (needs every month). World and domestic parts not identified.`,
+  "G-K6": `The rice crop was worth more in ${g6.event_year} than normal in ${g6.rose} of ${g6.measured} provinces: irrigated-dominant median ${spct(cl("G-K6", 0).value)}, rain-fed-dominant ${spct(cl("G-K6", 1).value)}. The check needed the second to fall.`,
   "G-K7": "Not yet run. It needs pre-season fertilizer quotas by regency, which are on request, and the Gernas target list.",
-  "G-K8": "Pre-registered for the 2026 dry season. Regency pump allocations are on request.",
-  "G-K9": "Pre-registered for 2026–27. It needs this season's prices and harvest.",
+  "G-K8": "Pre-registered for this season's dry-season crop. Regency pump allocations are on request.",
+  "G-K9": `Pre-registered for ${O.season}. It needs this season's prices and harvest.`,
+  "G-K10": `Added ${day(G10.added.slice(0, 10), { year: true })}, after the review and before any onset. Scores the revised outlook once every regency's onset is dated, by ${day(scoreBy, { year: true })} at the latest.`,
 };
 ---
 
@@ -68,8 +85,8 @@ const RESULT: Record<string, string> = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="Late rains follow a warm Pacific on Java, and this season's Pacific is warmer than any on record. The 2026/27 rain-onset ranges for every Java regency, and the checks that decide what can and cannot be said about the harvest." />
-    <meta name="twitter:description" content="Late rains follow a warm Pacific on Java, and this season's Pacific is warmer than any on record. The 2026/27 rain-onset ranges for every Java regency, and the checks that decide what can and cannot be said about the harvest." />
+    <meta property="og:description" content="See when your regency's rains are expected, and why the dates are uncertain. The checks behind El Niño and Indonesia's rice, and what the last El Niño's records show and do not show." />
+    <meta name="twitter:description" content="See when your regency's rains are expected, and why the dates are uncertain. The checks behind El Niño and Indonesia's rice, and what the last El Niño's records show and do not show." />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -77,38 +94,42 @@ const RESULT: Record<string, string> = {
     <meta property="og:image:height" content="404" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content="Waiting for the rain — El Niño and Indonesia's rice" />
-    <title>Waiting for the rain — El Niño and Indonesia's rice</title>
-    <meta name="description" content="Late rains follow a warm Pacific on Java, and this season's Pacific is warmer than any on record. The 2026/27 rain-onset ranges for every Java regency, and the checks that decide what can and cannot be said about the harvest." />
+    <meta property="og:title" content="El Niño and Indonesia's rice: the checks and the rain outlook" />
+    <title>El Niño and Indonesia's rice: the checks and the rain outlook</title>
+    <meta name="description" content="See when your regency's rains are expected, and why the dates are uncertain. The checks behind El Niño and Indonesia's rice, and what the last El Niño's records show and do not show." />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">EL NIÑO AND RICE · OUTLOOK ISSUED <span class="nb">{day(O.issued_date, { short: true, year: true }).toUpperCase()}</span></span>
+      <span class="stamp dim">EL NIÑO AND RICE · OUTLOOK REVISED <span class="nb">{day(wib(O.issued), { short: true, year: true }).toUpperCase()}</span></span>
     </header>
 
     <main id="content">
       <section class="hero wrap">
         <p class="eyebrow">Java and Bali · the {O.season} rainy season · dashboard</p>
-        <h1>Waiting for the rain</h1>
+        <h1>El Niño and Indonesia's rice: the checks and the rain outlook</h1>
         <p class="lede">
-          On Java the rains start late after a warm Pacific: that link held in every clause of its
-          check. This season's Pacific is warmer than any season on record. In the last El Niño the
-          regency records do not show the harvest arriving measurably later or smaller, and the
-          harvest outlook failed its backtest, so it is not issued as a forecast.
+          Late rains follow a warm Pacific on Java: that link passed every clause of its check. In
+          {EVENT}, the last strong El Niño, the typical West or East Java regency harvested about a week
+          later than normal, short of the two weeks the check required, and neither the delay nor the
+          year's harvested area tracked where the rains came later. Nationally, January–April {f24.year}
+          production was {pct(-f24.jan_apr_change, 1)} below {f24.year - 1}; these regency records, monthly
+          and counting area rather than tonnes, do not show where that fall came from. The rain-onset
+          outlook extends the Pacific link past anything on record, so its dates, not only its ranges, are
+          untested. No harvest forecast is issued.
         </p>
         <div class="tiles">
           <div class="tile">
-            <span class="tl">Rains expected later than normal, median regency</span>
-            <span class="tv">+{Math.round(O.median_days_later)} days</span>
-            <span class="ts">central estimate for {O.regencies} Java regencies; each has a {rangePct}% range</span>
+            <span class="tl">July–September Niño 3.4, this season (estimate)</span>
+            <span class="tv">{fix(NB.psl.estimate, 2)} °C</span>
+            <span class="ts">the highest for those months since {first} in this index (previous high {fix(NB.psl.record_max.value, 2)}, {lab(NB.psl.record_max.season)}); {fix(NB.cpc_v6.estimate, 2)} on CPC's ERSST v6 ONI and {fix(NB.roni.estimate, 2)} on RONI; BMKG's July–September index: {fix(BM.enso_index_jas, 2)}</span>
           </div>
           <div class="tile">
-            <span class="tl">July–September Niño 3.4, this season</span>
-            <span class="tv">{fix(O.nino.estimate, 2)} °C</span>
-            <span class="ts">estimated; the warmest of {first}–{last} was {lab(O.nino_record_max.season)} at {fix(O.nino_record_max.value, 2)}</span>
+            <span class="tl">Rain-onset outlook, median regency (beyond the record)</span>
+            <span class="tv">+{Math.round(O.median_days_later)} days</span>
+            <span class="ts">a straight line extended past every season since {first}; later than any season on record; typical {rangePct}% range {Math.round(BY.range_days.median)} days wide; not BMKG's forecast</span>
           </div>
           <div class="tile">
             <span class="tl">Regencies whose rains have begun</span>
@@ -121,25 +142,30 @@ const RESULT: Record<string, string> = {
             <span class="ts">{CN.fail} failed · {CN.pending} pending · {CN.disclosed} inconclusive</span>
           </div>
         </div>
+        <p class="official">BMKG's official outlook ({day(BM.date, { year: true })}) expects the rains over most of Java in {BM.most_of_java_month.split(" ")[0]}. The ranges here are a research test, to be scored against the record, not a replacement for it.</p>
         <div class="reading">
-          <p><b>What the evidence shows.</b> A warmer Pacific in July–September is followed by later
-          rains on Java, season after season and regency by regency. In 2023/24, the last strong El
-          Niño, the median regency's main harvest came {fix(g2.median_shift_weeks, 1)} weeks later
-          than normal, short of the check's mark, and the year's harvested area did not fall
-          measurably where the rains came later.</p>
-          <p><b>What it does not show.</b> That El Niño leaves the harvest alone. BPS counts regency
-          harvests by month, so a shift of a week or two is hard to see; the regency record holds
-          one strong El Niño; and it counts harvested area, not tonnes of rice. Nationally, the
-          January–April harvest did fall in 2024, and the rest of the year made up part of it.</p>
+          <p><b>What the evidence shows.</b> A warmer Pacific in July–September is followed by later rains
+          on Java, season after season and regency by regency. In {EVENT} the typical regency's main
+          harvest came about a week later than normal, in {g2.later_count} of {g2.regencies} regencies, but
+          by less than the check's mark and no more where the rains were later. Within that year, regencies
+          whose rains came later than the rest of Java did not harvest a smaller area: that rules out a
+          within-year loss of {th("G-K3a").min_effect_pct_per_10d}% or more per ten days late.</p>
+          <p><b>What it does not show.</b> That El Niño leaves the harvest alone. The regency test compares
+          regencies within a year, so a Java-wide fall is outside what it can see: West and East Java
+          harvested {fix(evArea, 2)} Mha in {EVENT} against {fix(Math.min(...otherArea), 2)}–{fix(Math.max(...otherArea), 2)} Mha
+          in the other crop years. The regency record is monthly, holds one strong El Niño and counts area,
+          not tonnes.</p>
         </div>
       </section>
 
       <section class="wrap" id="checks">
         <h2>The checks at a glance</h2>
-        <p class="sub">Written down and committed before any was evaluated; a failed check is shown as
-        failed. Each check's full rule, as committed, is quoted on the <a href={`${CASE_BASE}/article/#checks`}>technical page</a>.
-        Every verdict carries the freeze <code>{S.freeze.short}</code>, the fingerprint of the code and
-        data it was computed from.</p>
+        <p class="sub">Written down and committed before any result was seen (commit {S.preregistration.commit},
+        {day(S.preregistration.when.slice(0, 10), { year: true })}); G-K10 was added on
+        {day(G10.added.slice(0, 10), { year: true })}, before any onset. A failed check is shown as failed.
+        Each check's full rule, as committed, is quoted on the <a href={`${CASE_BASE}/article/#checks`}>technical page</a>.
+        Every verdict carries the freeze <code>{S.freeze.short}</code>, the fingerprint of the code and data it
+        was computed from.</p>
         <ul class="checks">
           {C.gates.map((g: any) => (
             <li class={`chk ${STATUS[g.status].cls}`}>
@@ -155,84 +181,100 @@ const RESULT: Record<string, string> = {
         </ul>
         <p class="note">G-K1's first run returned no correlation at all, because of a bug in how two
         series were lined up; it was fixed and re-run with the thresholds, definitions and inputs
-        unchanged. <a href={`${CASE_BASE}/article/#first-run`}>What happened, in full.</a></p>
+        unchanged. After review every check was re-run under a new freeze; no outcome changed.
+        <a href={`${CASE_BASE}/article/#revisions`}>What changed, in full.</a></p>
       </section>
 
       <section class="wrap" id="rain">
         <h2>Waiting for the rain</h2>
-        <p class="sub">The outlook was issued on {day(O.issued_date, { year: true })}, before any
-        regency's rains had begun, and it will be scored against the record when they do. Each
-        regency's range comes from its own line on Niño 3.4 over {first}–{last}, with that line's
-        past errors and the uncertainty in this season's Niño 3.4.</p>
+        <p class="sub">The revised outlook was issued on {day(wib(O.issued), { year: true })}, before any
+        regency's rains had begun, and check G-K10, registered the same day, says how it will be scored.
+        Each regency's range comes from its own line on Niño 3.4 over {lab(first)} to {lab(last)}, with the
+        line's own uncertainty, its past errors, the uncertainty in this season's Niño 3.4, and the spread
+        between three versions of the index.</p>
+        <p class="official">BMKG's official outlook ({day(BM.date, { year: true })}) expects the rains over most of Java in {BM.most_of_java_month.split(" ")[0]}, and over parts of Java in {BM.parts_of_java_month.split(" ")[0]}. The ranges here are a research test, to be scored against the record, not a replacement for it.</p>
         <div class="callout warn">
-          <p><b>This season is outside the record.</b> Its July–September Niño 3.4 is estimated at
-          {fix(O.nino.estimate, 2)} °C from {O.nino.weeks} weekly readings to {day(O.nino.through)},
-          {fix(O.nino_excess_over_max, 2)} °C above the warmest season the lines were fitted on
-          ({lab(O.nino_record_max.season)}, {fix(O.nino_record_max.value, 2)} °C). So every line is
-          extended beyond anything it has seen, and the ranges, built only from past errors, are
-          likely too narrow.</p>
+          <p><b>This season is outside the record, and so are the dates.</b> July–September Niño 3.4 is
+          estimated at {fix(NB.psl.estimate, 2)} °C ({NB.psl.weeks} weekly readings to {day(NB.psl.through)}), the
+          highest since {first} in this index (previous high {fix(NB.psl.record_max.value, 2)}, {lab(NB.psl.record_max.season)}).
+          No season in {first}–{last} had a median regency this late: the latest, {lab(BY.record_median_regency.season)}, was
+          +{fix(BY.record_median_regency.days, 1)} days. In {BY.later_than_own_latest} of {O.regencies} regencies the central
+          estimate is later than any start on record there, and {BY.central_jan_feb} of {O.regencies} central estimates fall
+          in January or February {Jan}. In {lab(NB.psl.record_max.season)}, a line fitted without that season put the median
+          regency {fix(near.median_pred_minus_actual_days, 1)} days too late, and {pct(near.share_earlier_than_line)} of
+          regencies started earlier than the line said.</p>
         </div>
-        <RainMap M={M} O={O} idp="dash-map" csv={`${CASE_BASE}/data/outlook_2026_27.csv`} />
-        <WaitingCurve M={M} O={O} idp="dash-wait" />
+        <div><RainMap M={M} O={O} idp="dash-map" csv={`${CASE_BASE}/data/outlook_2026_27.csv`} mark={S.thresholds.min_city_paddy_ha} since={first} /></div>
+        <div class="v-dk chart-only"><WaitingCurve M={M} O={O} idp="dash-wait" W={960} /></div>
+        <div class="v-ph"><WaitingCurve M={M} O={O} idp="dash-wait-ph" W={360} H={260} /></div>
         <details class="tablebox">
           <summary>Every regency's range, as a table</summary>
           <div class="tw">
             <table>
-              <caption>The {O.season} onset outlook, issued {day(O.issued_date, { year: true })}, sorted by central estimate</caption>
+              <caption>The revised {O.season} onset outlook, issued {day(wib(O.issued), { year: true })}, sorted by central estimate; {O.range_label}; beyond the record; not BMKG's forecast</caption>
               <thead><tr><th scope="col">Regency</th><th scope="col">Province</th><th scope="col">Normal start</th><th scope="col">Central estimate</th><th scope="col">{rangePct}% range</th><th scope="col">Days later</th><th scope="col">Rain since 1 August, mm (normal)</th></tr></thead>
               <tbody>
                 {outRows.map((r: any) => (
-                  <tr><th scope="row">{r.n}</th><td>{r.p}</td><td>{day(r.o.normal, { short: true })}</td><td>{day(r.o.central, { short: true })}</td><td>{day(r.o.lo, { short: true })} – {day(r.o.hi, { short: true })}</td><td class="num">{Math.round(r.o.later)}</td><td class="num">{r.rain ? `${Math.round(r.rain.mm)} (${Math.round(r.rain.normal_mm)})` : ""}</td></tr>
+                  <tr><th scope="row">{r.n}</th><td>{r.p}</td><td>{day(r.o.normal, { short: true })}</td><td>{day(r.o.central, { short: true })}</td><td>{day(r.o.lo, { short: true })} – {hiText(r)}</td><td class="num">{Math.round(r.o.later)}</td><td class="num">{r.rain ? `${Math.round(r.rain.mm)} (${Math.round(r.rain.normal_mm)})` : ""}</td></tr>
                 ))}
               </tbody>
             </table>
           </div>
         </details>
-        <p class="note">Rain on each regency's paddy is CHIRPS: final to {day(finalEnd)}, preliminary
-        from {day(prelimFrom)} to {day(O.rain_through)}. The outlook was issued under freeze
-        <code>{O.freeze_digest}</code>; between that and the checks' freeze <code>{S.freeze.short}</code>
-        the only change is {O.outlook_code_change_since_its_freeze.code.join(", ")} (the correlation
-        fix), which the outlook does not use. The outlook covers the {O.regencies} Java regencies
-        the mechanism check tested; cities with too little paddy, and Bali, are shown hatched.</p>
+        <p class="note">On other versions of the index the estimate is {fix(NB.cpc_v6.estimate, 2)} (CPC's ERSST v6 ONI)
+        and {fix(NB.roni.estimate, 2)} (RONI), and the median regency's central estimate +{fix(NB.cpc_v6.median_days_later_central, 1)}
+        and +{fix(NB.roni.median_days_later_central, 1)} days, against +{fix(NB.psl.median_days_later_central, 1)} on the index the
+        checks use (PSL). BMKG's end-of-August Niño 3.4 reading, +{fix(BM.nino34_sst_end_august, 2)}, is a single
+        month's sea temperature, not a three-month mean. At Java level a curved line gives +{fix(BY.java_line_vs_quadratic_days.quadratic, 1)}
+        days where the straight line gives +{fix(BY.java_line_vs_quadratic_days.line, 1)}. The {O.regencies} regencies include
+        {M.counts.cities_in_outlook} cities with enough rice fields to test. Rain on each regency's paddy is CHIRPS:
+        final to {day(finalEnd)}, preliminary from {day(prelimFrom)} to {day(O.rain_through)}. The first issue
+        ({day(O.first_issue.issued_date, { year: true })}) stays in the <a href={`${CASE_BASE}/data/outlook_onset_issues.json`}>issue log</a> as issued.</p>
       </section>
 
       <section class="wrap" id="record">
         <h2>{seasons.length} seasons of late rains</h2>
-        <p class="sub">Each season's start of the rains on Java, against the regency's own
-        {S.thresholds.climate_normal[0]}–{S.thresholds.climate_normal[1]} normal, with the slow
-        drift over the decades removed and each regency weighted by its paddy. In each of the
-        {word(warmest.length)} warmest seasons on record the rains came {warmestAllLate ? "late" : "late in most"}.
+        <p class="sub">Each season's start of the rains on Java, against each regency's own
+        {S.thresholds.climate_normal[0]}–{S.thresholds.climate_normal[1]} normal, with the slow drift over the
+        decades removed and each regency weighted by its paddy. In each of the {word(warmest.length)} warmest
+        seasons the rains came {warmestAllLate ? "late" : "late in most"}, by {Math.round(warmLo)} to {Math.round(warmHi)} days.
         The rank correlation with July–September Niño 3.4 is {fix(cl("G-K1", 0).value, 2)}.</p>
-        <Mechanism MX={MX} O={O} idp="dash-mech" />
+        <div class="v-dk chart-only"><Mechanism MX={MX} O={O} idp="dash-mech" W={640} SWIDTH={420} /></div>
+        <div class="v-ph"><Mechanism MX={MX} O={O} idp="dash-mech-ph" W={360} /></div>
       </section>
 
       <section class="wrap" id="national">
-        <h2>Later, and partly made up later in the year</h2>
-        <p class="sub">BPS's national monthly production, split at the end of April. January–April
-        fell {falls.map((f: any) => `${spct(f.jan_apr_change, 1)} in ${f.year}`).join(" and ")},
-        while May–December rose {falls.map((f: any) => `${spct(f.may_dec_change, 1)}`).join(" and ")}
-        in the same years. These national figures were seen before the checks were written, so
-        they are context here, not evidence for any check.</p>
-        <NationalChart NAT={NAT} idp="dash-nat" />
+        <h2>January–April fell; May–December rose</h2>
+        <p class="sub">BPS's national monthly production, split at the end of April. In {f24.year},
+        January–April fell {pct(-f24.jan_apr_change, 1)} and May–December rose {pct(f24.may_dec_change, 1)}, making
+        up about {pct(f24.may_dec_recovered_share)} of the early loss; the whole year was {pct(-f24.whole_year_change, 1)}
+        lower. January–April {f20.year} fell by as much, {pct(-f20.jan_apr_change, 1)}, after a season whose
+        July–September Niño 3.4 was {f20.season_nino > 0 ? "+" : ""}{fix(f20.season_nino, 2)}, not an El Niño, though the
+        rains on Java came {Math.round(f20.season_java_onset_anomaly_days)} days later than normal. These national figures were seen before the
+        checks were written, so they are context here, not evidence for any check.</p>
+        <div class="v-dk chart-only"><NationalChart NAT={NAT} idp="dash-nat" W={960} /></div>
+        <div class="v-ph"><NationalChart NAT={NAT} idp="dash-nat-ph" W={360} /></div>
       </section>
 
       <section class="wrap onward">
         <p>For the same story in plain words, see <a href={`${CASE_BASE}/plain/`}>the plain-language page</a>.
-        The data, each check's rule as committed, the results in full, the first-run bug and the
+        The data, each check's rule as committed, the results in full, the revisions after review and the
         limits are on <a href={`${CASE_BASE}/article/`}>the technical article</a>.</p>
       </section>
 
       <section class="colophon">
         <div>
-          <h3>Measurement</h3>
-          <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b> (openstudy.id): the data, the checks, this dashboard.</p>
-          <p class="sm">Implementation was AI-assisted (Claude), under the builder's direction. The
-          checks and their pass marks were committed before any was evaluated.</p>
+          <h3>Analysis</h3>
+          <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b> (openstudy.id): the data, the checks, the outlook, this dashboard.</p>
+          <p class="sm">Implementation was AI-assisted (Claude), under the builder's direction. The checks
+          and their pass marks were committed before any was evaluated. Any interpretation is published
+          separately and does not change the findings here.</p>
         </div>
         <div>
           <h3>Sources</h3>
-          <p class="sm">Rainfall: CHIRPS (UCSB Climate Hazards Center). Pacific: NOAA CPC. Paddy map:
-          NESEA-Rice10. Harvests and production: BPS. Season zones: BMKG. Boundaries: BPS. Full
+          <p class="sm">Rainfall: CHIRPS v3 (UCSB Climate Hazards Center, CC BY 4.0). Pacific: NOAA PSL and
+          CPC. Paddy map: NESEA-Rice10 (CC BY 4.0). Harvests and production: BPS. Season zones and the official
+          outlook: BMKG. Boundaries: {S.boundaries.name}, {S.boundaries.licence}, {S.boundaries.note}. Full
           citations on the <a href={`${CASE_BASE}/article/#sources`}>technical page</a>.</p>
         </div>
       </section>
@@ -326,6 +368,8 @@ const RESULT: Record<string, string> = {
       td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-data); font-size: 0.8rem; }
 
       .onward p { max-width: 50rem; }
+      .official { max-width: 58rem; margin: 0 0 18px; padding: 10px 14px; border: 1px solid var(--hairline);
+        border-radius: var(--radius); background: var(--surface); font-size: 0.93rem; }
       .colophon { max-width: var(--content-width); margin: 0 auto; padding: 2.4rem clamp(16px, 4vw, 24px) 1rem;
         border-top: 1px solid var(--hairline); display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
       .colophon h3 { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;

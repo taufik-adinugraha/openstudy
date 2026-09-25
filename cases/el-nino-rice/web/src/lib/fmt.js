@@ -59,3 +59,6 @@ const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "e
   "eleven", "twelve"];
 /** A small count as a word, for sentences; larger counts stay numerals. */
 export const word = (k) => WORDS[k] ?? String(k);
+
+/** An ISO UTC timestamp's calendar date in Western Indonesian Time (UTC+7). */
+export const wib = (iso) => new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(0, 10);

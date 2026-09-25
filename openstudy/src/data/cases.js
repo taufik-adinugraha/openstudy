@@ -19,6 +19,7 @@ import W from "./work.json";
 // The GDP cross-check's answer is counted from its own published record (committed, written by
 // cases/gdp-crosscheck/pipeline/export_web.py), so the sentence cannot drift from the page.
 import GDP from "../../../cases/gdp-crosscheck/web/src/data/summary.json";
+import ELNINO from "../../../cases/el-nino-rice/web/src/data/checks.json";
 
 const n = (x) => x.toLocaleString("en-US");
 const pc = (x) => `${Math.round(x * 100)}%`;
@@ -212,6 +213,25 @@ export const CASES = [
       blocker: "No check failed, but two of four have not run. Unrun is not passed, so it cannot be called deployable either way.",
       needs: "The two pending checks run. Its feeds are already near-real-time, so of everything here this is the one whose readiness is a question of evidence rather than engineering.",
     },
+  },
+  {
+    slug: "elnino", dir: "el-nino-rice",
+    question: "El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late?",
+    audience: "If you follow rice stocks, imports or the planting season",
+    answer: "The records cannot tell yet whether the harvest will shrink or only come late. In the last "
+      + `El Niño the harvest in West and East Java came about ${Math.round(
+        ELNINO.gates.find((g) => g.id === "G-K2").detail.median_shift_weeks * 7)} days late, and it was not `
+      + "smaller where the rains came later. This season's rain dates are published as a test, not a forecast.",
+    methods: "/elnino/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "Not yet. The rain dates are published so they can be checked against this season's real rains. Do not plan on them.",
+      blocker: "There is no harvest forecast: tested on past years, ours did worse than a simple average of recent years. The rain dates extend a straight line past every season on record, so they are untested.",
+      needs: "BMKG's actual start dates for each season zone, harvest figures from before BPS changed its method, and regency harvests in tonnes rather than area.",
+    },
+    dash: "Waiting for the rain",
   },
 ];
 

@@ -1,13 +1,17 @@
 ---
-// How many regencies have their rains by each date: in a normal year, and as the 2026/27
-// outlook expects. The horizontal gap between the two curves is the delay. The two faint
-// curves are what the count would be if every regency's rain came at the early or at the
-// late end of its range; they are drawn so the width of the ranges is visible, not as a
-// joint forecast (the ranges are per regency). All values come from map.json.
+// How many regencies have their rains by each date: in a normal year, and as the revised 2026/27
+// outlook expects. The horizontal gap between the two curves is the delay. The shaded band runs
+// between every regency at the early end and every regency at the late end of its range; it shows
+// how wide the ranges are, and is not a joint forecast (the ranges are per regency).
+//
+// `W` is the drawing width in viewBox units. Pages render one wide and one narrow copy and show
+// the one that fits, so text drawn at 12 units is about 12 px on screen at both widths.
 import { day, ticks, scale } from "../lib/fmt.js";
+import DataTable from "./DataTable.astro";
 
-interface Props { M: any; O: any; idp: string; }
-const { M, O, idp } = Astro.props;
+interface Props { M: any; O: any; idp: string; W?: number; H?: number; table?: boolean; }
+const { M, O, idp, W = 960, H = 300, table = true } = Astro.props;
+const narrow = W < 500;
 const rows = M.regencies.filter((r: any) => r.st === "outlook").map((r: any) => r.o);
 const Y0 = Number(O.season.slice(0, 4));
 const t0 = Date.UTC(Y0, 7, 1);
@@ -23,16 +27,18 @@ const count = (key: string) => {
 const C = { normal: count("normal"), central: count("central"), lo: count("lo"), hi: count("hi") };
 const N = rows.length;
 
-const W = 960, H = 300, L = 46, R = 18, T = 16, Bm = 40;
+const L = narrow ? 30 : 46, R = narrow ? 8 : 18, T = 18, Bm = 34;
 const x = scale(0, DMAX, L, W - R);
 const y = scale(0, N, H - Bm, T);
 const step = (arr: number[]) =>
   arr.map((v, k) => `${k === 0 ? "M" : "L"}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join("");
 const band = step(C.lo) + C.hi.map((v, k) => `L${x(DMAX - k).toFixed(1)} ${y(C.hi[DMAX - k]).toFixed(1)}`).join("") + "Z";
-const months = Array.from({ length: 9 }, (_, i) => {
+const firsts = Array.from({ length: 9 }, (_, i) => {
   const m = (7 + i) % 12, yy = Y0 + (7 + i >= 12 ? 1 : 0);
-  return { x: x(sd(`${yy}-${String(m + 1).padStart(2, "0")}-01`)), t: day(`${yy}-${String(m + 1).padStart(2, "0")}-01`).split(" ")[1].slice(0, 3) };
+  const iso = `${yy}-${String(m + 1).padStart(2, "0")}-01`;
+  return { iso, k: sd(iso), x: x(sd(iso)), t: day(iso).split(" ")[1].slice(0, 3) };
 });
+const months = firsts.filter((_, i) => !narrow || i % 2 === 0);
 const yt = ticks(0, N, 4);
 const half = Math.ceil(N / 2);
 const kNormal = C.normal.findIndex((v) => v >= half);
@@ -41,42 +47,42 @@ const through = sd(O.rain_through);
 const isoAt = (k: number) => new Date(t0 + k * 86400000).toISOString().slice(0, 10);
 const halfNormal = day(isoAt(kNormal));
 const halfCentral = day(isoAt(kCentral));
-const rangePct = Math.round(O.range * 100);
+const TABLE = firsts.map((f) => [day(f.iso, { year: true }), C.normal[f.k], C.central[f.k], C.lo[f.k], C.hi[f.k]]);
 ---
 <figure class="wc" id={idp}>
   <figcaption class="wc-cap">
-    <b>Regencies whose rains have begun, by date.</b> Blue: a normal year. Orange: this season as
-    the outlook expects, central estimate; the shaded band runs between every regency starting at
-    the early end and every regency starting at the late end of its {rangePct}% range. Half the
-    {N} regencies normally have their rains by {halfNormal}; this season the central estimate
-    reaches half on {halfCentral}.
+    <b>Regencies whose rains have begun, by date.</b> Blue: a normal year. Orange: this season as the
+    revised outlook expects, central estimate. The shaded band runs from every regency starting at the
+    early end to every regency starting at the late end of its {O.range_label}. Half the {N} regencies
+    normally have their rains by {halfNormal}; the central estimate reaches half on {halfCentral}.
   </figcaption>
   <div class="wc-legend" aria-hidden="true">
-    <span><i class="l-normal"></i>normal year</span>
-    <span><i class="l-central"></i>this season, central estimate</span>
-    <span><i class="l-band"></i>early to late end of the ranges</span>
-    <span><i class="l-obs"></i>on the record so far</span>
+    <span class="k"><i class="l-normal"></i>normal year</span>
+    <span class="k"><i class="l-central"></i>this season, central estimate</span>
+    <span class="k"><i class="l-band"></i>early to late end of the ranges</span>
+    <span class="k"><i class="l-obs"></i>on the record so far</span>
   </div>
   <svg viewBox={`0 0 ${W} ${H}`} class="wc-svg" role="img"
-    aria-label={`Line chart. In a normal year half of the ${N} regencies have their rains by ${halfNormal}; this season's central estimate reaches half on ${halfCentral}. On the record to ${day(O.rain_through)}, ${O.begun} have begun.`}>
+    aria-label={`Line chart, a research test beyond the record. In a normal year half of the ${N} regencies have their rains by ${halfNormal}; this season's central estimate reaches half on ${halfCentral}. On the record to ${day(O.rain_through)}, ${O.begun} have begun.`}>
     {yt.map((v) => (
-      <g><line class="grid" x1={L} x2={W - R} y1={y(v)} y2={y(v)} /><text class="tk" x={L - 8} y={y(v) + 4} text-anchor="end">{v}</text></g>
+      <g><line class="grid" x1={L} x2={W - R} y1={y(v)} y2={y(v)} /><text class="tk" x={L - 6} y={y(v) + 4} text-anchor="end">{v}</text></g>
     ))}
     {months.map((m) => (
-      <g><line class="mt" x1={m.x} x2={m.x} y1={H - Bm} y2={H - Bm + 5} /><text class="tk" x={m.x + 3} y={H - Bm + 18}>{m.t}</text></g>
+      <g><line class="mt" x1={m.x} x2={m.x} y1={H - Bm} y2={H - Bm + 5} /><text class="tk" x={m.x + 2} y={H - Bm + 18}>{m.t}</text></g>
     ))}
     <path class="band" d={band} />
     <path class="ln normal" d={step(C.normal)} />
     <path class="ln central" d={step(C.central)} />
     <line class="obs-ln" x1={x(0)} x2={x(through)} y1={y(O.begun)} y2={y(O.begun)} />
     <circle class="obs" cx={x(through)} cy={y(O.begun)} r="5" />
-    <text class="lab" x={x(kNormal) - 8} y={y(half) - 8} text-anchor="end">normal</text>
-    <text class="lab" x={x(kCentral) + 8} y={y(half) + 16}>this season</text>
-    <text class="tk" x={L} y={T - 4}>regencies</text>
+    <text class="lab" x={x(kNormal) - 6} y={y(half) - 8} text-anchor="end">normal</text>
+    <text class="lab" x={x(kCentral) + 6} y={y(half) + 16}>this season</text>
     <line class="hair" x1="0" x2="0" y1={T} y2={H - Bm} visibility="hidden" />
     <rect class="hit" x={L} y={T} width={W - R - L} height={H - Bm - T} />
   </svg>
   <div class="wc-tip" hidden></div>
+  {table && <DataTable caption={`Regencies with rains begun by the first of each month, of ${N}: normal year, this season's central estimate, and every regency at the early and at the late end of its range`}
+    cols={["Date", "Normal year", "Central estimate", "Early end", "Late end"]} rows={TABLE} num={[1, 2, 3, 4]} />}
 </figure>
 
 <script is:inline define:vars={{ idp, C, DMAX, START: `${Y0}-08-01`, L, R, W, THROUGH: through, BEGUN: O.begun, N }}>
@@ -111,18 +117,18 @@ const rangePct = Math.round(O.range * 100);
   .wc-cap { font-size: 0.88rem; color: var(--ink-muted); line-height: 1.55; margin: 0 0 10px; }
   .wc-cap b { color: var(--ink); }
   .wc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 6px; }
-  .wc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .wc-legend .k { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .wc-legend i { display: inline-block; width: 16px; height: 2px; }
   .l-normal { background: var(--cool); }
   .l-central { background: var(--warm); }
-  .l-band { height: 9px !important; background: var(--warm); opacity: 0.18; }
+  .l-band { height: 10px !important; background: var(--band); }
   .l-obs { width: 9px !important; height: 9px !important; border-radius: 50%; background: var(--ink); }
   .wc-svg { display: block; width: 100%; height: auto; overflow: visible; }
   .grid { stroke: var(--hairline); stroke-width: 1; }
   .mt { stroke: var(--ink-muted); stroke-width: 1; }
-  .tk { fill: var(--ink-muted); font-size: 11px; font-family: var(--font-data); }
-  .lab { fill: var(--ink); font-size: 12px; font-weight: 600; }
-  .band { fill: var(--warm); opacity: 0.14; }
+  .tk { fill: var(--ink-muted); font-size: 12px; font-family: var(--font-data); }
+  .lab { fill: var(--ink); font-size: 13px; font-weight: 600; }
+  .band { fill: var(--band); }
   .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .ln.normal { stroke: var(--cool); }
   .ln.central { stroke: var(--warm); }
@@ -133,6 +139,5 @@ const rangePct = Math.round(O.range * 100);
   .wc-tip { position: absolute; z-index: 5; pointer-events: none; max-width: 19rem; padding: 6px 9px;
     border: 1px solid var(--hairline); border-radius: 4px; background: var(--surface-raised);
     color: var(--ink); font-size: 0.8rem; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
-  /* On a phone the chart is drawn at a third of its width, so its text is scaled up to stay legible. */
-  @media (max-width: 40rem) { .tk { font-size: 24px; } .lab { font-size: 28px; } .wc { padding: 12px 10px 8px; } }
+  @media (max-width: 40rem) { .wc { padding: 12px 10px 8px; } }
 </style>

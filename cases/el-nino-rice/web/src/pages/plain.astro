@@ -1,14 +1,17 @@
 ---
-// El Niño and rice, in plain language.
+// El Niño and rice, in plain language. Revised after review (2026-09-26).
 //
-// The page answers its question first: the rains will be late; whether the harvest shrinks or
-// only slips, the records of the last El Niño cannot tell, so no harvest forecast is issued.
-// Then this season's rain dates, what the last El Niño did and did not show, the five links
-// of the chain and which were tested, what the study cannot say, and how not to read it.
+// Answer first: the records cannot tell yet whether the harvest will shrink or only come late.
+// Then what the last El Niño did and did not show, the mechanism, this season with its map
+// (flagged as beyond the record, beside BMKG's official outlook), the value of the rice crop,
+// the five links and which were tested, how not to read it, what the study cannot tell, and
+// whether anyone can plan with it. Findings only: no interpretation or policy reading.
 //
 // Every figure is imported from the case's records (pipeline/export_web.py). Labels such as
-// the event season are built in this frontmatter, so no digit is typed into the prose.
+// the event season are built in this frontmatter, so no digit is typed into the prose; the
+// glossary scan is handed the frontmatter strings and the map's own text as well.
 import "../styles/tokens.css";
+import "../styles/case.css";
 import OPS from "../data/operational.json";
 // Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
 // the issue template arrive with the operational block, so neither is copied per template.
@@ -18,42 +21,52 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
       OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
+import __map from "../components/RainMap.astro?raw";
 import C from "../data/checks.json";
 import S from "../data/summary.json";
 import MX from "../data/mechanism.json";
 import NAT from "../data/national.json";
 import M from "../data/map.json";
 import RainMap from "../components/RainMap.astro";
-import { day, pct, spct, fix, word, STATUS } from "../lib/fmt.js";
+import { day, pct, spct, fix, word, wib, STATUS } from "../lib/fmt.js";
 
 const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
 const cl = (id: string, i: number) => G[id].clauses[i];
 const O = S.outlook;
+const NB = O.nino_bases;
+const BY = O.beyond;
+const BM = S.bmkg_outlook;
 const lab = (s: number) => `${s}/${String((s + 1) % 100).padStart(2, "0")}`;
 const seasons = MX.seasons;
 const first = seasons[0].s, last = seasons[seasons.length - 1].s;
 const warmest = [...seasons].sort((a: any, b: any) => b.nino - a.nino).slice(0, 5);
 const allLate = warmest.every((d: any) => d.a > 0);
-const g1 = G["G-K1"].detail, g2 = G["G-K2"].detail, g5 = G["G-K5"].detail, g6 = G["G-K6"].detail;
-const lastFall = NAT.large_falls[NAT.large_falls.length - 1];
-const EVENT = lab(lastFall.year - 1);            // the season whose main harvest fell: 2023/24
-const outlook = M.regencies.filter((r: any) => r.st === "outlook").map((r: any) => r.o.central).sort();
+const warmLo = Math.min(...warmest.map((d: any) => d.a)), warmHi = Math.max(...warmest.map((d: any) => d.a));
+const g1 = G["G-K1"].detail, g2 = G["G-K2"].detail, g4 = G["G-K4"].detail, g6 = G["G-K6"].detail;
+const falls = NAT.large_falls;
+const f24 = falls[falls.length - 1], f20 = falls[0];
+const EVENT = lab(f24.year - 1);
 const shiftDays = Math.round(g2.median_shift_weeks * 7);
 const weeksMark = G["G-K2"].threshold.weeks_late;
+const heldIn = Math.round(cl("G-K1", 2).value * g1.regencies);
 const irrigatedN = g6.groups["irrigated-dominant"], rainfedN = g6.groups["rain-fed-dominant"];
+const worse = Math.round((g4.mae_ratio - 1) * 100);
+const miss = Math.round((1 - O.range) * 10);
+const near = O.beyond.nearest_seasons_loyo[String(O.nino_bases.psl.record_max.season)];
+const NINO = "Niño 3.4";          // the index's name; a label, not a figure
 const CHAIN = [
-  { t: "The Pacific warms", d: "An El Niño year: the sea surface in the middle of the Pacific runs warm from mid-year.", s: "measured", w: "Measured by NOAA" },
-  { t: "The rains start late", d: `On Java, the warmer the Pacific in July to September, the later the rains. This held in ${pct(cl("G-K1", 2).value)} of the ${g1.regencies} regencies tested.`, s: "pass", w: "Tested: holds" },
+  { t: "The Pacific warms", d: "In an El Niño year, the sea surface in the middle of the Pacific warms from about mid-year.", s: "measured", w: "Measured by NOAA" },
+  { t: "The rains start late", d: `On Java, the warmer the Pacific in July to September, the later the rains tend to start. In ${heldIn} of the ${g1.regencies} Java regencies we tested, warmer years went with later rains.`, s: "pass", w: "Tested: holds" },
   { t: "Planting waits", d: "Farmers wait for the rain to plant the main crop. This study did not measure planting dates directly.", s: "pending", w: "Not measured" },
-  { t: "The harvest comes later, and may be smaller", d: `In ${EVENT}, the typical regency's harvest came about ${shiftDays} days late, and the year's harvested area did not shrink measurably where the rain was later.`, s: "fail", w: "Tested: not seen" },
-  { t: "Prices rise", d: `Rice prices rose sharply in ${EVENT}. The study could not separate the world market's part from the home harvest's part.`, s: "fail", w: "Tested: not separated" },
+  { t: "The harvest comes later, and may be smaller", d: `In ${EVENT} the typical regency's harvest came about a week late. The delay did not follow the rain, and the harvested area was not smaller.`, s: "fail", w: `Tested: failed, less than the ${word(weeksMark)} weeks the test needed` },
+  { t: "Prices rise", d: `Rice prices rose in ${EVENT}. The study could not separate the world market's part from the home harvest's part.`, s: "fail", w: "Tested: not separated" },
 ];
 const __glossary = glossaryFor(
-  __src.slice(__src.indexOf("\n---", 3)) + " " +
+  __src.slice(__src.indexOf("\n---", 3)) + " " + NINO + " " +
+  CHAIN.map((c) => `${c.t} ${c.d} ${c.w}`).join(" ") + " " + __map + " " +
   [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
 );
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const NINO = "Niño 3.4";          // the index's name; a label, not a figure
 ---
 
 <html lang="en" data-case="elnino" data-theme="dark">
@@ -62,8 +75,8 @@ const NINO = "Niño 3.4";          // the index's name; a label, not a figure
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="The rains will start late on Java this season. Whether that makes the rice harvest smaller or only later, the records of the last El Niño cannot yet tell. Find when your regency's rains are expected." />
-    <meta name="twitter:description" content="The rains will start late on Java this season. Whether that makes the rice harvest smaller or only later, the records of the last El Niño cannot yet tell. Find when your regency's rains are expected." />
+    <meta property="og:description" content="The records cannot tell yet whether Indonesia's rice harvest will shrink or only come late. See when your regency's rains are expected, and why the dates are uncertain." />
+    <meta name="twitter:description" content="The records cannot tell yet whether Indonesia's rice harvest will shrink or only come late. See when your regency's rains are expected, and why the dates are uncertain." />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -73,7 +86,7 @@ const NINO = "Niño 3.4";          // the index's name; a label, not a figure
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
     <meta property="og:title" content="El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late? — in plain language" />
     <title>El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late? — in plain language</title>
-    <meta name="description" content="The rains will start late on Java this season. Whether that makes the rice harvest smaller or only later, the records of the last El Niño cannot yet tell. Find when your regency's rains are expected." />
+    <meta name="description" content="The records cannot tell yet whether Indonesia's rice harvest will shrink or only come late. See when your regency's rains are expected, and why the dates are uncertain." />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
   </head>
   <body>
@@ -89,65 +102,91 @@ const NINO = "Niño 3.4";          // the index's name; a label, not a figure
           <p class="eyebrow">El Niño and rice · written for anyone</p>
           <h1>El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late?</h1>
           <p class="output">
-            The rains will start late on Java this season. Whether that makes the harvest smaller or
-            only later, the records of the last El Niño cannot yet tell. So this study publishes when
-            the rain is likely to start in each regency, and no forecast of the harvest.
+            The records cannot tell yet whether the harvest will shrink or only come late. In the last El
+            Niño, in {EVENT}, the harvest in West and East Java came about a week late. It was not smaller
+            where the rains came later. This season the rains on Java are expected about
+            {Math.round(O.median_days_later)} days later than usual. The Pacific's July to September reading is
+            the highest since {first} on this measure, so that date is a stretch. This page shows when the
+            rains may start in each regency. It does not forecast the harvest.
           </p>
         </section>
 
-        <h2>Late rain after a warm Pacific is well established</h2>
+        <h2>What happened to the harvest last time</h2>
         <p>
-          When the Pacific Ocean runs warm in July to September, the rains on Java start late.
-          We checked {seasons.length} seasons of rainfall, from {lab(first)} to {lab(last)}.
-          In {allLate ? "each" : "most"} of the {word(warmest.length)} warmest, the rains came late.
-          The pattern held in {pct(cl("G-K1", 2).value)} of the {g1.regencies} Java regencies we tested.
+          Across Indonesia, farms produced {pct(-f24.jan_apr_change, 1)} less rice from January to April
+          {f24.year} than a year before. From May to December they produced {pct(f24.may_dec_change, 1)} more.
+          That made up about {word(Math.round(f24.may_dec_recovered_share * 4))} quarters of the early loss; the whole
+          year was {pct(-f24.whole_year_change, 1)} smaller. A fall of the same size, {pct(-f20.jan_apr_change, 1)}, came in
+          January to April {f20.year}, a year without El Niño. We saw these figures before writing our tests, so
+          they do not count as test results.
+        </p>
+        <p>
+          We then looked regency by regency in West and East Java, the two provinces with monthly regency
+          records we could use. There, the main harvest came about {shiftDays} days later than normal in the
+          typical regency, and later in {g2.later_count} of {g2.regencies} regencies. Our test needed
+          {word(weeksMark)} weeks or more in at least {pct(G["G-K2"].threshold.regency_share)} of regencies. Only
+          {pct(cl("G-K2", 0).value)} were that late. The delay was no bigger where the rains had been later.
+          Regencies where the rains came later than elsewhere that year did not harvest a smaller area.
+        </p>
+        <p>
+          So the regency records show a harvest about a week late in {pct(g2.share_later)} of regencies. The delay
+          did not follow the rain, and the harvested area was not smaller. The records count area, not tonnes,
+          so a poorer crop on the same fields would not show.
         </p>
 
-        <h2>This season is warmer than any on record</h2>
+        <h2>A warm Pacific brings late rain to Java</h2>
         <p>
-          The Pacific is now warmer than in any of those seasons. The usual gauge, called {NINO},
-          stands at about {fix(O.nino.estimate, 1)} °C above normal for July to September. The highest
-          before this year was {fix(O.nino_record_max.value, 1)} °C, in {lab(O.nino_record_max.season)}.
+          When the Pacific Ocean runs warm in July to September, the rains on Java tend to start late. We checked
+          {seasons.length} seasons of rainfall, from {lab(first)} to {lab(last)}. In {allLate ? "each" : "most"} of the
+          {word(warmest.length)} warmest, the rains came late, by {Math.round(warmLo)} to {Math.round(warmHi)} days. In
+          {heldIn} of the {g1.regencies} Java regencies we tested, warmer years went with later rains. Here the
+          {g1.regencies} regencies include {M.counts.cities_in_outlook} cities with enough rice fields to test. Java and
+          Bali grow {pct(g4.java_share)} of Indonesia's rice.
+        </p>
+
+        <h2>This year's Pacific is the warmest since {first}</h2>
+        <p>
+          Scientists track El Niño with a sea-temperature reading called {NINO}. For July to September this
+          year it is estimated at about {fix(NB.psl.estimate, 1)} °C above normal. The highest in our record was
+          {fix(NB.psl.record_max.value, 2)} °C, in {lab(NB.psl.record_max.season)}. Other versions of the reading put this
+          year lower, at about {fix(NB.cpc_v6.estimate, 1)} °C, but still above anything in the record.
         </p>
         <p>
-          For the typical Java regency, the rains are expected about {Math.round(O.median_days_later)} days
-          later than usual. The expected dates run from {day(outlook[0])} to {day(outlook[outlook.length - 1])},
-          depending on the regency.
+          For the typical Java regency, the rains are expected about {Math.round(O.median_days_later)} days later
+          than usual, where "usual" means the {S.thresholds.climate_normal[0]}–{S.thresholds.climate_normal[1]} average. No
+          year in our record had rains this late. In the year most like this one, {lab(NB.psl.record_max.season)}, our
+          method put the rains {Math.round(near.median_pred_minus_actual_days)} days later than they came. So these dates stretch
+          the past pattern beyond anything it was built on. The real date may fall outside a regency's range more
+          often than {word(miss)} times in ten.
         </p>
         <p>
-          No season on record was this warm, so these dates stretch past patterns further than they
-          have been tested. The true spread of dates is probably wider than the ranges shown.
+          BMKG, Indonesia's weather and climate agency, gives the official outlook. On {day(BM.date)} it said the
+          rains would start over most of Java in {BM.most_of_java_month.split(" ")[0]}. The dates on this page are a
+          research test, to be checked against the real rains, not a replacement for BMKG's outlook.
         </p>
         <p>
-          As of {day(O.rain_through)}, the rains had not begun in any of the {O.regencies} regencies.
-          The last weeks of that record are early satellite estimates and may be revised.
+          As of {day(O.rain_through)}, the rains had not begun in any of the {O.regencies} regencies. Rainfall after
+          {day(O.final_through)} is an early satellite estimate and may change.
         </p>
       </article>
 
       <div class="mapcol">
-        <RainMap M={M} O={O} idp="plain-map" csv={`${CASE_BASE}/data/outlook_2026_27.csv`} />
+        <RainMap M={M} O={O} idp="plain-map" csv={`${CASE_BASE}/data/outlook_2026_27.csv`} mark={S.thresholds.min_city_paddy_ha} since={first} />
       </div>
 
       <article class="col">
-        <h2>What happened to the harvest last time</h2>
+        <h2>Was the rice crop worth less?</h2>
         <p>
-          The last strong El Niño was in {EVENT}. Across Indonesia, the rice harvested from January to
-          April {lastFall.year} was {pct(-lastFall.jan_apr_change, 1)} smaller than a year before.
-          From May to December it was {pct(lastFall.may_dec_change, 1)} bigger. Part of the early loss
-          was made up later in the year. We knew these national figures before we wrote our tests.
-        </p>
-        <p>
-          We then looked regency by regency, in West and East Java. There, the main harvest came about
-          {shiftDays} days later than normal in the typical regency. Our test asked for at least
-          {word(weeksMark)} weeks in most regencies; only {pct(cl("G-K2", 0).value)} got there.
-          Regencies where the rains came later did not harvest a smaller area over the year.
-        </p>
-        <p>
-          So the regency records do not show the {EVENT} harvest arriving measurably later, or
-          smaller.
+          In {g6.rose} of the {g6.measured} provinces we could measure, the rice crop was worth more in
+          {g6.event_year} than normal, after inflation. This measure is the farm-gate price times the harvest; it
+          leaves out costs. The typical gain was {spct(cl("G-K6", 0).value)} where fields are mostly irrigated
+          ({irrigatedN} provinces) and {spct(cl("G-K6", 1).value)} where they mostly rely on rain ({rainfedN}). We
+          expected the rain-fed provinces to lose. On this measure, they did not. It fell in
+          {g6.fell.map((f: any) => f.province).slice(0, -1).join(", ")} and {g6.fell[g6.fell.length - 1].province}. Province totals cannot show whether some households lost:
+          those whose crop failed, farm workers, and families who buy their rice.
         </p>
 
-        <h2>When the rain is late, in {word(CHAIN.length)} steps</h2>
+        <h2>From a warm Pacific to rice prices, in {word(CHAIN.length)} steps</h2>
         <p>What each step is, and whether this study could test it.</p>
         <ol class="chain">
           {CHAIN.map((c, i) => (
@@ -161,62 +200,56 @@ const NINO = "Niño 3.4";          // the index's name; a label, not a figure
         </ol>
 
         <div class="callout misuse">
-          <p><b>How not to read this.</b> It does not say El Niño leaves the rice harvest alone. It
-          says these records cannot show how much El Niño delays or shrinks it. And the rain dates
-          are about rain, not rice: do not read them as a forecast of a shortage.</p>
+          <p><b>How not to read this.</b> This study does not say El Niño leaves the rice harvest alone. It
+          says the records cannot show how much El Niño delays or shrinks the harvest. The rain dates are
+          about rain, not rice. Do not read them as a forecast of a rice shortage.</p>
         </div>
 
         <section class="limits">
           <h2>What this study cannot tell you</h2>
           <ul>
-            <li>BPS publishes regency harvests by month. A harvest that slips by a week or two can
-            stay inside the same month and not show.</li>
-            <li>BPS's current way of counting the harvest, and so the regency records, begin in
-            {NAT.years[0].year}. They hold one strong El Niño.</li>
-            <li>Regencies report the area harvested, not the tonnes of rice. A poor crop on the same
-            fields still counts in full.</li>
-            <li>We built a forecast of the January to April harvest and tested it on past years. It did
-            worse than simply averaging the last three years, so we do not publish it as a forecast.</li>
-            <li>We could not tell how much of the {EVENT} price rise came from the world market and how
-            much from the harvest at home.</li>
-            <li>BMKG publishes the normal start of the rains for each of its zones, not the measured
-            start each year, so one of our checks could not run.</li>
+            <li>BPS, Indonesia's statistics agency, publishes regency harvests by month. A harvest that slips by
+            a week or two can stay inside the same month and not show.</li>
+            <li>BPS began its current way of counting the harvest in {NAT.years[0].year}. Since then there has been
+            only one strong El Niño.</li>
+            <li>Regencies report the area harvested, not the tonnes of rice. A poor crop on the same fields
+            still counts in full.</li>
+            <li>We built a forecast of the January to April harvest and tested it on past years. Its misses were
+            about {worse}% bigger than simply averaging the last {word(g4.climatology_years)} years, so we do not
+            publish it as a forecast.</li>
+            <li>We could not tell how much of the {EVENT} price rise came from the world market and how much from
+            the harvest at home.</li>
+            <li>We found no public record of BMKG's measured start of the rains in each of its zones for past
+            seasons, so we could not check our start dates against BMKG's.</li>
           </ul>
         </section>
 
-        <h2>Farmers</h2>
-        <p>
-          Province by province, rice farmers' income from rice, after inflation, rose in {lastFall.year}.
-          It rose where fields are mostly irrigated ({irrigatedN} provinces, typical gain
-          {spct(cl("G-K6", 0).value)}) and also where fields mostly rely on rain ({rainfedN} provinces,
-          {spct(cl("G-K6", 1).value)}). We expected the mostly rain-fed provinces to lose, and on this
-          measure they did not. Province totals cannot show which households lost: those whose crop
-          failed, farm workers, and families who buy their rice.
-        </p>
-
-        <h2 id="operations">Could this run in daily operations?</h2>
-        <p>
-          <span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span> — {OPS.scope}
-        </p>
-        <p>{OPS.preamble}</p>
-        <p><b>What stops it.</b> {OPS.blocker}</p>
+        <h2 id="operations">Can you plan with this?</h2>
+        <p>{OPS.scope}</p>
+        <p>{OPS.blocker}</p>
         <p><b>What it would need.</b> {OPS.needs}</p>
+        <p>The data also arrive in batches after the fact, not as a live feed. The site's readiness rating for
+        this case is "{OPS.verdict}".</p>
 
         <h2>What comes next</h2>
         <p>
-          The rain dates will be checked against the record once this season's rains have fallen.
-          Tests of whether the 2026 water pumps and the rice reserves softened this El Niño wait for
-          this season's harvest and prices.
+          The rain dates will be checked against the record once this season's rains have fallen, by a test we
+          wrote down on {day(G["G-K10"].added.slice(0, 10), { year: true })}, before any rain had started. Later
+          tests ask whether the water pumps allocated to regencies before this season protected dry-season crops,
+          and whether the rice reserves kept prices down.
         </p>
 
         <h2>Who did this</h2>
         <p>
-          Taufik Adi Nugraha (openstudy.id) built the measurement. The tests and their pass marks were written down and made public before any
-          result was seen, and a failed test is shown as failed.
+          Taufik Adi Nugraha (openstudy.id) did the analysis on this page. The tests and their pass marks were
+          written down and committed before any result was seen (commit {S.preregistration.commit},
+          {day(S.preregistration.when.slice(0, 10), { year: true })}). Some national figures had been seen before;
+          they are listed on the technical page. A failed test is shown as failed. Any interpretation is
+          published separately and does not change the findings here.
         </p>
 
         <p>
-          The methods, each test as it was written, and the full results are on
+          The methods, each test as it was written, the changes made after review and the full results are on
           <a href={`${CASE_BASE}/article/`}>the technical article</a>, and
           <a href={`${CASE_BASE}/`}>the dashboard</a> has every regency's dates and the
           {seasons.length}-season record. Every figure here is read from the same files as those.
@@ -241,9 +274,9 @@ const NINO = "Niño 3.4";          // the index's name; a label, not a figure
           <a href="/">openstudy.id</a>
         </p>
         <p class="foot">
-          Rainfall from CHIRPS; the Pacific from NOAA; harvests and production from BPS; the rain
-          outlook issued {day(O.issued_date, { year: true })}. Written to be read without a background
-          in climate or statistics; nothing was rounded to make a point.
+          Rainfall from CHIRPS; the Pacific from NOAA, the US ocean and weather agency; harvests and production
+          from BPS; the official outlook from BMKG. The rain dates were revised on {day(wib(O.issued), { year: true })}.
+          Figures are rounded for reading; exact values are on the technical article.
         </p>
         <p class="fixme">
           <b>Found something wrong on this page?</b>

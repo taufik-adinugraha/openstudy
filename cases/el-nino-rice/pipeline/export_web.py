@@ -4,45 +4,51 @@ Nothing here computes a verdict. Every check was evaluated by its own script and
 validate.py into data/stats.json; this reads those records and writes small view models:
 
   web/src/data/checks.json     every check: its rule as committed, its status, its numbers
-  web/src/data/summary.json    the figures the prose quotes (outlook, freeze, paddy, BMKG zones)
+  web/src/data/summary.json    the figures the prose quotes (outlook, freeze, paddy, BMKG)
   web/src/data/mechanism.json  45 seasons of Java onset anomaly beside July-September Nino 3.4
   web/src/data/national.json   BPS national production, January-April and the rest of the year
   web/src/data/map.json        Java and Bali regencies as simplified SVG paths, with each
-                               regency's 2026/27 onset range and its rain so far
+                               regency's 2026/27 onset range (the revised issue) and rain so far
   web/public/data/stats.json   the gate record, exactly as validate.py wrote it (ops/gates reads it)
   web/public/data/outlook_onset_issues.json   the append-only outlook issues, for scoring
-  web/public/data/outlook_2026_27.csv         the latest issue as a table
+  web/public/data/outlook_2026_27.csv         the latest issue as a table, with its caveats
 
-The retail price series (PIHPS, "all rights reserved") is NOT exported: only the model's
-errors and the world/domestic split, as the check record holds them.
+PIHPS ("all rights reserved") is not exported in any form that would rebuild it: after review
+(2026-09-26) not even the model's per-month errors, which with the coefficient and the public
+import-parity series gave the index back. Only summary statistics and the R-K1 split.
 
-This file sits in pipeline/, which freeze.py hashes, so adding it changes the fingerprint.
-Before exporting, the fingerprint is recomputed WITHOUT this file and must equal the freeze
-the verdicts carry: that proves no check's code or input moved since the checks ran.
+freeze.py lists this file as a page exporter, outside the fingerprint. Before writing, the
+fingerprint is recomputed and must equal the freeze the verdicts carry.
+
+BMKG's official outlook (press release, 22 September 2026) is read from the saved page in
+data/raw/context/ and its figures parsed out of the text, so none is typed here.
 """
 
 from __future__ import annotations
 
 import csv
 import datetime as dt
-import hashlib
+import html
 import io
 import json
+import re
 import shutil
 
 import numpy as np
 import pandas as pd
 
-from config import ALPHA, CLIMATE_NORMAL, DATA, DISCLOSED, GATES, ISSUE_DATES, MIN_CITY_PADDY_HA, ONSET_RULE, ONSET_SENSITIVITY, ROOT
-from definitions import (BALI_PROVINCES, CONLEY_KM, CONLEY_SENSITIVITY_KM, JAVA_PROVINCES, MIN_PADDY_CELLS_HA,
-                         OUTLOOK_DRAWS, PERMUTATIONS)
+from config import (ALPHA, CLIMATE_NORMAL, DATA, DISCLOSED, GATES, ISSUE_DATES, MIN_CITY_PADDY_HA, ONSET_RULE,
+                    ONSET_SENSITIVITY, ROOT)
+from definitions import (BALI_PROVINCES, CONLEY_KM, CONLEY_SENSITIVITY_KM, FARMERS, JAVA_PROVINCES,
+                         MIN_PADDY_CELLS_HA, NINO_SOURCE, OUTLOOK_DRAWS, PERMUTATIONS, PRICE_FIT_END, PRICE_TEST)
 from freeze import fingerprint
 
 SRC = ROOT / "web" / "src" / "data"
 PUB = ROOT / "web" / "public" / "data"
-SELF = "pipeline/export_web.py"
 SEASON = 2026
 PROVINCES = {**JAVA_PROVINCES, **BALI_PROVINCES}
+PROVINCE_LABEL = {"DI Yogyakarta": "D.I. Yogyakarta"}          # BPS's spelling
+NAME_FIX = {"Karang Asem": "Karangasem", "Gunung Kidul": "Gunungkidul", "Wadung Kedungombo": "Waduk Kedungombo"}
 
 # map geometry: simplification tolerance (degrees) and the smallest island part kept
 SIMPLIFY_DEG = 0.008
@@ -51,6 +57,24 @@ MIN_PART_DEG2 = 0.0004
 VIEW_W = 1000.0
 BREAK_STEP = 15                          # map legend: days later than normal, in steps of this
 NOT_REGENCY = ("Waduk", "Wadung", "Hutan")
+
+# Citations: facts about sources, not findings
+PREREGISTRATION = {"commit": "66dde11", "when": "2026-09-25 13:03 WIB"}
+BOUNDARIES = {"name": "HDX COD-AB Indonesia administrative boundaries (OCHA; source BPS)", "licence": "CC BY-IGO",
+              "dated": "2020-04-08", "url": "https://data.humdata.org/dataset/cod-ab-idn",
+              "note": "simplified for the web"}
+BMKG_RELEASE = {"url": "https://www.bmkg.go.id/siaran-pers/bmkg-el-nino-sangat-kuat-sedang-terjadi-musim-hujan-"
+                       "2026-2027-diprediksi-datang-lebih-lambat",
+                "file": "raw/context/bmkg_siaran_pers_20260922.html", "date": "2026-09-22"}
+BPS_TABLES = [
+    {"what": "national monthly production (rice and maize)", "table": "var 2345, domain 0000"},
+    {"what": "West Java harvested area by regency and month", "table": "var 935, domain 3200"},
+    {"what": "East Java harvested area by regency and month", "table": "var 578, domain 3500"},
+    {"what": "Central Java harvested area by regency and year", "table": "var 463, domain 3300"},
+    {"what": "provincial area and production, annual 2018-2024", "table": "var 1498, domain 0000"},
+    {"what": "rural consumer price index (IKRT)", "table": "var 1718, domain 0000"},
+    {"what": "farm-gate paddy prices by province", "table": "Statistik Harga Produsen Gabah, editions 2018-2024"},
+]
 
 
 def r(x, nd=4):
@@ -77,18 +101,22 @@ def write(path, obj) -> None:
     print(f"  wrote {path.relative_to(ROOT)}  ({len(text) / 1024:.1f} KB)")
 
 
+def fixname(s: str) -> str:
+    return NAME_FIX.get(s, s)
+
+
 # ── the freeze ──────────────────────────────────────────────────────────────────────
 def verified_freeze(stats: dict) -> dict:
-    digest, body = fingerprint()
-    body["code"].pop(SELF, None)
-    without_self = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+    digest, _ = fingerprint()
     frozen = stats["freeze"]["digest"]
-    if without_self != frozen:
-        raise SystemExit(f"code or inputs moved since freeze {frozen[:8]} (now {without_self[:8]} without "
-                         f"{SELF}); the verdicts on disk were not computed from what is here")
+    if digest != frozen:
+        raise SystemExit(f"code or inputs moved since freeze {frozen[:8]} (now {digest[:8]}); "
+                         "the verdicts on disk were not computed from what is here")
     history = load("freeze.json")
-    return {"digest": frozen, "short": frozen[:8], "frozen": stats["freeze"]["frozen"],
-            "records": len(history), "verified_without_export": True}
+    last = history[-1]
+    return {"digest": frozen, "short": frozen[:8], "frozen": stats["freeze"]["frozen"], "records": len(history),
+            "note": last.get("note"), "revisions": last.get("revisions", []), "verified": True,
+            "previous": [{"short": h["digest"][:8], "frozen": h["frozen"]} for h in history[:-1]]}
 
 
 def freeze_diff(a: str, b: str) -> dict:
@@ -114,35 +142,39 @@ def clauses_of(rec: dict) -> list:
     return out
 
 
+def as_list(x):
+    return x if isinstance(x, list) else ([x] if x else [])
+
+
 def check_detail(gid: str, rec: dict, names: dict) -> dict:
     if gid == "G-K1":
         p, s = rec["primary"], rec["sensitivity_40mm"]
         first = load("check_G-K1.first_run_nan.json")
         return {"regencies": p["regencies"], "censored": p["censored_regency_seasons"],
                 "loyo": {k: r(v, 2) for k, v in p["loyo"].items()},
-                "permutations": rec["permutations"],
-                "excluded_little_paddy": len(rec["excluded"]["too_little_paddy"]),
-                "excluded_no_distinct_onset": len(rec["excluded"]["no_distinct_onset"]),
-                "sensitivity_40mm": {"pass": s["pass"], "clauses": clauses_of(s),
-                                     "censored": s["censored_regency_seasons"]},
-                "run_history": rec["run_history"],
+                "permutations": rec["permutations"], "basis_permutations": rec.get("basis_permutations"),
+                "excluded": [{"code": c, "name": fixname(v["name"]), "size_ha": v["size_ha"], "basis": v["size_basis"]}
+                             for c, v in rec.get("excluded_detail", {}).items()],
+                "sensitivity_40mm": {"pass": s["pass"], "clauses": clauses_of(s), "censored": s["censored_regency_seasons"]},
+                "sensitivity_basis": {b: {"pass": v["pass"], "clauses": clauses_of(v), "source": v["source"]}
+                                      for b, v in rec.get("sensitivity_basis", {}).items()},
+                "nino_source": rec.get("nino_source"),
                 "first_run": {"status": first["status"], "clauses": clauses_of(first["primary"]),
                               "regency_rho_nan": int(sum(1 for v in first["primary"]["regency_rho"].values()
                                                          if v is None or (isinstance(v, float) and not np.isfinite(v))))}}
     if gid == "G-K2":
-        pts = [{"c": k, "n": names.get(k, k), "shift": r(v, 2), "anom": r(rec["onset_anomaly_days"].get(k), 1)}
+        pts = [{"c": k, "n": fixname(names.get(k, k)), "shift": r(v, 2), "anom": r(rec["onset_anomaly_days"].get(k), 1)}
                for k, v in rec["shift_weeks"].items()]
-        sh = np.array([p["shift"] for p in pts])
-        return {"regencies": rec["regencies"], "median_shift_weeks": r(rec["median_shift_weeks"], 2),
-                "share_2wk": r(np.mean(sh >= 2.0)), "share_later": r(np.mean(sh > 0)),
-                "max_shift": r(sh.max(), 1), "min_shift": r(sh.min(), 1),
+        return {"regencies": rec["regencies"], "median_shift_weeks": r(rec["median_shift_weeks"], 3),
+                "share_later": r(rec["share_later"]), "later_count": rec["later_count"],
                 "sensitivity": {k: {kk: r(vv, 3) for kk, vv in v.items()} for k, v in rec["sensitivity"].items()},
-                "permutations": rec["permutations"], "points": pts}
+                "descriptive": rec["descriptive"], "permutations": rec["permutations"], "points": pts}
     if gid == "G-K3a":
         keep = ("pct_per_10d", "se", "p_one_sided", "n", "regencies")
         sens = {k: {kk: r(vv * 100 if kk == "se" else vv, 3) for kk, vv in v.items() if kk in keep}
                 for k, v in rec["sensitivity"].items()}
         prim = {k: r(v * 100 if k == "se" else v, 3) for k, v in rec["primary"].items() if k in keep}
+        d = rec["design"]
         return {"primary": prim, "sensitivity": sens,
                 "iv_first_stage_t": r(rec["sensitivity"]["iv_predicted_exposure"]["first_stage_t"], 2),
                 "placebo": {"slopes_pct": {k: r(100 * v, 3) for k, v in rec["placebo"]["slopes"].items()},
@@ -150,13 +182,18 @@ def check_detail(gid: str, rec: dict, names: dict) -> dict:
                 "timing": {"pct_per_10d": r(rec["timing"]["jan_apr_area"]["pct_per_10d"], 3),
                            "se": r(100 * rec["timing"]["jan_apr_area"]["se"], 3),
                            "p_one_sided": r(rec["timing"]["jan_apr_area"]["p_one_sided"], 3)},
-                "outcome": rec["outcome"], "se_unit": "percentage points per 10 days",
-                "conley_km": CONLEY_KM, "conley_sensitivity_km": list(CONLEY_SENSITIVITY_KM)}
+                "design": {"sd_onset_raw_10d": r(d["sd_onset_raw_10d"], 2), "sd_onset_after_fe_10d": r(d["sd_onset_after_fe_10d"], 2),
+                           "variance_removed_share": r(d["variance_removed_share"], 3),
+                           "one_sided_95_bound_pct": r(d["one_sided_95_bound_pct"], 2), "power_at_mark": r(d["power_at_mark"], 3),
+                           "mde_pct": r(d["mde_pct"], 2), "area_by_crop_year_mha": d["area_by_crop_year_mha"],
+                           "mean_anomaly_by_year_days": d["mean_anomaly_by_year_days"]},
+                "outcome": rec["outcome"], "conley_km": CONLEY_KM, "conley_sensitivity_km": list(CONLEY_SENSITIVITY_KM)}
     if gid == "G-K3b":
         keys = ("gamma_pct_per_10d_per_rainfed_share", "se_pct", "p_one_sided", "no_difference_margin_pct",
                 "minimum_detectable_effect_pct", "main_effect_pct_same_sample", "regencies", "n")
         d = {k: r(rec[k], 3) for k in keys}
         d["ci90_pct"] = [r(x, 3) for x in rec["ci90_pct"]]
+        d["ci90_half_width_pct"] = r((rec["ci90_pct"][1] - rec["ci90_pct"][0]) / 2, 2)
         d["rainfed_share"] = {k: r(v, 3) for k, v in rec["rainfed_share"].items()}
         return d
     if gid == "G-K4":
@@ -169,22 +206,32 @@ def check_detail(gid: str, rec: dict, names: dict) -> dict:
         return {"skill_by_issue_day": {k: r(v, 3) for k, v in rec["skill_by_issue_day"].items()},
                 "java_share": r(rec["java_share"], 3), "scored_against": rec["scored_against"],
                 "mae_forecast_t": round(float(np.mean(ae_f))), "mae_climatology_t": round(float(np.mean(ae_c))),
-                "issues": len(bt), "targets": sorted({b["target"] for b in bt}), "backtest": bt}
+                "mae_ratio": r(float(np.mean(ae_f) / np.mean(ae_c)), 3),
+                "issues": len(bt), "targets": sorted({b["target"] for b in bt}), "backtest": bt,
+                "notes": {k: (r(v, 3) if isinstance(v, float) else [r(x, 3) for x in v] if isinstance(v, list) else v)
+                          for k, v in rec["notes"].items()},
+                "climatology_years": 3,
+                "stale_annual": {k: v for k, v in load("inputs/bps_checks.json").get("stale_tahunan_2345", {}).items()}}
     if gid == "G-K5":
         m = rec["models"]
         return {"models": {k: {"share_within_band": r(v["share_within_band"], 3), "max_abs_error": r(v["max_abs_error"], 3),
-                               "mape": r(v["mape"], 3), "fit_months": v["fit_months"], "test_months": v["test_months"]}
+                               "mape": r(v["mape"], 3), "fit_months": v["fit_months"], "test_months": v["test_months"],
+                               "months_within_band": int(round(v["share_within_band"] * v["test_months"]))}
                            for k, v in m.items()},
-                "errors": [{"m": k, "e": r(v, 4)} for k, v in m["primary"]["errors"].items()],
                 "elasticity_parity": r(m["primary"]["coef"]["log_parity"], 4),
                 "split": {k: (r(v, 2) if isinstance(v, float) else v) for k, v in rec["split_R-K1"].items()},
-                "price_series": rec["price_series"]}
+                "price_variation": {k: (r(v, 3) if isinstance(v, float) else v) for k, v in rec["price_variation"].items()},
+                "price_series": rec["price_series"], "fit_end": list(PRICE_FIT_END), "test": [list(t) for t in PRICE_TEST]}
     if gid == "G-K6":
-        return {"groups": rec["groups"], "run_history": rec["run_history"],
+        ps = rec["provinces"]
+        return {"groups": rec["groups"], "event_year": FARMERS["event_year"], "normal_years": list(FARMERS["normal_years"]),
+                "rose": sum(1 for p in ps if p["revenue_change"] > 0), "measured": len(ps),
+                "fell": [{"province": p["province"], "revenue": r(p["revenue_change"], 4)} for p in ps if p["revenue_change"] <= 0],
+                "price_outweighed": sum(1 for p in ps if p["price_change"] > 0 and p["production_change"] < 0 and p["revenue_change"] > 0),
                 "provinces": [{"province": p["province"], "group": p["group"],
                                "revenue": r(p["revenue_change"], 4), "price": r(p["price_change"], 4),
                                "production": r(p["production_change"], 4), "irrigated": r(p["irrigated_share"], 3)}
-                              for p in rec["provinces"]]}
+                              for p in ps]}
     if gid == "G-K0":
         return {"needs": rec.get("needs"), "beside_it": rec.get("beside_it")}
     return {}
@@ -197,16 +244,37 @@ def checks(stats: dict, names: dict) -> dict:
         f = DATA / f"check_{g['id']}.json"
         rec = load(f.name) if f.exists() else {}
         out.append({"id": g["id"], "name": g["name"], "kind": g["kind"], "rule": g["rule"],
-                    "threshold": pre[g["id"]]["threshold"],
+                    "threshold": pre[g["id"]]["threshold"], "added": pre[g["id"]].get("added"),
                     "status": g["status"], "outcome": g.get("outcome"), "decision": g.get("decision"),
                     "evaluated": f.exists(), "clauses": clauses_of(rec) if rec else [],
+                    "run_history": as_list(rec.get("run_history")) if rec else [],
                     "detail": check_detail(g["id"], rec, names) if rec else {}})
     counts = {s: sum(1 for c in out if c["status"] == s) for s in ("pass", "fail", "pending", "disclosed")}
     return {"gates": out, "counts": counts, "total": len(out), "alpha": ALPHA,
             "issue_dates": list(ISSUE_DATES), "reporting_rules": stats["reporting_rules"]}
 
 
-# ── the outlook and the season so far ───────────────────────────────────────────────
+# ── BMKG's official outlook, parsed from the saved release ───────────────────────────
+def bmkg_outlook() -> dict | None:
+    f = DATA / BMKG_RELEASE["file"]
+    if not f.exists():
+        return None
+    t = html.unescape(re.sub(r"<[^>]+>", " ", f.read_text(errors="ignore")))
+    t = re.sub(r"\s+", " ", t)
+    num = lambda s: float(s.replace(".", "").replace(",", "."))
+    late = re.search(r"(\d+) ZOM atau ([\d,]+)% luas daratan Indonesia mengalami musim hujan mundur", t)
+    nino = re.search(r"Nino3\.4 [^.]*? sebesar \+([\d,]+) dengan nilai indeks ENSO periode Juli-Agustus-September "
+                     r"\(JAS\) sebesar \+([\d,]+)", t)
+    nov = re.search(r"mulai November di antaranya yaitu ([^.]*?sebagian Jawa)", t)
+    dec = re.search(r"musim hujan bulan Desember dialami ([^.]*?sebagian besar Jawa)", t)
+    if not (late and nino and nov and dec):
+        raise SystemExit("BMKG release: an expected sentence was not found; read it again before publishing")
+    return {**BMKG_RELEASE, "zones_late": int(late.group(1)), "share_land_late": num(late.group(2)) / 100,
+            "java_november": "parts of Java", "java_december": "most of Java",
+            "parts_of_java_month": "November 2026", "most_of_java_month": "December 2026",
+            "nino34_sst_end_august": num(nino.group(1)), "enso_index_jas": num(nino.group(2)),
+            "quotes": {"late": late.group(0), "nino": nino.group(0),
+                       "java": f"... {nov.group(1)} (November 2026) ... {dec.group(1)} (December 2026)"}}
 def season_rain(codes: list[str]) -> tuple[dict, str, str]:
     """Rain on each regency's paddy from 1 August 2026 to the last dasarian on record (final
     pentads, then preliminary ones), beside the 1991-2020 mean over the same dasarian."""
@@ -236,37 +304,40 @@ def season_rain(codes: list[str]) -> tuple[dict, str, str]:
     return out, through, final_through
 
 
-def outlook(names: dict) -> tuple[dict, dict]:
+def outlook_summary() -> tuple[dict, dict]:
     issues = load("outlook_onset_issues.json")
-    last = issues[-1]
+    last, first = issues[-1], issues[0]
     regs = last["regencies"]
     later = np.array([v["days_later_than_normal"] for v in regs.values()])
-    width = np.array([(pd.Timestamp(v["range"][1]) - pd.Timestamp(v["range"][0])).days for v in regs.values()])
-    g1 = load("check_G-K1.json")["primary"]["nino"]
-    hist = sorted(((int(s), float(v)) for s, v in g1.items()), key=lambda x: -x[1])
     prelim = load("chirps_prelim/log.json") if (DATA / "chirps_prelim" / "log.json").exists() else {}
-    begun = sum(1 for v in regs.values() if "begun_provisional" in v)
+    bases = {}
+    for b, v in last["nino_bases"].items():
+        bases[b] = {"estimate": r(v["estimate"], 3), "sd": r(v["sd"], 3), "weeks": v["weeks"], "through": v["through"],
+                    "weekly_mean_so_far": r(v["weekly_mean_so_far"], 3),
+                    "record_max": v["record_max"], "record_second": v["record_second"],
+                    "excess_over_max": r(v["estimate"] - v["record_max"]["value"], 2),
+                    "median_days_later_central": r(v["median_days_later_central"], 1), "source": v["source"]}
+    bey = last["beyond"]
     summary = {"issued": last["issued"], "issued_date": last["issued"][:10], "season": last["season"],
-               "range": last["range"], "regencies": len(regs),
+               "range": last["range"], "range_label": last["range_label"], "regencies": len(regs),
+               "revision": last["revision"], "cap": last["cap"],
                "median_days_later": r(np.median(later), 1), "p10_days_later": r(np.percentile(later, 10), 1),
                "p90_days_later": r(np.percentile(later, 90), 1), "min_days_later": r(later.min(), 1),
                "max_days_later": r(later.max(), 1),
-               "median_range_days": r(np.median(width), 1), "min_range_days": int(width.min()),
-               "max_range_days": int(width.max()),
                "earliest_low": min(v["range"][0] for v in regs.values()),
                "latest_high": max(v["range"][1] for v in regs.values()),
-               "nino": {k: r(v, 3) for k, v in last["nino_jas"].items() if k != "calibration"},
-               "nino_record_max": {"season": hist[0][0], "value": hist[0][1]},
-               "nino_record_second": {"season": hist[1][0], "value": hist[1][1]},
-               "nino_record_seasons": [min(int(s) for s in g1), max(int(s) for s in g1)],
-               "nino_excess_over_max": r(last["nino_jas"]["estimate"] - hist[0][1], 2),
-               "begun": begun, "prelim_pentads": prelim.get("preliminary", []),
-               "freeze_digest": last["freeze_digest"][:8], "issues": len(issues),
-               "scored_against": last["scored_against"]}
+               "nino": bases["psl"], "nino_bases": bases, "beyond": bey,
+               "begun": sum(1 for v in regs.values() if "begun_provisional" in v),
+               "prelim_pentads": prelim.get("preliminary", []),
+               "freeze_digest": (last.get("freeze_digest") or "")[:8], "issues": len(issues),
+               "scored_by": last.get("scored_by"), "scored_against": last["scored_against"],
+               "first_issue": {"issued": first["issued"], "issued_date": first["issued"][:10],
+                               "regencies": len(first["regencies"]), "freeze_digest": first["freeze_digest"][:8],
+                               "median_days_later": r(np.median([v["days_later_than_normal"]
+                                                                 for v in first["regencies"].values()]), 1)}}
     return summary, regs
 
 
-# ── the map ─────────────────────────────────────────────────────────────────────────
 def enc_ring(pts: np.ndarray) -> str:
     """One closed ring as an SVG subpath, first point absolute, the rest relative, whole px."""
     q = np.round(pts).astype(int)
@@ -332,7 +403,6 @@ def main() -> None:
     regs = on.drop_duplicates("bps_code").set_index("bps_code")[["name", "province", "weights", "paddy_ha_mapped", "java"]]
     names = regs["name"].to_dict()
 
-    # checks
     ch = checks(stats, names)
     write(SRC / "checks.json", ch)
 
@@ -344,40 +414,58 @@ def main() -> None:
     y = np.array([p["java_index"][str(k)] for k in seasons])
     b = np.polyfit(x, y, 1)
     rho = np.array(sorted(p["regency_rho"].values()))
+    basis_nino = {bk: v["nino"] for bk, v in g1.get("sensitivity_basis", {}).items()}
     mech = {"seasons": [{"s": k, "nino": r(p["nino"][str(k)], 2), "a": r(p["java_index"][str(k)], 1),
-                         "a40": r(s40["java_index"][str(k)], 1)} for k in seasons],
+                         "a40": r(s40["java_index"][str(k)], 1),
+                         **{f"nino_{bk}": r(v.get(str(k)), 2) for bk, v in basis_nino.items()}} for k in seasons],
             "fit": {"slope_days_per_degree": r(b[0], 2), "intercept_days": r(b[1], 2)},
             "unit": "days after the regency's 1991-2020 normal, detrended, paddy-weighted Java mean (BMKG rule)",
-            "nino_unit": "NOAA ONI, July-September mean of the season's start year (deg C anomaly)",
-            "regency_rho": [r(v, 3) for v in rho],
+            "nino_unit": "July-September Nino 3.4 (ONI centred on August), PSL oni.data basis",
+            "regency_rho": [r(v, 3) for v in rho], "regency_rho_n": int(len(rho)),
+            "regency_rho_at_mark": int(np.sum(rho >= [g for g in GATES if g["id"] == "G-K1"][0]["threshold"]["regency_rho"])),
             "regency_rho_median": r(np.median(rho), 3), "regency_rho_min": r(rho.min(), 3),
             "regency_rho_max": r(rho.max(), 3)}
     write(SRC / "mechanism.json", mech)
 
     # national production (BPS var 2345), seen before the checks were written
     nat = load("national.json")
-    falls = [y for y in nat["years"] if y.get("jan_apr_change") is not None and y["jan_apr_change"] < -0.10]
-    write(SRC / "national.json", {"unit": nat["unit"], "years": nat["years"],
-                                  "large_falls": [{"year": y["year"], "jan_apr_change": y["jan_apr_change"],
-                                                   "may_dec_change": y.get("may_dec_change")} for y in falls],
-                                  "seen_before_checks": True})
+    yrs = {y_["year"]: y_ for y_ in nat["years"]}
+    falls = []
+    for y_ in nat["years"]:
+        if y_.get("jan_apr_change") is not None and y_["jan_apr_change"] < -0.10:
+            prev = yrs.get(y_["year"] - 1, {})
+            loss = prev.get("jan_apr_t", 0) - y_["jan_apr_t"]
+            gain = (y_.get("may_dec_t") or 0) - (prev.get("may_dec_t") or 0)
+            whole_now = y_["jan_apr_t"] + (y_.get("may_dec_t") or 0)
+            whole_prev = prev.get("jan_apr_t", 0) + (prev.get("may_dec_t") or 0)
+            season = y_["year"] - 1
+            falls.append({"year": y_["year"], "jan_apr_change": y_["jan_apr_change"],
+                          "may_dec_change": y_.get("may_dec_change"),
+                          "may_dec_recovered_share": r(gain / loss, 4) if loss > 0 else None,
+                          "whole_year_change": r(whole_now / whole_prev - 1, 5) if whole_prev and y_.get("may_dec_t") else None,
+                          "season": season, "season_nino": p["nino"].get(str(season)),
+                          "season_java_onset_anomaly_days": p["java_index"].get(str(season))})
+    write(SRC / "national.json", {"unit": nat["unit"], "years": nat["years"], "large_falls": falls,
+                                  "seen_before_checks": True, "table": "BPS var 2345, domain 0000"})
 
-    # outlook, map
-    out_sum, out_regs = outlook(names)
+    # outlook (the revised issue) and the map
+    out_sum, out_regs = outlook_summary()
     rain, through, final_through = season_rain(sorted(regs.index))
     out_sum["rain_through"] = through
     out_sum["final_through"] = final_through
-    out_sum["outlook_code_change_since_its_freeze"] = freeze_diff(out_sum["freeze_digest"], frz["short"])
     paths, meta, prov_paths = map_paths(regs)
+    meta["source"] = BOUNDARIES
     irr = pd.read_parquet(DATA / "irrigation.parquet").set_index("bps_code")["rainfed_share"]
     g2 = load("check_G-K2.json")
     rho_by = p["regency_rho"]
+    excl = g1.get("excluded_detail", {})
     rows = []
     for code in sorted(paths):
         if code not in regs.index:
             continue
         rg = regs.loc[code]
         o = out_regs.get(code)
+        reason = None
         if o:
             status = "outlook"
         elif str(rg["name"]).split()[0] in NOT_REGENCY:
@@ -386,16 +474,24 @@ def main() -> None:
             status = "bali"                   # computed, kept out of the Java index (definitions)
         else:
             status = "little_paddy"
-        rows.append({"c": code, "n": rg["name"], "p": rg["province"], "d": paths[code], "st": status,
+            e = excl.get(code, {})
+            reason = ("map_undercount" if e.get("size_basis") == "mapped_paddy" and not str(rg["name"]).startswith("Kota")
+                      else "city_little_paddy")
+        rows.append({"c": code, "n": fixname(rg["name"]), "p": PROVINCE_LABEL.get(rg["province"], rg["province"]),
+                     "d": paths[code], "st": status, "why": reason,
                      "w": rg["weights"], "pm": r(rg["paddy_ha_mapped"], 0),
                      "o": ({"normal": o["normal"], "central": o["central"], "lo": o["range"][0], "hi": o["range"][1],
-                            "later": o["days_later_than_normal"], "begun": o.get("begun_provisional")} if o else None),
+                            "later": o["days_later_than_normal"], "begun": o.get("begun_provisional"),
+                            "hi_capped": o.get("hi_capped", False), "central_capped": o.get("central_capped", False),
+                            "beyond_own_latest": o.get("later_than_own_latest", False)} if o else None),
                      "rain": rain.get(code), "rho": rho_by.get(code), "rf": r(irr.get(code), 2),
                      "shift": g2["shift_weeks"].get(code), "anom23": g2["onset_anomaly_days"].get(code)})
-    later = [x["o"]["later"] for x in rows if x["o"]]
+    later = [x_["o"]["later"] for x_ in rows if x_["o"]]
     lo_b = int(np.floor(np.percentile(later, 10) / BREAK_STEP) * BREAK_STEP)
     breaks = [lo_b + BREAK_STEP * i for i in range(4)]
-    counts = {st: sum(1 for x in rows if x["st"] == st) for st in ("outlook", "little_paddy", "bali", "not_regency")}
+    counts = {st: sum(1 for x_ in rows if x_["st"] == st) for st in ("outlook", "little_paddy", "bali", "not_regency")}
+    counts["not_in_outlook"] = counts["little_paddy"] + counts["bali"]
+    counts["cities_in_outlook"] = sum(1 for x_ in rows if x_["st"] == "outlook" and x_["n"].startswith("Kota"))
     bins = np.digitize(later, breaks)
     counts["bins"] = [int((bins == i).sum()) for i in range(len(breaks) + 1)]
     write(SRC / "map.json", {**meta, "breaks": breaks, "counts": counts, "provinces": prov_paths, "regencies": rows})
@@ -406,14 +502,15 @@ def main() -> None:
     rp = pd.read_parquet(DATA / "regencies.parquet")
     irr_all = pd.read_parquet(DATA / "irrigation.parquet")
     onj = load("onset.json")
-    w_area = on.drop_duplicates("bps_code")
-    fallback = w_area[w_area["weights"] == "area"]
+    fallback = on.drop_duplicates("bps_code")
+    fallback = fallback[fallback["weights"] == "area"]
     summary = {
         "case": "el-nino-rice", "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"),
-        "freeze": frz, "first_run_freeze": "de6958d7",
-        "first_run_diff": freeze_diff("de6958d7", frz["short"]),
+        "freeze": frz, "preregistration": PREREGISTRATION,
+        "first_run_freeze": "de6958d7", "first_run_diff": freeze_diff("de6958d7", "553c3904"),
         "counts": ch["counts"], "total_checks": ch["total"],
-        "outlook": out_sum,
+        "outlook": out_sum, "bmkg_outlook": bmkg_outlook(),
+        "nino_source": NINO_SOURCE,
         "onset": {"seasons": onj["seasons"], "regencies": onj["regencies"], "status": onj["status"],
                   "java_regencies_in_check": p["regencies"]},
         "paddy": {"map": "NESEA-Rice10 2019 (10 m)", "doi": paddy["doi"],
@@ -422,37 +519,45 @@ def main() -> None:
                   "official_paddy_land_mha": r(irr_all["total_ha"].sum() / 1e6, 2),
                   "official_irrigated_mha": r(irr_all["irrigated_ha"].sum() / 1e6, 2),
                   "mapped_share_of_official": r(rp["paddy_ha"].sum() / irr_all["total_ha"].sum(), 3),
-                  "official_source": "Kementan Satu Data 2019 (ATR/BPN baseline paddy land), total paddy land",
+                  "official_source": "Kementan Satu Data, 1_Luas_Total_Lahan_Pertanian_Pangan.xlsx, year 2019",
+                  "official_apparent_basis": "its province sums match ATR/BPN's 2019 baseline paddy map (Lahan Baku Sawah); "
+                                             "the workbook does not say so",
+                  "matched_units": int(irr_all["total_ha"].notna().sum()),
                   "paddy_weighted": int(onj["weights"]["paddy"]), "area_weighted": int(onj["weights"]["area"]),
-                  "area_weighted_cities": int(fallback["name"].str.startswith("Kota").sum()),
-                  "area_weighted_names": sorted(fallback["name"].tolist())},
+                  "area_weighted_cities": int(fallback["name"].str.startswith("Kota").sum())},
         "zom": {k: {"zones": zom[k]["zones"], "normal_years": zom[k]["normal_years"],
                     "within_1_climatology": r(zom[k]["chirps_climatology"]["within_1_dasarian"], 3),
                     "within_1_median": r(zom[k]["chirps_median"]["within_1_dasarian"], 3),
                     "mean_diff_climatology": r(zom[k]["chirps_climatology"]["mean_difference_dasarian"], 2),
                     "mean_diff_median": r(zom[k]["chirps_median"]["mean_difference_dasarian"], 2)}
                 for k in ("zom342", "zom699")},
+        "zom699_polygons": "an unofficial copy of the 1991-2020 zone polygons that matches the codes in BMKG's book "
+                           "Pemutakhiran Zona Musim 1991-2020",
         "disclosed": list(DISCLOSED),
         "thresholds": {"min_city_paddy_ha": MIN_CITY_PADDY_HA, "min_paddy_cells_ha": MIN_PADDY_CELLS_HA,
                        "onset_dasarian_mm": ONSET_RULE["dasarian_mm"], "onset_following": ONSET_RULE["following_dasarian"],
                        "sensitivity_ten_day_mm": ONSET_SENSITIVITY["ten_day_mm"],
                        "climate_normal": list(CLIMATE_NORMAL), "permutations": PERMUTATIONS,
                        "outlook_draws": OUTLOOK_DRAWS, "conley_km": CONLEY_KM},
-        "excluded_little_paddy": sorted(names[c] for c in g1["excluded"]["too_little_paddy"]),
+        "excluded_little_paddy": [e["name"] for g in ch["gates"] if g["id"] == "G-K1" for e in g["detail"].get("excluded", [])],
+        "boundaries": BOUNDARIES, "bps_tables": BPS_TABLES,
+        "panel_first_year": int(min(int(k) for k in g2["descriptive"]["aggregate_centre_month"])) + 1,
     }
     write(SRC / "summary.json", summary)
 
-    # public: the gate record as validate.py wrote it, the outlook issues, a table
+    # public: the gate record as validate.py wrote it, the outlook issues, a table with its caveats
     PUB.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(DATA / "stats.json", PUB / "stats.json")
     shutil.copyfile(DATA / "outlook_onset_issues.json", PUB / "outlook_onset_issues.json")
     buf = io.StringIO()
     wcsv = csv.writer(buf)
-    wcsv.writerow(["bps_code", "regency", "province", "normal_onset", "central", "low_80", "high_80",
-                   "days_later_than_normal", "issued", "freeze"])
+    wcsv.writerow(["bps_code", "regency", "province", "normal_onset", "central", "low_80", "high_80", "high_is_cap",
+                   "days_later_than_normal", "range_label", "beyond_record", "not_official_forecast", "issued", "freeze"])
     for code, v in sorted(out_regs.items()):
-        wcsv.writerow([code, v["name"], v["province"], v["normal"], v["central"], v["range"][0], v["range"][1],
-                       v["days_later_than_normal"], out_sum["issued"], out_sum["freeze_digest"]])
+        wcsv.writerow([code, fixname(v["name"]), PROVINCE_LABEL.get(v["province"], v["province"]), v["normal"], v["central"],
+                       v["range"][0], v["range"][1], "no onset by 31 March" if v.get("hi_capped") else "",
+                       v["days_later_than_normal"], out_sum["range_label"], "true", "true",
+                       out_sum["issued"], out_sum["freeze_digest"]])
     (PUB / "outlook_2026_27.csv").write_text(buf.getvalue())
     print(f"  wrote web/public/data/stats.json, outlook_onset_issues.json, outlook_2026_27.csv; "
           f"freeze {frz['short']} verified; map {meta['points']} points")

@@ -1,105 +1,124 @@
 ---
 // Forty-five seasons of Java's rains beside the Pacific. Two views of the same record:
-//   strips   the seasons in order: July-September Nino 3.4 above, the Java onset anomaly
-//            below, on their own scales (two measures, two charts, never one dual axis)
-//   scatter  one dot per season, the straight line through them, and where this season's
-//            Nino 3.4 sits: to the right of every season the line was fitted on.
-// Every value is from mechanism.json (G-K1's record) and summary.json (the outlook issue).
+//   strips   the seasons in order: July-September Nino 3.4 above, the Java onset anomaly below,
+//            on their own scales (two measures, two charts, never one dual axis)
+//   scatter  one dot per season, the straight line through them, and where this season's Nino
+//            3.4 sits on each ONI basis: past the highest July-September value since 1981.
+// `W` is the drawing width in viewBox units; pages render a wide and a narrow copy and show the
+// one that fits, so text drawn at 12 units reads at about 12 px. Values from mechanism.json
+// (G-K1's record) and summary.json (the revised outlook issue).
 import { fix, ticks, scale } from "../lib/fmt.js";
+import DataTable from "./DataTable.astro";
 
-interface Props { MX: any; O: any; idp: string; view?: "both" | "scatter" | "strips"; }
-const { MX, O, idp, view = "both" } = Astro.props;
+interface Props { MX: any; O: any; idp: string; view?: "both" | "scatter" | "strips"; W?: number; SWIDTH?: number; table?: boolean; }
+const { MX, O, idp, view = "both", W = 640, SWIDTH, table = true } = Astro.props;
+const narrow = W < 500;
 const S = MX.seasons as { s: number; nino: number; a: number }[];
 const lab = (s: number) => `${s}/${String((s + 1) % 100).padStart(2, "0")}`;
-const est = O.nino.estimate, sdv = O.nino.sd;
+const B = O.nino_bases;
+const est = B.psl.estimate, sdv = B.psl.sd;
+const others = Object.entries(B).filter(([k]) => k !== "psl") as [string, any][];
 const maxObs = Math.max(...S.map((d) => d.nino));
+const BASIS_LABEL: Record<string, string> = { psl: "PSL", cpc_v6: "CPC v6", roni: "RONI" };
 
 // ── scatter ──
-const W = 640, H = 400, L = 56, R = 20, T = 30, B = 48;
+const H = narrow ? 330 : 400, L = narrow ? 34 : 50, R = narrow ? 8 : 20, T = 26, Bm = 44;
 const xmin = Math.floor(Math.min(...S.map((d) => d.nino)) * 2) / 2;
 const xmax = Math.ceil((est + sdv) * 2) / 2 + 0.2;
 const amax = Math.max(...S.map((d) => Math.abs(d.a)));
 const ymax = Math.ceil(amax / 20) * 20 + 10;
 const x = scale(xmin, xmax, L, W - R);
-const y = scale(-ymax, ymax, H - B, T);
+const y = scale(-ymax, ymax, H - Bm, T);
 const fit = (v: number) => MX.fit.intercept_days + MX.fit.slope_days_per_degree * v;
-const xt = ticks(xmin, xmax, 6);
-const yt = ticks(-ymax, ymax, 6);
-const labelled = [...S].sort((a, b) => b.nino - a.nino).slice(0, 5).map((d) => d.s);
+const xt = ticks(xmin, xmax, narrow ? 4 : 6);
+const yt = ticks(-ymax, ymax, narrow ? 4 : 6);
+const labelled = narrow ? [] : [...S].sort((a, b) => b.nino - a.nino).slice(0, 5).map((d) => d.s);
 
 // ── strips ──
-const SW = 440, SH = 250, SL = 40, SR = 8;
+const SW = SWIDTH ?? W, SH = narrow ? 210 : 230, SL = SW < 500 ? 30 : 40, SR = 8;
 const n = S.length;
 const bw = (SW - SL - SR) / n;
 const nmax = Math.ceil(Math.max(...S.map((d) => Math.abs(d.nino))) * 2) / 2;
-const top = { y0: 26, h: 88 }, bot = { y0: 142, h: 88 };
+const top = { y0: 10, h: 84 }, bot = { y0: 112, h: 84 };
 const yn = (v: number) => top.y0 + top.h / 2 - (v / nmax) * (top.h / 2);
 const ya = (v: number) => bot.y0 + bot.h / 2 - (v / ymax) * (bot.h / 2);
-const decades = S.filter((d) => d.s % 5 === 0);
+const every = SW < 500 ? 10 : 5;
+const decades = S.filter((d) => d.s % every === 0);
 const ROWS = S.map((d) => [d.s, d.nino, d.a]);
+const TABLE = S.map((d) => [lab(d.s), fix(d.nino, 2), fix(d.a, 1)]);
 ---
 <figure class={view === "both" ? "mech" : "mech one"} id={idp}>
   {view !== "strips" && (
     <div class="panel">
+      <p class="ptitle">Each season: July–September Niño 3.4 (across) and the start of the rains on Java (up: days later than normal; down: earlier)</p>
       <div class="leg" aria-hidden="true">
-        <span><i class="d warm"></i>season with a warmer Pacific than normal</span>
-        <span><i class="d cool"></i>cooler than normal</span>
-        <span><i class="ln"></i>straight line through the seasons</span>
-        <span><i class="now"></i>this season's estimate</span>
+        <span class="k"><i class="d warm"></i>warmer Pacific than normal</span>
+        <span class="k"><i class="d cool"></i>cooler than normal</span>
+        <span class="k"><i class="ln"></i>straight line through the seasons</span>
+        <span class="k"><i class="now"></i>this season's estimate, {BASIS_LABEL.psl}</span>
+        <span class="k"><i class="now2"></i>same, on {others.map(([k]) => BASIS_LABEL[k]).join(" and ")}</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} class="sc" role="img"
-        aria-label={`Scatter plot of ${n} seasons: the warmer the Pacific in July to September, the later the rains start on Java. This season's value, ${fix(est, 2)}, is to the right of every season on record; the warmest before it was ${lab(O.nino_record_max.season)} at ${fix(O.nino_record_max.value, 2)}.`}>
-        <rect class="beyond" x={x(maxObs)} y={T} width={x(xmax) - x(maxObs)} height={H - B - T} />
-        <text class="beyond-t" x={W - R} y={T - 8} text-anchor="end">warmer than any season on record →</text>
-        {yt.map((v) => (<g><line class={v === 0 ? "zero" : "grid"} x1={L} x2={W - R} y1={y(v)} y2={y(v)} /><text class="tk" x={L - 8} y={y(v) + 4} text-anchor="end">{v > 0 ? `+${v}` : v}</text></g>))}
-        {xt.map((v) => (<g><line class="grid" x1={x(v)} x2={x(v)} y1={T} y2={H - B} /><text class="tk" x={x(v)} y={H - B + 16} text-anchor="middle">{v > 0 ? `+${v}` : v}</text></g>))}
+        aria-label={`Scatter plot of ${n} seasons: the warmer the Pacific in July to September, the later the rains start on Java. This season's estimate, ${fix(est, 2)} on the PSL basis, is past the highest July to September value since 1981 in that index (${fix(O.nino_bases.psl.record_max.value, 2)}, ${lab(O.nino_bases.psl.record_max.season)}); on the other bases the estimate is ${others.map(([k, v]) => `${fix(v.estimate, 2)} (${BASIS_LABEL[k]})`).join(" and ")}.`}>
+        <rect class="beyond" x={x(maxObs)} y={T} width={x(xmax) - x(maxObs)} height={H - Bm - T} />
+        <text class="beyond-t" x={W - R} y={T - 8} text-anchor="end">{narrow ? "past the record →" : "past the highest since 1981 in this index →"}</text>
+        {yt.map((v) => (<g><line class={v === 0 ? "zero" : "grid"} x1={L} x2={W - R} y1={y(v)} y2={y(v)} /><text class="tk" x={L - 6} y={y(v) + 4} text-anchor="end">{v > 0 ? `+${v}` : v}</text></g>))}
+        {xt.map((v) => (<g><line class="grid" x1={x(v)} x2={x(v)} y1={T} y2={H - Bm} /><text class="tk" x={x(v)} y={H - Bm + 16} text-anchor="middle">{v > 0 ? `+${v}` : v}</text></g>))}
         <line class="fit" x1={x(xmin)} x2={x(maxObs)} y1={y(fit(xmin))} y2={y(fit(maxObs))} />
         <line class="fit ext" x1={x(maxObs)} x2={x(est)} y1={y(fit(maxObs))} y2={y(fit(est))} />
-        <rect class="nowband" x={x(est - sdv)} y={T} width={x(est + sdv) - x(est - sdv)} height={H - B - T} />
-        <line class="nowline" x1={x(est)} x2={x(est)} y1={T} y2={H - B} />
-        <text class="now-t" x={x(est) - 6} y={H - B - 10} text-anchor="end">this season {fix(est, 2)}</text>
+        <rect class="nowband" x={x(est - sdv)} y={T} width={x(est + sdv) - x(est - sdv)} height={H - Bm - T} />
+        {others.map(([, v]) => <line class="nowline2" x1={x(v.estimate)} x2={x(v.estimate)} y1={T} y2={H - Bm} />)}
+        <line class="nowline" x1={x(est)} x2={x(est)} y1={T} y2={H - Bm} />
+        <text class="now-t" x={x(est) - 6} y={H - Bm - 10} text-anchor="end">this season {fix(est, 2)}</text>
         {S.map((d) => (
           <circle class={`dot ${d.nino >= 0 ? "warm" : "cool"}`} cx={x(d.nino)} cy={y(d.a)} r="4.5" data-s={d.s} />
         ))}
         {S.filter((d) => labelled.includes(d.s)).map((d) => (
           <text class="dl" x={x(d.nino) + 7} y={y(d.a) + 4}>{lab(d.s)}</text>
         ))}
-        <text class="ax" x={(L + W - R) / 2} y={H - 8} text-anchor="middle">July–September Niño 3.4, °C against normal</text>
-        <text class="ax" transform={`translate(14 ${(T + H - B) / 2}) rotate(-90)`} text-anchor="middle">rains on Java, days later (+) or earlier (−)</text>
+        <text class="ax" x={(L + W - R) / 2} y={H - 8} text-anchor="middle">July–September Niño 3.4, °C against normal ({BASIS_LABEL.psl})</text>
       </svg>
     </div>
   )}
   {view !== "scatter" && (
     <div class="panel">
-      <svg viewBox={`0 0 ${SW} ${SH}`} class="st" role="img"
-        aria-label={`Two bar charts over ${n} seasons from ${lab(S[0].s)} to ${lab(S[n - 1].s)}: Niño 3.4 above, the rains' start on Java below. Warm seasons and late rains line up.`}>
-        <text class="sh" x={SL} y={top.y0 - 10}>July–September Niño 3.4 (°C)</text>
-        <text class="sh" x={SL} y={bot.y0 - 10}>Rains on Java, days later or earlier than normal</text>
-        <line class="zero" x1={SL} x2={SW - SR} y1={yn(0)} y2={yn(0)} />
-        <line class="zero" x1={SL} x2={SW - SR} y1={ya(0)} y2={ya(0)} />
-        <text class="tk" x={SL - 6} y={yn(nmax) + 4} text-anchor="end">+{nmax}</text>
-        <text class="tk" x={SL - 6} y={yn(-nmax) + 4} text-anchor="end">−{nmax}</text>
-        <text class="tk" x={SL - 6} y={ya(ymax) + 4} text-anchor="end">+{ymax}</text>
-        <text class="tk" x={SL - 6} y={ya(-ymax) + 4} text-anchor="end">−{ymax}</text>
-        {S.map((d, i) => (
-          <g>
+      <p class="ptitle">July–September Niño 3.4, °C</p>
+      <svg viewBox={`0 0 ${SW} ${top.h + 20}`} class="st" role="img"
+        aria-label={`Bar chart of July to September Niño 3.4 over ${n} seasons, ${lab(S[0].s)} to ${lab(S[n - 1].s)}.`}>
+        <g transform={`translate(0 ${-top.y0 + 6})`}>
+          <line class="zero" x1={SL} x2={SW - SR} y1={yn(0)} y2={yn(0)} />
+          <text class="tk" x={SL - 5} y={yn(nmax) + 4} text-anchor="end">+{nmax}</text>
+          <text class="tk" x={SL - 5} y={yn(-nmax) + 4} text-anchor="end">−{nmax}</text>
+          {S.map((d, i) => (
             <rect class={`bar ${d.nino >= 0 ? "warm" : "cool"}`} x={SL + i * bw + 1} width={Math.max(1, bw - 2)}
-              y={Math.min(yn(d.nino), yn(0))} height={Math.max(1, Math.abs(yn(d.nino) - yn(0)))} />
+              y={Math.min(yn(d.nino), yn(0))} height={Math.max(1, Math.abs(yn(d.nino) - yn(0)))} data-i={i} />
+          ))}
+        </g>
+      </svg>
+      <p class="ptitle">Start of the rains on Java, days later (up) or earlier (down) than normal</p>
+      <svg viewBox={`0 0 ${SW} ${bot.h + 34}`} class="st" role="img"
+        aria-label={`Bar chart of the start of the rains on Java against normal over the same seasons. Warm seasons and late rains line up.`}>
+        <g transform={`translate(0 ${-bot.y0 + 6})`}>
+          <line class="zero" x1={SL} x2={SW - SR} y1={ya(0)} y2={ya(0)} />
+          <text class="tk" x={SL - 5} y={ya(ymax) + 4} text-anchor="end">+{ymax}</text>
+          <text class="tk" x={SL - 5} y={ya(-ymax) + 4} text-anchor="end">−{ymax}</text>
+          {S.map((d, i) => (
             <rect class={`bar ${d.a >= 0 ? "warm" : "cool"}`} x={SL + i * bw + 1} width={Math.max(1, bw - 2)}
-              y={Math.min(ya(d.a), ya(0))} height={Math.max(1, Math.abs(ya(d.a) - ya(0)))} />
-            <rect class="col" x={SL + i * bw} width={bw} y={top.y0} height={bot.y0 + bot.h - top.y0} data-i={i} />
-          </g>
-        ))}
-        {decades.map((d) => (
-          <text class="tk" x={SL + S.indexOf(d) * bw + bw / 2} y={SH - 4} text-anchor="middle">{d.s}</text>
-        ))}
+              y={Math.min(ya(d.a), ya(0))} height={Math.max(1, Math.abs(ya(d.a) - ya(0)))} data-i={i} />
+          ))}
+          {decades.map((d) => (
+            <text class="tk" x={SL + S.indexOf(d) * bw + bw / 2} y={bot.y0 + bot.h + 22} text-anchor="middle">{d.s}</text>
+          ))}
+        </g>
       </svg>
       <div class="leg" aria-hidden="true">
-        <span><i class="b warm"></i>warmer Pacific / later rains</span>
-        <span><i class="b cool"></i>cooler Pacific / earlier rains</span>
+        <span class="k"><i class="b warm"></i>warmer Pacific / later rains</span>
+        <span class="k"><i class="b cool"></i>cooler Pacific / earlier rains</span>
       </div>
     </div>
   )}
+  {table && <div class="tbl"><DataTable caption={`${n} seasons: July–September Niño 3.4 (${BASIS_LABEL.psl} basis, °C) and the Java onset anomaly (days, detrended, paddy-weighted, BMKG rule)`}
+    cols={["Season", "Niño 3.4", "Onset anomaly, days"]} rows={TABLE} num={[1, 2]} /></div>}
   <div class="mtip" hidden></div>
 </figure>
 
@@ -124,10 +143,10 @@ const ROWS = S.map((d) => [d.s, d.nino, d.a]);
     c.addEventListener("pointermove", place);
     c.addEventListener("pointerleave", () => { tip.hidden = true; });
   });
-  root.querySelectorAll(".col").forEach((c) => {
-    c.addEventListener("pointerenter", (e) => { tip.textContent = say(ROWS[+c.dataset.i]); place(e); c.classList.add("on"); });
+  root.querySelectorAll(".bar").forEach((c) => {
+    c.addEventListener("pointerenter", (e) => { tip.textContent = say(ROWS[+c.dataset.i]); place(e); });
     c.addEventListener("pointermove", place);
-    c.addEventListener("pointerleave", () => { tip.hidden = true; c.classList.remove("on"); });
+    c.addEventListener("pointerleave", () => { tip.hidden = true; });
   });
 })();
 </script>
@@ -135,29 +154,33 @@ const ROWS = S.map((d) => [d.s, d.nino, d.a]);
 <style>
   .mech { position: relative; margin: 0; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 60rem) { .mech:not(.one) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; } }
+  .mech .tbl { grid-column: 1 / -1; }
   .panel { padding: 14px 14px 8px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+  .ptitle { margin: 0 0 6px !important; font-size: 0.84rem !important; font-weight: 600; color: var(--ink); line-height: 1.4; }
   .leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.76rem; color: var(--ink-muted); margin: 0 0 8px; }
-  .leg span { display: inline-flex; align-items: center; gap: 6px; }
+  .leg .k { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .leg i { display: inline-block; }
   .leg .d { width: 9px; height: 9px; border-radius: 50%; }
   .leg .b { width: 10px; height: 10px; border-radius: 2px; }
   .leg .warm { background: var(--warm); }
   .leg .cool { background: var(--cool); }
   .leg .ln { width: 16px; height: 2px; background: var(--ink); }
-  .leg .now { width: 10px; height: 12px; background: var(--accent); opacity: 0.35; border-left: 2px solid var(--accent); }
+  .leg .now { width: 10px; height: 12px; background: color-mix(in srgb, var(--accent) 30%, transparent); border-left: 2px solid var(--accent); }
+  .leg .now2 { width: 0; height: 12px; border-left: 2px dashed var(--ink-muted); }
   svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .st { margin-bottom: 8px; }
   .grid { stroke: var(--hairline); stroke-width: 1; }
   .zero { stroke: var(--ink-muted); stroke-width: 1; }
   .tk { fill: var(--ink-muted); font-size: 12px; font-family: var(--font-data); }
-  .ax, .sh { fill: var(--ink-muted); font-size: 13px; }
-  .sh { fill: var(--ink); font-weight: 600; }
+  .ax { fill: var(--ink-muted); font-size: 12.5px; }
   .fit { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
   .fit.ext { stroke-dasharray: 5 5; opacity: 0.8; }
   .beyond { fill: var(--ink); opacity: 0.05; }
   .beyond-t { fill: var(--ink-muted); font-size: 12px; font-style: italic; }
   .nowband { fill: var(--accent); opacity: 0.16; }
   .nowline { stroke: var(--accent); stroke-width: 2; }
-  .now-t { fill: var(--ink); font-size: 12px; font-weight: 600; }
+  .nowline2 { stroke: var(--ink-muted); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .now-t { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
   .dot { stroke: var(--surface); stroke-width: 2; cursor: default; }
   .dot.warm { fill: var(--warm); }
   .dot.cool { fill: var(--cool); }
@@ -165,14 +188,8 @@ const ROWS = S.map((d) => [d.s, d.nino, d.a]);
   .dl { fill: var(--ink); font-size: 12px; font-family: var(--font-data); }
   .bar.warm { fill: var(--warm); }
   .bar.cool { fill: var(--cool); }
-  .col { fill: transparent; }
-  .col.on { fill: var(--ink); opacity: 0.07; }
   .mtip { position: absolute; z-index: 5; pointer-events: none; max-width: 18rem; padding: 6px 9px;
     border: 1px solid var(--hairline); border-radius: 4px; background: var(--surface-raised);
     color: var(--ink); font-size: 0.8rem; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
-  /* Phone: larger text, and the season labels give way to the hover text. */
-  @media (max-width: 40rem) {
-    .tk { font-size: 19px; } .ax, .sh { font-size: 19px; } .now-t { font-size: 20px; } .beyond-t { font-size: 17px; }
-    .dl { display: none; } .panel { padding: 10px 8px 6px; }
-  }
+  @media (max-width: 40rem) { .panel { padding: 10px 8px 6px; } }
 </style>

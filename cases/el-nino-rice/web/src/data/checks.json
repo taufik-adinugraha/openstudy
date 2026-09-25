@@ -9,13 +9,18 @@
     "agree_share": 0.6,
     "tolerance_dasarian": 1
    },
+   "added": null,
    "status": "pending",
-   "outcome": "not evaluable as written: BMKG publishes no observed onset per zone and season",
+   "outcome": "not evaluable as written: we found no public archive of BMKG's observed onsets per season zone for past seasons",
    "decision": null,
    "evaluated": true,
    "clauses": [],
+   "run_history": [
+    "2026-09-25 08:52 UTC: first run; status pending, reason recorded.",
+    "2026-09-26 re-run after review under a new freeze; the reason is reworded to what was searched and not found, not a claim about what BMKG publishes."
+   ],
    "detail": {
-    "needs": "observed onsets per zone from BMKG (data request)",
+    "needs": "BMKG's observed onsets per season zone and season (requested)",
     "beside_it": "data/zom_check.json compares CHIRPS with BMKG's normal onsets; not counted as this check"
    }
   },
@@ -30,6 +35,7 @@
     "regency_rho": 0.3,
     "regency_share": 0.6
    },
+   "added": null,
    "status": "pass",
    "outcome": null,
    "decision": null,
@@ -56,7 +62,7 @@
     },
     {
      "clause": "share of regencies with rho >= 0.3",
-     "value": 0.9796,
+     "value": 0.9792,
      "threshold": 0.6,
      "met": true,
      "p": 0.0001,
@@ -64,8 +70,12 @@
      "pass": true
     }
    ],
+   "run_history": [
+    "first run 2026-09-25 14:45 UTC (freeze de6958d7): Java rho and every regency rho came out NaN because spearman() aligned a season-indexed Series with a 0..n array; the NaN also made the permutation p meaningless. Fixed (plain arrays) and re-run under a new freeze; thresholds, definitions and inputs unchanged. The LOYO gain did not use spearman() and was unaffected.",
+    "re-run 2026-09-26 after review: eligibility now uses only BPS rows the rice case marked usable (definitions.ELIGIBLE_USABLE_ONLY), which removes Kota Tegal and Kota Salatiga (both wrongly admitted by Central Java's defective 2024-25 cells); the ONI source is recorded (PSL, definitions.NINO_SOURCE) and the check is repeated on CPC's ERSST v6 ONI and on RONI as sensitivities that decide nothing. Pass marks and the primary basis are unchanged."
+   ],
    "detail": {
-    "regencies": 98,
+    "regencies": 96,
     "censored": 16,
     "loyo": {
      "mae_model": 16.66,
@@ -73,8 +83,165 @@
      "gain": 0.25
     },
     "permutations": 9999,
-    "excluded_little_paddy": 24,
-    "excluded_no_distinct_onset": 0,
+    "basis_permutations": 999,
+    "excluded": [
+     {
+      "code": "3101",
+      "name": "Kepulauan Seribu",
+      "size_ha": 0.0,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3171",
+      "name": "Kota Jakarta Selatan",
+      "size_ha": 23.5,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3172",
+      "name": "Kota Jakarta Timur",
+      "size_ha": 66.0,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3173",
+      "name": "Kota Jakarta Pusat",
+      "size_ha": 5.8,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3174",
+      "name": "Kota Jakarta Barat",
+      "size_ha": 81.4,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3175",
+      "name": "Kota Jakarta Utara",
+      "size_ha": 343.8,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3271",
+      "name": "Kota Bogor",
+      "size_ha": 55.1,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3274",
+      "name": "Kota Cirebon",
+      "size_ha": 194.9,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3275",
+      "name": "Kota Bekasi",
+      "size_ha": 393.6,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3276",
+      "name": "Kota Depok",
+      "size_ha": 32.5,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3277",
+      "name": "Kota Cimahi",
+      "size_ha": 75.0,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3288",
+      "name": "Waduk Cirata",
+      "size_ha": 619.9,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3371",
+      "name": "Kota Magelang",
+      "size_ha": 150.0,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3372",
+      "name": "Kota Surakarta",
+      "size_ha": 34.7,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3373",
+      "name": "Kota Salatiga",
+      "size_ha": 659.5,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3376",
+      "name": "Kota Tegal",
+      "size_ha": 564.7,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3388",
+      "name": "Waduk Kedungombo",
+      "size_ha": 530.7,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3399",
+      "name": "Hutan",
+      "size_ha": 0.0,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3404",
+      "name": "Sleman",
+      "size_ha": 777.6,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3471",
+      "name": "Kota Yogyakarta",
+      "size_ha": 15.9,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3572",
+      "name": "Kota Blitar",
+      "size_ha": 782.0,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3576",
+      "name": "Kota Mojokerto",
+      "size_ha": 682.9,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3579",
+      "name": "Kota Batu",
+      "size_ha": 755.5,
+      "basis": "bps_harvested"
+     },
+     {
+      "code": "3671",
+      "name": "Kota Tangerang",
+      "size_ha": 430.5,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3672",
+      "name": "Kota Cilegon",
+      "size_ha": 650.4,
+      "basis": "mapped_paddy"
+     },
+     {
+      "code": "3674",
+      "name": "Kota Tangerang Selatan",
+      "size_ha": 65.4,
+      "basis": "mapped_paddy"
+     }
+    ],
     "sensitivity_40mm": {
      "pass": true,
      "clauses": [
@@ -109,7 +276,77 @@
      ],
      "censored": 0
     },
-    "run_history": "first run 2026-09-25 14:45 UTC (freeze de6958d7): Java rho and every regency rho came out NaN because spearman() aligned a season-indexed Series with a 0..n array; the NaN also made the permutation p meaningless. Fixed (plain arrays) and re-run under a new freeze; thresholds, definitions and inputs unchanged. The LOYO gain did not use spearman() and was unaffected.",
+    "sensitivity_basis": {
+     "cpc_v6": {
+      "pass": true,
+      "clauses": [
+       {
+        "clause": "Java rho",
+        "value": 0.6643,
+        "threshold": 0.5,
+        "met": true,
+        "p": 0.001,
+        "p_holm": 0.003,
+        "pass": true
+       },
+       {
+        "clause": "LOYO gain over climatology",
+        "value": 0.2438,
+        "threshold": 0.2,
+        "met": true,
+        "p": 0.001,
+        "p_holm": 0.003,
+        "note": "p from permutations of a fixed-normal LOYO; the value refits the normal and trend in every fold",
+        "pass": true
+       },
+       {
+        "clause": "share of regencies with rho >= 0.3",
+        "value": 0.9896,
+        "threshold": 0.6,
+        "met": true,
+        "p": 0.001,
+        "p_holm": 0.003,
+        "pass": true
+       }
+      ],
+      "source": "NOAA CPC oni.ascii.txt (ERSST v6)"
+     },
+     "roni": {
+      "pass": true,
+      "clauses": [
+       {
+        "clause": "Java rho",
+        "value": 0.6784,
+        "threshold": 0.5,
+        "met": true,
+        "p": 0.001,
+        "p_holm": 0.003,
+        "pass": true
+       },
+       {
+        "clause": "LOYO gain over climatology",
+        "value": 0.2685,
+        "threshold": 0.2,
+        "met": true,
+        "p": 0.001,
+        "p_holm": 0.003,
+        "note": "p from permutations of a fixed-normal LOYO; the value refits the normal and trend in every fold",
+        "pass": true
+       },
+       {
+        "clause": "share of regencies with rho >= 0.3",
+        "value": 0.9896,
+        "threshold": 0.6,
+        "met": true,
+        "p": 0.001,
+        "p_holm": 0.003,
+        "pass": true
+       }
+      ],
+      "source": "NOAA CPC RONI.ascii.txt (relative ONI)"
+     }
+    },
+    "nino_source": "NOAA PSL oni.data, cached 2026-08-30 by cases/rice-security/pipeline/ingest_climate.py",
     "first_run": {
      "status": "fail",
      "clauses": [
@@ -157,6 +394,7 @@
     "rho": 0.3,
     "p": 0.05
    },
+   "added": null,
    "status": "fail",
    "outcome": null,
    "decision": null,
@@ -181,13 +419,16 @@
      "pass": false
     }
    ],
+   "run_history": [
+    "2026-09-25 08:28 UTC, before the check's first real run: a test run with 99 permutations on an onset table built with area weights only, output sent to /dev/null and the check JSON deleted; the panel's shape was inspected (385 rows, 14 regency-years missing). At 08:29 the zero-fill rule for months the BPS API leaves out (definitions.ZERO_FILL_TOLERANCE_HA) was added to definitions.py and to this script. No result was read.",
+    "2026-09-25 14:54 UTC: first real run (freeze de6958d7), re-run 15:04 (freeze 553c3904); same outcome.",
+    "2026-09-26 re-run after review under a new freeze; the descriptive peak-month shares and the share of regencies later than normal were added beside the verdict. Pass marks and definitions unchanged."
+   ],
    "detail": {
     "regencies": 57,
-    "median_shift_weeks": 1.01,
-    "share_2wk": 0.2281,
+    "median_shift_weeks": 1.009,
     "share_later": 0.8947,
-    "max_shift": 5.1,
-    "min_shift": -2.5,
+    "later_count": 51,
     "sensitivity": {
      "months 1-5": {
       "share_2wk": 0.298,
@@ -201,6 +442,43 @@
       "share_2wk": 0.263,
       "median_weeks": 1.164
      }
+    },
+    "descriptive": {
+     "month_share_event": {
+      "1": 0.0507,
+      "2": 0.0445,
+      "3": 0.187,
+      "4": 0.3459,
+      "5": 0.2447,
+      "6": 0.1271
+     },
+     "month_share_other_mean": {
+      "1": 0.0608,
+      "2": 0.0903,
+      "3": 0.2829,
+      "4": 0.2736,
+      "5": 0.1501,
+      "6": 0.1424
+     },
+     "aggregate_centre_month": {
+      "2018": 3.819,
+      "2019": 4.074,
+      "2020": 3.711,
+      "2021": 3.69,
+      "2022": 3.665,
+      "2023": 4.071,
+      "2024": 3.776
+     },
+     "calendar_oni": {
+      "2018": 0.97,
+      "2019": 0.58,
+      "2020": -1.2,
+      "2021": -0.91,
+      "2022": -0.85,
+      "2023": 1.99,
+      "2024": -0.3
+     },
+     "note": "West and East Java together, harvested area by month; descriptive, not a clause"
     },
     "permutations": 9999,
     "points": [
@@ -559,6 +837,7 @@
     "p": 0.05,
     "placebo_ratio_max": 0.5
    },
+   "added": null,
    "status": "fail",
    "outcome": "log harvested area, October-September (BPS KSA)",
    "decision": null,
@@ -585,6 +864,11 @@
      "met": false,
      "pass": false
     }
+   ],
+   "run_history": [
+    "2026-09-25 08:28 UTC, before the first real run: a test run on an onset table built with area weights only, output discarded; at 08:29 the zero-fill rule was added to definitions.py and calendar_shift.py, which this script uses. No result was read.",
+    "2026-09-25 14:54 UTC: first real run (freeze de6958d7), re-run 15:04 (freeze 553c3904); same outcome.",
+    "2026-09-26 re-run after review under a new freeze; the design block (what the fixed effects remove, the one-sided bound, power at the mark, the minimum detectable effect, the crop-year totals) was added beside the verdict. Pass marks and definitions unchanged."
    ],
    "detail": {
     "primary": {
@@ -644,8 +928,33 @@
      "se": 0.7,
      "p_one_sided": 0.548
     },
+    "design": {
+     "sd_onset_raw_10d": 3.0,
+     "sd_onset_after_fe_10d": 1.41,
+     "variance_removed_share": 0.778,
+     "one_sided_95_bound_pct": -0.22,
+     "power_at_mark": 0.353,
+     "mde_pct": 0.98,
+     "area_by_crop_year_mha": {
+      "2018": 3.3207,
+      "2019": 3.25,
+      "2020": 3.3545,
+      "2021": 3.3539,
+      "2022": 3.3138,
+      "2023": 3.0337,
+      "2024": 3.4769
+     },
+     "mean_anomaly_by_year_days": {
+      "2018": 8.8,
+      "2019": 30.6,
+      "2020": -7.7,
+      "2021": -16.1,
+      "2022": -46.0,
+      "2023": 34.3,
+      "2024": -2.0
+     }
+    },
     "outcome": "log harvested area, October-September (BPS KSA)",
-    "se_unit": "percentage points per 10 days",
     "conley_km": 100.0,
     "conley_sensitivity_km": [
      50.0,
@@ -666,6 +975,7 @@
      "inconclusive"
     ]
    },
+   "added": null,
    "status": "disclosed",
    "outcome": "inconclusive",
    "decision": null,
@@ -678,6 +988,7 @@
      "pass": false
     }
    ],
+   "run_history": [],
    "detail": {
     "gamma_pct_per_10d_per_rainfed_share": -0.55,
     "se_pct": 0.804,
@@ -691,6 +1002,7 @@
      -1.872,
      0.773
     ],
+    "ci90_half_width_pct": 1.32,
     "rainfed_share": {
      "mean": 0.279,
      "min": 0.0,
@@ -707,6 +1019,7 @@
     "skill": 0.2,
     "range": 0.8
    },
+   "added": null,
    "status": "fail",
    "outcome": null,
    "decision": "scenarios instead of a forecast",
@@ -727,6 +1040,10 @@
      "note": "not evaluable: no earlier El Nino season in the national series (BPS's method starts in 2018); counts as not passed"
     }
    ],
+   "run_history": [
+    "2026-09-25 14:54 UTC: first run (freeze de6958d7), re-run 15:04 (freeze 553c3904); same outcome.",
+    "2026-09-26 re-run after review under a new freeze: eligibility now drops the BPS rows the rice case marked unusable (mechanism.eligible), which changes the regencies that make up the Java onset index. Notes added beside the verdict: the elasticities, the unevaluable composite clause, the look-ahead in 'seen', and the possibly provisional 2026 target. Pass marks and definitions unchanged."
+   ],
    "detail": {
     "skill_by_issue_day": {
      "01-01": -0.39,
@@ -735,8 +1052,9 @@
     },
     "java_share": 0.561,
     "scored_against": "current BPS figures on disk, not first releases",
-    "mae_forecast_t": 2496556,
+    "mae_forecast_t": 2496562,
     "mae_climatology_t": 1787752,
+    "mae_ratio": 1.396,
     "issues": 18,
     "targets": [
      2021,
@@ -751,7 +1069,7 @@
       "target": 2021,
       "issue": "2020-11-01",
       "el_nino": false,
-      "forecast_t": 18286076,
+      "forecast_t": 18285993,
       "climatology_t": 23190968,
       "actual_t": 23582899,
       "d_onset_10d": -4.83,
@@ -761,7 +1079,7 @@
       "target": 2021,
       "issue": "2020-12-01",
       "el_nino": false,
-      "forecast_t": 18444055,
+      "forecast_t": 18444019,
       "climatology_t": 23190968,
       "actual_t": 23582899,
       "d_onset_10d": -4.36,
@@ -771,7 +1089,7 @@
       "target": 2021,
       "issue": "2021-01-01",
       "el_nino": false,
-      "forecast_t": 18443376,
+      "forecast_t": 18443341,
       "climatology_t": 23190968,
       "actual_t": 23582899,
       "d_onset_10d": -4.36,
@@ -781,7 +1099,7 @@
       "target": 2022,
       "issue": "2021-11-01",
       "el_nino": false,
-      "forecast_t": 23595280,
+      "forecast_t": 23595300,
       "climatology_t": 22450653,
       "actual_t": 23816309,
       "d_onset_10d": -0.27,
@@ -791,7 +1109,7 @@
       "target": 2022,
       "issue": "2021-12-01",
       "el_nino": false,
-      "forecast_t": 23600735,
+      "forecast_t": 23600751,
       "climatology_t": 22450653,
       "actual_t": 23816309,
       "d_onset_10d": -0.39,
@@ -801,7 +1119,7 @@
       "target": 2022,
       "issue": "2022-01-01",
       "el_nino": false,
-      "forecast_t": 23600208,
+      "forecast_t": 23600225,
       "climatology_t": 22450653,
       "actual_t": 23816309,
       "d_onset_10d": -0.38,
@@ -811,7 +1129,7 @@
       "target": 2023,
       "issue": "2022-11-01",
       "el_nino": false,
-      "forecast_t": 23889554,
+      "forecast_t": 23889573,
       "climatology_t": 22464263,
       "actual_t": 22546386,
       "d_onset_10d": -2.44,
@@ -821,7 +1139,7 @@
       "target": 2023,
       "issue": "2022-12-01",
       "el_nino": false,
-      "forecast_t": 23889557,
+      "forecast_t": 23889573,
       "climatology_t": 22464263,
       "actual_t": 22546386,
       "d_onset_10d": -2.44,
@@ -831,7 +1149,7 @@
       "target": 2023,
       "issue": "2023-01-01",
       "el_nino": false,
-      "forecast_t": 23889557,
+      "forecast_t": 23889573,
       "climatology_t": 22464263,
       "actual_t": 22546386,
       "d_onset_10d": -2.44,
@@ -841,7 +1159,7 @@
       "target": 2024,
       "issue": "2023-11-01",
       "el_nino": true,
-      "forecast_t": 22309794,
+      "forecast_t": 22309761,
       "climatology_t": 23315198,
       "actual_t": 19220854,
       "d_onset_10d": 7.21,
@@ -851,7 +1169,7 @@
       "target": 2024,
       "issue": "2023-12-01",
       "el_nino": true,
-      "forecast_t": 22321763,
+      "forecast_t": 22321733,
       "climatology_t": 23315198,
       "actual_t": 19220854,
       "d_onset_10d": 6.84,
@@ -861,7 +1179,7 @@
       "target": 2024,
       "issue": "2024-01-01",
       "el_nino": true,
-      "forecast_t": 22289235,
+      "forecast_t": 22289215,
       "climatology_t": 23315198,
       "actual_t": 19220854,
       "d_onset_10d": 7.84,
@@ -871,7 +1189,7 @@
       "target": 2025,
       "issue": "2024-11-01",
       "el_nino": false,
-      "forecast_t": 19245507,
+      "forecast_t": 19245505,
       "climatology_t": 21861183,
       "actual_t": 24328375,
       "d_onset_10d": -3.46,
@@ -881,7 +1199,7 @@
       "target": 2025,
       "issue": "2024-12-01",
       "el_nino": false,
-      "forecast_t": 19249845,
+      "forecast_t": 19249846,
       "climatology_t": 21861183,
       "actual_t": 24328375,
       "d_onset_10d": -4.07,
@@ -891,7 +1209,7 @@
       "target": 2025,
       "issue": "2025-01-01",
       "el_nino": false,
-      "forecast_t": 19249935,
+      "forecast_t": 19249937,
       "climatology_t": 21861183,
       "actual_t": 24328375,
       "d_onset_10d": -4.08,
@@ -901,7 +1219,7 @@
       "target": 2026,
       "issue": "2025-11-01",
       "el_nino": false,
-      "forecast_t": 24295600,
+      "forecast_t": 24295594,
       "climatology_t": 22031872,
       "actual_t": 24357140,
       "d_onset_10d": -2.82,
@@ -911,7 +1229,7 @@
       "target": 2026,
       "issue": "2025-12-01",
       "el_nino": false,
-      "forecast_t": 24296528,
+      "forecast_t": 24296516,
       "climatology_t": 22031872,
       "actual_t": 24357140,
       "d_onset_10d": -2.74,
@@ -921,13 +1239,31 @@
       "target": 2026,
       "issue": "2026-01-01",
       "el_nino": false,
-      "forecast_t": 24296762,
+      "forecast_t": 24296743,
       "climatology_t": 22031872,
       "actual_t": 24357140,
       "d_onset_10d": -2.72,
       "beta_jan_apr_pct": 0.085
      }
-    ]
+    ],
+    "notes": {
+     "elasticity_range_pct_per_10d": [
+      -0.346,
+      3.295
+     ],
+     "composite_clause_unevaluable": true,
+     "look_ahead": "an onset counts as seen on an issue date if its start date is before it, although BMKG's rule confirms it only once the next two dasarian are in, up to 30 days later",
+     "last_target": 2026,
+     "last_target_annual_equals_jan_apr": false,
+     "last_target_annual_t": 0.0
+    },
+    "climatology_years": 3,
+    "stale_annual": {
+     "annual_cell_2026": 24357140.0,
+     "jan_apr_sum_2026": 24357140.0,
+     "equal": true,
+     "treatment": "annual always recomputed from monthly cells"
+    }
    }
   },
   {
@@ -938,6 +1274,7 @@
    "threshold": {
     "band": 0.1
    },
+   "added": null,
    "status": "fail",
    "outcome": "split not identified",
    "decision": null,
@@ -950,6 +1287,10 @@
      "pass": false
     }
    ],
+   "run_history": [
+    "2026-09-25 09:10 UTC: first run, under freeze 7f8eb92e; run twice more before the 14:54 run (freeze de6958d7) and again at 15:04 (553c3904). The outcome was the same each time.",
+    "2026-09-26 re-run after review under a new freeze: the price variation in the fit and test windows is recorded beside the verdict. The per-month errors stay in this record only; PIHPS's terms do not allow the series, and those errors with the coefficient would rebuild it, so no page shows them."
+   ],
    "detail": {
     "models": {
      "primary": {
@@ -957,121 +1298,26 @@
       "max_abs_error": 0.246,
       "mape": 0.172,
       "fit_months": 49,
-      "test_months": 24
+      "test_months": 24,
+      "months_within_band": 2
      },
      "trend": {
       "share_within_band": 0.125,
       "max_abs_error": 0.242,
       "mape": 0.168,
       "fit_months": 49,
-      "test_months": 24
+      "test_months": 24,
+      "months_within_band": 3
      },
      "supply_3_months": {
       "share_within_band": 0.083,
       "max_abs_error": 0.247,
       "mape": 0.172,
       "fit_months": 58,
-      "test_months": 24
+      "test_months": 24,
+      "months_within_band": 2
      }
     },
-    "errors": [
-     {
-      "m": "2023-01",
-      "e": -0.0639
-     },
-     {
-      "m": "2023-02",
-      "e": -0.0893
-     },
-     {
-      "m": "2023-03",
-      "e": -0.1028
-     },
-     {
-      "m": "2023-04",
-      "e": -0.1119
-     },
-     {
-      "m": "2023-05",
-      "e": -0.114
-     },
-     {
-      "m": "2023-06",
-      "e": -0.1192
-     },
-     {
-      "m": "2023-07",
-      "e": -0.1155
-     },
-     {
-      "m": "2023-08",
-      "e": -0.1181
-     },
-     {
-      "m": "2023-09",
-      "e": -0.1507
-     },
-     {
-      "m": "2023-10",
-      "e": -0.1759
-     },
-     {
-      "m": "2023-11",
-      "e": -0.1808
-     },
-     {
-      "m": "2023-12",
-      "e": -0.1744
-     },
-     {
-      "m": "2024-01",
-      "e": -0.1825
-     },
-     {
-      "m": "2024-02",
-      "e": -0.2165
-     },
-     {
-      "m": "2024-03",
-      "e": -0.246
-     },
-     {
-      "m": "2024-04",
-      "e": -0.236
-     },
-     {
-      "m": "2024-05",
-      "e": -0.2201
-     },
-     {
-      "m": "2024-06",
-      "e": -0.2135
-     },
-     {
-      "m": "2024-07",
-      "e": -0.218
-     },
-     {
-      "m": "2024-08",
-      "e": -0.2177
-     },
-     {
-      "m": "2024-09",
-      "e": -0.2184
-     },
-     {
-      "m": "2024-10",
-      "e": -0.2202
-     },
-     {
-      "m": "2024-11",
-      "e": -0.2165
-     },
-     {
-      "m": "2024-12",
-      "e": -0.2141
-     }
-    ],
     "elasticity_parity": 0.0431,
     "split": {
      "from": "2022-12",
@@ -1082,7 +1328,26 @@
      "unexplained_pct": 21.6,
      "identified": false
     },
-    "price_series": "PIHPS Medium I (not republished)"
+    "price_variation": {
+     "fit_window_log_sd": 0.013,
+     "test_window_log_sd": 0.068,
+     "note": "log retail price standard deviation; the fit window had almost no movement"
+    },
+    "price_series": "PIHPS Medium I (not republished)",
+    "fit_end": [
+     2022,
+     12
+    ],
+    "test": [
+     [
+      2023,
+      1
+     ],
+     [
+      2024,
+      12
+     ]
+    ]
    }
   },
   {
@@ -1091,6 +1356,7 @@
    "kind": "replication",
    "rule": "the provincial revenue measure (farm-gate price x production change) rises in irrigated-dominant provinces and falls in rain-fed-dominant ones in 2023/24 relative to their normals; either direction is published",
    "threshold": {},
+   "added": null,
    "status": "fail",
    "outcome": null,
    "decision": null,
@@ -1107,12 +1373,37 @@
      "pass": false
     }
    ],
+   "run_history": [
+    "the first run (2026-09-25 09:24 UTC, freeze d47a5e9e) dropped Kep. Bangka Belitung on a name mismatch with the irrigation workbook (rain-fed-dominant median then +1.7%, same verdict: fail); fixed, and this record includes it. Re-run 14:54 (de6958d7) and 15:04 (553c3904); same outcome.",
+    "2026-09-26 re-run after review under a new freeze; pass marks and definitions unchanged."
+   ],
    "detail": {
     "groups": {
      "irrigated-dominant": 17,
      "rain-fed-dominant": 8
     },
-    "run_history": "the first run (freeze d47a5e9e) dropped Kep. Bangka Belitung on a name mismatch with the irrigation workbook (rain-fed-dominant median then +1.7%, same verdict: fail); fixed, and this record includes it",
+    "event_year": 2024,
+    "normal_years": [
+     2018,
+     2022
+    ],
+    "rose": 22,
+    "measured": 25,
+    "fell": [
+     {
+      "province": "Kalimantan Utara",
+      "revenue": -0.1064
+     },
+     {
+      "province": "D.I. Yogyakarta",
+      "revenue": -0.0303
+     },
+     {
+      "province": "Kalimantan Tengah",
+      "revenue": -0.0218
+     }
+    ],
+    "price_outweighed": 14,
     "provinces": [
      {
       "province": "Kalimantan Utara",
@@ -1325,11 +1616,13 @@
    "threshold": {
     "size_ratio_min": 0.5
    },
+   "added": null,
    "status": "pending",
    "outcome": null,
    "decision": null,
    "evaluated": false,
    "clauses": [],
+   "run_history": [],
    "detail": {}
   },
   {
@@ -1340,11 +1633,13 @@
    "threshold": {
     "flattening": 0.3
    },
+   "added": null,
    "status": "pending",
    "outcome": null,
    "decision": null,
    "evaluated": false,
    "clauses": [],
+   "run_history": [],
    "detail": {}
   },
   {
@@ -1353,21 +1648,50 @@
    "kind": "preregistration",
    "rule": "the retail price rise per 1% domestic shortfall, allowing for the border price, is lower in 2026-27 than in 2023-24: helped, no meaningful effect, or inconclusive",
    "threshold": {},
+   "added": null,
    "status": "pending",
    "outcome": null,
    "decision": null,
    "evaluated": false,
    "clauses": [],
+   "run_history": [],
+   "detail": {}
+  },
+  {
+   "id": "G-K10",
+   "name": "Onset outlook scored",
+   "kind": "preregistration",
+   "rule": "the revised 2026/27 onset outlook (the issue appended to outlook_onset_issues.json on 2026-09-26, with its freeze) is scored on two clauses. Clause 1: the share of regencies whose final onset falls inside its published 80% range; at least 0.70 agrees, below 0.50 disagrees, otherwise inconclusive. Clause 2: the median signed error of the central estimates across regencies (final onset minus central, days); within +/-15 days agrees, beyond +/-30 days disagrees, otherwise inconclusive. The outlook agrees only if both clauses agree, and disagrees if either disagrees. A regency with no onset by 31 March counts at 31 March, and is inside its range only if the range was capped there. Scored when every regency's onset is dated on final CHIRPS pentads, or on 30 April 2027 at the latest",
+   "threshold": {
+    "inside_agree": 0.7,
+    "inside_disagree": 0.5,
+    "median_error_agree_days": 15,
+    "median_error_disagree_days": 30,
+    "cap": "03-31",
+    "score_by": "2027-04-30",
+    "outcomes": {
+     "agrees": "pass",
+     "disagrees": "fail",
+     "inconclusive": "disclosed"
+    }
+   },
+   "added": "2026-09-26, after the review and before any 2026/27 onset",
+   "status": "pending",
+   "outcome": null,
+   "decision": null,
+   "evaluated": false,
+   "clauses": [],
+   "run_history": [],
    "detail": {}
   }
  ],
  "counts": {
   "pass": 1,
   "fail": 5,
-  "pending": 4,
+  "pending": 5,
   "disclosed": 1
  },
- "total": 11,
+ "total": 12,
  "alpha": 0.05,
  "issue_dates": [
   "2026-11-01",
