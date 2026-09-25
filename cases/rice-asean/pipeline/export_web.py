@@ -17,7 +17,7 @@ import shutil
 import pandas as pd
 
 import wording
-from checks import DECISIONS
+from checks import DECISIONS, REVISIONS
 from config import (COUNTRY_RULE, DATA, DISCLOSED, GATES, LUZON_PROVINCES, RADAR_DETECTOR, REGIONS, ROOT, SEARCH_WINDOW,
                     VN_MERGER, CROP_LAG_DAYS, PILOTS, S1A_END, PILOT_HALF_M, PILOT_RES_M, PILOT_START)
 from onset_rules import RULES
@@ -144,8 +144,11 @@ def main() -> None:
                    "history": [{"frozen": f["frozen"], "digest": short(f["digest"]), "note": f.get("note"),
                                 "n_code": f.get("n_code"), "n_inputs": f.get("n_inputs")} for f in freezes]},
         "registered": stats["registered"], "tally": wording.tally(stats["gates"]), "lead": wording.lead(stats["gates"]),
+        "answer": wording.answer({k: v for k, v in recs.items() if v}), "question": "When do the rains start for "
+        "Southeast Asia's rice, and does planting follow?",
         "outcome_words": wording.OUTCOME_WORDS, "status_words": wording.STATUS_WORDS,
-        "status_note": wording.STATUS_NOTE, "gates": gates, "decisions": DECISIONS, "disclosed": list(DISCLOSED),
+        "status_note": wording.STATUS_NOTE, "gates": gates, "decisions": DECISIONS, "revisions": REVISIONS,
+        "disclosed": list(DISCLOSED),
     }
     (WEB / "checks.json").write_text(json.dumps(checks, indent=1, ensure_ascii=False))
 

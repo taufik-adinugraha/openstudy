@@ -146,6 +146,20 @@ DECISIONS = [
 ]
 
 
+# ── revisions after a result (dated; each one re-frozen and disclosed in every run_history) ──
+REVISIONS = [
+    {"id": "V1", "date": "2026-09-25", "kind": "bug fix in an input, after the first run",
+     "found_by": "G-R6's first run: merged An Giang's 2026 season had no onset",
+     "change": "onset.py (phase A) read the preliminary daily rain in place of the final daily rain for the season "
+               "under way when it applied the cell-share rules, so every 2026 cell-share onset in the four northern "
+               "regions came out 'not yet' or 'undetermined'. Fixed to read the final daily rain, with preliminary "
+               "days filling only what the final record lacks; the onset table was rebuilt and compared row by row: "
+               "only 2026 cell-share rows changed. No threshold, definition or detector changed.",
+     "affects": ["G-R6"], "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and "
+                                        "every radar check; they were re-run under the new freeze with the same inputs"},
+]
+
+
 def decisions_for(gid: str) -> list:
     return [d for d in DECISIONS if gid in d["applies"]]
 
@@ -301,7 +315,8 @@ def record(gid: str, body: dict) -> dict:
     rec = {"id": gid, "name": g["name"], "rule": g["rule"], "threshold": g["threshold"], "registered": "2ca6679",
            "outcome": body["outcome"], "status": OUTCOME_STATUS[body["outcome"]],
            "freeze_digest": RUN["digest"], "frozen": RUN["frozen"], "computed": now,
-           "first_run": hist[0]["run"], "decisions": decisions_for(gid), "run_history": hist, **body}
+           "first_run": hist[0]["run"], "decisions": decisions_for(gid), "run_history": hist,
+           "revisions": [v for v in REVISIONS if gid in v["affects"]], "revisions_all": REVISIONS, **body}
     f.write_text(json.dumps(clean(rec), indent=1, ensure_ascii=False))
     return rec
 

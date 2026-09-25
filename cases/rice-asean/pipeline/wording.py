@@ -107,3 +107,47 @@ def days_word(d: float | None) -> str:
         return "not computed"
     n = abs(round(d))
     return f"{n} day{'s' if n != 1 else ''} {'later' if d > 0 else 'earlier' if d < 0 else ''}".strip()
+
+
+# Where planting is tested, and whether each registered outcome means planting follows the rain.
+# G-R6 is worded the other way round ("sowing does not wait for the rain"): its "agrees" means it does not.
+PLANTING = {"G-R4": ("the Thai Central Plain", {"agrees": True, "disagrees": False}),
+            "G-R5": ("Central Luzon", {"agrees": True, "disagrees": False}),
+            "G-R6": ("the Mekong Delta", {"agrees": False, "disagrees": True})}
+
+
+def answer(recs: dict) -> str:
+    """The case's answer in two sentences, from the records of G-R2 and G-R4..G-R6 only."""
+    r2 = recs.get("G-R2") or {}
+    regions = r2.get("regions") or {}
+    n_ag = sum(1 for v in regions.values() if v.get("outcome") == "agrees")
+    o2 = r2.get("outcome", "pending")
+    if o2 == "agrees":
+        s1 = (f"After a warm Pacific the rains start later in all {word(n_ag)} rice regions checked." if n_ag == len(regions)
+              else f"After a warm Pacific the rains start later in {word(n_ag)} of the {word(len(regions))} rice regions checked.")
+    elif o2 == "disagrees":
+        s1 = "The rains do not start later after a warm Pacific in most of the rice regions checked."
+    elif o2 == "pending":
+        s1 = "Whether the rains start later after a warm Pacific has not been checked yet."
+    else:
+        s1 = (f"The rains start later after a warm Pacific clearly enough to meet the mark in {word(n_ag)} of the "
+              f"{word(len(regions))} rice regions checked, not in the rest.")
+    groups = {"yes": [], "no": [], "undecided": [], "untested": []}
+    for gid, (place, means) in PLANTING.items():
+        o = (recs.get(gid) or {}).get("outcome", "pending")
+        if o in means:
+            groups["yes" if means[o] else "no"].append(place)
+        elif o == "inconclusive":
+            groups["undecided"].append(place)
+        else:
+            groups["untested"].append(place)
+    bits = []
+    if groups["yes"]:
+        bits.append(f"planting follows the rain in {join(groups['yes'])}")
+    if groups["no"]:
+        bits.append(f"{'it does not' if groups['yes'] else 'planting does not follow the rain'} in {join(groups['no'])}")
+    if groups["undecided"]:
+        bits.append(f"the evidence cannot decide in {join(groups['undecided'])}")
+    if groups["untested"]:
+        bits.append(f"{join(groups['untested'])} could not be tested yet")
+    return s1 + (" " + cap("; ".join(bits)) + "." if bits else "")

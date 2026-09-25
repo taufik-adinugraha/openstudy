@@ -245,13 +245,18 @@ def area_mean_rules(region: str, rule: str, daily: pd.DataFrame, units: list[str
 def cell_rules(region: str, rule: str, seasons) -> list[dict]:
     """The spatial reading: shares of the unit's cells (weights as the area mean)."""
     ids, rr, cc, w1, _ = weights(region)
-    cubes = {y: (c, src) for y, c, src in daily_cubes(region)}
+    # FINAL daily cubes only. Fixed 2026-09-25 (phase B, after the first check run): daily_cubes()
+    # yields the final years and then the preliminary ones under the same year, and the dict let the
+    # preliminary 2026 cube (September only) replace the final 2026 cube, so every cell-share onset
+    # of the season under way came out 'not_yet' or 'undetermined'. Preliminary days still fill
+    # only what the final record lacks, below. Seasons before 2026 were never affected.
+    cubes = {y: c for y, c, src in daily_cubes(region) if src == "final"}
     rows = []
     for s in seasons:
         final = cubes.get(s)
         if final is None:
             continue
-        X = final[0][:, rr, cc].astype(float)                            # T x cells
+        X = final[:, rr, cc].astype(float)                               # T x cells
         pre = np.zeros(X.shape[0], bool)
         pf = DATA / "chirps_prelim" / region / f"daily_{s}.npz"
         if pf.exists():
