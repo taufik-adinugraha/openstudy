@@ -16,7 +16,7 @@ import json
 import review_notes as RN
 from caveats import CANNOT_TELL
 from config import DATA, DISCLOSED, GATES, OUTCOME_STATUS, PORTWATCH, ROOT, SECTOR_PAIRS, TRAIN, EXCLUDED, TEST_FROM
-from wording import (CLAUSE_NAME, OUTCOME_WORDS, PLAIN_NAMES, ROLE_WORD, STATUS_NOTE, holds, lead, pc)
+from wording import (CLAUSE_NAME, OUTCOME_WORDS, PLAIN_NAMES, ROLE_WORD, STATUS_NOTE, holds, lead, pc, word)
 
 OUT = ROOT / "web" / "src" / "data"
 QUESTION = "Does Indonesia's official growth move with evidence collected separately?"
@@ -121,7 +121,7 @@ def mining_note(g4: dict) -> list:
     pol = [y for y in RN.POLICY_YEARS if y in fitted]
     y_last = max(fitted)
     after = [y for y in (y_last + 1, y_last + 2) if y in rows and rows[y]["official"] is not None]
-    vals = dict(n_policy=len(pol) and ["No", "One", "Two", "Three", "Four"][len(pol)], n_fitted=len(fitted),
+    vals = dict(n_policy=word(len(pol)).capitalize(), n_fitted=word(len(fitted)),
                 policy_years=join([str(y) for y in pol]),
                 policy_growth=join([f"{pct(rows[y]['indicator'])} in {y}" for y in pol]),
                 g_last_fit=pct(rows[y_last]["official"]), y_last_fit=y_last,
