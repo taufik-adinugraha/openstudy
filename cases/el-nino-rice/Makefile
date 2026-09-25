@@ -4,13 +4,17 @@
 
 PY := uv run python pipeline
 
-.PHONY: help inputs freeze national chirps
+.PHONY: help inputs freeze national chirps paddy regions onset mechanism
 
 help:
 	@echo "inputs     copy/link the inputs other cases already hold -> data/inputs.json"
 	@echo "freeze     fingerprint checks, code and inputs -> data/freeze.json (before any check)"
 	@echo "national   descriptive: late, not only lost -> data/national.json"
 	@echo "chirps     5-day CHIRPS over Java and Bali, 1981 to now -> data/chirps_pentad/ (resumable)"
+	@echo "paddy      paddy share of each CHIRPS cell, NESEA-Rice10 2019 -> data/paddy.npz"
+	@echo "regions    which cells each Java/Bali regency covers -> data/regency_cells.parquet"
+	@echo "onset      rains' start per regency and season, BMKG rule + 40 mm rule -> data/onset.parquet"
+	@echo "mechanism  G-K1: late rains vs Nino 3.4, 1981-2025 -> data/check_G-K1.json"
 
 inputs:
 	$(PY)/ingest_existing.py
@@ -23,3 +27,15 @@ national:
 
 chirps:
 	$(PY)/chirps_pentad.py
+
+paddy:
+	$(PY)/paddy.py
+
+regions:
+	$(PY)/regions.py
+
+onset:
+	$(PY)/onset.py
+
+mechanism:
+	$(PY)/mechanism.py
