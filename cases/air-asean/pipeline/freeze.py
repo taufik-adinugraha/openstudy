@@ -29,7 +29,7 @@ ANALYSIS_CODE = (
     # phase A: the builders of the input table (unchanged since commit 4225e4d)
     "stations.py", "ground.py", "geoscf.py", "power.py", "fires.py", "static.py", "assemble.py", "coverage.py",
 )
-PAGE_EXPORTERS = ("export_web.py", "live_days.py")
+PAGE_EXPORTERS = ("export_web.py", "live_days.py", "hero.py", "tile.py")   # display only; judge nothing
 NOT_ANALYSIS = ("poll_live.py",)
 OTHER = ("Makefile", "pyproject.toml", "uv.lock")
 INPUTS = ("station_days.parquet", "stations.parquet", "stations.json", "geoscf_days.parquet", "geoscf_meta.json",

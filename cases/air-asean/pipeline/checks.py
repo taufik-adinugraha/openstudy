@@ -278,7 +278,8 @@ def g_a6(h: pd.DataFrame) -> dict:
         med = float(np.median([r["drop"] for r in q]))
         o = "agrees" if med >= th["agree_median_drop"] else "disagrees" if med <= th["disagree_median_drop"] else "inconclusive"
     return record("G-A6", {"outcome": o, "median_drop": med, "cities_qualifying": len(q), "per_city": rows,
-                           "not_testable_reason": "fewer than 3 cities have 180 station-days both before and from the date"
+                           "not_testable_reason": f"fewer than three cities have {th['min_days_each']} station-days both before and "
+                           f"from {config.BEFORE_TRAINING}"
                            if len(q) < 3 else None})
 
 
@@ -322,7 +323,7 @@ def g_a8(h: pd.DataFrame) -> dict:
         rows.append(r)
     if not qual:
         return record("G-A8", {"outcome": "not_testable", "per_city": rows,
-                               "not_testable_reason": "no held-out city has 30 unhealthy station-days"})
+                               "not_testable_reason": f"no held-out city has {th['min_exceed_days']} unhealthy station-days"})
     better = sum(1 for r in rows if "m2" in r and r["m2"]["csi"] > r["m0"]["csi"])
     allx = pd.concat([x for _, x, _ in qual])
     obs = (allx["pm25"] > lim).to_numpy()
@@ -359,7 +360,7 @@ def g_a9(pairs: pd.DataFrame) -> dict:
                 s["transfer"] = True
             else:
                 s["transfer"] = False
-                s["why_not"] = "fewer than 60 pair-days" if len(x) < th["min_pair_days"] else "no Bangkok fit for the brand"
+                s["why_not"] = f"fewer than {th['min_pair_days']} pair-days" if len(x) < th["min_pair_days"] else "no Bangkok fit for the brand"
             sensors.append(s)
     tx = [s for s in sensors if s["transfer"]]
     jk = [s for s in tx if s["city"] == "Jakarta"]
@@ -391,7 +392,8 @@ def g_a10(n2: pd.DataFrame) -> dict:
     big = [u for u in units if u["n"] >= DF.THAI_UNIT_MIN_DAYS]
     if len(big) < th["min_units"]:
         return record("G-A10", {"outcome": "not_testable", "units_scored": len(big), "units": units,
-                                "not_testable_reason": "fewer than 10 Thai units have 365 NO2 station-days"})
+                                "not_testable_reason": f"fewer than {th['min_units']} Thai units have {DF.THAI_UNIT_MIN_DAYS} NO2 "
+                                                       f"station-days"})
     med = float(np.median([u["skill"] for u in big]))
     o = "agrees" if med >= th["agree_median_skill"] else "disagrees" if med <= th["disagree_median_skill"] else "inconclusive"
     return record("G-A10", {"outcome": o, "median_skill": med, "units_scored": len(big), "units_total": len(units),

@@ -68,6 +68,11 @@ def word(n: int) -> str:
     return WORDS[n] if 0 <= n < len(WORDS) else str(n)
 
 
+def of(k: int, n: int) -> str:
+    """'three of eight', 'all eight', 'none of the eight'."""
+    return f"all {word(n)}" if k == n and n > 1 else f"none of the {word(n)}" if k == 0 else f"{word(k)} of {word(n)}"
+
+
 def cap(s: str) -> str:
     return s[:1].upper() + s[1:]
 
@@ -83,8 +88,8 @@ def lead(C: dict, chosen: dict, stats: dict) -> dict:
     opener = {"agrees": "Yes, better than the physics model it starts from.",
               "disagrees": "No, not better than the physics model it starts from.",
               "inconclusive": "Not clearly better than the physics model it starts from."}[g1["outcome"]]
-    s1 = (f"In {word(k)} of {word(n)} cities it had never seen, the boosted-tree model's daily PM2.5 error was lower "
-          f"than GEOS-CF's. In the middle city its error was {pc(abs(med))} {'lower' if med >= 0 else 'higher'}.")
+    s1 = (f"In {of(k, n)} cities it had never seen, the boosted-tree model's daily PM2.5 error was lower "
+          f"than GEOS-CF's. In the median city, its error was {pc(abs(med))} {'lower' if med >= 0 else 'higher'}.")
     r = chosen["rung"]
     if r == "m0":
         s2 = ("Neither trained model passed that test, so the dashboard shows GEOS-CF's own number with its measured "
@@ -93,7 +98,7 @@ def lead(C: dict, chosen: dict, stats: dict) -> dict:
         s2 = (f"The dashboard shows the {RUNGS[r]['name']} ({RUNGS[r]['code']}), the simplest model that passed the "
               f"same test.")
     s3 = (f"Its {RANGE_PCT}% ranges held the measured value on {pc(g4['pooled_coverage'])} of days, averaged over the cities "
-          f"({word(g4['cities_in_band'])} of {word(g4['cities'])} cities were within the registered band).")
+          f"({of(g4['cities_in_band'], g4['cities'])} cities were within the registered band).")
     rose = g5["top_over_bottom"] is not None and g5["top_over_bottom"] > 1
     s4 = (f"Its errors were {'larger' if rose else 'not larger'} on the days least like Thailand's: the least-alike "
           f"fifth of days had a typical error {g5['top_over_bottom']:.2f} times the most-alike fifth's.")
@@ -103,3 +108,65 @@ def lead(C: dict, chosen: dict, stats: dict) -> dict:
     plain_open = opener.split(",")[0].rstrip(".") + "."
     return {"opener": opener, "plain_open": plain_open, "sentences": [s1, s2, s3, s4, s5],
             "answer": " ".join([opener, s1, s2])}
+
+
+def _f(x, d=2, sign=False):
+    if x is None:
+        return "n/a"
+    s = f"{abs(x):.{d}f}"
+    if float(s) == 0:
+        return s
+    return ("−" if x < 0 else ("+" if sign and x > 0 else "")) + s
+
+
+def finding(c: dict) -> str:
+    """One plain sentence of what each check measured, from its record only."""
+    g, o = c["id"], c["outcome"]
+    t = c["threshold"]
+    if o == "not_testable":
+        return f"Not testable as written: {c.get('not_testable_reason')}."
+    if g == "G-A1":
+        m1 = c["m1_judged_by_this_rule"]
+        return (f"In {of(c['cities_lower'], c['cities'])} held-out cities the boosted trees' error (RMSE) was "
+                f"below GEOS-CF's; the median skill was {_f(c['median_skill'], sign=True)}. The simple correction, judged "
+                f"by the same rule, {OUTCOME_WORDS[m1['outcome']]['plain']}: lower in {word(m1['cities_lower'])} cities, "
+                f"median skill {_f(m1['median_skill'], sign=True)}.")
+    if g == "G-A2":
+        return (f"The boosted trees had lower error than the simple correction in {of(c['cities_m2_lower'], c['cities'])} "
+                f"cities, and the simple correction in {word(c['cities_m1_lower']) if c['cities_m1_lower'] else 'none'}. The median gain "
+                f"was {_f(c['median_gain'], sign=True)}.")
+    if g == "G-A3":
+        return (f"The median skill was {_f(c['heldout_median_skill'], sign=True)} in the held-out cities and "
+                f"{_f(c['thai_median_skill'], sign=True)} in {word(c['thai_units_scored']) if c['thai_units_scored'] <= 12 else c['thai_units_scored']} "
+                f"Thai units scored out of fold: a ratio of {_f(c['ratio'])}.")
+    if g == "G-A4":
+        lo, hi = t["city_band"]
+        return (f"{cap(of(c['cities_in_band'], c['cities']))} cities had coverage between {pc(lo)} and "
+                f"{pc(hi)}. Averaged over the cities, the ranges held the measured value on {pc(c['pooled_coverage'])} "
+                f"of days.")
+    if g == "G-A5":
+        b = c["bins"]
+        return (f"Split into five equal groups by how unlike Thailand's training days they were, the typical error "
+                f"(log scale) went from {_f(b[0]['median_abs_log_error'], 3)} in the most-alike group to "
+                f"{_f(b[-1]['median_abs_log_error'], 3)} in the least-alike: {_f(c['top_over_bottom'])} times, with a "
+                f"rank correlation of {_f(c['rho'])}.")
+    if g == "G-A6":
+        return (f"In {word(c['cities_qualifying'])} cities with enough days on both sides, skill before its training "
+                f"data begins minus skill after had a median of {_f(c['median_drop'], sign=True)}.")
+    if g == "G-A7":
+        return (f"On {c['rows']:,} Thai station-days that both versions cover, the error was {_f(c['rmse_v1'], 1)} µg/m³ "
+                f"with the old version's inputs and {_f(c['rmse_v2'], 1)} with the new one's: a ratio of {_f(c['ratio'])}.")
+    if g == "G-A8":
+        return (f"{cap(word(c['cities_qualifying']))} cities had enough unhealthy days to test. The trees' critical "
+                f"success index was higher than GEOS-CF's in {of(c['cities_m2_better'], c['cities_qualifying'])}; pooled, it was "
+                f"{_f(c['pooled_m2']['csi'])} against {_f(c['pooled_m0']['csi'])}.")
+    if g == "G-A9":
+        j = c["jakarta"][0]
+        moved = "lowered" if j["rmse_corrected"] < j["rmse_raw"] else "raised"
+        return (f"The Bangkok correction lowered the error at {of(c['lowered'], c['transfer_sensors'])} "
+                f"sensors elsewhere. At Jakarta Marunda it {moved} it, from {_f(j['rmse_raw'], 1)} to "
+                f"{_f(j['rmse_corrected'], 1)} µg/m³.")
+    if g == "G-A10":
+        return (f"In {c['units_scored']} Thai units with enough NO2 days, the median skill against GEOS-CF's own NO2 "
+                f"was {_f(c['median_skill'], sign=True)}.")
+    return ""
