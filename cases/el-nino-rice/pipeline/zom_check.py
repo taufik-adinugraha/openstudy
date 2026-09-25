@@ -116,13 +116,18 @@ def compare(which: str) -> dict:
             continue
         seasons = [season_series(d, y, z) for y in range(y0, y1 + 1)]
         seasons = [s for s in seasons if s is not None and np.isfinite(s[:26]).all()]
+        if not seasons:                                   # a zone with no CHIRPS cell (tiny islands)
+            rows.append({"zone": g["label"].iloc[z], "bmkg": season_order(int(norm)), "no_rain_data": True})
+            continue
         clim = rule_on(np.mean(seasons, axis=0))
         each = [rule_on(s) for s in seasons]
         each = [24 if e is None else e for e in each]
         rows.append({"zone": g["label"].iloc[z], "bmkg": season_order(int(norm)),
                      "chirps_climatology": clim, "chirps_median": float(np.median(each))})
     r = pd.DataFrame(rows)
-    out = {"zones": len(r), "normal_years": [y0, y1]}
+    gone = r[r.get("no_rain_data", pd.Series(False, index=r.index)).fillna(False).astype(bool)]
+    r = r.drop(index=gone.index)
+    out = {"zones": len(r), "normal_years": [y0, y1], "no_rain_data": gone["zone"].tolist()}
     for col in ("chirps_climatology", "chirps_median"):
         diff = (r[col] - r["bmkg"]).astype(float)
         out[col] = {"within_1_dasarian": float((diff.abs() <= ZOM_CHECK["within_dasarian"]).mean()),
