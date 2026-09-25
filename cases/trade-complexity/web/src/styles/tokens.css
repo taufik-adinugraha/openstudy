@@ -207,6 +207,23 @@
   --pass: #54B884; --fail: #E4735F; --pending: #95A2B3; --disclosed: #D6B04E;
 }
 
+/* ── Case: Rice Season Watch — ripening gold over a monsoon night ──────────────── */
+/* The accent is the case's identity only. Three data series, validated for colour-vision
+   separation on this surface in both themes: radar (blue), official statistics (green-teal)
+   and the agencies' own dates (amber). One sequential ramp for how far into the season the
+   rains started: dim to bright in the dark theme, light to dark in the light one; a unit
+   whose rains have not started is a hollow ring. Status colours travel with an icon and a word. */
+[data-case="riceasean"] {
+  --ground: #0D1115; --surface: #14191F; --surface-raised: #1B222A;
+  --ink: #E6EBF0; --ink-muted: #98A3B0; --hairline: #242C36;
+  --accent: #E9C46A;          /* ripening gold — chrome and identity, never a data series */
+  --accent-ink: #2A1F05;
+  --s-radar: #6A84E6; --s-official: #12A386; --s-agency: #C8792B;   /* data series only */
+  --on-0: #4A62C4; --on-1: #5E7AD8; --on-2: #7A93E6; --on-3: #9DB0F0; --on-4: #C3D0F8;
+  --idle: #98A3B0;
+  --pass: #54B884; --fail: #E4735F; --pending: #98A3B0; --disclosed: #B99AF0;
+}
+
 /* ── Light fallback (accessibility/print) ───────────────────────────── */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -257,6 +274,16 @@
     --idle: #E3E7EC;
     --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
   }
+  :root[data-case="riceasean"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="riceasean"] {
+    --ground: #F7F8F9; --surface: #EEF1F3; --surface-raised: #FFFFFF;
+    --ink: #17202B; --ink-muted: #55606E; --hairline: #DCE1E6;
+    --accent: #7A5500; --accent-ink: #FBF1DA;
+    --s-radar: #3553B8; --s-official: #067F5E; --s-agency: #A8561A;
+    --on-0: #5A74C6; --on-1: #4661B5; --on-2: #3450A0; --on-3: #243F88; --on-4: #172F6E;
+    --idle: #55606E;
+    --pass: #1B7648; --fail: #B8432F; --pending: #55606E; --disclosed: #6B47B8;
+  }
 }
 :root[data-theme="light"] {
   --ground: #FAF9F5; --surface: #F1EFE8; --surface-raised: #FFFFFF;
@@ -273,6 +300,15 @@
   --late-3: #B0652C; --late-4: #7A4019;
   --idle: #E3E7EC;
   --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
+}
+:root[data-theme="light"][data-case="riceasean"] {
+  --ground: #F7F8F9; --surface: #EEF1F3; --surface-raised: #FFFFFF;
+  --ink: #17202B; --ink-muted: #55606E; --hairline: #DCE1E6;
+  --accent: #7A5500; --accent-ink: #FBF1DA;
+  --s-radar: #3553B8; --s-official: #067F5E; --s-agency: #A8561A;
+  --on-0: #5A74C6; --on-1: #4661B5; --on-2: #3450A0; --on-3: #243F88; --on-4: #172F6E;
+  --idle: #55606E;
+  --pass: #1B7648; --fail: #B8432F; --pending: #55606E; --disclosed: #6B47B8;
 }
 :root[data-case="gdp"][data-theme="light"] {
   --ground: #F8F8F5; --surface: #EEEFEB; --surface-raised: #FFFFFF;
