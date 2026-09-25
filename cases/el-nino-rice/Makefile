@@ -4,13 +4,14 @@
 
 PY := uv run python pipeline
 
-.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest
+.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public
 
 help:
 	@echo "inputs     copy/link the inputs other cases already hold -> data/inputs.json"
 	@echo "freeze     fingerprint checks, code and inputs -> data/freeze.json (before any check)"
 	@echo "national   descriptive: late, not only lost -> data/national.json"
 	@echo "chirps     5-day CHIRPS over Java and Bali, 1981 to now -> data/chirps_pentad/ (resumable)"
+	@echo "public     weekly Nino 3.4, World Bank Thai 5%, ECB USD/IDR -> data/public.json"
 	@echo "paddy      paddy share of each CHIRPS cell, NESEA-Rice10 2019 -> data/paddy.npz"
 	@echo "regions    which cells each Java/Bali regency covers -> data/regency_cells.parquet"
 	@echo "onset      rains' start per regency and season, BMKG rule + 40 mm rule -> data/onset.parquet"
@@ -47,3 +48,6 @@ calendar:
 
 harvest:
 	$(PY)/harvest.py
+
+public:
+	$(PY)/ingest_public.py
