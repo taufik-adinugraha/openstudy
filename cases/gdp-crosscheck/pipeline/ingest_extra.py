@@ -7,11 +7,13 @@
             imports FROM Indonesia (partner 360), and Indonesia's own exports TO the world, yearly,
             total goods. Partners report imports at CIF prices and Indonesia exports at FOB, so the
             level gap is expected; what is compared later is how the gap moves.
-Writes data/indicators/susenas.parquet, data/indicators/comtrade_mirror.parquet. Loads only.
+Writes data/indicators/susenas.parquet (tidy), susenas_raw.parquet (the table as served, as text),
+susenas_notes.json, and data/indicators/comtrade_mirror.parquet. Loads only.
 """
 
 from __future__ import annotations
 
+import html
 import io
 import json
 import time
@@ -26,13 +28,43 @@ COMTRADE = "https://comtradeapi.un.org/public/v1/preview/C/A/HS"
 YEARS = range(2011, 2026)
 
 
-def susenas() -> pd.DataFrame:
+def susenas_table() -> pd.DataFrame:
+    """The static table as BPS serves it. The HTML arrives entity-escaped (&lt;table&gt;), so it is
+    unescaped before it is read; nothing else is changed."""
     url = f"https://webapi.bps.go.id/v1/api/view/model/statictable/lang/ind/domain/0000/id/945/key/{key()}/"
     j = _get(url, RAW / "bps" / "statictable_945.json")
-    html = (j.get("data") or {}).get("table") or ""
-    tables = pd.read_html(io.StringIO(html))
-    t = max(tables, key=lambda x: x.size)
-    return t
+    raw = (j.get("data") or {}).get("table") or ""
+    tables = pd.read_html(io.StringIO(html.unescape(raw)))
+    return max(tables, key=lambda x: x.size)
+
+
+def susenas_tidy(t: pd.DataFrame) -> pd.DataFrame:
+    """One row per province, component and year: rupiah per person per month, nominal.
+
+    The table's header is two rows (component: Makanan / Bukan makanan / Jumlah; year), then one
+    row per province and an Indonesia row, then notes. Thousands are separated by spaces; '-'
+    is a genuine hole (Kalimantan Utara before 2015 is inside Kalimantan Timur, note 1; the new
+    Papua provinces before 2024) and is kept as missing, never filled.
+    """
+    comp = [" ".join(str(x).split()) for x in t.iloc[2].tolist()]
+    year = [str(x).strip() for x in t.iloc[3].tolist()]
+    rows = []
+    for i in range(4, len(t)):
+        name = " ".join(str(t.iloc[i, 0]).split())
+        if not name or name == "nan" or name.lower().startswith(("catatan", "-", "1)", "sumber")):
+            continue
+        for c in range(1, t.shape[1]):
+            if not year[c].isdigit():
+                continue
+            cell = str(t.iloc[i, c]).replace("\u00a0", "").replace(" ", "").replace(",", "")
+            val = pd.to_numeric(cell, errors="coerce") if cell not in ("-", "nan", "") else None
+            rows.append({"province": name, "component": comp[c], "year": int(year[c]),
+                         "value": None if val is None or pd.isna(val) else float(val)})
+    notes = [" ".join(str(t.iloc[i, 0]).split()) for i in range(4, len(t))
+             if str(t.iloc[i, 0]).strip().startswith(("-", "1)", "Sumber", "Catatan"))]
+    d = pd.DataFrame(rows)
+    d.attrs["notes"] = notes
+    return d
 
 
 def comtrade() -> pd.DataFrame:
@@ -68,10 +100,15 @@ def comtrade() -> pd.DataFrame:
 def main() -> None:
     out = DATA / "indicators"
     out.mkdir(parents=True, exist_ok=True)
-    s = susenas()
-    s.columns = [" | ".join(str(x) for x in c) if isinstance(c, tuple) else str(c) for c in s.columns]
-    s.to_parquet(out / "susenas_raw.parquet", index=False)
-    print(f"  susenas: table {s.shape}; columns {list(s.columns)[:6]}")
+    t = susenas_table()
+    raw = t.copy()
+    raw.columns = [str(c) for c in raw.columns]
+    raw.astype(str).to_parquet(out / "susenas_raw.parquet", index=False)
+    s = susenas_tidy(t)
+    s.to_parquet(out / "susenas.parquet", index=False)
+    (out / "susenas_notes.json").write_text(json.dumps(s.attrs.get("notes", []), indent=1, ensure_ascii=False))
+    print(f"  susenas: {s['province'].nunique()} provinces, years {s['year'].min()}-{s['year'].max()}, "
+          f"{s['value'].isna().sum()} holes; components {sorted(s['component'].unique())}")
     c = comtrade()
     c.to_parquet(out / "comtrade_mirror.parquet", index=False)
     print(f"  comtrade: {len(c)} rows; by series {c.groupby('series').size().to_dict()}")
