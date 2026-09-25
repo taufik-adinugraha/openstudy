@@ -4,7 +4,8 @@ Indonesia's ministry network (ISPU), Jakarta's own network, Hanoi's network, Tha
 current feed (its history API keeps about 3 months) and Malaysia's index publish the latest values
 only. Each run stores each feed's raw response, compressed, under data/live/<feed>/<UTC hour>.json.gz.
 Public endpoints only, a plain client identity, one request per feed per hour. Sites that block
-scripted clients (BMKG) are not polled. Run from cron on the research VM; a failed feed is logged
+scripted clients (BMKG) are not polled. Air4Thai is not polled either: its server's certificate chain
+is incomplete (verification fails) and OpenAQ already archives it hourly. Run from cron on the research VM; a failed feed is logged
 and skipped, never retried in a loop.
 """
 
@@ -19,7 +20,6 @@ import urllib.request
 
 DATA = Path(__file__).resolve().parents[1] / "data" / "live"
 FEEDS = {
-    "air4thai": "http://air4thai.pcd.go.th/services/getNewAQI_JSON.php",
     "ispu_stations": "https://ispu.kemenlh.go.id/apimobile/v1/getStations",
     "jakarta_udara": "https://udara.jakarta.go.id/",
     "hanoi_48": "https://moitruongthudo.vn/public/dailystat/48",
