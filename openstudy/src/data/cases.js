@@ -20,6 +20,9 @@ import W from "./work.json";
 // cases/gdp-crosscheck/pipeline/export_web.py), so the sentence cannot drift from the page.
 import GDP from "../../../cases/gdp-crosscheck/web/src/data/summary.json";
 import ELNINO from "../../../cases/el-nino-rice/web/src/data/checks.json";
+// Rice Season Watch: the question and the two-sentence answer are assembled by the case's pipeline from
+// its check records (wording.answer, exported to web/src/data/checks.json), so they cannot drift from its pages.
+import RICEASEAN from "../../../cases/rice-asean/web/src/data/checks.json";
 
 const n = (x) => x.toLocaleString("en-US");
 const pc = (x) => `${Math.round(x * 100)}%`;
@@ -232,6 +235,24 @@ export const CASES = [
       needs: "BMKG's actual start dates for each season zone, harvest figures from before BPS changed its method, and regency harvests in tonnes rather than area.",
     },
     dash: "Waiting for the rain",
+  },
+  {
+    slug: "riceasean", dir: "rice-asean",
+    question: RICEASEAN.question,
+    audience: "If you follow the rice season in Southeast Asia",
+    // Assembled by the case's pipeline from its check records (wording.answer), so the counts and
+    // the places cannot drift from the pages.
+    answer: RICEASEAN.answer,
+    methods: "/riceasean/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "Not as a forecast. The dashboard shows where each region's rains stand on the latest satellite rain when the site is published. A job on the research server logs Java's first onset calls every day so they can be scored when the final rain arrives; that check has not been scored yet.",
+      blocker: "The first calls rest on preliminary rain from few gauges and are untested until the final rain arrives. Planting and harvest figures arrive months late as provincial totals, and radar planting dates did not follow the official monthly figures closely enough to pass. Since one radar satellite stopped, parts of the region are seen by only one.",
+      needs: "The first-call check scored at the end of Java's season, the agencies' own station records, and planting dates below the province level.",
+    },
+    dash: "Rice Season Watch",
   },
 ];
 

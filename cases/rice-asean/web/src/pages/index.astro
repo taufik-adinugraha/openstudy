@@ -1,0 +1,430 @@
+---
+// Rice Season Watch — dashboard.
+//
+// A season monitor first: where each region's rains stand now, what the two radar pilots see,
+// and the Pacific now; then the ten pre-registered checks. Every figure is imported from the
+// records pipeline/export_web.py wrote (freeze-verified checks, the descriptive monitor and the
+// live log), never typed. Outcome words come from the frozen wording module via checks.json.
+import "../styles/tokens.css";
+import OPS from "../data/operational.json";
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+import C from "../data/checks.json";
+import S from "../data/summary.json";
+import M from "../data/monitor.json";
+import FC from "../data/first_calls.json";
+import HR from "../data/hero_rains.json";
+import HV from "../data/hero_radar.json";
+import HeroRains from "../components/HeroRains.astro";
+import HeroRadar from "../components/HeroRadar.astro";
+import { hbars, vbars, dotmap } from "../lib/charts.js";
+import { day, pct, fix, n, word, STATUS, seasonName } from "../lib/fmt.js";
+
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
+const D = (id: string) => G[id].detail || {};
+const T = (id: string) => G[id].threshold;
+const NORTH = ["mekong", "thai_central", "central_luzon", "tonle_sap"];
+const RN = (r: string) => S.regions[r].name;
+const RULE_NAME: Record<string, string> = { bmkg: "BMKG's rule", vn_south: "the southern Viet Nam rule",
+  tmd: "TMD's rule", pagasa: "PAGASA's rule" };
+const [N0, N1] = M.normal_period;
+const later = (dd: number) => (dd > 0 ? `${Math.round(dd)} days later than` : dd < 0 ? `${Math.round(-dd)} days earlier than` : "the same as");
+const north = NORTH.map((r) => {
+  const c = M.north[r].rules.country;
+  return { r, name: RN(r), country: M.north[r].country, rule: c.rule, c,
+    started: c.region_onset != null, diff: c.region_onset_days != null && c.normal_days != null ? c.region_onset_days - c.normal_days : null };
+});
+const nStarted = north.filter((x) => x.started).length;
+const J = M.java;
+const jBegun = J.available ? (J.status.onset || 0) + (J.status.onset_provisional || 0) : 0;
+const jProv = J.available ? (J.status.onset_provisional || 0) : 0;
+const lastRain = M.rain.daily_prelim_through;
+const tally = C.tally.counts;
+const PILOT_ORDER = ["karawang", "an_giang"];
+
+// The season in one sentence per region family, from the monitor.
+const startedNames = north.filter((x) => x.started).map((x) => x.name);
+const seasonLead = `${nStarted === NORTH.length ? "The rains have started this year in all " + word(NORTH.length) + " northern regions" :
+  `The rains have started this year in ${word(nStarted)} of the ${word(NORTH.length)} northern regions`}. `
+  + (J.available ? (jBegun === 0 ? `On Java they have not started yet in any of the ${J.regencies} regencies.`
+    : `On Java they have started in ${jBegun} of ${J.regencies} regencies${jProv ? `, ${jProv} of them on preliminary rain` : ""}.`) : "");
+
+// One line per check, built from its record and the registered marks.
+const ag = (k: string) => ({ pagasa: "PAGASA", tmd: "TMD", srhmc: "Viet Nam's southern station" } as any)[k];
+const f2 = (x: any) => (x == null ? "none" : fix(x, 2));
+const RESULT: Record<string, string> = {
+  "G-R1": Object.entries(D("G-R1").clauses || {}).map(([k, c]: any) => c.outcome === "not_testable"
+    ? `${ag(k)}: not testable (${c.years_found} years found, ${T("G-R1").min_years} needed)`
+    : `${ag(k)}: ${C.outcome_words[c.outcome].label.toLowerCase()}, median gap ${fix(c.median_abs_days, 1)} days, rank correlation ${f2(c.rho)} over ${c.n_compared} years`).join("; ") + ".",
+  "G-R2": `${word(D("G-R2").n_agree)} of ${word(Object.keys(D("G-R2").regions || {}).length)} regions reach a rank correlation of ${T("G-R2").agree_rho} with p below ${T("G-R2").alpha}; ${word(D("G-R2").n_disagree)} are at or below zero.`,
+  "G-R3": `The regional outcome is the same under BMKG's rule in ${word(Object.values(D("G-R3").regions || {}).filter((v: any) => v.same).length)} of ${word(Object.keys(D("G-R3").regions || {}).length)} regions.`,
+  "G-R4": D("G-R4").n_informative < T("G-R4").min_provinces
+    ? `${word(D("G-R4").n_informative)} of ${D("G-R4").n_provinces} provinces vary enough to test; ${T("G-R4").min_provinces} are needed.`
+    : `${D("G-R4").n_informative} of ${D("G-R4").n_provinces} provinces vary enough to test; median rank correlation ${f2(D("G-R4").median_rho)}, positive in ${pct(D("G-R4").share_positive)}.`,
+  "G-R5": `Median rank correlation ${f2(D("G-R5").median_rho)}; positive in ${word(D("G-R5").n_positive)} of ${word(D("G-R5").n_provinces)} provinces.`,
+  "G-R6": `${word(D("G-R6").n_testable)} testable seasons; half the crop was sown before the rains in ${word((D("G-R6").seasons || []).filter((s: any) => s.testable && s.sown_half_before_onset).length)} of them.`,
+  "G-R7": Object.entries(D("G-R7").clauses || {}).map(([k, c]: any) => `${S.pilots[k].name.split(",")[0]}: r ${f2(c.r)} over ${c.n_months} months`).join("; ") + ".",
+  "G-R8": `The model counts ${f2(D("G-R8").model_mean_crops)} crops a year on the pilot's paddy; the official figure is ${f2(D("G-R8").official_intensity)}; the gap is ${f2(D("G-R8").gap)}.`,
+  "G-R9": Object.entries(D("G-R9").clauses || {}).map(([k, c]: any) => `${S.pilots[k].name.split(",")[0]}: ${c.matched_share == null ? "no events" : pct(c.matched_share)} matched, median ${c.median_abs_days == null ? "none" : Math.round(c.median_abs_days)} days`).join("; ") + ".",
+  "G-R10": `${D("G-R10").calls} first calls logged so far; ${D("G-R10").scorable} can be scored, and ${T("G-R10").min_regencies} are needed.`,
+};
+
+// Dot maps: bins of days from each region's search start.
+const RAMP = ["var(--on-0)", "var(--on-1)", "var(--on-2)", "var(--on-3)", "var(--on-4)"];
+const binsFor = (pts: any[]) => {
+  const d = pts.map((p: any) => p.days).filter((x: any) => x != null).sort((a: number, b: number) => a - b);
+  if (!d.length) return [0, 1, 2, 3];
+  const q = (f: number) => d[Math.min(d.length - 1, Math.floor(f * d.length))];
+  return [q(0.2), q(0.4), q(0.6), q(0.8)];
+};
+const maps = [...NORTH.map((r) => ({ key: r, name: RN(r), box: M.north[r].box, pts: M.north[r].rules.country.points,
+  })),
+  ...(J.available ? [{ key: "java", name: RN("java"), box: J.box, pts: J.points }] : [])];
+const mapSvg = maps.map((m) => {
+  const br = binsFor(m.pts);
+  const pts = m.pts.map((p: any) => ({ ...p, tip: p.date ? day(p.date, { short: true }) : "not started" }));
+  return { ...m, br, svg: dotmap({ points: pts, box: m.box, breaks: br, ramp: RAMP,
+    label: `${m.name}: each district's start of the rains this season` }) };
+});
+const ENSO = M.enso;
+const NSTART = day(`2000-${S.regions.mekong.search[0]}`), JSTART = day(`2000-${S.regions.java.search[0]}`);
+---
+
+<html lang="en" data-case="riceasean" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content="When the rains start for rice in Java, the Mekong Delta, the Thai Central Plain, Central Luzon and the Tonle Sap plain, season by season, and whether planting follows, tested against checks written in advance." />
+    <meta name="twitter:description" content="When the rains start for rice in Java, the Mekong Delta, the Thai Central Plain, Central Luzon and the Tonle Sap plain, season by season, and whether planting follows, tested against checks written in advance." />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content="Rice Season Watch — when the rains start for Southeast Asia's rice" />
+    <title>Rice Season Watch — when the rains start for Southeast Asia's rice</title>
+    <meta name="description" content="When the rains start for rice in Java, the Mekong Delta, the Thai Central Plain, Central Luzon and the Tonle Sap plain, season by season, and whether planting follows, tested against checks written in advance." />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp dim">RICE SEASON WATCH · RAIN TO <span class="nb">{day(lastRain, { short: true, year: true }).toUpperCase()}</span></span>
+    </header>
+
+    <main id="content">
+      <section class="hero wrap">
+        <p class="eyebrow">{word(S.order.length)} rice regions of Southeast Asia · this season · dashboard</p>
+        <h1>Rice Season Watch</h1>
+        <p class="lede">{seasonLead} {C.answer}</p>
+        <section class="hero-vis" aria-labelledby="hv-a">
+          <h2 id="hv-a" class="hv-h">The rains arriving</h2>
+          <HeroRains H={HR} idp="hero-rains" />
+          <h2 id="hv-b" class="hv-h">Planting, seen by radar</h2>
+          <p class="sub">Each frame is one radar image of a pilot window of paddy. Flooded, freshly planted fields go dark;
+          growing rice goes bright. Amber marks the fields where the detector dates a planting on that image.</p>
+          <div class="hv-pair">
+            <HeroRadar R={HV} pilot="an_giang" idp="hero-ag" base={CASE_BASE} />
+            <HeroRadar R={HV} pilot="karawang" idp="hero-kw" base={CASE_BASE} />
+          </div>
+          <p class="note">Radar: {HV.source}. Rain: CHIRPS v3 (Climate Hazards Center, UC Santa Barbara, CC BY 4.0).</p>
+        </section>
+        <div class="tiles">
+          <div class="tile">
+            <span class="tl">Northern regions whose rains have started</span>
+            <span class="tv">{nStarted} of {NORTH.length}</span>
+            <span class="ts">each under its own country's rule; rain to {day(lastRain, { year: true })}</span>
+          </div>
+          <div class="tile">
+            <span class="tl">Java regencies whose rains have started</span>
+            <span class="tv">{J.available ? `${jBegun} of ${J.regencies}` : "no data yet"}</span>
+            <span class="ts">{J.available ? `the ${J.season} season; final rain to ${day(J.final_through)}, preliminary to ${day(J.prelim_through)}` : ""}</span>
+          </div>
+          <div class="tile">
+            <span class="tl">The Pacific, NOAA's relative ONI, {seasonName(ENSO.roni.season)} {ENSO.roni.year}</span>
+            <span class="tv">{ENSO.roni.anom > 0 ? "+" : ""}{fix(ENSO.roni.anom, 2)} °C</span>
+            <span class="ts">weekly Niño 3.4 {ENSO.nino34_weekly.anom > 0 ? "+" : ""}{fix(ENSO.nino34_weekly.anom, 1)} °C in the week of {day(ENSO.nino34_weekly.week, { year: true })}</span>
+          </div>
+          <div class="tile">
+            <span class="tl">Pre-registered checks</span>
+            <span class="tv">{tally.agrees} of {C.tally.total} agree</span>
+            <span class="ts">{tally.disagrees} disagree · {tally.inconclusive} inconclusive · {tally.not_testable} not testable · {tally.pending} waiting</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap" id="season">
+        <h2>Where the rains stand</h2>
+        <p class="sub">The start of the rains in each region is the median over its districts under the
+        country's own rule (Cambodia has none published, so BMKG's). In the north the search starts on
+        {NSTART}; on Java on {JSTART}. "Normal" is the same median over {N0}–{N1}. Dates that rest partly on
+        preliminary rain are marked provisional.</p>
+        <div class="tw">
+          <table>
+            <caption>This season's start of the rains, by region</caption>
+            <thead><tr><th scope="col">Region</th><th scope="col">Rule</th><th scope="col">Start this season</th><th scope="col">Normal</th><th scope="col">Compared with normal</th><th scope="col">Districts dated</th><th scope="col">Provisional</th></tr></thead>
+            <tbody>
+              {north.map((x) => (
+                <tr><th scope="row">{x.name}</th><td>{RULE_NAME[x.rule]}</td><td>{x.started ? day(x.c.region_onset, { year: true }) : "not yet"}</td><td>{x.c.normal ? day(x.c.normal) : ""}</td><td>{x.diff == null ? "" : later(x.diff) + " normal"}</td><td class="num">{x.c.dated} of {x.c.units}</td><td class="num">{x.c.provisional}</td></tr>
+              ))}
+              {J.available && (
+                <tr><th scope="row">{RN("java")}</th><td>{RULE_NAME.bmkg}</td><td>{jBegun === 0 ? "not yet" : `${jBegun} regencies begun`}</td><td>{day(J.normal)}</td><td>season under way</td><td class="num">{jBegun} of {J.regencies}</td><td class="num">{jProv}</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div class="maps">
+          {mapSvg.map((m) => (
+            <figure class="map">
+              <figcaption><b>{m.name}</b> <span class="dim">· {m.pts.filter((p: any) => p.days != null).length} of {m.pts.length} districts dated</span></figcaption>
+              <Fragment set:html={m.svg} />
+            </figure>
+          ))}
+        </div>
+        <p class="legend"><span class="sw ring" aria-hidden="true"></span> not started
+          {["earliest fifth", "second", "middle", "fourth", "latest fifth"].map((w, i) => (
+            <span><span class="sw" style={`background:${RAMP[i]}`} aria-hidden="true"></span> {w}</span>
+          ))}
+          <span class="dim">(of each region's own dated districts; exact dates in the table below)</span></p>
+        <details class="tablebox">
+          <summary>Every district's start date, as a table</summary>
+          <div class="tw">
+            {mapSvg.map((m) => (
+              <table>
+                <caption>{m.name}</caption>
+                <thead><tr><th scope="col">District</th><th scope="col">Province</th><th scope="col">Status</th><th scope="col">Start</th></tr></thead>
+                <tbody>
+                  {[...m.pts].sort((a: any, b: any) => (a.province || "").localeCompare(b.province || "") || (a.name || "").localeCompare(b.name || "")).map((p: any) => (
+                    <tr><th scope="row">{p.name}</th><td>{p.province}</td><td>{p.status.replace("_", " ")}</td><td>{p.date ? day(p.date, { short: true, year: true }) : ""}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            ))}
+          </div>
+        </details>
+        <p class="note">Northern rain: CHIRPS final to {day(M.rain.daily_final_through, { year: true })}, preliminary
+        days to {day(M.rain.daily_prelim_through, { year: true })}. Java: the daily job last ran at {J.available ? J.run.slice(0, 16).replace("T", " ") : ""} UTC and has logged {FC.n} first calls,
+        each kept unchanged for scoring once the final rain arrives (<a href={`${CASE_BASE}/article/#g-r10`}>check G-R10</a>).</p>
+      </section>
+
+      <section class="wrap" id="radar">
+        <h2>What the radar sees in the two pilots</h2>
+        <p class="sub">Each pilot is a window of paddy about {S.pilot_window_km} km across. A planting is a sharp dip in radar
+        backscatter as a field is flooded, found by the detector fixed before any detection. Hectares are
+        detected plantings on the main viewing track, by month. The latest weeks are undercounted, because a
+        dip is only confirmed once the backscatter has risen after it.</p>
+        <div class="pilots">
+          {PILOT_ORDER.map((k) => {
+            const p = M.radar[k];
+            const cats = p.monthly_planted_ha.map((m: any) => m.month.slice(5) === "01" ? m.month.slice(2) : m.month.slice(5));
+            return (
+              <figure class="pilot">
+                <figcaption><b>{p.name}</b><span class="dim"> · last image {day(p.last_acquisition, { year: true })} ({p.last_platform.replace("sentinel-", "Sentinel-").toUpperCase().replace("SENTINEL", "Sentinel")})</span></figcaption>
+                <Fragment set:html={vbars({ cats, values: p.monthly_planted_ha.map((m: any) => m.ha), label: `${p.name}: detected planting by month, hectares`, yLabel: "hectares planted", every: 2 })} />
+                <p class="note">Since Sentinel-1A stopped on {day(S.s1a_end, { year: true })}: {p.since_s1a_end.acquisitions} images,
+                {Object.entries(p.since_s1a_end.platforms).map(([pl, k2]: any) => `${k2} from ${pl.replace("sentinel-", "Sentinel-").toUpperCase().replace("SENTINEL", "Sentinel")}`).join(", ")};
+                the main track is seen every {p.since_s1a_end.median_revisit_days_primary} days (median).</p>
+                <details class="tablebox"><summary>As a table</summary><div class="tw"><table>
+                  <caption>{p.name}: detected planting, hectares, by month</caption>
+                  <thead><tr><th scope="col">Month</th><th scope="col">Hectares</th></tr></thead>
+                  <tbody>{p.monthly_planted_ha.map((m: any) => (<tr><th scope="row">{m.month}</th><td class="num">{n(m.ha)}</td></tr>))}</tbody>
+                </table></div></details>
+              </figure>
+            );
+          })}
+        </div>
+      </section>
+
+      <section class="wrap" id="checks">
+        <h2>The {word(C.gates.length)} checks</h2>
+        <p class="sub">{C.lead} The checks were written and committed ({C.registered}) before any comparison was made; a check that
+        disagrees is shown as it came out. {C.status_note} Every result carries the freeze
+        <code>{C.freeze.short}</code>, the fingerprint of the code and data it was computed from. The rules as
+        committed are quoted on the <a href={`${CASE_BASE}/article/#checks`}>technical page</a>.</p>
+        <ul class="checks">
+          {C.gates.map((g: any) => (
+            <li class={`chk ${STATUS[g.status].cls}`}>
+              <div class="chk-top">
+                <span class="chk-id">{g.id}</span>
+                <span class="chk-name">{g.name}</span>
+                <span class={`badge ${STATUS[g.status].cls}`}><span aria-hidden="true">{STATUS[g.status].glyph}</span> {g.label}</span>
+              </div>
+              <p class="q">{g.plain.question}</p>
+              <p>{RESULT[g.id]}</p>
+              <a class="more" href={`${CASE_BASE}/article/#${g.id.toLowerCase()}`}>Rule, numbers and sensitivities</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="wrap onward">
+        <p>The same findings in plain words are on <a href={`${CASE_BASE}/plain/`}>the plain-language page</a>.
+        The rules as committed, the methods, every result with its sensitivities, the limits and the sources
+        are on <a href={`${CASE_BASE}/article/`}>the technical article</a>.</p>
+      </section>
+
+      <section class="colophon">
+        <div>
+          <h3>Analysis</h3>
+          <p><b>{S.author.replace("Analysis: ", "")}</b>: the data, the checks, this dashboard.</p>
+          <p class="sm">Implementation was AI-assisted (Claude), under the author's direction. The checks and
+          their pass marks were committed before any comparison was made.</p>
+        </div>
+        <div>
+          <h3>Sources</h3>
+          <p class="sm">Rain: CHIRPS v3 (UC Santa Barbara Climate Hazards Center, CC BY 4.0). Radar: Copernicus
+          Sentinel-1 via Microsoft Planetary Computer (CC BY 4.0). Paddy: NESEA-Rice10 (CC BY 4.0). Pacific: NOAA
+          CPC. Boundaries: geoBoundaries. Official statistics: BPS, OAE (CC BY-NC), PSA, Viet Nam's NSO and the An
+          Giang statistics office. Full citations on the <a href={`${CASE_BASE}/article/#sources`}>technical page</a>.</p>
+        </div>
+      </section>
+
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </main>
+
+    <style is:global>
+      html { scroll-padding-top: 72px; }
+      body { margin: 0; background: var(--ground); color: var(--ink); overflow-x: hidden;
+        font-family: var(--font-body); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+      *, *::before, *::after { box-sizing: border-box; }
+      a { color: var(--accent); }
+      a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      code { font-size: 0.86em; color: var(--ink); overflow-wrap: anywhere; }
+      .skip { position: absolute; left: -999px; top: 0; }
+      .skip:focus { left: 8px; top: 8px; z-index: 50; background: var(--surface); padding: 6px 10px; }
+      .dim { color: var(--ink-muted); }
+
+      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between;
+        align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--ground) 92%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .bar .home { display: inline-flex; align-items: center; gap: 0.5rem; margin-right: auto; padding-right: 1rem;
+        font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
+        color: var(--ink, #E8EAED); text-decoration: none; }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .bar .nb { white-space: nowrap; }
+      .bar { padding-left: max(24px, calc((100% - var(--content-width)) / 2 + 24px));
+        padding-right: max(24px, calc((100% - var(--content-width)) / 2 + 24px)); }
+      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp.dim { color: var(--ink-muted); }
+      @media (max-width: 30rem) { .bar { font-size: 0.72rem; padding-left: 16px; padding-right: 16px; } .bar .stamp { font-size: 0.68rem; } }
+
+      .wrap { max-width: var(--content-width); margin: 0 auto; padding: 0 clamp(16px, 4vw, 24px); }
+      main > section.wrap { margin: 0 auto 72px; }
+      .hero { padding-top: 56px; }
+      .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0; }
+      h1 { font-family: var(--font-display); font-size: clamp(2.1rem, 5vw, 3.3rem); line-height: 1.08; letter-spacing: -0.02em; margin: 14px 0 16px; }
+      h2 { font-family: var(--font-display); font-size: clamp(1.35rem, 3vw, 1.75rem); line-height: 1.2; margin: 0 0 10px; }
+      .lede { font-size: 1.13rem; max-width: 48rem; margin: 0 0 28px; }
+      .sub { color: var(--ink-muted); max-width: 52rem; margin: 0 0 20px; }
+      .note { color: var(--ink-muted); font-size: 0.86rem; max-width: 52rem; margin: 12px 0 0; }
+
+      .hero-vis { margin: 0 0 32px; }
+      .hv-h { font-size: clamp(1.15rem, 2.4vw, 1.4rem); margin: 18px 0 8px; }
+      .hv-pair { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px; margin: 0 0 24px; }
+      .tile { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid var(--hairline);
+        border-radius: var(--radius); background: var(--surface); }
+      .tl { font-size: 0.82rem; color: var(--ink-muted); }
+      .tv { font-weight: 600; font-size: 1.9rem; line-height: 1.15; color: var(--ink); }
+      .ts { font-size: 0.78rem; color: var(--ink-muted); line-height: 1.45; }
+
+      .maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 12px; margin: 18px 0 8px; }
+      .map, .pilot { margin: 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+      .map figcaption, .pilot figcaption { font-size: 0.9rem; margin: 0 0 6px; }
+      .chart { display: block; width: 100%; height: auto; }
+      .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 0.84rem; color: var(--ink-muted); margin: 6px 0 0; }
+      .sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; }
+      .sw.ring { border: 1.6px solid var(--idle); background: none; }
+      .pilots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 12px; }
+
+      .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); }
+      .chk { padding: 14px 16px 12px; border: 1px solid var(--hairline); border-left-width: 3px;
+        border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; min-width: 0; }
+      .chk.pass { border-left-color: var(--pass); }
+      .chk.fail { border-left-color: var(--fail); }
+      .chk.pending { border-left-color: var(--pending); border-left-style: dashed; }
+      .chk.disclosed { border-left-color: var(--disclosed); }
+      .chk-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+      .chk-id { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
+      .chk-name { font-weight: 600; }
+      .badge { margin-left: auto; font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.04em;
+        padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+      .badge.pass { color: var(--pass); }
+      .badge.fail { color: var(--fail); }
+      .badge.pending { color: var(--pending); }
+      .badge.disclosed { color: var(--disclosed); }
+      .chk p { margin: 8px 0 4px; font-size: 0.88rem; line-height: 1.5; }
+      .chk p.q { color: var(--ink-muted); }
+      .chk .more { margin-top: auto; padding-top: 6px; font-size: 0.8rem; }
+
+      .tablebox { margin: 14px 0 0; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      .tablebox > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; font-size: 0.9rem; }
+      .tw { overflow-x: auto; max-width: 100%; }
+      .tablebox .tw { padding: 0 12px 12px; max-height: 32rem; overflow-y: auto; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin: 0 0 12px; }
+      caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding: 4px 0 8px; }
+      th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
+      thead th { color: var(--ink-muted); font-weight: 500; }
+      tbody th { font-weight: 500; }
+      td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-data); font-size: 0.8rem; white-space: nowrap; }
+
+      .onward p { max-width: 50rem; }
+      .colophon { max-width: var(--content-width); margin: 0 auto; padding: 2.4rem clamp(16px, 4vw, 24px) 1rem;
+        border-top: 1px solid var(--hairline); display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+      .colophon h3 { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+        margin: 0 0 0.6rem; color: var(--accent); }
+      .colophon p { margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.55; color: var(--ink-muted); }
+      .colophon b { color: var(--ink); font-weight: 600; }
+      .colophon .sm { font-size: 0.84rem; }
+      .fixme { max-width: var(--content-width); margin: 0 auto 5rem; padding: 0 clamp(16px, 4vw, 24px); font-size: 0.86rem; color: var(--ink-muted); }
+    </style>
+
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+      /* External links open in a new tab and say so; internal ones never do. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!(a instanceof HTMLAnchorElement) || !a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <script src="/assistant.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,501 @@
+{
+ "case": "rice-asean",
+ "slug": "riceasean",
+ "registered": "2ca6679",
+ "freeze": {
+  "digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+  "frozen": "2026-09-25T20:37:36Z",
+  "note": "V2: G-R6 verdict compares plain booleans (a season half-sown after the onset now counts as such); inputs unchanged since V1; every check re-run",
+  "freezes": 3
+ },
+ "outcome_status": {
+  "agrees": "pass",
+  "disagrees": "fail",
+  "inconclusive": "disclosed",
+  "not_testable": "disclosed",
+  "pending": "pending"
+ },
+ "gates": [
+  {
+   "id": "G-R1",
+   "name": "The rule matches the agency",
+   "rule": "for each agency whose own declared onset dates can be found for at least 10 years of 1981-2025: PAGASA (its 1961-2018 onset table in the amended-criteria deck, plus yearly declarations), TMD (yearly rainy-season announcements for upper Thailand), Viet Nam's Southern Hydro-Meteorological Station (yearly declarations for Nam Bo). Compare each declared date with the region onset under that country's rule (Central Luzon, Thai Central Plain, Mekong Delta). A clause agrees if the median absolute difference is <= 10 days AND the Spearman rho across years is >= 0.5; it disagrees if the median absolute difference is > 20 days OR rho < 0.2; else inconclusive. An agency with fewer than 10 years found is not testable. The check agrees if every testable clause agrees; disagrees if any disagrees; else inconclusive; pending if no clause is testable. The agencies declare for a wider area than the region (all of western Philippines, upper Thailand, Nam Bo); that is stated beside it.",
+   "threshold": {
+    "agree_median_abs_days": 10,
+    "agree_rho": 0.5,
+    "disagree_median_abs_days": 20,
+    "disagree_rho": 0.2,
+    "min_years": 10
+   },
+   "status": "fail",
+   "outcome": "disagrees",
+   "numbers": {
+    "pagasa": {
+     "years_found": 45,
+     "median_abs_days": 18.0,
+     "rho": 0.29105834347685894
+    },
+    "tmd": {
+     "years_found": 21,
+     "median_abs_days": 49.0,
+     "rho": 0.26851619784020775
+    },
+    "srhmc": {
+     "years_found": 7,
+     "median_abs_days": null,
+     "rho": null
+    }
+   },
+   "clauses": [
+    {
+     "key": "pagasa",
+     "outcome": "inconclusive"
+    },
+    {
+     "key": "tmd",
+     "outcome": "disagrees"
+    },
+    {
+     "key": "srhmc",
+     "outcome": "not_testable"
+    }
+   ],
+   "sensitivities": [
+    {
+     "key": "pagasa_table_only",
+     "what": "PAGASA's 1981-2018 table only (named periods, no declaration days)",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    }
+   ],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:38:03Z",
+   "first_run": "2026-09-25T20:11:50Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D6",
+    "D17"
+   ]
+  },
+  {
+   "id": "G-R2",
+   "name": "The rains start later after El Nino",
+   "rule": "in each of the five regions, the Spearman rho across seasons between the region onset (country rule; BMKG's for the Tonle Sap) and RONI (DJF before the onset in the north, JAS in Java) is >= 0.3 with one-sided permutation p < 0.05 (agrees; later onset after a warmer Pacific), <= 0.0 (disagrees), else inconclusive. The check agrees if at least 4 of the 5 regions agree and none disagrees; disagrees if 2 or more regions disagree; else inconclusive. The share of units with rho >= 0.3 is shown beside it.",
+   "threshold": {
+    "agree_rho": 0.3,
+    "alpha": 0.05,
+    "disagree_rho": 0.0,
+    "regions_agree": 4,
+    "regions_disagree": 2
+   },
+   "status": "pass",
+   "outcome": "agrees",
+   "numbers": {
+    "java": {
+     "rho": 0.6822496998250651,
+     "p": 9.999000099990002e-05,
+     "n": 45,
+     "unit_share": 1.0
+    },
+    "mekong": {
+     "rho": 0.7060006395191636,
+     "p": 9.999000099990002e-05,
+     "n": 45,
+     "unit_share": 1.0
+    },
+    "thai_central": {
+     "rho": 0.32277527104331366,
+     "p": 0.015198480151984802,
+     "n": 45,
+     "unit_share": 0.6384180790960452
+    },
+    "central_luzon": {
+     "rho": 0.43927206563528387,
+     "p": 0.001999800019998,
+     "n": 45,
+     "unit_share": 0.8538461538461538
+    },
+    "tonle_sap": {
+     "rho": 0.35109757549024323,
+     "p": 0.009099090090990901,
+     "n": 45,
+     "unit_share": 0.42105263157894735
+    }
+   },
+   "clauses": [
+    {
+     "key": "java",
+     "outcome": "agrees"
+    },
+    {
+     "key": "mekong",
+     "outcome": "agrees"
+    },
+    {
+     "key": "thai_central",
+     "outcome": "agrees"
+    },
+    {
+     "key": "central_luzon",
+     "outcome": "agrees"
+    },
+    {
+     "key": "tonle_sap",
+     "outcome": "agrees"
+    }
+   ],
+   "sensitivities": [
+    {
+     "key": "oni",
+     "what": "the classic ONI (current CPC basis) in place of RONI",
+     "outcome_if_it_decided": "agrees",
+     "decides": false
+    }
+   ],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:38:08Z",
+   "first_run": "2026-09-25T20:11:55Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5"
+   ]
+  },
+  {
+   "id": "G-R3",
+   "name": "The rule does not decide the answer",
+   "rule": "in the three regions with a country rule other than BMKG's (Mekong Delta, Thai Central Plain, Central Luzon), G-R2's regional outcome is recomputed with BMKG's common rule. Agrees if the outcome is the same in all three; disagrees if any region flips between agrees and disagrees; else inconclusive. The median onset difference between the two rules and their rank correlation, per region, are shown.",
+   "threshold": {
+    "same_outcome_regions": 3
+   },
+   "status": "pass",
+   "outcome": "agrees",
+   "numbers": {
+    "mekong": {
+     "country": "agrees",
+     "bmkg": "agrees",
+     "median_diff_days": -21.0,
+     "rank_corr": 0.5637110449662621
+    },
+    "thai_central": {
+     "country": "agrees",
+     "bmkg": "agrees",
+     "median_diff_days": -92.0,
+     "rank_corr": 0.2886567746108507
+    },
+    "central_luzon": {
+     "country": "agrees",
+     "bmkg": "agrees",
+     "median_diff_days": -6.0,
+     "rank_corr": 0.4027436705492037
+    }
+   },
+   "clauses": [
+    {
+     "key": "mekong",
+     "outcome": "agrees"
+    },
+    {
+     "key": "thai_central",
+     "outcome": "agrees"
+    },
+    {
+     "key": "central_luzon",
+     "outcome": "agrees"
+    }
+   ],
+   "sensitivities": [],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:38:10Z",
+   "first_run": "2026-09-25T20:11:56Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D1",
+    "D2",
+    "D4"
+   ]
+  },
+  {
+   "id": "G-R4",
+   "name": "Planting follows the rain in Thailand",
+   "rule": "OAE's monthly shares of major-rice (na pi) planted area, 16 provinces, crop years 1992-2024: a province-year's planting centre is the share-weighted mean of the months' 15th days, counted from 1 March. A province is informative if it has >= 15 years and its planting centre varies by >= 5 days (SD across years); a fixed calendar copied between years is not informative. For each informative province, Spearman rho across years between planting centre and the province onset (TMD rule). Agrees if at least 5 provinces are informative, the median rho is >= 0.3 and rho > 0 in at least 70% of them; disagrees if the median rho is <= 0.1; else inconclusive; not testable if fewer than 5 provinces are informative.",
+   "threshold": {
+    "agree_median_rho": 0.3,
+    "agree_share_positive": 0.7,
+    "disagree_median_rho": 0.1,
+    "min_provinces": 5,
+    "min_years": 15,
+    "min_sd_days": 5
+   },
+   "status": "fail",
+   "outcome": "disagrees",
+   "numbers": {
+    "informative": 16,
+    "median_rho": 0.07106236188480211,
+    "share_positive": 0.75
+   },
+   "clauses": [],
+   "sensitivities": [],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:38:12Z",
+   "first_run": "2026-09-25T20:11:59Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D7"
+   ]
+  },
+  {
+   "id": "G-R5",
+   "name": "The wet-season harvest shifts with the rain in Central Luzon",
+   "rule": "PSA palay area harvested, all ecosystems (irrigated + rain-fed), six provinces (Aurora left out: Pacific side), 1987-2025: the fourth-quarter share = Q4 / (Q3 + Q4). For each province, Spearman rho across years between that share and the province onset (PAGASA rule): later rain, more of the wet-season harvest pushed into Q4. Agrees if the median rho is >= 0.3 and rho > 0 in at least 5 of 6 provinces; disagrees if the median rho is <= 0.1; else inconclusive. Rain-fed only and irrigated only are shown beside it and decide nothing.",
+   "threshold": {
+    "agree_median_rho": 0.3,
+    "agree_positive_of_6": 5,
+    "disagree_median_rho": 0.1
+   },
+   "status": "disclosed",
+   "outcome": "inconclusive",
+   "numbers": {
+    "median_rho": 0.14052576988870438,
+    "positive": 5,
+    "provinces": 6
+   },
+   "clauses": [],
+   "sensitivities": [
+    {
+     "key": "rainfed",
+     "what": "rainfed only",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    },
+    {
+     "key": "irrigated",
+     "what": "irrigated only",
+     "outcome_if_it_decided": "inconclusive",
+     "decides": false
+    }
+   ],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:38:14Z",
+   "first_run": "2026-09-25T20:12:00Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D8"
+   ]
+  },
+  {
+   "id": "G-R6",
+   "name": "In the Mekong Delta, sowing does not wait for the rain",
+   "rule": "summer-autumn (he thu) seasons with monthly season-to-date sown area from the provincial statistics office reports: Kien Giang 2024 and 2025 (before the merger), merged An Giang 2026. The date the cumulative sown area first reaches 50% of the season's largest reported value, by linear interpolation between month ends (a first report already at >= 50% gives 'on or before' that month end). Compared with the onset (Viet Nam's rule) over the units of the area the report covers. Agrees (the calendar is set by irrigation and floods, not by the rain) if the 50% date precedes the onset in every testable season; disagrees if it falls after the onset in every testable season; else inconclusive; not testable with fewer than 2 seasons.",
+   "threshold": {
+    "min_seasons": 2
+   },
+   "status": "fail",
+   "outcome": "disagrees",
+   "numbers": {
+    "testable": 2,
+    "seasons": {
+     "HT 2024 Kien Giang": -91.0,
+     "HT 2025 Kien Giang": -25.939191904863236,
+     "HT 2026 An Giang (merged)": -18.289700264925145
+    }
+   },
+   "clauses": [],
+   "sensitivities": [
+    {
+     "key": "stated_15th",
+     "what": "Kien Giang's figures placed on the 15th, the date its narrative gives, instead of the month end",
+     "outcome_if_it_decided": "disagrees",
+     "decides": false
+    }
+   ],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:38:14Z",
+   "first_run": "2026-09-25T20:12:00Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D1",
+    "D2",
+    "D9",
+    "D10"
+   ]
+  },
+  {
+   "id": "G-R7",
+   "name": "Radar planting dates match the official calendar in the pilots",
+   "rule": "the fixed detector (RADAR_DETECTOR), primary orbit. Karawang: the window's monthly planted hectares moved forward by 100 days (CROP_LAG_DAYS) and summed to calendar months, against BPS KSA monthly harvested area for Karawang regency, May 2023 to December 2025; An Giang: the window's monthly planted hectares against the monthly increments of merged An Giang's season-to-date sown area, all seasons (a season's first reported cumulative falls in its report month), July 2025 to the last report. Both series as shares of their own totals over the overlap; Pearson r. A clause agrees if r >= 0.6, disagrees if r < 0.3, else inconclusive. The check agrees if both clauses agree, disagrees if either disagrees, else inconclusive. The lag that maximises r (60-150 days) is shown and decides nothing. The windows are about 10 km across; the official figures cover the whole province.",
+   "threshold": {
+    "agree_r": 0.6,
+    "disagree_r": 0.3
+   },
+   "status": "fail",
+   "outcome": "disagrees",
+   "numbers": {
+    "karawang": {
+     "r": 0.15777061791330607,
+     "n_months": 32
+    },
+    "an_giang": {
+     "r": 0.1885416585513175,
+     "n_months": 14
+    }
+   },
+   "clauses": [
+    {
+     "key": "karawang",
+     "outcome": "disagrees"
+    },
+    {
+     "key": "an_giang",
+     "outcome": "disagrees"
+    }
+   ],
+   "sensitivities": [
+    {
+     "key": "karawang:lag_scan",
+     "what": "the lag that maximises r (60-150 days)",
+     "best": {
+      "lag_days": 105,
+      "r": 0.34709367943620456
+     },
+     "decides": false
+    },
+    {
+     "key": "an_giang:with_prior_crops",
+     "what": "also counting the 2024-25 winter-spring and wet-season crops that first appear in the merged reports' year totals",
+     "r": 0.4735881484726471,
+     "decides": false
+    }
+   ],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:40:00Z",
+   "first_run": "2026-09-25T20:13:33Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D9",
+    "D11",
+    "D12"
+   ]
+  },
+  {
+   "id": "G-R8",
+   "name": "A model trained on Java reads cropping intensity in the Mekong",
+   "rule": "the rice-security case's CNN, weights unchanged, on the An Giang pilot's paddy cells aggregated to 100 m, primary orbit, with that case's own preprocessing, over the 252 six-day steps ending 2026-08-31 (the pilot's radar fetch is extended back to 2022-01-01 for this). Its mean crops per year over paddy cells (non-rice 0, single 1, double 2, triple 3) against pre-merger An Giang's official cropping intensity, NSO sown area (spring + autumn incl. thu dong + winter) / spring, mean of 2022-2024. Agrees if the gap is <= 0.3 crops a year; disagrees if > 0.6; else inconclusive. The model was trained on another radar product (stated beside it); that is part of what is tested.",
+   "threshold": {
+    "agree_abs": 0.3,
+    "disagree_abs": 0.6
+   },
+   "status": "pass",
+   "outcome": "agrees",
+   "numbers": {
+    "model": 2.4858290304073436,
+    "official": 2.6839484825169913,
+    "gap": 0.19811945210964765,
+    "cells": 8715
+   },
+   "clauses": [],
+   "sensitivities": [],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:40:22Z",
+   "first_run": "2026-09-25T20:13:53Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D13",
+    "D14"
+   ]
+  },
+  {
+   "id": "G-R9",
+   "name": "One satellite is enough to date planting",
+   "rule": "in each pilot, Sentinel-1A acquisitions only (a single satellite, 12-day revisit), 2023-01-01 to 2026-06-30: detector events on the primary orbit are matched, pixel by pixel, to the nearest event on the second orbit (RADAR_DETECTOR) within 30 days. A clause agrees if at least 70% of events match and the median absolute date difference is <= 12 days; disagrees if fewer than 50% match or the median is > 24 days; else inconclusive. The check agrees if both pilots agree, disagrees if either disagrees, else inconclusive. The Sentinel-1D-only months since July 2026 are counted beside it.",
+   "threshold": {
+    "agree_matched": 0.7,
+    "agree_median_days": 12,
+    "disagree_matched": 0.5,
+    "disagree_median_days": 24,
+    "match_window_days": 30
+   },
+   "status": "disclosed",
+   "outcome": "inconclusive",
+   "numbers": {
+    "karawang": {
+     "matched_share": 0.6298958377967397,
+     "median_abs_days": 9.0,
+     "events_primary": 1003531
+    },
+    "an_giang": {
+     "matched_share": 0.6713432689464793,
+     "median_abs_days": 1.0,
+     "events_primary": 1346134
+    }
+   },
+   "clauses": [
+    {
+     "key": "karawang",
+     "outcome": "inconclusive"
+    },
+    {
+     "key": "an_giang",
+     "outcome": "inconclusive"
+    }
+   ],
+   "sensitivities": [],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:42:41Z",
+   "first_run": "2026-09-25T20:15:41Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D15"
+   ]
+  },
+  {
+   "id": "G-R10",
+   "name": "Onsets called early hold up",
+   "rule": "Java 2026/27: the first time a regency's onset is called on rain that includes preliminary CHIRPS, the called date is logged with the call time (a daily job on the research VM; the log is committed). When final CHIRPS covers the called date + 30 days, it is compared with the onset on final data. Agrees if at least 80% of called regencies are within 10 days; disagrees if fewer than 60%; else inconclusive; pending until at least 60 regencies are scorable (at the latest 30 April 2027).",
+   "threshold": {
+    "agree_share": 0.8,
+    "disagree_share": 0.6,
+    "within_days": 10,
+    "min_regencies": 60
+   },
+   "status": "pending",
+   "outcome": "pending",
+   "numbers": {
+    "calls": 0,
+    "scorable": 0,
+    "share_within": null
+   },
+   "clauses": [],
+   "sensitivities": [],
+   "registered": "2ca6679",
+   "computed": "2026-09-25T20:42:41Z",
+   "first_run": "2026-09-25T20:15:41Z",
+   "freeze_digest": "95ec9f158e0c0adadad544e349f633bdddeec64c79d581600fe97116550462e4",
+   "runs": 3,
+   "decisions": [
+    "D16"
+   ]
+  }
+ ]
+}

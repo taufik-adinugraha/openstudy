@@ -1,0 +1,333 @@
+---
+// Rice Season Watch, in plain language.
+//
+// The page answers its question first, in straight sentences built from the records: where the
+// rains stand this season, whether they start later after a warm Pacific, and whether planting
+// follows. Then what the satellites can and cannot see, what the study cannot say, and the words
+// it uses. Every figure is imported (pipeline/export_web.py); no digit is typed into the prose.
+import "../styles/tokens.css";
+import OPS from "../data/operational.json";
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./plain.astro?raw";
+import C from "../data/checks.json";
+import S from "../data/summary.json";
+import M from "../data/monitor.json";
+import FC from "../data/first_calls.json";
+import HR from "../data/hero_rains.json";
+import HeroRains from "../components/HeroRains.astro";
+import { day, pct, fix, word, seasonName } from "../lib/fmt.js";
+
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
+const D = (id: string) => G[id].detail || {};
+const T = (id: string) => G[id].threshold;
+const O = (id: string) => G[id].outcome;
+const L = (id: string) => C.outcome_words[O(id)].label.toLowerCase();
+const RN = (r: string) => S.regions[r].name;
+const NORTH = ["mekong", "thai_central", "central_luzon", "tonle_sap"];
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const list = (xs: string[]) => xs.length <= 1 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+const ENSOtxt = (e: any) => `${e.anom > 0 ? "+" : e.anom < 0 ? "−" : ""}${fix(Math.abs(e.anom), 2)} °C`;
+const PACIFIC = M.enso.roni.anom >= 0.5 ? "The Pacific is warm this year." : M.enso.roni.anom <= -0.5
+  ? "The Pacific is cool this year." : "The Pacific is close to normal this year.";
+const J = M.java;
+const jBegun = J.available ? (J.status.onset || 0) + (J.status.onset_provisional || 0) : 0;
+const north = NORTH.map((r) => ({ r, name: RN(r), c: M.north[r].rules.country }));
+const started = north.filter((x) => x.c.region_onset != null);
+const [N0, N1] = M.normal_period;
+const vs = (x: any) => {
+  if (x.c.region_onset_days == null || x.c.normal_days == null) return "";
+  const d = Math.round(x.c.region_onset_days - x.c.normal_days);
+  return d === 0 ? "on the usual date" : `${Math.abs(d)} days ${d > 0 ? "later" : "earlier"} than usual`;
+};
+
+// El Niño (G-R2), region by region, from the signs and the registered outcome.
+const R2 = D("G-R2").regions || {};
+const ensoRows = ["java", ...NORTH].map((r) => {
+  const v = R2[r] || {};
+  const dir = v.rho == null ? "neither later nor earlier" : v.rho > 0 ? "later" : "earlier";
+  const how = v.outcome === "agrees" ? "clearly enough to meet the mark set in advance"
+    : v.outcome === "disagrees" ? "so the expected link is not there" : "but not clearly enough to meet the mark";
+  return { r, name: RN(r), text: `the rains tend to start ${dir} after a warm Pacific, ${how}`, outcome: v.outcome };
+});
+const r2Agree = ensoRows.filter((e) => e.outcome === "agrees").map((e) => e.name);
+const ensoLead = O("G-R2") === "agrees"
+  ? (r2Agree.length === ensoRows.length ? `Yes. In all ${word(ensoRows.length)} regions the rains start later after a warm Pacific, clearly enough to meet the mark set in advance.`
+    : `Yes, in most of the regions: the rains start later after a warm Pacific in ${list(r2Agree)}.`)
+  : O("G-R2") === "disagrees"
+    ? `Not as expected. In ${word(D("G-R2").n_disagree)} of the ${word(ensoRows.length)} regions the rains do not start later after a warm Pacific.`
+    : `Not clearly. The link is strong enough to meet the mark set in advance in ${r2Agree.length ? list(r2Agree) : "none of the regions"}, and too weak elsewhere.`;
+const rho4 = D("G-R4").median_rho, rho5 = D("G-R5").median_rho;
+const plantThai = O("G-R4") === "not_testable"
+  ? `In the Thai Central Plain it cannot be tested: too few provinces' planting dates vary from year to year for a comparison.`
+  : O("G-R4") === "agrees" ? `In the Thai Central Plain, yes: main-season planting moves with the start of the rains in most provinces.`
+  : O("G-R4") === "disagrees" ? `In the Thai Central Plain, no: main-season planting does not move with the start of the rains.`
+  : `In the Thai Central Plain, not clearly: planting moves ${rho4 > 0 ? "a little with" : "against"} the rains, too weakly to meet the mark.`;
+const plantLuzon = O("G-R5") === "agrees" ? `In Central Luzon, yes: when the rains start late, more of the wet-season harvest slips into October to December.`
+  : O("G-R5") === "disagrees" ? `In Central Luzon, no: a late start of the rains does not push more of the wet-season harvest into October to December.`
+  : `In Central Luzon, not clearly: the wet-season harvest shifts ${rho5 > 0 ? "a little later" : "the other way"} when the rains start late, too weakly to meet the mark.`;
+const s6 = (D("G-R6").seasons || []).filter((s: any) => s.testable);
+const plantMekong = O("G-R6") === "not_testable"
+  ? `In the Mekong Delta it cannot be tested yet: the reports allow only ${word(s6.length)} season to be placed against the rains.`
+  : O("G-R6") === "agrees" ? `In the Mekong Delta, half the summer-autumn crop was sown before the rains began, in each of the ${word(s6.length)} seasons the reports allow us to test.`
+  : O("G-R6") === "disagrees" ? `In the Mekong Delta, half the summer-autumn crop was sown after the rains began, in each of the ${word(s6.length)} seasons the reports allow us to test.`
+  : `In the Mekong Delta, the seasons tested point different ways.`;
+const plantLead = [plantThai, plantLuzon, plantMekong];
+
+const R7 = D("G-R7").clauses || {}, R9 = D("G-R9").clauses || {};
+const r7dis = Object.values(R7).filter((c: any) => c.outcome === "disagrees").length;
+const radarLine = O("G-R7") === "agrees" ? "Radar planting dates follow the official monthly figures in both pilot areas."
+  : O("G-R7") === "disagrees" ? (r7dis === Object.keys(R7).length ? "Radar planting dates do not follow the official monthly figures closely enough in either pilot area."
+    : "Radar planting dates do not follow the official monthly figures closely enough in one of the two pilot areas.")
+  : "Radar planting dates follow the official monthly figures only loosely.";
+const cnnLine = O("G-R8") === "agrees" ? `A model trained in Java counts crops a year in the Mekong pilot close to the official figure (${fix(D("G-R8").model_mean_crops, 1)} against ${fix(D("G-R8").official_intensity, 1)}).`
+  : `A model trained in Java does not count crops a year correctly in the Mekong pilot: it finds ${fix(D("G-R8").model_mean_crops, 1)} crops a year where the official figure is ${fix(D("G-R8").official_intensity, 1)}.`;
+const oneSatLine = O("G-R9") === "agrees" ? "With a single satellite, two viewing tracks still date the same plantings."
+  : O("G-R9") === "disagrees" ? "With a single satellite, the two viewing tracks often do not date the same plantings."
+  : "With a single satellite, the two viewing tracks date the same plantings only part of the time.";
+const r1c = D("G-R1").clauses || {};
+const AG: Record<string, string> = { pagasa: "PAGASA", tmd: "TMD", srhmc: "Viet Nam's southern weather station" };
+const agencyLines = Object.entries(r1c).map(([k, c]: any) => c.outcome === "not_testable"
+  ? `${AG[k]}: not enough of its own declared dates could be found (${c.years_found} years).`
+  : `${AG[k]}: the rule ${c.outcome === "agrees" ? "gives much the same dates" : c.outcome === "disagrees" ? "gives different dates" : "gives dates that are close in some years and not in others"}; the typical gap is ${Math.round(c.median_abs_days)} days.`);
+
+const __glossary = glossaryFor(
+  __src.slice(__src.indexOf("\n---", 3)) + " " + [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" "),
+  [C.answer, ensoRows.map((e) => e.text), ensoLead, plantLead, radarLine, cnnLine, oneSatLine, agencyLines, C.lead, C.status_note,
+   C.gates.map((g: any) => [g.plain.question, g.label])]
+);
+---
+
+<html lang="en" data-case="riceasean" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content="When the rains start for rice in Southeast Asia, whether they start later after El Niño, and whether planting follows, in plain language." />
+    <meta name="twitter:description" content="When the rains start for rice in Southeast Asia, whether they start later after El Niño, and whether planting follows, in plain language." />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content={`${S.question} — in plain language`} />
+    <title>{S.question} — in plain language</title>
+    <meta name="description" content="When the rains start for rice in Southeast Asia, whether they start later after El Niño, and whether planting follows, in plain language." />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp">RICE SEASON WATCH · PLAIN LANGUAGE</span>
+    </header>
+
+    <main id="content">
+      <article class="col">
+        <div class="hero">
+          <p class="eyebrow">Rice and the rains · {word(S.order.length)} regions of Southeast Asia</p>
+          <h1>{S.question}</h1>
+          <p class="output">
+            {started.length === NORTH.length ? `This year the rains have started in all ${word(NORTH.length)} northern rice regions.`
+              : `This year the rains have started in ${word(started.length)} of the ${word(NORTH.length)} northern rice regions.`}
+            {" "}{J.available ? (jBegun === 0 ? "On Java they have not started yet." : `On Java they have started in ${jBegun} of ${J.regencies} regencies.`) : ""}
+            {" "}{C.answer}
+          </p>
+        </div>
+
+        <HeroRains H={HR} idp="plain-rains" compact />
+        <p class="foot">This season's start of the rains in every district, against its usual date. The animated version is on
+        {" "}<a href={`${CASE_BASE}/`}>the dashboard</a>.</p>
+
+        <h2>This season so far</h2>
+        <ul class="plainlist">
+          {north.map((x) => (
+            <li><b>{x.name}.</b> {x.c.region_onset ? `The rains started around ${day(x.c.region_onset)}${vs(x) ? `, ${vs(x)}` : ""}.` : "The rains have not started yet."}</li>
+          ))}
+          {J.available && (
+            <li><b>{RN("java")}.</b> {jBegun === 0 ? `The rains have not started yet in any regency. Usually they start around ${day(J.normal)}.`
+              : `The rains have started in ${jBegun} of ${J.regencies} regencies. Usually they start around ${day(J.normal)}.`}</li>
+          )}
+        </ul>
+        <p>"Usually" means the middle date over {N0}–{N1}. Each country's weather agency has its own rule for when the rainy
+        season begins; we apply each rule to satellite rainfall over the rice fields. The latest rain data run to
+        {" "}{day(M.rain.daily_prelim_through, { year: true })}; the last few weeks are preliminary and can still change.</p>
+        <p>{PACIFIC} NOAA's official El Niño index stood at {ENSOtxt(M.enso.roni)} for {seasonName(M.enso.roni.season)} {M.enso.roni.year}.</p>
+
+        <h2>Do the rains start later after El Niño?</h2>
+        <p>{ensoLead}</p>
+        <ul class="plainlist">
+          {r2Agree.length !== ensoRows.length && ensoRows.map((e) => (<li><b>{e.name}:</b> {e.text}.</li>))}
+        </ul>
+        <p>{O("G-R3") === "agrees" ? "Using Indonesia's rule everywhere, instead of each country's own, does not change this answer."
+          : O("G-R3") === "disagrees" ? "Using Indonesia's rule everywhere, instead of each country's own, changes this answer in at least one region, so the answer depends on the rule."
+          : "Using Indonesia's rule everywhere, instead of each country's own, changes the answer in some regions, though not from one clear result to the opposite."}</p>
+
+        <h2>Does planting follow the rain?</h2>
+        {plantLead.map((t) => (<p>{t}</p>))}
+        <p>Much of this rice is irrigated, so a late start of the rains need not delay planting. The official figures
+        also come as monthly or quarterly totals for whole provinces, which blur a shift of a week or two.</p>
+
+        <h2>Can satellites see planting?</h2>
+        <p>{radarLine} {cnnLine} {oneSatLine}</p>
+        <p>Radar sees through cloud. A field flooded for planting reflects little of the radar signal, so planting shows
+        as a sharp dip. We looked at two windows of paddy, one in Karawang on Java and one in An Giang in the Mekong
+        Delta. Since one of the two radar satellites stopped in {day(S.s1a_end, { year: true }).split(" ").slice(1).join(" ")}, parts of the region are seen by only one.</p>
+
+        <h2>Do our dates match the agencies' own?</h2>
+        <ul class="plainlist">{agencyLines.map((t) => (<li>{t}</li>))}</ul>
+        <p>The agencies declare one date for a wider area than ours, and some of their rules also use winds, which rainfall
+        data cannot show. So some difference is expected.</p>
+
+        <h2>Can early calls be trusted?</h2>
+        <p>Each day, a job checks Java's rainfall and records the first time it calls a regency's rains as started on
+        preliminary data. {FC.n === 0 ? "No call has been made yet this season." : `It has made ${FC.n} calls so far.`} When the
+        final rainfall arrives, each call will be compared with the date the final data give. This check is waiting for data.</p>
+
+        <section class="limits">
+          <h2>What this does not show</h2>
+          <ul>
+            <li>It does not show how much rice is lost to a late start. Harvests are not modelled here.</li>
+            <li>It does not show what farmers decided or why. The planting figures are provincial totals, and the radar
+            windows cover a small area.</li>
+            <li>It does not use any agency's station data. All rainfall is from satellites and a few gauges, which can
+            differ from what a weather station records.</li>
+            <li>It does not say what to do. There is no policy advice here.</li>
+            <li>A check that "agrees" means the evidence met a mark written in advance. It does not prove the link, and a
+            check that "disagrees" does not prove there is none.</li>
+          </ul>
+        </section>
+
+        <h2 id="operations">Can you plan with this?</h2>
+        <p>{OPS.scope}</p>
+        <p>{OPS.blocker}</p>
+        <p><b>What it would need.</b> {OPS.needs}</p>
+        <p>The site's readiness rating for this case is "{OPS.verdict}".</p>
+
+        <h2>How it was checked, and by whom</h2>
+        <p>{S.author}. The {word(C.gates.length)} checks and their pass marks were written down and committed (commit {C.registered})
+        before any comparison was made. What had been seen before is listed on the technical page. A check that disagrees is
+        shown as it came out. {C.status_note}</p>
+        <p>The methods, each check as it was written, the full results and the sources are on
+        {" "}<a href={`${CASE_BASE}/article/`}>the technical article</a>; <a href={`${CASE_BASE}/`}>the dashboard</a>
+        has this season's dates for every district.</p>
+
+        {__glossary.length > 0 && (
+          <details class="glossary">
+            <summary>
+              <span>Words on this page, in plain language</span>
+              <span class="gcount">{__glossary.length} terms</span>
+            </summary>
+            <dl>
+              {__glossary.map((g: any) => (
+                <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+              ))}
+            </dl>
+          </details>
+        )}
+
+        <p class="onward">
+          <a href="/work/">All questions</a> ·
+          <a href="/">openstudy.id</a>
+        </p>
+        <p class="foot">Rainfall from CHIRPS (UC Santa Barbara); the Pacific from NOAA; radar from the European Sentinel-1
+        satellites; planting and harvest figures from the national statistics offices and Thailand's OAE. Figures are
+        rounded for reading; exact values are on the technical article.</p>
+        <p class="fixme">
+          <b>Found something wrong on this page?</b>
+          <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+          {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+          credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+          a finding says so on the page.
+        </p>
+      </article>
+    </main>
+
+    <style is:global>
+      html { scroll-padding-top: 72px; }
+      body { margin: 0; background: var(--ground); color: var(--ink); overflow-x: hidden;
+        font-family: "IBM Plex Sans", var(--font-body); line-height: 1.65; -webkit-font-smoothing: antialiased; }
+      *, *::before, *::after { box-sizing: border-box; }
+      a { color: var(--accent); }
+      a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .skip { position: absolute; left: -999px; top: 0; }
+      .skip:focus { left: 8px; top: 8px; z-index: 50; background: var(--surface); padding: 6px 10px; }
+      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between;
+        align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--ground) 92%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .bar .home { display: inline-flex; align-items: center; gap: 0.5rem; margin-right: auto; padding-right: 1rem;
+        font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
+        color: var(--ink, #E8EAED); text-decoration: none; }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .bar { padding-left: max(24px, calc((100% - 40rem) / 2 + 24px)); padding-right: max(24px, calc((100% - 40rem) / 2 + 24px)); }
+      @media (max-width: 30rem) { .bar { padding-left: 16px; padding-right: 16px; } }
+      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
+
+      .col { max-width: 40rem; margin: 0 auto; padding: 0 clamp(16px, 4vw, 22px); }
+      .hero { padding: 56px 0 8px; }
+      .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0; }
+      h1 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: clamp(2rem, 5.4vw, 2.9rem); line-height: 1.12; margin: 14px 0 18px; }
+      h2 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 1.5rem; line-height: 1.25; margin: 2.4rem 0 0.7rem; }
+      p { margin: 0 0 1rem; font-size: 1.04rem; }
+      .output { font-size: 1.2rem; line-height: 1.55; border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; }
+      .plainlist { padding-left: 1.2rem; margin: 0 0 1rem; }
+      .plainlist li { margin: 0 0 0.5rem; }
+      .limits ul { padding-left: 1.2rem; margin: 0 0 1rem; }
+      .limits li { margin: 0 0 0.6rem; font-size: 1rem; }
+      .onward { margin-top: 2rem; font-size: 0.92rem; }
+      .foot { color: var(--ink-muted); font-size: 0.86rem; line-height: 1.55; }
+      .fixme { font-size: 0.86rem; color: var(--ink-muted); margin-bottom: 5rem; }
+
+      .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0; border: 1px solid var(--hairline, #2a2a2a); background: var(--surface); }
+      .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+        font-size: 0.95rem; font-weight: 600; color: var(--ink); list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent); font-size: 0.85em; line-height: 1.4; }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.2rem; display: grid; gap: 1rem; }
+      .glossary dt { font-weight: 600; font-size: 0.93rem; }
+      .glossary dd { margin: 0.25rem 0 0; font-size: 0.91rem; line-height: 1.6; color: var(--ink-muted); }
+    </style>
+
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+      /* External links open in a new tab and say so; internal ones never do. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!(a instanceof HTMLAnchorElement) || !a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <script src="/assistant.js" defer></script>
+  </body>
+</html>

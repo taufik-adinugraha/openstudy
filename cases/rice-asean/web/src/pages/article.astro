@@ -1,0 +1,505 @@
+---
+// Rice Season Watch — technical article.
+//
+// Every rule is quoted as registered (config.GATES, with its commit); then the methods, the
+// results with every sensitivity the rules name (each marked as deciding nothing), the choices
+// the rules left open (dated), the freeze, what was seen before, the limits and the sources.
+// Every figure is imported from the records export_web.py wrote; none is typed.
+import "../styles/tokens.css";
+import OPS from "../data/operational.json";
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./article.astro?raw";
+import C from "../data/checks.json";
+import S from "../data/summary.json";
+import M from "../data/monitor.json";
+import FC from "../data/first_calls.json";
+import { hbars, lines, scatter, vbars } from "../lib/charts.js";
+import { day, pct, fix, n, word, STATUS } from "../lib/fmt.js";
+
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
+const D = (id: string) => G[id].detail || {};
+const T = (id: string) => G[id].threshold;
+const RN = (r: string) => S.regions[r].name;
+const ORDER = S.order;
+const AG: Record<string, string> = { pagasa: "PAGASA", tmd: "TMD", srhmc: "Viet Nam's Southern Hydro-Meteorological Station" };
+const f2 = (x: any, d = 2) => (x == null ? "—" : fix(x, d));
+const pv = (p: any) => (p == null ? "—" : p < 0.001 ? "< 0.001" : fix(p, 3));
+const lab = (o: string) => C.outcome_words[o]?.label ?? o;
+const decs = (id: string) => (D(id).decisions || []);
+const PL = (k: string) => S.pilots[k].name;
+const sgn = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(0);
+const RULE_NAME: Record<string, string> = { bmkg: "BMKG", vn_south: "southern Viet Nam", tmd: "TMD", pagasa: "PAGASA" };
+
+// G-R2
+const R2 = D("G-R2").regions || {};
+const r2chart = hbars({ rows: ORDER.map((r: string) => ({ label: RN(r), value: R2[r]?.rho })), min: -0.6, max: 0.8,
+  refs: [{ v: T("G-R2").agree_rho, label: "agrees at or above", anchor: "start" }, { v: T("G-R2").disagree_rho, label: "disagrees at or below", anchor: "end" }],
+  label: "Rank correlation between each region's onset and the Pacific index, with the two marks" });
+const oni = D("G-R2").sensitivities?.oni || { regions: {} };
+// G-R1
+const R1 = D("G-R1").clauses || {};
+const r1pts = Object.entries(R1).flatMap(([k, c]: any) => c.outcome === "not_testable" ? [] :
+  c.pairs.filter((p: any) => p.region_days != null).map((p: any) => ({ x: p.declared_days, y: p.region_days, label: `${AG[k]} ${p.year}`,
+    color: k === "pagasa" ? "var(--s-agency)" : k === "tmd" ? "var(--s-radar)" : "var(--s-official)" })));
+const r1chart = r1pts.length ? scatter({ points: r1pts, label: "Declared onset against the rule's region onset, days from the season's start",
+  xLabel: "declared by the agency (days from season start)", yLabel: "the rule on satellite rain (days)" }) : "";
+// G-R3
+const R3 = D("G-R3").regions || {};
+// G-R4
+const R4 = D("G-R4").provinces || {};
+const r4rows = Object.entries(R4).sort((a: any, b: any) => (b[1].rho ?? -9) - (a[1].rho ?? -9));
+const r4chart = hbars({ rows: r4rows.filter(([, v]: any) => v.informative).map(([k, v]: any) => ({ label: k.replace(" Province", "").replace("Phra Nakhon Si ", ""), value: v.rho })),
+  min: -0.8, max: 0.8, refs: [{ v: T("G-R4").agree_median_rho, label: "median must reach", anchor: "start" }, { v: T("G-R4").disagree_median_rho, label: "disagrees at or below", anchor: "end" }],
+  label: "Rank correlation between planting centre and onset, informative Thai provinces" });
+// G-R5
+const R5 = D("G-R5").provinces || {};
+const r5chart = hbars({ rows: Object.entries(R5).map(([k, v]: any) => ({ label: k, value: v.rho })), min: -0.8, max: 0.8,
+  refs: [{ v: T("G-R5").agree_median_rho, label: "median must reach", anchor: "start" }, { v: T("G-R5").disagree_median_rho, label: "disagrees at or below", anchor: "end" }],
+  label: "Rank correlation between the fourth-quarter share of the wet-season harvest and onset, Central Luzon provinces" });
+const r5s = D("G-R5").sensitivities || {};
+// G-R6
+const R6 = D("G-R6").seasons || [];
+const r6s = D("G-R6").sensitivities?.stated_15th || { seasons: [] };
+// G-R7
+const R7 = D("G-R7").clauses || {};
+const r7charts = Object.entries(R7).map(([k, c]: any) => ({ k, c, svg: lines({ x: c.months.map((m: string) => m.slice(2)),
+  series: [{ name: "radar", values: c.radar_share, color: "var(--s-radar)" }, { name: "official", values: c.official_share, color: "var(--s-official)", dash: "5 3" }],
+  label: `${PL(k)}: monthly shares, radar planting against the official series`, yLabel: "share of the period's total", every: k === "karawang" ? 6 : 3 }) }));
+// G-R9
+const R9 = D("G-R9").clauses || {};
+const r9charts = Object.entries(R9).map(([k, c]: any) => ({ k, c, svg: c.gap_histogram.length ? vbars({ cats: c.gap_histogram.map((_: any, i: number) => String(i)),
+  values: c.gap_histogram, every: 5, label: `${PL(k)}: days between matched plantings on the two tracks`, yLabel: "matched events", color: "var(--s-radar)" }) : "" }));
+// G-R8
+const R8 = D("G-R8");
+// G-R10
+const R10 = D("G-R10");
+
+// The record-built prose, minus what would match a glossary entry in another sense: file names
+// ("..._fold.pt"), the Mae Klong river (not "MAE"), and "coverage" meaning what a table holds.
+const plainOnly = (x: any): any => Array.isArray(x) ? x.map(plainOnly) : String(x ?? "")
+  .replace(/\S+\.(pt|py|json|parquet|csv)\b/g, "").replace(/Mae Klong/g, "").replace(/\bcoverage\b/gi, "");
+const __glossary = glossaryFor(
+  __src.slice(__src.indexOf("\n---", 3)) + " " + [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" "),
+  plainOnly([C.lead, C.status_note, S.common_definitions, S.detector_text, S.scope_decision, S.thai_scope_v1,
+   C.gates.map((g: any) => [g.rule, g.plain.question]), C.decisions.map((d: any) => d.text), C.disclosed,
+   Object.values(S.rules).map((r: any) => [r.rule, r.dropped ?? [], r.note ?? ""])])
+);
+---
+
+<html lang="en" data-case="riceasean" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content="The rules for the start of the rains in Southeast Asian rice regions, the checks registered before any comparison, their results and sensitivities, the radar detector, the limits and the sources." />
+    <meta name="twitter:description" content="The rules for the start of the rains in Southeast Asian rice regions, the checks registered before any comparison, their results and sensitivities, the radar detector, the limits and the sources." />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content="Rice Season Watch — technical article" />
+    <title>Rice Season Watch — technical article</title>
+    <meta name="description" content="The rules for the start of the rains in Southeast Asian rice regions, the checks registered before any comparison, their results and sensitivities, the radar detector, the limits and the sources." />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp dim">RICE SEASON WATCH · TECHNICAL · FREEZE <span class="nb">{C.freeze.short.slice(0, 8).toUpperCase()}</span></span>
+    </header>
+
+    <main id="content" class="doc">
+      <p class="eyebrow">Technical article</p>
+      <h1>When do the rains start for Southeast Asia's rice, and does planting follow?</h1>
+      <p class="lede">{C.lead} {S.author}.</p>
+
+      <nav class="toc" aria-label="On this page">
+        <a href="#summary">Summary</a> · <a href="#data">Data and regions</a> · <a href="#onset">The rains' start</a> ·
+        <a href="#radar">Radar</a> · <a href="#checks">The checks</a> · <a href="#freeze">Freeze and runs</a> ·
+        <a href="#seen">Seen before</a> · <a href="#limits">Limits</a> · <a href="#sources">Sources</a>
+      </nav>
+
+      <h2 id="summary">Summary</h2>
+      <div class="tw"><table>
+        <caption>The {word(C.gates.length)} registered checks (commit {C.registered}), as they came out under freeze {C.freeze.short}</caption>
+        <thead><tr><th scope="col">Check</th><th scope="col">Name</th><th scope="col">Outcome</th><th scope="col">Status</th><th scope="col">First run (UTC)</th></tr></thead>
+        <tbody>{C.gates.map((g: any) => (
+          <tr><th scope="row"><a href={`#${g.id.toLowerCase()}`}>{g.id}</a></th><td>{g.name}</td><td>{g.label}</td>
+          <td><span class={`st ${STATUS[g.status].cls}`}><span aria-hidden="true">{STATUS[g.status].glyph}</span> {C.status_words[g.status]}</span></td>
+          <td class="num">{g.detail?.first_run ? g.detail.first_run.replace("T", " ").slice(0, 16) : "—"}</td></tr>
+        ))}</tbody>
+      </table></div>
+      <p>{C.status_note} Outcomes map to status as registered: agrees → pass, disagrees → fail, inconclusive or not
+      testable → disclosed, waiting for data → pending.</p>
+
+      <h2 id="data">Data and regions</h2>
+      <p>Each region is a set of provinces, the level official statistics report at; its units are the districts inside them,
+      the level rain is averaged over. A unit's rainfall is the mean of its CHIRPS v3 cells weighted by the cell's share inside
+      the unit times its mapped paddy (NESEA-Rice10, the {S.nesea_year} map); a unit with too little mapped paddy uses area weights.</p>
+      <div class="tw"><table>
+        <caption>The {word(ORDER.length)} regions</caption>
+        <thead><tr><th scope="col">Region</th><th scope="col">Country</th><th scope="col">Units</th><th scope="col">Provinces</th><th scope="col">Paddy-weighted</th><th scope="col">Area weights</th><th scope="col">Country rule</th><th scope="col">Unit layer (licence)</th></tr></thead>
+        <tbody>{ORDER.map((r: string) => { const v = S.regions[r]; return (
+          <tr><th scope="row">{v.name}</th><td>{v.country}</td><td class="num">{v.units}</td><td class="num">{v.n_provinces}</td><td class="num">{v.paddy_weighted}</td><td class="num">{v.area_fallback}</td>
+          <td>{v.rule ? RULE_NAME[v.rule] : "none published (BMKG's used)"}</td><td>{v.unit_layer}{v.unit_licence ? ` (${v.unit_licence}${v.unit_year ? `, ${v.unit_year}` : ""})` : ""}</td></tr>); })}</tbody>
+      </table></div>
+      <p class="note">Central Luzon keeps {Object.keys(S.regions.central_luzon.flags || {}).join(", ")} and flags it: {Object.values(S.regions.central_luzon.flags || {}).join("; ")}.
+      Checks on its provinces use {S.luzon_provinces.join(", ")}.</p>
+
+      <h3 id="thai-scope">The Thai scope decision</h3>
+      <blockquote>{S.scope_decision}</blockquote>
+      <blockquote>{S.thai_scope_v1}</blockquote>
+
+      <h3 id="merger">Viet Nam's province merger</h3>
+      <p>Viet Nam merged its provinces on {day(S.vn_merger.effective, { year: true })} ({S.vn_merger.act}) and abolished districts
+      the same day ({S.vn_merger.districts}). History stays on the pre-merger provinces and districts; figures after the
+      merger map back with this crosswalk (new province ← old provinces).</p>
+      <div class="tw"><table>
+        <caption>Mekong Delta provinces after the merger, and the old provinces inside each</caption>
+        <thead><tr><th scope="col">New province</th><th scope="col">Old provinces</th></tr></thead>
+        <tbody>{Object.entries(S.vn_merger.new_from_old).map(([k, v]: any) => (<tr><th scope="row">{k}</th><td>{v.join(", ")}</td></tr>))}</tbody>
+      </table></div>
+
+      <h2 id="onset">How the rains' start is measured</h2>
+      <p>The common definitions every check uses, as registered:</p>
+      <blockquote>{S.common_definitions}</blockquote>
+      <p>Each country's rule, as its agency publishes it, and what had to be dropped to apply it to satellite rainfall:</p>
+      {["bmkg", "vn_south", "tmd", "pagasa", "cambodia"].map((k) => { const r = S.rules[k]; return (
+        <div class="rule">
+          <h3>{r.country}: {r.agency}</h3>
+          {r.rule ? <p><b>Rule.</b> {r.rule}</p> : <p><b>No published rule.</b> {r.note}</p>}
+          {r.dropped?.length > 0 && (<p><b>Dropped or read by this case.</b> {r.dropped.join("; ")}.</p>)}
+          {r.cells && (<p><b>Cell-share variant.</b> {r.cells}</p>)}
+          {r.confidence && (<p class="note">Confidence in the wording: {r.confidence}.</p>)}
+          {r.source && (<p class="note src">Source: {r.source}</p>)}
+        </div>); })}
+
+      <h2 id="radar">The radar pilots and the planting detector</h2>
+      <p>Two windows of paddy, each {S.pilot_window_km} km across on a fixed {S.pilot_res_m} m grid: {PL("karawang")} and {PL("an_giang")}.
+      Sentinel-1 terrain-corrected backscatter, VV and VH, each relative orbit kept apart; paddy pixels only. The An Giang
+      fetch starts on {day(S.pilot_start_an_giang, { year: true })} for G-R8; Karawang's on {day(S.pilot_start, { year: true })}.
+      The detector, fixed before any detection:</p>
+      <blockquote>{S.detector_text}</blockquote>
+
+      <h2 id="checks">The checks</h2>
+      <p>Each check is quoted as registered (commit {C.registered}); the numbers are the check's own record. Sensitivities are
+      shown beside the check and decide nothing. The choices the rule left open are listed with each check and dated.</p>
+
+      {C.gates.map((g: any) => (
+        <section class="check" id={g.id.toLowerCase()}>
+          <h3><span class="cid">{g.id}</span> {g.name} <span class={`st ${STATUS[g.status].cls}`}><span aria-hidden="true">{STATUS[g.status].glyph}</span> {g.label}</span></h3>
+          <p class="q">{g.plain.question}</p>
+          <blockquote><b>Registered rule.</b> {g.rule}</blockquote>
+          <p class="note">Marks: {Object.entries(g.threshold).map(([k, v]: any) => `${k.replace(/_/g, " ")} ${v}`).join(" · ")}</p>
+
+          {g.id === "G-R1" && (<>
+            {Object.entries(R1).map(([k, c]: any) => (
+              <p><b>{AG[k]}</b> (compared with {RN(c.region)}, {RULE_NAME[c.rule[0]]} rule): {c.outcome === "not_testable"
+                ? `not testable: ${c.years_found} years with a declared date found in the registered span, ${T("G-R1").min_years} needed.`
+                : `${lab(c.outcome).toLowerCase()}. Over ${c.n_compared} years the median absolute difference is ${f2(c.median_abs_days, 1)} days (the rule ${c.median_diff_days >= 0 ? "later" : "earlier"} by a median ${f2(Math.abs(c.median_diff_days), 1)} days) and the rank correlation ${f2(c.rho)}.`} The agency declares for {c.area}.</p>
+            ))}
+            {r1chart && (<figure><Fragment set:html={r1chart} /><figcaption>Each point is a year: the agency's declared onset against the rule's region onset. The dashed line is equality.</figcaption></figure>)}
+            {D("G-R1").sensitivities?.pagasa_table_only && (<p class="sens">Sensitivity, deciding nothing: {D("G-R1").sensitivities.pagasa_table_only.what}: median gap {f2(D("G-R1").sensitivities.pagasa_table_only.median_abs_days, 1)} days, rank correlation {f2(D("G-R1").sensitivities.pagasa_table_only.rho)}; it would be {lab(D("G-R1").sensitivities.pagasa_table_only.outcome_if_it_decided).toLowerCase()}.</p>)}
+            <details class="tablebox"><summary>Every declared date and its source</summary><div class="tw"><table>
+              <caption>Declared onset and the rule's region onset (days from the northern season's start, {day(`2000-${S.regions.mekong.search[0]}`)})</caption>
+              <thead><tr><th scope="col">Agency</th><th scope="col">Year</th><th scope="col">Declared</th><th scope="col">Rule, days</th><th scope="col">Declared, days</th><th scope="col">Difference</th><th scope="col">Source</th></tr></thead>
+              <tbody>{Object.entries(R1).flatMap(([k, c]: any) => c.pairs.map((p: any) => (
+                <tr><th scope="row">{k.toUpperCase()}</th><td class="num">{p.year}</td><td>{day(p.declared, { short: true })}</td><td class="num">{p.region_days ?? "—"}</td><td class="num">{p.declared_days}</td><td class="num">{p.diff_days == null ? "—" : sgn(p.diff_days)}</td><td class="src">{p.source.split(" ; ")[0]}</td></tr>)))}</tbody>
+            </table></div></details>
+            <p class="note">Rows found and not counted (other areas, or outside the span): {S.agency?.agencies?.srhmc?.not_found}.</p>
+          </>)}
+
+          {g.id === "G-R2" && (<>
+            <p>{word(D("G-R2").n_agree)} of {word(ORDER.length)} regions agree; {word(D("G-R2").n_disagree)} disagree. The index is {D("G-R2").index}.</p>
+            <figure><Fragment set:html={r2chart} /></figure>
+            <div class="tw"><table>
+              <caption>Onset against the Pacific index, by region, with the classic ONI as a sensitivity that decides nothing</caption>
+              <thead><tr><th scope="col">Region</th><th scope="col">Rule</th><th scope="col">Pacific season</th><th scope="col">Seasons</th><th scope="col">Rank correlation</th><th scope="col">p</th><th scope="col">Outcome</th><th scope="col">Units with rho at the mark</th><th scope="col">ONI: rho</th><th scope="col">ONI would be</th></tr></thead>
+              <tbody>{ORDER.map((r: string) => { const v = R2[r] || {}; const o = oni.regions[r] || {}; return (
+                <tr><th scope="row">{RN(r)}</th><td>{RULE_NAME[v.rule]}</td><td>{v.enso_season}</td><td class="num">{v.n_seasons}</td><td class="num">{f2(v.rho)}</td><td class="num">{pv(v.p)}</td><td>{lab(v.outcome)}</td>
+                <td class="num">{v.units?.share == null ? "—" : `${pct(v.units.share)} of ${v.units.units_tested}`}</td><td class="num">{f2(o.rho)}</td><td>{o.outcome_if_it_decided ? lab(o.outcome_if_it_decided) : "—"}</td></tr>); })}</tbody>
+            </table></div>
+            <p class="sens">Sensitivity, deciding nothing: with the classic ONI the check would be {lab(oni.outcome_if_it_decided || "pending").toLowerCase()}.</p>
+            <details class="tablebox"><summary>Every season's region onset and Pacific index</summary><div class="tw">
+              {ORDER.map((r: string) => (<table><caption>{RN(r)}</caption><thead><tr><th scope="col">Season</th><th scope="col">Onset, days</th><th scope="col">Index</th><th scope="col">Units dated</th></tr></thead>
+                <tbody>{(R2[r]?.series || []).map((s: any) => (<tr><th scope="row">{s.season}</th><td class="num">{s.onset_days ?? "—"}</td><td class="num">{f2(s.enso)}</td><td class="num">{s.n_dated}</td></tr>))}</tbody></table>))}
+            </div></details>
+          </>)}
+
+          {g.id === "G-R3" && (<div class="tw"><table>
+            <caption>G-R2's regional outcome under each country's rule and under BMKG's</caption>
+            <thead><tr><th scope="col">Region</th><th scope="col">Country rule</th><th scope="col">Outcome, country rule</th><th scope="col">Outcome, BMKG</th><th scope="col">BMKG rho</th><th scope="col">Median onset difference, days (country − BMKG)</th><th scope="col">Rank correlation of the two onsets</th></tr></thead>
+            <tbody>{Object.entries(R3).map(([k, v]: any) => (<tr><th scope="row">{v.name}</th><td>{RULE_NAME[v.country_rule]}</td><td>{lab(v.country_outcome)}</td><td>{lab(v.bmkg_outcome)}</td><td class="num">{f2(v.bmkg_rho)}</td><td class="num">{v.median_diff_days_country_minus_bmkg == null ? "—" : sgn(v.median_diff_days_country_minus_bmkg)}</td><td class="num">{f2(v.rank_corr_rules)}</td></tr>))}</tbody>
+          </table></div>)}
+
+          {g.id === "G-R4" && (<>
+            <p>{D("G-R4").n_informative} of {D("G-R4").n_provinces} provinces are informative (enough years, and a planting centre that varies by at least {T("G-R4").min_sd_days} days). Median rank correlation {f2(D("G-R4").median_rho)}; positive in {D("G-R4").share_positive == null ? "—" : pct(D("G-R4").share_positive)} of them. {D("G-R4").licence}.</p>
+            {D("G-R4").n_informative > 0 && (<figure><Fragment set:html={r4chart} /></figure>)}
+            <div class="tw"><table>
+              <caption>Planting centre against onset (TMD rule), by province</caption>
+              <thead><tr><th scope="col">Province</th><th scope="col">Years</th><th scope="col">SD of planting centre, days</th><th scope="col">Informative</th><th scope="col">Rank correlation</th></tr></thead>
+              <tbody>{r4rows.map(([k, v]: any) => (<tr><th scope="row">{k.replace(" Province", "")}</th><td class="num">{v.years}</td><td class="num">{f2(v.sd_days, 1)}</td><td>{v.informative ? "yes" : "no"}</td><td class="num">{f2(v.rho)}</td></tr>))}</tbody>
+            </table></div>
+          </>)}
+
+          {g.id === "G-R5" && (<>
+            <p>Median rank correlation {f2(D("G-R5").median_rho)}; positive in {D("G-R5").n_positive} of {D("G-R5").n_provinces} provinces. {D("G-R5").left_out} is left out, as registered.</p>
+            <figure><Fragment set:html={r5chart} /></figure>
+            <div class="tw"><table>
+              <caption>Fourth-quarter share of the wet-season harvest against onset (PAGASA rule), all ecosystems, with the two sensitivities that decide nothing</caption>
+              <thead><tr><th scope="col">Province</th><th scope="col">Years</th><th scope="col">Rank correlation</th><th scope="col">Rain-fed only</th><th scope="col">Irrigated only</th></tr></thead>
+              <tbody>{Object.entries(R5).map(([k, v]: any) => (<tr><th scope="row">{k}</th><td class="num">{v.n_years}</td><td class="num">{f2(v.rho)}</td><td class="num">{f2(r5s.rainfed?.provinces?.[k]?.rho)}</td><td class="num">{f2(r5s.irrigated?.provinces?.[k]?.rho)}</td></tr>))}</tbody>
+            </table></div>
+            <p class="sens">Sensitivities, deciding nothing: rain-fed only, median {f2(r5s.rainfed?.median_rho)} ({lab(r5s.rainfed?.outcome_if_it_decided || "pending").toLowerCase()} if it decided); irrigated only, median {f2(r5s.irrigated?.median_rho)} ({lab(r5s.irrigated?.outcome_if_it_decided || "pending").toLowerCase()}).</p>
+          </>)}
+
+          {g.id === "G-R6" && (<>
+            <p>{word(D("G-R6").n_testable)} testable seasons.</p>
+            <div class="tw"><table>
+              <caption>The date half of the summer-autumn crop was sown, against the onset (Viet Nam's rule) over the area each report covers</caption>
+              <thead><tr><th scope="col">Area</th><th scope="col">Season</th><th scope="col">Largest reported, ha</th><th scope="col">Half sown by</th><th scope="col">Onset</th><th scope="col">Onset minus half-sown, days</th><th scope="col">Testable</th></tr></thead>
+              <tbody>{R6.map((s: any) => (<tr><th scope="row">{s.area}</th><td>{s.season.replace("HT", "summer-autumn")}</td><td class="num">{n(s.largest_ha)}</td><td>{s.on_or_before ? "on or before " : ""}{day(s.date50, { short: true, year: true })}</td><td>{day(s.onset_date, { short: true, year: true })}</td><td class="num">{s.gap_days_onset_minus_date50 == null ? "—" : sgn(s.gap_days_onset_minus_date50)}</td><td>{s.testable ? "yes" : "no"}</td></tr>))}</tbody>
+            </table></div>
+            <details class="tablebox"><summary>The reports each season rests on</summary><div class="tw">
+              {R6.map((s: any) => (<table><caption>{s.area}, {s.season.replace("HT", "summer-autumn")}</caption><thead><tr><th scope="col">Report month end</th><th scope="col">Sown to date, ha</th></tr></thead>
+                <tbody>{s.reports.map((r: any) => (<tr><th scope="row">{day(r.date, { short: true, year: true })}</th><td class="num">{n(r.sown_ha)}</td></tr>))}</tbody></table>))}
+            </div></details>
+            <p class="sens">Sensitivity, deciding nothing: {r6s.what}; it would be {lab(r6s.outcome_if_it_decided || "pending").toLowerCase()}.</p>
+            {S.sown_notes && (<p class="note">Transcription notes: {S.sown_notes.join(" ")}</p>)}
+          </>)}
+
+          {g.id === "G-R7" && (<>
+            {r7charts.map(({ k, c, svg }: any) => (<>
+              <p><b>{PL(k)}</b>: Pearson r {f2(c.r)} over {c.n_months} months ({c.months[0]} to {c.months[c.months.length - 1]}); {lab(c.outcome).toLowerCase()}. {c.events.toLocaleString("en-US")} detector events on {c.pixels.toLocaleString("en-US")} paddy pixels, orbit {c.orbit.join(" ")}; against {c.official}.
+              {c.lag_scan?.best && ` The lag that maximises r is ${c.lag_scan.best.lag_days} days (r ${f2(c.lag_scan.best.r)}); it decides nothing.`}
+              {c.sensitivities?.with_prior_crops && ` Sensitivity, deciding nothing: ${c.sensitivities.with_prior_crops.what}, r ${f2(c.sensitivities.with_prior_crops.r)}.`}</p>
+              <figure><Fragment set:html={svg} /></figure>
+              <details class="tablebox"><summary>{PL(k)}: the monthly series</summary><div class="tw"><table>
+                <caption>Radar planting and the official series, hectares and shares of the period's total</caption>
+                <thead><tr><th scope="col">Month</th><th scope="col">Radar, ha</th><th scope="col">Official, ha</th><th scope="col">Radar share</th><th scope="col">Official share</th></tr></thead>
+                <tbody>{c.months.map((m: string, i: number) => (<tr><th scope="row">{m}</th><td class="num">{n(c.radar_ha[i])}</td><td class="num">{n(c.official_ha[i])}</td><td class="num">{f2(c.radar_share[i], 3)}</td><td class="num">{f2(c.official_share[i], 3)}</td></tr>))}</tbody>
+              </table></div></details>
+            </>))}
+            <p class="note">{D("G-R7").window_note}.</p>
+          </>)}
+
+          {g.id === "G-R8" && (<>
+            <p>The model counts {f2(R8.model_mean_crops)} crops a year over {R8.cells_scored?.toLocaleString("en-US")} paddy cells of 100 m ({R8.cells_left_out} left out for an incomplete series); the official cropping intensity of pre-merger An Giang is {f2(R8.official_intensity)}; the gap is {f2(R8.gap)}. The window runs {day(R8.window?.[0], { year: true })} to {day(R8.window?.[1], { year: true })} on {R8.acquisitions} acquisitions of orbit {R8.orbit?.join(" ")}.</p>
+            <div class="tw"><table><caption>The model's classes over the pilot's paddy cells</caption>
+              <thead><tr><th scope="col">Class</th><th scope="col">Share of cells</th></tr></thead>
+              <tbody>{Object.entries(R8.class_share || {}).map(([k, v]: any) => (<tr><th scope="row">{k}</th><td class="num">{v == null ? "—" : pct(v, 1)}</td></tr>))}</tbody></table></div>
+            <div class="tw"><table><caption>Official cropping intensity of pre-merger An Giang (NSO planted area, thousand hectares)</caption>
+              <thead><tr><th scope="col">Year</th><th scope="col">Spring</th><th scope="col">Autumn (incl. autumn-winter)</th><th scope="col">Winter</th><th scope="col">Intensity</th></tr></thead>
+              <tbody>{(R8.official_years || []).map((y: any) => (<tr><th scope="row">{y.year}</th><td class="num">{f2(y.spring_ha, 1)}</td><td class="num">{f2(y.autumn_ha, 1)}</td><td class="num">{f2(y.winter_ha, 1)}</td><td class="num">{f2(y.intensity)}</td></tr>))}</tbody></table></div>
+            <p class="note">Trained on: {R8.trained_on}. Here: {R8.here}. That difference is part of what the check tests.</p>
+          </>)}
+
+          {g.id === "G-R9" && (<>
+            {r9charts.map(({ k, c, svg }: any) => (<>
+              <p><b>{PL(k)}</b>: {c.matched_share == null ? "no events" : pct(c.matched_share)} of {c.events_primary.toLocaleString("en-US")} primary-track events have a match on the second track within {T("G-R9").match_window_days} days; median gap {c.median_abs_days ?? "—"} days; {lab(c.outcome).toLowerCase()}. Sentinel-1A images only: {c.acquisitions_primary} on orbit {c.primary_orbit.join(" ")}, {c.acquisitions_second} on orbit {c.second_orbit.join(" ")}.
+              Beside it: {c.sentinel_1d.n_s1d_only} month{c.sentinel_1d.n_s1d_only === 1 ? "" : "s"} since July of this year with Sentinel-1D images only.</p>
+              {svg && (<figure><Fragment set:html={svg} /></figure>)}
+            </>))}
+            <details class="tablebox"><summary>The gap histograms as a table</summary><div class="tw"><table>
+              <caption>Matched events by days between the two tracks</caption>
+              <thead><tr><th scope="col">Days</th>{Object.keys(R9).map((k) => (<th scope="col">{PL(k).split(",")[0]}</th>))}</tr></thead>
+              <tbody>{(Object.values(R9)[0] as any)?.gap_histogram?.map((_: any, i: number) => (<tr><th scope="row">{i}</th>{Object.values(R9).map((c: any) => (<td class="num">{c.gap_histogram[i] ?? 0}</td>))}</tr>))}</tbody>
+            </table></div></details>
+          </>)}
+
+          {g.id === "G-R10" && (<>
+            <p>{R10.calls} first calls logged; {R10.scorable} scorable; {R10.min_regencies} needed, at the latest by {day(R10.deadline, { year: true })}. The log is
+            {" "}<code>{R10.log}</code>, committed as it grows to the branch <code>{FC.branch}</code> of the research repository by the daily job, so every call carries the time it was made.</p>
+            {FC.n > 0 && (<details class="tablebox"><summary>The calls</summary><div class="tw"><table><caption>First calls on preliminary rain, Java {M.java.season}</caption>
+              <thead><tr><th scope="col">Regency</th><th scope="col">Province</th><th scope="col">Called onset</th><th scope="col">Called at (UTC)</th><th scope="col">Final rain to</th><th scope="col">Preliminary to</th></tr></thead>
+              <tbody>{FC.calls.map((c: any) => (<tr><th scope="row">{c.regency}</th><td>{c.province}</td><td>{day(c.called_onset, { short: true, year: true })}</td><td class="num">{c.called_at.replace("T", " ").slice(0, 16)}</td><td>{day(c.final_through, { short: true })}</td><td>{day(c.prelim_through, { short: true })}</td></tr>))}</tbody>
+            </table></div></details>)}
+          </>)}
+
+          {decs(g.id).length > 0 && (<details class="dec"><summary>Choices the rule left open ({decs(g.id).length})</summary>
+            <ul>{decs(g.id).map((d: any) => (<li><b>{d.id}</b> ({day(d.date, { year: true })}): {d.text}</li>))}</ul></details>)}
+          <p class="note">Freeze {g.detail?.freeze_digest?.slice(0, 12) ?? "—"}; first run {g.detail?.first_run?.replace("T", " ").slice(0, 16) ?? "—"} UTC; computed {g.detail?.computed?.replace("T", " ").slice(0, 16) ?? "—"} UTC; {g.detail?.run_history?.length ?? 0} run{g.detail?.run_history?.length === 1 ? "" : "s"}{(g.detail?.run_history || []).length > 1 ? `: ${g.detail.run_history.map((h: any) => `${h.run.replace("T", " ").slice(0, 16)} ${C.outcome_words[h.outcome]?.label.toLowerCase()}`).join(", then ")}` : ""}.</p>
+        </section>
+      ))}
+
+      <h2 id="freeze">Freeze and runs</h2>
+      <p>The analysis code (an explicit list; the page exporter is left out) and every input file a check reads were fingerprinted
+      before the first real run. The checks refuse to run unless the fingerprint matches the latest freeze, write its digest into
+      each record and keep a run history; publishing refuses a record computed under an older freeze.</p>
+      <div class="tw"><table><caption>Freeze history</caption>
+        <thead><tr><th scope="col">Frozen (UTC)</th><th scope="col">Digest</th><th scope="col">Code files</th><th scope="col">Input files</th><th scope="col">Note</th></tr></thead>
+        <tbody>{C.freeze.history.map((f: any) => (<tr><th scope="row">{f.frozen.replace("T", " ").slice(0, 16)}</th><td><code>{f.digest}</code></td><td class="num">{f.n_code}</td><td class="num">{f.n_inputs}</td><td>{f.note}</td></tr>))}</tbody>
+      </table></div>
+      {C.revisions.length > 0 && (<>
+        <h3 id="revisions">Revisions after a result</h3>
+        <p>Each revision was made after a check had run, re-frozen, and every check was re-run under the new freeze; the
+        first run stays in each check's run history.</p>
+        <ul>{C.revisions.map((v: any) => (<li><b>{v.id}</b> ({day(v.date, { year: true })}, {v.kind}; found by {v.found_by}): {v.change} Affects {v.affects.join(", ")}; unaffected: {v.unaffected}.</li>))}</ul>
+      </>)}
+      <details class="tablebox"><summary>Every choice the rules left open, dated ({C.decisions.length})</summary><div class="tw"><table>
+        <caption>Decisions, written into the code before the first real run</caption>
+        <thead><tr><th scope="col">Decision</th><th scope="col">Date</th><th scope="col">Checks</th><th scope="col">Text</th></tr></thead>
+        <tbody>{C.decisions.map((d: any) => (<tr><th scope="row">{d.id}</th><td>{d.date}</td><td>{d.applies.join(", ")}</td><td class="wrap">{d.text}</td></tr>))}</tbody>
+      </table></div></details>
+
+      <h2 id="seen">What was seen before the checks were written</h2>
+      <ul>{C.disclosed.map((d: string) => (<li>{d}</li>))}</ul>
+
+      <h2 id="limits">Limits</h2>
+      <ul>
+        <li>All rainfall is CHIRPS v3, a satellite-and-gauge product with few gauges in the preliminary version; the daily
+        fields split each 5-day total by another dataset's daily ratios, and the season under way is split differently from
+        its history.</li>
+        <li>The national rules' wind conditions cannot be derived from rainfall and are dropped; station-share conditions are
+        read as shares of grid cells. Cambodia has no published rule.</li>
+        <li>The agencies declare for wider areas than the regions, and some declare only the day they announce.</li>
+        <li>Official planting and harvest figures are monthly or quarterly totals for whole provinces; much of the rice is
+        irrigated, so the rains need not set the calendar.</li>
+        <li>The radar windows are small, and the official series cover whole regencies or provinces. Since Sentinel-1A stopped,
+        parts of the region are seen by one satellite.</li>
+        <li>The CNN was trained on another radar product and another country; the check tests that transfer, not the model.</li>
+        <li>No check here is a forecast, and nothing here is a policy reading.</li>
+      </ul>
+
+      <h2 id="sources">Sources and licences</h2>
+      <ul class="sources">{S.sources.map((s: any) => (<li><b>{s.what}.</b> {s.cite && `${s.cite}.`} {s.doi && (<a href={`https://doi.org/${s.doi}`}>doi:{s.doi}</a>)} {s.data_doi && (<>· data <a href={`https://doi.org/${s.data_doi}`}>doi:{s.data_doi}</a></>)} {s.url && (<a href={s.url}>{s.url.replace(/^https?:\/\//, "")}</a>)} <span class="lic">Licence: {s.licence}.</span></li>))}</ul>
+      <div class="tw"><table><caption>Boundary layers and their licences, as geoBoundaries records them</caption>
+        <thead><tr><th scope="col">Region</th><th scope="col">Unit layer</th><th scope="col">Source</th><th scope="col">Licence</th><th scope="col">Province layer licence</th></tr></thead>
+        <tbody>{ORDER.map((r: string) => { const v = S.regions[r]; return (<tr><th scope="row">{v.name}</th><td>{v.unit_layer}</td><td>{v.unit_source ?? "—"}</td><td>{v.unit_licence ?? "—"}</td><td>{v.parent_licence ?? "—"}</td></tr>); })}</tbody>
+      </table></div>
+
+      {__glossary.length > 0 && (
+        <details class="glossary">
+          <summary><span>Terms used on this page</span><span class="gcount">{__glossary.length} terms</span></summary>
+          <dl>{__glossary.map((g: any) => (<div><dt>{g.term}</dt><dd>{g.plain}</dd></div>))}</dl>
+        </details>
+      )}
+
+      <p class="foot">{S.author}. Implementation was AI-assisted (Claude), under the author's direction. <a href={`${CASE_BASE}/`}>Dashboard</a> · <a href={`${CASE_BASE}/plain/`}>Plain language</a></p>
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </main>
+
+    <style is:global>
+      html { scroll-padding-top: 72px; }
+      body { margin: 0; background: var(--ground); color: var(--ink); overflow-x: hidden;
+        font-family: var(--font-body); line-height: 1.65; -webkit-font-smoothing: antialiased; }
+      *, *::before, *::after { box-sizing: border-box; }
+      a { color: var(--accent); overflow-wrap: anywhere; }
+      a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      code { font-size: 0.86em; color: var(--ink); overflow-wrap: anywhere; }
+      .skip { position: absolute; left: -999px; top: 0; }
+      .skip:focus { left: 8px; top: 8px; z-index: 50; background: var(--surface); padding: 6px 10px; }
+      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between;
+        align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--ground) 92%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .bar .home { display: inline-flex; align-items: center; gap: 0.5rem; margin-right: auto; padding-right: 1rem;
+        font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
+        color: var(--ink, #E8EAED); text-decoration: none; }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .bar .nb { white-space: nowrap; }
+      .bar { padding-left: max(24px, calc((100% - 52rem) / 2 + 24px)); padding-right: max(24px, calc((100% - 52rem) / 2 + 24px)); }
+      @media (max-width: 30rem) { .bar { padding-left: 16px; padding-right: 16px; } .bar .stamp { font-size: 0.66rem; } }
+      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp.dim { color: var(--ink-muted); }
+
+      .doc { max-width: 52rem; margin: 0 auto; padding: 48px clamp(16px, 4vw, 24px) 0; }
+      .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0; }
+      h1 { font-family: var(--font-display); font-size: clamp(1.8rem, 4.4vw, 2.6rem); line-height: 1.12; margin: 12px 0 14px; }
+      h2 { font-family: var(--font-display); font-size: clamp(1.3rem, 3vw, 1.6rem); margin: 2.6rem 0 0.7rem; }
+      h3 { font-family: var(--font-display); font-size: 1.12rem; margin: 1.6rem 0 0.5rem; }
+      p, li { font-size: 0.98rem; }
+      .lede { font-size: 1.1rem; }
+      .toc { font-size: 0.88rem; color: var(--ink-muted); margin: 0 0 1rem; line-height: 1.9; }
+      blockquote { margin: 0.6rem 0 1rem; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface);
+        font-size: 0.9rem; line-height: 1.6; border-radius: 0 var(--radius) var(--radius) 0; overflow-wrap: anywhere; }
+      .note { color: var(--ink-muted); font-size: 0.86rem; }
+      .src { overflow-wrap: anywhere; font-size: 0.8rem; }
+      .sens { font-size: 0.9rem; border-left: 2px dashed var(--ink-muted); padding-left: 10px; color: var(--ink-muted); }
+      .rule { border-top: 1px solid var(--hairline); padding-top: 4px; }
+      .check { border-top: 1px solid var(--hairline); margin-top: 1.8rem; padding-top: 0.4rem; }
+      .check h3 { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+      .cid { font-family: var(--font-data); color: var(--ink-muted); font-size: 0.9rem; }
+      .q { color: var(--ink-muted); }
+      .st { font-family: var(--font-data); font-size: 0.74rem; padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; }
+      .st.pass { color: var(--pass); } .st.fail { color: var(--fail); } .st.pending { color: var(--pending); } .st.disclosed { color: var(--disclosed); }
+      figure { margin: 0.8rem 0 1rem; }
+      figcaption { font-size: 0.84rem; color: var(--ink-muted); }
+      .chart { display: block; width: 100%; height: auto; }
+      .tw { overflow-x: auto; max-width: 100%; }
+      .tablebox { margin: 10px 0 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      .tablebox > summary, .dec > summary { cursor: pointer; padding: 9px 12px; font-weight: 600; font-size: 0.88rem; }
+      .tablebox .tw { padding: 0 10px 10px; max-height: 30rem; overflow-y: auto; }
+      .dec ul { margin: 0 0 8px; font-size: 0.88rem; }
+      .dec li { font-size: 0.88rem; margin-bottom: 0.4rem; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.84rem; margin: 0 0 12px; }
+      caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding: 4px 0 8px; }
+      th, td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+      thead th { color: var(--ink-muted); font-weight: 500; }
+      tbody th { font-weight: 500; }
+      td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-data); font-size: 0.8rem; white-space: nowrap; }
+      td.wrap { min-width: 18rem; }
+      .sources li { margin-bottom: 0.5rem; font-size: 0.9rem; }
+      .lic { color: var(--ink-muted); }
+      .foot { margin-top: 2.4rem; color: var(--ink-muted); font-size: 0.86rem; }
+      .fixme { font-size: 0.86rem; color: var(--ink-muted); margin-bottom: 5rem; }
+      .glossary { margin: 2rem 0 1.5rem; border: 1px solid var(--hairline); background: var(--surface); }
+      .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline; font-weight: 600; list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.2rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.93rem; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.9rem; color: var(--ink-muted); }
+    </style>
+
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+      /* External links open in a new tab and say so; internal ones never do. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!(a instanceof HTMLAnchorElement) || !a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <script src="/assistant.js" defer></script>
+  </body>
+</html>

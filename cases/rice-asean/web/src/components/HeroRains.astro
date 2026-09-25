@@ -1,0 +1,146 @@
+---
+// "The rains arriving": each district of the five regions fills in on the day this season's rains
+// started under its country's rule, coloured by days early or late against its own normal. Drawn at
+// build time from hero_rains.json (pipeline/hero.py, from the frozen onset table and the live log), so
+// the page shows the season's latest state with no script; the script only replays it.
+import { day, word } from "../lib/fmt.js";
+interface Props { H: any; idp: string; compact?: boolean }
+const { H, idp, compact = false } = Astro.props;
+const [N0, N1] = H.normal;
+const endLabel = day(H.end, { year: true });
+const total = H.regions.reduce((a: number, r: any) => a + r.n_units, 0);
+const started = H.regions.reduce((a: number, r: any) => a + r.started, 0);
+const CL = ["more than 15 days early", "5 to 15 days early", "within 5 days of normal", "5 to 15 days late", "more than 15 days late"];
+const ruleName: Record<string, string> = { bmkg: "BMKG's rule", vn_south: "Viet Nam's southern rule", tmd: "TMD's rule", pagasa: "PAGASA's rule" };
+const summary = H.regions.map((r: any) => `${r.name}: ${r.started} of ${r.n_units} districts started`).join("; ");
+const nClass = (r: any, c: string) => r.units.filter((u: any) => u.c === c).length;
+---
+<figure class={`hero-rains${compact ? " compact" : ""}`} id={idp} data-start={H.start} data-days={H.days}>
+  {!compact && (
+    <div class="hr-bar">
+      <div class="hr-date"><span class="hr-lab">Showing</span> <b data-date>{endLabel}</b></div>
+      <div class="hr-ctl">
+        <button type="button" class="hr-play" data-play aria-pressed="false" aria-controls={`${idp}-range`}>Play</button>
+        <input type="range" id={`${idp}-range`} data-range min="0" max={H.days} step="1" value={H.days} aria-label="Day of the season shown on the map" />
+      </div>
+    </div>
+  )}
+  <div class="hr-grid">
+    {H.regions.map((r: any) => (
+      <div class={`hr-reg${r.key === "java" ? " wide" : ""}`}>
+        <div class="hr-cap"><b>{r.name}</b> <span class="hr-n"><span data-count={r.key}>{r.started}</span> of {r.n_units} started</span></div>
+        <svg viewBox={`0 0 ${r.w} ${r.h}`} role="img" aria-label={`${r.name}: districts coloured by when this season's rains started against normal`}>
+          <path class="hr-land" d={r.land} />
+          {r.units.map((u: any) => (
+            <path class={`hr-u ${u.t != null && u.c ? `on c${u.c}` : "off"}${u.p ? " prov" : ""}`} data-t={u.t ?? ""} data-c={u.c ?? ""} d={u.d}><title>{u.n}: {u.t != null ? `${day(new Date(Date.parse(H.start + "T00:00:00Z") + u.t * 86400000).toISOString().slice(0, 10))}${u.a != null ? `, ${Math.abs(u.a)} days ${u.a > 0 ? "late" : u.a < 0 ? "early" : "(normal)"}` : ""}${u.p ? ", provisional" : ""}` : "not started"}</title></path>
+          ))}
+        </svg>
+      </div>
+    ))}
+  </div>
+  <figcaption>
+    <span class="hr-key">
+      {H.classes.map((c: string, i: number) => (<span><i class={`sw c${c}`} aria-hidden="true"></i>{CL[i]}</span>))}
+      <span><i class="sw off" aria-hidden="true"></i>not started</span>
+      <span><i class="sw prov" aria-hidden="true"></i>provisional (rests on preliminary rain)</span>
+    </span>
+    <span class="hr-note">Each district fills on the day its rains started this season under its country's rule; the colour is the
+    difference from its own median start over {N0}–{N1}. {summary}, on rain to {endLabel}. Java's {H.java.season} season began on
+    {day(H.regions.find((r: any) => r.key === "java")?.season_start)}; its regencies stay unfilled until the daily job calls them.
+    Land: {H.land_source}.</span>
+  </figcaption>
+  {!compact && (
+    <details class="tablebox">
+      <summary>The map as a table</summary>
+      <div class="tw"><table>
+        <caption>Districts by this season's start of the rains against normal, rain to {endLabel}</caption>
+        <thead><tr><th scope="col">Region</th><th scope="col">Rule</th><th scope="col">Started</th>{CL.map((c) => (<th scope="col">{c}</th>))}<th scope="col">Provisional</th></tr></thead>
+        <tbody>{H.regions.map((r: any) => (<tr><th scope="row">{r.name}</th><td>{ruleName[r.rule]}</td><td class="num">{r.started} of {r.n_units}</td>{H.classes.map((c: string) => (<td class="num">{nClass(r, c)}</td>))}<td class="num">{r.units.filter((u: any) => u.p).length}</td></tr>))}</tbody>
+      </table></div>
+    </details>
+  )}
+</figure>
+
+<style is:global>
+  .hero-rains { margin: 0 0 20px; padding: 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+  .hr-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+  .hr-date { font-family: var(--font-data); font-size: 0.95rem; }
+  .hr-date b { font-size: 1.15rem; color: var(--ink); }
+  .hr-lab { color: var(--ink-muted); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .hr-ctl { display: flex; gap: 10px; align-items: center; flex: 1 1 16rem; max-width: 34rem; }
+  .hr-ctl input[type="range"] { flex: 1; accent-color: var(--accent); min-width: 0; }
+  .hr-play { font: 600 0.85rem var(--font-body); color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .hr-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .hr-reg { min-width: 0; }
+  .hr-reg.wide { grid-column: 1 / -1; }
+  .hr-reg svg { display: block; width: 100%; height: auto; }
+  .hr-reg.wide svg { max-height: 16rem; }
+  .hr-cap { font-size: 0.86rem; margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 2px 8px; }
+  .hr-n { color: var(--ink-muted); font-family: var(--font-data); font-size: 0.8rem; }
+  .hr-land { fill: var(--surface-raised); stroke: var(--hairline); stroke-width: 0.8; }
+  .hr-u { stroke: var(--surface); stroke-width: 0.6; transition: fill 120ms linear; }
+  .hr-u.off { fill: var(--ground); stroke: var(--idle); stroke-width: 0.5; stroke-opacity: 0.6; }
+  .hr-u.on.ce2, .sw.ce2 { fill: var(--div-e2); background: var(--div-e2); }
+  .hr-u.on.ce1, .sw.ce1 { fill: var(--div-e1); background: var(--div-e1); }
+  .hr-u.on.c0, .sw.c0 { fill: var(--div-0); background: var(--div-0); }
+  .hr-u.on.cl1, .sw.cl1 { fill: var(--div-l1); background: var(--div-l1); }
+  .hr-u.on.cl2, .sw.cl2 { fill: var(--div-l2); background: var(--div-l2); }
+  .hr-u.on.prov { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 3 2; }
+  .hero-rains figcaption { margin-top: 10px; font-size: 0.84rem; color: var(--ink-muted); }
+  .hr-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 6px; color: var(--ink); }
+  .hr-key .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .hr-key .sw.off { background: var(--ground); border: 1px solid var(--idle); }
+  .hr-key .sw.prov { background: none; border: 1.5px dashed var(--ink); }
+  .hr-note { display: block; }
+  .hero-rains.compact { padding: 10px; }
+  .hero-rains.compact .hr-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+  @media (prefers-reduced-motion: reduce) { .hr-u { transition: none; } }
+</style>
+
+<script>
+  for (const fig of document.querySelectorAll<HTMLElement>(".hero-rains:not(.compact)")) {
+    const start = Date.parse(`${fig.dataset.start}T00:00:00Z`);
+    const days = Number(fig.dataset.days);
+    const paths = [...fig.querySelectorAll<SVGPathElement>(".hr-u")].map((p) => ({ p, t: p.dataset.t === "" ? Infinity : Number(p.dataset.t), c: p.dataset.c || "",
+      reg: p.closest(".hr-reg")?.querySelector<HTMLElement>("[data-count]")?.dataset.count || "" }));
+    const counters = Object.fromEntries([...fig.querySelectorAll<HTMLElement>("[data-count]")].map((e) => [e.dataset.count, e]));
+    const range = fig.querySelector<HTMLInputElement>("[data-range]")!;
+    const btn = fig.querySelector<HTMLButtonElement>("[data-play]")!;
+    const dateEl = fig.querySelector<HTMLElement>("[data-date]")!;
+    const fmt = (d: number) => new Date(start + d * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    const set = (d: number) => {
+      const n: Record<string, number> = {};
+      for (const x of paths) {
+        const on = x.t <= d && x.c !== "";
+        x.p.classList.toggle("on", on); x.p.classList.toggle("off", !on);
+        if (x.c) x.p.classList.toggle(`c${x.c}`, on);
+        if (on) n[x.reg] = (n[x.reg] || 0) + 1;
+      }
+      for (const [k, e] of Object.entries(counters)) e.textContent = String(n[k] || 0);
+      dateEl.textContent = fmt(d);
+      range.value = String(d);
+    };
+    let raf = 0, t0 = 0, d0 = 0, playing = false;
+    const PER_DAY = 55;                        // ms per day of the season
+    const stop = () => { playing = false; cancelAnimationFrame(raf); btn.textContent = "Play"; btn.setAttribute("aria-pressed", "false"); };
+    const tick = (now: number) => {
+      const d = Math.min(days, d0 + Math.floor((now - t0) / PER_DAY));
+      set(d);
+      if (d >= days) { stop(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    const play = () => {
+      if (Number(range.value) >= days) set(0);
+      d0 = Number(range.value); t0 = performance.now(); playing = true;
+      btn.textContent = "Pause"; btn.setAttribute("aria-pressed", "true");
+      raf = requestAnimationFrame(tick);
+    };
+    btn.addEventListener("click", () => (playing ? stop() : play()));
+    range.addEventListener("input", () => { stop(); set(Number(range.value)); });
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); set(0); play(); } }, { threshold: 0.25 });
+      io.observe(fig);
+    }
+  }
+</script>
