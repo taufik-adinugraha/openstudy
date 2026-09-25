@@ -4,7 +4,7 @@
 
 PY := uv run python pipeline
 
-.PHONY: help inputs freeze national chirps paddy regions onset mechanism
+.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest
 
 help:
 	@echo "inputs     copy/link the inputs other cases already hold -> data/inputs.json"
@@ -15,6 +15,8 @@ help:
 	@echo "regions    which cells each Java/Bali regency covers -> data/regency_cells.parquet"
 	@echo "onset      rains' start per regency and season, BMKG rule + 40 mm rule -> data/onset.parquet"
 	@echo "mechanism  G-K1: late rains vs Nino 3.4, 1981-2025 -> data/check_G-K1.json"
+	@echo "calendar   G-K2: was the 2023/24 harvest later? -> data/check_G-K2.json"
+	@echo "harvest    G-K3a: late rains and crop-year harvested area, the panel -> data/check_G-K3a.json"
 
 inputs:
 	$(PY)/ingest_existing.py
@@ -39,3 +41,9 @@ onset:
 
 mechanism:
 	$(PY)/mechanism.py
+
+calendar:
+	$(PY)/calendar_shift.py
+
+harvest:
+	$(PY)/harvest.py

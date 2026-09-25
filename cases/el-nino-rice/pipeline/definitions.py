@@ -63,6 +63,9 @@ NINO_FOR_SEASON = ("ONI", 8)
 # paddy where they do not (Banten, Yogyakarta, Jakarta), mapped area being the smaller.
 # p-values: one-sided, by permuting Nino 3.4 across seasons (9,999), Holm across sub-clauses.
 SUBCLAUSE_PASS = "threshold met AND Holm-adjusted one-sided p < ALPHA"
+# Where a check's rule states no test for a sub-clause (G-K2's ">= 2 weeks in >= 60%"), the
+# threshold alone decides it; no test is invented after the fact.
+UNTESTED_CLAUSE = "threshold alone"
 PERMUTATIONS = 9999
 SEED = 20260925
 
