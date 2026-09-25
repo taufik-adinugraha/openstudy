@@ -39,7 +39,8 @@ def zones(which: str):
     if which == "zom342":
         g = gpd.read_file(RAW / "zom407_jawa_bali.geojson")
         g = g[g["keterangan"].astype(str).str.strip().str.upper() == "ZOM"].copy()
-        attrs = {int(float(r["no_zom"])): r for r in csv.DictReader(open(RAW / "zom_old342_java_bali_attrs.csv"))}
+        attrs = {int(float(r["no_zom"])): r for r in csv.DictReader(open(RAW / "zom_old342_java_bali_attrs.csv"))
+                 if r["no_zom"].replace(".", "").isdigit()}                # "N25", "N26": non-zones
         g["zone"] = g["no_zom"].astype(str).str.strip().astype(float).astype(int)
         g["normal_idx"] = g["zone"].map(lambda z: int(float(attrs[z]["idx_normal"])) if z in attrs
                                         and attrs[z]["idx_normal"] not in ("", "0", "0.0") else np.nan)
