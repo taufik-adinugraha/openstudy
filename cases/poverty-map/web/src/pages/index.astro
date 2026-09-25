@@ -19,6 +19,25 @@ import A from "../data/article.json";
 
 // The regency count is read from the record, not typed — see /standards/.
 const NREG = A.skill.lopo.n;
+// Checks 5 and 6, the independent comparison with Meta's Relative Wealth Index. The gate
+// cards render at run time from stats.json like the other four; this card is built from
+// the same entries as copied into article.json (A.gates) and from A.rwi (rwi_check.json).
+const RW = (A as any).rwi;
+const G5 = (A as any).gates["G-F5"], G6 = (A as any).gates["G-F6"];
+const R5 = RW.g5, R6 = RW.g6;
+const f2s = (x: number) => `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(2)}`;   // a true minus sign
+const sgn = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
+const RDOM = [Math.min(0, R5.rho_ours, R5.rho_rwi, R5.within.median_rho_ours, R5.within.median_rho_rwi,
+  R5.rho2019.rho, R5.popw.rho_rwi, R6.median_rho, R6.thresholds.disagree), 1];
+const rpos = (v: number) => `${(((v - RDOM[0]) / (RDOM[1] - RDOM[0])) * 100).toFixed(2)}%`;
+const RROWS = [
+  { lab: `All ${R5.n_regencies} regencies, ${R5.year}`, ours: R5.rho_ours, rwi: R5.rho_rwi },
+  { lab: `Inside a province, median of ${R5.within.provinces}`, ours: R5.within.median_rho_ours, rwi: R5.within.median_rho_rwi },
+  { lab: `RWI against the ${R5.rho2019.year} rate`, ours: null, rwi: R5.rho2019.rho },
+  { lab: "RWI, population-weighted", ours: null, rwi: R5.popw.rho_rwi },
+];
+const RTICKS = [0, 0.25, 0.5, 0.75, 1].filter((t) => t >= RDOM[0]);
+const said = (st: string) => (st === "pass" ? "passes" : st === "fail" ? "fails" : st === "disclosed" ? "is inconclusive" : "is pending");
 const QUESTIONS = [
   ["How good is it, really?", "#ch2"],
   ["What is the satellite actually looking at?", "#ch3"],
@@ -258,6 +277,74 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           </div>
         </div>
 
+        <figure class="card rwi-card reveal" aria-labelledby="rwi-h">
+          <figcaption>
+            <h3 id="rwi-h">Against an independent wealth map · checks 5 and 6</h3>
+            <p class="cap">The held-out model ranks regencies {R5.rho_ours >= R5.rho_rwi ? "closer to" : "less close to"}
+            the official order than Meta's Relative Wealth Index (RWI) does: ρ {f2s(R5.rho_ours)} against
+            {" "}{f2s(R5.rho_rwi)} over the same {R5.n_regencies} regencies, so check 5 {said(G5.status)}.
+            RWI is an asset-based wealth index for map tiles of about {RW.about.tile_km} km, relative
+            within the country, with inputs mainly from {RW.about.inputs_year}. It was trained on
+            {" "}{RW.about.trained_on}, not on BPS poverty rates. It also uses satellite imagery, so it
+            is not fully independent of this case. Both checks were {G5.added_note}.</p>
+          </figcaption>
+          <div class="rwi-grid">
+            <div class="rdots" role="img" aria-label={`Rank correlations with the official poverty rate: model ${f2s(R5.rho_ours)}, RWI ${f2s(R5.rho_rwi)}; kecamatan median between the two maps ${f2s(R6.median_rho)}. The table beside it holds every value.`}>
+              <div class="rd-legend" aria-hidden="true">
+                <span><i class="rd-mark ours"></i>this model, held out</span>
+                <span><i class="rd-mark rwi"></i>RWI</span>
+                <span><i class="rd-mark pair"></i>the two maps, kecamatan</span>
+              </div>
+              {RROWS.map((r) => (
+                <div class="rd-row">
+                  <span class="rd-lab">{r.lab}</span>
+                  <span class="rd-track" aria-hidden="true">
+                    {r.ours !== null && <i class="rd-mark ours" style={`left:${rpos(r.ours)}`}></i>}
+                    <i class="rd-mark rwi" style={`left:${rpos(r.rwi)}`}></i>
+                  </span>
+                  <span class="rd-val">{r.ours !== null ? `${f2s(r.ours)} · ` : ""}{f2s(r.rwi)}</span>
+                </div>
+              ))}
+              <div class="rd-row">
+                <span class="rd-lab">Kecamatan inside a regency, median of {R6.n_regencies}</span>
+                <span class="rd-track" aria-hidden="true">
+                  <i class="rd-tick fail" style={`left:${rpos(R6.thresholds.disagree)}`}></i>
+                  <i class="rd-tick pass" style={`left:${rpos(R6.thresholds.agree)}`}></i>
+                  <i class="rd-mark pair" style={`left:${rpos(R6.median_rho)}`}></i>
+                </span>
+                <span class="rd-val">{f2s(R6.median_rho)}</span>
+              </div>
+              <div class="rd-row rd-axis" aria-hidden="true">
+                <span class="rd-lab"></span>
+                <span class="rd-track">
+                  {RTICKS.map((t) => <b style={`left:${rpos(t)}`}>{t === 0 ? "0" : t.toFixed(2)}</b>)}
+                </span>
+                <span class="rd-val">ρ</span>
+              </div>
+              <p class="cap">Spearman ρ. On the kecamatan row the dashed line is the pass mark
+              ({f2s(R6.thresholds.agree)}) and the dotted line the fail mark ({f2s(R6.thresholds.disagree)}).</p>
+            </div>
+            <div class="table-scroll">
+              <table class="rwi-table">
+                <thead><tr><th scope="col">Measure</th><th scope="col" class="n">Model</th><th scope="col" class="n">RWI</th></tr></thead>
+                <tbody>
+                  <tr><td>ρ against BPS {R5.year}, {R5.n_regencies} regencies · decides check 5</td><td class="n">{f2s(R5.rho_ours)}</td><td class="n">{f2s(R5.rho_rwi)}</td></tr>
+                  <tr><td>Difference, model − RWI (pass ≥ {f2s(R5.thresholds.agree)}, fail ≤ {f2s(R5.thresholds.disagree)})</td><td class="n" colspan="2">{sgn(R5.diff)}</td></tr>
+                  <tr><td>{Math.round(R5.bootstrap.level * 100)}% bootstrap interval of the difference · decides nothing</td><td class="n" colspan="2">{sgn(R5.bootstrap.lo)} to {sgn(R5.bootstrap.hi)}</td></tr>
+                  <tr><td>Median ρ inside a province, {R5.within.provinces} provinces · decides nothing</td><td class="n">{f2s(R5.within.median_rho_ours)}</td><td class="n">{f2s(R5.within.median_rho_rwi)}</td></tr>
+                  <tr><td>ρ against BPS {R5.rho2019.year} · decides nothing</td><td class="n">—</td><td class="n">{f2s(R5.rho2019.rho)}</td></tr>
+                  <tr><td>ρ, population-weighted RWI · decides nothing</td><td class="n">—</td><td class="n">{f2s(R5.popw.rho_rwi)}</td></tr>
+                  <tr><td>Kecamatan: median ρ between the two maps, {R6.n_regencies} regencies, {R6.n_kecamatan.toLocaleString("en-US")} kecamatan (pass ≥ {f2s(R6.thresholds.agree)}, fail ≤ {f2s(R6.thresholds.disagree)}) · decides check 6</td><td class="n" colspan="2">{f2s(R6.median_rho)}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="cap" style="margin-top:12px">Check 6 {said(G6.status)}. It tests consistency, not
+          accuracy: no official poverty rate exists for kecamatan, so agreement says the two maps rank
+          sub-districts alike, not that either ranks them correctly. The rules, the choices they left
+          open and the source are in <a href="./article/#rwi">the technical article</a>.</p>
+        </figure>
+
         <p class="sowhat reveal"><b>So what.</b> <span id="ch2-sowhat">—</span></p>
       </section>
 
@@ -443,17 +530,19 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                   <tr><td>WorldPop R2025A constrained 100 m population</td><td>2016–2025</td><td>CC BY 4.0</td></tr>
                   <tr><td>ESA WorldCover v200 land cover, 10 m</td><td>2021 (no later vintage exists)</td><td>CC BY 4.0</td></tr>
                   <tr><td>HDX COD-AB administrative boundaries (BPS-derived)</td><td>2020-04</td><td>CC BY-IGO</td></tr>
+                  <tr><td>Meta Relative Wealth Index, Indonesia — {RW.about.tile_km} km tiles; checks 5 and 6 only (Chi et al. 2022)</td><td>released {RW.about.released}, inputs mainly {RW.about.inputs_year}</td><td>{RW.source.licence}; openstudy.id is non-commercial</td></tr>
                 </tbody>
               </table>
             </div>
             <p class="cap">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel
             data (2021) processed by the ESA WorldCover consortium.</p>
             <h3>Scouted and rejected</h3>
-            <p class="cap">Meta Relative Wealth Index and the SMERU 2015 poverty map are
-            <b>CC BY-NC</b> and are not used, which removed the planned independent wealth
-            cross-check; the temporal hold-out replaces it. BPS Podes microdata is behind
-            registration and a fee. Satellite embedding sets (Tessera, Major TOM) and Open
-            Buildings 2.5D Temporal are deferred on licence or size grounds.</p>
+            <p class="cap">The SMERU 2015 kecamatan poverty map is <b>CC BY-NC</b> and sits behind
+            a free registration that has not yet been made; it is not used. BPS Podes microdata is
+            behind registration and a fee. Satellite embedding sets (Tessera, Major TOM) and Open
+            Buildings 2.5D Temporal are deferred on licence or size grounds. Meta's Relative
+            Wealth Index is also CC BY-NC; openstudy.id is non-commercial, so it is used, for
+            checks 5 and 6 only.</p>
             <h3>Not in this build</h3>
             <p class="cap" id="not-in-build">GHSL built-up surface, OSM road density and
             Sentinel-2 spectral indices are specified but not ingested in this pass; each is
@@ -465,7 +554,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             <pre class="code">cd cases/poverty-map
 uv sync
 make rebuild        # ingest → features → train → downscale → validate → export
-make validate       # all four published checks → data/stats.json
+make rwi            # the comparison with Meta's Relative Wealth Index → data/rwi_check.json
+make validate       # every published check → data/stats.json
 SCOPE=java make rebuild   # the ~11 GB fast path</pre>
             <p class="cap">Every raw input is deleted as soon as it has been reduced to
             per-kecamatan aggregates, so about 16 GB flows through a 48 GB disk that never
@@ -508,7 +598,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
 
     <footer class="foot">
       <span class="stamp dim" id="foot-stamp">AN OPENSTUDY.ID INSTRUMENT · STATIC SNAPSHOT</span>
-      <span class="stamp dim">SOURCE DATA: BPS · GOOGLE OPEN BUILDINGS · NASA BLACK MARBLE · WORLDPOP · ESA WORLDCOVER · HDX COD-AB</span>
+      <span class="stamp dim">SOURCE DATA: BPS · GOOGLE OPEN BUILDINGS · NASA BLACK MARBLE · WORLDPOP · ESA WORLDCOVER · HDX COD-AB · META RELATIVE WEALTH INDEX</span>
     </footer>
 
     <div id="tooltip" class="tooltip" hidden role="status"></div>
@@ -1361,18 +1451,36 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
             </div>`).join("");
           return;
         }
+        // A three-way check (checks 5 and 6: the comparison with Meta's Relative Wealth
+        // Index) carries a fail mark beside its pass mark, and a list of numbers shown next
+        // to it that decide nothing; both come from the record, as everything here does.
+        const signed = d3.format("+.2f");
+        const mark = (c) => c.fail_threshold != null
+          ? `pass ${c.cmp} ${fmt2(c.threshold)} · fail ${c.fail_cmp} ${fmt2(c.fail_threshold)} · inconclusive between`
+          : `${c.cmp} ${c.threshold}${c.unit ? " " + c.unit : ""}`;
+        const shown = (c) => c.value == null ? "—"
+          : (c.fail_threshold != null && c.threshold < 0 ? signed(c.value) : fmt2(c.value)) + (c.unit ? " " + c.unit : "");
+        const beside = (b) => b.lo != null
+          ? `${b.id === "bootstrap" ? signed(b.lo) : fmt2(b.lo)} to ${b.id === "bootstrap" ? signed(b.hi) : fmt2(b.hi)}`
+          : b.value == null ? "—"
+          : b.id === "share_positive" ? d3.format(".0%")(b.value)
+          : b.id === "popw_diff" ? signed(b.value) : fmt2(b.value);
         el.innerHTML = statsJson.gates.map((g, gi) => `
           <div class="gate ${g.status}">
             <div class="gate-top"><span class="gate-id">CHECK ${gi + 1}</span>
-              <span class="gate-status ${g.status}">${g.status.toUpperCase()}</span></div>
+              <span class="gate-status ${g.status}">${g.status.toUpperCase()}${g.outcome ? ` · ${g.outcome}` : ""}</span></div>
             <h4>${g.title}${g.hard ? ' <span class="hard">hard</span>' : ""}</h4>
             <ul class="checks">${g.checks.map((c) => `
-              <li class="${c.ok === null ? "unk" : c.ok ? "ok" : "bad"}">
+              <li class="${c.ok == null ? "unk" : c.ok ? "ok" : "bad"}">
                 <span>${c.label}</span>
-                <b>${c.value == null ? "—" : fmt2(c.value) + (c.unit ? " " + c.unit : "")}</b>
-                <i>${c.cmp} ${c.threshold}${c.unit ? " " + c.unit : ""}</i>
+                <b>${shown(c)}</b>
+                <i>${mark(c)}</i>
               </li>`).join("")}</ul>
+            ${g.beside?.length ? `<p class="beside-h">Shown beside it · decides nothing</p>
+            <ul class="checks beside">${g.beside.map((b) => `
+              <li class="unk"><span>${b.label}</span><b>${beside(b)}</b></li>`).join("")}</ul>` : ""}
             <p class="cap">${g.detail}</p>
+            ${g.added_note ? `<p class="gate-added">${g.added_note}</p>` : ""}
           </div>`).join("");
       });
 
@@ -2391,6 +2499,51 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       ul.checks li.ok b { color: var(--official); }
       ul.checks li.bad b { color: #F26D5B; }
       ul.checks li.unk b { color: var(--ink-muted); }
+      .beside-h { margin: 2px 0 4px; font-family: var(--font-data); font-size: 12px;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+      ul.checks.beside li b { color: var(--ink); font-weight: 500; }
+      .gate-added { margin: 8px 0 0; font-family: var(--font-data); font-size: 12px;
+        letter-spacing: 0.04em; color: var(--accent); }
+      /* ── the independent comparison card (checks 5 and 6) ── */
+      .rwi-card { margin-top: 18px; }
+      .rwi-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px 26px;
+        align-items: start; }
+      @media (max-width: 900px) { .rwi-grid { grid-template-columns: 1fr; } }
+      .rdots { display: grid; gap: 10px; }
+      .rd-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-muted); }
+      .rd-legend span { display: inline-flex; align-items: center; gap: 8px; }
+      .rd-legend .rd-mark { position: static; transform: none; }
+      .rd-legend .rd-mark.rwi { transform: rotate(45deg); }
+      .rd-row { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) 5.4rem;
+        gap: 4px 12px; align-items: center; }
+      .rd-lab { font-size: 13px; color: var(--ink-muted); line-height: 1.35; }
+      .rd-track { position: relative; height: 24px; border-bottom: 1px solid var(--hairline); }
+      .rd-mark { position: absolute; top: 50%; display: block; width: 12px; height: 12px;
+        transform: translate(-50%, -50%); }
+      .rd-mark.ours { border-radius: 50%; background: var(--accent); }
+      .rd-mark.rwi { width: 10px; height: 10px; border: 2px solid var(--ink);
+        transform: translate(-50%, -50%) rotate(45deg); }
+      .rd-mark.pair { border-radius: 50%; background: var(--official); }
+      .rd-tick { position: absolute; top: 2px; bottom: 2px; width: 0; }
+      .rd-tick.pass { border-left: 2px dashed var(--official); }
+      .rd-tick.fail { border-left: 2px dotted #F26D5B; }
+      .rd-val { font-family: var(--font-data); font-size: 13px; text-align: right;
+        font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .rd-axis .rd-track { border: 0; height: 18px; }
+      .rd-axis .rd-track b { position: absolute; top: 0; transform: translateX(-50%);
+        font-family: var(--font-data); font-size: 12px; font-weight: 400; color: var(--ink-muted); }
+      .rd-axis .rd-val { color: var(--ink-muted); }
+      .rd-axis .rd-track b:first-child { transform: none; }
+      .rd-axis .rd-track b:last-child { transform: translateX(-100%); }
+      @media (max-width: 620px) {
+        .rd-row { grid-template-columns: minmax(0, 1fr) auto; }
+        .rd-row .rd-track { grid-column: 1 / -1; grid-row: 2; }
+        .rd-axis .rd-lab, .rd-axis .rd-val { display: none; }
+      }
+      .rwi-table td.n, .rwi-table th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .rwi-table td { white-space: normal; }
+      .rwi-table td:first-child { font-family: var(--font-body); }
+      .rwi-table thead th { position: static; }
 
       /* ── plates ── */
       .plate { border: 1px dashed var(--hairline); border-radius: var(--radius); padding: 18px;

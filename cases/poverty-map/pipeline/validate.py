@@ -87,6 +87,11 @@ RWI_COMMON = ("tile-centre", "point-in-polygon", "regency-membership", "populati
 RWI_ADDED = "added 2026-09-26, before the comparison"
 
 
+def _m(x: float) -> str:
+    """A threshold as the page prints it: two decimals and a true minus sign."""
+    return f"{x:.2f}".replace("-", "−")
+
+
 def _rwi_outcome(value, agree: float, disagree: float) -> str | None:
     """The three-way rule of the 2026-09-26 amendment, recomputed here rather than trusted."""
     if value is None or not np.isfinite(value):
@@ -141,8 +146,8 @@ def rwi_gates() -> list[dict]:
         "detail": (f"Both rankings are scored against the official {f5['year']} BPS poverty rate over "
                    f"the same {f5['n_regencies']} regencies. The held-out model reaches ρ "
                    f"{f5['rho_ours']:.2f} and the regency's mean −RWI reaches ρ {f5['rho_rwi']:.2f}, "
-                   f"a difference of {f5['diff']:+.2f}. It passes at {config.GATE_RWI_DIFF_AGREE} "
-                   f"or above, fails at {config.GATE_RWI_DIFF_DISAGREE} or below, and is "
+                   f"a difference of {f5['diff']:+.2f}. It passes at {_m(config.GATE_RWI_DIFF_AGREE)} "
+                   f"or above, fails at {_m(config.GATE_RWI_DIFF_DISAGREE)} or below, and is "
                    f"inconclusive in between. RWI also uses satellite imagery, so it is not fully "
                    f"independent of this case."),
         "checks": [{"label": "ρ model − ρ RWI", "value": f5["diff"],
@@ -184,8 +189,8 @@ def rwi_gates() -> list[dict]:
                    f"ranked against kecamatan −RWI ({f6['n_kecamatan']:,} kecamatan with at least "
                    f"{config.GATE_RWI_KEC_MIN_TILES} RWI tiles, in regencies with at least "
                    f"{config.GATE_RWI_KEC_MIN_PER_REGENCY} of them). The median ρ is "
-                   f"{f6['median_rho']:.2f}. It passes at {config.GATE_RWI_KEC_AGREE} or above and "
-                   f"fails at {config.GATE_RWI_KEC_DISAGREE} or below. This tests consistency with "
+                   f"{f6['median_rho']:.2f}. It passes at {_m(config.GATE_RWI_KEC_AGREE)} or above and "
+                   f"fails at {_m(config.GATE_RWI_KEC_DISAGREE)} or below. This tests consistency with "
                    f"an independent wealth map, not accuracy: no official poverty rate exists for "
                    f"kecamatan."),
         "checks": [{"label": "median ρ within a regency", "value": f6["median_rho"],

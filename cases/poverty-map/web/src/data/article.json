@@ -1,5 +1,5 @@
 {
- "vintage": "2026-08-30",
+ "vintage": "2026-09-26",
  "generated": "2026-08-31T01:54:44",
  "latest_year": 2025,
  "ships": false,
@@ -9,7 +9,7 @@
    "title": "Out-of-sample skill \u2014 leave-one-province-out, 2025 cross-section",
    "hard": true,
    "status": "fail",
-   "detail": "38 province folds over 514 regencies. A random k-fold on the same rows reaches R\u00b2 0.6526 \u2014 the inflation a non-spatial fold buys, and the reason this number is the one published. Where the error lives: 57% of the squared error is a single constant offset for a whole province, and once that offset is removed the model orders regencies inside their province at \u03c1 0.50.",
+   "detail": "38 province folds over 514 regencies. A random k-fold on the same rows reaches R\u00b2 0.6526 \u2014 the inflation a non-spatial fold buys, and the reason this number is the one published. Where the error lives: 57% of the squared error is a single constant offset for a whole province. Remove those offsets and the model still orders regencies inside their province at \u03c1 0.50, though it explains only R\u00b2 0.077 of the within-province variation \u2014 read both.",
    "checks": [
     {
      "label": "R\u00b2 (leave-one-province-out)",
@@ -135,6 +135,238 @@
      "ok": true
     }
    ]
+  },
+  "G-F5": {
+   "id": "G-F5",
+   "title": "Independent comparison \u2014 regency ranking against Meta's Relative Wealth Index, 2025",
+   "status": "pass",
+   "outcome": "agrees",
+   "detail": "Both rankings are scored against the official 2025 BPS poverty rate over the same 514 regencies. The held-out model reaches \u03c1 0.55 and the regency's mean \u2212RWI reaches \u03c1 0.42, a difference of +0.13. It passes at \u22120.05 or above, fails at \u22120.10 or below, and is inconclusive in between. RWI also uses satellite imagery, so it is not fully independent of this case.",
+   "checks": [
+    {
+     "label": "\u03c1 model \u2212 \u03c1 RWI",
+     "value": 0.1307,
+     "threshold": -0.05,
+     "cmp": ">=",
+     "unit": "",
+     "ok": true,
+     "fail_threshold": -0.1,
+     "fail_cmp": "<="
+    }
+   ],
+   "key": {
+    "year": 2025,
+    "n_regencies": 514,
+    "rho_ours": 0.5463,
+    "rho_rwi": 0.4156,
+    "diff": 0.1307
+   },
+   "beside": [
+    {
+     "id": "bootstrap",
+     "label": "95% bootstrap interval of the difference (2,000 resamples)",
+     "lo": 0.0524,
+     "hi": 0.2069
+    },
+    {
+     "id": "within_ours",
+     "label": "Median \u03c1 inside a province, model (28 provinces with \u2265 8 regencies)",
+     "value": 0.5733,
+     "n": 28
+    },
+    {
+     "id": "within_rwi",
+     "label": "Median \u03c1 inside a province, RWI",
+     "value": 0.4677,
+     "n": 28
+    },
+    {
+     "id": "rwi_2019",
+     "label": "\u03c1 RWI against the 2019 BPS rate (nearest RWI's inputs)",
+     "value": 0.4332,
+     "n": 514
+    },
+    {
+     "id": "popw",
+     "label": "\u03c1 RWI, population-weighted",
+     "value": 0.427,
+     "n": 514
+    },
+    {
+     "id": "popw_diff",
+     "label": "\u03c1 model \u2212 \u03c1 RWI, population-weighted",
+     "value": 0.1193,
+     "n": 514
+    }
+   ],
+   "decisions": [
+    {
+     "date": "2026-09-26",
+     "id": "tile-centre",
+     "decision": "A tile's centre is the latitude/longitude pair in the HDX file. The file carries no quadkey, so each pair is placed in its zoom-14 tile and its distance from that tile's geometric centre is recorded as a check."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "point-in-polygon",
+     "decision": "A centre belongs to the COD-AB kecamatan whose polygon contains it (predicate 'within'). Centres inside no polygon (sea, coast) and centres in a polygon with no BPS regency (lakes, a reservoir, a forest block) are dropped and counted. If a centre fell in two polygons, the lower P-code would be kept."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "regency-membership",
+     "decision": "A kecamatan's regency is the one this case already assigns it (COD-AB ADM2 code reconciled to the current BPS code, as in estimates_adm3). A regency's tiles are the tiles of its kecamatan."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "population-weights",
+     "decision": "The population-weighted version (shown, decides nothing) weights each tile by the WorldPop R2025A constrained 100 m population for 2020 summed over the pixel centres inside that tile: the product this case already uses, in the release year nearest RWI's inputs. Tiles with no population carry no weight; a unit whose tiles all have none has no weighted value and is left out of that version only."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "spearman",
+     "decision": "Spearman rho with average ranks for ties (scipy.stats.spearmanr). A unit set in which either variable is constant has no rho and is left out, and counted."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "decide-unrounded",
+     "decision": "Outcomes are decided on the unrounded statistics; the record shows them rounded to four decimals."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "g-f5-rows",
+     "decision": "G-F5 regencies are the latest-year rows G-F1 scores (finite held-out prediction and finite BPS P0) that also hold at least one RWI tile centre. Both rhos are computed on exactly that set."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "bootstrap-interval",
+     "decision": "The bootstrap interval is the 2.5th to 97.5th percentile of the 2,000 resampled differences (a 95% percentile interval). Each resample draws the G-F5 regencies with replacement using numpy default_rng(seed) and recomputes both rhos."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "within-province",
+     "decision": "Province is the regency's current BPS province. Provinces with at least 8 G-F5 regencies are scored; the medians of both rhos are taken over the same provinces."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "rho-2019",
+     "decision": "rho_rwi against 2019 is computed over the G-F5 regencies that have a 2019 BPS P0 under their current code; regencies without one are left out and counted."
+    }
+   ],
+   "hard": false,
+   "added": "2026-09-26",
+   "added_note": "added 2026-09-26, before the comparison",
+   "preregistered": {
+    "commit": "639646e",
+    "committed_at": "2026-09-25T22:42:55Z",
+    "file": "cases/poverty-map/pipeline/config.py",
+    "matches_commit": true
+   },
+   "computed_at": "2026-09-25T22:54:48Z",
+   "source": {
+    "name": "Meta Relative Wealth Index (Chi et al. 2022)",
+    "url": "https://data.humdata.org/dataset/relative-wealth-index",
+    "doi": "10.1073/pnas.2113658119",
+    "licence": "CC BY-NC 4.0",
+    "md5": "92b8034d23f51361f258da289cd6b1c5"
+   }
+  },
+  "G-F6": {
+   "id": "G-F6",
+   "title": "Independent comparison \u2014 kecamatan pattern against Meta's Relative Wealth Index, 2025",
+   "status": "pass",
+   "outcome": "agrees",
+   "detail": "Inside each of 447 regencies, this case's kecamatan estimates are ranked against kecamatan \u2212RWI (6,289 kecamatan with at least 3 RWI tiles, in regencies with at least 5 of them). The median \u03c1 is 0.33. It passes at 0.30 or above and fails at 0.10 or below. This tests consistency with an independent wealth map, not accuracy: no official poverty rate exists for kecamatan.",
+   "checks": [
+    {
+     "label": "median \u03c1 within a regency",
+     "value": 0.3297,
+     "threshold": 0.3,
+     "cmp": ">=",
+     "unit": "",
+     "ok": true,
+     "fail_threshold": 0.1,
+     "fail_cmp": "<="
+    }
+   ],
+   "key": {
+    "year": 2025,
+    "median_rho": 0.3297,
+    "n_regencies": 447,
+    "n_kecamatan": 6289
+   },
+   "beside": [
+    {
+     "id": "iqr",
+     "label": "Middle half of the regency \u03c1 values",
+     "lo": 0.0857,
+     "hi": 0.5371
+    },
+    {
+     "id": "share_positive",
+     "label": "Share of regencies with \u03c1 above zero",
+     "value": 0.8031,
+     "n": 447
+    },
+    {
+     "id": "popw",
+     "label": "Median \u03c1, population-weighted RWI",
+     "value": 0.3571,
+     "n": 447
+    }
+   ],
+   "decisions": [
+    {
+     "date": "2026-09-26",
+     "id": "tile-centre",
+     "decision": "A tile's centre is the latitude/longitude pair in the HDX file. The file carries no quadkey, so each pair is placed in its zoom-14 tile and its distance from that tile's geometric centre is recorded as a check."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "point-in-polygon",
+     "decision": "A centre belongs to the COD-AB kecamatan whose polygon contains it (predicate 'within'). Centres inside no polygon (sea, coast) and centres in a polygon with no BPS regency (lakes, a reservoir, a forest block) are dropped and counted. If a centre fell in two polygons, the lower P-code would be kept."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "regency-membership",
+     "decision": "A kecamatan's regency is the one this case already assigns it (COD-AB ADM2 code reconciled to the current BPS code, as in estimates_adm3). A regency's tiles are the tiles of its kecamatan."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "population-weights",
+     "decision": "The population-weighted version (shown, decides nothing) weights each tile by the WorldPop R2025A constrained 100 m population for 2020 summed over the pixel centres inside that tile: the product this case already uses, in the release year nearest RWI's inputs. Tiles with no population carry no weight; a unit whose tiles all have none has no weighted value and is left out of that version only."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "spearman",
+     "decision": "Spearman rho with average ranks for ties (scipy.stats.spearmanr). A unit set in which either variable is constant has no rho and is left out, and counted."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "decide-unrounded",
+     "decision": "Outcomes are decided on the unrounded statistics; the record shows them rounded to four decimals."
+    },
+    {
+     "date": "2026-09-26",
+     "id": "g-f6-rows",
+     "decision": "G-F6 uses the latest year in estimates_adm3, kecamatan with a finite estimate, a regency, and at least 3 RWI tile centres. The population-weighted G-F6 version (shown, decides nothing) keeps the same kecamatan and needs 5 per regency with a weighted value."
+    }
+   ],
+   "hard": false,
+   "added": "2026-09-26",
+   "added_note": "added 2026-09-26, before the comparison",
+   "preregistered": {
+    "commit": "639646e",
+    "committed_at": "2026-09-25T22:42:55Z",
+    "file": "cases/poverty-map/pipeline/config.py",
+    "matches_commit": true
+   },
+   "computed_at": "2026-09-25T22:54:48Z",
+   "source": {
+    "name": "Meta Relative Wealth Index (Chi et al. 2022)",
+    "url": "https://data.humdata.org/dataset/relative-wealth-index",
+    "doi": "10.1073/pnas.2113658119",
+    "licence": "CC BY-NC 4.0",
+    "md5": "92b8034d23f51361f258da289cd6b1c5"
+   }
   }
  },
  "thresholds": {
@@ -5596,5 +5828,425 @@
   "bps_good": 0.25,
   "bps_unusable": 0.5,
   "note": "EBLUP small-area estimation of per-capita expenditure on Susenas plus PODES with night lights and land-surface temperature as auxiliaries. BPS treats a relative standard error at or under 25% as good to use and over 50% as unreliable."
+ },
+ "rwi": {
+  "added": "2026-09-26",
+  "computed_at": "2026-09-25T22:54:48Z",
+  "computed_date": "2026-09-25",
+  "preregistration": {
+   "commit": "639646e",
+   "committed_at": "2026-09-25T22:42:55Z",
+   "file": "cases/poverty-map/pipeline/config.py",
+   "committed_date": "2026-09-25",
+   "committed_hm": "22:42",
+   "matches_commit": true
+  },
+  "rules": [
+   "Pre-registered by the orchestrator under the owner's standing instruction (\"you set pass marks and",
+   "commit them before comparisons\"), BEFORE any RWI value was compared with BPS or with this case's",
+   "estimates. Seen before writing: RWI's licence, format, vintage and tile coverage per kecamatan",
+   "(6,953 of 7,069 kecamatan hold at least one tile centre); Sartirano et al. 2023 (RWI vs a SUSENAS",
+   "asset index, rho 0.75 across regencies) is literature, not this comparison.",
+   "Source: Chi, Fang, Chatterjee & Blumenstock (2022), PNAS 119(3) e2113658119; HDX \"relative-wealth-",
+   "index\", Indonesia file (2.4 km tiles, released April 2021, inputs mainly 2018), CC BY-NC 4.0.",
+   "RWI is an asset-based index, relative within the country; higher = wealthier, so -RWI is compared",
+   "with poverty. It is not fully independent of this case (it also uses satellite imagery), but it",
+   "was trained on DHS surveys, not on BPS poverty rates, and adds connectivity data.",
+   "Aggregation (fixed): a tile belongs to the regency / kecamatan (COD-AB, as this case uses) that",
+   "contains its centre. Unit value = unweighted mean of -RWI over its tiles (RWI tiles are already",
+   "limited to populated places). A population-weighted version is shown beside it and decides nothing.",
+   "",
+   "G-F5 \u00b7 Head to head at regency level. Year = the latest cross-section G-F1 scores",
+   "(model_stats.latest_year). rho_ours = Spearman between this case's held-out leave-one-province-out",
+   "predictions (cv_predictions.parquet, the rows G-F1 scores) and BPS P0; rho_rwi = Spearman between",
+   "regency -RWI and the same BPS P0, over the same regencies (those with both).",
+   "  agrees (pass)       rho_ours - rho_rwi >= -0.05   (the model ranks regencies at least about as well)",
+   "  disagrees (fail)    rho_ours - rho_rwi <= -0.10   (RWI ranks them clearly better)",
+   "  inconclusive        otherwise (disclosed)",
+   "Shown beside it, deciding nothing: a 2,000-resample bootstrap interval of the difference (regencies",
+   "resampled, seed above); both rhos within province (median over provinces with >= 8 regencies);",
+   "rho_rwi against BPS P0 of 2019, the year nearest RWI's inputs; the population-weighted RWI version.",
+   "",
+   "G-F6 \u00b7 Kecamatan pattern against an independent wealth map. This tests consistency, not accuracy:",
+   "no official poverty rate exists for kecamatan. For kecamatan with >= 3 RWI tile centres, per regency",
+   "with >= 5 such kecamatan, Spearman rho between this case's kecamatan estimates (estimates_adm3,",
+   "the latest year) and kecamatan -RWI; the statistic is the median over those regencies.",
+   "  agrees (pass)       median rho >= 0.30",
+   "  disagrees (fail)    median rho <= 0.10",
+   "  inconclusive        otherwise (disclosed)"
+  ],
+  "rules_match_commit": true,
+  "about": {
+   "tile_km": 2.4,
+   "zoom": 14,
+   "released": "April 2021",
+   "inputs_year": 2018,
+   "trained_on": "DHS household surveys"
+  },
+  "source": {
+   "citation": "Chi G, Fang H, Chatterjee S, Blumenstock JE (2022) Microestimates of wealth for all low- and middle-income countries. PNAS 119(3): e2113658119",
+   "doi": "10.1073/pnas.2113658119",
+   "licence": "CC BY-NC 4.0",
+   "source": "https://data.humdata.org/dataset/relative-wealth-index",
+   "file": "idn_relative_wealth_index.csv",
+   "tiles": 115625,
+   "md5": "92b8034d23f51361f258da289cd6b1c5",
+   "md5_matches_hdx": true
+  },
+  "population": {
+   "year": 2020,
+   "share_in_rwi_tiles": 0.9895068680271708
+  },
+  "join": {
+   "codab_kecamatan": 7069,
+   "centres_in_two_polygons": 0,
+   "centres_outside_every_polygon": 6239,
+   "kecamatan_with_a_centre": 6953,
+   "centres_in_a_polygon_without_a_regency": 89,
+   "centres_used": 109297,
+   "regencies_with_a_centre": 514
+  },
+  "decisions": [
+   {
+    "date": "2026-09-26",
+    "id": "tile-centre",
+    "decision": "A tile's centre is the latitude/longitude pair in the HDX file. The file carries no quadkey, so each pair is placed in its zoom-14 tile and its distance from that tile's geometric centre is recorded as a check."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "point-in-polygon",
+    "decision": "A centre belongs to the COD-AB kecamatan whose polygon contains it (predicate 'within'). Centres inside no polygon (sea, coast) and centres in a polygon with no BPS regency (lakes, a reservoir, a forest block) are dropped and counted. If a centre fell in two polygons, the lower P-code would be kept."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "regency-membership",
+    "decision": "A kecamatan's regency is the one this case already assigns it (COD-AB ADM2 code reconciled to the current BPS code, as in estimates_adm3). A regency's tiles are the tiles of its kecamatan."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "population-weights",
+    "decision": "The population-weighted version (shown, decides nothing) weights each tile by the WorldPop R2025A constrained 100 m population for 2020 summed over the pixel centres inside that tile: the product this case already uses, in the release year nearest RWI's inputs. Tiles with no population carry no weight; a unit whose tiles all have none has no weighted value and is left out of that version only."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "spearman",
+    "decision": "Spearman rho with average ranks for ties (scipy.stats.spearmanr). A unit set in which either variable is constant has no rho and is left out, and counted."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "decide-unrounded",
+    "decision": "Outcomes are decided on the unrounded statistics; the record shows them rounded to four decimals."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "g-f5-rows",
+    "decision": "G-F5 regencies are the latest-year rows G-F1 scores (finite held-out prediction and finite BPS P0) that also hold at least one RWI tile centre. Both rhos are computed on exactly that set."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "bootstrap-interval",
+    "decision": "The bootstrap interval is the 2.5th to 97.5th percentile of the 2,000 resampled differences (a 95% percentile interval). Each resample draws the G-F5 regencies with replacement using numpy default_rng(seed) and recomputes both rhos."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "within-province",
+    "decision": "Province is the regency's current BPS province. Provinces with at least 8 G-F5 regencies are scored; the medians of both rhos are taken over the same provinces."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "rho-2019",
+    "decision": "rho_rwi against 2019 is computed over the G-F5 regencies that have a 2019 BPS P0 under their current code; regencies without one are left out and counted."
+   },
+   {
+    "date": "2026-09-26",
+    "id": "g-f6-rows",
+    "decision": "G-F6 uses the latest year in estimates_adm3, kecamatan with a finite estimate, a regency, and at least 3 RWI tile centres. The population-weighted G-F6 version (shown, decides nothing) keeps the same kecamatan and needs 5 per regency with a weighted value."
+   }
+  ],
+  "g5": {
+   "year": 2025,
+   "n_regencies": 514,
+   "rho_ours": 0.5463,
+   "rho_rwi": 0.4156,
+   "diff": 0.1307,
+   "outcome": "agrees",
+   "status": "pass",
+   "thresholds": {
+    "agree": -0.05,
+    "disagree": -0.1
+   },
+   "g1_rows": {
+    "n": 514,
+    "rho": 0.5463,
+    "reproduced": true
+   },
+   "without_tile": 0,
+   "bootstrap": {
+    "resamples": 2000,
+    "seed": 20260926,
+    "level": 0.95,
+    "lo": 0.0524,
+    "hi": 0.2069
+   },
+   "within": {
+    "min_regencies": 8,
+    "provinces": 28,
+    "median_rho_ours": 0.5733,
+    "median_rho_rwi": 0.4677
+   },
+   "within_rows": [
+    {
+     "prov_code": "11",
+     "n": 23,
+     "rho_ours": 0.2154,
+     "rho_rwi": 0.4565
+    },
+    {
+     "prov_code": "12",
+     "n": 33,
+     "rho_ours": 0.3926,
+     "rho_rwi": 0.3693
+    },
+    {
+     "prov_code": "13",
+     "n": 19,
+     "rho_ours": 0.7661,
+     "rho_rwi": 0.6231
+    },
+    {
+     "prov_code": "14",
+     "n": 12,
+     "rho_ours": 0.8252,
+     "rho_rwi": 0.5105
+    },
+    {
+     "prov_code": "15",
+     "n": 11,
+     "rho_ours": 0.7636,
+     "rho_rwi": 0.5091
+    },
+    {
+     "prov_code": "16",
+     "n": 17,
+     "rho_ours": 0.2353,
+     "rho_rwi": 0.3554
+    },
+    {
+     "prov_code": "17",
+     "n": 10,
+     "rho_ours": 0.3576,
+     "rho_rwi": 0.0182
+    },
+    {
+     "prov_code": "18",
+     "n": 15,
+     "rho_ours": 0.5536,
+     "rho_rwi": 0.2
+    },
+    {
+     "prov_code": "32",
+     "n": 27,
+     "rho_ours": 0.6142,
+     "rho_rwi": 0.5904
+    },
+    {
+     "prov_code": "33",
+     "n": 35,
+     "rho_ours": 0.6714,
+     "rho_rwi": 0.565
+    },
+    {
+     "prov_code": "35",
+     "n": 38,
+     "rho_ours": 0.6218,
+     "rho_rwi": 0.7426
+    },
+    {
+     "prov_code": "36",
+     "n": 8,
+     "rho_ours": 0.7857,
+     "rho_rwi": 0.7619
+    },
+    {
+     "prov_code": "51",
+     "n": 9,
+     "rho_ours": 0.6,
+     "rho_rwi": 0.9333
+    },
+    {
+     "prov_code": "52",
+     "n": 10,
+     "rho_ours": 0.3212,
+     "rho_rwi": 0.4788
+    },
+    {
+     "prov_code": "53",
+     "n": 22,
+     "rho_ours": 0.4997,
+     "rho_rwi": 0.2027
+    },
+    {
+     "prov_code": "61",
+     "n": 14,
+     "rho_ours": 0.6044,
+     "rho_rwi": 0.7363
+    },
+    {
+     "prov_code": "62",
+     "n": 14,
+     "rho_ours": 0.3388,
+     "rho_rwi": 0.2112
+    },
+    {
+     "prov_code": "63",
+     "n": 13,
+     "rho_ours": -0.011,
+     "rho_rwi": -0.1813
+    },
+    {
+     "prov_code": "64",
+     "n": 10,
+     "rho_ours": 0.9394,
+     "rho_rwi": 0.7939
+    },
+    {
+     "prov_code": "71",
+     "n": 15,
+     "rho_ours": 0.5929,
+     "rho_rwi": 0.7821
+    },
+    {
+     "prov_code": "72",
+     "n": 13,
+     "rho_ours": 0.74,
+     "rho_rwi": 0.4924
+    },
+    {
+     "prov_code": "73",
+     "n": 24,
+     "rho_ours": 0.107,
+     "rho_rwi": 0.3757
+    },
+    {
+     "prov_code": "74",
+     "n": 17,
+     "rho_ours": 0.6757,
+     "rho_rwi": 0.1214
+    },
+    {
+     "prov_code": "81",
+     "n": 11,
+     "rho_ours": 0.3818,
+     "rho_rwi": 0.1909
+    },
+    {
+     "prov_code": "82",
+     "n": 10,
+     "rho_ours": 0.4182,
+     "rho_rwi": 0.0909
+    },
+    {
+     "prov_code": "94",
+     "n": 9,
+     "rho_ours": 0.8333,
+     "rho_rwi": 0.3167
+    },
+    {
+     "prov_code": "96",
+     "n": 8,
+     "rho_ours": 0.4048,
+     "rho_rwi": 0.5238
+    },
+    {
+     "prov_code": "97",
+     "n": 8,
+     "rho_ours": 0.0238,
+     "rho_rwi": 0.119
+    }
+   ],
+   "rho2019": {
+    "year": 2019,
+    "n": 514,
+    "left_out": 0,
+    "rho": 0.4332
+   },
+   "popw": {
+    "n": 514,
+    "rho_rwi": 0.427,
+    "rho_ours": 0.5463,
+    "diff": 0.1193
+   }
+  },
+  "g6": {
+   "year": 2025,
+   "n_regencies": 447,
+   "n_kecamatan": 6289,
+   "median_rho": 0.3297,
+   "outcome": "agrees",
+   "status": "pass",
+   "thresholds": {
+    "agree": 0.3,
+    "disagree": 0.1,
+    "min_tiles": 3,
+    "min_per_regency": 5
+   },
+   "hist": {
+    "edges": [
+     -1.0,
+     -0.9,
+     -0.8,
+     -0.7,
+     -0.6,
+     -0.5,
+     -0.4,
+     -0.3,
+     -0.2,
+     -0.1,
+     0.0,
+     0.1,
+     0.2,
+     0.3,
+     0.4,
+     0.5,
+     0.6,
+     0.7,
+     0.8,
+     0.9,
+     1.0
+    ],
+    "counts": [
+     1,
+     3,
+     4,
+     2,
+     6,
+     6,
+     7,
+     12,
+     21,
+     26,
+     31,
+     45,
+     36,
+     63,
+     49,
+     47,
+     37,
+     30,
+     13,
+     8
+    ]
+   },
+   "kecamatan_min_tiles": 6441,
+   "kecamatan_with_estimate_and_tile": 6946,
+   "constant": 0,
+   "q25": 0.0857,
+   "q75": 0.5371,
+   "share_positive": 0.8031,
+   "popw": {
+    "n_regencies": 447,
+    "median_rho": 0.3571
+   }
+  }
  }
 }

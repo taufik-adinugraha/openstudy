@@ -542,7 +542,55 @@ const ENGSP = lit("engstrom_sp"), STEELE = lit("steele"), STEELEP = lit("steele_
 const N = {
   pairs: 1, lit: 2, scatter: 3, variance: 4, folds: 5, penalty: 6, race: 7, oracle: 8,
   offset: 9, price: 10, ej: 11, product: 12, persist: 13, subgroup: 14, coverage: 15,
+  rwi5: 16, rwi6: 17,
 };
+
+/* ── §13 · the independent comparison with Meta's Relative Wealth Index ──────────────
+   G-F5 and G-F6 come from stats.json (validate.py) via A.gates; everything else about the
+   comparison — provenance, the rules as committed, the join, the decisions, the
+   distribution — from A.rwi, which article.py copies out of data/rwi_check.json (rwi.py).
+   Both charts are HTML rather than a scaled SVG, so their labels stay at reading size at
+   phone width instead of shrinking with a viewBox. */
+const RW = A.rwi as any;
+const G5 = A.gates["G-F5"] as any, G6 = A.gates["G-F6"] as any;
+const R5 = RW.g5, R6 = RW.g6, RJ = RW.join;
+const sgn2 = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
+const mn2 = (x: number) => `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(2)}`;   // a true minus sign
+const n0 = (x: number) => x.toLocaleString("en-US");
+const verb = (s: string) => (s === "pass" ? "passes" : s === "fail" ? "fails" : s === "disclosed" ? "is inconclusive" : "is pending");
+const hm = (iso: string) => iso.slice(11, 16);
+// The rules are quoted from the amendment's own comment block, from the aggregation rule to
+// the end. Hard line wraps are undone; the indented outcome lines stay rows of their own.
+const RULES = (() => {
+  const lines: string[] = RW.rules.slice(RW.rules.findIndex((l: string) => l.startsWith("Aggregation")));
+  const blocks: { kind: "p" | "rule"; text?: string; cells?: string[] }[][] = [[]];
+  for (const l of lines) {
+    const cur = blocks[blocks.length - 1];
+    if (l === "") { if (cur.length) blocks.push([]); continue; }
+    if (l.startsWith("  ")) { cur.push({ kind: "rule", cells: l.trim().split(/\s{2,}/) }); continue; }
+    const last = cur[cur.length - 1];
+    if (last && last.kind === "p") last.text = last.text!.endsWith("-") && /^[a-z]/.test(l) ? last.text + l : `${last.text} ${l}`;
+    else cur.push({ kind: "p", text: l });
+  }
+  return blocks.filter((b) => b.length);
+})();
+// Figure 16 · every rank correlation of the comparison on one scale
+const RDOM = [Math.min(0, R5.rho_ours, R5.rho_rwi, R5.within.median_rho_ours, R5.within.median_rho_rwi,
+  R5.rho2019.rho, R5.popw.rho_rwi), 1];
+const rpos = (v: number) => `${(((v - RDOM[0]) / (RDOM[1] - RDOM[0])) * 100).toFixed(2)}%`;
+const RROWS = [
+  { lab: `All ${R5.n_regencies} regencies, ${R5.year}`, ours: R5.rho_ours, rwi: R5.rho_rwi },
+  { lab: `Inside a province (median of ${R5.within.provinces})`, ours: R5.within.median_rho_ours, rwi: R5.within.median_rho_rwi },
+  { lab: `RWI against the ${R5.rho2019.year} rate`, ours: null, rwi: R5.rho2019.rho },
+  { lab: "RWI, population-weighted", ours: null, rwi: R5.popw.rho_rwi },
+];
+const RTICKS = [0, 0.25, 0.5, 0.75, 1].filter((t) => t >= RDOM[0]);
+// Figure 17 · the distribution of the per-regency rank correlations behind G-F6's median
+const HMAX = Math.max(...R6.hist.counts);
+const HBARS = R6.hist.counts.map((c: number, i: number) => ({
+  lo: R6.hist.edges[i], hi: R6.hist.edges[i + 1], c, h: `${((c / HMAX) * 100).toFixed(1)}%`,
+}));
+const hpos = (v: number) => `${(((v + 1) / 2) * 100).toFixed(2)}%`;
 const PLOTON = A.spatialPenalty[0], ENGPEN = A.spatialPenalty[1];
 const SAE = A.sae, lg = A.lineGeography;
 
@@ -669,7 +717,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         Separately, {A.nFeatures - aPL.k} of the {A.nFeatures} features are not paying their
         way: night lights and population alone score R² {f3(aPL.r2)}, <i>above</i> the published
         {f3(aFull.r2)}, and the 110-million-footprint building layer adds rank skill
-        (ρ {f2(aPLB.spearman)} against {f2(aPL.spearman)}) while costing level skill.</p>
+        (ρ {f2(aPLB.spearman)} against {f2(aPL.spearman)}) while costing level skill.
+        Against an independent wealth map, Meta's Relative Wealth Index (§13), the held-out model
+        ranks the {R5.n_regencies} regencies at ρ {f2(R5.rho_ours)} and RWI at
+        ρ {f2(R5.rho_rwi)}, so G-F5 {verb(G5.status)}; inside regencies the kecamatan estimates
+        and RWI agree at a median ρ of {f2(R6.median_rho)}, so G-F6 {verb(G6.status)}. G-F6
+        measures consistency, not accuracy.</p>
         <p><b>Conclusion.</b> The case's <i>conclusion</i> — that a monetary headcount is harder than
         an asset index — is right and well supported: every study that has measured both on one
         dataset agrees. Its stated <i>mechanism</i> is wrong. What actually separates this case from
@@ -693,7 +746,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <a href="#s7">7 · The oracle test</a><a href="#s8">8 · The price level is visible</a>
         <a href="#s9">9 · Without the line, still short</a><a href="#s10">10 · The product, tested</a>
         <a href="#s11">11 · The baseline nobody escapes</a><a href="#s12">12 · Who it fails</a>
-        <a href="#s13">13 · What follows for decisions</a><a href="#s14">14 · Corrections and open work</a>
+        <a href="#rwi">13 · Against Meta's wealth map</a>
+        <a href="#s13">14 · What follows for decisions</a><a href="#s14">15 · Corrections and open work</a>
         <a href="#refs">References</a>
       </nav>
 
@@ -1159,8 +1213,186 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         actionable diagnosis than a nominal poverty line, which admits none.</p>
       </section>
 
+      <section id="rwi" class="rwi">
+        <h2><span class="num">13</span> An independent comparison — Meta's Relative Wealth Index</h2>
+        <p class="added"><span class="stamp">G-F5 and G-F6 · {G5.added_note}</span></p>
+        <p>The held-out model ranks regencies {R5.rho_ours >= R5.rho_rwi ? "closer to" : "less close to"}
+        the official order than Meta's Relative Wealth Index (RWI) does, and inside regencies its
+        kecamatan estimates rank sub-districts in the same direction as RWI in
+        {pct(R6.share_positive)} of regencies. Against the official {R5.year} poverty rate for the
+        same {R5.n_regencies} regencies, the model reaches Spearman ρ <b>{f2(R5.rho_ours)}</b> and
+        the regency mean of −RWI reaches ρ <b>{f2(R5.rho_rwi)}</b>. The difference is
+        {sgn2(R5.diff)}, so G-F5 {verb(G5.status)}. Inside {R6.n_regencies} regencies, the median
+        rank correlation between the kecamatan estimates and −RWI is <b>{f2(R6.median_rho)}</b>, so
+        G-F6 {verb(G6.status)}.</p>
+        <p><b>What RWI is.</b> An asset-based wealth index (<a href="#ref-chi">Chi et al. 2022</a>),
+        estimated for zoom-{RW.about.zoom} map tiles of about {RW.about.tile_km} km. It is relative
+        within the country: it ranks a place against the rest of Indonesia, not against a poverty
+        line. Its inputs date mainly from {RW.about.inputs_year}, and the Indonesia file was released
+        in {RW.about.released}. It was trained on {RW.about.trained_on}, not on BPS poverty rates, and
+        it adds mobile-connectivity data. Higher RWI means wealthier, so −RWI is compared with
+        poverty.</p>
+        <p class="caveat"><b>Not fully independent.</b> RWI also uses satellite imagery, as this
+        model does, so agreement between the two is not fully independent confirmation.</p>
+        <p class="caveat"><b>G-F6 tests consistency, not accuracy.</b> No official poverty rate
+        exists for kecamatan. A high G-F6 says the two maps rank sub-districts alike; it does not
+        say either ranks them correctly.</p>
+
+        <h3>The rules, as committed</h3>
+        <p>The pass marks and the aggregation rule were committed in <code>{RW.preregistration.commit}</code>
+        on {RW.preregistration.committed_date} at {RW.preregistration.committed_hm} UTC, before any
+        RWI value was compared with BPS or with this case's estimates. The comparison was computed on
+        {RW.computed_date} at {hm(RW.computed_at)} UTC.
+        {RW.preregistration.matches_commit ? "At run time the code checked that the thresholds in force are the committed ones." : ""}
+        Seen before the rules were written: RWI's licence, format, vintage and tile coverage per
+        kecamatan, and the published Sartirano et al. (2023) result, which is literature, not this
+        comparison. The rules, quoted:</p>
+        <blockquote class="rules">
+          {RULES.map((b) => (
+            <div class="rblock">
+              {b.map((it) => it.kind === "p"
+                ? <p>{it.text}</p>
+                : <p class="rrule"><b>{it.cells![0]}</b> <code>{it.cells![1]}</code>{it.cells![2] ? ` ${it.cells![2]}` : ""}</p>)}
+            </div>
+          ))}
+        </blockquote>
+
+        <h3>Tiles, kecamatan and regencies</h3>
+        <p>The HDX file holds {n0(RW.source.tiles)} tile centres{RW.source.md5_matches_hdx ? ", and its checksum matches the one HDX lists" : ""}.
+        {n0(RJ.centres_outside_every_polygon)} centres fall outside every COD-AB kecamatan, at sea or
+        on the coast, and {n0(RJ.centres_in_a_polygon_without_a_regency)} fall in polygons that carry
+        no regency (lakes, a reservoir, a forest block). The remaining {n0(RJ.centres_used)} sit in
+        {n0(R6.kecamatan_with_estimate_and_tile)} kecamatan and all {RJ.regencies_with_a_centre}
+        regencies. The population-weighted version weights each tile by its WorldPop
+        {RW.population.year} population; {pct(RW.population.share_in_rwi_tiles)} of that population
+        lives inside an RWI tile.</p>
+
+        <h3>G-F5 · ranking regencies</h3>
+        <figure>
+          <div class="rdots" role="img" aria-label={`Rank correlations with the official poverty rate: the held-out model ${f2(R5.rho_ours)}, RWI ${f2(R5.rho_rwi)} across all regencies; the same values are in the table below`}>
+            <div class="rd-legend" aria-hidden="true">
+              <span><i class="rd-mark ours"></i>this model, held out</span>
+              <span><i class="rd-mark rwi"></i>RWI (−RWI against poverty)</span>
+            </div>
+            {RROWS.map((r) => (
+              <div class="rd-row">
+                <span class="rd-lab">{r.lab}</span>
+                <span class="rd-track" aria-hidden="true">
+                  {r.ours !== null && <i class="rd-mark ours" style={`left:${rpos(r.ours)}`}></i>}
+                  <i class="rd-mark rwi" style={`left:${rpos(r.rwi)}`}></i>
+                </span>
+                <span class="rd-val">{r.ours !== null ? `${f2(r.ours)} · ` : ""}{f2(r.rwi)}</span>
+              </div>
+            ))}
+            <div class="rd-row rd-axis" aria-hidden="true">
+              <span class="rd-lab"></span>
+              <span class="rd-track">
+                {RTICKS.map((t) => <b style={`left:${rpos(t)}`}>{t === 0 ? "0" : t.toFixed(2)}</b>)}
+              </span>
+              <span class="rd-val">ρ</span>
+            </div>
+          </div>
+          <figcaption><b>Figure {N.rwi5}.</b> Spearman ρ against the official BPS poverty rate. The
+          first row decides G-F5; the other three are shown beside it and decide nothing. The
+          within-province row takes the median over the {R5.within.provinces} provinces with at least
+          {R5.within.min_regencies} regencies.</figcaption>
+        </figure>
+        <div class="tw">
+          <table>
+            <caption>G-F5, with the numbers shown beside it</caption>
+            <thead><tr><th scope="col">Measure</th><th scope="col" class="n">Value</th><th scope="col">Role</th></tr></thead>
+            <tbody>
+              <tr><td>ρ, held-out model against BPS {R5.year} ({R5.n_regencies} regencies)</td><td class="n">{f2(R5.rho_ours)}</td><td rowspan="3">decides G-F5</td></tr>
+              <tr><td>ρ, −RWI against BPS {R5.year} (same regencies)</td><td class="n">{f2(R5.rho_rwi)}</td></tr>
+              <tr class="key"><td>Difference, model − RWI (pass ≥ {mn2(R5.thresholds.agree)}, fail ≤ {mn2(R5.thresholds.disagree)})</td><td class="n">{sgn2(R5.diff)}</td></tr>
+              <tr><td>{Math.round(R5.bootstrap.level * 100)}% bootstrap interval of the difference ({n0(R5.bootstrap.resamples)} resamples)</td><td class="n">{sgn2(R5.bootstrap.lo)} to {sgn2(R5.bootstrap.hi)}</td><td rowspan="6" class="dim">shown, decides nothing</td></tr>
+              <tr><td>Median ρ inside a province, model ({R5.within.provinces} provinces)</td><td class="n">{f2(R5.within.median_rho_ours)}</td></tr>
+              <tr><td>Median ρ inside a province, RWI</td><td class="n">{f2(R5.within.median_rho_rwi)}</td></tr>
+              <tr><td>ρ, −RWI against BPS {R5.rho2019.year} ({R5.rho2019.n} regencies)</td><td class="n">{f2(R5.rho2019.rho)}</td></tr>
+              <tr><td>ρ, population-weighted −RWI against BPS {R5.year}</td><td class="n">{f2(R5.popw.rho_rwi)}</td></tr>
+              <tr><td>Difference, model − population-weighted RWI</td><td class="n">{sgn2(R5.popw.diff)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The first row reproduces G-F1's rank correlation exactly: the G-F5 regencies are the
+        {R5.g1_rows.n} rows G-F1 scores, and every one of them holds at least one RWI tile. The whole
+        bootstrap interval lies {R5.bootstrap.lo > 0 ? "above zero" : R5.bootstrap.hi < 0 ? "below zero" : "on both sides of zero"}.
+        Inside provinces the model's median ρ is {f2(R5.within.median_rho_ours)} and RWI's is
+        {f2(R5.within.median_rho_rwi)}. Against the {R5.rho2019.year} rate, the year nearest RWI's
+        inputs, RWI reaches ρ {f2(R5.rho2019.rho)}.</p>
+
+        <h3>G-F6 · the kecamatan pattern</h3>
+        <figure>
+          <div class="rhist" role="img" aria-label={`Histogram of the rank correlation inside each of ${R6.n_regencies} regencies; median ${f2(R6.median_rho)}; counts per bin are in the table below`}>
+            <div class="rh-plot">
+              {HBARS.map((b: any) => (
+                <span class:list={["rh-bar", { neg: b.hi <= 0 }]} style={`height:${b.h}`}></span>
+              ))}
+              <i class="rh-line fail" style={`left:${hpos(R6.thresholds.disagree)}`}></i>
+              <i class="rh-line pass" style={`left:${hpos(R6.thresholds.agree)}`}></i>
+              <i class="rh-line med" style={`left:${hpos(R6.median_rho)}`}></i>
+            </div>
+            <div class="rh-axis" aria-hidden="true">
+              {[-1, -0.5, 0, 0.5, 1].map((t) => <b style={`left:${hpos(t)}`}>{t === 0 ? "0" : t.toFixed(1)}</b>)}
+            </div>
+            <div class="rh-key" aria-hidden="true">
+              <span><i class="rh-k med"></i>median {f2(R6.median_rho)}</span>
+              <span><i class="rh-k pass"></i>pass mark {f2(R6.thresholds.agree)}</span>
+              <span><i class="rh-k fail"></i>fail mark {f2(R6.thresholds.disagree)}</span>
+            </div>
+          </div>
+          <figcaption><b>Figure {N.rwi6}.</b> Spearman ρ between this case's kecamatan estimates
+          ({R6.year}) and kecamatan −RWI, one value per regency, for {R6.n_regencies} regencies with
+          at least {R6.thresholds.min_per_regency} kecamatan holding {R6.thresholds.min_tiles} or more
+          RWI tiles ({n0(R6.n_kecamatan)} kecamatan). The median decides G-F6.</figcaption>
+        </figure>
+        <details class="tdetails">
+          <summary>The counts behind Figure {N.rwi6}</summary>
+          <div class="tw">
+            <table>
+              <thead><tr><th scope="col">ρ from</th><th scope="col">to</th><th scope="col" class="n">Regencies</th></tr></thead>
+              <tbody>
+                {HBARS.map((b: any) => (
+                  <tr><td>{b.lo.toFixed(1)}</td><td>{b.hi.toFixed(1)}</td><td class="n">{b.c}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <div class="tw">
+          <table>
+            <caption>G-F6, with the numbers shown beside it</caption>
+            <thead><tr><th scope="col">Measure</th><th scope="col" class="n">Value</th><th scope="col">Role</th></tr></thead>
+            <tbody>
+              <tr class="key"><td>Median ρ inside a regency (pass ≥ {f2(R6.thresholds.agree)}, fail ≤ {f2(R6.thresholds.disagree)})</td><td class="n">{f2(R6.median_rho)}</td><td>decides G-F6</td></tr>
+              <tr><td>Regencies · kecamatan</td><td class="n">{R6.n_regencies} · {n0(R6.n_kecamatan)}</td><td class="dim">counts</td></tr>
+              <tr><td>Middle half of the regency values</td><td class="n">{f2(R6.q25)} to {f2(R6.q75)}</td><td rowspan="3" class="dim">shown, decides nothing</td></tr>
+              <tr><td>Share of regencies with ρ above zero</td><td class="n">{pct(R6.share_positive)}</td></tr>
+              <tr><td>Median ρ, population-weighted −RWI ({R6.popw.n_regencies} regencies)</td><td class="n">{f2(R6.popw.median_rho)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Choices the rules left open</h3>
+        <p>Each was decided in code and committed before the first run.</p>
+        <ol class="decisions">
+          {RW.decisions.map((d: any) => <li><span class="stamp dim">{d.date}</span> {d.decision}</li>)}
+        </ol>
+
+        <p class="caveat"><b>What this does not show.</b> RWI ranks household assets relative to the
+        rest of the country; the BPS rate counts people below a regional poverty line. They measure
+        different things, and RWI's inputs are about {R5.year - RW.about.inputs_year} years older than
+        the {R5.year} rate. A pass on G-F5 means the model ranks regencies at least about as well as
+        RWI does against this target. It does not change G-F1, which {verb(A.gates["G-F1"].status)}.</p>
+        <p class="src"><b>Source.</b> Chi, G., Fang, H., Chatterjee, S. &amp; Blumenstock, J.E. (2022).
+        Microestimates of wealth for all low- and middle-income countries. <i>PNAS</i> 119(3),
+        e2113658119. doi:{RW.source.doi}. Data: HDX “relative-wealth-index”, Indonesia file
+        (<code>{RW.source.file}</code>). Licence: {RW.source.licence}; openstudy.id is
+        non-commercial.</p>
+      </section>
+
       <section id="s13">
-        <h2><span class="num">13</span> What follows for decisions</h2>
+        <h2><span class="num">14</span> What follows for decisions</h2>
         <p>Evidence is only worth gathering if it changes an action. Indonesia has specific
         institutions that would act on a sub-regency poverty surface, and they have different
         tolerances.</p>
@@ -1202,7 +1434,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </section>
 
       <section id="s14">
-        <h2><span class="num">14</span> Corrections applied, and what remains open</h2>
+        <h2><span class="num">15</span> Corrections applied, and what remains open</h2>
         <p>Five things the case page said did not survive this review, and have been changed.</p>
         <ol class="uses">
           <li><b>The threshold provenance.</b> The page said the thresholds "were set from an
@@ -1241,15 +1473,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           R² {f3(aPL.r2)} against thirty-one features' {f3(aFull.r2)}. Either the extra twenty-two
           are kept for the rank skill they demonstrably add, and the page says so, or the model is
           simplified. Both are defensible; the current silence is not.</li>
-          <li><b>An independent surface to validate the kecamatan layer.</b> The planned check was
-          dropped on licence grounds — Meta's RWI and the SMERU map are both CC BY-NC. Until
-          something replaces it, §10 is the only evidence the disaggregation works, and it is
-          evidence from one level up.</li>
+          <li><b>A poverty benchmark for the kecamatan layer.</b> §13 compares the kecamatan
+          pattern with RWI, a wealth map, which tests consistency, not accuracy. The SMERU 2015
+          kecamatan poverty map would be a poverty benchmark; its data sit behind a free
+          registration that has not yet been made. Until then, §10 is the only accuracy evidence
+          for the disaggregation, and it is evidence from one level up.</li>
         </ol>
       </section>
 
       <section id="refs">
-        <h2><span class="num">15</span> References</h2>
+        <h2><span class="num">16</span> References</h2>
         <ol class="refs">
           <li id="ref-jean">Jean, N., Burke, M., Xie, M., Davis, W.M., Lobell, D.B. &amp; Ermon, S.
           (2016). Combining satellite imagery and machine learning to predict poverty.
@@ -1260,7 +1493,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           2583. doi:{YEH.doi}</li>
           <li id="ref-chi">Chi, G., Fang, H., Chatterjee, S. &amp; Blumenstock, J.E. (2022).
           Microestimates of wealth for all low- and middle-income countries. <i>PNAS</i> 119(3),
-          e2113658119. doi:{CHI.doi}</li>
+          e2113658119. doi:{CHI.doi}. Data used in §13: <a href={RW.source.source}>HDX
+          “relative-wealth-index”</a>, Indonesia file, {RW.source.licence}; openstudy.id is
+          non-commercial.</li>
           <li id="ref-eng">Engstrom, R., Hersh, J. &amp; Newhouse, D. (2022). Poverty from space:
           using high resolution satellite imagery for estimating economic well-being.
           <i>World Bank Economic Review</i> 36(2), 382–412. doi:{ENG.doi}</li>
@@ -1438,6 +1673,84 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           color: var(--ink-muted); opacity: 0.7; margin: 2px 0 10px; }
       }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+      /* ── §13 · the RWI comparison. HTML charts, so labels stay ≥ 12 px at any width. ── */
+      .rwi h3 { font-family: var(--font-display); font-size: 1.08rem; margin: 34px 0 12px; }
+      .rwi .added { margin: -8px 0 16px; }
+      .rules { margin: 0 0 22px; padding: 16px 18px; border: 1px solid var(--hairline);
+        border-left: 3px solid var(--official); border-radius: var(--radius); background: var(--surface);
+        font-size: 0.9rem; line-height: 1.6; color: var(--ink); }
+      .rules .rblock + .rblock { margin-top: 12px; }
+      .rules p { margin: 0 0 6px; overflow-wrap: anywhere; }
+      .rules p.rrule { padding-left: 16px; }
+      .rules code { color: var(--official); }
+      .rdots { display: grid; gap: 10px; }
+      .rd-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.82rem; color: var(--ink-muted); }
+      .rd-legend span { display: inline-flex; align-items: center; gap: 8px; }
+      .rd-legend .rd-mark { position: static; transform: none; }
+      .rd-legend .rd-mark.rwi { transform: rotate(45deg); }
+      .rd-row { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 5.6rem;
+        gap: 4px 14px; align-items: center; }
+      .rd-lab { font-size: 0.86rem; color: var(--ink-muted); line-height: 1.35; }
+      .rd-track { position: relative; height: 24px; border-bottom: 1px solid var(--hairline); }
+      .rd-mark { position: absolute; top: 50%; display: block; width: 12px; height: 12px;
+        transform: translate(-50%, -50%); }
+      .rd-mark.ours { border-radius: 50%; background: var(--accent); }
+      .rd-mark.rwi { width: 10px; height: 10px; border: 2px solid var(--ink);
+        transform: translate(-50%, -50%) rotate(45deg); }
+      .rd-val { font-family: var(--font-data); font-size: 0.84rem; text-align: right;
+        font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .rd-axis .rd-track { border: 0; height: 18px; }
+      .rd-axis .rd-track b { position: absolute; top: 0; transform: translateX(-50%);
+        font-family: var(--font-data); font-size: 0.78rem; font-weight: 400; color: var(--ink-muted); }
+      .rd-axis .rd-val { color: var(--ink-muted); }
+      .rd-axis .rd-track b:first-child { transform: none; }
+      .rd-axis .rd-track b:last-child { transform: translateX(-100%); }
+      @media (max-width: 620px) {
+        .rd-row { grid-template-columns: minmax(0, 1fr) auto; }
+        .rd-row .rd-track { grid-column: 1 / -1; grid-row: 2; }
+        .rd-axis .rd-lab, .rd-axis .rd-val { display: none; }
+      }
+      .rhist { display: grid; gap: 6px; }
+      .rh-plot { position: relative; height: 170px; display: grid; grid-template-columns: repeat(20, 1fr);
+        align-items: end; gap: 2px; border-bottom: 1px solid var(--hairline); }
+      .rh-bar { display: block; background: color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 2px 2px 0 0; }
+      .rh-bar.neg { background: color-mix(in srgb, var(--ink-muted) 45%, transparent); }
+      .rh-line { position: absolute; top: 0; bottom: 0; width: 0; }
+      .rh-line.med { border-left: 2px solid var(--ink); }
+      .rh-line.pass { border-left: 2px dashed var(--official); }
+      .rh-line.fail { border-left: 2px dotted var(--alert); }
+      .rh-axis { position: relative; height: 18px; }
+      .rh-axis b { position: absolute; top: 0; transform: translateX(-50%); font-family: var(--font-data);
+        font-size: 0.78rem; font-weight: 400; color: var(--ink-muted); }
+      .rh-axis b:first-child { transform: none; }
+      .rh-axis b:last-child { transform: translateX(-100%); }
+      .rh-key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.82rem; color: var(--ink-muted); }
+      .rh-key span { display: inline-flex; align-items: center; gap: 8px; }
+      .rh-k { display: inline-block; width: 0; height: 14px; }
+      .rh-k.med { border-left: 2px solid var(--ink); }
+      .rh-k.pass { border-left: 2px dashed var(--official); }
+      .rh-k.fail { border-left: 2px dotted var(--alert); }
+      .rwi .tw { overflow-x: auto; margin: 0 0 22px; }
+      .rwi table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+      .rwi caption { text-align: left; font-family: var(--font-data); font-size: 0.78rem;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); padding-bottom: 8px; }
+      .rwi th, .rwi td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0;
+        border-bottom: 1px solid var(--hairline); }
+      .rwi th { font-family: var(--font-data); font-size: 0.76rem; font-weight: 500; letter-spacing: 0.06em;
+        text-transform: uppercase; color: var(--ink-muted); }
+      .rwi td.n, .rwi th.n { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums;
+        white-space: nowrap; padding-right: 14px; }
+      .rwi tr.key td { color: #FFF1DC; font-weight: 600; }
+      .rwi td.dim { color: var(--ink-muted); }
+      .tdetails { margin: -18px 0 22px; font-size: 0.86rem; }
+      .tdetails summary { cursor: pointer; color: var(--ink-muted); padding: 6px 0; }
+      .tdetails summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .tdetails .tw { margin: 8px 0 0; max-width: 22rem; }
+      ol.decisions { padding-left: 22px; margin: 0 0 22px; font-size: 0.92rem; color: var(--ink-muted); }
+      ol.decisions li { margin-bottom: 10px; }
+      ol.decisions .stamp { margin-right: 6px; }
+      .rwi .src { font-size: 0.9rem; color: var(--ink-muted); }
     
   .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0;
     border: 1px solid var(--hairline, #2a2a2a); background: rgba(255,255,255,0.015); }

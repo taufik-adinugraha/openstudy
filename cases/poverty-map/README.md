@@ -24,6 +24,12 @@ failing.
 | **G-F2** Java / off-Java + urban / rural | disclosed | Java R² 0.357 · off-Java 0.381 · kabupaten 0.365 · **kota −0.599** |
 | **G-F3** temporal hold-out | PASS as specified | ρ 0.985 (2024) / 0.977 (2025); **strict** (province held out too) ρ 0.548 / 0.538 |
 | **G-F4** benchmark integrity (hard) | PASS | max \|recovered − official\| = **0.00 pp** over all 5,140 regency-years |
+| **G-F5** regency ranking vs Meta RWI (added 2026-09-26, before the comparison) | PASS (agrees) | ρ model 0.546 vs ρ −RWI 0.416 over 514 regencies, difference +0.131 (95% bootstrap +0.052 to +0.207) |
+| **G-F6** kecamatan pattern vs Meta RWI (consistency, not accuracy) | PASS (agrees) | median within-regency ρ **0.330** over 447 regencies / 6,289 kecamatan (pass ≥ 0.30) |
+
+G-F5/G-F6 are pre-registered in `pipeline/config.py` (commit 639646e) and measured by
+`pipeline/rwi.py` → `data/rwi_check.json`; the choices the rules left open are recorded there
+as dated decisions. The table above is a snapshot; `data/stats.json` is the authority.
 
 ## Adversarial review — `/poverty/article`
 
@@ -145,7 +151,8 @@ journalctl -u pv-ingest -f
   off-Java disclosure (G-F2); 2024/2025 temporal hold-out Spearman ≥ 0.65 (G-F3).
 - **Reuse, don't re-download**: Black Marble annual composites come from
   `cases/nightlights-pulse/data/raw/bm/` on the dev server.
-- **No CC BY-NC data**: Meta RWI and the SMERU map were scouted and rejected.
+- **CC BY-NC data**: openstudy.id is non-commercial, so Meta RWI is used for G-F5/G-F6 only
+  (with attribution). The SMERU map waits on its free registration.
 
 ## Features → model → downscale → validate → export
 
@@ -154,7 +161,8 @@ journalctl -u pv-ingest -f
 | `features` | reconciles COD-AB's 2020 ADM2 codes to the current BPS codes, rolls the extensive accumulators up to ADM2, and runs **one** `derive()` on both levels | `features_adm2.parquet` (514 × 10), `features_adm3.parquet` (7,069 × 10), `features_meta.json` |
 | `model` | LightGBM on the regency P0; leave-one-province-out headline, 200 km blocks, random k-fold, ridge baseline, temporal hold-out, SHAP | `cv_predictions.parquet`, `model/`, `shap_adm2.parquet`, `model_stats.json` |
 | `downscale` | applies the regency model to kecamatan features and benchmarks each regency exactly | `estimates_adm3.parquet` |
-| `validate` | gates G-F1…G-F4 plus the province→regency disaggregation test, measured not tuned | `stats.json` |
+| `rwi` | the pre-registered comparison with Meta's Relative Wealth Index: tile centres → COD-AB kecamatan/regency, rank correlations | `rwi_check.json` |
+| `validate` | gates G-F1…G-F6 plus the province→regency disaggregation test, measured not tuned | `stats.json` |
 | `export` | view-models for the web app; missing artefacts are recorded as `pending` | `web/public/data/*` |
 | `review` | independent recomputation + five extra tests (horse race, poverty-line oracle, line-as-target, disaggregation, persistence) | `data/review.json` |
 | `article` | assembles the review article's data layer, incl. the transcribed literature table | `web/src/data/article.json` |
@@ -162,7 +170,8 @@ journalctl -u pv-ingest -f
 ```sh
 uv sync
 make rebuild               # full DAG; SCOPE=java for the ~11 GB fast path
-make validate              # gates G-F1..G-F4
+make rwi                   # G-F5/G-F6 inputs (Meta RWI comparison)
+make validate              # gates G-F1..G-F6
 ```
 
 Server run of the model chain (same shape as `pv-ingest`):
@@ -212,8 +221,8 @@ displays. Result: **7,069 kecamatan at a 78 m lattice in 2.07 MB**, 514 regencie
 
 1. **Licence election + rejections.** Open Buildings v3 used under its CC BY 4.0
    option (it is dual CC BY 4.0 / ODbL). Meta Relative Wealth Index and the SMERU
-   2015 poverty map are **CC BY-NC → excluded**, which removed the planned
-   independent wealth cross-check; the temporal hold-out (G-F3) replaces it.
+   2015 poverty map are **CC BY-NC**. The owner confirmed on 2026-09-26 that openstudy.id
+   is non-commercial, so RWI is used for G-F5/G-F6; SMERU waits on its registration.
 2. **ADM3 topology from HDX COD-AB** (BPS-derived, CC BY-IGO, P-coded), because
    geoBoundaries gbOpen has no ADM3/ADM4 for Indonesia. COD-AB has 522 ADM2 units
    vs the flagship's geoBoundaries 519 — reconciled via P-codes + the pemekaran

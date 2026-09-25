@@ -147,6 +147,14 @@ const __glossary = glossaryFor(
   [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
 );
 
+// The independent comparison with Meta's Relative Wealth Index (checks G-F5 and G-F6):
+// gate entries from stats.json via A.gates, the rest from A.rwi (article.py, from
+// data/rwi_check.json). Nothing here is typed; the sentences switch on the recorded result.
+const RW = (A as any).rwi;
+const G5 = (A as any).gates["G-F5"], G6 = (A as any).gates["G-F6"];
+const R5 = RW.g5, R6 = RW.g6;
+const said = (s: string) => (s === "pass" ? "passed" : s === "fail" ? "failed" : "was inconclusive");
+
 // the same model, scored three ways — the whole point of the piece
 const SPLITS = [
   ["Split the map at random", S.random.r2,
@@ -436,6 +444,62 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           working under gentler conditions than the case holds itself to. That does not
           rescue the score. It does mean the honest comparison is with the numbers above,
           not with the bar.
+        </p>
+
+        {/* THE INDEPENDENT COMPARISON. Answer first, then what the other map is, then what the
+            second check can and cannot say. Every figure is read from A.gates / A.rwi. */}
+        <h2 id="meta-wealth-map">How does it compare with Meta's wealth map?</h2>
+        <p>
+          It puts regencies in an order {R5.rho_ours >= R5.rho_rwi ? "closer to" : "further from"}
+          the official one than Meta's wealth map does. Both were compared with the official
+          {" "}{R5.year} poverty rates for the same {R5.n_regencies} regencies. This model's order
+          matches with a rank correlation of <b>{f2(R5.rho_ours)}</b>; Meta's map matches with
+          {" "}<b>{f2(R5.rho_rwi)}</b>. A rank correlation of 1 would be the same order, and 0 no
+          relation at all.
+        </p>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>Putting regencies in order</th><th class="num">This model</th><th class="num">Meta's map</th></tr>
+            </thead>
+            <tbody>
+              <tr class="keep">
+                <td><b>All {R5.n_regencies} regencies</b> — against the {R5.year} rates</td>
+                <td class="num big">{f2(R5.rho_ours)}</td>
+                <td class="num">{f2(R5.rho_rwi)}</td>
+              </tr>
+              <tr>
+                <td><b>Inside a province</b> — the middle of {R5.within.provinces} provinces</td>
+                <td class="num big">{f2(R5.within.median_rho_ours)}</td>
+                <td class="num">{f2(R5.within.median_rho_rwi)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Meta's Relative Wealth Index scores squares of land about {RW.about.tile_km} km across
+          by how well-off the people there are compared with the rest of the country, judged by
+          what households own. Most of its inputs date from {RW.about.inputs_year}. It learned from
+          other household surveys, not from the official poverty rates this model learned from. It
+          is not fully independent: it also uses satellite images.
+        </p>
+        <p>
+          Inside regencies, the two maps' rankings of sub-districts point the same way in
+          {" "}<b>{Math.round(R6.share_positive * 100)}%</b> of the {R6.n_regencies} regencies
+          compared (a rank correlation above zero). In the middle regency, the rank correlation
+          between this case's sub-district estimates and Meta's map is <b>{f2(R6.median_rho)}</b>;
+          the pass mark set in advance was {f2(R6.thresholds.agree)}.
+          {" "}{G6.status === "pass" ? "This shows the two maps are consistent."
+            : G6.status === "fail" ? "The two maps are not consistent."
+            : "Whether the two maps are consistent is not settled."}
+          {" "}It does not show that either map is right, because nothing official is published
+          for sub-districts.
+        </p>
+        <p class="dim">
+          Both checks were {G5.added_note}.
+          {" "}{G5.status === G6.status
+            ? `Both ${said(G5.status)}.`
+            : `The first ${said(G5.status)} and the second ${said(G6.status)}.`}
         </p>
 
 
