@@ -31,7 +31,7 @@ def main() -> None:
             b["may_dec_change"] = round(b["may_dec_t"] / a["may_dec_t"] - 1, 4)
     out = {"unit": "tonnes of unhusked grain (BPS var 2345)", "years": rows,
            "monthly": [{"year": int(y), "month": int(m), "t": round(float(v))}
-                       for (y, m), v in t.stack().items()]}
+                       for (y, m), v in t.stack().dropna().items()]}
     (DATA / "national.json").write_text(json.dumps(out, indent=1))
     for r in rows:
         print(r)
