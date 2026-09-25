@@ -36,7 +36,7 @@ ANALYSIS_CODE = (
     "series.py", "onset.py", "radar.py", "official.py", "vn_reports.py", "enso.py", "coverage.py", "cnn_cpu.py",
     "snapshot_bps.py",
 )
-PAGE_EXPORTERS = ("export_web.py",)
+PAGE_EXPORTERS = ("export_web.py", "hero.py")      # lay records out / draw the hero; judge nothing
 CASE_FILES = ("Makefile", "pyproject.toml")
 # rice-security's code that G-R8 runs unchanged (read, never imported as a module of this case)
 FOREIGN_CODE = ("cases/rice-security/pipeline/backscatter.py", "cases/rice-security/pipeline/config.py",

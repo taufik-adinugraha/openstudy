@@ -19,7 +19,7 @@ import pandas as pd
 import wording
 from checks import DECISIONS, REVISIONS
 from config import (COUNTRY_RULE, DATA, DISCLOSED, GATES, LUZON_PROVINCES, RADAR_DETECTOR, REGIONS, ROOT, SEARCH_WINDOW,
-                    VN_MERGER, CROP_LAG_DAYS, PILOTS, S1A_END, PILOT_HALF_M, PILOT_RES_M, PILOT_START)
+                    VN_MERGER, CROP_LAG_DAYS, PILOTS, S1A_END, PILOT_HALF_M, PILOT_RES_M, PILOT_START, NESEA)
 from onset_rules import RULES
 
 WEB = ROOT / "web" / "src" / "data"
@@ -164,7 +164,7 @@ def main() -> None:
         "detector_text": block("# Radar planting detector", "RADAR_DETECTOR = {"),
         "detector": RADAR_DETECTOR, "crop_lag_days": CROP_LAG_DAYS, "s1a_end": S1A_END,
         "pilots": {k: {"name": v["name"], "centre": v["centre"]} for k, v in PILOTS.items()},
-        "pilot_window_km": 2 * PILOT_HALF_M / 1000, "pilot_res_m": PILOT_RES_M, "pilot_start": PILOT_START,
+        "nesea_year": NESEA["year"], "pilot_window_km": 2 * PILOT_HALF_M / 1000, "pilot_res_m": PILOT_RES_M, "pilot_start": PILOT_START,
         "pilot_start_an_giang": radar_start("an_giang"),
         "scope_decision": block("# Scope decision", "# Common definitions"),
         "thai_scope_v1": block('        # v1: the lower Chao Phraya plain', '        "provinces": ("Nakhon Sawan'),

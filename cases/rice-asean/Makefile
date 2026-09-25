@@ -5,7 +5,7 @@
 PY := uv run python pipeline
 
 .PHONY: help boundaries chirps daily prelim nesea paddy units series onset radar cnn official enso coverage all \
-	agency sown freeze checks validate monitor live export
+	agency sown freeze checks validate monitor live export hero
 
 help:
 	@echo "boundaries  geoBoundaries units per region (+ Java from el-nino-rice) -> data/units.parquet, units.json"
@@ -30,6 +30,7 @@ help:
 	@echo "monitor     where the season stands now (descriptive) -> data/monitor.json"
 	@echo "live        the daily job: Java's first calls -> data/live/ (and branch live/riceasean)"
 	@echo "export      the view models for the three pages -> web/src/data/"
+	@echo "hero        the dashboard's opening visual: rains-arriving frames, radar time-lapse video, home tile"
 
 boundaries:
 	$(PY)/boundaries.py
@@ -98,3 +99,6 @@ live:
 
 export:
 	$(PY)/export_web.py
+
+hero:
+	$(PY)/hero.py
