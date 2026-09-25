@@ -1,10 +1,10 @@
 ---
-// The GDP cross-check in plain language. Straight sentences, answer first. Every figure is
-// imported from the records the checks wrote (web/src/data/*.json); none is typed here.
+// The GDP cross-check in plain language. Straight sentences, answer first. Every figure, outcome
+// word and direction is generated from the records the checks wrote (web/src/data/*.json); the
+// sections are built by filtering the checks by their registered outcome, so no verdict is typed.
 //
-// The wording rule from config.py applies on this page above all: where the evidence and
-// an official figure part company, the honest reasons come first, and nothing says an
-// official figure is wrong.
+// The wording rule from config.py applies here above all: where the evidence and an official figure
+// differ, the reasons come first, and nothing says an official figure is wrong.
 import "../styles/tokens.css";
 import "../styles/case.css";
 import OPS from "../data/operational.json";
@@ -13,37 +13,56 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&body=${encodeURIComponent(
       OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import { glossaryFor } from "../data/glossary.js";
+import { caseGlossaryFor } from "../data/glossary_case.js";
 import __src from "./plain.astro?raw";
 import S from "../data/summary.json";
 import C from "../data/checks.json";
 import M from "../data/meta.json";
 import Pill from "../components/Pill.astro";
+import Sector from "../components/Sector.astro";
 import { f, sg, pc } from "../lib/charts.js";
 import * as V from "../lib/view.js";
+import * as P from "../lib/prose.js";
 
 const B = V.BY;
 const W = S.windows;
 const X = S.context;
-const n = S.counts;
-const g1 = B["G-G1"], g2 = B["G-G2"], g3 = B["G-G3"], g4 = B["G-G4"], g5 = B["G-G5"], g6 = B["G-G6"], g7 = B["G-G7"], g8 = B["G-G8"];
+const L = S.lead;
+const g4 = B["G-G4"], g7 = B["G-G7"];
 const coal = g4.clauses.coal, ore = g4.clauses.metal_ores;
-const parted = C.filter((c) => c.outcome === "disagrees");
-const oreChart = V.sector(ore, { title: "Metal-ore mining", officialName: "metal ores", evidenceName: "nickel ore tonnes", w: 640 });
+const byOutcome = (o) => C.filter((c) => c.outcome === o);
+const softAll = byOutcome("disagrees").every((c) => c.holds && !c.holds.holds);
 const shareBar = V.share();
-const inBand = g7.test_years.length - g7.n_outside;
-const lead = [
-  `${V.Word(n.agrees)} of the ${V.word(S.n_checks)} checks agree with the official figures.`,
-  n.inconclusive ? `${V.Word(n.inconclusive)} cannot tell either way.` : "",
-  n.disagrees ? `${V.Word(n.disagrees)}, on ${parted.map((c) => c.name.toLowerCase()).join(" and ")}, disagrees.` : "",
-].filter(Boolean).join(" ");
-// The operational block is rendered from operational.json, so its prose never appears in
-// this file's source; it is appended to what the glossary scans.
-const __glossary = glossaryFor(
-  __src.slice(__src.indexOf("\n---", 3)) + " " +
-  [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")
-);
+const pts = (x) => `${f(Math.abs(x), 1)} ${Math.abs(x) === 1 ? "point" : "points"}`;
+const before = W.excluded[0];
+
+// One plain paragraph per check, from its record.
+function plainText(c) {
+  const t = c.test;
+  if (c.fit) {
+    const s = [`Since ${t.first}, official growth in ${c.plain.sector} has been ${pts(t.m)} ${V.dir(t.m, "above", "below")} what the check expected from ${c.plain.evidence}, on average. The margin fixed in advance was ${pts(c.margin_pp)}.`];
+    if (c.outcome === "inconclusive") s.push(Math.abs(t.m) <= c.margin_pp ? "That is inside the margin, but the gap was the same quarter after quarter, so it is not chance either. The rule cannot decide." : "That is beyond the margin, but it could be chance. The rule cannot decide.");
+    if (c.descriptors?.weak) s.push(`${c.plain.evidence[0].toUpperCase() + c.plain.evidence.slice(1)} barely followed official growth even before ${before}, so this check could not have found much.`);
+    const fu = c.sensitivities?.fit_uncertainty_ols;
+    if (fu && fu.outcome_if_it_decided !== c.outcome) s.push(`Counting how uncertain the check's own expectation is, a check that decides nothing, it would ${P.says(fu.outcome_if_it_decided)}.`);
+    if (c.id === "G-G2") s.push(`BPS also changed which ports the cargo series covers from ${W.test_from}.`);
+    if (c.id === "G-G3") s.push(`It rests on ${V.word(c.fit.n_train)} fitted years and ${V.word(t.n)} tested years, ${t.first} to ${t.last}.`);
+    return s.join(" ");
+  }
+  if (c.id === "G-G5") return `Provinces whose electricity use grew faster did not reliably grow faster in the official figures. The rank correlation, which is 1 when two lists put provinces in the same order, had a middle value of ${f(c.median_rho_test, 2)} over ${V.years(c.test_years)} and ${f(c.median_rho_train, 2)} over ${V.years(c.train_years)}. It reached the bar of ${f(c.threshold.agree_rho, 1)} only in ${V.join(c.years_at_or_above_agree.map(String))}.`;
+  if (c.id === "G-G6") return `In ${c.n_in_band === c.n_provinces ? "all " : ""}${c.n_in_band}${c.n_in_band === c.n_provinces ? "" : ` of ${c.n_provinces}`} provinces checked, household spending grew a little faster in the official accounts than in the household survey, by about as much as it usually did. Part of that difference is population growth: the accounts count everyone, the survey is per person. Nationally the difference ${V.dir(c.national.test_mean - c.national.train_mean, "grew", "shrank")} from ${pts(c.national.train_mean)} to ${pts(c.national.test_mean)} a year. The usual ranges are wide, up to ${pts(c.band_half_width.max)} either side, so only a large change would have counted.`;
+  if (c.id === "G-G8") return `Official growth did not become much steadier than its evidence over time. For manufacturing the ratio of the two spreads fell to ${f(c.pairs.manufacturing.relative_to_base.late, 2)} of its ${c.base_years[0]}–${c.base_years[1]} value; the check counts only a fall below ${f(c.ratio_floor, 1)}.`;
+  return "";
+}
+const lateYear = g7.series[g7.series.length - 1];
+const g7miss = g7.years_outside.map((y) => g7.series.find((r) => r.year === y));
+const compl = g7.sensitivities.complete_years;
+const oreFit = g4.post_result;
+const __glossary = caseGlossaryFor(
+  __src.slice(__src.indexOf("\n---", 3)) + " " + M.prose + " " + [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" "),
+  glossaryFor(__src.slice(__src.indexOf("\n---", 3)) + " " + M.prose + " " + [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].join(" ")));
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const DESC = `${lead} Services, ${pc(X.services_share)} of the economy, have no independent measure here.`;
+const DESC = `${L.plain_open} ${L.sentences[0]} ${L.sentences[3]}`;
 ---
 
 <html lang="en" data-case="gdp" data-theme="dark">
@@ -61,10 +80,10 @@ const DESC = `${lead} Services, ${pc(X.services_share)} of the economy, have no 
     <meta property="og:image:height" content="404" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content="Does Indonesia's official growth agree with independent evidence? — in plain language" />
-    <title>Does Indonesia's official growth agree with independent evidence? — in plain language</title>
+    <meta property="og:title" content={`${S.question} — in plain language`} />
+    <title>{S.question} — in plain language</title>
     <meta name="description" content={DESC} />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
@@ -76,27 +95,22 @@ const DESC = `${lead} Services, ${pc(X.services_share)} of the economy, have no 
     <main id="content">
       <section class="hero">
         <p class="eyebrow">Indonesia's growth figures · written for anyone</p>
-        <h1>Does Indonesia's official growth agree with independent evidence?</h1>
-        <p class="standfirst">{lead} None of the checks says an official figure is wrong. Services,
-          {pc(X.services_share)} of the economy, could not be checked at all.</p>
+        <h1>{S.question}</h1>
+        <p class="standfirst"><b>{L.plain_open}</b> {L.sentences[0]} {L.sentences[1]}</p>
+        <p class="standfirst sub">{L.sentences[2]} {L.sentences[3]} None of the checks says an official figure is wrong.</p>
       </section>
 
       <article class="col">
         <h2>What was checked</h2>
-        <p>BPS, Statistics Indonesia, publishes how fast the economy grows every quarter. We compared its figures
-          with evidence of the same activity that is collected separately: factory output, cargo at the main ports,
-          electricity delivered, tonnes of coal and nickel ore mined, household spending in the national household
-          survey, and what Indonesia's trading partners record buying from it.</p>
-        <p>Most of this evidence is also published by BPS, but it comes from other collections: factory surveys, port
-          authorities, the state electricity company, the mining ministry and the household survey (Susenas). The trade
-          records come from other countries' customs, through the United Nations.</p>
-        <p>Each check was written down, with what would count as agreement, before any comparison was made. The
-          rules were then locked and fingerprinted, so any later change would show.</p>
-
+        <p>BPS, Statistics Indonesia, publishes how fast the economy grows every quarter. We compared its figures with
+          evidence of the same activity that is collected separately: factory output, cargo at the main ports, electricity
+          delivered, tonnes of coal and nickel ore mined, spending in the national household survey, and what Indonesia's
+          trading partners record buying from it.</p>
+        <p>{M.shared_source.text} The trade records come from other countries' customs, through the United Nations.</p>
         <ol class="checks">
           {C.map((c) => (
             <li>
-              <span class="cname">{c.plain.what}</span>
+              <span class="cname">{c.name}</span>
               <Pill outcome={c.outcome} words={c.words} />
               <span class="cwhat">Official {c.plain.sector}, against {c.plain.evidence}.</span>
             </li>
@@ -104,93 +118,84 @@ const DESC = `${lead} Services, ${pc(X.services_share)} of the economy, have no 
         </ol>
 
         <h2>How a check works</h2>
-        <p>Take factory output. For {W.train[0]} to {W.train[1]}, we worked out how official manufacturing growth
-          usually moved with factory output, both measured as growth on the same quarter a year earlier. From
-          {W.test_from}, we asked whether official growth stayed where factory output said it should be. The COVID years, {W.excluded[0]} and {W.excluded[1]}, are left out.</p>
-        <p>A check <b>agrees</b> if the official figure stays within a margin set in advance, and the difference could be
-          chance. It <b>disagrees</b> if the difference is larger than the margin and too steady to be chance. Anything
-          else means the evidence <b>cannot tell</b>.</p>
-        <p>A disagreement means the evidence and the official figure part company. It does not mean the official figure
-          is wrong. The evidence can miss part of the activity, change how it is collected, or simply be noisy.</p>
+        <p>Four checks compare a sector with its evidence: manufacturing, sea transport, electricity and mining. For the
+          years before {before}, we worked out how official growth in the sector usually moved with its evidence, both
+          measured against the same quarter or year before. From {W.test_from}, we asked whether official growth stayed where
+          the evidence said it should be. The pandemic years, {W.excluded[0]} and {W.excluded[1]}, are left out.</p>
+        <p>One of these checks <b>agrees</b> if the official figure stays within a margin fixed in advance and the difference
+          could be chance. It <b>disagrees</b> if the difference is larger than the margin and the same year after year.
+          Anything else means the evidence <b>cannot decide</b>. The other four checks have their own pass marks, also fixed
+          in advance.</p>
+        <p>When a check disagrees, the evidence and the official figure differ by more than the pass mark allows. That does
+          not show which, if either, is wrong. The evidence can miss part of the activity, change how it is collected, or
+          vary for its own reasons.</p>
 
         <h2>Where the evidence agrees</h2>
-        <p><b>Electricity.</b> Electricity delivered to customers moved closely with official growth in electricity and
-          gas before {W.excluded[0]}. Since {W.test_from}, the official figure has been {f(Math.abs(g3.test.m), 2)} points a
-          year from where electricity delivered says it should be, well inside the margin. There are only
-          {V.word(g3.test.n)} years to test, so this is thin.</p>
-        <p><b>Coal.</b> Official coal-mining growth agrees with the tonnes of coal mined.</p>
-        <p><b>Household spending.</b> {g6.n_in_band === g6.n_provinces ? `In all ${g6.n_provinces}` : `In ${g6.n_in_band} of the ${g6.n_provinces}`} provinces checked, the gap between household spending in the
-          official accounts and in the household survey stayed in its usual range. The usual ranges are wide, so this is a
-          loose test.</p>
-        <p><b>Steadiness.</b> Official growth did not become much steadier than its evidence over time.</p>
-        <p><b>Sea transport.</b> This check agrees too, but it says little. Cargo at five ports never tracked
-          sea-transport growth closely, even before {W.excluded[0]}, and BPS changed which ports the cargo series covers
-          from {W.test_from}.</p>
+        <p>{V.Word(byOutcome("agrees").length)} checks agree. {L.sentences[2]}</p>
+        {byOutcome("agrees").map((c) => <p><b>{c.name}.</b> {plainText(c)}</p>)}
+        <p><b>Coal.</b> Within the mining check, official coal-mining growth agrees with the tonnes of coal mined:
+          {" "}{pts(coal.test.m)} {V.dir(coal.test.m, "above", "below")} what the check expected on average, inside the margin of
+          {" "}{pts(coal.margin_pp)}. {M.plain_mining.coal}</p>
 
-        <h2>Where the evidence cannot tell</h2>
-        <p><b>Manufacturing.</b> Since {W.test_from}, official manufacturing growth has run {f(Math.abs(g1.test.m), 2)}
-          points a year below what factory output implies. That is inside the {f(g1.margin_pp, 0)}-point margin, but too
-          steady to be chance, so the check cannot decide. Factory output never tracked official growth closely, even
-          before {W.excluded[0]}.</p>
-        <p><b>Provinces.</b> Provinces whose electricity use grew faster did not reliably grow faster in the official
-          figures, before {W.excluded[0]} or since {W.test_from}.</p>
-        <p><b>Trade.</b> What Indonesia's partners record buying and what Indonesia records selling kept their usual
-          relation in {V.word(inBand)} of the {V.word(g7.test_years.length)} years since {W.test_from}. In
-          {g7.years_outside.join(" and ")} they did not. One year out of line is not enough to decide.</p>
+        <h2>Where the evidence and the official figure differ</h2>
+        <p>{V.Word(byOutcome("disagrees").length)} {byOutcome("disagrees").length === 1 ? "check differs" : "checks differ"} by
+          more than the pass mark allows: {V.join(byOutcome("disagrees").map((c) => c.name.toLowerCase()))}.{softAll ? (byOutcome("disagrees").length > 1 ? " In each, a check that decides nothing points the other way." : " A check that decides nothing points the other way.") : ""}</p>
 
-        <h2>Where the evidence parts company</h2>
-        <p>One check disagrees: {parted.map((c) => c.name.toLowerCase()).join(" and ")}. Coal agrees. Metal-ore mining does not.</p>
+        <h3>Mining: metal ores</h3>
         <div class="first">
-          <p><b>First, the reasons that could explain it.</b> These were written down before the check ran.</p>
-          <ul>{g4.caveats.explanations.map((e) => <li>{e}</li>)}</ul>
+          <p><b>First, the reasons the two could differ.</b> These were written down before the check ran.</p>
+          <ul>{M.plain_mining.metal_ores.map((e) => <li>{e}</li>)}</ul>
         </div>
-        <p><b>What the numbers show.</b> Nickel ore output grew {f(ore.test.indicator_mean, 0)}% a year on average from
-          {ore.test.first} to {ore.test.last}. Official metal-ore growth averaged {f(ore.test.official_mean, 0)}%. The ore
-          grew faster than the official figure, not slower.</p>
-        <p>The gap comes from the years before {W.excluded[0]}. Then, nickel ore output rose and fell by large amounts and
-          official metal-ore growth did not follow it. So the check expected metal-ore growth of about
-          {f(ore.test.fitted_mean, 0)}% whatever happened to the ore, and official growth has been far above that.</p>
-        <p>The check stands as registered: it disagrees. What it shows is that nickel ore tonnes and official metal-ore
-          growth have not moved together, not which of them is off.</p>
-
+        <p><b>What the numbers show.</b> Nickel ore output {V.dir(ore.test.indicator_mean, "grew", "fell")} {f(Math.abs(ore.test.indicator_mean), 0)}%
+          a year on average from {ore.test.first} to {ore.test.last}. Official metal-ore growth averaged
+          {" "}{f(ore.test.official_mean, 0)}%. The check expected about {f(ore.test.fitted_mean, 0)}%. The ore grew
+          {" "}{V.dir(ore.test.indicator_mean - ore.test.official_mean, "faster", "slower")} than the official figure.</p>
+        <p>The check's expectation comes from {V.word(ore.fit.n_train)} years before {before}. In those years nickel ore output
+          rose and fell by large amounts and official metal-ore growth did not follow it. So the check expected about the same
+          metal-ore growth whatever happened to the ore, and official growth has been far
+          {" "}{V.dir(ore.test.m, "above", "below")} that.</p>
+        <p>The check stands as registered: it disagrees. It shows that nickel ore tonnes and official metal-ore growth have not
+          moved together. It does not show which, if either, is wrong. Counting how uncertain the check's own expectation is,
+          a check that decides nothing, the mining check would {P.says(g4.sensitivities.fit_uncertainty_ols.outcome_if_it_decided)}.</p>
+        <div class="after"><span class="when">Written after the result was known ({M.reviewed})</span>{oreFit.map((t) => <p>{t}</p>)}</div>
         <figure class="fig">
           <figcaption>Metal-ore mining: official growth, nickel ore output, and what the check expected, % a year</figcaption>
-          <ul class="legend" aria-label="Key">
-            <li><i></i>metal ores, official</li><li><i class="ind"></i>nickel ore tonnes</li>
-            <li><i class="fit"></i>what the check expected</li>
-          </ul>
-          <div class="figscroll" set:html={oreChart.growth} />
-          <details class="data"><summary>Every year, as a table</summary>
-            <div class="tw"><table class="vals">
-              <caption>Growth in percent a year</caption>
-              <thead><tr><th scope="col">Year</th><th scope="col">Official metal ores</th><th scope="col">Nickel ore tonnes</th><th scope="col">What the check expected</th></tr></thead>
-              <tbody>{oreChart.rows.map((r) => <tr class={r.set}><th scope="row" class="l">{r.period}</th><td>{f(r.official, 1)}</td><td>{f(r.indicator, 1)}</td><td>{f(r.fitted, 1)}</td></tr>)}</tbody>
-            </table></div>
-          </details>
+          <Sector rec={ore} id="fig-ore" title="Metal-ore mining" officialName="metal ores" evidenceName="nickel ore tonnes" size="article" plain weak={`Nickel ore tonnes barely followed official metal-ore growth even in the ${V.word(ore.fit.n_train)} fitted years, so the check expected about the same growth every year.`} />
         </figure>
 
-        <h2>What these checks cannot tell</h2>
-        <p>Services make up {pc(X.services_share)} of Indonesia's economy: shops and wholesale trade, banks, government,
-          schools, hospitals, telecoms, property and business services. None of them has an independent measure in these
-          checks. The sectors that could be paired with evidence make up {pc(X.covered_share)} of the economy.</p>
-        <div set:html={shareBar.svg} />
+        <h3>Trade as partners record it</h3>
+        <div class="first">
+          <p><b>First, the reasons the two could differ.</b> Countries report their trade late. For {lateYear.year},
+            {" "}{lateYear.reporters_all} countries had reported, against at least {g7.reporters_band_min} in every year from
+            {" "}{g7.band.years[0]} to {g7.band.years[1]}.{g7miss.map((r) => ` Missing for ${r.year}, among others: ${V.join(r.regular_missing.slice(0, 3).map((m) => m.name))}.`).join("")}
+            {" "}Goods also reach some partners through a third country, and prices move between shipping and arrival.</p>
+        </div>
+        <p><b>What the numbers show.</b> What Indonesia's partners record buying from it is normally a little more than what
+          Indonesia records selling. In {V.join(g7.years_outside.map(String))} the difference fell outside its usual range, so
+          the check disagrees. Counting only the years in which almost every partner had reported
+          ({V.join(compl.complete_test_years.map(String))}), it would {P.says(compl.outcome_if_it_decided)}.</p>
+
+        <h2>Where the evidence cannot decide</h2>
+        {byOutcome("inconclusive").map((c) => <p><b>{c.name}.</b> {plainText(c)}</p>)}
+
+        <h2>What the checks do not cover</h2>
+        <p>Services other than sea transport make up {pc(X.services_unmeasured_share)} of Indonesia's economy: shops and
+          wholesale trade, banks and insurance, government, schools, hospitals, telecoms, property, hotels and restaurants,
+          business services, and road, rail and air transport. None of them has an independent measure in these checks. The
+          sectors that could be paired with evidence make up {pc(X.covered_share)} of the economy.</p>
+        <Fragment set:html={shareBar.html} />
         <ul>{M.cannot_tell.map((t) => <li>{t}</li>)}</ul>
 
         <h2 id="operations">Could this run in daily operations?</h2>
-        <p>
-          <span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span> — {OPS.scope}
-        </p>
-        <p>{OPS.preamble}</p>
+        <p><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>. {OPS.scope[0].toUpperCase() + OPS.scope.slice(1)}.</p>
         <p><b>What stops it.</b> {OPS.blocker}</p>
         <p><b>What it would need.</b> {OPS.needs}</p>
+        <p>{OPS.preamble}</p>
 
         <h2>If you want the detail</h2>
-        <p>
-          Every rule, quoted as it was fixed, the data, the method and the full results are in
-          {" "}<a href={`${CASE_BASE}/article/`}>the technical article</a>. The
-          {" "}<a href={`${CASE_BASE}/`}>dashboard</a> has every chart and table. Every figure here is read from the same
-          record as those, so they cannot drift apart.
-        </p>
+        <p>The technical article has every rule as it was fixed, the data, the method, the full results and what was changed
+          after review: <a href={`${CASE_BASE}/article/`}>technical article</a>. The <a href={`${CASE_BASE}/`}>dashboard</a> has
+          every chart and table. This page reads from the same records as both.</p>
 
         <details class="glossary">
           <summary>
@@ -210,8 +215,8 @@ const DESC = `${lead} Services, ${pc(X.services_share)} of the economy, have no 
         </p>
         <p class="foot">
           Official figures from BPS to {X.official_latest_label}; evidence from BPS tables, UN Comtrade and IMF PortWatch.
-          The checks were fixed in commit {S.prereg_commit} and the code and data were fingerprinted
-          ({S.freeze.short}) before they ran. Nothing was rounded to make a point.
+          The checks were fixed in commit {S.prereg_commit}, and the code and data were fingerprinted ({S.freeze.short})
+          before the checks ran. Figures are rounded for reading; every result was decided on unrounded numbers.
         </p>
         <p class="fixme">
           <b>Found something wrong on this page?</b>
@@ -223,7 +228,7 @@ const DESC = `${lead} Services, ${pc(X.services_share)} of the economy, have no 
       </article>
     </main>
 
-    <div id="tip" hidden></div>
+    <div id="tip" role="status" aria-live="polite" hidden></div>
     <button type="button" class="totop" aria-label="Back to top">
       <span aria-hidden="true">&uarr;</span> Top
     </button>
@@ -266,7 +271,7 @@ const DESC = `${lead} Services, ${pc(X.services_share)} of the economy, have no 
       *, *::before, *::after { box-sizing: border-box; }
       .bar { position: sticky; top: 0; z-index: 20;
         background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px);
-        display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+        display: flex; justify-content: space-between; align-items: center; gap: 1rem;
         padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--hairline);
         font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem;
         padding-left: max(1.4rem, calc((100% - 44rem) / 2));
@@ -277,18 +282,22 @@ const DESC = `${lead} Services, ${pc(X.services_share)} of the economy, have no 
       .bar .home .mark { display: block; flex: 0 0 auto; }
       .bar .home .tld { color: var(--accent); }
       @media (max-width: 700px) { .bar .home .words { display: none; } }
-      .stamp { color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; }
+      .stamp { color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; line-height: 1; }
       main { padding: 1.7rem 1.4rem 5rem; }
       .hero { max-width: 44rem; margin: 0 auto; padding-top: clamp(12px, 3vh, 32px); }
       .col { max-width: 40rem; margin: 0 auto; }
       .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em;
         text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
-      h1 { font-size: clamp(1.9rem, 4.2vw, 2.7rem); line-height: 1.14; font-weight: 600; letter-spacing: -0.008em;
+      h1, h2, h3 { font-family: var(--font-display); }
+      h1 { font-size: clamp(1.9rem, 4.2vw, 2.7rem); line-height: 1.14; font-weight: 700; letter-spacing: -0.01em;
         margin: 0 0 1rem; text-wrap: balance; }
-      h2 { font-size: 1.45rem; line-height: 1.22; font-weight: 600; margin: 2.7rem 0 0.7rem; text-wrap: balance; }
-      .standfirst { font-size: 1.22rem; line-height: 1.6; margin: 0 0 1.8rem; }
+      h2 { font-size: 1.45rem; line-height: 1.22; font-weight: 700; margin: 2.7rem 0 0.7rem; text-wrap: balance; }
+      h3 { font-size: 1.15rem; font-weight: 600; margin: 2rem 0 0.5rem; }
+      .standfirst { font-size: 1.22rem; line-height: 1.6; margin: 0 0 1rem; }
+      .standfirst.sub { font-size: 1.08rem; color: var(--ink-muted); margin-bottom: 1.8rem; }
       p, li { font-size: 1.08rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 88%, var(--ground)); }
       .legend li { font-size: 0.72rem; line-height: 1.4; color: var(--ink-muted); }
+      .sharekey li { font-size: 0.72rem; }
       p b, li b { color: var(--ink); font-weight: 600; }
       a { color: var(--accent); }
       ol.checks { list-style: none; padding: 0; margin: 1.4rem 0; display: grid; gap: 0.7rem; }
@@ -296,14 +305,16 @@ const DESC = `${lead} Services, ${pc(X.services_share)} of the economy, have no 
         padding: 0.8rem 1rem; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
       ol.checks .cname { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.98rem; }
       ol.checks .cwhat { grid-column: 1 / -1; font-size: 0.95rem; color: var(--ink-muted); line-height: 1.5; }
-      .first { margin: 1.2rem 0; padding: 0.9rem 1.2rem; border-left: 3px solid var(--parts); background: var(--surface);
+      .first { margin: 1.2rem 0; padding: 0.9rem 1.2rem; border-left: 3px solid var(--ink-muted); background: var(--surface);
         border-radius: 0 var(--radius) var(--radius) 0; }
       .first p { margin: 0 0 0.4rem; }
       .first ul { margin: 0; padding-left: 1.2rem; }
       .first li { font-size: 1rem; margin-bottom: 0.4rem; }
+      .after p { font-size: 1rem; margin: 0 0 0.5rem; }
       .fig { margin: 1.8rem 0; padding: 1rem; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
       .fig figcaption { font-family: "IBM Plex Sans", sans-serif; font-size: 0.88rem; color: var(--ink); margin: 0 0 0.6rem; }
-      .fig .figscroll > .chart { min-width: 560px; }
+      .fig .sector { margin: 0; padding: 0; border: 0; background: none; }
+      .weak { font-family: "IBM Plex Sans", sans-serif; }
       .glossary { border: 1px solid var(--hairline); margin: 2.4rem 0 0; }
       .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem;
         align-items: baseline; font-family: "IBM Plex Sans", sans-serif; font-size: 0.95rem; font-weight: 600; list-style: none; }

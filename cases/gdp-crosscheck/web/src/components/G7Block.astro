@@ -1,0 +1,21 @@
+---
+// G-G7: the partners' ratio as registered (all reporters), its band, the same-partners reading
+// beside it, and every year in a table with who had not reported.
+import Chart from "./Chart.astro";
+import { g7, ROLE } from "../lib/view.js";
+import { f, pc } from "../lib/charts.js";
+interface Props { size?: string }
+const V = g7(Astro.props.size ?? "wide");
+---
+<ul class="legend" aria-label="Key">
+  <li><i class="ind"></i>all reporters (as registered; decides)</li><li><i class="aside"></i>same partners every year, against Indonesia's exports to them (decides nothing)</li>
+  <li><i class="band"></i>usual range, {V.c.band.years[0]}–{V.c.band.years[1]} mean ± {f(V.c.band.k, 0)} SD</li><li><i class="dotout"></i>tested year outside</li>
+</ul>
+<Chart c={V.chart} boxed />
+<details class="data"><summary>Every year, as a table</summary>
+  <div class="tw"><table class="vals">
+    <caption>UN Comtrade, goods, US dollars. Coverage: share of the regular reporters' {V.c.band.years[1]} imports from Indonesia that had been reported</caption>
+    <thead><tr><th scope="col">Year</th><th scope="col" class="l">Used</th><th scope="col">Indonesia's exports, US$ bn</th><th scope="col">All reporters' imports, US$ bn</th><th scope="col">Ratio, all</th><th scope="col">Reporters</th><th scope="col">Coverage</th><th scope="col">Ratio, same partners</th><th scope="col" class="l">Largest regular reporters missing</th></tr></thead>
+    <tbody>{V.rows.map((r) => <tr class={r.role}><th scope="row" class="l">{r.year}</th><td class="l">{ROLE[r.role] ?? r.role}</td><td>{f(r.exports_fob_usd / 1e9, 1)}</td><td>{f(r.partners_all_cif_usd / 1e9, 1)}</td><td>{f(r.ratio_all, 3)}</td><td>{r.reporters_all}</td><td>{pc(r.regular_coverage, 1)}</td><td>{f(r.ratio_panel_matched, 3)}</td><td class="l wrap">{r.regular_missing.slice(0, 3).map((m) => m.name).join(", ")}</td></tr>)}</tbody>
+  </table></div>
+</details>

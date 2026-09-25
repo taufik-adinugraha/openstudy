@@ -23,10 +23,11 @@ import GDP from "../../../cases/gdp-crosscheck/web/src/data/summary.json";
 const n = (x) => x.toLocaleString("en-US");
 const pc = (x) => `${Math.round(x * 100)}%`;
 
-// Five cases have an ops/work extract, so their answers carry real figures pulled from
-// the record. The other five have no extract yet and their answers are prose — stated
-// here rather than left implicit, so nobody mistakes a written sentence for a measured
-// one. Extending ops/work to cover them would let those carry figures too.
+// Some cases have an ops/work extract, so their answers carry real figures pulled from
+// the record; the GDP case imports its own published summary instead. The others have no
+// extract yet and their answers are prose — stated here rather than left implicit, so nobody
+// mistakes a written sentence for a measured one. (No count here: a count in a comment goes
+// stale the day a case is added.)
 export const CASES = [
   {
     slug: "jakarta", dir: "jakarta-sinking",
@@ -166,20 +167,19 @@ export const CASES = [
   },
   {
     slug: "gdp", dir: "gdp-crosscheck",
-    question: "Does Indonesia's official growth agree with independent evidence?",
+    question: GDP.question,
     audience: "If you rely on official growth figures",
-    answer: `${GDP.counts.agrees} of ${GDP.n_checks} checks agree with the official figures, `
-      + `${GDP.counts.inconclusive} cannot tell either way and ${GDP.counts.disagrees} disagrees, on `
-      + `${GDP.results.filter((r) => r.outcome === "disagrees").map((r) => r.name.toLowerCase()).join(" and ")}. `
-      + `Services, ${pc(GDP.context.services_share)} of the economy, have no independent measure here.`,
+    // The whole answer is assembled by the case's pipeline from its records (wording.py), so the
+    // counts, the names and the qualification cannot drift from the page.
+    answer: GDP.lead.answer,
     methods: "/gdp/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
     operational: {
       verdict: "feasibility only",
       scope: "none — a one-off check of the official figures, not a monitor",
-      blocker: "It is a study, not a product. Several checks rest on annual data with only a few test years, the two quarterly indicators explain almost none of their sectors' growth even in the years they were fitted on, and services have no independent measure at all.",
-      needs: "Independent quarterly measures for services, and indicators that track their sectors in the fitting years. The registered checks could then be re-run each quarter as BPS publishes.",
+      blocker: "This is a study, not a product. Several checks rest on annual data with only a few test years. The two quarterly indicators barely follow their sectors even in the years they were fitted on. Services have no independent measure at all.",
+      needs: "Independent quarterly measures for services, and indicators that follow their sectors in the fitted years.",
     },
   },
   {

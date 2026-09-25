@@ -1,7 +1,7 @@
 ---
-// An outcome as registered (agrees / disagrees / inconclusive): the word, a mark and a
-// colour, so the meaning never rests on colour alone.
-interface Props { outcome: string; words: { label: string; mark: string; gloss: string }; small?: boolean }
-const { outcome, words, small = false } = Astro.props;
+// An outcome as registered (agrees / disagrees / inconclusive): the word itself, in a pill of the
+// same size and weight for every outcome. The colour repeats the word; it never replaces it.
+interface Props { outcome: string; words: { label: string; gloss: string } }
+const { outcome, words } = Astro.props;
 ---
-<span class:list={["pill", outcome, { small }]} title={words.gloss}><span class="mk" aria-hidden="true">{words.mark}</span>{words.label}</span>
+<span class:list={["pill", outcome]} title={words.gloss}>{words.label}</span>

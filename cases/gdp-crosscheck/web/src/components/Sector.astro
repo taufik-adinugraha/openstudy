@@ -1,36 +1,43 @@
 ---
-// One official sector against its evidence: growth over time (official, the evidence, and
-// what the evidence implies through the 2011-2019 relation), then the gap the rule tests,
-// then every value in a table. All values from checks.json.
-import { sector, SET_WORD } from "../lib/view.js";
+// One official sector against its evidence: growth over time (official, the evidence, and the
+// line fitted on the check's own fitted years), then the gap the rule tests, then every value in a
+// table. The "Used" column and the shading come from each row's recorded role.
+import Chart from "./Chart.astro";
+import { sector, ROLE, fitName } from "../lib/view.js";
 import { f, sg } from "../lib/charts.js";
-interface Props { rec: any; title: string; officialName: string; evidenceName: string; id: string; w?: number }
-const { rec, title, officialName, evidenceName, id, w = 880 } = Astro.props;
-const V = sector(rec, { title, officialName, evidenceName, w });
+interface Props { rec: any; title: string; officialName: string; evidenceName: string; id: string; size?: string; plain?: boolean; weak?: string }
+const { rec, title, officialName, evidenceName, id, size = "wide", plain = false, weak } = Astro.props;
+const V = sector(rec, { title, officialName, evidenceName, size, plain });
+const hasInd = V.rows.some((r) => r.indicator != null);
 ---
 <div class="sector" id={id}>
+  {(weak ?? rec.weak_text) && <p class="weak"><span class="weak-tag">Weak test</span> {weak ?? rec.weak_text}</p>}
   <ul class="legend" aria-label="Key">
     <li><i></i>{officialName}, official</li>
-    <li><i class="ind"></i>{evidenceName}</li>
-    <li><i class="fit"></i>what the evidence implies</li>
+    {hasInd && <li><i class="ind"></i>{evidenceName}</li>}
+    <li><i class="fit"></i>{V.fl}</li>
   </ul>
-  <div class="figscroll" set:html={V.growth} />
-  <ul class="legend" aria-label="Key to the gap chart">
-    <li><i class="gtrain"></i>gap, fitted years</li>
-    <li><i class="gtest"></i>gap, tested years</li>
-    <li><i class="band"></i>registered margin</li>
-    <li><i class="mean"></i>mean gap tested</li>
-  </ul>
-  <div class="figscroll" set:html={V.gap} />
+  <Chart c={V.growth} />
+  {!plain && (
+    <>
+      <ul class="legend" aria-label="Key to the gap chart">
+        <li><i class="gtrain"></i>gap, fitted {rec.freq === "quarterly" ? "quarters" : "years"}</li>
+        <li><i class="gtest"></i>gap, tested {rec.freq === "quarterly" ? "quarters" : "years"}</li>
+        <li><i class="band"></i>margin fixed in advance</li>
+        <li><i class="mean"></i>mean gap, tested</li>
+      </ul>
+      <Chart c={V.gap} />
+    </>
+  )}
   <details class="data">
     <summary>Every value, as a table</summary>
     <div class="tw">
       <table class="vals">
-        <caption>{title}: growth in percent year on year; gap in percentage points (official minus evidence-implied)</caption>
-        <thead><tr><th scope="col">Period</th><th scope="col" class="l">Used</th><th scope="col">Official</th><th scope="col">{evidenceName}</th><th scope="col">Evidence-implied</th><th scope="col">Gap</th></tr></thead>
+        <caption>{title}: growth in percent year on year; gap in percentage points (official minus {V.fl})</caption>
+        <thead><tr><th scope="col">Period</th><th scope="col" class="l">Used</th><th scope="col">Official</th><th scope="col">{evidenceName}</th><th scope="col">{V.fl}</th><th scope="col">Gap</th></tr></thead>
         <tbody>
           {V.rows.map((r) => (
-            <tr class={r.set}><th scope="row" class="l">{r.period}</th><td class="l">{SET_WORD[r.set]}</td><td>{f(r.official, 2)}</td><td>{f(r.indicator, 1)}</td><td>{f(r.fitted, 2)}</td><td>{sg(r.gap, 2)}</td></tr>
+            <tr class={r.role}><th scope="row" class="l">{r.period}</th><td class="l">{ROLE[r.role]}</td><td>{f(r.official, 2)}</td><td>{f(r.indicator, 1)}</td><td>{f(r.fitted, 2)}</td><td>{sg(r.gap, 2)}</td></tr>
           ))}
         </tbody>
       </table>

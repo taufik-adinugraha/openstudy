@@ -1,0 +1,20 @@
+---
+// G-G8: each pair's steadiness ratio relative to its base period, against the registered floor.
+import Chart from "./Chart.astro";
+import { g8 } from "../lib/view.js";
+import { f } from "../lib/charts.js";
+interface Props { size?: string }
+const V = g8(Astro.props.size ?? "wide");
+---
+<ul class="legend" aria-label="Key">
+  <li><i class="gtrain"></i>earlier periods</li><li><i class="gtest"></i>tested period</li><li><i class="line-disagree"></i>floor fixed in advance</li>
+</ul>
+<Chart c={V.chart} boxed />
+<details class="data"><summary>Every period, as a table</summary>
+  <div class="tw"><table class="vals">
+    <caption>Standard deviation of year-on-year growth, percentage points, and their ratio</caption>
+    <thead><tr><th scope="col">Pair</th><th scope="col">Years</th><th scope="col">Quarters</th><th scope="col">Official</th><th scope="col">Evidence</th><th scope="col">Ratio</th><th scope="col">÷ first period</th></tr></thead>
+    <tbody>{Object.entries(V.c.pairs).flatMap(([k, p]: [string, any]) => ["base", "mid", "late"].map((per) => (
+      <tr><th scope="row" class="l">{V.names[k]}</th><td>{p.periods[per].years[0]}–{p.periods[per].years[1]}</td><td>{p.periods[per].n}</td><td>{f(p.periods[per].sd_official, 2)}</td><td>{f(p.periods[per].sd_indicator, 2)}</td><td>{f(p.periods[per].ratio, 3)}</td><td>{per === "base" ? f(1, 2) : f(p.relative_to_base[per], 2)}</td></tr>)))}</tbody>
+  </table></div>
+</details>

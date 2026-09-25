@@ -1,114 +1,136 @@
 /* GDP cross-check: charts, outcome pills and the pieces the three pages share.
-   Colours come from tokens.css only: --official (site-wide teal) for official series,
-   --evidence for the independent evidence, --accent for the case's identity. */
+   Colours come from tokens.css only: --official (site-wide teal) for official series, --evidence
+   for the independent evidence, --tested and --fitted for the roles of marks, --agree / --parts /
+   --unsure for outcome pills only, and --accent for links and page furniture only. */
+
+html { scroll-padding-top: 6rem; }
+@media (max-width: 40rem) { html { scroll-padding-top: 4.5rem; } }
+
+/* one chart, drawn twice; the narrow one below 40rem */
+.chartbox .cn { display: none; }
+@media (max-width: 40rem) { .chartbox .cw { display: none; } .chartbox .cn { display: block; } }
+.chartbox.boxed { padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); margin: 8px 0 10px; }
 
 .chart { display: block; width: 100%; height: auto; overflow: visible;
   font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 .chart .grid { stroke: var(--hairline); stroke-width: 1; }
-.chart .grid.zero { stroke: var(--ink-muted); stroke-opacity: 0.55; }
-.chart .xtick { stroke: var(--hairline); }
+.chart .grid.zero { stroke: var(--ink-muted); stroke-opacity: 0.8; }
+.chart .xtick { stroke: var(--ink-muted); stroke-opacity: 0.6; }
 .chart .tick { fill: var(--ink-muted); font-size: 12px; }
 .chart .axis-label { fill: var(--ink-muted); font-size: 11px; letter-spacing: 0.02em; }
-.chart .axis-label.sm { font-size: 10px; }
+.chart .axis-label.strong { fill: var(--ink); font-size: 12px; }
 .chart .end-label { fill: var(--ink); font-size: 12px; }
+.chart .end-label.lbl-l-official { fill: var(--official); }
+.chart .end-label.lbl-l-indicator, .chart .end-label.lbl-l-fitted, .chart .end-label.lbl-l-evidence { fill: var(--evidence); }
+.chart .end-label.lbl-l-aside { fill: var(--ink-muted); }
 .chart .row-label { fill: var(--ink-muted); font-size: 12px; }
 .chart .row-label.strong { fill: var(--ink); font-weight: 600; }
 .chart .group-label { fill: var(--ink); font-size: 12px; }
 .chart .val { fill: var(--ink); font-size: 11px; }
-.chart .sh-train { fill: var(--ink); fill-opacity: 0.025; }
-.chart .sh-excl { fill: var(--ink); fill-opacity: 0.07; }
-.chart .sh-test { fill: var(--accent); fill-opacity: 0.07; }
+.chart .sh-train { fill: var(--ink); fill-opacity: 0.03; }
+.chart .sh-excl { fill: var(--ink); fill-opacity: 0.08; }
+.chart .sh-test { fill: var(--tested); fill-opacity: 0.08; }
 .chart .sh-label { fill: var(--ink-muted); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+.chart.narrow .tick, .chart.narrow .axis-label, .chart.narrow .sh-label { font-size: 11px; }
 
 .chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .l-official { stroke: var(--official); stroke-width: 2.4; }
-.chart .l-indicator { stroke: var(--evidence); stroke-width: 1.4; stroke-opacity: 0.85; }
+.chart .l-indicator { stroke: var(--evidence); stroke-width: 1.5; }
 .chart .l-fitted { stroke: var(--evidence); stroke-dasharray: 6 4; }
 .chart .l-evidence { stroke: var(--evidence); }
-.chart .l-aside { stroke: var(--ink-muted); stroke-dasharray: 3 4; stroke-width: 1.4; }
+.chart .l-aside { stroke: var(--ink-muted); stroke-dasharray: 3 4; stroke-width: 1.5; }
+.chart .pt { stroke: var(--surface); stroke-width: 1; }
+.chart .pt.l-official { fill: var(--official); }
+.chart .pt.l-indicator, .chart .pt.l-fitted { fill: var(--evidence); }
 
-.chart .gbar { fill: var(--ink-muted); fill-opacity: 0.55; }
-.chart .gbar.test { fill: var(--accent); fill-opacity: 0.9; }
-.chart .gbar.excluded { fill-opacity: 0.25; }
-.chart .margin-band { fill: var(--accent); fill-opacity: 0.1; stroke: var(--accent); stroke-opacity: 0.45; stroke-width: 1; }
-.chart .mean-line { stroke: var(--ink); stroke-width: 1.6; }
-.chart .bar-line { stroke-width: 1.2; }
-.chart .bar-line.agree { stroke: var(--agree); }
-.chart .bar-line.disagree { stroke: var(--parts); }
-.chart .rbar { fill: var(--ink-muted); fill-opacity: 0.6; }
-.chart .rbar.test { fill: var(--accent); fill-opacity: 0.9; }
-.chart .rbar.excluded { fill-opacity: 0.25; }
-.chart .sbar.base { fill: var(--ink-muted); fill-opacity: 0.5; }
-.chart .sbar.mid { fill: var(--ink-muted); fill-opacity: 0.8; }
-.chart .sbar.late { fill: var(--accent); }
+.chart .gbar { fill: var(--fitted); }
+.chart .gbar.tested { fill: var(--tested); }
+.chart .gbar.excluded, .chart .gbar.unused { fill: var(--fitted); fill-opacity: 0.45; }
+.chart .margin-band { fill: var(--tested); fill-opacity: 0.1; stroke: var(--ink-muted); stroke-opacity: 0.9; stroke-width: 1.2; }
+.chart .mean-line { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 8 3; }
+.chart .bar-line { stroke-width: 1.4; }
+.chart .bar-line.agree { stroke: var(--ink); stroke-opacity: 0.8; stroke-dasharray: 2 3; }
+.chart .bar-line.disagree { stroke: var(--ink-muted); stroke-opacity: 0.9; }
+.chart .rbar { fill: var(--fitted); }
+.chart .rbar.tested { fill: var(--tested); }
+.chart .rbar.excluded { fill: var(--fitted); fill-opacity: 0.45; }
+.chart .sbar.base { fill: var(--fitted); fill-opacity: 0.7; }
+.chart .sbar.mid { fill: var(--fitted); }
+.chart .sbar.late { fill: var(--tested); }
 
 .chart .dot { fill: var(--evidence); stroke: var(--surface); stroke-width: 2; }
-.chart .dot.out { fill: var(--surface); stroke: var(--parts); stroke-width: 2.4; }
-.chart.sc .dot { fill: var(--accent); }
-.chart .band-bar { stroke: var(--ink-muted); stroke-opacity: 0.5; stroke-width: 6; stroke-linecap: round; }
-.chart .band-mid { stroke: var(--ink); stroke-width: 1.5; }
-.chart .band-dot.in { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
-.chart .band-dot.out { fill: var(--surface); stroke: var(--parts); stroke-width: 2.4; }
-
-.sharebar { display: flex; gap: 3px; margin: 12px 0; }
-.sharebar .seg { min-width: 0; display: grid; gap: 4px; align-content: start; }
-.sharebar .seg i { display: block; height: 22px; border-radius: 3px; background: var(--hairline); }
-.sharebar .seg.covered i { background: var(--accent); }
-.sharebar .seg.services i { background: color-mix(in srgb, var(--ink-muted) 50%, transparent); }
-.sharebar .sv { font-family: var(--font-data); font-size: 0.8rem; font-weight: 600; color: var(--ink); }
-.sharebar .sl { font-family: var(--font-data); font-size: 0.68rem; line-height: 1.35; color: var(--ink-muted); overflow-wrap: anywhere; }
+.chart .dot.before, .chart .dot.excluded { fill: var(--fitted); }
+.chart .dot.out { fill: var(--surface); stroke: var(--evidence); stroke-width: 2.6; }
+.chart .dot.prov { fill: var(--tested); }
+.chart .band-bar { stroke: var(--fitted); stroke-opacity: 0.8; stroke-width: 6; stroke-linecap: round; }
+.chart .band-mid { stroke: var(--ink); stroke-width: 1.6; }
+.chart .band-dot.in { fill: var(--tested); stroke: var(--surface); stroke-width: 2; }
+.chart .band-dot.out { fill: var(--surface); stroke: var(--tested); stroke-width: 2.6; }
 
 .chart .hit, .chart .hit-dot { fill: transparent; cursor: crosshair; }
-.chart .hit:hover, .chart .hit.on { fill: var(--ink); fill-opacity: 0.06; }
-.chart .gbar:hover, .chart .rbar:hover, .chart .sbar:hover, .chart .gbar.on, .chart .rbar.on, .chart .sbar.on { fill-opacity: 1; }
+.chart .hit:hover { fill: var(--ink); fill-opacity: 0.07; }
+.chart .hit.on, .chart .hit-dot.on { fill: var(--ink); fill-opacity: 0.16; stroke: var(--ink); stroke-opacity: 0.7; stroke-width: 1; }
+.chart .gbar:hover, .chart .rbar:hover, .chart .sbar:hover { fill-opacity: 1; }
+.chart .gbar.on, .chart .rbar.on, .chart .sbar.on { stroke: var(--ink); stroke-width: 2; }
+
+/* share of the economy: plain HTML, adds to 100% */
+.sharebar { display: flex; gap: 2px; margin: 12px 0 8px; }
+.sharebar .seg i { display: block; height: 22px; border-radius: 3px; background: var(--hairline); }
+.sharebar .seg.covered i, .sharekey i.covered { background: var(--tested); }
+.sharebar .seg.services i, .sharekey i.services { background: var(--fitted); }
+.sharekey { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px;
+  font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); }
+.sharekey li { display: inline-flex; align-items: center; gap: 6px; }
+.sharekey i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: var(--hairline); }
+.sharekey b { color: var(--ink); }
 
 /* legend: line keys, never boxes, mirroring the marks */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; padding: 0; list-style: none;
-  font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); }
+  font-family: var(--font-data); font-size: 0.74rem; color: var(--ink-muted); }
 .legend li { display: inline-flex; align-items: center; gap: 7px; }
 .legend i { display: inline-block; width: 22px; height: 0; border-top: 2.4px solid var(--official); }
 .legend i.ind { border-top: 1.6px solid var(--evidence); }
 .legend i.fit { border-top: 2px dashed var(--evidence); }
-.legend i.band { height: 10px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.legend i.gtest { width: 8px; height: 12px; border: 0; background: var(--accent); border-radius: 1.5px; }
-.legend i.gtrain { width: 8px; height: 12px; border: 0; background: var(--ink-muted); opacity: 0.6; border-radius: 1.5px; }
-.legend i.mean { border-top: 1.6px solid var(--ink); }
+.legend i.band { height: 10px; border: 1.2px solid var(--ink-muted); background: color-mix(in srgb, var(--tested) 12%, transparent); }
+.legend i.gtest { width: 8px; height: 12px; border: 0; background: var(--tested); border-radius: 1.5px; }
+.legend i.gtrain { width: 8px; height: 12px; border: 0; background: var(--fitted); border-radius: 1.5px; }
+.legend i.mean { border-top: 2px dashed var(--ink); }
+.legend i.mid { width: 0; height: 12px; border: 0; border-left: 1.6px solid var(--ink); }
 .legend i.aside { border-top: 1.6px dashed var(--ink-muted); }
-.legend i.dotin { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--accent); }
-.legend i.dotout { width: 10px; height: 10px; border: 2px solid var(--parts); border-radius: 50%; }
-.legend i.bandbar { height: 6px; border: 0; border-radius: 3px; background: var(--ink-muted); opacity: 0.5; }
+.legend i.line-agree { border-top: 1.4px dotted var(--ink); }
+.legend i.line-disagree { border-top: 1.4px solid var(--ink-muted); }
+.legend i.dotin { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--tested); }
+.legend i.dotout { width: 10px; height: 10px; border: 2px solid var(--tested); border-radius: 50%; }
+.legend i.bandbar { height: 6px; border: 0; border-radius: 3px; background: var(--fitted); }
 
-/* outcome pills: the registered word, a mark and a colour — never colour alone */
-.pill { display: inline-flex; align-items: center; gap: 0.45em; padding: 0.22em 0.7em 0.22em 0.35em;
-  border: 1.5px solid var(--unsure); border-radius: 999px; font-family: var(--font-data);
-  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--ink); white-space: nowrap; background: var(--surface); }
-.pill .mk { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%;
-  font-size: 0.95em; line-height: 1; color: var(--ground); background: var(--unsure); }
+/* outcome pills: the registered word; same size and weight for every outcome */
+.pill { display: inline-flex; align-items: center; padding: 0.2em 0.75em; border: 1.5px solid var(--unsure);
+  border-radius: 999px; font-family: var(--font-data); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink); white-space: nowrap; background: var(--surface); }
 .pill.agrees { border-color: var(--agree); }
-.pill.agrees .mk { background: var(--agree); }
-.pill.disagrees { border-color: var(--parts); border-width: 2px; }
-.pill.disagrees .mk { background: var(--parts); }
-.pill.inconclusive { border-style: dashed; }
+.pill.disagrees { border-color: var(--parts); }
+.pill.inconclusive { border-color: var(--unsure); }
+
+.weak { font-size: 0.86rem; color: var(--ink-muted); margin: 0 0 10px; }
+.weak-tag { display: inline-block; margin-right: 6px; padding: 0.05em 0.5em; border: 1px dashed var(--ink-muted);
+  border-radius: 3px; font-family: var(--font-data); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink); }
+.after { border-left: 2px dashed var(--ink-muted); padding: 4px 0 4px 16px; margin: 12px 0; }
+.after .when { display: block; font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--ink-muted); margin-bottom: 4px; }
 
 /* hover read-out, shared by every chart on the page */
 #tip { position: fixed; z-index: 60; pointer-events: none; background: var(--surface-raised);
   border: 1px solid var(--hairline); border-radius: 5px; padding: 8px 11px; font-family: var(--font-data);
-  font-size: 0.72rem; line-height: 1.5; color: var(--ink-muted); box-shadow: 0 8px 26px rgba(0,0,0,0.45);
-  max-width: 19rem; white-space: pre-line; }
+  font-size: 0.74rem; line-height: 1.5; color: var(--ink-muted); box-shadow: 0 8px 26px rgba(0,0,0,0.45);
+  max-width: 19rem; }
 #tip b { color: var(--ink); font-weight: 600; }
 #tip[hidden] { display: none; }
-
-/* figures scroll inside themselves on a phone rather than shrinking text to nothing */
-.figscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.figscroll > .chart { min-width: 680px; }
-.figscroll > .chart.sc, .figscroll > .chart.share { min-width: 0; }
 
 details.data { margin: 10px 0 0; font-size: 0.82rem; }
 details.data > summary { cursor: pointer; color: var(--accent); font-family: var(--font-data);
   font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
-details.data > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tw { overflow-x: auto; margin-top: 8px; }
 table.vals { border-collapse: collapse; width: 100%; font-family: var(--font-data); font-size: 0.74rem;
   font-variant-numeric: tabular-nums; }
@@ -117,18 +139,13 @@ table.vals th { text-align: right; font-weight: 600; color: var(--ink-muted); pa
   border-bottom: 1px solid var(--ink-muted); white-space: nowrap; }
 table.vals td { text-align: right; padding: 6px 9px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
 table.vals th:first-child, table.vals td:first-child, table.vals .l { text-align: left; }
-table.vals tr.test td { color: var(--ink); }
-table.vals tr.excluded td { color: var(--ink-muted); }
+table.vals td.wrap { white-space: normal; min-width: 12rem; }
+table.vals tr.tested td { color: var(--ink); }
+table.vals tr.excluded td, table.vals tr.unused td, table.vals tr.before td { color: var(--ink-muted); }
 
 a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.two > *, .panels > *, .fixed-grid > *, .cards > *, .tally > *, .sector, figure { min-width: 0; }
+.fixme { color: var(--ink-muted); }
+ol.refs li { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .chart * { transition: none !important; } }
-
-/* Grid and flex children default to min-width: auto, so a chart's min-width inside an
-   overflow:auto wrapper would otherwise widen the whole page on a phone. */
-.two > *, .panels > *, .fixed-grid > *, .cards > *, .tally > *, .sector, figure, .figscroll { min-width: 0; }
-.figscroll { max-width: 100%; }
-@media (max-width: 40rem) {
-  .stamp-bar .stamp.dim { white-space: normal; overflow-wrap: anywhere; }
-}
-.swipe { margin: 2px 0 6px; font-family: var(--font-data); font-size: 0.66rem; letter-spacing: 0.06em;
-  color: var(--ink-muted); text-align: right; }
+details.reasons + .legend, details.reasons + ul.legend { margin-top: 14px; }

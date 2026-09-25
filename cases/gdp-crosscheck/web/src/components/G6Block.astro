@@ -1,0 +1,21 @@
+---
+// G-G6: each province's usual range and its tested gap, with the national series beside it.
+import Chart from "./Chart.astro";
+import { g6 } from "../lib/view.js";
+import { f, sg } from "../lib/charts.js";
+import S from "../data/summary.json";
+interface Props { size?: string }
+const V = g6(Astro.props.size ?? "wide");
+---
+<ul class="legend" aria-label="Key">
+  <li><i class="bandbar"></i>usual range</li><li><i class="mid"></i>usual gap</li>
+  <li><i class="dotin"></i>gap since {S.windows.test_from}, inside the range</li><li><i class="dotout"></i>outside</li>
+</ul>
+<Chart c={V.chart} boxed />
+<details class="data"><summary>Every province, as a table</summary>
+  <div class="tw"><table class="vals">
+    <caption>Growth of household consumption in the accounts minus growth of survey spending per person, percentage points</caption>
+    <thead><tr><th scope="col">Province</th><th scope="col">Band years</th><th scope="col">Usual gap</th><th scope="col">Range from</th><th scope="col">to</th><th scope="col">Since {S.windows.test_from}</th><th scope="col" class="l">Inside</th></tr></thead>
+    <tbody>{V.rows.map((r) => <tr><th scope="row" class="l">{r.label}</th><td>{r.band_years ? `${r.band_years[0]}–${r.band_years[1]}` : `${S.band_years[0]}–${S.band_years[1]}`}</td><td>{sg(r.train_mean, 2)}</td><td>{f(r.lo, 2)}</td><td>{f(r.hi, 2)}</td><td>{sg(r.test_mean, 2)}</td><td class="l">{r.in_band ? "yes" : "no"}</td></tr>)}</tbody>
+  </table></div>
+</details>

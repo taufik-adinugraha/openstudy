@@ -1,0 +1,32 @@
+---
+// G-G5: the yearly rank correlations, the tested years' province scatters, and both as tables.
+import Chart from "./Chart.astro";
+import { g5, ROLE, title } from "../lib/view.js";
+import { f } from "../lib/charts.js";
+interface Props { size?: string }
+const V = g5(Astro.props.size ?? "wide");
+---
+<ul class="legend" aria-label="Key">
+  <li><i class="gtrain"></i>fitted years</li><li><i class="gtest"></i>tested years</li>
+  <li><i class="line-agree"></i>agrees at or above</li><li><i class="line-disagree"></i>disagrees at or below</li>
+  <li><i class="mean"></i>median of tested years</li>
+</ul>
+<Chart c={V.chart} boxed />
+<div class="panels">{V.panels.map((p) => <div class="panel" set:html={p.svg} />)}</div>
+<details class="data"><summary>Every year, as a table</summary>
+  <div class="tw"><table class="vals">
+    <caption>Spearman rank correlation across provinces, electricity growth against official growth</caption>
+    <thead><tr><th scope="col">Year</th><th scope="col" class="l">Used</th><th scope="col">Provinces</th><th scope="col">Rank correlation</th></tr></thead>
+    <tbody>{V.c.years.map((y) => <tr class={y.role}><th scope="row" class="l">{y.year}</th><td class="l">{ROLE[y.role] ?? y.role}</td><td>{y.n}</td><td>{f(y.rho, 3)}</td></tr>)}</tbody>
+  </table></div>
+</details>
+<details class="data"><summary>Every province in the tested years, as a table</summary>
+  <div class="tw"><table class="vals">
+    <caption>Growth, percent: official provincial GDP (constant prices) and electricity distributed</caption>
+    <thead>
+      <tr><th scope="col" rowspan="2">Province</th>{V.testYears.map((y) => <th scope="colgroup" colspan="2">{y}</th>)}</tr>
+      <tr>{V.testYears.map(() => <><th scope="col">Official</th><th scope="col">Electricity</th></>)}</tr>
+    </thead>
+    <tbody>{V.grid.map((r) => <tr><th scope="row" class="l">{r.province}</th>{r.cells.map((c) => <><td>{f(c?.official, 2)}</td><td>{f(c?.electricity, 1)}</td></>)}</tr>)}</tbody>
+  </table></div>
+</details>

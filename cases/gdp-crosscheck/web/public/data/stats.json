@@ -1,14 +1,19 @@
 {
  "case": "gdp-crosscheck",
  "freeze": {
-  "digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a",
-  "frozen": "2026-09-25T15:09:54Z",
-  "freezes": 1
+  "digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+  "frozen": "2026-09-25T19:22:27Z",
+  "freezes": 3
  },
  "outcome_status": {
   "agrees": "pass",
   "disagrees": "fail",
   "inconclusive": "disclosed"
+ },
+ "counts": {
+  "agrees": 4,
+  "disagrees": 2,
+  "inconclusive": 2
  },
  "gates": [
   {
@@ -31,9 +36,54 @@
     "n_test": 18,
     "margin_pp": 1.0
    },
+   "sensitivities": [
+    {
+     "key": "fit_uncertainty_ols",
+     "what": "counting the fitted line's own uncertainty (OLS)",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "fit_uncertainty_hac",
+     "what": "counting the fitted line's own uncertainty (Newey-West)",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "iid_t",
+     "what": "an ordinary t test on the tested gaps",
+     "outcome_if_it_decided": "inconclusive"
+    },
+    {
+     "key": "normal_p",
+     "what": "the normal distribution in place of Student's t",
+     "outcome_if_it_decided": "inconclusive"
+    }
+   ],
    "deviation": null,
-   "computed": "2026-09-25T15:09:56Z",
-   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+   "computed": "2026-09-25T19:22:30Z",
+   "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+   "run_history": [
+    {
+     "computed": "2026-09-25T15:09:56Z",
+     "freeze_digest": null,
+     "outcome": "inconclusive",
+     "status": "disclosed"
+    },
+    {
+     "computed": "2026-09-25T19:21:38Z",
+     "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+     "outcome": "inconclusive",
+     "status": "disclosed"
+    },
+    {
+     "computed": "2026-09-25T19:22:30Z",
+     "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+     "outcome": "inconclusive",
+     "status": "disclosed"
+    }
+   ],
+   "revisions": [
+    "On review: sensitivities that decide nothing (the fitted line's own uncertainty, an ordinary t test, the normal p) and descriptors (training R-squared, slope t, n) added; each row's role recorded. The registered outcome is unchanged."
+   ]
   },
   {
    "id": "G-G2",
@@ -55,9 +105,60 @@
     "n_test": 18,
     "margin_pp": 2.0
    },
+   "sensitivities": [
+    {
+     "key": "fit_uncertainty_ols",
+     "what": "counting the fitted line's own uncertainty (OLS)",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "fit_uncertainty_hac",
+     "what": "counting the fitted line's own uncertainty (Newey-West)",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "iid_t",
+     "what": "an ordinary t test on the tested gaps",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "normal_p",
+     "what": "the normal distribution in place of Student's t",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "without_break_year",
+     "what": "leaving out 2022, when the port series changed coverage",
+     "outcome_if_it_decided": "agrees"
+    }
+   ],
    "deviation": null,
-   "computed": "2026-09-25T15:09:56Z",
-   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+   "computed": "2026-09-25T19:22:31Z",
+   "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+   "run_history": [
+    {
+     "computed": "2026-09-25T15:09:56Z",
+     "freeze_digest": null,
+     "outcome": "agrees",
+     "status": "pass"
+    },
+    {
+     "computed": "2026-09-25T19:21:38Z",
+     "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+     "outcome": "agrees",
+     "status": "pass"
+    },
+    {
+     "computed": "2026-09-25T19:22:31Z",
+     "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+     "outcome": "agrees",
+     "status": "pass"
+    }
+   ],
+   "revisions": [
+    "On review: sensitivities that decide nothing (the fitted line's own uncertainty, an ordinary t test, the normal p) and descriptors (training R-squared, slope t, n) added; each row's role recorded. The registered outcome is unchanged.",
+    "On review: a sensitivity leaving out 2022 (the port series' coverage change) added; it decides nothing."
+   ]
   },
   {
    "id": "G-G3",
@@ -79,9 +180,54 @@
     "n_test": 3,
     "margin_pp": 1.5
    },
+   "sensitivities": [
+    {
+     "key": "fit_uncertainty_ols",
+     "what": "counting the fitted line's own uncertainty (OLS)",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "fit_uncertainty_hac",
+     "what": "counting the fitted line's own uncertainty (Newey-West)",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "iid_t",
+     "what": "an ordinary t test on the tested gaps",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "normal_p",
+     "what": "the normal distribution in place of Student's t",
+     "outcome_if_it_decided": "agrees"
+    }
+   ],
    "deviation": null,
-   "computed": "2026-09-25T15:09:56Z",
-   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+   "computed": "2026-09-25T19:22:31Z",
+   "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+   "run_history": [
+    {
+     "computed": "2026-09-25T15:09:56Z",
+     "freeze_digest": null,
+     "outcome": "agrees",
+     "status": "pass"
+    },
+    {
+     "computed": "2026-09-25T19:21:38Z",
+     "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+     "outcome": "agrees",
+     "status": "pass"
+    },
+    {
+     "computed": "2026-09-25T19:22:31Z",
+     "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+     "outcome": "agrees",
+     "status": "pass"
+    }
+   ],
+   "revisions": [
+    "On review: sensitivities that decide nothing (the fitted line's own uncertainty, an ordinary t test, the normal p) and descriptors (training R-squared, slope t, n) added; each row's role recorded. The registered outcome is unchanged."
+   ]
   },
   {
    "id": "G-G4",
@@ -118,9 +264,54 @@
      "margin_pp": 5.0
     }
    },
+   "sensitivities": [
+    {
+     "key": "fit_uncertainty_ols",
+     "what": "counting the fitted line's own uncertainty (OLS)",
+     "outcome_if_it_decided": "inconclusive"
+    },
+    {
+     "key": "fit_uncertainty_hac",
+     "what": "counting the fitted line's own uncertainty (Newey-West)",
+     "outcome_if_it_decided": "inconclusive"
+    },
+    {
+     "key": "iid_t",
+     "what": "an ordinary t test on the tested gaps",
+     "outcome_if_it_decided": "disagrees"
+    },
+    {
+     "key": "normal_p",
+     "what": "the normal distribution in place of Student's t",
+     "outcome_if_it_decided": "disagrees"
+    }
+   ],
    "deviation": null,
-   "computed": "2026-09-25T15:09:56Z",
-   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+   "computed": "2026-09-25T19:22:31Z",
+   "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+   "run_history": [
+    {
+     "computed": "2026-09-25T15:09:56Z",
+     "freeze_digest": null,
+     "outcome": "disagrees",
+     "status": "fail"
+    },
+    {
+     "computed": "2026-09-25T19:21:38Z",
+     "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+     "outcome": "disagrees",
+     "status": "fail"
+    },
+    {
+     "computed": "2026-09-25T19:22:31Z",
+     "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+     "outcome": "disagrees",
+     "status": "fail"
+    }
+   ],
+   "revisions": [
+    "On review: sensitivities that decide nothing (the fitted line's own uncertainty, an ordinary t test, the normal p) and descriptors (training R-squared, slope t, n) added; each row's role recorded. The registered outcome is unchanged."
+   ]
   },
   {
    "id": "G-G5",
@@ -141,9 +332,33 @@
      2024
     ]
    },
+   "sensitivities": [],
    "deviation": null,
-   "computed": "2026-09-25T15:09:56Z",
-   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+   "computed": "2026-09-25T19:22:31Z",
+   "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+   "run_history": [
+    {
+     "computed": "2026-09-25T15:09:56Z",
+     "freeze_digest": null,
+     "outcome": "inconclusive",
+     "status": "disclosed"
+    },
+    {
+     "computed": "2026-09-25T19:21:38Z",
+     "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+     "outcome": "inconclusive",
+     "status": "disclosed"
+    },
+    {
+     "computed": "2026-09-25T19:22:31Z",
+     "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+     "outcome": "inconclusive",
+     "status": "disclosed"
+    }
+   ],
+   "revisions": [
+    "On review: the province rule reworded to what is applied; row roles and the years reaching the agree bar recorded. Outcome unchanged."
+   ]
   },
   {
    "id": "G-G6",
@@ -161,9 +376,33 @@
     "n_in_band": 32,
     "n_provinces": 32
    },
+   "sensitivities": [],
    "deviation": "For Kalimantan Timur and Kalimantan Utara the band is built from 2016-2019, not 2012-2019, because the survey reports them as one province until 2014 while the accounts report them separately.",
-   "computed": "2026-09-25T15:09:56Z",
-   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+   "computed": "2026-09-25T19:22:32Z",
+   "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+   "run_history": [
+    {
+     "computed": "2026-09-25T15:09:56Z",
+     "freeze_digest": null,
+     "outcome": "agrees",
+     "status": "pass"
+    },
+    {
+     "computed": "2026-09-25T19:21:39Z",
+     "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+     "outcome": "agrees",
+     "status": "pass"
+    },
+    {
+     "computed": "2026-09-25T19:22:32Z",
+     "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+     "outcome": "agrees",
+     "status": "pass"
+    }
+   ],
+   "revisions": [
+    "On review: band years, row roles and band widths recorded. Outcome unchanged."
+   ]
   },
   {
    "id": "G-G7",
@@ -172,25 +411,70 @@
    "threshold": {
     "band_sd": 2.0
    },
-   "status": "disclosed",
-   "outcome": "inconclusive",
+   "status": "fail",
+   "outcome": "disagrees",
    "numbers": {
-    "n_outside": 1,
+    "n_outside": 2,
     "years_outside": [
-     2024
+     2024,
+     2025
     ],
     "band": {
-     "mean": 1.0575806277394721,
-     "sd": 0.011545985279978932,
-     "lo": 1.0344886571795142,
-     "hi": 1.08067259829943,
-     "k": 2.0
+     "mean": 1.173055854663212,
+     "sd": 0.015710613816423143,
+     "lo": 1.1416346270303657,
+     "hi": 1.2044770822960582,
+     "k": 2.0,
+     "years": [
+      2012,
+      2019
+     ]
     },
-    "panel_size": 96
+    "reading": "all reporters (as registered)"
    },
-   "deviation": "The rule compares partners' recorded imports with Indonesia's exports. Partners report late: the latest years have fewer reporters (103 in 2025, against 168 or more in 2012-2019). To compare like with like the numerator is the 96 reporters present in every year 2012-2025. The all-reporter ratio is recorded beside it and decides nothing.",
-   "computed": "2026-09-25T15:09:56Z",
-   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+   "sensitivities": [
+    {
+     "key": "complete_years",
+     "what": "allowing for partners who have not yet reported (complete-reporting years only)",
+     "outcome_if_it_decided": "agrees"
+    },
+    {
+     "key": "panel_matched",
+     "what": "the same partners every year, against Indonesia's exports to those partners",
+     "outcome_if_it_decided": "inconclusive"
+    },
+    {
+     "key": "panel_over_world",
+     "what": "the same partners every year, against Indonesia's exports to the world",
+     "outcome_if_it_decided": "inconclusive"
+    }
+   ],
+   "deviation": null,
+   "computed": "2026-09-25T19:22:32Z",
+   "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+   "run_history": [
+    {
+     "computed": "2026-09-25T15:09:56Z",
+     "freeze_digest": null,
+     "outcome": "inconclusive",
+     "status": "disclosed"
+    },
+    {
+     "computed": "2026-09-25T19:21:39Z",
+     "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+     "outcome": "disagrees",
+     "status": "fail"
+    },
+    {
+     "computed": "2026-09-25T19:22:32Z",
+     "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+     "outcome": "disagrees",
+     "status": "fail"
+    }
+   ],
+   "revisions": [
+    "On review: read as registered (all reporters' recorded imports over Indonesia's exports). The first published build used a fixed panel of reporters as the status; that departure changed the outcome from disagrees to inconclusive, so it is reverted. The panel, now also against Indonesia's exports to the same partners, and a complete-reporting-years reading are shown as sensitivities that decide nothing."
+   ]
   },
   {
    "id": "G-G8",
@@ -217,9 +501,33 @@
      "fell_below_floor": false
     }
    },
+   "sensitivities": [],
    "deviation": null,
-   "computed": "2026-09-25T15:09:56Z",
-   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+   "computed": "2026-09-25T19:22:32Z",
+   "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+   "run_history": [
+    {
+     "computed": "2026-09-25T15:09:56Z",
+     "freeze_digest": null,
+     "outcome": "agrees",
+     "status": "pass"
+    },
+    {
+     "computed": "2026-09-25T19:21:39Z",
+     "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+     "outcome": "agrees",
+     "status": "pass"
+    },
+    {
+     "computed": "2026-09-25T19:22:32Z",
+     "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+     "outcome": "agrees",
+     "status": "pass"
+    }
+   ],
+   "revisions": [
+    "On review: base years recorded. Outcome unchanged."
+   ]
   }
  ]
 }

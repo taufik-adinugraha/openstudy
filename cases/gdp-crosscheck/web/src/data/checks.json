@@ -11,13 +11,13 @@
   "status": "disclosed",
   "words": {
    "label": "Inconclusive",
-   "mark": "?",
-   "gloss": "the evidence cannot settle it either way"
+   "gloss": "the evidence cannot decide either way",
+   "plain": "cannot decide"
   },
   "plain": {
-   "what": "Factory output",
    "sector": "manufacturing outside oil and gas",
-   "evidence": "the production index of large and medium factories"
+   "evidence": "the production index of large and medium factories",
+   "lead": "manufacturing"
   },
   "pair": {
    "sector": "Industri Pengolahan Non Migas (non-oil and gas manufacturing)",
@@ -48,6 +48,107 @@
    "n_test": 18,
    "margin_pp": 1.0
   },
+  "revisions": [
+   "On review: sensitivities that decide nothing (the fitted line's own uncertainty, an ordinary t test, the normal p) and descriptors (training R-squared, slope t, n) added; each row's role recorded. The registered outcome is unchanged."
+  ],
+  "run_history": [
+   {
+    "computed": "2026-09-25T15:09:56Z",
+    "freeze_digest": null,
+    "outcome": "inconclusive",
+    "status": "disclosed"
+   },
+   {
+    "computed": "2026-09-25T19:21:38Z",
+    "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+    "outcome": "inconclusive",
+    "status": "disclosed"
+   },
+   {
+    "computed": "2026-09-25T19:22:30Z",
+    "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+    "outcome": "inconclusive",
+    "status": "disclosed"
+   }
+  ],
+  "descriptors": {
+   "r2_train": 0.021454935341722825,
+   "slope_t": 0.8634012003402222,
+   "n_fitted": 36,
+   "n_tested": 18,
+   "weak": true,
+   "weak_r2_below": 0.1
+  },
+  "weak_text": "A weak test: in the fitted years the evidence explained almost none of the official figure's movement (R² 0.021), so the fitted line stays close to the fitted years' average.",
+  "sensitivity_list": [
+   {
+    "key": "fit_uncertainty_ols",
+    "what": "counting the fitted line's own uncertainty (OLS)",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.11670448880850477,
+    "same_as_registered": false
+   },
+   {
+    "key": "fit_uncertainty_hac",
+    "what": "counting the fitted line's own uncertainty (Newey-West)",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.3839108754826503,
+    "same_as_registered": false
+   },
+   {
+    "key": "iid_t",
+    "what": "an ordinary t test on the tested gaps",
+    "outcome_if_it_decided": "inconclusive",
+    "p": 0.00037862214330144586,
+    "same_as_registered": true
+   },
+   {
+    "key": "normal_p",
+    "what": "the normal distribution in place of Student's t",
+    "outcome_if_it_decided": "inconclusive",
+    "p": 5.893381367253304e-06,
+    "same_as_registered": true
+   }
+  ],
+  "sensitivities": {
+   "fit_uncertainty_ols": {
+    "se": 0.2451784249302503,
+    "t": -1.6528698068308139,
+    "p": 0.11670448880850477,
+    "outcome_if_it_decided": "agrees",
+    "fit_cov": "OLS"
+   },
+   "fit_uncertainty_hac": {
+    "se": 0.4534015713236313,
+    "t": -0.8937949082763236,
+    "p": 0.3839108754826503,
+    "outcome_if_it_decided": "agrees",
+    "fit_cov": "Newey-West, 4 lags"
+   },
+   "iid_t": {
+    "p": 0.00037862214330144586,
+    "outcome_if_it_decided": "inconclusive"
+   },
+   "normal_p": {
+    "p": 5.893381367253304e-06,
+    "outcome_if_it_decided": "inconclusive"
+   }
+  },
+  "windows": {
+   "fitted": [
+    2011,
+    2019
+   ],
+   "tested": [
+    2022,
+    2026
+   ],
+   "excluded": [
+    2020,
+    2021
+   ]
+  },
+  "post_result": null,
   "fit": {
    "a": 5.064396397383976,
    "b": 0.08312613466549537,
@@ -58,12 +159,20 @@
     2019
    ],
    "b_se": 0.09627752964987728,
+   "slope_t": 0.8634012003402222,
    "resid_sd": 1.1732528033557073,
    "train_periods": [
     2011,
     2019
+   ],
+   "fitted_span": [
+    "2011 Q1",
+    "2019 Q4"
    ]
   },
+  "margin_pp": 1.0,
+  "freq": "quarterly",
+  "lags": 4,
   "test": {
    "n": 18,
    "m": -0.40524801585354603,
@@ -74,13 +183,11 @@
    "df": 17,
    "first": "2022 Q1",
    "last": "2026 Q2",
+   "last_year": 2026,
    "official_mean": 4.933333333333334,
    "fitted_mean": 5.338581349186879,
    "indicator_mean": 3.298420561791309
   },
-  "margin_pp": 1.0,
-  "freq": "quarterly",
-  "lags": 4,
   "official_item": "Industri Pengolahan Non Migas",
   "indicator_info": {
    "row": "JUMLAH (all industries)",
@@ -92,6 +199,7 @@
     "year": 2011,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 6.09,
     "indicator": 3.5057412864546222,
     "fitted": 5.355815119664189,
@@ -102,6 +210,7 @@
     "year": 2011,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 7.7,
     "indicator": 2.60869565217392,
     "fitted": 5.281247183467878,
@@ -112,6 +221,7 @@
     "year": 2011,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 7.64,
     "indicator": 7.571588708855614,
     "fitted": 5.693793300028052,
@@ -122,6 +232,7 @@
     "year": 2011,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 8.37,
     "indicator": 2.7989318563940158,
     "fitted": 5.29706078379813,
@@ -132,6 +243,7 @@
     "year": 2012,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 6.79,
     "indicator": 1.7278617710583255,
     "fitted": 5.208026867648331,
@@ -142,6 +254,7 @@
     "year": 2012,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 6.5,
     "indicator": 2.03770710340887,
     "fitted": 5.233783112470778,
@@ -152,6 +265,7 @@
     "year": 2012,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 7.24,
     "indicator": 1.6199317923455858,
     "fitted": 5.199055065703412,
@@ -162,6 +276,7 @@
     "year": 2012,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 7.36,
     "indicator": 11.102559168751203,
     "fitted": 5.987309225977219,
@@ -172,6 +287,7 @@
     "year": 2013,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 6.09,
     "indicator": 8.994402624975862,
     "fitted": 5.812066321223404,
@@ -182,6 +298,7 @@
     "year": 2013,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 6.54,
     "indicator": 6.765584173198946,
     "fitted": 5.626793258456056,
@@ -192,6 +309,7 @@
     "year": 2013,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 4.47,
     "indicator": 7.206115409713809,
     "fitted": 5.663412917346947,
@@ -202,6 +320,7 @@
     "year": 2013,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 4.78,
     "indicator": 1.4894354000692722,
     "fitted": 5.1882074050256906,
@@ -212,6 +331,7 @@
     "year": 2014,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 5.51,
     "indicator": 3.515140782716486,
     "fitted": 5.356596463456241,
@@ -222,6 +342,7 @@
     "year": 2014,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 5.59,
     "indicator": 4.195437461760343,
     "fitted": 5.413146896810931,
@@ -232,6 +353,7 @@
     "year": 2014,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 5.73,
     "indicator": 5.7739130434782515,
     "fitted": 5.544359470583009,
@@ -242,6 +364,7 @@
     "year": 2014,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 5.61,
     "indicator": 5.529010238907861,
     "fitted": 5.5240016470703335,
@@ -252,6 +375,7 @@
     "year": 2015,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 5.26,
     "indicator": 5.055170644085183,
     "fitted": 5.48461319310126,
@@ -262,6 +386,7 @@
     "year": 2015,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 5.22,
     "indicator": 5.251237312306012,
     "fitted": 5.5009114573671996,
@@ -272,6 +397,7 @@
     "year": 2015,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 5.28,
     "indicator": 4.00361723117395,
     "fitted": 5.3972016224916395,
@@ -282,6 +408,7 @@
     "year": 2015,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 4.46,
     "indicator": 4.7542043984476035,
     "fitted": 5.459595032436622,
@@ -292,6 +419,7 @@
     "year": 2016,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 4.51,
     "indicator": 4.127992183683449,
     "fitted": 5.407540431542959,
@@ -302,6 +430,7 @@
     "year": 2016,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 4.54,
     "indicator": 5.013150553917267,
     "fitted": 5.481120225427305,
@@ -312,6 +441,7 @@
     "year": 2016,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 4.77,
     "indicator": 4.869180301952403,
     "fitted": 5.469152534874649,
@@ -322,6 +452,7 @@
     "year": 2016,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 3.91,
     "indicator": 2.0994133991972808,
     "fitted": 5.238912518324194,
@@ -332,6 +463,7 @@
     "year": 2017,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 4.8,
     "indicator": 4.456955195871459,
     "fitted": 5.434885855194066,
@@ -342,6 +474,7 @@
     "year": 2017,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 3.93,
     "indicator": 3.8858530661809443,
     "fitted": 5.387412342653661,
@@ -352,6 +485,7 @@
     "year": 2017,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 5.5,
     "indicator": 5.457149317856347,
     "fitted": 5.518028126469819,
@@ -362,6 +496,7 @@
     "year": 2017,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 5.16,
     "indicator": 5.1254913819171355,
     "fitted": 5.4904586842240555,
@@ -372,6 +507,7 @@
     "year": 2018,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 5.08,
     "indicator": 5.3596826109738815,
     "fitted": 5.509926095868105,
@@ -382,6 +518,7 @@
     "year": 2018,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 4.27,
     "indicator": 1.68030391583871,
     "fitted": 5.204073566970943,
@@ -392,6 +529,7 @@
     "year": 2018,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 5.02,
     "indicator": 3.8453291401615353,
     "fitted": 5.384043745322197,
@@ -402,6 +540,7 @@
     "year": 2018,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 4.73,
     "indicator": 5.3142528405004885,
     "fitted": 5.506149694649911,
@@ -412,6 +551,7 @@
     "year": 2019,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 4.8,
     "indicator": 4.454706927175844,
     "fitted": 5.43469896530771,
@@ -422,6 +562,7 @@
     "year": 2019,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 3.98,
     "indicator": 3.6140250035924693,
     "fitted": 5.3648163265170705,
@@ -432,6 +573,7 @@
     "year": 2019,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 4.68,
     "indicator": 4.3499208479592655,
     "fitted": 5.425988503575684,
@@ -442,6 +584,7 @@
     "year": 2019,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 3.94,
     "indicator": 3.6258108569477754,
     "fitted": 5.365796038950232,
@@ -452,6 +595,7 @@
     "year": 2020,
     "q": 1,
     "set": "excluded",
+    "role": "excluded",
     "official": 2.01,
     "indicator": 0.7686029111685366,
     "fitted": 5.1282873864820635,
@@ -462,6 +606,7 @@
     "year": 2020,
     "q": 2,
     "set": "excluded",
+    "role": "excluded",
     "official": -5.74,
     "indicator": -19.735108522293878,
     "fitted": 3.4238931087216096,
@@ -472,6 +617,7 @@
     "year": 2020,
     "q": 3,
     "set": "excluded",
+    "role": "excluded",
     "official": -4.02,
     "indicator": -13.059824549831811,
     "fitted": 3.9787836631469142,
@@ -482,6 +628,7 @@
     "year": 2020,
     "q": 4,
     "set": "excluded",
+    "role": "excluded",
     "official": -2.22,
     "indicator": -8.579335793357924,
     "fitted": 4.3512293748848005,
@@ -492,6 +639,7 @@
     "year": 2021,
     "q": 1,
     "set": "excluded",
+    "role": "excluded",
     "official": -0.71,
     "indicator": -4.880188997637546,
     "fitted": 4.658725149573288,
@@ -502,6 +650,7 @@
     "year": 2021,
     "q": 2,
     "set": "excluded",
+    "role": "excluded",
     "official": 6.91,
     "indicator": 22.18574514038878,
     "fitted": 6.908611635578293,
@@ -512,6 +661,7 @@
     "year": 2021,
     "q": 3,
     "set": "excluded",
+    "role": "excluded",
     "official": 4.12,
     "indicator": 10.143388210302717,
     "fitted": 5.907577051717998,
@@ -522,6 +672,7 @@
     "year": 2021,
     "q": 4,
     "set": "excluded",
+    "role": "excluded",
     "official": 4.58,
     "indicator": 6.047282687040489,
     "fitted": 5.567083632387222,
@@ -532,6 +683,7 @@
     "year": 2022,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": 5.47,
     "indicator": 1.8450184501845213,
     "fitted": 5.217765649534338,
@@ -542,6 +694,7 @@
     "year": 2022,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 4.33,
     "indicator": 2.0080605246411753,
     "fitted": 5.231318706971764,
@@ -552,6 +705,7 @@
     "year": 2022,
     "q": 3,
     "set": "test",
+    "role": "tested",
     "official": 4.88,
     "indicator": 7.184185149469635,
     "fitted": 5.661589939580641,
@@ -562,6 +716,7 @@
     "year": 2022,
     "q": 4,
     "set": "test",
+    "role": "tested",
     "official": 5.35,
     "indicator": 4.8596479304017,
     "fitted": 5.468360145673444,
@@ -572,6 +727,7 @@
     "year": 2023,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": 4.67,
     "indicator": 3.5395763656633106,
     "fitted": 5.358627699014908,
@@ -582,6 +738,7 @@
     "year": 2023,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 4.56,
     "indicator": 1.4417411797324364,
     "fitted": 5.1842427688432045,
@@ -592,6 +749,7 @@
     "year": 2023,
     "q": 3,
     "set": "test",
+    "role": "tested",
     "official": 5.02,
     "indicator": 2.647644752907885,
     "fitted": 5.284484871660589,
@@ -602,6 +760,7 @@
     "year": 2023,
     "q": 4,
     "set": "test",
+    "role": "tested",
     "official": 4.49,
     "indicator": 2.022297122115635,
     "fitted": 5.232502140290604,
@@ -612,6 +771,7 @@
     "year": 2024,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": 4.64,
     "indicator": 2.8196500672947433,
     "fitted": 5.298783008587492,
@@ -622,6 +782,7 @@
     "year": 2024,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 4.63,
     "indicator": 2.86299965835326,
     "fitted": 5.302386492531516,
@@ -632,6 +793,7 @@
     "year": 2024,
     "q": 3,
     "set": "test",
+    "role": "tested",
     "official": 4.84,
     "indicator": 0.907781881925751,
     "fitted": 5.139856796347833,
@@ -642,6 +804,7 @@
     "year": 2024,
     "q": 4,
     "set": "test",
+    "role": "tested",
     "official": 4.89,
     "indicator": 3.894536213468869,
     "fitted": 5.388134139124437,
@@ -652,6 +815,7 @@
     "year": 2025,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": 4.31,
     "indicator": 3.11538713266577,
     "fitted": 5.3233664877091025,
@@ -662,6 +826,7 @@
     "year": 2025,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 5.6,
     "indicator": 4.530357380098327,
     "fitted": 5.44098749504485,
@@ -672,6 +837,7 @@
     "year": 2025,
     "q": 3,
     "set": "test",
+    "role": "tested",
     "official": 5.58,
     "indicator": 2.9408115150763026,
     "fitted": 5.308854691412048,
@@ -682,6 +848,7 @@
     "year": 2025,
     "q": 4,
     "set": "test",
+    "role": "tested",
     "official": 5.08,
     "indicator": 4.366171344707381,
     "fitted": 5.427339344556748,
@@ -692,6 +859,7 @@
     "year": 2026,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": 5.14,
     "indicator": 2.240558552840377,
     "fitted": 5.250645369373313,
@@ -702,6 +870,7 @@
     "year": 2026,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 5.32,
     "indicator": 6.145144890696486,
     "fitted": 5.575218539106992,
@@ -721,13 +890,13 @@
   "status": "pass",
   "words": {
    "label": "Agrees",
-   "mark": "=",
-   "gloss": "the evidence moves with the official figure"
+   "gloss": "no gap beyond the pass mark fixed in advance",
+   "plain": "agrees"
   },
   "plain": {
-   "what": "Port cargo",
    "sector": "sea transport",
-   "evidence": "cargo handled at five main ports"
+   "evidence": "cargo handled at five main ports",
+   "lead": "sea transport"
   },
   "pair": {
    "sector": "Angkutan Laut (sea transport); sensitivity: H. Transportasi dan Pergudangan",
@@ -757,6 +926,125 @@
    "n_test": 18,
    "margin_pp": 2.0
   },
+  "revisions": [
+   "On review: sensitivities that decide nothing (the fitted line's own uncertainty, an ordinary t test, the normal p) and descriptors (training R-squared, slope t, n) added; each row's role recorded. The registered outcome is unchanged.",
+   "On review: a sensitivity leaving out 2022 (the port series' coverage change) added; it decides nothing."
+  ],
+  "run_history": [
+   {
+    "computed": "2026-09-25T15:09:56Z",
+    "freeze_digest": null,
+    "outcome": "agrees",
+    "status": "pass"
+   },
+   {
+    "computed": "2026-09-25T19:21:38Z",
+    "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+    "outcome": "agrees",
+    "status": "pass"
+   },
+   {
+    "computed": "2026-09-25T19:22:31Z",
+    "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+    "outcome": "agrees",
+    "status": "pass"
+   }
+  ],
+  "descriptors": {
+   "r2_train": 0.020007993257147194,
+   "slope_t": 0.8331629672192141,
+   "n_fitted": 36,
+   "n_tested": 18,
+   "weak": true,
+   "weak_r2_below": 0.1
+  },
+  "weak_text": "A weak test: in the fitted years the evidence explained almost none of the official figure's movement (R² 0.020), so the fitted line stays close to the fitted years' average.",
+  "sensitivity_list": [
+   {
+    "key": "fit_uncertainty_ols",
+    "what": "counting the fitted line's own uncertainty (OLS)",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.7094693957694365,
+    "same_as_registered": true
+   },
+   {
+    "key": "fit_uncertainty_hac",
+    "what": "counting the fitted line's own uncertainty (Newey-West)",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.721159360799531,
+    "same_as_registered": true
+   },
+   {
+    "key": "iid_t",
+    "what": "an ordinary t test on the tested gaps",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.6022721106959403,
+    "same_as_registered": true
+   },
+   {
+    "key": "normal_p",
+    "what": "the normal distribution in place of Student's t",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.6681591232926638,
+    "same_as_registered": true
+   },
+   {
+    "key": "without_break_year",
+    "what": "leaving out 2022, when the port series changed coverage",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.4452520236770247,
+    "same_as_registered": true
+   }
+  ],
+  "sensitivities": {
+   "fit_uncertainty_ols": {
+    "se": 2.034605037237545,
+    "t": 0.3788772129542608,
+    "p": 0.7094693957694365,
+    "outcome_if_it_decided": "agrees",
+    "fit_cov": "OLS"
+   },
+   "fit_uncertainty_hac": {
+    "se": 2.124237267813928,
+    "t": 0.3628904819867725,
+    "p": 0.721159360799531,
+    "outcome_if_it_decided": "agrees",
+    "fit_cov": "Newey-West, 4 lags"
+   },
+   "iid_t": {
+    "p": 0.6022721106959403,
+    "outcome_if_it_decided": "agrees"
+   },
+   "normal_p": {
+    "p": 0.6681591232926638,
+    "outcome_if_it_decided": "agrees"
+   },
+   "without_break_year": {
+    "p": 0.4452520236770247,
+    "m": 1.7706144968830364,
+    "n": 14,
+    "first": "2023 Q1",
+    "outcome_if_it_decided": "agrees",
+    "break_year": 2022
+   }
+  },
+  "windows": {
+   "fitted": [
+    2011,
+    2019
+   ],
+   "tested": [
+    2022,
+    2026
+   ],
+   "excluded": [
+    2020,
+    2021
+   ]
+  },
+  "post_result": [
+   "The official transport-and-storage series includes air, rail and road passenger transport, which fell and recovered with the pandemic; cargo at five ports cannot see passengers."
+  ],
   "fit": {
    "a": 6.413691255840776,
    "b": 0.06259971898154179,
@@ -767,12 +1055,20 @@
     2019
    ],
    "b_se": 0.07513502333220139,
+   "slope_t": 0.8331629672192141,
    "resid_sd": 4.393351697158801,
    "train_periods": [
     2011,
     2019
+   ],
+   "fitted_span": [
+    "2011 Q1",
+    "2019 Q4"
    ]
   },
+  "margin_pp": 2.0,
+  "freq": "quarterly",
+  "lags": 4,
   "test": {
    "n": 18,
    "m": 0.770865485971261,
@@ -783,13 +1079,11 @@
    "df": 17,
    "first": "2022 Q1",
    "last": "2026 Q2",
+   "last_year": 2026,
    "official_mean": 7.732222222222221,
    "fitted_mean": 6.961356736250962,
    "indicator_mean": 8.748689120659959
   },
-  "margin_pp": 2.0,
-  "freq": "quarterly",
-  "lags": 4,
   "official_item": "3. Angkutan Laut",
   "indicator_info": {
    "series": [
@@ -806,6 +1100,7 @@
     "year": 2007,
     "q": 1,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 12.254923016225149,
     "fitted": 7.180845992796899,
@@ -816,6 +1111,7 @@
     "year": 2007,
     "q": 2,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 11.820711784618698,
     "fitted": 7.153664491719706,
@@ -826,6 +1122,7 @@
     "year": 2007,
     "q": 3,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 29.01931307893364,
     "fitted": 8.230292099619403,
@@ -836,6 +1133,7 @@
     "year": 2007,
     "q": 4,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 9.98149135669264,
     "fitted": 7.038529809786423,
@@ -846,6 +1144,7 @@
     "year": 2008,
     "q": 1,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 8.711785700117346,
     "fitted": 6.959046592495536,
@@ -856,6 +1155,7 @@
     "year": 2008,
     "q": 2,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 6.734316208741564,
     "fitted": 6.83525755804084,
@@ -866,6 +1166,7 @@
     "year": 2008,
     "q": 3,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": -15.470885586973104,
     "fitted": 5.445218165700675,
@@ -876,6 +1177,7 @@
     "year": 2008,
     "q": 4,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": -16.950437287161936,
     "fitted": 5.3525986450501915,
@@ -886,6 +1188,7 @@
     "year": 2009,
     "q": 1,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": -14.979057455546785,
     "fitted": 5.476006468515179,
@@ -896,6 +1199,7 @@
     "year": 2009,
     "q": 2,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": -6.592899456763101,
     "fitted": 6.000977602573847,
@@ -906,6 +1210,7 @@
     "year": 2009,
     "q": 3,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": -3.034388276180988,
     "fitted": 6.223739402470962,
@@ -916,6 +1221,7 @@
     "year": 2009,
     "q": 4,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 0.2912156232228291,
     "fitted": 6.43192127201756,
@@ -926,6 +1232,7 @@
     "year": 2010,
     "q": 1,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 3.241269008497505,
     "fitted": 6.616593784916301,
@@ -936,6 +1243,7 @@
     "year": 2010,
     "q": 2,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 2.729053475755716,
     "fitted": 6.584529236508684,
@@ -946,6 +1254,7 @@
     "year": 2010,
     "q": 3,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": -4.710425409244134,
     "fitted": 6.1188199489385795,
@@ -956,6 +1265,7 @@
     "year": 2010,
     "q": 4,
     "set": "before",
+    "role": "unused",
     "official": null,
     "indicator": 7.635975444895693,
     "fitted": 6.8917011728412,
@@ -966,6 +1276,7 @@
     "year": 2011,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 7.74,
     "indicator": 2.6733011707533727,
     "fitted": 6.581039157882964,
@@ -976,6 +1287,7 @@
     "year": 2011,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 8.01,
     "indicator": -4.976100649326332,
     "fitted": 6.10218875356908,
@@ -986,6 +1298,7 @@
     "year": 2011,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 9.9,
     "indicator": 5.3720379175836275,
     "fitted": 6.7499793198396985,
@@ -996,6 +1309,7 @@
     "year": 2011,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 7.94,
     "indicator": 7.269296625744404,
     "fitted": 6.868747181805846,
@@ -1006,6 +1320,7 @@
     "year": 2012,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 10.74,
     "indicator": 7.739561602717959,
     "fitted": 6.8981856372112516,
@@ -1016,6 +1331,7 @@
     "year": 2012,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 11.41,
     "indicator": 8.927945528035464,
     "fitted": 6.972578136978309,
@@ -1026,6 +1342,7 @@
     "year": 2012,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 7.86,
     "indicator": 8.867916329585501,
     "fitted": 6.968820326024654,
@@ -1036,6 +1353,7 @@
     "year": 2012,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 5.2,
     "indicator": 0.00418673706110706,
     "fitted": 6.413953344404251,
@@ -1046,6 +1364,7 @@
     "year": 2013,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 2.72,
     "indicator": 3.341189668869382,
     "fitted": 6.62284879017603,
@@ -1056,6 +1375,7 @@
     "year": 2013,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 4.83,
     "indicator": -1.272263092145709,
     "fitted": 6.334047943801868,
@@ -1066,6 +1386,7 @@
     "year": 2013,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 8.01,
     "indicator": -11.607597882067966,
     "fitted": 5.687058890372581,
@@ -1076,6 +1397,7 @@
     "year": 2013,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 12.04,
     "indicator": -9.421495572419214,
     "fitted": 5.8239082806214935,
@@ -1086,6 +1408,7 @@
     "year": 2014,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 13.85,
     "indicator": -16.938016898404317,
     "fitted": 5.35337615789606,
@@ -1096,6 +1419,7 @@
     "year": 2014,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 7.57,
     "indicator": 7.162294734108476,
     "fitted": 6.862048893458943,
@@ -1106,6 +1430,7 @@
     "year": 2014,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 7.23,
     "indicator": -12.346552425812984,
     "fitted": 5.64080054359401,
@@ -1116,6 +1441,7 @@
     "year": 2014,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 2.71,
     "indicator": 9.831594920924447,
     "fitted": 7.029146335031,
@@ -1126,6 +1452,7 @@
     "year": 2015,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": -2.75,
     "indicator": 0.6614516587267083,
     "fitted": 6.455097943796943,
@@ -1136,6 +1463,7 @@
     "year": 2015,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 1.32,
     "indicator": -14.263871556882734,
     "fitted": 5.52077690479111,
@@ -1146,6 +1474,7 @@
     "year": 2015,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 1.56,
     "indicator": -3.777613992062312,
     "fitted": 6.177213681516935,
@@ -1156,6 +1485,7 @@
     "year": 2015,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 9.36,
     "indicator": -12.960896266027365,
     "fitted": 5.602342791838549,
@@ -1166,6 +1496,7 @@
     "year": 2016,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 3.34,
     "indicator": 1.631588970810638,
     "fitted": 6.515828266906905,
@@ -1176,6 +1507,7 @@
     "year": 2016,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 1.55,
     "indicator": -7.256088356963108,
     "fitted": 5.959462163789648,
@@ -1186,6 +1518,7 @@
     "year": 2016,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 2.19,
     "indicator": 0.23492801161530963,
     "fitted": 6.428397683348787,
@@ -1196,6 +1529,7 @@
     "year": 2016,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": -1.78,
     "indicator": 0.6419198476623533,
     "fitted": 6.453875257913114,
@@ -1206,6 +1540,7 @@
     "year": 2017,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 0.85,
     "indicator": -3.135234073032278,
     "fitted": 6.217426483927601,
@@ -1216,6 +1551,7 @@
     "year": 2017,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 3.67,
     "indicator": 4.7743220161503785,
     "fitted": 6.712562472379178,
@@ -1226,6 +1562,7 @@
     "year": 2017,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 5.01,
     "indicator": 10.355506358590794,
     "fitted": 7.061943043800129,
@@ -1236,6 +1573,7 @@
     "year": 2017,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 8.72,
     "indicator": 4.947491276038796,
     "fitted": 6.723402819384434,
@@ -1246,6 +1584,7 @@
     "year": 2018,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 13.09,
     "indicator": -0.1786132830246645,
     "fitted": 6.402510114517062,
@@ -1256,6 +1595,7 @@
     "year": 2018,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 10.15,
     "indicator": -3.506051813294331,
     "fitted": 6.194213397593826,
@@ -1266,6 +1606,7 @@
     "year": 2018,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 4.17,
     "indicator": -10.381849050944258,
     "fitted": 5.763790422742879,
@@ -1276,6 +1617,7 @@
     "year": 2018,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 2.41,
     "indicator": -16.057401000176675,
     "fitted": 5.408502465655788,
@@ -1286,6 +1628,7 @@
     "year": 2019,
     "q": 1,
     "set": "train",
+    "role": "fitted",
     "official": 7.17,
     "indicator": 23.9174935856308,
     "fitted": 7.9109196330440925,
@@ -1296,6 +1639,7 @@
     "year": 2019,
     "q": 2,
     "set": "train",
+    "role": "fitted",
     "official": 8.2,
     "indicator": 22.49206973873852,
     "fitted": 7.8216885007990475,
@@ -1306,6 +1650,7 @@
     "year": 2019,
     "q": 3,
     "set": "train",
+    "role": "fitted",
     "official": 13.93,
     "indicator": 10.415985968858621,
     "fitted": 7.0657290504070085,
@@ -1316,6 +1661,7 @@
     "year": 2019,
     "q": 4,
     "set": "train",
+    "role": "fitted",
     "official": 12.45,
     "indicator": 10.413752073398985,
     "fitted": 7.0655892091790005,
@@ -1326,6 +1672,7 @@
     "year": 2020,
     "q": 1,
     "set": "excluded",
+    "role": "excluded",
     "official": 5.84,
     "indicator": -27.771613132823127,
     "fitted": 4.675196078061953,
@@ -1336,6 +1683,7 @@
     "year": 2020,
     "q": 2,
     "set": "excluded",
+    "role": "excluded",
     "official": -17.14,
     "indicator": -32.50618046895109,
     "fitted": 4.3788134933211555,
@@ -1346,6 +1694,7 @@
     "year": 2020,
     "q": 3,
     "set": "excluded",
+    "role": "excluded",
     "official": -5.32,
     "indicator": -12.914138948960641,
     "fitted": 5.6052697867472565,
@@ -1356,6 +1705,7 @@
     "year": 2020,
     "q": 4,
     "set": "excluded",
+    "role": "excluded",
     "official": -1.24,
     "indicator": -6.764866675766368,
     "fitted": 5.990212502990205,
@@ -1366,6 +1716,7 @@
     "year": 2021,
     "q": 1,
     "set": "excluded",
+    "role": "excluded",
     "official": -4.09,
     "indicator": 6.463658641352343,
     "fitted": 6.818314470382047,
@@ -1376,6 +1727,7 @@
     "year": 2021,
     "q": 2,
     "set": "excluded",
+    "role": "excluded",
     "official": 16.41,
     "indicator": 16.942006538108778,
     "fitted": 7.47425610410983,
@@ -1386,6 +1738,7 @@
     "year": 2021,
     "q": 3,
     "set": "excluded",
+    "role": "excluded",
     "official": 0.67,
     "indicator": 11.091271160992422,
     "fitted": 7.10800171366698,
@@ -1396,6 +1749,7 @@
     "year": 2021,
     "q": 4,
     "set": "excluded",
+    "role": "excluded",
     "official": 0.93,
     "indicator": 1.045469548295097,
     "fitted": 6.479137355767809,
@@ -1406,6 +1760,7 @@
     "year": 2022,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": -0.11,
     "indicator": 20.361070895071197,
     "fitted": 7.688288572035483,
@@ -1416,6 +1771,7 @@
     "year": 2022,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 4.64,
     "indicator": 14.050312298155854,
     "fitted": 7.293236857308234,
@@ -1426,6 +1782,7 @@
     "year": 2022,
     "q": 3,
     "set": "test",
+    "role": "tested",
     "official": 6.03,
     "indicator": 22.248452433176237,
     "fitted": 7.806438125931808,
@@ -1436,6 +1793,7 @@
     "year": 2022,
     "q": 4,
     "set": "test",
+    "role": "tested",
     "official": 9.51,
     "indicator": 28.45650790043921,
     "fitted": 8.195060653604294,
@@ -1446,6 +1804,7 @@
     "year": 2023,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": 19.0,
     "indicator": 8.828516290489397,
     "fitted": 6.966353894649377,
@@ -1456,6 +1815,7 @@
     "year": 2023,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 18.26,
     "indicator": 3.9811042158452548,
     "fitted": 6.66290726098892,
@@ -1466,6 +1826,7 @@
     "year": 2023,
     "q": 3,
     "set": "test",
+    "role": "tested",
     "official": 17.65,
     "indicator": 5.389478185893859,
     "fitted": 6.751071075734881,
@@ -1476,6 +1837,7 @@
     "year": 2023,
     "q": 4,
     "set": "test",
+    "role": "tested",
     "official": 8.04,
     "indicator": 4.799635108728051,
     "fitted": 6.714147064861094,
@@ -1486,6 +1848,7 @@
     "year": 2024,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": 3.99,
     "indicator": 0.99951611589435,
     "fitted": 6.476260683813285,
@@ -1496,6 +1859,7 @@
     "year": 2024,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 2.33,
     "indicator": 7.325611110232799,
     "fitted": 6.87227245270941,
@@ -1506,6 +1870,7 @@
     "year": 2024,
     "q": 3,
     "set": "test",
+    "role": "tested",
     "official": 0.6,
     "indicator": 6.853848727197787,
     "fitted": 6.842740260105355,
@@ -1516,6 +1881,7 @@
     "year": 2024,
     "q": 4,
     "set": "test",
+    "role": "tested",
     "official": 2.87,
     "indicator": -1.7555691093918302,
     "fitted": 6.303793122940172,
@@ -1526,6 +1892,7 @@
     "year": 2025,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": 6.87,
     "indicator": 7.3732995721129235,
     "fitted": 6.875257737021768,
@@ -1536,6 +1903,7 @@
     "year": 2025,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 9.8,
     "indicator": 2.5643238450387518,
     "fitted": 6.574217207917869,
@@ -1546,6 +1914,7 @@
     "year": 2025,
     "q": 3,
     "set": "test",
+    "role": "tested",
     "official": 10.19,
     "indicator": 2.710853153475079,
     "fitted": 6.583389901448543,
@@ -1556,6 +1925,7 @@
     "year": 2025,
     "q": 4,
     "set": "test",
+    "role": "tested",
     "official": 13.9,
     "indicator": 9.901165239117283,
     "fitted": 7.033501417399328,
@@ -1566,6 +1936,7 @@
     "year": 2026,
     "q": 1,
     "set": "test",
+    "role": "tested",
     "official": 1.19,
     "indicator": -1.7233335849918263,
     "fitted": 6.305811057708834,
@@ -1576,6 +1947,7 @@
     "year": 2026,
     "q": 2,
     "set": "test",
+    "role": "tested",
     "official": 4.42,
     "indicator": 15.111611775394906,
     "fitted": 7.359673906338655,
@@ -1584,7 +1956,7 @@
   ],
   "sensitivity": {
    "transport_and_storage": {
-    "what": "official H. Transportasi dan Pergudangan against the same port cargo",
+    "what": "official transport and storage against the same port cargo",
     "outcome_if_it_decided": "disagrees",
     "fit": {
      "a": 7.317752650482237,
@@ -1596,10 +1968,15 @@
       2019
      ],
      "b_se": 0.01816304620877438,
+     "slope_t": 0.16544123150540974,
      "resid_sd": 1.062043323445584,
      "train_periods": [
       2011,
       2019
+     ],
+     "fitted_span": [
+      "2011 Q1",
+      "2019 Q4"
      ]
     },
     "test": {
@@ -1612,6 +1989,7 @@
      "df": 17,
      "first": "2022 Q1",
      "last": "2026 Q2",
+     "last_year": 2026,
      "official_mean": 12.20722222222222,
      "fitted_mean": 7.344041732809831,
      "indicator_mean": 8.748689120659959
@@ -1630,10 +2008,15 @@
       2019
      ],
      "b_se": 0.11411722320678439,
+     "slope_t": 0.4965101581093687,
      "resid_sd": 4.473036888457569,
      "train_periods": [
       2018,
       2019
+     ],
+     "fitted_span": [
+      "2018 Q1",
+      "2019 Q4"
      ]
     },
     "test": {
@@ -1646,6 +2029,7 @@
      "df": 17,
      "first": "2022 Q1",
      "last": "2026 Q2",
+     "last_year": 2026,
      "official_mean": 7.732222222222221,
      "fitted_mean": 9.516952253869839,
      "indicator_mean": 12.858259206849958
@@ -1665,13 +2049,13 @@
   "status": "pass",
   "words": {
    "label": "Agrees",
-   "mark": "=",
-   "gloss": "the evidence moves with the official figure"
+   "gloss": "no gap beyond the pass mark fixed in advance",
+   "plain": "agrees"
   },
   "plain": {
-   "what": "Electricity",
    "sector": "electricity and gas supply",
-   "evidence": "electricity delivered to customers"
+   "evidence": "electricity delivered to customers",
+   "lead": "electricity"
   },
   "pair": {
    "sector": "D. Pengadaan Listrik dan Gas (electricity and gas)",
@@ -1702,6 +2086,107 @@
    "n_test": 3,
    "margin_pp": 1.5
   },
+  "revisions": [
+   "On review: sensitivities that decide nothing (the fitted line's own uncertainty, an ordinary t test, the normal p) and descriptors (training R-squared, slope t, n) added; each row's role recorded. The registered outcome is unchanged."
+  ],
+  "run_history": [
+   {
+    "computed": "2026-09-25T15:09:56Z",
+    "freeze_digest": null,
+    "outcome": "agrees",
+    "status": "pass"
+   },
+   {
+    "computed": "2026-09-25T19:21:38Z",
+    "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+    "outcome": "agrees",
+    "status": "pass"
+   },
+   {
+    "computed": "2026-09-25T19:22:31Z",
+    "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+    "outcome": "agrees",
+    "status": "pass"
+   }
+  ],
+  "descriptors": {
+   "r2_train": 0.8048009890619535,
+   "slope_t": 4.061022914175114,
+   "n_fitted": 6,
+   "n_tested": 3,
+   "weak": false,
+   "weak_r2_below": 0.1
+  },
+  "weak_text": null,
+  "sensitivity_list": [
+   {
+    "key": "fit_uncertainty_ols",
+    "what": "counting the fitted line's own uncertainty (OLS)",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.8432644888271624,
+    "same_as_registered": true
+   },
+   {
+    "key": "fit_uncertainty_hac",
+    "what": "counting the fitted line's own uncertainty (Newey-West)",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.7854174886113381,
+    "same_as_registered": true
+   },
+   {
+    "key": "iid_t",
+    "what": "an ordinary t test on the tested gaps",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.7773750970787927,
+    "same_as_registered": true
+   },
+   {
+    "key": "normal_p",
+    "what": "the normal distribution in place of Student's t",
+    "outcome_if_it_decided": "agrees",
+    "p": 0.6922843578556852,
+    "same_as_registered": true
+   }
+  ],
+  "sensitivities": {
+   "fit_uncertainty_ols": {
+    "se": 0.7262352241517102,
+    "t": 0.22443131923885193,
+    "p": 0.8432644888271624,
+    "outcome_if_it_decided": "agrees",
+    "fit_cov": "OLS"
+   },
+   "fit_uncertainty_hac": {
+    "se": 0.5245842478413811,
+    "t": 0.3107030569537327,
+    "p": 0.7854174886113381,
+    "outcome_if_it_decided": "agrees",
+    "fit_cov": "Newey-West, 1 lags"
+   },
+   "iid_t": {
+    "p": 0.7773750970787927,
+    "outcome_if_it_decided": "agrees"
+   },
+   "normal_p": {
+    "p": 0.6922843578556852,
+    "outcome_if_it_decided": "agrees"
+   }
+  },
+  "windows": {
+   "fitted": [
+    2012,
+    2019
+   ],
+   "tested": [
+    2022,
+    2024
+   ],
+   "excluded": [
+    2020,
+    2021
+   ]
+  },
+  "post_result": null,
   "fit": {
    "a": -0.6006870520128209,
    "b": 0.9897422896212076,
@@ -1712,12 +2197,20 @@
     2019
    ],
    "b_se": 0.24371748461858822,
+   "slope_t": 4.061022914175114,
    "resid_sd": 1.4652013475563284,
    "train_periods": [
     2012,
     2019
+   ],
+   "fitted_span": [
+    "2012",
+    "2019"
    ]
   },
+  "margin_pp": 1.5,
+  "freq": "annual",
+  "lags": 1,
   "test": {
    "n": 3,
    "m": 0.16298992943409166,
@@ -1728,13 +2221,11 @@
    "df": 2,
    "first": "2022",
    "last": "2024",
+   "last_year": 2024,
    "official_mean": 5.43,
    "fitted_mean": 5.267010070565909,
    "indicator_mean": 5.928510061770123
   },
-  "margin_pp": 1.5,
-  "freq": "annual",
-  "lags": 1,
   "official_item": "D. Pengadaan Listrik dan Gas",
   "indicator_info": {
    "provinces_per_year": {
@@ -1752,6 +2243,10 @@
     "2023": 34,
     "2024": 34
    },
+   "years": [
+    2011,
+    2024
+   ],
    "years_missing": [
     2016
    ],
@@ -1763,6 +2258,7 @@
     "year": 2011,
     "q": 0,
     "set": "train",
+    "role": "unused",
     "official": 5.69,
     "indicator": null,
     "fitted": null,
@@ -1773,6 +2269,7 @@
     "year": 2012,
     "q": 0,
     "set": "train",
+    "role": "fitted",
     "official": 10.06,
     "indicator": 9.859819061608155,
     "fitted": 9.15799284127406,
@@ -1783,6 +2280,7 @@
     "year": 2013,
     "q": 0,
     "set": "train",
+    "role": "fitted",
     "official": 5.23,
     "indicator": 8.030472072897222,
     "fitted": 7.34741076415564,
@@ -1793,6 +2291,7 @@
     "year": 2014,
     "q": 0,
     "set": "train",
+    "role": "fitted",
     "official": 5.9,
     "indicator": 5.673533645449247,
     "fitted": 5.014649128477073,
@@ -1803,6 +2302,7 @@
     "year": 2015,
     "q": 0,
     "set": "train",
+    "role": "fitted",
     "official": 0.9,
     "indicator": 2.638768358716015,
     "fitted": 2.0110135851227637,
@@ -1813,6 +2313,7 @@
     "year": 2016,
     "q": 0,
     "set": "train",
+    "role": "unused",
     "official": 5.39,
     "indicator": null,
     "fitted": null,
@@ -1823,6 +2324,7 @@
     "year": 2017,
     "q": 0,
     "set": "train",
+    "role": "unused",
     "official": 1.54,
     "indicator": null,
     "fitted": null,
@@ -1833,6 +2335,7 @@
     "year": 2018,
     "q": 0,
     "set": "train",
+    "role": "fitted",
     "official": 5.47,
     "indicator": 5.750965227561511,
     "fitted": 5.091286439845858,
@@ -1843,6 +2346,7 @@
     "year": 2019,
     "q": 0,
     "set": "train",
+    "role": "fitted",
     "official": 4.04,
     "indicator": 3.615420226720767,
     "fitted": 2.9776472411246164,
@@ -1853,6 +2357,7 @@
     "year": 2020,
     "q": 0,
     "set": "excluded",
+    "role": "excluded",
     "official": -2.34,
     "indicator": -2.522772355906844,
     "fitted": -3.0975815397411486,
@@ -1863,6 +2368,7 @@
     "year": 2021,
     "q": 0,
     "set": "excluded",
+    "role": "excluded",
     "official": 5.55,
     "indicator": 6.722565395228375,
     "fitted": 6.052920214388809,
@@ -1873,6 +2379,7 @@
     "year": 2022,
     "q": 0,
     "set": "test",
+    "role": "tested",
     "official": 6.61,
     "indicator": 6.259734244971904,
     "fitted": 5.594836652025952,
@@ -1883,6 +2390,7 @@
     "year": 2023,
     "q": 0,
     "set": "test",
+    "role": "tested",
     "official": 4.91,
     "indicator": 5.360239139560474,
     "fitted": 4.704568306892975,
@@ -1893,6 +2401,7 @@
     "year": 2024,
     "q": 0,
     "set": "test",
+    "role": "tested",
     "official": 4.77,
     "indicator": 6.165556800777994,
     "fitted": 5.501625252778798,
@@ -1903,6 +2412,7 @@
     "year": 2025,
     "q": 0,
     "set": "test",
+    "role": "unused",
     "official": 3.1,
     "indicator": null,
     "fitted": null,
@@ -1925,13 +2435,13 @@
   "status": "fail",
   "words": {
    "label": "Disagrees",
-   "mark": "≠",
-   "gloss": "the evidence and the official figure part company here"
+   "gloss": "a gap beyond the pass mark fixed in advance, too steady to be chance",
+   "plain": "differs from the official figure by more than the pass mark allows"
   },
   "plain": {
-   "what": "Mining output",
    "sector": "coal mining and metal-ore mining",
-   "evidence": "tonnes of coal and of nickel ore mined"
+   "evidence": "tonnes of coal and of nickel ore mined",
+   "lead": "mining"
   },
   "pair": {
    "sector": "2. Pertambangan Batubara dan Lignit (coal mining); second clause: 3. Pertambangan Bijih Logam (metal ores) against nickel ore tonnage",
@@ -1977,13 +2487,99 @@
     "margin_pp": 5.0
    }
   },
+  "revisions": [
+   "On review: sensitivities that decide nothing (the fitted line's own uncertainty, an ordinary t test, the normal p) and descriptors (training R-squared, slope t, n) added; each row's role recorded. The registered outcome is unchanged."
+  ],
+  "run_history": [
+   {
+    "computed": "2026-09-25T15:09:56Z",
+    "freeze_digest": null,
+    "outcome": "disagrees",
+    "status": "fail"
+   },
+   {
+    "computed": "2026-09-25T19:21:38Z",
+    "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+    "outcome": "disagrees",
+    "status": "fail"
+   },
+   {
+    "computed": "2026-09-25T19:22:31Z",
+    "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+    "outcome": "disagrees",
+    "status": "fail"
+   }
+  ],
+  "descriptors": {
+   "weak": true
+  },
+  "weak_text": null,
+  "sensitivity_list": [
+   {
+    "key": "fit_uncertainty_ols",
+    "what": "counting the fitted line's own uncertainty (OLS)",
+    "outcome_if_it_decided": "inconclusive",
+    "p": null,
+    "same_as_registered": false
+   },
+   {
+    "key": "fit_uncertainty_hac",
+    "what": "counting the fitted line's own uncertainty (Newey-West)",
+    "outcome_if_it_decided": "inconclusive",
+    "p": null,
+    "same_as_registered": false
+   },
+   {
+    "key": "iid_t",
+    "what": "an ordinary t test on the tested gaps",
+    "outcome_if_it_decided": "disagrees",
+    "p": null,
+    "same_as_registered": true
+   },
+   {
+    "key": "normal_p",
+    "what": "the normal distribution in place of Student's t",
+    "outcome_if_it_decided": "disagrees",
+    "p": null,
+    "same_as_registered": true
+   }
+  ],
+  "sensitivities": {
+   "fit_uncertainty_ols": {
+    "outcome_if_it_decided": "inconclusive",
+    "coal": "agrees",
+    "metal_ores": "inconclusive"
+   },
+   "fit_uncertainty_hac": {
+    "outcome_if_it_decided": "inconclusive",
+    "coal": "agrees",
+    "metal_ores": "inconclusive"
+   },
+   "iid_t": {
+    "outcome_if_it_decided": "disagrees",
+    "coal": "agrees",
+    "metal_ores": "disagrees"
+   },
+   "normal_p": {
+    "outcome_if_it_decided": "disagrees",
+    "coal": "inconclusive",
+    "metal_ores": "disagrees"
+   }
+  },
+  "windows": null,
+  "post_result": [
+   "Indonesia banned exports of unprocessed nickel ore from January 2014, allowed some again from 2017 and banned them again from January 2020. Three of the four fitted years (2014, 2018 and 2019) fall on those changes, and nickel ore tonnes moved sharply in each: −85.0% in 2014, +83.2% in 2018 and +59.0% in 2019. That is a break in the ore series itself, not a change at a single mine.",
+   "Since the 2020 ban, ore goes to smelters in Indonesia, and the value those smelters add is counted in manufacturing (basic metals), not in metal-ore mining.",
+   "How ore is valued also changed once it could no longer be exported: domestic sales are priced against a government benchmark price.",
+   "The sector also includes copper and gold from Grasberg, whose move to underground mining ran through the same years. Official metal-ore growth was −15.2% in 2019, then +20.3% and +22.8% in the two years after."
+  ],
   "clauses": {
    "coal": {
     "outcome": "agrees",
     "words": {
      "label": "Agrees",
-     "mark": "=",
-     "gloss": "the evidence moves with the official figure"
+     "gloss": "no gap beyond the pass mark fixed in advance",
+     "plain": "agrees"
     },
     "fit": {
      "a": 3.095649830054536,
@@ -1995,10 +2591,15 @@
       2019
      ],
      "b_se": 0.21748605631549345,
+     "slope_t": 2.676119609378518,
      "resid_sd": 7.101921794889438,
      "train_periods": [
       2011,
       2019
+     ],
+     "fitted_span": [
+      "2011",
+      "2019"
      ]
     },
     "margin_pp": 3.0,
@@ -2014,10 +2615,88 @@
      "df": 2,
      "first": "2022",
      "last": "2024",
+     "last_year": 2024,
      "official_mean": 8.316666666666666,
      "fitted_mean": 9.415691865576303,
      "indicator_mean": 10.858829853296387
     },
+    "descriptors": {
+     "r2_train": 0.5888704319641409,
+     "slope_t": 2.676119609378518,
+     "n_fitted": 7,
+     "n_tested": 3,
+     "weak": false,
+     "weak_r2_below": 0.1
+    },
+    "weak_text": null,
+    "windows": {
+     "fitted": [
+      2011,
+      2019
+     ],
+     "tested": [
+      2022,
+      2024
+     ],
+     "excluded": [
+      2020,
+      2021
+     ]
+    },
+    "sensitivities": {
+     "fit_uncertainty_ols": {
+      "se": 2.7580376946087752,
+      "t": -0.3984808478353782,
+      "p": 0.7287919618786309,
+      "outcome_if_it_decided": "agrees",
+      "fit_cov": "OLS"
+     },
+     "fit_uncertainty_hac": {
+      "se": 2.9443171658194442,
+      "t": -0.37326997636946585,
+      "p": 0.7447979725380314,
+      "outcome_if_it_decided": "agrees",
+      "fit_cov": "Newey-West, 1 lags"
+     },
+     "iid_t": {
+      "p": 0.12536424729794302,
+      "outcome_if_it_decided": "agrees"
+     },
+     "normal_p": {
+      "p": 0.00016176517395240572,
+      "outcome_if_it_decided": "inconclusive"
+     }
+    },
+    "sensitivity_list": [
+     {
+      "key": "fit_uncertainty_ols",
+      "what": "counting the fitted line's own uncertainty (OLS)",
+      "outcome_if_it_decided": "agrees",
+      "p": 0.7287919618786309,
+      "same_as_registered": true
+     },
+     {
+      "key": "fit_uncertainty_hac",
+      "what": "counting the fitted line's own uncertainty (Newey-West)",
+      "outcome_if_it_decided": "agrees",
+      "p": 0.7447979725380314,
+      "same_as_registered": true
+     },
+     {
+      "key": "iid_t",
+      "what": "an ordinary t test on the tested gaps",
+      "outcome_if_it_decided": "agrees",
+      "p": 0.12536424729794302,
+      "same_as_registered": true
+     },
+     {
+      "key": "normal_p",
+      "what": "the normal distribution in place of Student's t",
+      "outcome_if_it_decided": "inconclusive",
+      "p": 0.00016176517395240572,
+      "same_as_registered": false
+     }
+    ],
     "official_item": "2. Pertambangan Batubara dan Lignit",
     "indicator_info": {
      "item": "Batu Bara",
@@ -2035,6 +2714,7 @@
       "year": 2007,
       "q": 0,
       "set": "before",
+      "role": "unused",
       "official": null,
       "indicator": 16.247245280539335,
       "fitted": 12.551850407989733,
@@ -2045,6 +2725,7 @@
       "year": 2008,
       "q": 0,
       "set": "before",
+      "role": "unused",
       "official": null,
       "indicator": -5.1588687193404485,
       "fitted": 0.09309176418039522,
@@ -2055,6 +2736,7 @@
       "year": 2009,
       "q": 0,
       "set": "before",
+      "role": "unused",
       "official": null,
       "indicator": 27.874949195269384,
       "fitted": 19.319391525266422,
@@ -2065,6 +2747,7 @@
       "year": 2010,
       "q": 0,
       "set": "before",
+      "role": "unused",
       "official": null,
       "indicator": 42.183566790976876,
       "fitted": 27.64727453815163,
@@ -2075,6 +2758,7 @@
       "year": 2011,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": 23.96,
       "indicator": 27.7996017979429,
       "fitted": 19.275537931020633,
@@ -2085,6 +2769,7 @@
       "year": 2012,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": 15.73,
       "indicator": 12.156426042026226,
       "fitted": 10.170917112559605,
@@ -2095,6 +2780,7 @@
       "year": 2013,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": 7.37,
       "indicator": -1.6823088535311892,
       "fitted": 2.1165146180022045,
@@ -2105,6 +2791,7 @@
       "year": 2014,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": 1.41,
       "indicator": -4.9556154223671545,
       "fitted": 0.21138898387019944,
@@ -2115,6 +2802,7 @@
       "year": 2015,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": -7.31,
       "indicator": -6.8552909943858324,
       "fitted": -0.8942577231152002,
@@ -2125,6 +2813,7 @@
       "year": 2016,
       "q": 0,
       "set": "train",
+      "role": "unused",
       "official": -4.14,
       "indicator": null,
       "fitted": null,
@@ -2135,6 +2824,7 @@
       "year": 2017,
       "q": 0,
       "set": "train",
+      "role": "unused",
       "official": 1.52,
       "indicator": null,
       "fitted": null,
@@ -2145,6 +2835,7 @@
       "year": 2018,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": 4.01,
       "indicator": 21.014784315612168,
       "fitted": 15.326647279726732,
@@ -2155,6 +2846,7 @@
       "year": 2019,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": 10.2,
       "indicator": 10.425097968720976,
       "fitted": 9.163251797935818,
@@ -2165,6 +2857,7 @@
       "year": 2020,
       "q": 0,
       "set": "excluded",
+      "role": "excluded",
       "official": -5.43,
       "indicator": -8.198132540405222,
       "fitted": -1.675816614132473,
@@ -2175,6 +2868,7 @@
       "year": 2021,
       "q": 0,
       "set": "excluded",
+      "role": "excluded",
       "official": 6.6,
       "indicator": 8.559785298987421,
       "fitted": 8.077604942669115,
@@ -2185,6 +2879,7 @@
       "year": 2022,
       "q": 0,
       "set": "test",
+      "role": "tested",
       "official": 8.11,
       "indicator": 11.944089822557768,
       "fitted": 10.047333462126307,
@@ -2195,6 +2890,7 @@
       "year": 2023,
       "q": 0,
       "set": "test",
+      "role": "tested",
       "official": 10.02,
       "indicator": 12.770005121527927,
       "fitted": 10.528031610802739,
@@ -2205,6 +2901,7 @@
       "year": 2024,
       "q": 0,
       "set": "test",
+      "role": "tested",
       "official": 6.82,
       "indicator": 7.86239461580347,
       "fitted": 7.671710523799864,
@@ -2215,19 +2912,21 @@
       "year": 2025,
       "q": 0,
       "set": "test",
+      "role": "unused",
       "official": -1.26,
       "indicator": null,
       "fitted": null,
       "gap": null
      }
-    ]
+    ],
+    "name": "coal"
    },
    "metal_ores": {
     "outcome": "disagrees",
     "words": {
      "label": "Disagrees",
-     "mark": "≠",
-     "gloss": "the evidence and the official figure part company here"
+     "gloss": "a gap beyond the pass mark fixed in advance, too steady to be chance",
+     "plain": "differs from the official figure by more than the pass mark allows"
     },
     "fit": {
      "a": -4.421994252332174,
@@ -2239,10 +2938,15 @@
       2019
      ],
      "b_se": 0.10217801964528322,
+     "slope_t": 0.07613639004356482,
      "resid_sd": 13.244970376918017,
      "train_periods": [
       2014,
       2019
+     ],
+     "fitted_span": [
+      "2014",
+      "2019"
      ]
     },
     "margin_pp": 5.0,
@@ -2258,10 +2962,88 @@
      "df": 2,
      "first": "2022",
      "last": "2024",
+     "last_year": 2024,
      "official_mean": 11.603333333333333,
      "fitted_mean": -4.07379931333291,
      "indicator_mean": 44.758208185579626
     },
+    "descriptors": {
+     "r2_train": 0.002889998644771352,
+     "slope_t": 0.07613639004356482,
+     "n_fitted": 4,
+     "n_tested": 3,
+     "weak": true,
+     "weak_r2_below": 0.1
+    },
+    "weak_text": "A weak test: in the fitted years the evidence explained almost none of the official figure's movement (R² 0.003), so the fitted line stays close to the fitted years' average.",
+    "windows": {
+     "fitted": [
+      2014,
+      2019
+     ],
+     "tested": [
+      2022,
+      2024
+     ],
+     "excluded": [
+      2020,
+      2021
+     ]
+    },
+    "sensitivities": {
+     "fit_uncertainty_ols": {
+      "se": 7.693777172143022,
+      "t": 2.037637989234817,
+      "p": 0.17847653100301725,
+      "outcome_if_it_decided": "inconclusive",
+      "fit_cov": "OLS"
+     },
+     "fit_uncertainty_hac": {
+      "se": 4.410831245919228,
+      "t": 3.5542354201762465,
+      "p": 0.07085050078648301,
+      "outcome_if_it_decided": "inconclusive",
+      "fit_cov": "Newey-West, 1 lags"
+     },
+     "iid_t": {
+      "p": 0.03886236671044274,
+      "outcome_if_it_decided": "disagrees"
+     },
+     "normal_p": {
+      "p": 5.406322791952445e-11,
+      "outcome_if_it_decided": "disagrees"
+     }
+    },
+    "sensitivity_list": [
+     {
+      "key": "fit_uncertainty_ols",
+      "what": "counting the fitted line's own uncertainty (OLS)",
+      "outcome_if_it_decided": "inconclusive",
+      "p": 0.17847653100301725,
+      "same_as_registered": false
+     },
+     {
+      "key": "fit_uncertainty_hac",
+      "what": "counting the fitted line's own uncertainty (Newey-West)",
+      "outcome_if_it_decided": "inconclusive",
+      "p": 0.07085050078648301,
+      "same_as_registered": false
+     },
+     {
+      "key": "iid_t",
+      "what": "an ordinary t test on the tested gaps",
+      "outcome_if_it_decided": "disagrees",
+      "p": 0.03886236671044274,
+      "same_as_registered": true
+     },
+     {
+      "key": "normal_p",
+      "what": "the normal distribution in place of Student's t",
+      "outcome_if_it_decided": "disagrees",
+      "p": 5.406322791952445e-11,
+      "same_as_registered": true
+     }
+    ],
     "official_item": "3. Pertambangan Bijih Logam",
     "indicator_info": {
      "item": "Bijih Nikel",
@@ -2279,6 +3061,7 @@
       "year": 2011,
       "q": 0,
       "set": "train",
+      "role": "unused",
       "official": -12.66,
       "indicator": null,
       "fitted": null,
@@ -2289,6 +3072,7 @@
       "year": 2012,
       "q": 0,
       "set": "train",
+      "role": "unused",
       "official": -3.98,
       "indicator": null,
       "fitted": null,
@@ -2299,6 +3083,7 @@
       "year": 2013,
       "q": 0,
       "set": "train",
+      "role": "unused",
       "official": 7.63,
       "indicator": null,
       "fitted": null,
@@ -2309,6 +3094,7 @@
       "year": 2014,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": -0.36,
       "indicator": -84.99751046881015,
       "fitted": -5.083229457505374,
@@ -2319,6 +3105,7 @@
       "year": 2015,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": -10.74,
       "indicator": 0.3540164432299209,
       "fitted": -4.419240193605245,
@@ -2329,6 +3116,7 @@
       "year": 2016,
       "q": 0,
       "set": "train",
+      "role": "unused",
       "official": 1.82,
       "indicator": null,
       "fitted": null,
@@ -2339,6 +3127,7 @@
       "year": 2017,
       "q": 0,
       "set": "train",
+      "role": "unused",
       "official": 6.55,
       "indicator": null,
       "fitted": null,
@@ -2349,6 +3138,7 @@
       "year": 2018,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": 9.01,
       "indicator": 83.21551686927657,
       "fitted": -3.7746220049903947,
@@ -2359,6 +3149,7 @@
       "year": 2019,
       "q": 0,
       "set": "train",
+      "role": "fitted",
       "official": -15.15,
       "indicator": 59.01252535081267,
       "fitted": -3.962908343898983,
@@ -2369,6 +3160,7 @@
       "year": 2020,
       "q": 0,
       "set": "excluded",
+      "role": "excluded",
       "official": 20.26,
       "indicator": -21.178889732538696,
       "fitted": -4.586754695554504,
@@ -2379,6 +3171,7 @@
       "year": 2021,
       "q": 0,
       "set": "excluded",
+      "role": "excluded",
       "official": 22.84,
       "indicator": 36.36521629692655,
       "fitted": -4.139092304655839,
@@ -2389,6 +3182,7 @@
       "year": 2022,
       "q": 0,
       "set": "test",
+      "role": "tested",
       "official": 18.01,
       "indicator": 49.88273825186666,
       "fitted": -4.0339332081833845,
@@ -2399,6 +3193,7 @@
       "year": 2023,
       "q": 0,
       "set": "test",
+      "role": "tested",
       "official": 8.5,
       "indicator": 40.344465644938566,
       "fitted": -4.1081358714079075,
@@ -2409,6 +3204,7 @@
       "year": 2024,
       "q": 0,
       "set": "test",
+      "role": "tested",
       "official": 8.3,
       "indicator": 44.047420659933636,
       "fitted": -4.07932886040744,
@@ -2419,13 +3215,23 @@
       "year": 2025,
       "q": 0,
       "set": "test",
+      "role": "unused",
       "official": -7.92,
       "indicator": null,
       "fitted": null,
       "gap": null
      }
-    ]
+    ],
+    "name": "metal ores"
    }
+  },
+  "holds": {
+   "holds": false,
+   "under": [
+    "fit_uncertainty_ols",
+    "fit_uncertainty_hac"
+   ],
+   "words": "counting the fitted line's own uncertainty"
   }
  },
  {
@@ -2440,13 +3246,13 @@
   "status": "disclosed",
   "words": {
    "label": "Inconclusive",
-   "mark": "?",
-   "gloss": "the evidence cannot settle it either way"
+   "gloss": "the evidence cannot decide either way",
+   "plain": "cannot decide"
   },
   "plain": {
-   "what": "Provinces",
    "sector": "growth in each province",
-   "evidence": "growth in each province's electricity use"
+   "evidence": "growth in each province's electricity use",
+   "lead": "provinces"
   },
   "pair": null,
   "caveats": {
@@ -2470,6 +3276,48 @@
     2024
    ]
   },
+  "revisions": [
+   "On review: the province rule reworded to what is applied; row roles and the years reaching the agree bar recorded. Outcome unchanged."
+  ],
+  "run_history": [
+   {
+    "computed": "2026-09-25T15:09:56Z",
+    "freeze_digest": null,
+    "outcome": "inconclusive",
+    "status": "disclosed"
+   },
+   {
+    "computed": "2026-09-25T19:21:38Z",
+    "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+    "outcome": "inconclusive",
+    "status": "disclosed"
+   },
+   {
+    "computed": "2026-09-25T19:22:31Z",
+    "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+    "outcome": "inconclusive",
+    "status": "disclosed"
+   }
+  ],
+  "descriptors": null,
+  "weak_text": null,
+  "sensitivity_list": null,
+  "sensitivities": null,
+  "windows": {
+   "fitted": [
+    2012,
+    2019
+   ],
+   "tested": [
+    2022,
+    2024
+   ],
+   "excluded": [
+    2020,
+    2021
+   ]
+  },
+  "post_result": null,
   "median_rho_test": 0.1763358086408802,
   "median_rho_train": 0.11089217004363808,
   "test_years": [
@@ -2485,12 +3333,22 @@
    2018,
    2019
   ],
-  "province_rule": "Papua, Papua Barat and the four provinces created from them in 2022 are left out of every year (their boundaries changed and the electricity table keeps the old ones). Kalimantan Timur and Kalimantan Utara enter from growth year 2014, when both sources report them separately in the year and the year before.",
-  "holes": "The electricity table has no 2016, so provincial electricity growth for 2016 and 2017 cannot be computed; those years are absent from both medians.",
+  "years_at_or_above_agree": [
+   2020,
+   2021,
+   2024
+  ],
+  "province_rule": "Papua, Papua Barat and the four provinces created from them in 2022 are dropped from every year. Kalimantan Timur and Kalimantan Utara enter from growth year 2014.",
+  "kaltim_from": 2014,
+  "holes_years": [
+   2016,
+   2017
+  ],
   "years": [
    {
     "year": 2012,
     "set": "train",
+    "role": "fitted",
     "n": 30,
     "rho": 0.19608281488620002,
     "p": 0.29904725940236737,
@@ -2650,6 +3508,7 @@
    {
     "year": 2013,
     "set": "train",
+    "role": "fitted",
     "n": 30,
     "rho": 0.1021702996260551,
     "p": 0.5911015697023886,
@@ -2809,6 +3668,7 @@
    {
     "year": 2014,
     "set": "train",
+    "role": "fitted",
     "n": 32,
     "rho": 0.1288607832375663,
     "p": 0.48212815115611,
@@ -2978,6 +3838,7 @@
    {
     "year": 2015,
     "set": "train",
+    "role": "fitted",
     "n": 32,
     "rho": 0.11071395885560463,
     "p": 0.5463528269135962,
@@ -3147,6 +4008,7 @@
    {
     "year": 2018,
     "set": "train",
+    "role": "fitted",
     "n": 32,
     "rho": 0.11107038123167154,
     "p": 0.5450538066581164,
@@ -3316,6 +4178,7 @@
    {
     "year": 2019,
     "set": "train",
+    "role": "fitted",
     "n": 32,
     "rho": -0.09091742316619186,
     "p": 0.6206908547712351,
@@ -3485,6 +4348,7 @@
    {
     "year": 2020,
     "set": "excluded",
+    "role": "excluded",
     "n": 32,
     "rho": 0.5631530800399752,
     "p": 0.000791545355773151,
@@ -3654,6 +4518,7 @@
    {
     "year": 2021,
     "set": "excluded",
+    "role": "excluded",
     "n": 32,
     "rho": 0.4189882697947213,
     "p": 0.01699341075001689,
@@ -3823,6 +4688,7 @@
    {
     "year": 2022,
     "set": "test",
+    "role": "tested",
     "n": 32,
     "rho": -0.007148748998954603,
     "p": 0.9690251850559549,
@@ -3992,6 +4858,7 @@
    {
     "year": 2023,
     "set": "test",
+    "role": "tested",
     "n": 32,
     "rho": 0.1763358086408802,
     "p": 0.3343381879236883,
@@ -4161,6 +5028,7 @@
    {
     "year": 2024,
     "set": "test",
+    "role": "tested",
     "n": 32,
     "rho": 0.455345750186455,
     "p": 0.008825179758982287,
@@ -4342,13 +5210,13 @@
   "status": "pass",
   "words": {
    "label": "Agrees",
-   "mark": "=",
-   "gloss": "the evidence moves with the official figure"
+   "gloss": "no gap beyond the pass mark fixed in advance",
+   "plain": "agrees"
   },
   "plain": {
-   "what": "Household spending",
    "sector": "household consumption in each province",
-   "evidence": "spending per person in the national household survey"
+   "evidence": "spending per person in the national household survey",
+   "lead": "household spending"
   },
   "pair": null,
   "caveats": {
@@ -4369,16 +5237,67 @@
    "n_in_band": 32,
    "n_provinces": 32
   },
+  "revisions": [
+   "On review: band years, row roles and band widths recorded. Outcome unchanged."
+  ],
+  "run_history": [
+   {
+    "computed": "2026-09-25T15:09:56Z",
+    "freeze_digest": null,
+    "outcome": "agrees",
+    "status": "pass"
+   },
+   {
+    "computed": "2026-09-25T19:21:39Z",
+    "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+    "outcome": "agrees",
+    "status": "pass"
+   },
+   {
+    "computed": "2026-09-25T19:22:32Z",
+    "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+    "outcome": "agrees",
+    "status": "pass"
+   }
+  ],
+  "descriptors": {
+   "weak": true,
+   "weak_why": "band_half_width"
+  },
+  "weak_text": "A weak test: the usual ranges are wide, from 4.7 to 18.9 points either side of each province's usual gap (median 9.5).",
+  "sensitivity_list": null,
+  "sensitivities": null,
+  "windows": null,
+  "post_result": null,
   "test_years": [
    2022,
    2023,
    2024,
    2025
   ],
-  "province_rule": "Papua, Papua Barat and the four provinces created from them are left out of every year. Kalimantan Timur and Kalimantan Utara enter from growth year 2016: the survey reports Kalimantan Utara inside Kalimantan Timur until 2014.",
+  "province_rule": "Papua, Papua Barat and the four provinces created from them in 2022 are dropped from every year. Kalimantan Timur and Kalimantan Utara enter from growth year 2016: the survey reports Kalimantan Utara inside Kalimantan Timur until 2014.",
+  "kaltim_from": 2016,
   "share_in_band": 1.0,
   "n_provinces": 32,
   "n_in_band": 32,
+  "n_provinces_in_accounts": 38,
+  "dropped_provinces": [
+   "PAPUA",
+   "PAPUA BARAT",
+   "PAPUA BARAT DAYA",
+   "PAPUA PEGUNUNGAN",
+   "PAPUA SELATAN",
+   "PAPUA TENGAH"
+  ],
+  "band_years": [
+   2012,
+   2019
+  ],
+  "band_half_width": {
+   "min": 4.67986981613945,
+   "median": 9.505814189057908,
+   "max": 18.901169672993916
+  },
   "national": {
    "train_mean": 0.9338511137338465,
    "train_sd": 2.6957636308429596,
@@ -4391,6 +5310,7 @@
     {
      "year": 2012,
      "set": "train",
+     "role": "fitted",
      "accounts": 11.940387564113486,
      "survey": 6.6712820720137955,
      "gap": 5.2691054920996905
@@ -4398,6 +5318,7 @@
     {
      "year": 2013,
      "set": "train",
+     "role": "fitted",
      "accounts": 11.582555827418117,
      "survey": 11.099864354642342,
      "gap": 0.48269147277577495
@@ -4405,6 +5326,7 @@
     {
      "year": 2014,
      "set": "train",
+     "role": "fitted",
      "accounts": 11.165134673792254,
      "survey": 10.300599379442588,
      "gap": 0.8645352943496665
@@ -4412,6 +5334,7 @@
     {
      "year": 2015,
      "set": "train",
+     "role": "fitted",
      "accounts": 9.733162219425529,
      "survey": 11.957110016081817,
      "gap": -2.2239477966562884
@@ -4419,6 +5342,7 @@
     {
      "year": 2016,
      "set": "train",
+     "role": "fitted",
      "accounts": 8.259121673307046,
      "survey": 8.912632377365703,
      "gap": -0.6535107040586574
@@ -4426,6 +5350,7 @@
     {
      "year": 2017,
      "set": "train",
+     "role": "fitted",
      "accounts": 8.48200740175129,
      "survey": 9.536405504629819,
      "gap": -1.0543981028785296
@@ -4433,6 +5358,7 @@
     {
      "year": 2018,
      "set": "train",
+     "role": "fitted",
      "accounts": 8.541958902097058,
      "survey": 8.511360862597762,
      "gap": 0.030598039499295737
@@ -4440,6 +5366,7 @@
     {
      "year": 2019,
      "set": "train",
+     "role": "fitted",
      "accounts": 8.358774912726075,
      "survey": 3.6030396979862545,
      "gap": 4.75573521473982
@@ -4447,6 +5374,7 @@
     {
      "year": 2020,
      "set": "excluded",
+     "role": "excluded",
      "accounts": -0.735233164874527,
      "survey": 5.18725310901349,
      "gap": -5.922486273888017
@@ -4454,6 +5382,7 @@
     {
      "year": 2021,
      "set": "excluded",
+     "role": "excluded",
      "accounts": 3.776793739701123,
      "survey": 3.1741434381590716,
      "gap": 0.6026503015420515
@@ -4461,6 +5390,7 @@
     {
      "year": 2022,
      "set": "test",
+     "role": "tested",
      "accounts": 10.022297835096738,
      "survey": 4.997034612008644,
      "gap": 5.0252632230880945
@@ -4468,6 +5398,7 @@
     {
      "year": 2023,
      "set": "test",
+     "role": "tested",
      "accounts": 9.336966484390508,
      "survey": 9.345510031014136,
      "gap": -0.008543546623627662
@@ -4475,6 +5406,7 @@
     {
      "year": 2024,
      "set": "test",
+     "role": "tested",
      "accounts": 7.694715800443364,
      "survey": 3.3533305323479423,
      "gap": 4.341385268095421
@@ -4482,6 +5414,7 @@
     {
      "year": 2025,
      "set": "test",
+     "role": "tested",
      "accounts": 7.265624402249404,
      "survey": 4.567107125625425,
      "gap": 2.6985172766239796
@@ -4501,10 +5434,15 @@
     "lo": -6.086363883431682,
     "hi": 5.167007752015689,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.907634020531006,
       "survey": 5.422746839212711,
       "gap": 1.4848871813182951
@@ -4512,6 +5450,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.251192588912893,
       "survey": 7.409861325115563,
       "gap": 0.84133126379733
@@ -4519,6 +5458,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.800388885280296,
       "survey": 8.363179630878204,
       "gap": -0.5627907455979075
@@ -4526,6 +5466,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.637518632417617,
       "survey": 10.629991909980152,
       "gap": -2.992473277562535
@@ -4533,6 +5474,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.248538624312517,
       "survey": 7.442449190153666,
       "gap": -0.19391056584114885
@@ -4540,6 +5482,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.1576943120770675,
       "survey": 11.743807032350206,
       "gap": -4.586112720273139
@@ -4547,6 +5490,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.759060579960806,
       "survey": 7.843011312354986,
       "gap": -2.0839507323941797
@@ -4554,6 +5498,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.429936574477768,
       "survey": 2.014341503588457,
       "gap": 4.415595070889311
@@ -4561,6 +5506,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.0978028839870424,
       "survey": 8.731137379168995,
       "gap": -7.633334495181953
@@ -4568,6 +5514,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.8790852724357654,
       "survey": 5.336932763423574,
       "gap": -3.4578474909878087
@@ -4575,6 +5522,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 7.018296793979406,
       "survey": 3.7188691698767595,
       "gap": 3.2994276241026466
@@ -4582,6 +5530,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 8.178409537739206,
       "survey": 3.8845621637561223,
       "gap": 4.293847373983084
@@ -4589,6 +5538,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 5.687738985021684,
       "survey": 3.161318002962532,
       "gap": 2.526420982059152
@@ -4596,6 +5546,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.171036992697809,
       "survey": 2.7692010882929496,
       "gap": 3.4018359044048596
@@ -4612,10 +5563,15 @@
     "lo": -17.249769587368792,
     "hi": 20.55256975861904,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.214977592894048,
       "survey": 12.769499835798893,
       "gap": -2.554522242904845
@@ -4623,6 +5579,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.832884713009867,
       "survey": 13.878786647432895,
       "gap": -8.045901934423028
@@ -4630,6 +5587,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.78632532625201,
       "survey": 6.837050252750521,
       "gap": 2.9492750735014894
@@ -4637,6 +5595,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.348861654846033,
       "survey": -3.036890040533302,
       "gap": 15.385751695379335
@@ -4644,6 +5603,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.158926772431222,
       "survey": 5.20655028728072,
       "gap": 5.952376485150502
@@ -4651,6 +5611,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.969006266015421,
       "survey": 21.146985024023234,
       "gap": -14.177978758007814
@@ -4658,6 +5619,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.406984214745485,
       "survey": 2.6234812343056246,
       "gap": 6.78350298043986
@@ -4665,6 +5627,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.390645372452488,
       "survey": 1.4719479865870078,
       "gap": 6.91869738586548
@@ -4672,6 +5635,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -0.9760109849733412,
       "survey": 8.831896098053992,
       "gap": -9.807907083027333
@@ -4679,6 +5643,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.7918484425633707,
       "survey": -2.718614580973544,
       "gap": 4.510463023536914
@@ -4686,6 +5651,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 9.208903819309523,
       "survey": -1.7713179139112523,
       "gap": 10.980221733220775
@@ -4693,6 +5659,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.320865967543913,
       "survey": 20.72029169352769,
       "gap": -11.399425725983779
@@ -4700,6 +5667,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.864883750968832,
       "survey": 7.535760366070399,
       "gap": 0.3291233848984332
@@ -4707,6 +5675,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 8.255440470490448,
       "survey": 4.904953117324173,
       "gap": 3.350487353166275
@@ -4723,10 +5692,15 @@
     "lo": -10.86004086064538,
     "hi": 8.907631642509372,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.33326665741594,
       "survey": 3.668656617487076,
       "gap": 7.664610039928864
@@ -4734,6 +5708,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.651907468765852,
       "survey": 11.179280753134012,
       "gap": -2.52737328436816
@@ -4741,6 +5716,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.787578013398177,
       "survey": 12.612955008026239,
       "gap": -5.825376994628062
@@ -4748,6 +5724,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.266931253770537,
       "survey": 14.607821804601429,
       "gap": -6.340890550830892
@@ -4755,6 +5732,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.665987811870756,
       "survey": 9.968557053546,
       "gap": -2.3025692416752443
@@ -4762,6 +5740,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.923920103337556,
       "survey": 10.281029124708429,
       "gap": -2.3571090213708725
@@ -4769,6 +5748,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.29420842853479,
       "survey": 10.589214455275364,
       "gap": -1.295006026740575
@@ -4776,6 +5756,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.195718513782936,
       "survey": 3.021640306642026,
       "gap": 5.1740782071409095
@@ -4783,6 +5764,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -0.6606826172893765,
       "survey": 6.356081330246743,
       "gap": -7.01676394753612
@@ -4790,6 +5772,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.175375370582524,
       "survey": -0.3814655342890494,
       "gap": 4.556840904871573
@@ -4797,6 +5780,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.8357306055614,
       "survey": 7.1672124595618,
       "gap": 3.6685181459995997
@@ -4804,6 +5788,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 6.963053159211086,
       "survey": 7.663444416179099,
       "gap": -0.7003912569680137
@@ -4811,6 +5796,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 8.817480354486506,
       "survey": 1.6330339103290958,
       "gap": 7.18444644415741
@@ -4818,6 +5804,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.835601364702093,
       "survey": -1.2197530474076346,
       "gap": 8.055354412109727
@@ -4834,10 +5821,15 @@
     "lo": -9.411273582585679,
     "hi": 11.618983543603143,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.34757797562185,
       "survey": 6.169981903238653,
       "gap": 7.177596072383197
@@ -4845,6 +5837,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.118519890085345,
       "survey": 15.71754671042278,
       "gap": -2.5990268203374356
@@ -4852,6 +5845,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.261692265661896,
       "survey": 7.850855144235402,
       "gap": 5.410837121426494
@@ -4859,6 +5853,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.513705842760059,
       "survey": 14.910934770504557,
       "gap": -2.3972289277444983
@@ -4866,6 +5861,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.981854408311385,
       "survey": 10.32170804991388,
       "gap": -0.3398536416024953
@@ -4873,6 +5869,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.748336763483055,
       "survey": 10.741578508572914,
       "gap": -2.9932417450898594
@@ -4880,6 +5877,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.356173327342086,
       "survey": 11.794120348084425,
       "gap": -4.437947020742339
@@ -4887,6 +5885,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.978090168186958,
       "survey": -1.0316146375898394,
       "gap": 9.009704805776797
@@ -4894,6 +5893,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.6500538201791537,
       "survey": 3.9882336844985655,
       "gap": -2.338179864319412
@@ -4901,6 +5901,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.974790367790537,
       "survey": -0.13183343201105258,
       "gap": 4.106623799801589
@@ -4908,6 +5909,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.545333563993587,
       "survey": 5.0863713493744855,
       "gap": 5.458962214619102
@@ -4915,6 +5917,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.529079617309089,
       "survey": 11.372822369542757,
       "gap": -1.843742752233668
@@ -4922,6 +5925,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.352810769506513,
       "survey": 6.259990184292175,
       "gap": 1.092820585214338
@@ -4929,6 +5933,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.616579797617651,
       "survey": 5.845296812940326,
       "gap": 1.7712829846773248
@@ -4945,10 +5950,15 @@
     "lo": -14.29085577423018,
     "hi": 13.459781362900154,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.205022169187174,
       "survey": 12.039651671964968,
       "gap": 0.16537049722220587
@@ -4956,6 +5966,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 15.582915345907367,
       "survey": 11.011486571392659,
       "gap": 4.5714287745147075
@@ -4963,6 +5974,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.110435924275007,
       "survey": 0.37779341376289466,
       "gap": 9.732642510512113
@@ -4970,6 +5982,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.31272677881909,
       "survey": 18.99875183572415,
       "gap": -9.68602505690506
@@ -4977,6 +5990,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.292195622527586,
       "survey": 15.330572193469315,
       "gap": -7.038376570941729
@@ -4984,6 +5998,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.278555094867901,
       "survey": 6.461853921987903,
       "gap": 2.8167011728799976
@@ -4991,6 +6006,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.660522591463702,
       "survey": 14.25187209581762,
       "gap": -7.591349504353917
@@ -4998,6 +6014,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.550640206931857,
       "survey": 2.845329675180275,
       "gap": 3.705310531751582
@@ -5005,6 +6022,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.34342646903389173,
       "survey": 5.3925952023025525,
       "gap": -5.049168733268661
@@ -5012,6 +6030,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.5798525856802987,
       "survey": 0.4177136657100844,
       "gap": 3.1621389199702143
@@ -5019,6 +6038,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 6.282981094360829,
       "survey": 4.408302594737168,
       "gap": 1.874678499623661
@@ -5026,6 +6046,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.535601162233508,
       "survey": 16.967739233463973,
       "gap": -7.432138071230465
@@ -5033,6 +6054,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.070204400435176,
       "survey": 1.5769017533322494,
       "gap": 5.493302647102927
@@ -5040,6 +6062,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.1105125183144935,
       "survey": 4.795535757434477,
       "gap": 2.3149767608800165
@@ -5056,10 +6079,15 @@
     "lo": -0.8488746080358895,
     "hi": 12.130516530713727,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.458830662944866,
       "survey": 3.4971173308312897,
       "gap": 9.961713332113575
@@ -5067,6 +6095,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 15.967945375429093,
       "survey": 8.932448054234277,
       "gap": 7.035497321194816
@@ -5074,6 +6103,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.408508256361241,
       "survey": 11.766722562840659,
       "gap": 1.641785693520582
@@ -5081,6 +6111,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.450477441237885,
       "survey": 3.814139995024224,
       "gap": 9.63633744621366
@@ -5088,6 +6119,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.692701647981105,
       "survey": 5.820186970905539,
       "gap": 2.872514677075566
@@ -5095,6 +6127,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.431820873508423,
       "survey": 6.436902391924315,
       "gap": 2.994918481584108
@@ -5102,6 +6135,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.372171379130979,
       "survey": 2.0882166526654533,
       "gap": 7.2839547264655256
@@ -5109,6 +6143,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.435304341647166,
       "survey": 5.735458329103649,
       "gap": 3.6998460125435173
@@ -5116,6 +6151,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.12854969860558452,
       "survey": 4.72512559644398,
       "gap": -4.596575897838395
@@ -5123,6 +6159,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.894403497715949,
       "survey": 3.4737959540139807,
       "gap": 1.4206075437019683
@@ -5130,6 +6167,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 9.132765882656123,
       "survey": 8.085758223339967,
       "gap": 1.0470076593161561
@@ -5137,6 +6175,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 8.525116122613529,
       "survey": 10.547817785041037,
       "gap": -2.022701662427508
@@ -5144,6 +6183,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.428632998537732,
       "survey": 0.0991863069166099,
       "gap": 7.329446691621122
@@ -5151,6 +6191,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.250405424987805,
       "survey": 6.009228891906737,
       "gap": 1.2411765330810676
@@ -5167,10 +6208,15 @@
     "lo": -10.46254849663689,
     "hi": 15.25863821607125,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.247720905983472,
       "survey": 5.031118824903591,
       "gap": 7.216602081079881
@@ -5178,6 +6224,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.173982727984157,
       "survey": 7.01763121980008,
       "gap": 5.156351508184077
@@ -5185,6 +6232,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.29192165793469,
       "survey": 10.984522748853554,
       "gap": 1.3073989090811367
@@ -5192,6 +6240,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.500935148536408,
       "survey": 3.631925541644465,
       "gap": 9.869009606891943
@@ -5199,6 +6248,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.390679291795468,
       "survey": 16.050919911717255,
       "gap": -5.660240619921787
@@ -5206,6 +6256,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.018538552728673,
       "survey": 15.991478648203739,
       "gap": -5.9729400954750655
@@ -5213,6 +6264,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.42048881200983,
       "survey": 0.14971342957290634,
       "gap": 9.270775382436923
@@ -5220,6 +6272,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.460422040373984,
       "survey": 11.463019934913653,
       "gap": -2.0025978945396687
@@ -5227,6 +6280,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.6824647997253805,
       "survey": 6.523117790647581,
       "gap": -4.840652990922201
@@ -5234,6 +6288,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.813068102282192,
       "survey": 7.255387622369369,
       "gap": -2.4423195200871772
@@ -5241,6 +6296,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 7.961183387942161,
       "survey": -0.24376194590631783,
       "gap": 8.204945333848478
@@ -5248,6 +6304,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 8.434986993708037,
       "survey": 7.514980354279155,
       "gap": 0.9200066394288822
@@ -5255,6 +6312,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 6.795894371037603,
       "survey": 2.7158589071627937,
       "gap": 4.080035463874809
@@ -5262,6 +6320,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.1297718213334305,
       "survey": 4.236025946946298,
       "gap": 2.8937458743871325
@@ -5278,10 +6337,15 @@
     "lo": -9.205421714014372,
     "hi": 11.245302547162256,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.218449652434014,
       "survey": 6.2360042673138105,
       "gap": 4.9824453851202035
@@ -5289,6 +6353,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.723788641146157,
       "survey": 9.46953533810946,
       "gap": 0.25425330303669824
@@ -5296,6 +6361,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.08679103834005,
       "survey": 5.655259529109369,
       "gap": 6.43153150923068
@@ -5303,6 +6369,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.507489256367572,
       "survey": 16.60122524101908,
       "gap": -9.093735984651508
@@ -5310,6 +6377,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.191446546345093,
       "survey": 7.564327652326175,
       "gap": -0.37288110598108215
@@ -5317,6 +6385,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.173376567536472,
       "survey": 7.180890180019883,
       "gap": 0.992486387516589
@@ -5324,6 +6393,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.265361910533996,
       "survey": 8.58376537955583,
       "gap": -1.3184034690218338
@@ -5331,6 +6401,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.857912203025164,
       "survey": 1.5740848956833808,
       "gap": 6.283827307341783
@@ -5338,6 +6409,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.31918074830763477,
       "survey": 5.39791409998438,
       "gap": -5.078733351676745
@@ -5345,6 +6417,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 6.422445118024589,
       "survey": 4.754635259033102,
       "gap": 1.667809858991487
@@ -5352,6 +6425,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 11.214417101568763,
       "survey": 6.911782149695833,
       "gap": 4.30263495187293
@@ -5359,6 +6433,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 8.269981031243322,
       "survey": 12.861249115377028,
       "gap": -4.591268084133706
@@ -5366,6 +6441,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.490548524678475,
       "survey": 3.3968928289300537,
       "gap": 4.093655695748422
@@ -5373,6 +6449,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.365376959536096,
       "survey": 0.3125974107997198,
       "gap": 7.0527795487363765
@@ -5389,10 +6466,15 @@
     "lo": -5.077834967865708,
     "hi": 4.838091628385045,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.403704790105728,
       "survey": 6.952101828791468,
       "gap": 2.4516029613142596
@@ -5400,6 +6482,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.663054292722007,
       "survey": 11.64346738839923,
       "gap": -0.980413095677223
@@ -5407,6 +6490,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.435115954311389,
       "survey": 9.216485881116299,
       "gap": -0.7813699268049099
@@ -5414,6 +6498,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.650747341930522,
       "survey": 12.985250990153885,
       "gap": -1.3345036482233628
@@ -5421,6 +6506,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.32710439461253,
       "survey": 9.698125198601847,
       "gap": -0.37102080398931747
@@ -5428,6 +6514,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.725562704414669,
       "survey": 12.141761622641845,
       "gap": -3.4161989182271757
@@ -5435,6 +6522,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.313711920767688,
       "survey": 10.399542478861857,
       "gap": -1.0858305580941696
@@ -5442,6 +6530,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.564904732449241,
       "survey": 4.006144100669995,
       "gap": 4.558760631779246
@@ -5449,6 +6538,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -0.6382858355127419,
       "survey": 4.584738692075074,
       "gap": -5.223024527587816
@@ -5456,6 +6546,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.313478487899224,
       "survey": 3.600033208549691,
       "gap": -0.28655472065046705
@@ -5463,6 +6554,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.238982601977398,
       "survey": 4.716029254170184,
       "gap": 5.5229533478072135
@@ -5470,6 +6562,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 10.0135729829951,
       "survey": 9.063068302775722,
       "gap": 0.9505046802193782
@@ -5477,6 +6570,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.853486512588415,
       "survey": 4.169638175478707,
       "gap": 3.6838483371097075
@@ -5484,6 +6578,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.821556582231536,
       "survey": 5.592970621518756,
       "gap": 1.2285859607127803
@@ -5500,10 +6595,15 @@
     "lo": -8.01317339238508,
     "hi": 5.871552257362074,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.46126741529041,
       "survey": 8.258767382255506,
       "gap": 2.2025000330349034
@@ -5511,6 +6611,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.579878132202179,
       "survey": 11.447771892795977,
       "gap": -1.8678937605937982
@@ -5518,6 +6619,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.618561655773682,
       "survey": 11.851073675258572,
       "gap": -2.23251201948489
@@ -5525,6 +6627,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.73557193530392,
       "survey": 11.151115335159623,
       "gap": -2.4155433998557037
@@ -5532,6 +6635,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.565683110234244,
       "survey": 8.746637235290056,
       "gap": -2.1809541250558118
@@ -5539,6 +6643,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.654885540459944,
       "survey": 9.316920393276252,
       "gap": -1.6620348528163085
@@ -5546,6 +6651,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.479325317732632,
       "survey": 13.461666322140452,
       "gap": -5.98234100440782
@@ -5553,6 +6659,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.471118451918635,
       "survey": 1.8988238628312226,
       "gap": 5.572294589087412
@@ -5560,6 +6667,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.017930572065782968,
       "survey": 6.4914058195133295,
       "gap": -6.4734752474475465
@@ -5567,6 +6675,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.9383733398370424,
       "survey": 2.957524249204946,
       "gap": 0.9808490906320966
@@ -5574,6 +6683,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.11581423392245,
       "survey": 6.979245839011483,
       "gap": 3.1365683949109666
@@ -5581,6 +6691,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.827277129589373,
       "survey": 7.85456153268782,
       "gap": 1.9727155969015522
@@ -5588,6 +6699,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.806572897253661,
       "survey": 5.10552059416185,
       "gap": 2.701052303091811
@@ -5595,6 +6707,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.207243314922506,
       "survey": 5.138879496224669,
       "gap": 1.0683638186978373
@@ -5611,10 +6724,15 @@
     "lo": -18.00349153568176,
     "hi": 15.606804098200435,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.125220710211604,
       "survey": 2.3987204631331416,
       "gap": 8.726500247078462
@@ -5622,6 +6740,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.916778719012509,
       "survey": 14.787971748304528,
       "gap": -3.8711930292920194
@@ -5629,6 +6748,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.508101573419703,
       "survey": 15.40650491821629,
       "gap": -5.898403344796588
@@ -5636,6 +6756,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.402874137941073,
       "survey": 25.859793070733915,
       "gap": -18.456918932792842
@@ -5643,6 +6764,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.767174278895107,
       "survey": 4.809313258002668,
       "gap": 3.957861020892439
@@ -5650,6 +6772,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.655525129033758,
       "survey": 7.8570837718229924,
       "gap": -0.20155864278923463
@@ -5657,6 +6780,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.75065943762079,
       "survey": 7.166268463710623,
       "gap": 1.5843909739101667
@@ -5664,6 +6788,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.564288305900946,
       "survey": 2.9917163480366327,
       "gap": 4.572571957864313
@@ -5671,6 +6796,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.15274761145871452,
       "survey": 2.7220252910458376,
       "gap": -2.569277679587123
@@ -5678,6 +6804,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.142830146068066,
       "survey": 4.567908889853456,
       "gap": -0.4250787437853898
@@ -5685,6 +6812,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 11.610502503252063,
       "survey": 4.684268312186313,
       "gap": 6.92623419106575
@@ -5692,6 +6820,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 10.442378153125986,
       "survey": 13.590493143301474,
       "gap": -3.148114990175488
@@ -5699,6 +6828,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.559805116895579,
       "survey": 2.5279451388227736,
       "gap": 5.031859978072806
@@ -5706,6 +6836,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.097901262396866,
       "survey": 4.583611839259283,
       "gap": 2.5142894231375834
@@ -5722,10 +6853,15 @@
     "lo": -9.286533866184728,
     "hi": 12.197121594442999,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.63085986437087,
       "survey": 4.523530334121872,
       "gap": 7.107329530248997
@@ -5733,6 +6869,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.497263185438534,
       "survey": 9.610401892794895,
       "gap": 2.8868612926436388
@@ -5740,6 +6877,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.255664750602644,
       "survey": 17.03334220951458,
       "gap": -6.777677458911935
@@ -5747,6 +6885,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.89072613792461,
       "survey": -0.46535513041002785,
       "gap": 9.356081268334638
@@ -5754,6 +6893,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.849899109437388,
       "survey": 9.855947896047512,
       "gap": -0.006048786610124424
@@ -5761,6 +6901,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.882184442317097,
       "survey": 8.01044375496236,
       "gap": 0.8717406873547375
@@ -5768,6 +6909,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.338110665601415,
       "survey": 10.712867344357925,
       "gap": -4.374756678756509
@@ -5775,6 +6917,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.604524101098842,
       "survey": 5.025703042369201,
       "gap": 2.578821058729641
@@ -5782,6 +6925,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.539098304504515,
       "survey": 4.136823495654274,
       "gap": -3.5977251911497587
@@ -5789,6 +6933,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 2.8210748971970956,
       "survey": 3.377144213257388,
       "gap": -0.5560693160602925
@@ -5796,6 +6941,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 8.67936774590994,
       "survey": 5.980785137112687,
       "gap": 2.6985826087972518
@@ -5803,6 +6949,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 8.416618746683246,
       "survey": 9.162124843219877,
       "gap": -0.74550609653663
@@ -5810,6 +6957,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 8.406478032871934,
       "survey": 3.160412975492588,
       "gap": 5.246065057379346
@@ -5817,6 +6965,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 8.972454471445257,
       "survey": 5.8971512387281155,
       "gap": 3.0753032327171415
@@ -5833,10 +6982,15 @@
     "lo": -4.276603781134619,
     "hi": 6.331077189673777,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.529614401600183,
       "survey": 7.49424163267407,
       "gap": 1.0353727689261127
@@ -5844,6 +6998,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.529782175541477,
       "survey": 8.258881959158494,
       "gap": 0.27090021638298367
@@ -5851,6 +7006,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.521745627779344,
       "survey": 8.170153060597652,
       "gap": 2.351592567181692
@@ -5858,6 +7014,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.163548419809398,
       "survey": 8.601641252804049,
       "gap": 0.5619071670053497
@@ -5865,6 +7022,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.061216015929418,
       "survey": 9.526792699099307,
       "gap": -1.465576683169889
@@ -5872,6 +7030,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.899607216563487,
       "survey": 10.557108303962682,
       "gap": -2.6575010873991953
@@ -5879,6 +7038,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.930431456203579,
       "survey": 5.930440851057939,
       "gap": 1.9999906051456406
@@ -5886,6 +7046,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.069320914570577,
       "survey": 1.9481128344866372,
       "gap": 6.12120808008394
@@ -5893,6 +7054,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.7502242105540402,
       "survey": 6.80562908981559,
       "gap": -6.05540487926155
@@ -5900,6 +7062,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.7555698025420137,
       "survey": 3.6199593098092953,
       "gap": 0.1356104927327184
@@ -5907,6 +7070,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 13.543678875078879,
       "survey": 1.7285012285012336,
       "gap": 11.815177646577645
@@ -5914,6 +7078,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.850989840537894,
       "survey": 3.52520637996645,
       "gap": 6.325783460571444
@@ -5921,6 +7086,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 8.159049139896135,
       "survey": 5.2626559000483075,
       "gap": 2.8963932398478276
@@ -5928,6 +7094,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.632935884386826,
       "survey": 4.52804654901211,
       "gap": 2.1048893353747156
@@ -5944,10 +7111,15 @@
     "lo": -8.030520823575905,
     "hi": 10.171303655990549,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.179588713131272,
       "survey": 8.844753269338756,
       "gap": 2.3348354437925156
@@ -5955,6 +7127,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.308467978746382,
       "survey": 12.167173769198559,
       "gap": -2.858705790452177
@@ -5962,6 +7135,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.85325650056572,
       "survey": 14.758607860724915,
       "gap": -4.9053513601591945
@@ -5969,6 +7143,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.539889560872997,
       "survey": 2.2301568004405414,
       "gap": 9.309732760432455
@@ -5976,6 +7151,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.642835151167086,
       "survey": 13.465017930333435,
       "gap": -1.822182779166349
@@ -5983,6 +7159,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.19168091119964,
       "survey": 8.634340572566202,
       "gap": 1.5573403386334377
@@ -5990,6 +7167,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.918195396047745,
       "survey": 7.870453990778681,
       "gap": 0.0477414052690639
@@ -5997,6 +7175,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.036831529579239,
       "survey": 5.137110218270413,
       "gap": 4.899721311308825
@@ -6004,6 +7183,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.680145029201265,
       "survey": 3.5827349419399246,
       "gap": 0.09741008726134037
@@ -6011,6 +7191,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.2076318084419695,
       "survey": 4.688153913769999,
       "gap": -0.4805221053280295
@@ -6018,6 +7199,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 7.3270912569109115,
       "survey": 3.3291398784662363,
       "gap": 3.997951378444675
@@ -6025,6 +7207,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 8.292804169127542,
       "survey": 5.788690940480268,
       "gap": 2.5041132286472747
@@ -6032,6 +7215,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.370740537318832,
       "survey": 4.253941413764073,
       "gap": 3.1167991235547587
@@ -6039,6 +7223,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 5.3303549233349345,
       "survey": 0.344127174919584,
       "gap": 4.9862277484153505
@@ -6055,10 +7240,15 @@
     "lo": -9.412852470683374,
     "hi": 5.652662158820075,
     "in_band": true,
+    "band_years": [
+     2016,
+     2019
+    ],
     "series": [
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.473945057176133,
       "survey": 8.652845660591701,
       "gap": -3.1789006034155687
@@ -6066,6 +7256,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.757757668086683,
       "survey": 11.334648237447631,
       "gap": -5.576890569360948
@@ -6073,6 +7264,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.967399985868838,
       "survey": 8.06314442271361,
       "gap": -2.0957444368447717
@@ -6080,6 +7272,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.002501359858537,
       "survey": 3.6713463739638463,
       "gap": 3.331154985894691
@@ -6087,6 +7280,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.9598637704402169,
       "survey": 8.441618654335947,
       "gap": -7.48175488389573
@@ -6094,6 +7288,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.316788255829573,
       "survey": -2.0285088031832266,
       "gap": 6.3452970590128
@@ -6101,6 +7296,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 8.891883756094021,
       "survey": 4.589462071405337,
       "gap": 4.302421684688684
@@ -6108,6 +7304,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.08865955730278,
       "survey": 10.169147353581609,
       "gap": -1.0804877962788293
@@ -6115,6 +7312,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.855269264190579,
       "survey": 3.156935274141226,
       "gap": 4.698333990049353
@@ -6122,6 +7320,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.716820637832277,
       "survey": 3.6500552430473787,
       "gap": 3.0667653947848983
@@ -6138,10 +7337,15 @@
     "lo": -13.711708848597652,
     "hi": 10.151586133930962,
     "in_band": true,
+    "band_years": [
+     2016,
+     2019
+    ],
     "series": [
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.517708670240752,
       "survey": 10.833664399462005,
       "gap": -4.315955729221254
@@ -6149,6 +7353,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.412395441402329,
       "survey": 12.609714849357466,
       "gap": -7.1973194079551375
@@ -6156,6 +7361,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.258765166283564,
       "survey": 8.49899445145832,
       "gap": -2.240229285174755
@@ -6163,6 +7369,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.55809920981816,
       "survey": 2.924840216800395,
       "gap": 6.633258993017765
@@ -6170,6 +7377,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -0.04198876800456386,
       "survey": 6.1638232710393925,
       "gap": -6.205812039043956
@@ -6177,6 +7385,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.7112534661535967,
       "survey": 0.5836232256294815,
       "gap": 3.127630240524115
@@ -6184,6 +7393,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 8.459991308682202,
       "survey": 0.9954267998533384,
       "gap": 7.464564508828864
@@ -6191,6 +7401,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.170103290434128,
       "survey": 7.8583683716451525,
       "gap": 1.311734918788975
@@ -6198,6 +7409,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 8.749740392485839,
       "survey": -2.098221692902069,
       "gap": 10.847962085387907
@@ -6205,6 +7417,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 8.420267244837444,
       "survey": 4.125890658982101,
       "gap": 4.294376585855343
@@ -6221,10 +7434,15 @@
     "lo": -2.5982377027728183,
     "hi": 6.761501929506082,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.371026105834249,
       "survey": 11.138608149108453,
       "gap": 1.2324179567257953
@@ -6232,6 +7450,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 14.052641779572749,
       "survey": 14.783124892359446,
       "gap": -0.7304831127866969
@@ -6239,6 +7458,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.541989643828046,
       "survey": 11.49111549536781,
       "gap": 2.0508741484602364
@@ -6246,6 +7466,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.061972999721469,
       "survey": 6.718455757360564,
       "gap": 4.343517242360905
@@ -6253,6 +7474,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.63393705133251,
       "survey": 8.387256607408444,
       "gap": 3.246680443924065
@@ -6260,6 +7482,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.83476480469525,
       "survey": 12.304446235969113,
       "gap": -1.4696814312738624
@@ -6267,6 +7490,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.578416212054929,
       "survey": 4.298402491120457,
       "gap": 5.280013720934472
@@ -6274,6 +7498,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.073745321565884,
       "survey": 6.374027382977743,
       "gap": 2.699717938588141
@@ -6281,6 +7506,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.5902757380833901,
       "survey": -0.5384198668321405,
       "gap": 1.1286956049155306
@@ -6288,6 +7514,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.5997198523487928,
       "survey": 2.0195173400166633,
       "gap": 1.5802025123321295
@@ -6295,6 +7522,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 8.728863237405182,
       "survey": 7.969525654396947,
       "gap": 0.759337583008235
@@ -6302,6 +7530,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 6.545327375369325,
       "survey": 4.42905407243388,
       "gap": 2.1162733029354452
@@ -6309,6 +7538,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 3.394391002577901,
       "survey": 3.7928858788457642,
       "gap": -0.39849487626786306
@@ -6316,6 +7546,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 4.887323198845772,
       "survey": -1.5349617472563915,
       "gap": 6.422284946102163
@@ -6332,10 +7563,15 @@
     "lo": -7.514810464159432,
     "hi": 12.122821363577359,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.047980346914676,
       "survey": 10.278959758618011,
       "gap": -0.2309794117033359
@@ -6343,6 +7579,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.593752565812721,
       "survey": 10.269865593364557,
       "gap": 2.3238869724481646
@@ -6350,6 +7587,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.246726949140353,
       "survey": 15.568703903150594,
       "gap": -3.321976954010241
@@ -6357,6 +7595,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 14.654490069284654,
       "survey": 5.7527670691637445,
       "gap": 8.90172300012091
@@ -6364,6 +7603,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.409910767480149,
       "survey": 8.954259350701111,
       "gap": 4.4556514167790375
@@ -6371,6 +7611,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.563924167420026,
       "survey": 6.80872091793101,
       "gap": 4.755203249489016
@@ -6378,6 +7619,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.373536291279126,
       "survey": 0.6080350085022612,
       "gap": 6.765501282776865
@@ -6385,6 +7627,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.725045942238262,
       "survey": 12.942011900466976,
       "gap": -5.216965958228714
@@ -6392,6 +7635,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.846870846228632,
       "survey": -0.26032674408795753,
       "gap": 2.1071975903165896
@@ -6399,6 +7643,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 2.839960897405658,
       "survey": 4.610884224094325,
       "gap": -1.770923326688667
@@ -6406,6 +7651,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 11.499912452285145,
       "survey": -1.271818620856191,
       "gap": 12.771731073141336
@@ -6413,6 +7659,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.431039806681074,
       "survey": 8.626030463503852,
       "gap": 0.8050093431772218
@@ -6420,6 +7667,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 8.263195616211583,
       "survey": 5.9992873308227335,
       "gap": 2.2639082853888493
@@ -6427,6 +7675,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.812901734400989,
       "survey": 17.033471134921484,
       "gap": -10.220569400520496
@@ -6443,10 +7692,15 @@
     "lo": -8.043100422250816,
     "hi": 11.170390954103784,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.245687729089004,
       "survey": 5.616304214778234,
       "gap": 5.629383514310771
@@ -6454,6 +7708,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.339799553010186,
       "survey": 10.802186552316929,
       "gap": -1.4623869993067427
@@ -6461,6 +7716,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.557784925174584,
       "survey": 9.56637856194018,
       "gap": 0.9914063632344039
@@ -6468,6 +7724,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.665563234833808,
       "survey": 17.930661405546445,
       "gap": -7.265098170712637
@@ -6475,6 +7732,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.920973641130292,
       "survey": 6.4563697541574205,
       "gap": 2.4646038869728715
@@ -6482,6 +7740,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.287272548181157,
       "survey": 7.633376887211507,
       "gap": 1.65389566096965
@@ -6489,6 +7748,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.039776614131535,
       "survey": 8.636006654947103,
       "gap": 1.403769959184432
@@ -6496,6 +7756,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.785733694745113,
       "survey": 0.6921457819859977,
       "gap": 9.093587912759116
@@ -6503,6 +7764,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.2572856726845929,
       "survey": 4.886848994213278,
       "gap": -4.629563321528685
@@ -6510,6 +7772,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.1090981414879435,
       "survey": 5.762891718594787,
       "gap": -1.6537935771068435
@@ -6517,6 +7780,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.344540933461133,
       "survey": 4.309034047850768,
       "gap": 6.035506885610364
@@ -6524,6 +7788,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 10.260440750978184,
       "survey": 11.909911468696821,
       "gap": -1.6494707177186374
@@ -6531,6 +7796,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 9.297496931243776,
       "survey": -0.12834398848894368,
       "gap": 9.42584091973272
@@ -6538,6 +7804,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.226483565098918,
       "survey": 3.1744367122690242,
       "gap": 4.052046852829894
@@ -6554,10 +7821,15 @@
     "lo": -4.4694618993717565,
     "hi": 12.208280145700405,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 17.50361079437477,
       "survey": 5.746656254261029,
       "gap": 11.756954540113739
@@ -6565,6 +7837,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.933226866981128,
       "survey": 8.766785617997087,
       "gap": 3.1664412489840412
@@ -6572,6 +7845,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 16.837559791493504,
       "survey": 15.265236368675094,
       "gap": 1.5723234228184104
@@ -6579,6 +7853,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.295719494229541,
       "survey": 6.102863096311428,
       "gap": 7.192856397918113
@@ -6586,6 +7861,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.802668450845609,
       "survey": 6.514845377696377,
       "gap": 4.287823073149232
@@ -6593,6 +7869,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.544730446426295,
       "survey": 6.82574051005429,
       "gap": 0.7189899363720054
@@ -6600,6 +7877,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.024694076457603,
       "survey": 6.857042967985061,
       "gap": -1.8323488915274577
@@ -6607,6 +7885,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.861192201904665,
       "survey": 3.768958944418155,
       "gap": 4.092233257486511
@@ -6614,6 +7893,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.3916968270803354,
       "survey": 8.149952256896809,
       "gap": -6.758255429816473
@@ -6621,6 +7901,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.311113008293365,
       "survey": 2.6593266483442957,
       "gap": 0.6517863599490692
@@ -6628,6 +7909,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.078066964787237,
       "survey": 5.129831965246345,
       "gap": 4.948234999540891
@@ -6635,6 +7917,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 7.754808167539817,
       "survey": 5.842055413274427,
       "gap": 1.91275275426539
@@ -6642,6 +7925,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 6.716970204401718,
       "survey": 3.182034777130771,
       "gap": 3.5349354272709466
@@ -6649,6 +7933,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 8.308594517763868,
       "survey": 9.465555285076576,
       "gap": -1.1569607673127074
@@ -6665,10 +7950,15 @@
     "lo": -9.2365716007537,
     "hi": 10.255296794643579,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.265888957341438,
       "survey": 6.135993930999084,
       "gap": 3.1298950263423544
@@ -6676,6 +7966,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.417328870046472,
       "survey": 8.10691634914058,
       "gap": 2.310412520905892
@@ -6683,6 +7974,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.477803470747137,
       "survey": 15.52163100971027,
       "gap": -6.043827538963132
@@ -6690,6 +7982,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.800342476795045,
       "survey": 12.45832087586669,
       "gap": -1.657978399071645
@@ -6697,6 +7990,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.561662561584328,
       "survey": 2.465514447471562,
       "gap": 7.096148114112766
@@ -6704,6 +7998,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.359558148264433,
       "survey": 14.50805625603091,
       "gap": -6.148498107766477
@@ -6711,6 +8006,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.916306546649654,
       "survey": 8.589062306119466,
       "gap": 0.3272442405301881
@@ -6718,6 +8014,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.01818607344642,
       "survey": 1.956681153976847,
       "gap": 5.061504919469573
@@ -6725,6 +8022,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.3884566463022052,
       "survey": 6.503717997446623,
       "gap": -5.115261351144418
@@ -6732,6 +8030,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 5.1775924487778235,
       "survey": 3.341526174388565,
       "gap": 1.8360662743892586
@@ -6739,6 +8038,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 8.43827534317767,
       "survey": -0.06685314710083157,
       "gap": 8.505128490278501
@@ -6746,6 +8046,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.051571554420468,
       "survey": 16.708784266329737,
       "gap": -7.657212711909269
@@ -6753,6 +8054,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.397654794390607,
       "survey": 9.881191260888023,
       "gap": -2.4835364664974167
@@ -6760,6 +8062,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.597905767833368,
       "survey": 3.1245552093193574,
       "gap": 4.473350558514011
@@ -6776,10 +8079,15 @@
     "lo": -11.291231500727383,
     "hi": 3.9430758069231566,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.610265677998433,
       "survey": 9.003216157254347,
       "gap": 2.607049520744086
@@ -6787,6 +8095,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.247367403612515,
       "survey": 13.016727155682005,
       "gap": -5.769359752069491
@@ -6794,6 +8103,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.488417731396437,
       "survey": 16.115257381131464,
       "gap": -6.626839649735027
@@ -6801,6 +8111,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.455298094667605,
       "survey": 5.106765678383818,
       "gap": 1.3485324162837875
@@ -6808,6 +8119,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.053308391963209,
       "survey": 13.783416280353444,
       "gap": -6.730107888390235
@@ -6815,6 +8127,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.908512101326857,
       "survey": 7.942117240590507,
       "gap": -2.03360513926365
@@ -6822,6 +8135,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.689458030628325,
       "survey": 11.832015511806816,
       "gap": -6.142557481178491
@@ -6829,6 +8143,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.070592922556495,
       "survey": 12.116327724164378,
       "gap": -6.045734801607884
@@ -6836,6 +8151,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -2.1866240460958086,
       "survey": 5.858753840639341,
       "gap": -8.04537788673515
@@ -6843,6 +8159,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.7283045937451353,
       "survey": 9.890581814044141,
       "gap": -6.162277220299006
@@ -6850,6 +8167,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 7.846611078850874,
       "survey": -3.0801270596251706,
       "gap": 10.926738138476043
@@ -6857,6 +8175,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 6.952260926727094,
       "survey": 8.62938564371023,
       "gap": -1.6771247169831351
@@ -6864,6 +8183,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 6.904758316555548,
       "survey": 1.2943163972652716,
       "gap": 5.610441919290277
@@ -6871,6 +8191,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.0201443695054655,
       "survey": 9.785857295094736,
       "gap": -2.7657129255892707
@@ -6887,10 +8208,15 @@
     "lo": -11.38810111249622,
     "hi": 11.898796514192302,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.147772335361417,
       "survey": 3.407590651650283,
       "gap": 7.740181683711134
@@ -6898,6 +8224,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.027576974816089,
       "survey": 8.799051146908553,
       "gap": 2.2285258279075357
@@ -6905,6 +8232,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.077003603771437,
       "survey": 14.126739080622052,
       "gap": -7.049735476850615
@@ -6912,6 +8240,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.14973348112649,
       "survey": 8.2749935102862,
       "gap": 3.87473997084029
@@ -6919,6 +8248,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.187721443262586,
       "survey": 8.00463015859043,
       "gap": 0.1830912846721553
@@ -6926,6 +8256,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.456416910720211,
       "survey": 18.18454564215688,
       "gap": -9.72812873143667
@@ -6933,6 +8264,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.816171005556515,
       "survey": 3.4146069460178063,
       "gap": 3.4015640595387087
@@ -6940,6 +8272,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.9109877223089375,
       "survey": 6.518444733907147,
       "gap": 1.3925429884017904
@@ -6947,6 +8280,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -2.3414461206764714,
       "survey": 5.81702506883639,
       "gap": -8.158471189512861
@@ -6954,6 +8288,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.978612616691744,
       "survey": 5.790566253882057,
       "gap": -3.811953637190313
@@ -6961,6 +8296,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 6.58167047025755,
       "survey": 5.20527536445734,
       "gap": 1.37639510580021
@@ -6968,6 +8304,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 6.256604799086074,
       "survey": 8.739941771424565,
       "gap": -2.483336972338491
@@ -6975,6 +8312,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 5.6261050239941435,
       "survey": 1.5063887860266467,
       "gap": 4.119716237967497
@@ -6982,6 +8320,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 5.549987407531054,
       "survey": 5.433292275278889,
       "gap": 0.11669513225216477
@@ -6998,10 +8337,15 @@
     "lo": -4.413865375359873,
     "hi": 12.784005414336356,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 15.93296214919242,
       "survey": 10.855063514233398,
       "gap": 5.077898634959022
@@ -7009,6 +8353,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 15.081684434501529,
       "survey": 5.170163170163167,
       "gap": 9.911521264338361
@@ -7016,6 +8361,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 14.981584023037042,
       "survey": 4.01283926706153,
       "gap": 10.968744755975512
@@ -7023,6 +8369,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.68508940985933,
       "survey": 9.878964841231497,
       "gap": 2.8061245686278333
@@ -7030,6 +8377,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.593020487178693,
       "survey": 7.882177086430842,
       "gap": 0.7108434007478515
@@ -7037,6 +8385,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.352022974952632,
       "survey": 3.3346392997561702,
       "gap": 4.017383675196462
@@ -7044,6 +8393,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.38158927546204,
       "survey": 5.962327978889115,
       "gap": -0.580738703427075
@@ -7051,6 +8401,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 4.3972109110571145,
       "survey": 3.8284283515691575,
       "gap": 0.568782559487957
@@ -7058,6 +8409,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -0.19864708152368404,
       "survey": 8.692595550762427,
       "gap": -8.891242632286112
@@ -7065,6 +8417,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 5.286361752337543,
       "survey": 0.16591492682287434,
       "gap": 5.1204468255146685
@@ -7072,6 +8425,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.593298826764652,
       "survey": 6.144547804002465,
       "gap": 4.448751022762187
@@ -7079,6 +8433,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 8.32104248091865,
       "survey": 7.183559025548503,
       "gap": 1.1374834553701465
@@ -7086,6 +8441,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.362298519706578,
       "survey": 2.3315782341515767,
       "gap": 5.0307202855550015
@@ -7093,6 +8449,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.282329580548419,
       "survey": 3.0234812063985483,
       "gap": 4.258848374149871
@@ -7109,10 +8466,15 @@
     "lo": -7.948397039607825,
     "hi": 4.88613513735623,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.46133195839387,
       "survey": 9.199298043427007,
       "gap": -0.7379660850331362
@@ -7120,6 +8482,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.118420421963602,
       "survey": 14.28263038722799,
       "gap": -4.164209965264387
@@ -7127,6 +8490,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.899470046230906,
       "survey": 8.870876341671252,
       "gap": 0.028593704559654043
@@ -7134,6 +8498,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.825489265898039,
       "survey": 18.654814506365614,
       "gap": -5.8293252404675755
@@ -7141,6 +8506,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.669307544796379,
       "survey": 11.446146247467471,
       "gap": -1.7768387026710926
@@ -7148,6 +8514,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.968818013999179,
       "survey": 5.3481276086427165,
       "gap": 2.620690405356463
@@ -7155,6 +8522,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.620365779071948,
       "survey": 13.426032276724055,
       "gap": -4.805666497652107
@@ -7162,6 +8530,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 5.022531878770353,
       "survey": 2.6068571066045543,
       "gap": 2.415674772165799
@@ -7169,6 +8538,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.8906714946787657,
       "survey": 6.271960124278708,
       "gap": -2.3812886295999425
@@ -7176,6 +8546,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 6.538711278065423,
       "survey": -0.15451558078726224,
       "gap": 6.693226858852686
@@ -7183,6 +8554,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 7.813120299320775,
       "survey": 7.118604182074906,
       "gap": 0.6945161172458691
@@ -7190,6 +8562,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 5.139794631597905,
       "survey": 8.43336942478594,
       "gap": -3.2935747931880357
@@ -7197,6 +8570,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 6.383382651024361,
       "survey": 7.049453942036821,
       "gap": -0.66607129101246
@@ -7204,6 +8578,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.98217902663032,
       "survey": -3.629722356656384,
       "gap": 10.611901383286703
@@ -7220,10 +8595,15 @@
     "lo": -7.002852434590553,
     "hi": 11.806912945286475,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 14.21498349189143,
       "survey": 9.282809589925801,
       "gap": 4.93217390196563
@@ -7231,6 +8611,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 13.073782105430777,
       "survey": 8.338333417672095,
       "gap": 4.735448687758682
@@ -7238,6 +8619,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.962869639867748,
       "survey": 7.479373171276915,
       "gap": 5.4834964685908325
@@ -7245,6 +8627,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.033234447446596,
       "survey": 15.903976110433371,
       "gap": -3.8707416629867755
@@ -7252,6 +8635,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.121052534588637,
       "survey": 15.100024505635634,
       "gap": -4.978971971046997
@@ -7259,6 +8643,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.293060949876143,
       "survey": 7.955403482605017,
       "gap": 2.337657467271126
@@ -7266,6 +8651,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.420776554865464,
       "survey": 9.519909301353158,
       "gap": 1.9008672535123061
@@ -7273,6 +8659,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.283843159896076,
       "survey": 0.6075312621771856,
       "gap": 8.67631189771889
@@ -7280,6 +8667,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.504887860555959,
       "survey": 3.4668794954705318,
       "gap": -1.9619916349145727
@@ -7287,6 +8675,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.564401797439932,
       "survey": 4.370410563172578,
       "gap": 0.19399123426735443
@@ -7294,6 +8683,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.277296885216769,
       "survey": 3.488371039863347,
       "gap": 6.788925845353422
@@ -7301,6 +8691,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 8.92390098558138,
       "survey": 9.621726360304294,
       "gap": -0.697825374722914
@@ -7308,6 +8699,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 8.697704835127883,
       "survey": 2.4374257016281264,
       "gap": 6.260279133499757
@@ -7315,6 +8707,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.124427224122719,
       "survey": 5.902978845450901,
       "gap": 0.221448378671818
@@ -7331,10 +8724,15 @@
     "lo": -3.459627682009096,
     "hi": 9.424993426959432,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.204720015407734,
       "survey": 8.396775222788634,
       "gap": 3.8079447926191
@@ -7342,6 +8740,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.189565012909265,
       "survey": 10.988960213300114,
       "gap": 1.2006047996091507
@@ -7349,6 +8748,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 14.938183729463805,
       "survey": 7.9436716140830255,
       "gap": 6.99451211538078
@@ -7356,6 +8756,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.43490953856281,
       "survey": 8.647526757923817,
       "gap": 1.7873827806389926
@@ -7363,6 +8764,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.182133563060702,
       "survey": 10.82023423243388,
       "gap": -1.638100669373177
@@ -7370,6 +8772,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.98868589598476,
       "survey": 8.949570061880706,
       "gap": 0.03911583410405406
@@ -7377,6 +8780,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.837000464173462,
       "survey": 2.4267462587752586,
       "gap": 7.4102542053982035
@@ -7384,6 +8788,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.831766960437237,
       "survey": 4.572017839012998,
       "gap": 4.259749121424239
@@ -7391,6 +8796,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -2.2625720270415206,
       "survey": 5.300307734224163,
       "gap": -7.562879761265684
@@ -7398,6 +8804,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 5.097869115959264,
       "survey": 1.5378792925504259,
       "gap": 3.559989823408838
@@ -7405,6 +8812,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.336264992469534,
       "survey": 3.040108167111333,
       "gap": 7.296156825358201
@@ -7412,6 +8820,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.860355521289389,
       "survey": 8.305042360329939,
       "gap": 1.5553131609594502
@@ -7419,6 +8828,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.286497941197911,
       "survey": 4.922470283612479,
       "gap": 2.3640276575854324
@@ -7426,6 +8836,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 9.082144272644555,
       "survey": 2.0253310520174095,
       "gap": 7.056813220627146
@@ -7442,10 +8853,15 @@
     "lo": -10.853529351883857,
     "hi": 12.226999821266602,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 14.78925462737748,
       "survey": 10.66304381773322,
       "gap": 4.12621080964426
@@ -7453,6 +8869,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.628229484748577,
       "survey": 6.583467858768999,
       "gap": 6.044761625979578
@@ -7460,6 +8877,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.552036407425081,
       "survey": 6.02518318978833,
       "gap": 4.526853217636751
@@ -7467,6 +8885,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.302616137682996,
       "survey": 12.131943438541114,
       "gap": -2.829327300858118
@@ -7474,6 +8893,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.58057037675093,
       "survey": 19.759817546860514,
       "gap": -10.179247170109583
@@ -7481,6 +8901,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.30946952959182,
       "survey": 5.846004304658758,
       "gap": 4.463465224933061
@@ -7488,6 +8909,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.3237366769654,
       "survey": 13.591107154570592,
       "gap": -4.267370477605192
@@ -7495,6 +8917,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.923307796324753,
       "survey": 5.3147718484145345,
       "gap": 3.6085359479102186
@@ -7502,6 +8925,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 1.456266164059672,
       "survey": 1.616485033633941,
       "gap": -0.160218869574269
@@ -7509,6 +8933,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.295234743672438,
       "survey": 3.1503210159192774,
       "gap": 1.1449137277531607
@@ -7516,6 +8941,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.16579360504637,
       "survey": 3.8395393524292,
       "gap": 6.3262542526171694
@@ -7523,6 +8949,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.962428042950755,
       "survey": 5.500564504158434,
       "gap": 4.461863538792321
@@ -7530,6 +8957,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.469585665888712,
       "survey": 4.6407597939524425,
       "gap": 2.828825871936269
@@ -7537,6 +8965,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.53728295240883,
       "survey": 7.979543059886907,
       "gap": -0.4422601074780763
@@ -7553,10 +8982,15 @@
     "lo": -13.518608582816393,
     "hi": 15.696092769663062,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.263033693555567,
       "survey": 11.078749297763046,
       "gap": -0.8157156042074796
@@ -7564,6 +8998,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.058557013757948,
       "survey": 10.152470707580097,
       "gap": -4.093913693822149
@@ -7571,6 +9006,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.469892896254862,
       "survey": 5.197451555067456,
       "gap": 6.272441341187406
@@ -7578,6 +9014,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 14.407897041373484,
       "survey": 3.1936958750243605,
       "gap": 11.214201166349124
@@ -7585,6 +9022,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.998947761463572,
       "survey": 16.702542337761116,
       "gap": -7.703594576297544
@@ -7592,6 +9030,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.332056858924929,
       "survey": 15.588673341284952,
       "gap": -7.256616482360023
@@ -7599,6 +9038,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.836970897796202,
       "survey": 4.952955282896299,
       "gap": 1.8840156148999032
@@ -7606,6 +9046,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.28404442467454,
       "survey": -0.9250745569629015,
       "gap": 9.209118981637442
@@ -7613,6 +9054,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 0.18158236511292003,
       "survey": 5.30560496635768,
       "gap": -5.12402260124476
@@ -7620,6 +9062,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 6.378086570533115,
       "survey": -0.013120554793166761,
       "gap": 6.391207125326281
@@ -7627,6 +9070,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 11.946909270750083,
       "survey": 2.0653968044368254,
       "gap": 9.881512466313257
@@ -7634,6 +9078,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 11.799193811629504,
       "survey": 6.3450812076597085,
       "gap": 5.454112603969795
@@ -7641,6 +9086,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 10.326904470271913,
       "survey": 5.113612170538384,
       "gap": 5.213292299733529
@@ -7648,6 +9094,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 6.324043602965879,
       "survey": 2.0308457070851382,
       "gap": 4.29319789588074
@@ -7664,10 +9111,15 @@
     "lo": -4.834012546791082,
     "hi": 7.843833652925141,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.934264956675376,
       "survey": 6.409483593296139,
       "gap": 3.524781363379237
@@ -7675,6 +9127,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.183704746604239,
       "survey": 11.214999904606904,
       "gap": -0.031295158002665246
@@ -7682,6 +9135,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.988171760882715,
       "survey": 7.280330531835855,
       "gap": 2.70784122904686
@@ -7689,6 +9143,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.344117640395734,
       "survey": 10.052276808777583,
       "gap": -0.7081591683818491
@@ -7696,6 +9151,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.575884555384471,
       "survey": 10.09519360055795,
       "gap": -2.519309045173479
@@ -7703,6 +9159,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.532969868449092,
       "survey": 6.98236085378543,
       "gap": 1.550609014663662
@@ -7710,6 +9167,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.806911218503565,
       "survey": 8.998550962561325,
       "gap": -0.19163974405775974
@@ -7717,6 +9175,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.121097723717186,
       "survey": 1.414641790654958,
       "gap": 7.706455933062228
@@ -7724,6 +9183,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -2.190246958297548,
       "survey": 6.023887459555888,
       "gap": -8.214134417853437
@@ -7731,6 +9191,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.0379672754388585,
       "survey": 3.7737743411197844,
       "gap": 0.2641929343190741
@@ -7738,6 +9199,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 11.741512819674904,
       "survey": 4.7850518625093486,
       "gap": 6.956460957165556
@@ -7745,6 +9207,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 7.072692817403237,
       "survey": 5.125667728479666,
       "gap": 1.9470250889235707
@@ -7752,6 +9215,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 6.218627236093455,
       "survey": 4.889423107570856,
       "gap": 1.3292041285225986
@@ -7759,6 +9223,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 4.803994695743752,
       "survey": 4.136534821484639,
       "gap": 0.6674598742591131
@@ -7775,10 +9240,15 @@
     "lo": -10.163118311202465,
     "hi": 12.643455126439429,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.842037926991011,
       "survey": 15.16429429706998,
       "gap": -2.322256370078968
@@ -7786,6 +9256,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 14.798839265599838,
       "survey": 7.569449321307831,
       "gap": 7.2293899442920075
@@ -7793,6 +9264,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 10.578899167154576,
       "survey": 13.56500220725847,
       "gap": -2.9861030401038935
@@ -7800,6 +9272,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.858162632159059,
       "survey": 0.11346838215164912,
       "gap": 6.74469425000741
@@ -7807,6 +9280,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.31042944134519,
       "survey": 14.80430773185093,
       "gap": -6.493878290505739
@@ -7814,6 +9288,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.764030178107205,
       "survey": 10.138595137380445,
       "gap": -3.37456495927324
@@ -7821,6 +9296,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.965706394723315,
       "survey": 4.890646777250729,
       "gap": 3.0750596174725864
@@ -7828,6 +9304,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 6.888377788528421,
       "survey": -1.1606283206092693,
       "gap": 8.049006109137691
@@ -7835,6 +9312,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -0.43772590139781187,
       "survey": 6.592589425115691,
       "gap": -7.030315326513503
@@ -7842,6 +9320,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 4.407887069702898,
       "survey": 7.27737933328767,
       "gap": -2.869492263584772
@@ -7849,6 +9328,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 12.687758010830263,
       "survey": 4.7797031576777504,
       "gap": 7.908054853152513
@@ -7856,6 +9336,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 9.674347645820426,
       "survey": 5.324979195899759,
       "gap": 4.349368449920666
@@ -7863,6 +9344,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 7.487611059764898,
       "survey": 6.530240845761859,
       "gap": 0.9573702140030393
@@ -7870,6 +9352,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 7.732657980266611,
       "survey": -0.42381658354028184,
       "gap": 8.156474563806892
@@ -7886,10 +9369,15 @@
     "lo": -4.313017840267928,
     "hi": 8.10260950937893,
     "in_band": true,
+    "band_years": [
+     2012,
+     2019
+    ],
     "series": [
      {
       "year": 2012,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.411456611165693,
       "survey": 6.110013904510558,
       "gap": 6.301442706655135
@@ -7897,6 +9385,7 @@
      {
       "year": 2013,
       "set": "train",
+      "role": "fitted",
       "accounts": 12.871548316343207,
       "survey": 9.527092444830231,
       "gap": 3.3444558715129755
@@ -7904,6 +9393,7 @@
      {
       "year": 2014,
       "set": "train",
+      "role": "fitted",
       "accounts": 11.938692437749697,
       "survey": 6.57397204530179,
       "gap": 5.364720392447907
@@ -7911,6 +9401,7 @@
      {
       "year": 2015,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.755413131257782,
       "survey": 10.857369216622548,
       "gap": -2.1019560853647654
@@ -7918,6 +9409,7 @@
      {
       "year": 2016,
       "set": "train",
+      "role": "fitted",
       "accounts": 8.965172427154844,
       "survey": 10.135205736923503,
       "gap": -1.1700333097686588
@@ -7925,6 +9417,7 @@
      {
       "year": 2017,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.158796303806183,
       "survey": 6.56651314895591,
       "gap": 2.5922831548502723
@@ -7932,6 +9425,7 @@
      {
       "year": 2018,
       "set": "train",
+      "role": "fitted",
       "accounts": 9.164879196656317,
       "survey": 10.099932074326956,
       "gap": -0.935052877670639
@@ -7939,6 +9433,7 @@
      {
       "year": 2019,
       "set": "train",
+      "role": "fitted",
       "accounts": 7.977385595960129,
       "survey": 6.214878772178345,
       "gap": 1.7625068237817842
@@ -7946,6 +9441,7 @@
      {
       "year": 2020,
       "set": "excluded",
+      "role": "excluded",
       "accounts": -1.4097652637649505,
       "survey": 5.666451120526639,
       "gap": -7.076216384291589
@@ -7953,6 +9449,7 @@
      {
       "year": 2021,
       "set": "excluded",
+      "role": "excluded",
       "accounts": 3.178768275511401,
       "survey": 1.642334954854463,
       "gap": 1.536433320656938
@@ -7960,6 +9457,7 @@
      {
       "year": 2022,
       "set": "test",
+      "role": "tested",
       "accounts": 10.486543610763643,
       "survey": 6.456541733430066,
       "gap": 4.030001877333578
@@ -7967,6 +9465,7 @@
      {
       "year": 2023,
       "set": "test",
+      "role": "tested",
       "accounts": 10.521660922204411,
       "survey": 7.303100624169234,
       "gap": 3.218560298035177
@@ -7974,6 +9473,7 @@
      {
       "year": 2024,
       "set": "test",
+      "role": "tested",
       "accounts": 9.403446643998814,
       "survey": 2.728639839918978,
       "gap": 6.674806804079836
@@ -7981,6 +9481,7 @@
      {
       "year": 2025,
       "set": "test",
+      "role": "tested",
       "accounts": 8.354511429106903,
       "survey": 4.245475432843859,
       "gap": 4.109035996263044
@@ -7996,17 +9497,17 @@
   "threshold": {
    "band_sd": 2.0
   },
-  "outcome": "inconclusive",
-  "status": "disclosed",
+  "outcome": "disagrees",
+  "status": "fail",
   "words": {
-   "label": "Inconclusive",
-   "mark": "?",
-   "gloss": "the evidence cannot settle it either way"
+   "label": "Disagrees",
+   "gloss": "a gap beyond the pass mark fixed in advance, too steady to be chance",
+   "plain": "differs from the official figure by more than the pass mark allows"
   },
   "plain": {
-   "what": "Partners' trade records",
    "sector": "exports",
-   "evidence": "what Indonesia's trading partners record as imports from Indonesia"
+   "evidence": "what Indonesia's trading partners record as imports from Indonesia",
+   "lead": "trade"
   },
   "pair": null,
   "caveats": {
@@ -8021,212 +9522,872 @@
    ],
    "agreement_limits": "Agreement shows the two sides of the trade record kept their usual relation; it does not check any other part of GDP."
   },
-  "deviation": "The rule compares partners' recorded imports with Indonesia's exports. Partners report late: the latest years have fewer reporters (103 in 2025, against 168 or more in 2012-2019). To compare like with like the numerator is the 96 reporters present in every year 2012-2025. The all-reporter ratio is recorded beside it and decides nothing.",
+  "deviation": null,
   "numbers": {
-   "n_outside": 1,
+   "n_outside": 2,
    "years_outside": [
-    2024
+    2024,
+    2025
    ],
    "band": {
-    "mean": 1.0575806277394721,
-    "sd": 0.011545985279978932,
-    "lo": 1.0344886571795142,
-    "hi": 1.08067259829943,
-    "k": 2.0
+    "mean": 1.173055854663212,
+    "sd": 0.015710613816423143,
+    "lo": 1.1416346270303657,
+    "hi": 1.2044770822960582,
+    "k": 2.0,
+    "years": [
+     2012,
+     2019
+    ]
    },
-   "panel_size": 96
+   "reading": "all reporters (as registered)"
   },
+  "revisions": [
+   "On review: read as registered (all reporters' recorded imports over Indonesia's exports). The first published build used a fixed panel of reporters as the status; that departure changed the outcome from disagrees to inconclusive, so it is reverted. The panel, now also against Indonesia's exports to the same partners, and a complete-reporting-years reading are shown as sensitivities that decide nothing."
+  ],
+  "run_history": [
+   {
+    "computed": "2026-09-25T15:09:56Z",
+    "freeze_digest": null,
+    "outcome": "inconclusive",
+    "status": "disclosed"
+   },
+   {
+    "computed": "2026-09-25T19:21:39Z",
+    "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+    "outcome": "disagrees",
+    "status": "fail"
+   },
+   {
+    "computed": "2026-09-25T19:22:32Z",
+    "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+    "outcome": "disagrees",
+    "status": "fail"
+   }
+  ],
+  "descriptors": null,
+  "weak_text": null,
+  "sensitivity_list": [
+   {
+    "key": "complete_years",
+    "what": "allowing for partners who have not yet reported (complete-reporting years only)",
+    "outcome_if_it_decided": "agrees",
+    "same_as_registered": false
+   },
+   {
+    "key": "panel_matched",
+    "what": "the same partners every year, against Indonesia's exports to those partners",
+    "outcome_if_it_decided": "inconclusive",
+    "same_as_registered": false
+   },
+   {
+    "key": "panel_over_world",
+    "what": "the same partners every year, against Indonesia's exports to the world",
+    "outcome_if_it_decided": "inconclusive",
+    "same_as_registered": false
+   }
+  ],
+  "sensitivities": {
+   "panel_matched": {
+    "band": {
+     "mean": 1.1795243099013595,
+     "sd": 0.016604219430334223,
+     "lo": 1.146315871040691,
+     "hi": 1.2127327487620279,
+     "k": 2.0,
+     "years": [
+      2012,
+      2019
+     ]
+    },
+    "test_years": [
+     2022,
+     2023,
+     2024,
+     2025
+    ],
+    "years_outside": [
+     2022
+    ],
+    "n_outside": 1,
+    "outcome": "inconclusive",
+    "outcome_if_it_decided": "inconclusive",
+    "panel_size": 96,
+    "partners_unmatched": []
+   },
+   "complete_years": {
+    "band": {
+     "mean": 1.173055854663212,
+     "sd": 0.015710613816423143,
+     "lo": 1.1416346270303657,
+     "hi": 1.2044770822960582,
+     "k": 2.0,
+     "years": [
+      2012,
+      2019
+     ]
+    },
+    "test_years": [
+     2022,
+     2023
+    ],
+    "years_outside": [],
+    "n_outside": 0,
+    "outcome": "agrees",
+    "outcome_if_it_decided": "agrees",
+    "complete_share": 0.98,
+    "complete_test_years": [
+     2022,
+     2023
+    ]
+   },
+   "panel_over_world": {
+    "band": {
+     "mean": 1.0575806277394721,
+     "sd": 0.011545985279978932,
+     "lo": 1.0344886571795142,
+     "hi": 1.08067259829943,
+     "k": 2.0,
+     "years": [
+      2012,
+      2019
+     ]
+    },
+    "test_years": [
+     2022,
+     2023,
+     2024,
+     2025
+    ],
+    "years_outside": [
+     2024
+    ],
+    "n_outside": 1,
+    "outcome": "inconclusive",
+    "outcome_if_it_decided": "inconclusive",
+    "panel_size": 96,
+    "note": "the reading the first published build used as the status (reverted)"
+   }
+  },
+  "windows": null,
+  "post_result": null,
   "test_years": [
    2022,
    2023,
    2024,
    2025
   ],
+  "band_years": [
+   2012,
+   2019
+  ],
   "band": {
-   "mean": 1.0575806277394721,
-   "sd": 0.011545985279978932,
-   "lo": 1.0344886571795142,
-   "hi": 1.08067259829943,
-   "k": 2.0
+   "mean": 1.173055854663212,
+   "sd": 0.015710613816423143,
+   "lo": 1.1416346270303657,
+   "hi": 1.2044770822960582,
+   "k": 2.0,
+   "years": [
+    2012,
+    2019
+   ]
   },
   "years_outside": [
-   2024
+   2024,
+   2025
   ],
-  "n_outside": 1,
+  "n_outside": 2,
   "panel_size": 96,
   "panel_years": [
    2012,
    2025
   ],
   "panel_share_of_all_2019": 0.9047927602902683,
+  "regular_reporters": 147,
+  "reporters_band_min": 168,
   "source": "UN Comtrade public API (preview), HS, cmdCode TOTAL, totals only",
   "series": [
    {
     "year": 2011,
     "set": "train",
+    "role": "before",
     "exports_fob_usd": 203496619185.0,
-    "partners_panel_cif_usd": 206955934148.214,
     "partners_all_cif_usd": 225939632286.932,
+    "partners_panel_cif_usd": 206955934148.214,
     "reporters_all": 169,
     "reporters_panel": 95,
-    "ratio": 1.016999373144716,
-    "ratio_all": 1.1102869089020537
+    "ratio_all": 1.1102869089020537,
+    "ratio_panel_world": 1.016999373144716,
+    "regular_coverage": 0.9967494643108606,
+    "regular_missing": [
+     {
+      "reporter": 566,
+      "name": "Nigeria",
+      "share_2019": 0.002244612502680443
+     },
+     {
+      "reporter": 634,
+      "name": "Qatar",
+      "share_2019": 0.0009765433716019146
+     }
+    ],
+    "idn_exports_to_panel_usd": 185071089038.0,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.1182510203185785
    },
    {
     "year": 2012,
     "set": "train",
+    "role": "fitted",
     "exports_fob_usd": 190031839234.0,
-    "partners_panel_cif_usd": 200626155086.815,
     "partners_all_cif_usd": 219522768632.471,
+    "partners_panel_cif_usd": 200626155086.815,
     "reporters_all": 168,
     "reporters_panel": 96,
-    "ratio": 1.0557502147825315,
-    "ratio_all": 1.1551894120340365
+    "ratio_all": 1.1551894120340365,
+    "ratio_panel_world": 1.0557502147825315,
+    "regular_coverage": 1.0,
+    "regular_missing": [],
+    "idn_exports_to_panel_usd": 172678702725.0,
+    "panel_partners_matched": 95,
+    "ratio_panel_matched": 1.1618465503897304
    },
    {
     "year": 2013,
     "set": "train",
+    "role": "fitted",
     "exports_fob_usd": 182551754383.0,
-    "partners_panel_cif_usd": 193407741486.392,
     "partners_all_cif_usd": 212711266532.924,
+    "partners_panel_cif_usd": 193407741486.392,
     "reporters_all": 171,
     "reporters_panel": 96,
-    "ratio": 1.0594679965694318,
-    "ratio_all": 1.1652107494220423
+    "ratio_all": 1.1652107494220423,
+    "ratio_panel_world": 1.0594679965694318,
+    "regular_coverage": 1.0,
+    "regular_missing": [],
+    "idn_exports_to_panel_usd": 165164534558.0,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.1710004330165322
    },
    {
     "year": 2014,
     "set": "train",
+    "role": "fitted",
     "exports_fob_usd": 176036194332.0,
-    "partners_panel_cif_usd": 183535056457.692,
     "partners_all_cif_usd": 202332996125.727,
+    "partners_panel_cif_usd": 183535056457.692,
     "reporters_all": 169,
     "reporters_panel": 96,
-    "ratio": 1.0425984108219775,
-    "ratio_all": 1.1493829260142483
+    "ratio_all": 1.1493829260142483,
+    "ratio_panel_world": 1.0425984108219775,
+    "regular_coverage": 1.0,
+    "regular_missing": [],
+    "idn_exports_to_panel_usd": 156834924868.0,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.170243532250002
    },
    {
     "year": 2015,
     "set": "train",
+    "role": "fitted",
     "exports_fob_usd": 150366281305.0,
-    "partners_panel_cif_usd": 158321466630.431,
     "partners_all_cif_usd": 177146221668.02,
+    "partners_panel_cif_usd": 158321466630.431,
     "reporters_all": 172,
     "reporters_panel": 96,
-    "ratio": 1.052905380490822,
-    "ratio_all": 1.1780980425305596
+    "ratio_all": 1.1780980425305596,
+    "ratio_panel_world": 1.052905380490822,
+    "regular_coverage": 1.0,
+    "regular_missing": [],
+    "idn_exports_to_panel_usd": 133667537772.0,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.1844421560340537
    },
    {
     "year": 2016,
     "set": "train",
+    "role": "fitted",
     "exports_fob_usd": 144489796418.0,
-    "partners_panel_cif_usd": 153084738808.79498,
     "partners_all_cif_usd": 171297788614.56702,
+    "partners_panel_cif_usd": 153084738808.79498,
     "reporters_all": 175,
     "reporters_panel": 96,
-    "ratio": 1.0594847705780577,
-    "ratio_all": 1.1855355385719637
+    "ratio_all": 1.1855355385719637,
+    "ratio_panel_world": 1.0594847705780577,
+    "regular_coverage": 1.0,
+    "regular_missing": [],
+    "idn_exports_to_panel_usd": 129321729238.0,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.1837510966703997
    },
    {
     "year": 2017,
     "set": "train",
+    "role": "fitted",
     "exports_fob_usd": 168827554042.584,
-    "partners_panel_cif_usd": 177557321382.628,
     "partners_all_cif_usd": 199080322782.75198,
+    "partners_panel_cif_usd": 177557321382.628,
     "reporters_all": 177,
     "reporters_panel": 96,
-    "ratio": 1.051708190582694,
-    "ratio_all": 1.1791933130331154
+    "ratio_all": 1.1791933130331154,
+    "ratio_panel_world": 1.051708190582694,
+    "regular_coverage": 1.0,
+    "regular_missing": [],
+    "idn_exports_to_panel_usd": 151674840866.022,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.1706445206655507
    },
    {
     "year": 2018,
     "set": "train",
+    "role": "fitted",
     "exports_fob_usd": 180215034094.533,
-    "partners_panel_cif_usd": 190284169001.39398,
     "partners_all_cif_usd": 211759069621.578,
+    "partners_panel_cif_usd": 190284169001.39398,
     "reporters_all": 175,
     "reporters_panel": 96,
-    "ratio": 1.0558728907244175,
-    "ratio_all": 1.1750355384362572
+    "ratio_all": 1.1750355384362572,
+    "ratio_panel_world": 1.0558728907244175,
+    "regular_coverage": 1.0,
+    "regular_missing": [],
+    "idn_exports_to_panel_usd": 161505297654.23398,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.1781915006204475
    },
    {
     "year": 2019,
     "set": "train",
+    "role": "fitted",
     "exports_fob_usd": 167682995133.224,
-    "partners_panel_cif_usd": 181576733125.384,
     "partners_all_cif_usd": 200683229458.12698,
+    "partners_panel_cif_usd": 181576733125.384,
     "reporters_all": 169,
     "reporters_panel": 96,
-    "ratio": 1.0828571673658467,
-    "ratio_all": 1.1968013172634728
+    "ratio_all": 1.1968013172634728,
+    "ratio_panel_world": 1.0828571673658467,
+    "regular_coverage": 1.0,
+    "regular_missing": [],
+    "idn_exports_to_panel_usd": 149313800117.37698,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.2160746895641583
    },
    {
     "year": 2020,
     "set": "excluded",
+    "role": "excluded",
     "exports_fob_usd": 163191837310.626,
-    "partners_panel_cif_usd": 171394062636.48297,
     "partners_all_cif_usd": 189212490177.467,
+    "partners_panel_cif_usd": 171394062636.48297,
     "reporters_all": 167,
     "reporters_panel": 96,
-    "ratio": 1.0502612475049504,
-    "ratio_all": 1.1594482499594156
+    "ratio_all": 1.1594482499594156,
+    "ratio_panel_world": 1.0502612475049504,
+    "regular_coverage": 0.999530291713929,
+    "regular_missing": [
+     {
+      "reporter": 288,
+      "name": "Ghana",
+      "share_2019": 0.00044473787186398905
+     },
+     {
+      "reporter": 882,
+      "name": "Samoa",
+      "share_2019": 2.072497782316094e-05
+     }
+    ],
+    "idn_exports_to_panel_usd": 145361449991.566,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.179088834394727
    },
    {
     "year": 2021,
     "set": "excluded",
+    "role": "excluded",
     "exports_fob_usd": 231710098525.172,
-    "partners_panel_cif_usd": 240229289716.844,
     "partners_all_cif_usd": 266781799006.241,
+    "partners_panel_cif_usd": 240229289716.844,
     "reporters_all": 168,
     "reporters_panel": 96,
-    "ratio": 1.0367665943171938,
-    "ratio_all": 1.1513602588074467
+    "ratio_all": 1.1513602588074467,
+    "ratio_panel_world": 1.0367665943171938,
+    "regular_coverage": 0.9999906086978535,
+    "regular_missing": [
+     {
+      "reporter": 662,
+      "name": "Saint Lucia",
+      "share_2019": 9.30641930091965e-06
+     }
+    ],
+    "idn_exports_to_panel_usd": 204791784649.48303,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.1730416341066365
    },
    {
     "year": 2022,
     "set": "test",
+    "role": "tested",
     "exports_fob_usd": 292186677494.872,
-    "partners_panel_cif_usd": 315110223694.912,
     "partners_all_cif_usd": 346150698026.102,
+    "partners_panel_cif_usd": 315110223694.912,
     "reporters_all": 164,
     "reporters_panel": 96,
-    "ratio": 1.0784551383265661,
-    "ratio_all": 1.1846902158370212
+    "ratio_all": 1.1846902158370212,
+    "ratio_panel_world": 1.0784551383265661,
+    "regular_coverage": 0.9913860507450684,
+    "regular_missing": [
+     {
+      "reporter": 643,
+      "name": "Russian Federation",
+      "share_2019": 0.008383377961191507
+     },
+     {
+      "reporter": 112,
+      "name": "Belarus",
+      "share_2019": 0.00014340809681859804
+     },
+     {
+      "reporter": 662,
+      "name": "Saint Lucia",
+      "share_2019": 9.30641930091965e-06
+     }
+    ],
+    "idn_exports_to_panel_usd": 259624014864.957,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.2137175517404122
    },
    {
     "year": 2023,
     "set": "test",
+    "role": "tested",
     "exports_fob_usd": 259527724116.489,
-    "partners_panel_cif_usd": 272617087321.477,
     "partners_all_cif_usd": 299665970579.277,
+    "partners_panel_cif_usd": 272617087321.477,
     "reporters_all": 164,
     "reporters_panel": 96,
-    "ratio": 1.050435317650737,
-    "ratio_all": 1.1546588003244382
+    "ratio_all": 1.1546588003244382,
+    "ratio_panel_world": 1.050435317650737,
+    "regular_coverage": 0.9897862134565243,
+    "regular_missing": [
+     {
+      "reporter": 643,
+      "name": "Russian Federation",
+      "share_2019": 0.008383377961191507
+     },
+     {
+      "reporter": 524,
+      "name": "Nepal",
+      "share_2019": 0.0012968299865550158
+     },
+     {
+      "reporter": 646,
+      "name": "Rwanda",
+      "share_2019": 0.0002885472474523953
+     },
+     {
+      "reporter": 112,
+      "name": "Belarus",
+      "share_2019": 0.00014340809681859804
+     },
+     {
+      "reporter": 662,
+      "name": "Saint Lucia",
+      "share_2019": 9.30641930091965e-06
+     }
+    ],
+    "idn_exports_to_panel_usd": 229410224757.99298,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.1883388702882067
    },
    {
     "year": 2024,
     "set": "test",
+    "role": "tested",
     "exports_fob_usd": 266321970606.688,
-    "partners_panel_cif_usd": 271845764752.016,
     "partners_all_cif_usd": 285760104091.317,
+    "partners_panel_cif_usd": 271845764752.016,
     "reporters_all": 139,
     "reporters_panel": 96,
-    "ratio": 1.0207410381229332,
-    "ratio_all": 1.0729873447554796
+    "ratio_all": 1.0729873447554796,
+    "ratio_panel_world": 1.0207410381229332,
+    "regular_coverage": 0.9493889482624199,
+    "regular_missing": [
+     {
+      "reporter": 704,
+      "name": "Viet Nam",
+      "share_2019": 0.028451185539204893
+     },
+     {
+      "reporter": 784,
+      "name": "United Arab Emirates",
+      "share_2019": 0.009606651095597699
+     },
+     {
+      "reporter": 643,
+      "name": "Russian Federation",
+      "share_2019": 0.008383377961191507
+     },
+     {
+      "reporter": 231,
+      "name": "Ethiopia",
+      "share_2019": 0.0013041568500102745
+     },
+     {
+      "reporter": 524,
+      "name": "Nepal",
+      "share_2019": 0.0012968299865550158
+     },
+     {
+      "reporter": 646,
+      "name": "Rwanda",
+      "share_2019": 0.0002885472474523953
+     },
+     {
+      "reporter": 178,
+      "name": "Congo",
+      "share_2019": 0.00019513410636124356
+     },
+     {
+      "reporter": 418,
+      "name": "Lao People's Dem. Rep.",
+      "share_2019": 0.0001544874245531755
+     },
+     {
+      "reporter": 112,
+      "name": "Belarus",
+      "share_2019": 0.00014340809681859804
+     },
+     {
+      "reporter": 120,
+      "name": "Cameroon",
+      "share_2019": 0.00011598616323272139
+     },
+     {
+      "reporter": 266,
+      "name": "Gabon",
+      "share_2019": 0.00010093414385792719
+     },
+     {
+      "reporter": 275,
+      "name": "State of Palestine",
+      "share_2019": 3.314273553380197e-05
+     },
+     {
+      "reporter": 108,
+      "name": "Burundi",
+      "share_2019": 2.438654251386331e-05
+     },
+     {
+      "reporter": 748,
+      "name": "Eswatini",
+      "share_2019": 1.769332903196514e-05
+     },
+     {
+      "reporter": 174,
+      "name": "Comoros",
+      "share_2019": 1.0982896831744912e-05
+     },
+     {
+      "reporter": 662,
+      "name": "Saint Lucia",
+      "share_2019": 9.30641930091965e-06
+     },
+     {
+      "reporter": 72,
+      "name": "Botswana",
+      "share_2019": 8.070186569017333e-06
+     },
+     {
+      "reporter": 670,
+      "name": "Saint Vincent and the Grenadines",
+      "share_2019": 7.111413314672496e-06
+     },
+     {
+      "reporter": 678,
+      "name": "Sao Tome and Principe",
+      "share_2019": 2.213974691356588e-06
+     }
+    ],
+    "idn_exports_to_panel_usd": 234236604223.72498,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.1605605607754184
    },
    {
     "year": 2025,
     "set": "test",
+    "role": "tested",
     "exports_fob_usd": 281723443763.657,
-    "partners_panel_cif_usd": 296603305647.697,
     "partners_all_cif_usd": 297813304416.95105,
+    "partners_panel_cif_usd": 296603305647.697,
     "reporters_all": 103,
     "reporters_panel": 96,
-    "ratio": 1.0528172653480803,
-    "ratio_all": 1.0571122532024426
+    "ratio_all": 1.0571122532024426,
+    "ratio_panel_world": 1.0528172653480803,
+    "regular_coverage": 0.9134940716207104,
+    "regular_missing": [
+     {
+      "reporter": 704,
+      "name": "Viet Nam",
+      "share_2019": 0.028451185539204893
+     },
+     {
+      "reporter": 490,
+      "name": "Other Asia, nes",
+      "share_2019": 0.02339104599699226
+     },
+     {
+      "reporter": 784,
+      "name": "United Arab Emirates",
+      "share_2019": 0.009606651095597699
+     },
+     {
+      "reporter": 643,
+      "name": "Russian Federation",
+      "share_2019": 0.008383377961191507
+     },
+     {
+      "reporter": 116,
+      "name": "Cambodia",
+      "share_2019": 0.0038492993826929707
+     },
+     {
+      "reporter": 804,
+      "name": "Ukraine",
+      "share_2019": 0.0014740471997522983
+     },
+     {
+      "reporter": 604,
+      "name": "Peru",
+      "share_2019": 0.0014045071652029147
+     },
+     {
+      "reporter": 231,
+      "name": "Ethiopia",
+      "share_2019": 0.0013041568500102745
+     },
+     {
+      "reporter": 524,
+      "name": "Nepal",
+      "share_2019": 0.0012968299865550158
+     },
+     {
+      "reporter": 634,
+      "name": "Qatar",
+      "share_2019": 0.0009765433716019146
+     },
+     {
+      "reporter": 800,
+      "name": "Uganda",
+      "share_2019": 0.0009192800939975556
+     },
+     {
+      "reporter": 400,
+      "name": "Jordan",
+      "share_2019": 0.0006151431255931523
+     },
+     {
+      "reporter": 422,
+      "name": "Lebanon",
+      "share_2019": 0.0004582636083160545
+     },
+     {
+      "reporter": 48,
+      "name": "Bahrain",
+      "share_2019": 0.00039166687994923
+     },
+     {
+      "reporter": 646,
+      "name": "Rwanda",
+      "share_2019": 0.0002885472474523953
+     },
+     {
+      "reporter": 788,
+      "name": "Tunisia",
+      "share_2019": 0.0002864063721975966
+     },
+     {
+      "reporter": 562,
+      "name": "Niger",
+      "share_2019": 0.0002758410062588229
+     },
+     {
+      "reporter": 450,
+      "name": "Madagascar",
+      "share_2019": 0.0002656495202461526
+     },
+     {
+      "reporter": 178,
+      "name": "Congo",
+      "share_2019": 0.00019513410636124356
+     },
+     {
+      "reporter": 204,
+      "name": "Benin",
+      "share_2019": 0.00018592336546878805
+     },
+     {
+      "reporter": 858,
+      "name": "Uruguay",
+      "share_2019": 0.00016910152906962658
+     },
+     {
+      "reporter": 188,
+      "name": "Costa Rica",
+      "share_2019": 0.00016179182320152322
+     },
+     {
+      "reporter": 686,
+      "name": "Senegal",
+      "share_2019": 0.00015762783240739283
+     },
+     {
+      "reporter": 418,
+      "name": "Lao People's Dem. Rep.",
+      "share_2019": 0.0001544874245531755
+     },
+     {
+      "reporter": 112,
+      "name": "Belarus",
+      "share_2019": 0.00014340809681859804
+     },
+     {
+      "reporter": 558,
+      "name": "Nicaragua",
+      "share_2019": 0.0001167463588923783
+     },
+     {
+      "reporter": 120,
+      "name": "Cameroon",
+      "share_2019": 0.00011598616323272139
+     },
+     {
+      "reporter": 854,
+      "name": "Burkina Faso",
+      "share_2019": 0.00011277046360130476
+     },
+     {
+      "reporter": 266,
+      "name": "Gabon",
+      "share_2019": 0.00010093414385792719
+     },
+     {
+      "reporter": 478,
+      "name": "Mauritania",
+      "share_2019": 7.906368361144315e-05
+     },
+     {
+      "reporter": 8,
+      "name": "Albania",
+      "share_2019": 6.976943616965988e-05
+     },
+     {
+      "reporter": 894,
+      "name": "Zambia",
+      "share_2019": 6.474916935553522e-05
+     },
+     {
+      "reporter": 270,
+      "name": "Gambia",
+      "share_2019": 4.1056852135814244e-05
+     },
+     {
+      "reporter": 275,
+      "name": "State of Palestine",
+      "share_2019": 3.314273553380197e-05
+     },
+     {
+      "reporter": 108,
+      "name": "Burundi",
+      "share_2019": 2.438654251386331e-05
+     },
+     {
+      "reporter": 882,
+      "name": "Samoa",
+      "share_2019": 2.072497782316094e-05
+     },
+     {
+      "reporter": 690,
+      "name": "Seychelles",
+      "share_2019": 2.036052772836485e-05
+     },
+     {
+      "reporter": 748,
+      "name": "Eswatini",
+      "share_2019": 1.769332903196514e-05
+     },
+     {
+      "reporter": 28,
+      "name": "Antigua and Barbuda",
+      "share_2019": 1.6090580038596405e-05
+     },
+     {
+      "reporter": 44,
+      "name": "Bahamas",
+      "share_2019": 1.4317109121464982e-05
+     },
+     {
+      "reporter": 516,
+      "name": "Namibia",
+      "share_2019": 1.2673385682836409e-05
+     },
+     {
+      "reporter": 174,
+      "name": "Comoros",
+      "share_2019": 1.0982896831744912e-05
+     },
+     {
+      "reporter": 662,
+      "name": "Saint Lucia",
+      "share_2019": 9.30641930091965e-06
+     },
+     {
+      "reporter": 72,
+      "name": "Botswana",
+      "share_2019": 8.070186569017333e-06
+     },
+     {
+      "reporter": 670,
+      "name": "Saint Vincent and the Grenadines",
+      "share_2019": 7.111413314672496e-06
+     },
+     {
+      "reporter": 132,
+      "name": "Cabo Verde",
+      "share_2019": 6.8070018141950906e-06
+     },
+     {
+      "reporter": 716,
+      "name": "Zimbabwe",
+      "share_2019": 6.2081134699895415e-06
+     },
+     {
+      "reporter": 308,
+      "name": "Grenada",
+      "share_2019": 3.8956126982355596e-06
+     },
+     {
+      "reporter": 140,
+      "name": "Central African Rep.",
+      "share_2019": 3.0709322531038358e-06
+     },
+     {
+      "reporter": 678,
+      "name": "Sao Tome and Principe",
+      "share_2019": 2.213974691356588e-06
+     }
+    ],
+    "idn_exports_to_panel_usd": 246091834151.721,
+    "panel_partners_matched": 96,
+    "ratio_panel_matched": 1.2052545614530004
    }
-  ]
+  ],
+  "holds": {
+   "holds": false,
+   "under": [
+    "complete_years",
+    "panel_matched"
+   ],
+   "words": "allowing for partners who have not yet reported"
+  }
  },
  {
   "id": "G-G8",
@@ -8239,13 +10400,13 @@
   "status": "pass",
   "words": {
    "label": "Agrees",
-   "mark": "=",
-   "gloss": "the evidence moves with the official figure"
+   "gloss": "no gap beyond the pass mark fixed in advance",
+   "plain": "agrees"
   },
   "plain": {
-   "what": "Steadiness",
    "sector": "manufacturing and sea transport",
-   "evidence": "the spread of the two quarterly indicators"
+   "evidence": "how much the two quarterly indicators vary",
+   "lead": "steadiness"
   },
   "pair": null,
   "caveats": {
@@ -8275,6 +10436,38 @@
     "fell_below_floor": false
    }
   },
+  "revisions": [
+   "On review: base years recorded. Outcome unchanged."
+  ],
+  "run_history": [
+   {
+    "computed": "2026-09-25T15:09:56Z",
+    "freeze_digest": null,
+    "outcome": "agrees",
+    "status": "pass"
+   },
+   {
+    "computed": "2026-09-25T19:21:39Z",
+    "freeze_digest": "fa7679e840d0b7a33fe036c7d43e20153d8e90114475453e7924ed21246aec78",
+    "outcome": "agrees",
+    "status": "pass"
+   },
+   {
+    "computed": "2026-09-25T19:22:32Z",
+    "freeze_digest": "66b0705b4f168a59d97d7464138f783e049d19cf86b739ac78bf543019b3a127",
+    "outcome": "agrees",
+    "status": "pass"
+   }
+  ],
+  "descriptors": {
+   "weak": true,
+   "weak_why": "floor_and_pairs"
+  },
+  "weak_text": "A weak test: it can only see official growth becoming at least twice as steady as its evidence, and both pairs rest on indicators that barely tracked their sectors in the fitted years.",
+  "sensitivity_list": null,
+  "sensitivities": null,
+  "windows": null,
+  "post_result": null,
   "ratio_floor": 0.5,
   "pairs": {
    "manufacturing": {
@@ -8357,6 +10550,10 @@
     "fell_below_floor": false,
     "from_check": "G-G2"
    }
-  }
+  },
+  "base_years": [
+   2011,
+   2014
+  ]
  }
 ]

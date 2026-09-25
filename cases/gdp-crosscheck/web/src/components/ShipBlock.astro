@@ -1,0 +1,26 @@
+---
+// IMF PortWatch: ship calls and cargo against official growth, descriptive only.
+import Chart from "./Chart.astro";
+import { portwatch } from "../lib/view.js";
+import { f } from "../lib/charts.js";
+const V = portwatch();
+---
+<div class="two">
+  <figure>
+    <figcaption>Ship calls and official sea transport, % year on year</figcaption>
+    <ul class="legend"><li><i></i>official sea transport</li><li><i class="ind"></i>ship calls</li></ul>
+    <Chart c={V.calls} />
+  </figure>
+  <figure>
+    <figcaption>Ship cargo and official goods exports plus imports (volume), % year on year</figcaption>
+    <ul class="legend"><li><i></i>official goods trade</li><li><i class="ind"></i>ship cargo</li></ul>
+    <Chart c={V.cargo} />
+  </figure>
+</div>
+<details class="data"><summary>Every quarter, as a table</summary>
+  <div class="tw"><table class="vals">
+    <caption>Year-on-year change, percent</caption>
+    <thead><tr><th scope="col">Quarter</th><th scope="col">Ship calls</th><th scope="col">Official sea transport</th><th scope="col">Ship cargo</th><th scope="col">Official goods trade</th></tr></thead>
+    <tbody>{V.rows.map((r) => <tr><th scope="row" class="l">{r.period}</th><td>{f(r.calls_yoy, 1)}</td><td>{f(r.sea_transport_yoy, 2)}</td><td>{f(r.cargo_yoy, 1)}</td><td>{f(r.goods_trade_yoy, 1)}</td></tr>)}</tbody>
+  </table></div>
+</details>

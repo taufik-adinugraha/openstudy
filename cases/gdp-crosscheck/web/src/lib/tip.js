@@ -1,6 +1,7 @@
-// One tooltip for every chart on the page: on hover over a mark or a period, and on the
-// arrow keys when a chart has focus (Tab reaches each chart once, not each point). The
-// text is set with textContent, never innerHTML; its first line is the period or name.
+// One tooltip for every chart on the page: on hover over a mark or a period, and on the arrow
+// keys when a chart has focus (Tab reaches each chart once, not each point). The read-out is an
+// aria-live region, so a screen reader hears each period as the arrow keys reach it. Text is set
+// with textContent, never innerHTML; its first line is the period or name.
 const tip = document.getElementById("tip");
 if (tip) {
   const show = (el, x, y) => {
@@ -8,9 +9,8 @@ if (tip) {
     tip.replaceChildren();
     lines.forEach((ln, i) => {
       if (i) tip.appendChild(document.createElement("br"));
-      const node = i === 0 ? document.createElement("b") : document.createTextNode(ln);
-      if (i === 0) node.textContent = ln;
-      tip.appendChild(node);
+      if (i === 0) { const b = document.createElement("b"); b.textContent = ln; tip.appendChild(b); }
+      else tip.appendChild(document.createTextNode(ln));
     });
     tip.hidden = false;
     const r = tip.getBoundingClientRect();
@@ -47,17 +47,4 @@ if (tip) {
     svg.addEventListener("blur", hide);
   });
   addEventListener("scroll", () => { if (!document.activeElement?.matches?.("svg.chart")) hide(); }, { passive: true });
-}
-
-// On a narrow screen a chart scrolls inside its own box. Start it at the right-hand end,
-// where the tested years are, and say that earlier years are to the left.
-for (const box of document.querySelectorAll(".figscroll")) {
-  if (box.scrollWidth > box.clientWidth + 8) {
-    const timeline = !!box.querySelector("svg[data-end]");
-    if (timeline) box.scrollLeft = box.scrollWidth;
-    const hint = document.createElement("p");
-    hint.className = "swipe";
-    hint.textContent = timeline ? "Swipe the chart for earlier years" : "Swipe the chart to see all of it";
-    box.after(hint);
-  }
 }

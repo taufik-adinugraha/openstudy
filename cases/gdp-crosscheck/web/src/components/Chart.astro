@@ -1,0 +1,9 @@
+---
+// A chart drawn twice, wide and narrow; the page shows one or the other by width.
+interface Props { c: { wide: string; narrow: string }; boxed?: boolean }
+const { c, boxed = false } = Astro.props;
+---
+<div class:list={["chartbox", { boxed }]}>
+  <div class="cw" set:html={c.wide} />
+  <div class="cn" set:html={c.narrow} />
+</div>

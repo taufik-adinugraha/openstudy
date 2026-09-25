@@ -18,6 +18,7 @@
 // that is planned and not written does not appear.
 import Page from "../layouts/Page.astro";
 import S from "../data/stack.json";
+import { CASES, word, Word } from "../data/cases.js";
 
 // Training facts come from each case's own dl_results.json, carried here by ops/stack, so
 // this page cannot claim a GPU run the pipelines never did.
@@ -237,7 +238,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
   <section class="sec wide" id="interfaces">
     <div class="rail">Interfaces<span>{S.apps} static apps</span></div>
     <div class="col wide">
-      <h2>Eleven static apps, no server rendering</h2>
+      <h2>{Word(S.apps)} static apps, no server rendering</h2>
       <p class="note">
         Each case is its own Astro app with its own base path, built to static files.
         There is no backend behind any dashboard: the numbers are computed in the pipeline
@@ -277,7 +278,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
       <p class="note">
         The footprint below is what it costs to <em>serve</em> these pages, and it would be
         easy to read it as what it costs to <em>reproduce</em> them. It is not, by more than
-        an order of magnitude. Two of the ten cases train a convolutional network on a GPU,
+        an order of magnitude. Two of the {word(CASES.length)} cases train a convolutional network on a GPU,
         and several ingest stages peak in gigabytes while reprojecting satellite granules.
         Anyone who cloned this and started on the serving box would meet the memory wall
         rather than a result — which is how this project lost three pipeline runs to
@@ -328,9 +329,9 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
   <section class="sec wide" id="serving">
     <div class="rail">Serving<span>one small box</span></div>
     <div class="col wide">
-      <h2>Eleven apps on two cores and 1.9 GB</h2>
+      <h2>{Word(S.apps)} apps on two cores and 1.9 GB</h2>
       <p class="note">
-        Eleven Astro dev servers cost about 4.5 GB between them, which would have needed a
+        The Astro dev servers cost about 4.5 GB between them, which would have needed a
         four-times-larger machine to serve pages that are already fully static. So one
         nginx serves the built output of all of them from a single origin, each case under
         its own slug.
