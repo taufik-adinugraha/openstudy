@@ -187,6 +187,25 @@
   --agree: #9AA8FF; --parts: #E88AAE; --unsure: #9AA1B2;
 }
 
+/* ── Case: El Niño and rice — monsoon sky blue over a dry-season night ──────── */
+/* The accent is the rain arriving. The data colours are separate and data-only:
+   one diverging pair (a warmer Pacific and a later rain share the warm pole, a cooler
+   Pacific and an earlier rain the cool pole) and one sequential ramp for how long a
+   regency is expected to wait, dim to bright, because in the dark theme more reads as
+   brighter. Status colours always travel with an icon and a word. */
+[data-case="elnino"] {
+  --ground: #0B1016; --surface: #121922; --surface-raised: #19222E;
+  --ink: #E7ECF2; --ink-muted: #95A2B3; --hairline: #222D3A;
+  --accent: #4DA6FF;          /* monsoon sky blue — chrome, and the rain once it has begun */
+  --accent-ink: #06203D;
+  --warm: #d95926;            /* warmer Pacific / later rain (data only) */
+  --cool: #3987e5;            /* cooler Pacific / earlier rain, rains begun (data only) */
+  --late-0: #3A2618; --late-1: #653A1E; --late-2: #9A5425;
+  --late-3: #CF7431; --late-4: #F2A765;
+  --idle: #1A222D;            /* regencies outside the outlook, always hatched as well */
+  --pass: #54B884; --fail: #E4735F; --pending: #95A2B3; --disclosed: #D6B04E;
+}
+
 /* ── Light fallback (accessibility/print) ───────────────────────────── */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -225,12 +244,33 @@
     --accent: #3E4DB5; --accent-ink: #E6E9FA;
     --evidence: #A5591A; --agree: #3E4DB5; --parts: #A8325F; --unsure: #5A6072;
   }
+  :root[data-case="elnino"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="elnino"] {
+    --ground: #F7F8FA; --surface: #EEF1F5; --surface-raised: #FFFFFF;
+    --ink: #17202B; --ink-muted: #56616F; --hairline: #DCE1E8;
+    --accent: #1864B8; --accent-ink: #E3EFFB;
+    --warm: #eb6834; --cool: #2a78d6;
+    --late-0: #F6E3C8; --late-1: #EDC08B; --late-2: #D8914F;
+    --late-3: #B0652C; --late-4: #7A4019;
+    --idle: #E3E7EC;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
+  }
 }
 :root[data-theme="light"] {
   --ground: #FAF9F5; --surface: #F1EFE8; --surface-raised: #FFFFFF;
   --ink: #1C232E; --ink-muted: #5B6473; --hairline: #E3E0D7;
   --accent: #147A8C; --accent-ink: #E4F2F5;
   --official: #177368; --up: #8A6215; --down: #55688F; --alert: #A6521F;
+}
+:root[data-theme="light"][data-case="elnino"] {
+  --ground: #F7F8FA; --surface: #EEF1F5; --surface-raised: #FFFFFF;
+  --ink: #17202B; --ink-muted: #56616F; --hairline: #DCE1E8;
+  --accent: #1864B8; --accent-ink: #E3EFFB;
+  --warm: #eb6834; --cool: #2a78d6;
+  --late-0: #F6E3C8; --late-1: #EDC08B; --late-2: #D8914F;
+  --late-3: #B0652C; --late-4: #7A4019;
+  --idle: #E3E7EC;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
 }
 :root[data-case="gdp"][data-theme="light"] {
   --ground: #F8F8F5; --surface: #EEEFEB; --surface-raised: #FFFFFF;
