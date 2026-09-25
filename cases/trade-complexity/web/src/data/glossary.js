@@ -646,7 +646,7 @@ export const GLOSSARY = {
   // ── El Niño and the rice harvest, the vocabulary of the el-nino-rice case ───────────
   "El Niño": {
     term: "El Niño",
-    plain: "A warming of the sea surface across the central and eastern tropical Pacific that returns every few years and moves rainfall around the world. Over Java it usually means a longer dry season and rains that start late; it does not mean every place dries out equally.",
+    plain: "A warming of the sea surface across the central and eastern tropical Pacific that returns every few years and shifts rainfall and temperature around the world. Over much of Indonesia it brings a drier, longer dry season and later rains; it does not mean every place dries out equally.",
   },
   "Niño 3.4": {
     term: "Niño 3.4",
@@ -662,11 +662,11 @@ export const GLOSSARY = {
   },
   "rainy-season onset": {
     term: "rainy-season onset",
-    plain: "The date the rains start in earnest. BMKG's rule is the first ten-day period with at least fifty millimetres of rain that is followed by two more such periods, so a single early storm does not count.",
+    plain: "The date the rains start in earnest (the onset). BMKG's rule looks for a wet ten-day period followed by two more, so a single early storm does not count.",
   },
   CHIRPS: {
     term: "CHIRPS",
-    plain: "A rainfall record built from satellite images of cloud tops blended with rain gauges, every five days since 1981 at a few kilometres' detail. It is less reliable over steep mountains and where few gauges report.",
+    plain: "A rainfall record built from satellite images of cloud tops blended with rain gauges, every five days over more than four decades at a few kilometres' detail. It is less reliable over steep mountains and where few gauges report.",
   },
   paddy: {
     term: "paddy",
@@ -731,6 +731,38 @@ export const GLOSSARY = {
   OISST: {
     term: "OISST",
     plain: "NOAA's weekly record of sea-surface temperature from satellites, ships and buoys, which the weekly Niño 3.4 readings come from.",
+  },
+  NOAA: {
+    term: "NOAA",
+    plain: "The United States' ocean and atmosphere agency. It publishes the standard El Niño indices and much of the world's satellite climate data.",
+  },
+  anomaly: {
+    term: "anomaly",
+    plain: "The difference between a value and its normal for that place and time of year: how many days later than usual the rains started, say, or how much warmer than usual the sea is.",
+  },
+  "80% range": {
+    term: "80% range",
+    plain: "The span a value should fall inside eight times in ten if the method's assumptions hold. When they are stretched, for instance by a season unlike any on record, it will miss more often.",
+  },
+  "central estimate": {
+    term: "central estimate",
+    plain: "The middle of an estimated range: the single most likely value under the method's assumptions, not a promise.",
+  },
+  backtest: {
+    term: "backtest",
+    plain: "Testing a forecasting method on past periods as if it had been run at the time, using only what was known then.",
+  },
+  pentad: {
+    term: "pentad",
+    plain: "A five-day period. Rainfall records such as CHIRPS are published in pentads, six to a month; two pentads make a ten-day period.",
+  },
+  censored: {
+    term: "censored",
+    plain: "Known only to lie past a limit. A season whose rains had not started by the end of the search window is recorded at the window's end and flagged, rather than dropped or guessed.",
+  },
+  extrapolation: {
+    term: "extrapolation",
+    plain: "Using a pattern beyond the range of the data it was fitted on. The further out it goes, the less the past can say about whether the pattern still holds.",
   },
   PIHPS: {
     term: "PIHPS",
@@ -869,5 +901,10 @@ GLOSSARY["rank-correlation"] = GLOSSARY["rank correlation"];
 GLOSSARY["held-out"] = GLOSSARY["hold-out"];
 GLOSSARY["economic complexity index"] = GLOSSARY.ECI;
 GLOSSARY["revealed comparative advantage"] = GLOSSARY.RCA;
+
+GLOSSARY.onset = GLOSSARY["rainy-season onset"];
+GLOSSARY["rain onset"] = GLOSSARY["rainy-season onset"];
+GLOSSARY.LOYO = GLOSSARY["leave-one-year-out"];
+GLOSSARY["import-parity"] = GLOSSARY["import parity"];
 
 export const TERM_COUNT = Object.keys(GLOSSARY).length;
