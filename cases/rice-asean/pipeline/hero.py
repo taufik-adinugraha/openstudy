@@ -269,52 +269,68 @@ def centroid(d: str) -> tuple[float, float]:
     return float(xy[:, 0].mean()), float(xy[:, 1].mean())
 
 
+def tile_path(d: str, k: float, ox: float, oy: float) -> str:
+    """A unit's outline moved into tile coordinates, rounded to half a pixel, repeats dropped."""
+    import re
+
+    out = []
+    for ring in re.findall(r"M([^Z]+)Z", d):
+        pts, last = [], None
+        for a, b in re.findall(r"([-\d.]+) ([-\d.]+)", ring):
+            q = (round((ox + float(a) * k) * 2) / 2, round((oy + float(b) * k) * 2) / 2)
+            if q != last:
+                pts.append(q)
+                last = q
+        if len(pts) >= 3:
+            out.append("M" + "L".join(f"{x:g} {y:g}" for x, y in pts) + "Z")
+    return "".join(out)
+
+
 def tile(rec: dict) -> None:
-    """Units as dots, grouped by colour and by the step of the loop in which they fill, so one SMIL
-    <animate> drives each group (small file, still per-unit data)."""
+    """Each district's outline, grouped by colour and by the step of the loop in which it fills, so one
+    SMIL <animate> drives each group (a small file that still carries every district's own date)."""
     W, H = 400, 240
     slots = {"thai_central": (6, 6, 90, 116), "tonle_sap": (104, 6, 90, 116), "mekong": (204, 6, 90, 116),
              "central_luzon": (304, 6, 90, 116), "java": (6, 128, 388, 106)}
     dur, steps = 9.0, 72
     total = rec["days"]
     groups: dict = {}
-    waits, frames = [], []
+    waits = []
     for reg in rec["regions"]:
         x0, y0, sw, sh = slots[reg["key"]]
         k = min(sw / reg["w"], sh / reg["h"])
         ox, oy = x0 + (sw - reg["w"] * k) / 2, y0 + (sh - reg["h"] * k) / 2
-        frames.append(f'<rect x="{x0 - 2}" y="{y0 - 2}" width="{sw + 4}" height="{sh + 4}" rx="5" fill="#131920"/>')
-        rad = 2.3 if reg["key"] != "java" else 1.9
         for u in reg["units"]:
-            cx, cy = centroid(u["d"])
-            x, y = ox + cx * k, oy + cy * k
-            dot = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad}"/>'
+            d = tile_path(u["d"], k, ox, oy)
+            if not d:
+                cx, cy = centroid(u["d"])
+                d = f"M{ox + cx * k - 0.8:.1f} {oy + cy * k:.1f}h1.6v1.2h-1.6Z"
             if u["t"] is None or u["c"] is None:
-                waits.append(dot)
+                waits.append(d)
                 continue
             step = min(steps - 1, max(1, round(u["t"] / total * 0.88 * steps)))
-            groups.setdefault((u["c"], step), []).append(dot)
+            groups.setdefault((u["c"], step), []).append(d)
     body = []
-    for (c, step), dots in sorted(groups.items(), key=lambda kv: kv[0][1]):
+    for (c, step), ds in sorted(groups.items(), key=lambda kv: kv[0][1]):
         col = TILE_COL[c]
-        body.append(f'<g fill="{col}"><animate attributeName="fill" values="#1E252E;{col}" keyTimes="0;{step / steps:.3f}" '
-                    f'dur="{dur}s" repeatCount="indefinite" calcMode="discrete"/>{"".join(dots)}</g>')
+        body.append(f'<path fill="{col}" d="{"".join(ds)}"><animate attributeName="fill" values="#1E252E;{col}" '
+                    f'keyTimes="0;{step / steps:.3f}" dur="{dur}s" repeatCount="indefinite" calcMode="discrete"/></path>')
     svg = f'''<svg viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <style type="text/css">/* <![CDATA[ */
-/* Rice Season Watch: the rains arriving. Every district of the five rice regions lights on the day this
+/* Rice Season Watch: the rains arriving. Every district of the five rice regions fills on the day this
    season's rains started under its country's rule, coloured by days early (blue) or late (amber) against
-   its own normal; Java's season is under way and its regencies wait as hollow rings. One loop is the
-   season from March to the latest rain on record. Built by cases/rice-asean/pipeline/hero.py. */
-.wt circle {{ fill: none; stroke: #6B7684; stroke-width: 0.9; }}
+   its own normal; Java's season is under way and its regencies wait, outlined. One loop is the season
+   from March to the latest rain on record. Built by cases/rice-asean/pipeline/hero.py. */
+path {{ stroke: #0D1115; stroke-width: 0.35; stroke-linejoin: round; }}
+.wt {{ fill: #161C23; stroke: #6B7684; stroke-width: 0.4; }}
 @media (prefers-reduced-motion: reduce) {{
   * {{ animation: none !important; }}
   animate, animateTransform, animateMotion {{ display: none !important; }}
 }}
 /* ]]> */</style>
 <rect width="{W}" height="{H}" fill="#0D1115"/>
-{"".join(frames)}
 {"".join(body)}
-<g class="wt">{"".join(waits)}</g>
+<path class="wt" d="{"".join(waits)}"/>
 </svg>
 '''
     out = REPO / "openstudy" / "public" / "tiles" / "riceasean.svg"
