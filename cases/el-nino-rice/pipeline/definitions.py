@@ -141,3 +141,24 @@ OUTLOOK_MIN_PANEL_YEARS = 2
 # not passed, and G-K4 then publishes scenarios instead of a forecast.
 EL_NINO_ONI = 0.5
 # Skill: 1 - MAE(forecast) / MAE(climatology) over every backtest issue (three a year).
+
+# ── G-K0, and what stands beside it ──────────────────────────────────────────────────
+# G-K0 needs BMKG's OBSERVED onset per season zone (ZOM) and season. BMKG publishes none: a
+# search on 2026-09-25 of its season books (PMH 2020/21-2025/26 and updates), dasarian bulletins,
+# climate notes, station sites and GIS services found only each zone's NORMAL onset and
+# forecasts; observed onsets are shown as island totals or as maps too coarse for Java's
+# zones. G-K0 therefore stays PENDING, reason recorded, until observed onsets are obtained
+# (a data request to BMKG). It is not redefined.
+# Beside it, and never counted as G-K0: the rule applied to CHIRPS is compared with BMKG's
+# published NORMAL onset per zone. Zone rainfall is the area-weighted mean of the zone's CHIRPS
+# cells (as BMKG averages a zone). Primary: BMKG's official 342-zone set (its ArcGIS service,
+# normals 1981-2010); the 699-zone set (normals 1991-2020, book "Pemutakhiran Zona Musim
+# 1991-2020", polygons from an unofficial copy that matches the book's codes) as a second
+# reading. Two ways to get a CHIRPS normal: the rule applied to the zone's mean dasarian
+# rainfall over the normal period (primary, as a normal onset is read from normal rainfall),
+# and the median of the season-by-season onsets. Reported: the share of zones within one
+# dasarian, and the mean difference. BMKG built its zones and normals partly from CHIRP
+# satellite rainfall blended with gauges, so agreement is not independent evidence of the
+# rainfall; it checks that the rule is implemented as BMKG applies it.
+ZOM_CHECK = {"primary": "zom342 normals 1981-2010", "second": "zom699 normals 1991-2020",
+             "within_dasarian": 1, "counted_as_gate": False}
