@@ -46,7 +46,7 @@ ORDER = ["thai_central", "tonle_sap", "mekong", "central_luzon", "java"]
 IW = 400.0                                          # inset width, SVG units
 BINS = [-15, -5, 5, 15]                             # days early/late: <-15, -15..-5, -5..5, 5..15, >15
 CLASSES = ["e2", "e1", "0", "l1", "l2"]
-VP9_CRF, X264_CRF = 44, 31                          # sized for about 3 MB across both pilots and formats
+VP9_CRF, X264_CRF = 52, 36                          # sized for about 3 MB across both pilots and formats
 TILE_COL = {"e2": "#7FB0FF", "e1": "#4F80CC", "0": "#7D8794", "l1": "#B97B3C", "l2": "#F2A65A"}
 
 
@@ -170,7 +170,7 @@ def rains() -> dict:
 # ── Panel B ────────────────────────────────────────────────────────────────────────────
 def grey(v: np.ndarray) -> np.ndarray:
     """0..1 -> sRGB grey that steps evenly in perceived lightness (CIE L* 10..94)."""
-    L = 10 + 84 * np.clip(v, 0, 1)
+    L = 10 + 84 * np.clip(np.nan_to_num(v, nan=0.0), 0, 1)
     Y = np.where(L > 8, ((L + 16) / 116) ** 3, L / 903.3)
     s = np.where(Y <= 0.0031308, 12.92 * Y, 1.055 * Y ** (1 / 2.4) - 0.055)
     return np.round(255 * np.clip(s, 0, 1)).astype(np.uint8)
