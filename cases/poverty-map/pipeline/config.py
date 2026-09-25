@@ -128,8 +128,10 @@ S2_ATTRIB = "Contains modified Copernicus Sentinel data {year}"
 
 # --- rejected / deferred layers (documented so nobody re-scouts them) ----------------------
 REJECTED = {
-    "Meta Relative Wealth Index (HDX)": "CC BY-NC 4.0 — non-commercial; not used (pending user verification)",
-    "SMERU poverty map 2015": "CC BY-NC 4.0 — cited as literature only",
+    # 2026-09-26: the owner confirmed openstudy.id is non-commercial, so CC BY-NC layers may be used
+    # with attribution. RWI is now used by G-F5/G-F6 below. SMERU waits for the owner to register.
+    "SMERU poverty map 2015": "CC BY-NC 4.0; data behind a free registration and only linkable, not "
+                              "re-hostable — pending the owner's registration (kecamatan benchmark candidate)",
     "BPS Podes 2024 microdata": "Silastik: registration + PNBP fee — not open",
     "Major TOM embeddings": "CC BY-SA 4.0 share-alike — deferred",
     "Tessera embeddings": "CC0 but ~200 GB for Java — v2 candidate, not on a 16 GB box",
@@ -160,3 +162,49 @@ MODEL_DIR = DATA_DIR / "model"
 CV_PREDICTIONS = DATA_DIR / "cv_predictions.parquet"
 ESTIMATES_ADM3 = DATA_DIR / "estimates_adm3.parquet"
 STATS_JSON = DATA_DIR / "stats.json"
+
+
+# --- AMENDMENT 2026-09-26: an independent comparison, Meta's Relative Wealth Index -----------
+# Pre-registered by the orchestrator under the owner's standing instruction ("you set pass marks and
+# commit them before comparisons"), BEFORE any RWI value was compared with BPS or with this case's
+# estimates. Seen before writing: RWI's licence, format, vintage and tile coverage per kecamatan
+# (6,953 of 7,069 kecamatan hold at least one tile centre); Sartirano et al. 2023 (RWI vs a SUSENAS
+# asset index, rho 0.75 across regencies) is literature, not this comparison.
+# Source: Chi, Fang, Chatterjee & Blumenstock (2022), PNAS 119(3) e2113658119; HDX "relative-wealth-
+# index", Indonesia file (2.4 km tiles, released April 2021, inputs mainly 2018), CC BY-NC 4.0.
+# RWI is an asset-based index, relative within the country; higher = wealthier, so -RWI is compared
+# with poverty. It is not fully independent of this case (it also uses satellite imagery), but it
+# was trained on DHS surveys, not on BPS poverty rates, and adds connectivity data.
+RWI = {"source": "https://data.humdata.org/dataset/relative-wealth-index",
+       "file": "idn_relative_wealth_index.csv", "licence": "CC BY-NC 4.0",
+       "citation": "Chi G, Fang H, Chatterjee S, Blumenstock JE (2022) Microestimates of wealth for all "
+                   "low- and middle-income countries. PNAS 119(3): e2113658119",
+       "seed": 20260926, "bootstrap": 2000}
+# Aggregation (fixed): a tile belongs to the regency / kecamatan (COD-AB, as this case uses) that
+# contains its centre. Unit value = unweighted mean of -RWI over its tiles (RWI tiles are already
+# limited to populated places). A population-weighted version is shown beside it and decides nothing.
+#
+# G-F5 · Head to head at regency level. Year = the latest cross-section G-F1 scores
+# (model_stats.latest_year). rho_ours = Spearman between this case's held-out leave-one-province-out
+# predictions (cv_predictions.parquet, the rows G-F1 scores) and BPS P0; rho_rwi = Spearman between
+# regency -RWI and the same BPS P0, over the same regencies (those with both).
+#   agrees (pass)       rho_ours - rho_rwi >= -0.05   (the model ranks regencies at least about as well)
+#   disagrees (fail)    rho_ours - rho_rwi <= -0.10   (RWI ranks them clearly better)
+#   inconclusive        otherwise (disclosed)
+# Shown beside it, deciding nothing: a 2,000-resample bootstrap interval of the difference (regencies
+# resampled, seed above); both rhos within province (median over provinces with >= 8 regencies);
+# rho_rwi against BPS P0 of 2019, the year nearest RWI's inputs; the population-weighted RWI version.
+GATE_RWI_DIFF_AGREE = -0.05
+GATE_RWI_DIFF_DISAGREE = -0.10
+#
+# G-F6 · Kecamatan pattern against an independent wealth map. This tests consistency, not accuracy:
+# no official poverty rate exists for kecamatan. For kecamatan with >= 3 RWI tile centres, per regency
+# with >= 5 such kecamatan, Spearman rho between this case's kecamatan estimates (estimates_adm3,
+# the latest year) and kecamatan -RWI; the statistic is the median over those regencies.
+#   agrees (pass)       median rho >= 0.30
+#   disagrees (fail)    median rho <= 0.10
+#   inconclusive        otherwise (disclosed)
+GATE_RWI_KEC_MIN_TILES = 3
+GATE_RWI_KEC_MIN_PER_REGENCY = 5
+GATE_RWI_KEC_AGREE = 0.30
+GATE_RWI_KEC_DISAGREE = 0.10
