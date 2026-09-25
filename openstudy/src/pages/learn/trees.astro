@@ -1,0 +1,1335 @@
+---
+// Learn · 2 · A tree of questions: how gradient-boosted trees (LightGBM) learn.
+//
+// The top is a lab: a boosted-tree model trains in the reader's browser on the poverty
+// case's own data, and every setting that matters -- step size, leaves per tree, the
+// smallest leaf, which clues it may use, how it is tested, how many trees -- can be
+// changed and watched. Below, one idea at a time: one question, one tree, many trees,
+// the raw data, where it fails, and the cases that use it.
+//
+// Numbers are computed or imported, never typed. The data is src/data/regencies.json
+// (openstudy/tools/export_regencies.py, from the poverty case). The case's own scores
+// come from work.json (ops/work). How closely the page's engine agrees with LightGBM is
+// src/data/gbm-check.json (openstudy/tools/gbm-check/run.sh). Everything else -- every
+// score, curve, tree and error in the lab and sections -- is computed in the browser.
+import Page from "../../layouts/Page.astro";
+import REG from "../../data/regencies.json";
+import W from "../../data/work.json";
+import CHECK from "../../data/gbm-check.json";
+import COAST from "../../data/indonesia-coast.json";
+
+const P = W.poverty, H = W.haze;
+const V = Object.fromEntries(P.validation.map((v) => [v.folds === 38 ? "lopo" : v.folds === 10 ? "random" : "block", v]));
+const pc = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
+const n = REG.rows.length;
+const ys = REG.rows.map((r) => r[5]);
+const ybar = ys.reduce((a, b) => a + b, 0) / n;
+const sd = Math.sqrt(ys.reduce((a, b) => a + (b - ybar) ** 2, 0) / n);
+const ymax = Math.max(...ys), ymin = Math.min(...ys);
+const rowMax = REG.rows.find((r) => r[5] === ymax), rowMin = REG.rows.find((r) => r[5] === ymin);
+const provName = (c) => REG.provinces[c] ?? c;
+const LV = CHECK.lightgbm.variants;
+const lgbLopo = LV.map((v) => v.lopo_r2), lgbRand = LV.find((v) => v.max_bin === 63 && v.bins === "per fold");
+const missingRoofs = REG.rows.filter((r) => r[6][2] === null).length;
+const YEARS = P.panel_rows / P.units;                 // the case trains on a panel of years
+const YEARS_W = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][YEARS] ?? String(YEARS);
+
+// the map: plain longitude/latitude, which at the equator is close enough to true shape
+const BB = { w: 94.6, e: 141.2, n: 6.3, s: -11.2 };
+const K = 1000 / (BB.e - BB.w), MAP_H = Math.round((BB.n - BB.s) * K);
+const COAST_D = COAST.map((ring) => "M" + ring.map(([lo, la]) => `${((lo - BB.w) * K).toFixed(1)},${((BB.n - la) * K).toFixed(1)}`).join("L") + "Z").join("");
+
+// a few rows of the raw table, chosen to span the range
+const pick = (name) => REG.rows.find((r) => r[1] === name);
+const TABLE = [rowMin, pick("Kota Jakarta Selatan"), pick("Bojonegoro"), pick("Kutai Kartanegara"), pick("Simeulue"),
+  REG.rows.find((r) => r[6][2] === null), rowMax].filter(Boolean);
+const fmtV = (f, v) => v === null ? "no data" : REG.features[f].binary ? (v > 0.5 ? "yes" : "no") : v.toLocaleString("en-GB", { maximumFractionDigits: REG.features[f].decimals, minimumFractionDigits: REG.features[f].decimals });
+---
+
+<Page
+  title="A tree of questions"
+  description="How gradient-boosted trees learn, in a lab you can change: a LightGBM-style model trains in your browser on the poverty rates of Indonesia's regencies, from what satellites see."
+  current="/learn/"
+>
+  <section class="lab" id="lab" aria-label="Boosted-tree lab">
+    <div class="lab-main">
+      <header class="title">
+        <p class="crumbs"><a href="/learn/">Learn</a> / A tree of questions</p>
+        <h1>A tree of questions</h1>
+        <p class="truth">A boosted-tree model trains in your browser, right now, on the poverty
+          rate of Indonesia's {n} regencies (BPS, {REG.year}) from what satellites see.
+          Change any setting and it trains again.</p>
+      </header>
+
+      <div class="mapbox" id="mapbox">
+        <div class="seg map-view" role="radiogroup" aria-label="Colour the map by">
+          <button type="button" role="radio" data-view="guess" aria-checked="true">Model's guess</button>
+          <button type="button" role="radio" data-view="actual" aria-checked="false">Poverty rate</button>
+          <button type="button" role="radio" data-view="miss" aria-checked="false">Its mistakes</button>
+        </div>
+        <svg id="map" viewBox={`0 0 1000 ${MAP_H}`} role="img"
+          aria-label="Map of Indonesia with one dot per regency, coloured by the chosen measure">
+          <path class="coast" d={COAST_D} />
+          <g id="dots"></g>
+          <g id="dot-hi"></g>
+        </svg>
+        <div class="legend" id="legend" aria-hidden="true"></div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+
+      <div class="treebox" id="treebox">
+        <div class="tree-head">
+          <p class="tree-k">Tree <b id="tree-k">1</b> <span id="tree-of">of 600</span></p>
+          <div class="tree-nav" role="group" aria-label="Choose a tree">
+            <button type="button" id="tree-prev" aria-label="Previous tree">‹</button>
+            <button type="button" id="tree-next" aria-label="Next tree">›</button>
+            <span class="picks" id="tree-picks"></span>
+          </div>
+        </div>
+        <p class="tree-note" id="tree-note">Growing…</p>
+        <div class="tree-wrap"><svg id="tree" aria-label="The chosen tree's questions and leaves"></svg></div>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel" aria-label="Settings and results">
+      <section class="pp">
+        <p class="pp-k">Settings</p>
+        <div class="ctl">
+          <p class="ctl-h"><b>Step size</b> <span>learning rate</span></p>
+          <div class="seg" role="radiogroup" aria-label="Step size" data-param="lr">
+            {[0.01, 0.03, 0.1, 0.3, 1].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}
+          </div>
+          <p class="ctl-help">How much of each new tree's correction is kept.</p>
+        </div>
+        <div class="ctl">
+          <p class="ctl-h"><b>Leaves per tree</b> <span>num_leaves</span></p>
+          <div class="seg" role="radiogroup" aria-label="Leaves per tree" data-param="leaves">
+            {[2, 4, 8, 15, 31, 63].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}
+          </div>
+          <p class="ctl-help">How many groups each tree may sort regencies into.</p>
+        </div>
+        <div class="ctl">
+          <p class="ctl-h"><b>Smallest leaf</b> <span>min_data_in_leaf</span></p>
+          <div class="seg" role="radiogroup" aria-label="Smallest leaf" data-param="minLeaf">
+            {[1, 3, 5, 10, 20, 50].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}
+          </div>
+          <p class="ctl-help">A group must hold at least this many regencies.</p>
+        </div>
+        <div class="ctl">
+          <p class="ctl-h"><b>Clues it may use</b> <span id="feat-n"></span></p>
+          <div class="chips" id="feats" role="group" aria-label="Features the model may use">
+            {REG.features.map((f, i) => <button type="button" data-f={i} aria-pressed="true" title={`${f.label} (${f.unit}) · ${f.source}`}>{f.label}</button>)}
+          </div>
+        </div>
+        <div class="ctl">
+          <p class="ctl-h"><b>Tested on</b></p>
+          <div class="seg wide" role="radiogroup" aria-label="How it is tested" data-param="test">
+            <button type="button" role="radio" data-v="provinces">Provinces it never saw</button>
+            <button type="button" role="radio" data-v="random">Random regencies</button>
+            <button type="button" role="radio" data-v="none">Not tested</button>
+          </div>
+          <p class="ctl-help" id="test-help"></p>
+        </div>
+        <div class="presets">
+          <span>Try:</span>
+          <button type="button" data-preset="big">Big steps</button>
+          <button type="button" data-preset="stumps">Tiny trees</button>
+          <button type="button" data-preset="memorise">Memorise</button>
+          <button type="button" data-preset="lights">Only lights</button>
+          <button type="button" data-preset="case" class="case">The case's settings</button>
+        </div>
+      </section>
+
+      <section class="pp score">
+        <p class="pp-k">How well it does, with <b id="t-used-n">600</b> trees</p>
+        <p class="big"><b id="sc-big">–</b><span id="sc-big-t"></span></p>
+        <p class="sub" id="sc-sub"></p>
+        <svg id="curve" viewBox="0 0 340 176" role="img" aria-label="Typical error against number of trees"></svg>
+        <p class="curve-key" id="curve-key"></p>
+        <label class="tslide"><span>Trees</span>
+          <input type="range" id="t-used" min="1" max="600" value="600" step="1" /></label>
+        <p class="status" id="status">Starting…</p>
+        <p class="cmp" id="cmp"></p>
+      </section>
+    </aside>
+  </section>
+
+  <section class="lesson-intro">
+    <p class="eyebrow">The lesson, one step deeper</p>
+    <p class="lead">
+      The lab above is the whole method at once. Below, one idea at a time: how a single
+      question is chosen, how a tree grows, how hundreds of trees add up, what the model is
+      actually given, and where it fails.
+    </p>
+  </section>
+
+  <section class="sec wide" id="question">
+    <div class="rail">One question<span>the first split</span></div>
+    <div class="col">
+      <h2>A tree is a list of yes-or-no questions</h2>
+      <p class="note">
+        Knowing nothing about a regency, your best guess at its poverty rate is the average
+        of all {n}: <b>{ybar.toFixed(1)}%</b>. You'd typically be <b>{sd.toFixed(1)} points</b> off,
+        because real rates run from {ymin.toFixed(1)}% in {rowMin[1]} to {ymax.toFixed(1)}% in {rowMax[1]}. Now ask one
+        question about something a satellite can see, split the regencies into yes and no,
+        and guess each side's own average instead. Drag the line to choose where to ask it.
+      </p>
+      <div class="chips q-feats" id="q-feats" role="radiogroup" aria-label="Question about">
+        {REG.features.map((f, i) => <button type="button" role="radio" data-f={i} aria-checked={i === 0 ? "true" : "false"}>{f.label}</button>)}
+      </div>
+      <figure class="fig qfig">
+        <svg id="q-plot" viewBox="0 0 900 360" role="img" aria-label="Regencies by the chosen clue and their poverty rate, split by the question"></svg>
+        <svg id="q-gain" viewBox="0 0 900 96" aria-label="How much error each possible question removes"></svg>
+        <figcaption>Each dot is a regency. The two flat lines are the guesses: each side's
+          average. The thin sticks are how far off each guess is. The strip underneath is how
+          much of the error every possible question on this clue removes; the ticks along the
+          bottom are the only places LightGBM will ask, because it sorts each clue into at most
+          63 bins first.</figcaption>
+      </figure>
+      <p class="qread" id="q-read"></p>
+      <p class="qbtns"><button type="button" class="line-btn" id="q-best">Find the best question</button></p>
+      <svg id="q-rank" viewBox="0 0 900 210" role="img" aria-label="The best question on each clue, ranked" hidden></svg>
+      <p class="note">
+        That search is all a tree-growing algorithm does: try every allowed question on every
+        clue and keep the one that removes the most error. It never reasons about poverty.
+        {missingRoofs} regencies have no roof data. LightGBM doesn't throw them away. It sends them
+        down whichever side makes the question better.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="grow">
+    <div class="rail">One tree<span>leaf by leaf</span></div>
+    <div class="col">
+      <h2>Then ask again, inside each group</h2>
+      <p class="note">
+        One question makes two groups. Ask a new question inside one of them and there are
+        three. LightGBM always asks next wherever it helps most, so its trees grow lopsided:
+        deep where the regencies are hard to tell apart, shallow where one question settled
+        it. The older way asks at every group on one level before going deeper.
+      </p>
+      <div class="growbar">
+        <button type="button" class="line-btn" id="g-step">Ask the next question</button>
+        <button type="button" class="line-btn quiet" id="g-reset">Start again</button>
+        <div class="seg" role="radiogroup" aria-label="Where to ask next" id="g-order">
+          <button type="button" role="radio" data-v="leaf" aria-checked="true">Where it helps most</button>
+          <button type="button" role="radio" data-v="level" aria-checked="false">Level by level</button>
+        </div>
+      </div>
+      <div class="growfig">
+        <div class="tree-wrap"><svg id="g-tree" aria-label="The tree so far"></svg></div>
+        <div>
+          <svg id="g-map" viewBox={`0 0 1000 ${MAP_H}`} role="img" aria-label="Each regency coloured by its group's guess">
+            <path class="coast" d={COAST_D} /><g id="g-dots"></g>
+          </svg>
+          <svg id="g-cmp" viewBox="0 0 420 150" role="img" aria-label="Error explained against number of groups, for both ways of growing"></svg>
+        </div>
+      </div>
+      <p class="qread" id="g-read"></p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="boost">
+    <div class="rail">Many trees<span>boosting</span></div>
+    <div class="col">
+      <h2>Each new tree is fitted to what the others still get wrong</h2>
+      <p class="note">
+        One tree is a blunt instrument: {P.params.num_leaves} groups, one guess each. So a
+        second tree is grown, not on poverty rates, but on the first tree's mistakes. Then a
+        third on what's left, and so on. Each tree's correction is shrunk by the step size
+        before it is added, so no single tree can drag the answer far. That's the "boosted" in
+        boosted trees, and it uses the settings in the lab above.
+      </p>
+      <div class="bpick">
+        <label for="b-sel">Follow one regency</label>
+        <select id="b-sel"></select>
+        <span class="picks" id="b-picks"></span>
+      </div>
+      <figure class="fig">
+        <svg id="b-line" viewBox="0 0 900 300" role="img" aria-label="The model's guess for one regency as trees are added"></svg>
+        <svg id="b-bars" viewBox="0 0 900 120" aria-label="What each of the first trees added or took away"></svg>
+        <figcaption>Top: the guess after each tree, starting from the average. Bottom: what
+          each of the first 60 trees added (up) or took away (down) for this regency.</figcaption>
+      </figure>
+      <p class="qread" id="b-read"></p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="raw">
+    <div class="rail">The raw material<span>what it is given</span></div>
+    <div class="col">
+      <h2>The model never sees a satellite image, only a table</h2>
+      <p class="note">
+        Each regency is one row. The poverty case turned billions of pixels and building
+        outlines into {P.features} numbers per regency. This lesson uses {REG.features.length} of them, the ones you
+        can picture. The model is given nothing else. It doesn't know where a regency is, or
+        which province it belongs to, except through these columns.
+      </p>
+      <div class="tablewrap">
+        <table class="raw">
+          <thead><tr><th>Regency</th><th>Poverty rate</th>{REG.features.map((f) => <th title={f.source}>{f.label}<span>{f.unit}</span></th>)}</tr></thead>
+          <tbody>
+            {TABLE.map((r) => (
+              <tr><td><b>{r[1]}</b><span>{provName(r[2])}</span></td><td class="num y">{r[5]}%</td>
+                {r[6].map((v, f) => <td class={v === null ? "num miss" : "num"}>{fmtV(f, v)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note small">
+        Sources: poverty rate, BPS ({REG.year}); roofs, Google Open Buildings v3; night lights,
+        NASA Black Marble; land cover, ESA WorldCover 2021; population, WorldPop. "Night light
+        per person" is a relative index. Roof figures are missing where no buildings were
+        mapped.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="fails">
+    <div class="rail">Where it fails<span>four ways</span></div>
+    <div class="col">
+      <h2>The test decides the score</h2>
+      <p class="note">
+        A model graded on regencies next door to ones it trained on looks much better than
+        one graded on a province it has never seen. Neighbours share roofs, lights and
+        markets, so a random test quietly hands the model near-copies of the answers. Same
+        model, same data. Only the test changes.
+      </p>
+      <figure class="fig">
+        <svg id="f-tests" viewBox="0 0 900 290" role="img" aria-label="Share of differences explained under each test"></svg>
+        <figcaption>Share of the differences between regencies each model explains. The
+          case's model is LightGBM with all {P.features} clues, trained on {YEARS_W} years of data. The page's
+          model is the one in the lab, with its first settings. The straight line is a ridge regression,
+          given the case's clues and the same strict test, to show what the trees add.</figcaption>
+      </figure>
+
+      <h2 class="h2b">Too many trees, too big a step</h2>
+      <p class="note">
+        Every tree makes the model fit the regencies it trains on a little better, forever.
+        On regencies it has never seen, it gets better, then stops, then gets worse, because
+        the later trees are learning quirks of particular places rather than anything that
+        carries over. Bigger steps get there faster. <button type="button" class="inline" data-go="big">Show me in the lab</button>
+      </p>
+
+      <h2 class="h2b">It can't imagine beyond what it has seen</h2>
+      <p class="note">
+        A tree can only answer with averages of regencies it has met. Give it a regency with
+        more roof area per person than any in the data and it answers exactly as it would for
+        the largest one it knows. The line goes flat. Nothing continues the trend.
+      </p>
+      <div class="chips pd-feats" id="pd-feats" role="radiogroup" aria-label="Clue to vary"></div>
+      <figure class="fig">
+        <svg id="pd" viewBox="0 0 900 300" role="img" aria-label="The model's average guess as one clue is varied, holding the others as they are"></svg>
+        <figcaption>The model's average guess across the regencies as one clue is set to each
+          value in turn, everything else left as it is (a partial-dependence plot). Shaded:
+          beyond the largest value in the data.</figcaption>
+      </figure>
+
+      <h2 class="h2b">Right order, wrong level</h2>
+      <p class="note">
+        Held-out provinces fail in a particular way. Inside a province the model's order is
+        rough, and often the whole province is shifted: every regency guessed too poor, or too
+        rich, by about the same amount. In the case's model, a constant shift per province is
+        {pc(P.offset_share_of_sse)} of all the squared error. Within a province it explains only
+        {pc(P.within_province_r2)} of the differences. For cities it does worse than guessing
+        the average ({P.kota_r2.toFixed(2).replace("-", "−")}, where zero is the average and 1 is perfect).
+      </p>
+      <div class="bpick"><label for="o-sel">Pick a province</label><select id="o-sel"></select></div>
+      <figure class="fig">
+        <svg id="off" viewBox="0 0 900 380" role="img" aria-label="The case's held-out guesses against the true poverty rate"></svg>
+        <figcaption>Each dot is a regency: the true rate across, and the case's own LightGBM guess
+          up, made when that regency's whole province was held out. On the diagonal the guess
+          is right. The chosen province is lit.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec wide" id="next">
+    <div class="rail">Where this leads<span>the cases</span></div>
+    <div class="col">
+      <h2>Where boosted trees turn up in our work</h2>
+      <ul class="cases">
+        <li><a href="/poverty/plain/">Can you see poverty from space?</a>
+          <span>LightGBM on {P.units} regencies and {P.features} clues. {pc(V.lopo.r2)} explained on provinces it never saw, {pc(V.random.r2)} on a random test.</span></li>
+        <li><a href="/haze/plain/">Who caused the haze?</a>
+          <span>LightGBM on fire risk a day ahead: {H.leads[0].auc.toFixed(2)} on a scale where 0.5 is a coin toss, against {H.vs_fwi.fwi.toFixed(2)} for the operational Fire Weather Index.</span></li>
+        <li><a href="/airquality/plain/">Is the air where you live being measured?</a>
+          <span>scikit-learn's histogram boosting, the same idea, forecasting PM2.5 hours ahead, and always graded against simply carrying the last reading forward.</span></li>
+        <li><a href="/rice/plain/">Java's rice harvest, read from radar</a>
+          <span>Boosted trees as the control for a deep model: if simple features and trees do as well, the deep model earned nothing.</span></li>
+      </ul>
+      <p class="note">
+        Next in this series: learning from examples (deep learning), and how do you know it
+        works. <a href="/learn/">All lessons</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="about">
+    <div class="rail">About this model<span>what it is, and isn't</span></div>
+    <div class="col">
+      <p class="note">
+        The lab's model is not LightGBM. It is about 250 lines written for this page, following
+        LightGBM's recipe: clues sorted into at most 63 bins, trees grown leaf by leaf where
+        they help most, missing values sent down the better side, and every correction shrunk
+        by the step size. It leaves out row and clue sampling, which the case uses, and
+        LightGBM's exact binning. It trains on one year ({REG.year}) and {REG.features.length} clues, where the case
+        trains on {YEARS_W} years and {P.features}.
+      </p>
+      <p class="note">
+        Checked against LightGBM {CHECK.lightgbm.version} on the same data, folds and settings
+        ({CHECK.checked}): on the regencies it learned from, {pc(CHECK.engine.fit_r2)} against
+        {pc(CHECK.lightgbm.fit_r2)}; on random regencies, {pc(CHECK.engine.random_r2)} against
+        {pc(lgbRand.random_r2)}; on provinces it never saw, {pc(CHECK.engine.lopo_r2)} against
+        {pc(Math.min(...lgbLopo))} to {pc(Math.max(...lgbLopo))}. LightGBM's own score on that
+        last test moves by that much when nothing changes but how it bins the clues.
+      </p>
+    </div>
+  </section>
+
+  <p class="src">
+    Data: the poverty case (openstudy.id/poverty/), from BPS poverty rates ({REG.year}),
+    Google Open Buildings v3, NASA Black Marble, ESA WorldCover 2021 and WorldPop. Regency
+    positions: HDX COD-AB boundaries. Coastlines: Natural Earth. The page's model runs in your
+    browser; LightGBM is by Microsoft.
+  </p>
+</Page>
+
+<style>
+  /* ── the lab: full-bleed, the first screen ─────────────────────────────────────── */
+  .lab {
+    --cond: "IBM Plex Sans Condensed", var(--sans);
+    --pw: 23.5rem;
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--pw); gap: 0;
+    width: calc(100vw - var(--sbw, 0px));
+    margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
+    margin-top: calc(-1 * clamp(2.5rem, 6vw, 4.5rem));
+    /* the first screen, but not a stretched one on a very tall monitor */
+    min-height: clamp(640px, calc(100svh - 57px), 1000px);
+    background: radial-gradient(ellipse 80% 70% at 35% 38%, #0d1719 0%, #05080a 70%);
+    border-bottom: 1px solid var(--rule);
+  }
+  .lab-main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; padding: 1.4rem 1.6rem 1.2rem; gap: 0.8rem; }
+  .title { max-width: 40rem; }
+  .crumbs { margin: 0 0 0.35rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
+  .crumbs a { color: var(--muted); }
+  .title h1 {
+    margin: 0; font-family: var(--cond); font-weight: 700; font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); line-height: 1.1;
+  }
+  .truth { margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); max-width: 62ch; }
+
+  .mapbox { position: relative; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+  /* clipped to its frame: the coastline runs north of the map's edge, into the title */
+  #map, #g-map { display: block; width: 100%; height: auto; max-height: 100%; overflow: hidden; }
+  .coast { fill: #0e1a1c; stroke: #243436; stroke-width: 0.8; }
+  #dots :global(circle), #g-dots :global(circle) { stroke: #05080a; stroke-width: 0.9; transition: fill 0.25s ease; }
+  #dots :global(circle.dim) { opacity: 0.16; }
+  #dot-hi :global(circle) { fill: none; stroke: var(--ink); stroke-width: 1.6; pointer-events: none; }
+  .map-view { position: absolute; top: 0; right: 0; z-index: 2; }
+  .legend { position: absolute; left: 0; bottom: 0; font-family: var(--sans); font-size: 0.7rem; color: var(--muted); }
+  .legend :global(.lg-bar) { width: 13rem; height: 8px; border-radius: 2px; margin: 0.25rem 0 0.15rem; }
+  .legend :global(.lg-ticks) { display: flex; justify-content: space-between; width: 13rem; font-variant-numeric: tabular-nums; }
+  .legend :global(.lg-ticks.abs) { display: block; position: relative; height: 1.1em; margin-left: 0.5rem; }
+  .legend :global(.lg-bar) { margin-left: 0.5rem; }
+  .legend :global(.lg-ticks.abs span) { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .legend :global(.lg-t) { color: var(--ink); }
+  .tip {
+    position: absolute; z-index: 5; pointer-events: none; min-width: 13rem; max-width: 17rem;
+    background: rgba(8, 12, 14, 0.94); border: 1px solid var(--grid); border-radius: 10px; padding: 0.6rem 0.75rem;
+    font-family: var(--sans); font-size: 0.76rem; color: var(--muted); box-shadow: 0 12px 30px -12px #000;
+  }
+  .tip :global(b) { color: var(--ink); font-weight: 600; }
+  .tip :global(.t-h) { font-size: 0.86rem; color: var(--ink); margin: 0 0 0.1rem; }
+  .tip :global(dl) { display: grid; grid-template-columns: auto auto; gap: 0.1rem 0.8rem; margin: 0.4rem 0 0; }
+  .tip :global(dd) { margin: 0; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .tip :global(.t-n) { margin: 0.4rem 0 0; font-size: 0.7rem; }
+
+  .treebox { min-width: 0; border-top: 1px solid var(--rule); padding-top: 0.7rem; }
+  .tree-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .tree-k { margin: 0; font-family: var(--cond); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .tree-k b { color: var(--ink); font-size: 0.95rem; }
+  .tree-nav { display: flex; align-items: center; gap: 0.3rem; font-family: var(--sans); font-size: 0.74rem; }
+  .tree-nav > button, .picks :global(button) {
+    font-family: var(--sans); font-size: 0.74rem; color: var(--muted); background: transparent; border: 1px solid var(--grid);
+    border-radius: 999px; padding: 0.12rem 0.55rem; cursor: pointer;
+  }
+  .tree-nav > button:hover, .picks :global(button:hover) { color: var(--ink); border-color: var(--accent); }
+  .picks :global(button[aria-pressed="true"]) { color: var(--ink); border-color: var(--accent); background: rgba(79, 216, 192, 0.1); }
+  .picks { display: inline-flex; gap: 0.25rem; flex-wrap: wrap; }
+  .tree-note { margin: 0.35rem 0 0.2rem; font-family: var(--sans); font-size: 0.78rem; color: var(--muted); max-width: 90ch; }
+  .tree-wrap { overflow-x: auto; }
+  .tree-wrap svg { display: block; }
+  :global(.tn-q) { font-family: var(--sans); font-size: 10.5px; fill: var(--ink); }
+  :global(.tn-q2) { font-family: var(--sans); font-size: 10px; fill: var(--muted); }
+  :global(.tn-e) { font-family: var(--sans); font-size: 9px; fill: var(--faint); }
+  :global(.tn-v) { font-family: var(--sans); font-size: 10px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  :global(.tn-box) { fill: #0c1416; stroke: #2c3a36; }
+  :global(.tn-box.on) { stroke: var(--ink); stroke-width: 1.6; }
+  :global(.tn-link) { stroke: #2c3a36; fill: none; }
+  :global(.tn-link.on) { stroke: var(--ink); stroke-width: 1.8; }
+  :global(.tn-leaf) { cursor: pointer; }
+  :global(.tn-leaf.on) { stroke: var(--ink); stroke-width: 2; }
+
+  /* ── the panel ── */
+  .panel {
+    border-left: 1px solid rgba(255, 255, 255, 0.07); background: rgba(9, 13, 15, 0.82);
+    font-family: var(--sans); font-size: 0.84rem; overflow-y: auto; max-height: clamp(640px, calc(100svh - 57px), 1000px); position: sticky; top: 0;
+  }
+  .pp { padding: 1.1rem 1.3rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .pp:last-child { border-bottom: 0; }
+  .pp-k { margin: 0 0 0.7rem; font-family: var(--cond); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .pp-k b { color: var(--ink); }
+  .ctl { margin: 0 0 0.85rem; }
+  .ctl-h { margin: 0 0 0.3rem; display: flex; align-items: baseline; gap: 0.5rem; }
+  .ctl-h b { font-weight: 600; color: var(--ink); font-size: 0.82rem; }
+  .ctl-h span { font-family: var(--mono); font-size: 0.66rem; color: var(--faint); }
+  .ctl-help { margin: 0.25rem 0 0; font-size: 0.72rem; color: var(--muted); }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: rgba(0, 0, 0, 0.25); }
+  .seg button, .seg :global(button) {
+    font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px;
+    padding: 0.28rem 0.6rem; cursor: pointer; font-variant-numeric: tabular-nums;
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-checked="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 216, 192, 0.45); }
+  .seg.wide { display: flex; }
+  .seg.wide button { flex: 1; padding: 0.32rem 0.4rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .chips button, .chips :global(button) {
+    font-family: var(--sans); font-size: 0.74rem; color: var(--muted); background: transparent; border: 1px solid var(--grid);
+    border-radius: 999px; padding: 0.2rem 0.6rem; cursor: pointer;
+  }
+  .chips button:hover, .chips :global(button:hover) { color: var(--ink); }
+  .chips button[aria-pressed="true"], .chips button[aria-checked="true"], .chips :global(button[aria-checked="true"]) {
+    color: var(--ink); border-color: rgba(79, 216, 192, 0.6); background: rgba(79, 216, 192, 0.1);
+  }
+  .presets { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.4rem; font-size: 0.74rem; color: var(--muted); }
+  .presets button { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.2rem 0.55rem; cursor: pointer; }
+  .presets button:hover { border-color: var(--accent); }
+  .presets button.case { color: var(--accent); }
+
+  .score .big { margin: 0; display: flex; align-items: baseline; gap: 0.55rem; }
+  .score .big b { font-family: var(--cond); font-size: 2.4rem; font-weight: 700; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
+  .score .big span { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+  .score .sub { margin: 0.35rem 0 0.6rem; font-size: 0.76rem; color: var(--muted); }
+  .score .sub :global(b) { color: var(--ink); font-weight: 600; }
+  #curve { display: block; width: 100%; height: auto; touch-action: none; cursor: ew-resize; }
+  :global(#curve text) { font-family: var(--sans); font-size: 10px; fill: var(--muted); }
+  .curve-key { margin: 0.1rem 0 0; display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.7rem; color: var(--muted); }
+  .curve-key :global(span) { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .curve-key :global(i) { display: inline-block; width: 16px; height: 0; border-top: 2px solid #4FD8C0; }
+  .curve-key :global(i.k-train) { border-top: 1.5px dashed #9BAAA5; }
+  .tslide { display: flex; align-items: center; gap: 0.6rem; font-size: 0.74rem; color: var(--muted); margin: 0.3rem 0 0; }
+  .tslide input { flex: 1; accent-color: var(--accent); }
+  .status { margin: 0.4rem 0 0; font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cmp { margin: 0.5rem 0 0; font-size: 0.74rem; color: var(--muted); border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 0.5rem; }
+  .cmp :global(b) { color: var(--ink); }
+
+  @media (max-width: 1060px) {
+    .lab { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .lab-main { padding: 1rem 0.9rem; }
+    .panel { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--rule); }
+    .map-view { position: static; margin: 0 0 0.5rem; align-self: flex-start; }
+    .score { max-width: 34rem; }
+    .legend { position: static; margin-top: 0.4rem; }
+  }
+
+  /* ── sections ── */
+  .lesson-intro { margin-top: 3rem; }
+  .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+  .lesson-intro .lead { max-width: 62ch; }
+  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
+  .note b { color: var(--ink); font-weight: 600; }
+  .note.small { font-size: 0.8rem; }
+  .h2b { margin-top: 2.6rem; }
+  .fig { margin: 1rem 0 1.2rem; }
+  .fig svg { display: block; width: 100%; height: auto; }
+  .fig figcaption { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); margin-top: 0.6rem; max-width: 80ch; }
+  :global(.fig text), :global(#q-rank text), :global(#g-cmp text) { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+  #q-plot { touch-action: none; }
+  .q-feats, .pd-feats { margin: 0.2rem 0 0.4rem; }
+  .qread { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); margin: 0.2rem 0 0.8rem; max-width: 74ch; min-height: 1.5em; }
+  .qread :global(b) { color: var(--ink); font-weight: 600; }
+  .qread :global(.sw) { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 0.35rem 0 0.1rem; vertical-align: 0.05em; }
+  .qbtns { margin: 0 0 1rem; }
+  #q-rank { display: block; width: 100%; height: auto; margin: 0 0 1.2rem; }
+  #q-rank[hidden] { display: none; }
+  .line-btn {
+    font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12);
+    border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer;
+  }
+  .line-btn:hover { background: rgba(79, 216, 192, 0.2); }
+  .line-btn:disabled { opacity: 0.45; cursor: default; }
+  .line-btn.quiet { background: transparent; border-color: var(--grid); font-weight: 500; }
+  .growbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 1rem; }
+  .growfig { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+  @media (max-width: 900px) { .growfig { grid-template-columns: minmax(0, 1fr); } }
+  #g-map, #g-cmp { display: block; width: 100%; height: auto; }
+  #g-cmp { margin-top: 0.8rem; }
+  .bpick { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-family: var(--sans); font-size: 0.84rem; color: var(--muted); margin: 0.4rem 0 0.2rem; }
+  .bpick select {
+    font-family: var(--sans); font-size: 0.84rem; color: var(--ink); background: #0c1315; border: 1px solid var(--grid);
+    border-radius: 6px; padding: 0.3rem 0.5rem; max-width: 100%;
+  }
+  button.inline { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+  .tablewrap { overflow-x: auto; margin: 0.4rem 0 0.8rem; border: 1px solid var(--rule); border-radius: 6px; }
+  table.raw { border-collapse: collapse; font-family: var(--sans); font-size: 0.76rem; min-width: 64rem; width: 100%; }
+  .raw th, .raw td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+  .raw th { color: var(--muted); font-weight: 500; background: #0b1113; text-transform: none; letter-spacing: 0; font-size: 0.74rem; }
+  .raw th span { display: block; font-size: 0.66rem; color: var(--faint); font-weight: 400; }
+  .raw td span { display: block; font-size: 0.68rem; color: var(--muted); }
+  .raw td b { color: var(--ink); font-weight: 600; }
+  .raw .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .raw .num.y { color: #FFD27A; font-weight: 600; }
+  .raw .num.miss { color: var(--faint); font-style: italic; }
+  .raw tr:last-child td { border-bottom: 0; }
+
+  .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
+  .cases li { display: grid; gap: 0.2rem; padding: 0.75rem 0; border-top: 1px solid var(--rule); }
+  .cases li span { color: var(--muted); font-size: 0.82rem; max-width: 80ch; }
+  .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+</style>
+
+<script>
+  import REG from "../../data/regencies.json";
+  import W from "../../data/work.json";
+  import CHECK from "../../data/gbm-check.json";
+  import { makeBins, binOf, growTree, leafOf, pathOf, contributions, predictFull } from "../../scripts/learn/gbm.js";
+  import { createTrainer } from "../../scripts/learn/gbm-lab.js";
+
+  const $ = (s) => document.querySelector(s);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    parent?.append(e); return e;
+  };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const P = W.poverty;
+
+  // ── the data ──
+  const FEATS = REG.features, F = FEATS.length, ROWS = REG.rows, n = ROWS.length;
+  const X = new Float64Array(n * F), y = new Float64Array(n);
+  ROWS.forEach((r, i) => { y[i] = r[5]; r[6].forEach((v, f) => (X[i * F + f] = v === null ? NaN : v)); });
+  const ds = makeBins(X, n, F, 63);
+  let ybar = 0; for (let i = 0; i < n; i++) ybar += y[i]; ybar /= n;
+  let sst = 0; for (let i = 0; i < n; i++) sst += (y[i] - ybar) ** 2;
+  const SD = Math.sqrt(sst / n);
+  const PROVS = [...new Set(ROWS.map((r) => r[2]))].sort();
+  const LOPO = Int32Array.from(ROWS.map((r) => PROVS.indexOf(r[2])));
+  // Random folds: a seeded shuffle dealt into ten -- the same as tools/gbm-check/check.mjs.
+  const RAND = (() => {
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const idx = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    const out = new Int32Array(n); idx.forEach((row, k) => (out[row] = k % 10)); return out;
+  })();
+  const SHORT = { lc_crop: "Cropland", roof_m2_per_capita: "Roof per person", roof_mean_m2: "Average roof", roof_share_lt40: "Small roofs",
+    lights_per_capita: "Light per person", lc_built: "Built-up", lc_tree: "Tree cover", pop_density: "People per km²", is_java: "On Java", is_kota: "A city" };
+  const UNIT = (f) => ({ "% of land": "%", "% of roofs": "%", "m²": " m²", "per km²": "", "relative": "" }[FEATS[f].unit] ?? "");
+  // Skewed clues: most regencies bunch near zero, so these get squeezed axes.
+  const LOGX = new Set(["pop_density", "lights_per_capita"]), SQRTX = new Set(["lc_crop", "lc_built"]);
+  const fmtNum = (v, d) => v.toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
+  const fmtF = (f, v) => {
+    if (!Number.isFinite(v)) return "no data";
+    if (FEATS[f].binary) return v > 0.5 ? "yes" : "no";
+    const a = Math.abs(v);
+    const d = a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? Math.max(1, Math.min(2, FEATS[f].decimals)) : a === 0 ? 0 : Math.min(4, 1 - Math.floor(Math.log10(a)));
+    return fmtNum(v, d) + UNIT(f);
+  };
+  const edgeVal = (f, t) => ds.edges[f][t - 1];
+  function question(f, t) {                                // "Cropland ≤ 7.2%" or "On Java?"
+    return FEATS[f].binary ? `${SHORT[FEATS[f].key]}?` : `${SHORT[FEATS[f].key]} ≤ ${fmtF(f, edgeVal(f, t))}`;
+  }
+  const provName = (c) => REG.provinces[c] ?? c;
+  const pct1 = (v) => `${v.toFixed(1)}%`;
+
+  // ── colour ──
+  const AMBER = ["#3b3122", "#66501f", "#98702a", "#c99135", "#efb64f", "#ffdc98", "#fff3d6"];
+  const hex = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, k) => Math.round(v + (B[k] - v) * t)).join(",")})`; };
+  function ramp(stops, t) {
+    t = clamp(t, 0, 1) * (stops.length - 1); const k = Math.min(stops.length - 2, Math.floor(t));
+    return mix(stops[k], stops[k + 1], t - k);
+  }
+  // Most regencies sit between 6% and 15%, so a straight 0-40% scale paints them all one
+  // brown. The scale runs 3% to 30% and is eased so the crowded middle spreads out; the
+  // legend's ticks are placed on the same curve.
+  const POV_LO = 3, POV_HI = 30;
+  const povT = (v) => Math.pow(clamp((v - POV_LO) / (POV_HI - POV_LO), 0, 1), 0.72);
+  const povColor = (v) => ramp(AMBER, povT(v));
+  const NEUTRAL = "#56615e", WARM = "#ff7f6b", COOL = "#62aefc";
+  const missColor = (d) => (d >= 0 ? mix(NEUTRAL, WARM, clamp(d / 10, 0, 1)) : mix(NEUTRAL, COOL, clamp(-d / 10, 0, 1)));
+  const leafColor = (v, m) => (v >= 0 ? mix(NEUTRAL, WARM, clamp(v / m, 0, 1)) : mix(NEUTRAL, COOL, clamp(-v / m, 0, 1)));
+
+  // ── the map ──
+  const BB = { w: 94.6, e: 141.2, n: 6.3 }, K = 1000 / (BB.e - BB.w);
+  const PX = ROWS.map((r) => (r[3] - BB.w) * K), PY = ROWS.map((r) => (BB.n - r[4]) * K);
+  function makeDots(g, r = 5.2) {
+    return ROWS.map((row, i) => el("circle", { cx: PX[i].toFixed(1), cy: PY[i].toFixed(1), r }, g));
+  }
+
+  // ── the tree drawing, shared by the lab and the grow section ──
+  // Leaves in order along the bottom, each question above the middle of its two branches.
+  function drawTree(svg, T, { width, leafText, valueMax, hiPath = null, onLeaf = null, compact = false }) {
+    svg.replaceChildren();
+    if (!T || T.size === 0) return;
+    const pos = new Map(); let leafN = 0, maxD = 0;
+    (function walk(k) {
+      maxD = Math.max(maxD, T.depth[k]);
+      if (T.feat[k] < 0) { pos.set(k, leafN++); return; }
+      walk(T.left[k]); walk(T.right[k]);
+      pos.set(k, (pos.get(T.left[k]) + pos.get(T.right[k])) / 2);
+    })(0);
+    const pad = 48, lw = Math.max(compact ? 28 : 64, (width - 2 * pad) / Math.max(1, leafN));
+    const W2 = Math.max(width, leafN * lw + 2 * pad), dy = compact ? 34 : 42, H2 = (maxD + 1) * dy + 34;
+    svg.setAttribute("width", W2); svg.setAttribute("height", H2); svg.setAttribute("viewBox", `0 0 ${W2} ${H2}`);
+    const x = (k) => pad + (pos.get(k) + 0.5) * lw, yy = (k) => 18 + T.depth[k] * dy;
+    const on = new Set(hiPath || []);
+    const links = el("g", {}, svg), nodes = el("g", {}, svg);
+    const showText = lw >= 58 && !compact;
+    for (let k = 0; k < T.size; k++) {
+      if (T.feat[k] < 0) continue;
+      for (const [c, side] of [[T.left[k], 0], [T.right[k], 1]]) {
+        el("path", { class: on.has(k) && on.has(c) ? "tn-link on" : "tn-link", d: `M${x(k)},${yy(k)} C${x(k)},${yy(k) + dy * 0.5} ${x(c)},${yy(c) - dy * 0.5} ${x(c)},${yy(c)}` }, links);
+        if (showText && T.depth[k] < 3) {
+          const bin = FEATS[T.feat[k]].binary;
+          const t = el("text", { class: "tn-e", x: (x(k) + x(c)) / 2 + (side ? 6 : -6), y: yy(k) + dy * 0.55, "text-anchor": side ? "start" : "end" }, links);
+          t.textContent = bin ? (side ? "yes" : "no") : (side ? "no" : "yes");
+        }
+      }
+    }
+    for (let k = 0; k < T.size; k++) {
+      if (T.feat[k] >= 0) {
+        const txt = question(T.feat[k], T.thr[k]);
+        if (showText) {
+          const w = Math.min(lw * 1.9, 9 + txt.length * 5.6);
+          el("rect", { class: on.has(k) ? "tn-box on" : "tn-box", x: x(k) - w / 2, y: yy(k) - 10, width: w, height: 20, rx: 5 }, nodes);
+          const t = el("text", { class: "tn-q", x: x(k), y: yy(k) + 3.6, "text-anchor": "middle" }, nodes); t.textContent = txt;
+        } else {
+          const c = el("circle", { class: on.has(k) ? "tn-box on" : "tn-box", cx: x(k), cy: yy(k), r: compact ? 4 : 5 }, nodes);
+          el("title", {}, c).textContent = txt;
+        }
+      } else {
+        const v = T.value[k];
+        const c = el("circle", { class: on.has(k) ? "tn-leaf on" : "tn-leaf", cx: x(k), cy: yy(k), r: compact ? 5 : 7, fill: leafColor(v, valueMax) }, nodes);
+        el("title", {}, c).textContent = `${leafText(v)} · ${T.count[k]} regencies`;
+        if (onLeaf) { c.addEventListener("pointerenter", () => onLeaf(k)); c.addEventListener("pointerleave", () => onLeaf(null)); }
+        if (showText || lw >= 40) { const t = el("text", { class: "tn-v", x: x(k), y: yy(k) + 20, "text-anchor": "middle" }, nodes); t.textContent = leafText(v); }
+      }
+    }
+  }
+
+  // ══════════════════════════ the lab ══════════════════════════
+  const CASE = { lr: 0.03, leaves: 15, minLeaf: 10, test: "provinces", feats: FEATS.map((_, i) => i) };
+  const PRESETS = {
+    case: { ...CASE },
+    big: { ...CASE, lr: 1 },
+    stumps: { ...CASE, leaves: 2, lr: 0.1 },
+    memorise: { ...CASE, leaves: 63, minLeaf: 1, lr: 0.3 },
+    lights: { ...CASE, feats: [FEATS.findIndex((f) => f.key === "lights_per_capita")] },
+  };
+  const TREES = 600;
+  const lab = { ...CASE, feats: new Set(CASE.feats), tUsed: TREES, view: "guess", treeK: 1, hover: null, leafHi: null };
+  // the address carries the settings, so a view can be shared
+  {
+    const q = new URLSearchParams(location.search);
+    const num = (k, ok) => { const v = parseFloat(q.get(k)); return ok.includes(v) ? v : null; };
+    lab.lr = num("lr", [0.01, 0.03, 0.1, 0.3, 1]) ?? lab.lr;
+    lab.leaves = num("leaves", [2, 4, 8, 15, 31, 63]) ?? lab.leaves;
+    lab.minLeaf = num("min", [1, 3, 5, 10, 20, 50]) ?? lab.minLeaf;
+    if (["provinces", "random", "none"].includes(q.get("test"))) lab.test = q.get("test");
+    const fs = (q.get("clues") || "").split(",").map((k) => FEATS.findIndex((f) => f.key === k)).filter((i) => i >= 0);
+    if (fs.length) lab.feats = new Set(fs);
+  }
+  const trainer = createTrainer(ds, y);
+  let S = null, dirty = true;
+  const dots = makeDots($("#dots"));
+  const tip = $("#tip");
+
+  function syncControls() {
+    document.querySelectorAll("#panel .seg[data-param]").forEach((g) => {
+      const p = g.dataset.param;
+      g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(String(lab[p]) === b.dataset.v)));
+    });
+    document.querySelectorAll("#feats button").forEach((b) => b.setAttribute("aria-pressed", String(lab.feats.has(+b.dataset.f))));
+    $("#feat-n").textContent = `${lab.feats.size} of ${F}`;
+    $("#test-help").textContent = {
+      provinces: `Each of the ${PROVS.length} provinces is hidden in turn; its regencies are guessed by a model that never saw any of them. The strict test.`,
+      random: "A random tenth of regencies is hidden at a time. Their neighbours stay in training, which flatters the score.",
+      none: "Only its fit to the regencies it learned from: a mark for homework it copied.",
+    }[lab.test];
+    const q = new URLSearchParams(location.search);
+    const set = (k, v, d) => (v === d ? q.delete(k) : q.set(k, v));
+    set("lr", String(lab.lr), String(CASE.lr)); set("leaves", String(lab.leaves), String(CASE.leaves));
+    set("min", String(lab.minLeaf), String(CASE.minLeaf)); set("test", lab.test, CASE.test);
+    set("clues", [...lab.feats].sort((a, b) => a - b).map((i) => FEATS[i].key).join(","), CASE.feats.map((i) => FEATS[i].key).join(","));
+    history.replaceState(null, "", `${location.pathname}${q.toString() ? `?${q}` : ""}${location.hash}`);
+  }
+
+  let retrainTimer = 0;
+  function retrain() {
+    clearTimeout(retrainTimer);
+    retrainTimer = setTimeout(() => {
+      const featOn = new Uint8Array(F); lab.feats.forEach((f) => (featOn[f] = 1));
+      const folds = lab.test === "provinces" ? LOPO : lab.test === "random" ? RAND : null;
+      S = trainer.train({ lr: lab.lr, leaves: lab.leaves, minLeaf: lab.minLeaf, trees: TREES, featOn, folds },
+        { onProgress: () => schedule(), onDone: () => { schedule(); onLabDone(); } });
+      fullPredCache.clear(); schedule();
+    }, 90);
+  }
+  let raf = 0;
+  function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+
+  // predictions of the model on every regency, after t trees
+  const fullPredCache = new Map();
+  function fullPreds(t) {
+    const key = `${S.job}:${t}`;
+    if (fullPredCache.has(key)) return fullPredCache.get(key);
+    const out = new Float64Array(n);
+    for (let i = 0; i < n; i++) out[i] = predictFull(S.full, ds, i, t);
+    if (fullPredCache.size > 40) fullPredCache.clear();
+    fullPredCache.set(key, out); return out;
+  }
+  const tEff = () => (S ? Math.min(lab.tUsed, S.tested ? S.t : S.fullT) : 0);
+  function guesses() {
+    if (!S || !S.full) return null;
+    const t = tEff();
+    if (S.tested) return S.oof.subarray(t * n, (t + 1) * n);
+    return fullPreds(t);
+  }
+
+  function renderMap() {
+    const g = guesses();
+    for (let i = 0; i < n; i++) {
+      let c;
+      if (lab.view === "actual" || !g) c = povColor(y[i]);
+      else if (lab.view === "guess") c = povColor(g[i]);
+      else c = missColor(g[i] - y[i]);
+      dots[i].setAttribute("fill", c);
+    }
+    // a leaf in the tree picks out its regencies
+    const T = S?.full?.fullTrees[lab.treeK - 1];
+    for (let i = 0; i < n; i++) dots[i].classList.toggle("dim", lab.leafHi !== null && T && leafOf(T, ds.bins, F, i) !== lab.leafHi);
+    const hi = $("#dot-hi"); hi.replaceChildren();
+    if (lab.hover !== null) el("circle", { cx: PX[lab.hover], cy: PY[lab.hover], r: 8.5 }, hi);
+    const L = $("#legend");
+    if (lab.view === "miss") {
+      L.innerHTML = `<span class="lg-t">Guessed too low ← → too high</span>
+        <div class="lg-bar" style="background:linear-gradient(90deg, ${COOL}, ${NEUTRAL}, ${WARM})"></div>
+        <div class="lg-ticks"><span>−10</span><span>0</span><span>+10 points</span></div>`;
+    } else {
+      const stops = Array.from({ length: 11 }, (_, k) => ramp(AMBER, k / 10)).join(",");
+      const ticks = [3, 6, 10, 15, 20, 30].map((v) => `<span style="left:${(povT(v) * 100).toFixed(1)}%">${v}${v === 30 ? "%+" : v === 3 ? "%" : ""}</span>`).join("");
+      L.innerHTML = `<span class="lg-t">${lab.view === "guess" ? "Model's guess" : `Poverty rate, BPS ${REG.year}`}</span>
+        <div class="lg-bar" style="background:linear-gradient(90deg, ${stops})"></div>
+        <div class="lg-ticks abs">${ticks}</div>`;
+    }
+  }
+
+  function renderTip() {
+    const i = lab.hover;
+    if (i === null) { tip.hidden = true; return; }
+    const r = ROWS[i], g = guesses(), t = tEff();
+    const mine = g ? g[i] : null;
+    const who = S?.tested ? (lab.test === "provinces" ? `a model that never saw ${provName(r[2])}` : "a model that never saw this regency") : "the model it learned from";
+    tip.innerHTML = `<p class="t-h"><b>${esc(r[1])}</b></p><span>${esc(provName(r[2]))}</span>
+      <dl><dt>Poverty rate, BPS</dt><dd>${pct1(y[i])}</dd>
+      ${mine !== null ? `<dt>This model's guess</dt><dd>${pct1(mine)}</dd><dt>Off by</dt><dd>${(mine - y[i] >= 0 ? "+" : "−") + Math.abs(mine - y[i]).toFixed(1)}</dd>` : ""}
+      ${r[7] !== null ? `<dt>The case's guess</dt><dd>${pct1(r[7])}</dd>` : ""}</dl>
+      <p class="t-n">${mine !== null ? `Guess after ${t} trees, by ${who}. ` : ""}The case's guess: its LightGBM, ${P.features} clues, province held out.</p>`;
+    const box = $("#mapbox").getBoundingClientRect(), svg = $("#map").getBoundingClientRect();
+    const sx = svg.width / 1000, px = svg.left - box.left + PX[i] * sx, py = svg.top - box.top + PY[i] * sx;
+    tip.hidden = false;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = `${clamp(px + 14 + tw > box.width ? px - tw - 14 : px + 14, 0, Math.max(0, box.width - tw))}px`;
+    tip.style.top = `${clamp(py - th / 2, 0, Math.max(0, box.height - th))}px`;
+  }
+
+  function renderCurve() {
+    const svg = $("#curve"); svg.replaceChildren();
+    if (!S) return;
+    const W0 = 340, H0 = 176, L = 30, R = 8, T0 = 10, B = 22;
+    let top = SD * 1.15;
+    for (let t = 0; t <= S.t; t++) { if (Number.isFinite(S.testRmse[t])) top = Math.max(top, S.testRmse[t]); }
+    top = Math.ceil(Math.min(top, 14));
+    const xs = (t) => L + (t / TREES) * (W0 - L - R), ys = (v) => T0 + (1 - clamp(v / top, 0, 1)) * (H0 - T0 - B);
+    for (let v = 0; v <= top; v += top > 8 ? 4 : 2) {
+      el("line", { x1: L, x2: W0 - R, y1: ys(v), y2: ys(v), stroke: "#1e2926" }, svg);
+      el("text", { x: L - 5, y: ys(v) + 3.5, "text-anchor": "end" }, svg).textContent = v;
+    }
+    for (const t of [0, 200, 400, 600]) el("text", { x: xs(t), y: H0 - 6, "text-anchor": "middle" }, svg).textContent = t;
+    el("text", { x: W0 - R, y: 8, "text-anchor": "end" }, svg).textContent = "typical miss, points";
+    el("line", { x1: L, x2: W0 - R, y1: ys(SD), y2: ys(SD), stroke: "#73847f", "stroke-dasharray": "2 3" }, svg);
+    el("text", { x: L + 4, y: ys(SD) - 4, fill: "#73847f" }, svg).textContent = "guessing the average";
+    const line = (arr, upto, attrs) => {
+      let d = ""; for (let t = 0; t <= upto; t++) if (Number.isFinite(arr[t])) d += `${d ? "L" : "M"}${xs(t).toFixed(1)},${ys(arr[t]).toFixed(1)}`;
+      if (d) el("path", { d, fill: "none", ...attrs }, svg);
+    };
+    line(S.trainRmse, S.t, { stroke: "#9BAAA5", "stroke-width": 1.4, "stroke-dasharray": "4 3" });
+    if (S.tested) {
+      line(S.testRmse, S.t, { stroke: "#4FD8C0", "stroke-width": 2.2 });
+      if (S.t > 0) {
+        let best = 0; for (let t = 0; t <= S.t; t++) if (S.testRmse[t] < S.testRmse[best]) best = t;
+        el("circle", { cx: xs(best), cy: ys(S.testRmse[best]), r: 3.6, fill: "none", stroke: "#4FD8C0", "stroke-width": 1.4 }, svg);
+        if (S.done) el("text", { x: xs(best), y: ys(S.testRmse[best]) + 14, "text-anchor": best > 480 ? "end" : "middle", fill: "#4FD8C0" }, svg).textContent = `best: ${best}`;
+      }
+    }
+    $("#curve-key").innerHTML = `<span><i class="k-train"></i>regencies it learned from</span>` + (S.tested ? `<span><i class="k-test"></i>regencies it never saw</span>` : "");
+    const cx = xs(lab.tUsed);
+    el("line", { x1: cx, x2: cx, y1: T0, y2: H0 - B, stroke: "#E8EFEC", "stroke-width": 1 }, svg);
+    el("rect", { x: cx - 4, y: H0 - B - 4, width: 8, height: 8, rx: 2, fill: "#E8EFEC" }, svg);
+  }
+
+  function renderScore() {
+    const t = tEff();
+    $("#t-used-n").textContent = String(lab.tUsed);
+    const big = $("#sc-big"), bigT = $("#sc-big-t"), sub = $("#sc-sub"), cmp = $("#cmp");
+    if (!S || !S.full || (S.tested ? S.t : S.fullT) < 1) { big.textContent = "–"; bigT.textContent = "training…"; sub.textContent = ""; return; }
+    const trainR2 = S.full.trainR2[Math.min(t, S.fullT)];
+    const pc = (v) => (v < 0 ? "below 0" : `${Math.round(v * 100)}%`);
+    if (S.tested) {
+      const r2 = S.testR2[t];
+      big.textContent = Number.isFinite(r2) ? pc(r2) : "–";
+      bigT.textContent = "of the differences between regencies it never saw";
+      sub.innerHTML = `Typically <b>${S.testRmse[t].toFixed(1)} points</b> off. On the regencies it learned from: <b>${pc(trainR2)}</b>.` +
+        (r2 < 0 ? " Below zero means worse than guessing the average." : "");
+      const cv = P.validation.find((v) => v.folds === (lab.test === "provinces" ? 38 : 10));
+      cmp.innerHTML = `The case's own LightGBM, with all ${P.features} clues and ${P.panel_rows / P.units} years of data, same test: <b>${Math.round(cv.r2 * 100)}%</b>.`;
+    } else {
+      big.textContent = pc(trainR2);
+      bigT.textContent = "of the differences between the regencies it learned from";
+      sub.innerHTML = `A mark for homework it has seen. It says nothing about a place it hasn't, so choose a test above.`;
+      cmp.innerHTML = "";
+    }
+    const st = $("#status");
+    if (S.done) st.textContent = `Trained ${S.tested ? `${(lab.test === "provinces" ? PROVS.length : 10) + 1} models` : "1 model"} × ${TREES} trees in ${(S.ms / 1000).toFixed(1)} s${S.tested && S.threads > 1 ? `, on ${S.threads} threads` : ""}.`;
+    else st.textContent = `Training: ${Math.min(S.t, S.fullT)} of ${TREES} trees${S.tested ? `, ${(lab.test === "provinces" ? PROVS.length : 10) + 1} models at once` : ""}…`;
+  }
+
+  function renderTree() {
+    const trees = S?.full?.fullTrees || [];
+    const k = Math.min(lab.treeK, Math.max(1, trees.length));
+    $("#tree-k").textContent = String(k);
+    $("#tree-of").textContent = `of ${S?.fullT ?? 0}`;
+    const T = trees[k - 1];
+    const svg = $("#tree");
+    if (!T) { svg.replaceChildren(); $("#tree-note").textContent = "Growing…"; return; }
+    let m = 0; for (let j = 0; j < T.size; j++) if (T.feat[j] < 0) m = Math.max(m, Math.abs(T.value[j]));
+    const path = lab.hover !== null ? pathOf(T, ds.bins, F, lab.hover) : null;
+    drawTree(svg, T, {
+      width: Math.max(320, $("#treebox").clientWidth - 4), valueMax: m || 1, hiPath: path,
+      leafText: (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(Math.abs(v) < 0.1 ? 3 : 2)}`,
+      onLeaf: (leaf) => { lab.leafHi = leaf; renderMap(); },
+    });
+    const first = T.feat[0] >= 0 ? question(T.feat[0], T.thr[0]) : null;
+    let leaves = 0; for (let j = 0; j < T.size; j++) if (T.feat[j] < 0) leaves++;
+    $("#tree-note").textContent = k === 1
+      ? `The first tree is fitted to how far each regency is from the average. Its first question: ${first ?? "none"}. Each leaf's number is what it adds to the guess, in points, after shrinking by the step size (${lab.lr}). Point at a leaf to see its regencies; point at a regency to see its path.`
+      : `Tree ${k} is fitted to what trees 1 to ${k - 1} still get wrong. ${leaves} leaves; the biggest change it makes to any guess is ${m.toFixed(m < 0.1 ? 3 : 2)} points.${first ? ` First question: ${first}.` : ""}`;
+    const picks = $("#tree-picks");
+    const want = [1, 2, 3, 10, 100, S.fullT].filter((v, i, a) => v >= 1 && v <= S.fullT && a.indexOf(v) === i);
+    if (picks.dataset.sig !== want.join()) {
+      picks.dataset.sig = want.join(); picks.replaceChildren();
+      for (const v of want) { const b = document.createElement("button"); b.type = "button"; b.dataset.k = v; b.textContent = v === S.fullT && v > 100 ? `${v} (last)` : String(v); picks.append(b); }
+    }
+    picks.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.k === k)));
+  }
+
+  let lastTreeSig = "", followJob = -1;
+  function render() {
+    renderMap(); renderCurve(); renderScore(); renderTip();
+    if (S?.full?.done && followJob !== S.job) { followJob = S.job; renderBoost(); renderPD(); }
+    const sig = `${S?.job}:${Math.min(lab.treeK, S?.fullT ?? 0)}:${lab.hover}:${S?.fullT >= lab.treeK}:${$("#treebox").clientWidth}`;
+    if (sig !== lastTreeSig) { lastTreeSig = sig; renderTree(); }
+  }
+  function onLabDone() {}
+
+  // controls
+  document.querySelectorAll("#panel .seg[data-param]").forEach((g) => g.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const p = g.dataset.param; const v = p === "test" ? b.dataset.v : parseFloat(b.dataset.v);
+    if (lab[p] === v) return;
+    lab[p] = v; syncControls(); retrain();
+  }));
+  document.querySelectorAll("#feats button").forEach((b) => b.addEventListener("click", () => {
+    const f = +b.dataset.f;
+    if (lab.feats.has(f)) { if (lab.feats.size === 1) return; lab.feats.delete(f); } else lab.feats.add(f);
+    syncControls(); retrain();
+  }));
+  function applyPreset(k) {
+    const p = PRESETS[k]; Object.assign(lab, { lr: p.lr, leaves: p.leaves, minLeaf: p.minLeaf, test: p.test, feats: new Set(p.feats) });
+    lab.tUsed = TREES; $("#t-used").value = TREES;
+    syncControls(); retrain();
+  }
+  document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => { applyPreset(b.dataset.go); $("#lab").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); }));
+  $("#t-used").addEventListener("input", (e) => { lab.tUsed = +e.target.value; schedule(); });
+  {
+    const svg = $("#curve");
+    const setT = (ev) => {
+      const r = svg.getBoundingClientRect(), xv = ((ev.clientX - r.left) / r.width) * 340;
+      lab.tUsed = clamp(Math.round(((xv - 30) / (340 - 38)) * TREES), 1, TREES); $("#t-used").value = lab.tUsed; schedule();
+    };
+    let drag = false;
+    svg.addEventListener("pointerdown", (e) => { drag = true; svg.setPointerCapture(e.pointerId); setT(e); });
+    svg.addEventListener("pointermove", (e) => { if (drag) setT(e); });
+    svg.addEventListener("pointerup", () => { drag = false; });
+  }
+  document.querySelectorAll(".map-view button").forEach((b) => b.addEventListener("click", () => {
+    lab.view = b.dataset.view;
+    document.querySelectorAll(".map-view button").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+    schedule();
+  }));
+  {
+    const svg = $("#map");
+    const nearest = (ev) => {
+      const r = svg.getBoundingClientRect(), s = 1000 / r.width;
+      const mx = (ev.clientX - r.left) * s, my = (ev.clientY - r.top) * s;
+      let best = -1, bd = (16 * s) ** 2;
+      for (let i = 0; i < n; i++) { const d = (PX[i] - mx) ** 2 + (PY[i] - my) ** 2; if (d < bd) { bd = d; best = i; } }
+      return best < 0 ? null : best;
+    };
+    svg.addEventListener("pointermove", (e) => { const h = nearest(e); if (h !== lab.hover) { lab.hover = h; schedule(); } });
+    svg.addEventListener("pointerleave", () => { lab.hover = null; schedule(); });
+  }
+  const setTree = (k) => { lab.treeK = clamp(k, 1, Math.max(1, S?.fullT ?? 1)); lastTreeSig = ""; schedule(); };
+  $("#tree-prev").addEventListener("click", () => setTree(lab.treeK - 1));
+  $("#tree-next").addEventListener("click", () => setTree(lab.treeK + 1));
+  $("#tree-picks").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setTree(+b.dataset.k); });
+  new ResizeObserver(() => { lastTreeSig = ""; schedule(); renderGrow(); }).observe($("#treebox"));
+
+  // ══════════════════════════ one question ══════════════════════════
+  const q = { f: FEATS.findIndex((f) => f.key === "lc_crop"), t: null, busy: false };
+  const qVals = (f) => { const a = []; for (let i = 0; i < n; i++) a.push(X[i * F + f]); return a; };
+  // For every allowed question on clue f: the error left, with missing values on the better side.
+  function scan(f) {
+    const nb = ds.nb[f], G = new Float64Array(nb + 1), N = new Int32Array(nb + 1), Q = new Float64Array(nb + 1);
+    for (let i = 0; i < n; i++) { const b = ds.bins[i * F + f]; G[b] += y[i]; N[b]++; Q[b] += y[i] * y[i]; }
+    const tot = { g: 0, n: 0, q: 0 }; for (let b = 0; b <= nb; b++) { tot.g += G[b]; tot.n += N[b]; tot.q += Q[b]; }
+    const out = [];
+    let gl = 0, nl = 0, ql = 0;
+    for (let t = 1; t < nb; t++) {
+      gl += G[t]; nl += N[t]; ql += Q[t];
+      let best = null;
+      for (const ml of [0, 1]) {
+        if (ml && N[0] === 0) break;
+        const a = { g: gl + (ml ? G[0] : 0), n: nl + (ml ? N[0] : 0), q: ql + (ml ? Q[0] : 0) };
+        const b = { g: tot.g - a.g, n: tot.n - a.n, q: tot.q - a.q };
+        if (!a.n || !b.n) continue;
+        const sse = (a.q - (a.g * a.g) / a.n) + (b.q - (b.g * b.g) / b.n);
+        if (!best || sse < best.sse) best = { t, ml, sse, ma: a.g / a.n, mb: b.g / b.n, na: a.n, nb: b.n };
+      }
+      if (best) out.push(best);
+    }
+    return out;
+  }
+  const qsvg = $("#q-plot"), qgain = $("#q-gain");
+  const QX0 = 70, QX1 = 880, QY0 = 16, QY1 = 318, MISSX = 36;
+  function qScale(f) {
+    const v = qVals(f).filter(Number.isFinite), key = FEATS[f].key;
+    if (FEATS[f].binary) return { x: (val) => QX0 + (val > 0.5 ? 0.72 : 0.28) * (QX1 - QX0), ticks: [[0, "no"], [1, "yes"]], bin: true };
+    if (LOGX.has(key)) {
+      const lo = Math.log10(Math.max(1e-6, Math.min(...v.filter((z) => z > 0)))), hi = Math.log10(Math.max(...v));
+      const x = (val) => QX0 + ((Math.log10(Math.max(val, 10 ** lo)) - lo) / (hi - lo)) * (QX1 - QX0);
+      const ticks = []; for (let e = Math.ceil(lo); e <= Math.floor(hi); e++) ticks.push([10 ** e, fmtF(f, 10 ** e)]);
+      return { x, ticks };
+    }
+    const lo = Math.min(...v), hi = Math.max(...v);
+    if (SQRTX.has(key)) {
+      const x = (val) => QX0 + (Math.sqrt(Math.max(0, val - lo)) / Math.sqrt(hi - lo || 1)) * (QX1 - QX0);
+      return { x, ticks: [0, 1, 5, 10, 20, 40, 60, 80].filter((t) => t <= hi).map((t) => [t, fmtF(f, t)]) };
+    }
+    const x = (val) => QX0 + ((val - lo) / (hi - lo || 1)) * (QX1 - QX0);
+    const step = niceStep((hi - lo) / 5), ticks = [];
+    for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push([t, fmtF(f, t)]);
+    return { x, ticks };
+  }
+  function niceStep(r) { const p = 10 ** Math.floor(Math.log10(r)), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+  const qy = (v) => QY1 - (v / 45) * (QY1 - QY0);
+  const jitter = ROWS.map((_, i) => (((i * 7919) % 97) / 97 - 0.5));
+  function drawQ() {
+    const f = q.f, sc = qScale(f), opts = scan(f);
+    if (q.t === null || !opts.find((o) => o.t === q.t)) q.t = opts.reduce((b, o) => (o.sse < b.sse ? o : b), opts[0]).t;
+    const cur = opts.find((o) => o.t === q.t);
+    qsvg.replaceChildren();
+    const xOf = (i) => { const v = X[i * F + f]; if (!Number.isFinite(v)) return MISSX + jitter[i] * 18; return sc.x(v) + (sc.bin ? jitter[i] * 90 : 0); };
+    for (const v of [0, 10, 20, 30, 40]) {
+      el("line", { x1: QX0, x2: QX1, y1: qy(v), y2: qy(v), stroke: "#1e2926" }, qsvg);
+      el("text", { x: QX0 - 8, y: qy(v) + 4, "text-anchor": "end" }, qsvg).textContent = `${v}%`;
+    }
+    for (const [v, lab2] of sc.ticks) el("text", { x: sc.x(v), y: QY1 + 20, "text-anchor": "middle" }, qsvg).textContent = lab2;
+    const hasMiss = qVals(f).some((v) => !Number.isFinite(v));
+    if (hasMiss) el("text", { x: MISSX, y: QY1 + 20, "text-anchor": "middle" }, qsvg).textContent = "no data";
+    el("text", { x: QX1, y: QY1 + 40, "text-anchor": "end" }, qsvg).textContent = `${FEATS[f].label} (${FEATS[f].unit})`;
+    // the bins: where LightGBM is allowed to ask
+    const e = ds.edges[f];
+    if (!sc.bin) for (let k = 0; k < e.length; k++) el("line", { x1: sc.x(e[k]), x2: sc.x(e[k]), y1: QY1 + 2, y2: QY1 + 7, stroke: "#4a5a56" }, qsvg);
+    const thrX = sc.bin ? (QX0 + QX1) / 2 : sc.x(e[cur.t - 1]);
+    const side = (i) => { const b = ds.bins[i * F + f]; return b === 0 ? (cur.ml ? 0 : 1) : b <= cur.t ? 0 : 1; };
+    const YES = "#62aefc", NO = "#f0a35e";
+    const sticks = el("g", { opacity: 0.35 }, qsvg), pts = el("g", {}, qsvg);
+    for (let i = 0; i < n; i++) {
+      const s = side(i), m = s ? cur.mb : cur.ma, xi = xOf(i);
+      el("line", { x1: xi, x2: xi, y1: qy(y[i]), y2: qy(m), stroke: s ? NO : YES, "stroke-width": 0.8 }, sticks);
+      el("circle", { cx: xi, cy: qy(y[i]), r: 3.4, fill: s ? NO : YES, "fill-opacity": 0.85 }, pts);
+    }
+    // the two guesses
+    const xl0 = hasMiss && cur.ml ? MISSX - 12 : QX0, xr1 = QX1;
+    el("line", { x1: xl0, x2: thrX, y1: qy(cur.ma), y2: qy(cur.ma), stroke: YES, "stroke-width": 2.6 }, qsvg);
+    el("line", { x1: thrX, x2: xr1, y1: qy(cur.mb), y2: qy(cur.mb), stroke: NO, "stroke-width": 2.6 }, qsvg);
+    if (hasMiss && !cur.ml) el("line", { x1: MISSX - 14, x2: MISSX + 14, y1: qy(cur.mb), y2: qy(cur.mb), stroke: NO, "stroke-width": 2.6 }, qsvg);
+    el("line", { x1: QX0, x2: QX1, y1: qy(ybar), y2: qy(ybar), stroke: "#73847f", "stroke-dasharray": "3 4" }, qsvg);
+    // the question itself, draggable
+    el("line", { x1: thrX, x2: thrX, y1: QY0, y2: QY1, stroke: "#E8EFEC", "stroke-width": 1.4 }, qsvg);
+    el("rect", { x: thrX - 7, y: QY0 - 2, width: 14, height: 22, rx: 4, fill: "#E8EFEC", class: "qhandle" }, qsvg);
+    const lbl = el("text", { x: clamp(thrX, QX0 + 60, QX1 - 60), y: QY0 + 34, "text-anchor": "middle", fill: "#E8EFEC" }, qsvg);
+    lbl.textContent = question(f, cur.t);
+    // how good every question on this clue is
+    qgain.replaceChildren();
+    const gx = (o) => (sc.bin ? (QX0 + QX1) / 2 : sc.x(e[o.t - 1]));
+    const red = (o) => 1 - o.sse / sst, maxRed = Math.max(0.01, ...opts.map(red));
+    const gy = (v) => 82 - (v / Math.max(maxRed, 0.05)) * 66;
+    el("line", { x1: QX0, x2: QX1, y1: 82, y2: 82, stroke: "#1e2926" }, qgain);
+    el("text", { x: QX0 - 8, y: 20, "text-anchor": "end" }, qgain).textContent = `${Math.round(maxRed * 100)}%`;
+    el("text", { x: QX0 - 8, y: 86, "text-anchor": "end" }, qgain).textContent = "0";
+    if (opts.length > 1) el("path", { d: opts.map((o, k) => `${k ? "L" : "M"}${gx(o).toFixed(1)},${gy(red(o)).toFixed(1)}`).join(""), fill: "none", stroke: "#4FD8C0", "stroke-width": 1.8 }, qgain);
+    for (const o of opts) el("circle", { cx: gx(o), cy: gy(red(o)), r: o.t === cur.t ? 4.5 : 2, fill: o.t === cur.t ? "#E8EFEC" : "#4FD8C0" }, qgain);
+    el("text", { x: QX1, y: 12, "text-anchor": "end" }, qgain).textContent = "error removed by asking here";
+    const before = SD, after = Math.sqrt(cur.sse / n);
+    const yesL = sc.bin ? "No" : "Yes", noL = sc.bin ? "Yes" : "No";
+    $("#q-read").innerHTML = `<span class="sw" style="background:${YES}"></span>${yesL}: <b>${cur.na} regencies</b>, guessed at <b>${pct1(cur.ma)}</b>. ` +
+      `<span class="sw" style="background:${NO}"></span>${noL}: <b>${cur.nb}</b>, guessed at <b>${pct1(cur.mb)}</b>. ` +
+      `Before the question, a typical miss is <b>${before.toFixed(1)} points</b> (the dashed line is the average, ${pct1(ybar)}); after it, <b>${after.toFixed(1)}</b>. ` +
+      `This question removes <b>${Math.round(red(cur) * 100)}%</b> of the error.` +
+      (hasMiss ? ` The regencies with no data go with the ${cur.ml ? (sc.bin ? "“no”" : "“yes”") : (sc.bin ? "“yes”" : "“no”")} side, because that works better.` : "");
+    return { opts, sc };
+  }
+  let qCtx = null;
+  function setQFeat(f) {
+    q.f = f; q.t = null;
+    document.querySelectorAll("#q-feats button").forEach((b) => b.setAttribute("aria-checked", String(+b.dataset.f === f)));
+    qCtx = drawQ();
+  }
+  document.querySelectorAll("#q-feats button").forEach((b) => b.addEventListener("click", () => { if (!q.busy) setQFeat(+b.dataset.f); }));
+  {
+    let drag = false;
+    const move = (ev) => {
+      if (!qCtx || FEATS[q.f].binary) return;
+      const r = qsvg.getBoundingClientRect(), xv = ((ev.clientX - r.left) / r.width) * 900;
+      let best = null, bd = Infinity;
+      for (const o of qCtx.opts) { const d = Math.abs(qCtx.sc.x(ds.edges[q.f][o.t - 1]) - xv); if (d < bd) { bd = d; best = o; } }
+      if (best && best.t !== q.t) { q.t = best.t; qCtx = drawQ(); }
+    };
+    qsvg.addEventListener("pointerdown", (e) => { if (q.busy) return; drag = true; qsvg.setPointerCapture(e.pointerId); move(e); });
+    qsvg.addEventListener("pointermove", (e) => { if (drag) move(e); });
+    qsvg.addEventListener("pointerup", () => { drag = false; });
+  }
+  // The search, shown: every clue, every allowed question, and the winner.
+  $("#q-best").addEventListener("click", async () => {
+    if (q.busy) return; q.busy = true; $("#q-best").disabled = true;
+    const rank = [];
+    const rsvg = $("#q-rank"); rsvg.hidden = false;
+    const drawRank = () => {
+      rsvg.replaceChildren();
+      const sorted = [...rank].sort((a, b) => b.red - a.red), top = Math.max(0.01, ...rank.map((r) => r.red));
+      sorted.forEach((r, k) => {
+        const yy = 14 + k * 19;
+        el("text", { x: 190, y: yy + 4, "text-anchor": "end" }, rsvg).textContent = FEATS[r.f].label;
+        el("rect", { x: 200, y: yy - 6, width: Math.max(1, (r.red / top) * 560), height: 12, rx: 3, fill: k === 0 && rank.length === F ? "#4FD8C0" : "#2f5a52" }, rsvg);
+        el("text", { x: 208 + (r.red / top) * 560, y: yy + 4 }, rsvg).textContent = `${Math.round(r.red * 100)}% · ${question(r.f, r.t)}`;
+      });
+    };
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, reduced ? 0 : ms));
+    for (let f = 0; f < F; f++) {
+      setQFeat(f);
+      const opts = scan(f);
+      if (!reduced) for (let k = 0; k < opts.length; k += Math.max(1, Math.ceil(opts.length / 14))) { q.t = opts[k].t; qCtx = drawQ(); await wait(28); }
+      const best = opts.reduce((b, o) => (o.sse < b.sse ? o : b), opts[0]);
+      q.t = best.t; qCtx = drawQ();
+      rank.push({ f, t: best.t, red: 1 - best.sse / sst }); drawRank(); await wait(220);
+    }
+    const win = rank.reduce((b, r) => (r.red > b.red ? r : b), rank[0]);
+    setQFeat(win.f); q.t = win.t; qCtx = drawQ(); drawRank();
+    q.busy = false; $("#q-best").disabled = false;
+  });
+
+  // ══════════════════════════ one tree ══════════════════════════
+  const gr = { steps: 1, order: "leaf" };
+  const allRows = Int32Array.from({ length: n }, (_, i) => i), r0 = new Float64Array(n), allOn = new Uint8Array(F).fill(1);
+  for (let i = 0; i < n; i++) r0[i] = y[i] - ybar;
+  const gDots = makeDots($("#g-dots"), 6);
+  const explained = (T) => { let se = 0; for (let i = 0; i < n; i++) se += (r0[i] - T.value[leafOf(T, ds.bins, F, i)]) ** 2; return 1 - se / sst; };
+  const GMAX = 14;
+  const curves = { leaf: [], level: [] };
+  for (const o of ["leaf", "level"]) for (let s = 0; s <= GMAX; s++) curves[o].push(explained(growTree(ds, r0, allRows, { leaves: 15, minLeaf: 10, featOn: allOn, order: o, steps: s })));
+  function renderGrow() {
+    const T = growTree(ds, r0, allRows, { leaves: 15, minLeaf: 10, featOn: allOn, order: gr.order, steps: gr.steps });
+    let m = 0; for (let j = 0; j < T.size; j++) if (T.feat[j] < 0) m = Math.max(m, Math.abs(T.value[j]));
+    const wrap = $("#g-tree").parentElement;
+    drawTree($("#g-tree"), T, { width: Math.max(300, wrap.clientWidth - 4), valueMax: m || 1, leafText: (v) => pct1(ybar + v) });
+    for (let i = 0; i < n; i++) gDots[i].setAttribute("fill", povColor(ybar + T.value[leafOf(T, ds.bins, F, i)]));
+    let leaves = 0; for (let j = 0; j < T.size; j++) if (T.feat[j] < 0) leaves++;
+    $("#g-read").innerHTML = gr.steps === 0 ? `No questions yet: every regency is guessed at the average, ${pct1(ybar)}.`
+      : `<b>${leaves - 1} question${leaves > 2 ? "s" : ""}, ${leaves} groups</b>: the tree now explains <b>${Math.round(explained(T) * 100)}%</b> of the differences between the regencies it learned from. ` +
+        (leaves - 1 >= 3 ? `Level by level, the same number of questions explains ${Math.round(curves.level[leaves - 1] * 100)}%; where it helps most, ${Math.round(curves.leaf[leaves - 1] * 100)}%.` : "");
+    $("#g-step").disabled = leaves - 1 >= GMAX || (gr.steps > 0 && leaves - 1 < gr.steps);
+    // the comparison
+    const c = $("#g-cmp"); c.replaceChildren();
+    const xs = (s) => 44 + (s / GMAX) * 360, ys = (v) => 124 - v * 150;
+    for (const v of [0, 0.2, 0.4, 0.6]) { el("line", { x1: 44, x2: 404, y1: ys(v), y2: ys(v), stroke: "#1e2926" }, c); el("text", { x: 38, y: ys(v) + 4, "text-anchor": "end" }, c).textContent = `${v * 100}%`; }
+    el("text", { x: 404, y: 144, "text-anchor": "end" }, c).textContent = "questions asked";
+    for (const [o, col, dash] of [["leaf", "#4FD8C0", ""], ["level", "#9BAAA5", "4 3"]]) {
+      el("path", { d: curves[o].map((v, s) => `${s ? "L" : "M"}${xs(s)},${ys(v)}`).join(""), fill: "none", stroke: col, "stroke-width": 2, "stroke-dasharray": dash }, c);
+    }
+    el("text", { x: xs(GMAX) - 2, y: ys(Math.max(curves.leaf[GMAX], curves.level[GMAX])) - 6, "text-anchor": "end", fill: "#4FD8C0" }, c).textContent = "where it helps most";
+    el("text", { x: xs(GMAX) - 2, y: ys(Math.min(curves.leaf[GMAX], curves.level[GMAX])) + 16, "text-anchor": "end", fill: "#9BAAA5" }, c).textContent = "level by level (dashed)";
+    el("circle", { cx: xs(leaves - 1), cy: ys(explained(T)), r: 4.5, fill: "#E8EFEC" }, c);
+  }
+  $("#g-step").addEventListener("click", () => { gr.steps = Math.min(GMAX, gr.steps + 1); renderGrow(); });
+  $("#g-reset").addEventListener("click", () => { gr.steps = 0; renderGrow(); });
+  document.querySelectorAll("#g-order button").forEach((b) => b.addEventListener("click", () => {
+    gr.order = b.dataset.v; document.querySelectorAll("#g-order button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); renderGrow();
+  }));
+
+  // ══════════════════════════ many trees ══════════════════════════
+  const byName = ROWS.map((r, i) => i).sort((a, b) => ROWS[a][1].localeCompare(ROWS[b][1]));
+  const BPICKS = [
+    ["poorest", y.indexOf(Math.max(...y))], ["least poor", y.indexOf(Math.min(...y))],
+    ["Jakarta Selatan", ROWS.findIndex((r) => r[1] === "Kota Jakarta Selatan")], ["Bojonegoro", ROWS.findIndex((r) => r[1] === "Bojonegoro")],
+  ].filter(([, i]) => i >= 0);
+  let bRow = BPICKS[0][1];
+  {
+    const sel = $("#b-sel");
+    for (const i of byName) { const o = document.createElement("option"); o.value = i; o.textContent = `${ROWS[i][1]} · ${provName(ROWS[i][2])}`; sel.append(o); }
+    sel.value = bRow; sel.addEventListener("change", () => { bRow = +sel.value; renderBoost(); });
+    const pk = $("#b-picks");
+    for (const [lab2, i] of BPICKS) { const b = document.createElement("button"); b.type = "button"; b.textContent = lab2; b.dataset.i = i; pk.append(b); }
+    pk.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; bRow = +b.dataset.i; sel.value = bRow; renderBoost(); });
+  }
+  function renderBoost() {
+    if (!S?.full || !S.full.fullTrees.length) return;
+    const trees = S.full.fullTrees.length, con = contributions(S.full, ds, bRow, trees);
+    const cum = [S.full.base]; for (let k = 0; k < trees; k++) cum.push(cum[k] + con[k]);
+    const svg = $("#b-line"); svg.replaceChildren();
+    const lo = Math.min(...cum, y[bRow]) - 2, hi = Math.max(...cum, y[bRow]) + 2;
+    const xs = (t) => 60 + (t / TREES) * 820, ys = (v) => 280 - ((v - lo) / (hi - lo)) * 260;
+    const step = niceStep((hi - lo) / 5);
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { el("line", { x1: 60, x2: 880, y1: ys(v), y2: ys(v), stroke: "#1e2926" }, svg); el("text", { x: 52, y: ys(v) + 4, "text-anchor": "end" }, svg).textContent = `${fmtNum(v, step < 1 ? 1 : 0)}%`; }
+    for (const t of [0, 100, 200, 300, 400, 500, 600]) el("text", { x: xs(t), y: 298, "text-anchor": "middle" }, svg).textContent = t;
+    el("line", { x1: 60, x2: 880, y1: ys(y[bRow]), y2: ys(y[bRow]), stroke: "#FFD27A", "stroke-width": 1.4, "stroke-dasharray": "5 4" }, svg);
+    el("text", { x: 876, y: ys(y[bRow]) - 7, "text-anchor": "end", fill: "#FFD27A" }, svg).textContent = `true rate, ${pct1(y[bRow])}`;
+    el("text", { x: 64, y: ys(cum[0]) + (cum[0] > y[bRow] ? -8 : 16), fill: "#9BAAA5" }, svg).textContent = `start: the average, ${pct1(cum[0])}`;
+    el("path", { d: cum.map((v, t) => `${t ? "L" : "M"}${xs(t).toFixed(1)},${ys(v).toFixed(1)}`).join(""), fill: "none", stroke: "#4FD8C0", "stroke-width": 2.2 }, svg);
+    el("circle", { cx: xs(trees), cy: ys(cum[trees]), r: 4, fill: "#4FD8C0" }, svg);
+    const b = $("#b-bars"); b.replaceChildren();
+    const N0 = Math.min(60, trees), mx = Math.max(1e-6, ...Array.from(con.slice(0, N0)).map(Math.abs));
+    el("line", { x1: 60, x2: 880, y1: 60, y2: 60, stroke: "#2c3a36" }, b);
+    for (let k = 0; k < N0; k++) {
+      const h = (con[k] / mx) * 48, bw = 820 / 60;
+      el("rect", { x: 60 + k * bw + 1, y: h >= 0 ? 60 - h : 60, width: bw - 2, height: Math.max(0.6, Math.abs(h)), rx: 1.5, fill: con[k] >= 0 ? WARM : COOL }, b);
+    }
+    el("text", { x: 52, y: 20, "text-anchor": "end" }, b).textContent = `+${mx.toFixed(2)}`;
+    el("text", { x: 52, y: 110, "text-anchor": "end" }, b).textContent = `−${mx.toFixed(2)}`;
+    el("text", { x: 60, y: 118 }, b).textContent = "tree 1";
+    el("text", { x: 880, y: 118, "text-anchor": "end" }, b).textContent = `tree ${N0}`;
+    const r = ROWS[bRow];
+    const half = cum.findIndex((v) => Math.abs(v - y[bRow]) <= Math.abs(cum[0] - y[bRow]) / 2);
+    $("#b-read").innerHTML = `<b>${esc(r[1])}</b> (${esc(provName(r[2]))}): the first tree moves the guess by ${con[0] >= 0 ? "+" : "−"}${Math.abs(con[0]).toFixed(2)} points. ` +
+      (half > 0 ? `It takes ${half} trees to close half the gap. ` : "") +
+      `After ${trees}, the guess is <b>${pct1(cum[trees])}</b> against a true <b>${pct1(y[bRow])}</b>. ` +
+      `This is the model on every regency, this one included, so it is a fit, not a prediction: the lab's test is what shows whether it carries over.`;
+  }
+
+  // ══════════════════════════ where it fails ══════════════════════════
+  // the tests
+  {
+    const svg = $("#f-tests");
+    const groups = [
+      { name: `The case's LightGBM · ${P.features} clues`, bars: [["Random regencies", P.validation.find((v) => v.folds === 10).r2], ["200 km blocks", P.validation.find((v) => v.folds === 108).r2], ["Provinces it never saw", P.validation.find((v) => v.folds === 38).r2], ["Straight line, same test", P.ridge_lopo_r2, "line"]] },
+      { name: `This page's model · ${F} clues`, bars: [["Regencies it learned from", CHECK.engine.fit_r2], ["Random regencies", CHECK.engine.random_r2], ["Provinces it never saw", CHECK.engine.lopo_r2]] },
+    ];
+    const xs = (v) => 250 + v * 600;
+    groups.forEach((g, gi) => {
+      const y0 = 18 + gi * 146;
+      el("text", { x: 0, y: y0, fill: "#E8EFEC" }, svg).textContent = g.name;
+      g.bars.forEach(([lab2, v, kind], k) => {
+        const yy = y0 + 14 + k * 28;
+        el("text", { x: 240, y: yy + 13, "text-anchor": "end" }, svg).textContent = lab2;
+        el("rect", { x: 250, y: yy, width: Math.max(1, v * 600), height: 18, rx: 3, fill: kind === "line" ? "#8a6a2a" : lab2 === "Provinces it never saw" ? "#4FD8C0" : "#2f5a52" }, svg);
+        el("text", { x: xs(v) + 8, y: yy + 13, fill: "#E8EFEC" }, svg).textContent = `${Math.round(v * 100)}%`;
+      });
+    });
+  }
+  // partial dependence
+  let pdF = FEATS.findIndex((f) => f.key === "roof_m2_per_capita");
+  {
+    const box = $("#pd-feats");
+    FEATS.forEach((f, i) => { if (f.binary) return; const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.f = i; b.textContent = f.label; b.setAttribute("aria-checked", String(i === pdF)); box.append(b); });
+    box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; pdF = +b.dataset.f; box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); renderPD(); });
+  }
+  let pdTimer = 0;
+  function renderPD() {
+    if (!S?.full?.done && !S?.full?.fullTrees?.length) return;
+    clearTimeout(pdTimer);
+    pdTimer = setTimeout(() => {
+      const f = pdF, e = ds.edges[f], trees = S.full.fullTrees.length;
+      const vals = qVals(f).filter(Number.isFinite), vmax = Math.max(...vals), vmin = Math.min(...vals);
+      const sample = []; for (let i = 0; i < n; i += 3) sample.push(i);
+      const bins2 = new Uint8Array(ds.bins);
+      const at = (b) => { let s = 0; for (const i of sample) { bins2[i * F + f] = b; s += predictFull(S.full, ds, i, trees, bins2); } for (const i of sample) bins2[i * F + f] = ds.bins[i * F + f]; return s / sample.length; };
+      const pts = []; for (let b = 1; b <= ds.nb[f]; b++) pts.push([b === 1 ? vmin : e[b - 2], at(b)]);
+      const svg = $("#pd"); svg.replaceChildren();
+      const xhi = vmax * 1.6, lo = Math.min(...pts.map((p) => p[1])) - 1, hi = Math.max(...pts.map((p) => p[1])) + 1;
+      const xs = (v) => 60 + ((v - vmin) / (xhi - vmin)) * 820, ys = (v) => 270 - ((v - lo) / (hi - lo)) * 250;
+      el("rect", { x: xs(vmax), y: 10, width: 880 - xs(vmax), height: 260, fill: "rgba(255,255,255,0.035)" }, svg);
+      el("text", { x: xs(vmax) + 10, y: 28 }, svg).textContent = "no regency is out here";
+      const step = niceStep((hi - lo) / 4);
+      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) { el("line", { x1: 60, x2: 880, y1: ys(v), y2: ys(v), stroke: "#1e2926" }, svg); el("text", { x: 52, y: ys(v) + 4, "text-anchor": "end" }, svg).textContent = `${fmtNum(v, step < 1 ? 1 : 0)}%`; }
+      const xstep = niceStep((xhi - vmin) / 6);
+      for (let v = Math.ceil(vmin / xstep) * xstep; v <= xhi; v += xstep) el("text", { x: xs(v), y: 290, "text-anchor": "middle" }, svg).textContent = fmtF(f, v);
+      let d = ""; pts.forEach(([v, p], k) => { d += `${k ? "L" : "M"}${xs(v).toFixed(1)},${ys(p).toFixed(1)}`; const nx = k + 1 < pts.length ? pts[k + 1][0] : xhi; d += `L${xs(nx).toFixed(1)},${ys(p).toFixed(1)}`; });
+      el("path", { d, fill: "none", stroke: "#4FD8C0", "stroke-width": 2.2 }, svg);
+      for (const v of vals) el("line", { x1: xs(v), x2: xs(v), y1: 270, y2: 276, stroke: "#4a5a56" }, svg);
+      el("text", { x: 880, y: 300, "text-anchor": "end" }, svg).textContent = `${FEATS[f].label} (${FEATS[f].unit}) · ticks: the regencies`;
+    }, 60);
+  }
+  // offsets by province, from the case's own held-out guesses
+  {
+    const sel = $("#o-sel");
+    const provs = PROVS.map((c) => {
+      const idx = ROWS.map((r, i) => i).filter((i) => ROWS[i][2] === c && ROWS[i][7] !== null);
+      const off = idx.reduce((a, i) => a + (ROWS[i][7] - y[i]), 0) / (idx.length || 1);
+      return { c, idx, off };
+    }).filter((p) => p.idx.length >= 3).sort((a, b) => provName(a.c).localeCompare(provName(b.c)));
+    for (const p of provs) { const o = document.createElement("option"); o.value = p.c; o.textContent = `${provName(p.c)} · ${p.idx.length} regencies · off by ${p.off >= 0 ? "+" : "−"}${Math.abs(p.off).toFixed(1)} on average`; sel.append(o); }
+    const start = provs.reduce((b, p) => (Math.abs(p.off) > Math.abs(b.off) && p.idx.length >= 8 ? p : b), provs[0]);
+    sel.value = start.c;
+    const draw = () => {
+      const c = sel.value, svg = $("#off"); svg.replaceChildren();
+      const xs = (v) => 60 + (v / 45) * 820, ys = (v) => 350 - (v / 45) * 330;
+      for (const v of [0, 10, 20, 30, 40]) {
+        el("line", { x1: 60, x2: 880, y1: ys(v), y2: ys(v), stroke: "#1e2926" }, svg); el("text", { x: 52, y: ys(v) + 4, "text-anchor": "end" }, svg).textContent = `${v}%`;
+        el("text", { x: xs(v), y: 370, "text-anchor": "middle" }, svg).textContent = `${v}%`;
+      }
+      el("line", { x1: xs(0), y1: ys(0), x2: xs(45), y2: ys(45), stroke: "#73847f", "stroke-dasharray": "3 4" }, svg);
+      el("text", { x: xs(40), y: ys(40) - 8, "text-anchor": "end", fill: "#73847f" }, svg).textContent = "guess = truth";
+      el("text", { x: 880, y: 352, "text-anchor": "end" }, svg).textContent = "true poverty rate →";
+      el("text", { x: 66, y: 22 }, svg).textContent = "↑ the case's guess, province held out";
+      const lit = [];
+      ROWS.forEach((r, i) => { if (r[7] === null) return; if (r[2] === c) { lit.push(i); return; } el("circle", { cx: xs(y[i]), cy: ys(r[7]), r: 3, fill: "#3a4744" }, svg); });
+      for (const i of lit) el("circle", { cx: xs(y[i]), cy: ys(ROWS[i][7]), r: 4.6, fill: "#FFD27A", stroke: "#05080a" }, svg);
+      const p = provs.find((q2) => q2.c === c);
+      if (p) { const mx = p.idx.reduce((a, i) => a + y[i], 0) / p.idx.length; el("text", { x: xs(mx) + 10, y: ys(mx + p.off) - 10, fill: "#FFD27A" }, svg).textContent = `${provName(c)}: off by ${p.off >= 0 ? "+" : "−"}${Math.abs(p.off).toFixed(1)} points on average`; }
+    };
+    sel.addEventListener("change", draw); draw();
+  }
+
+  // ── start ──
+  syncControls();
+  setQFeat(q.f);
+  renderGrow();
+  retrain();
+</script>
