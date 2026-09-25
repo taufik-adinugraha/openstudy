@@ -27,7 +27,7 @@ PTS = D / "points"
 FEATURES = [c for fam in config.M2_FEATURES.values() for c in fam]
 NONDATE = [c for fam, cols in config.M2_FEATURES.items() if fam != "date" for c in cols]
 GCF_FEATURES = list(config.M2_FEATURES["geoscf"])
-BASE_COLS = ["station_id", "date", "pm25", "no2_ppb", "grade", "network", "country", "city", "in_train_country",
+BASE_COLS = ["station_id", "date", "pm25", "pm25_hmax", "no2_ppb", "grade", "network", "country", "city", "in_train_country",
              "lat", "lon", "utc_offset_h", "gcf_cell", "gcf_version", "gcf_pm25_v1", "gcf_pm25_v2", "gcf_no2_v1",
              "gcf_no2_v2", "partner_station", "partner_pm25", "doy", "month", "year"]
 
@@ -59,8 +59,14 @@ def stations(synthetic: bool = False) -> pd.DataFrame:
 
 
 # ── eligibility ─────────────────────────────────────────────────────────────────────────────
+def valid_pm(df: pd.DataFrame) -> pd.Series:
+    """A valid PM2.5 day: phase A's rule (>= 18 hours, mean in range) and, by amendment A1, no hour at the AirNow
+    fault code."""
+    return df["pm25"].notna() & df["pm25_hmax"].ne(DF.AIRNOW_FAULT_UG)
+
+
 def _ref_pm(df: pd.DataFrame) -> pd.Series:
-    return df["grade"].eq("reference") & df["pm25"].notna() & df["gcf_version"].ne("none") & df["gcf_pm25"].notna()
+    return df["grade"].eq("reference") & valid_pm(df) & df["gcf_version"].ne("none") & df["gcf_pm25"].notna()
 
 
 def thai_units(df: pd.DataFrame) -> dict[str, int]:
@@ -104,7 +110,7 @@ def thai_no2(df: pd.DataFrame) -> pd.DataFrame:
 
 def lowcost_pairs(df: pd.DataFrame, st: pd.DataFrame) -> pd.DataFrame:
     """D21: low-cost day, the partner reference's valid day and pw_rh2m, all present."""
-    lc = df[df["grade"].eq("low-cost") & df["pm25"].notna() & df["partner_pm25"].notna() & df["pw_rh2m"].notna()]
+    lc = df[df["grade"].eq("low-cost") & valid_pm(df) & df["partner_pm25"].notna() & df["pw_rh2m"].notna()]
     lc = lc.merge(st[["station_id", "provider", "name"]], on="station_id", how="left")
     return lc[["station_id", "date", "city", "country", "provider", "name", "partner_station", "pm25",
                "partner_pm25", "pw_rh2m"]].reset_index(drop=True)
@@ -256,6 +262,7 @@ def synthetic_table(n_days: int = 1000, seed: int = 7) -> tuple[pd.DataFrame, pd
         f["gcf_rh"] = rng.uniform(30, 100, n).astype("float32")
         f.loc[rng.random(n) < 0.03, ["fire_n_25km", "fire_n_100km"]] = np.nan
         f["pm25"] = np.exp(0.6 * np.log1p(f["gcf_pm25"]) + 0.8 + rng.normal(0, 0.4, n)).astype(float)
+        f["pm25_hmax"] = f["pm25"] * 1.6
         f["no2_ppb"] = np.where(rng.random(n) < 0.5, np.exp(0.5 * np.log1p(f["gcf_no2"]) + rng.normal(0, 0.3, n)), np.nan)
         f["partner_pm25"] = f["pm25"] * rng.uniform(0.7, 1.1, n) if r.grade == "low-cost" else np.nan
         f["partner_station"] = getattr(r, "partner_station", None) if r.grade == "low-cost" else None

@@ -121,4 +121,18 @@ DECISIONS = [
              "was fitted on real rows and no held-out city was scored."},
 ]
 
-AMENDMENTS: list[dict] = []
+# ── amendments after a result (dated; the first run stays in every record's run_history) ─────
+AIRNOW_FAULT_UG = 985.0             # A1: an hourly value the AirNow feeds use as a fault code
+
+AMENDMENTS: list[dict] = [
+    {"id": "A1", "date": "2026-09-25", "when": "2026-09-25T22:35Z", "kind": "bug fix (input validity)",
+     "found": "after the first run, from the distribution of the held-out ground series",
+     "change": "A station-day whose hourly values include 985 µg/m³ is not a valid PM2.5 day. 985 is a fault code in "
+               "the AirNow feeds (US embassy and consulate monitors): 349 station-days carry it, all in the held-out "
+               "cities (Viet Nam 240, Indonesia 77, Lao PDR 32), 148 of them in every hour, so their daily means were "
+               "985 µg/m³ or a blend of it with real readings. The registered validity range (0 to 1,000 µg/m³ for the "
+               "daily mean) did not catch it. No Thai training row carries it, so no model changes; the held-out "
+               "scores, and every check that reads them, are recomputed under a new freeze. No threshold, feature or "
+               "parameter changes. The first run's outcomes are kept in each check's run_history and published "
+               "beside the amended ones."},
+]

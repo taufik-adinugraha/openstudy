@@ -172,8 +172,11 @@ def main() -> None:
     fld, ginfo = field(first, last)
     log(f"field {fld.shape}, {np.isnan(fld).mean():.3%} cell-days missing")
     fr, fcount = fire_days(first, last)
-    sd = pd.read_parquet(config.DATA_DIR / "station_days.parquet", columns=["station_id", "date", "pm25", "grade", "lat", "lon", "city", "country"])
-    sd = sd[sd["grade"].eq("reference") & sd["pm25"].notna() & (sd["date"] >= first) & (sd["date"] <= last)
+    sd = pd.read_parquet(config.DATA_DIR / "station_days.parquet",
+                         columns=["station_id", "date", "pm25", "pm25_hmax", "grade", "lat", "lon", "city", "country"])
+    # amendment A1 (definitions.py): an hour at the AirNow fault code makes the day invalid
+    sd = sd[sd["grade"].eq("reference") & sd["pm25"].notna() & sd["pm25_hmax"].ne(985.0)
+            & (sd["date"] >= first) & (sd["date"] <= last)
             & sd["lon"].between(BOX[0], BOX[2]) & sd["lat"].between(BOX[1], BOX[3])]
     st = sd.groupby("station_id").agg(lat=("lat", "first"), lon=("lon", "first"), city=("city", "first")).reset_index()
     idx = {s: k for k, s in enumerate(st["station_id"])}
@@ -181,12 +184,31 @@ def main() -> None:
     for r in sd.itertuples():
         mon[(r.date - first).days, idx[r.station_id]] = min(254, int(round(r.pm25)))
     grid = np.where(np.isfinite(fld), np.clip(np.round(fld), 0, 254), 255).astype(np.uint8)
+    # optional: the chosen model's estimate at each monitor, never fitted on that monitor's own unit (Thai
+    # out-of-fold, or held-out city), shown by a toggle beside the measured value. Only when a trained rung
+    # was chosen by the registered rule; GEOS-CF raw is already the field.
+    est, toggle = None, None
+    ch_f, mdir = config.DATA_DIR / "chosen.json", config.DATA_DIR / "model"
+    if ch_f.exists() and (mdir / "thai_oof.parquet").exists():
+        ch = json.loads(ch_f.read_text())
+        rung = ch["rung"]
+        if rung in ("m1", "m2"):
+            cols = ["station_id", "date", rung]
+            e = pd.concat([pd.read_parquet(mdir / "thai_oof.parquet", columns=cols),
+                           pd.read_parquet(mdir / "heldout.parquet", columns=cols)], ignore_index=True)
+            e = e[(e["date"] >= first) & (e["date"] <= last) & e["station_id"].isin(idx) & e[rung].notna()]
+            est = np.full((ndays, len(st)), 255, np.uint8)
+            for r in e.itertuples():
+                est[(r.date - first).days, idx[r.station_id]] = min(254, int(round(max(0.0, getattr(r, rung)))))
+            toggle = {"rung": rung, "code": {"m1": "M1", "m2": "M2"}[rung], "freeze_digest": ch.get("freeze_digest")}
     stats = []
     for d in range(ndays):
         v = mon[d][mon[d] != 255].astype(float)
         vals = sd.loc[sd["date"] == first + pd.Timedelta(days=d), "pm25"]
         day = (first + pd.Timedelta(days=d)).date().isoformat()
-        stats.append({"date": day, "label": util_label(day), "reporting": int(len(vals)),
+        ea = int(((est[d] != 255) & (est[d] > config.EXCEED_UG)).sum()) if est is not None else None
+        er = int((est[d] != 255).sum()) if est is not None else None
+        stats.append({"date": day, "label": util_label(day), "reporting": int(len(vals)), "est_above": ea, "est_reporting": er,
                       "above": int((vals > config.EXCEED_UG).sum()), "median": float(vals.median()) if len(vals) else None,
                       "gcf_mean": float(np.nanmean(fld[d])) if np.isfinite(fld[d]).any() else None, "fires": fcount[d]})
     pk = max(range(ndays), key=lambda d: (stats[d]["above"], stats[d]["median"] or 0))
@@ -198,6 +220,12 @@ def main() -> None:
            "monitors": [b64(mon[d]) for d in range(ndays)], "stats": [{"label": s["label"], "above": s["above"],
                                                                        "reporting": s["reporting"]} for s in stats],
            "peak": {"index": pk}, "outline": outline()}
+    if est is not None:
+        big["estimates"] = [b64(est[d]) for d in range(ndays)]
+        big["toggle"] = toggle
+        for k, x in enumerate(big["stats"]):
+            x["est_above"] = stats[k]["est_above"]
+            x["est_reporting"] = stats[k]["est_reporting"]
     (WEB / "public" / "data").mkdir(parents=True, exist_ok=True)
     (WEB / "public" / "data" / "hero.json").write_text(json.dumps(big, separators=(",", ":")))
     small = {"season": {"first": SEASON[0], "last": SEASON[1], "first_label": util_label(SEASON[0]),
@@ -205,7 +233,8 @@ def main() -> None:
              "days": ndays, "exceed_ug": config.EXCEED_UG, "fire_ring_km": max(config.FIRE_RINGS_KM),
              "scale": {"breaks": BREAKS}, "monitors": int(len(st)),
              "peak": {"index": pk, **stats[pk]}, "fires_total": int(sum(fcount)), "stats": stats,
-             "grid": {k: ginfo[k] for k in ("d", "nlat", "nlon", "hours", "cell_days_short")}, "box": BOX}
+             "grid": {k: ginfo[k] for k in ("d", "nlat", "nlon", "hours", "cell_days_short")}, "box": BOX,
+             "toggle": toggle}
     (WEB / "src" / "data" / "hero.json").write_text(json.dumps(small, indent=1))
     size = (WEB / "public" / "data" / "hero.json").stat().st_size
     log(f"hero: {ndays} days, {len(st)} monitors, {sum(fcount):,} fire detections; peak {stats[pk]['date']} "

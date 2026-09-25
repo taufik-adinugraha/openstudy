@@ -416,7 +416,7 @@ def chosen(g1: dict) -> dict:
 
 def dashboard(ch: dict, fitrec: dict, df: pd.DataFrame) -> dict:
     est = pd.read_parquet(OUT["model"] / "estimates.parquet")
-    ground = df[df["pm25"].notna() & df["grade"].eq("reference")][["station_id", "date", "pm25"]]
+    ground = df[T.valid_pm(df) & df["grade"].eq("reference")][["station_id", "date", "pm25"]]
     est = est.merge(ground.rename(columns={"station_id": "point"}), on=["point", "date"], how="left")
     rung = ch["rung"]
     pts = []
