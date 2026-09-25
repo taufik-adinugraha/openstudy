@@ -642,6 +642,100 @@ export const GLOSSARY = {
     term: "peatland",
     plain: "Waterlogged ground made of partly decayed plants, holding enormous amounts of carbon. Drained peat burns underground for weeks and is very hard to extinguish.",
   },
+
+  // ── El Niño and the rice harvest, the vocabulary of the el-nino-rice case ───────────
+  "El Niño": {
+    term: "El Niño",
+    plain: "A warming of the sea surface across the central and eastern tropical Pacific that returns every few years and moves rainfall around the world. Over Java it usually means a longer dry season and rains that start late; it does not mean every place dries out equally.",
+  },
+  "Niño 3.4": {
+    term: "Niño 3.4",
+    plain: "The standard gauge of El Niño: how much warmer or cooler than normal the sea surface is over one box of the central Pacific, in degrees. The bigger the positive number, the stronger the El Niño.",
+  },
+  ONI: {
+    term: "ONI",
+    plain: "NOAA's Oceanic Niño Index: the Niño 3.4 reading averaged over three months, the figure agencies use to declare an El Niño or La Niña.",
+  },
+  dasarian: {
+    term: "dasarian",
+    plain: "BMKG's ten-day period: the first ten days of a month, the second ten, and the rest of the month. BMKG dates the start of the rains in dasarian, so being one dasarian off means being about ten days off.",
+  },
+  "rainy-season onset": {
+    term: "rainy-season onset",
+    plain: "The date the rains start in earnest. BMKG's rule is the first ten-day period with at least fifty millimetres of rain that is followed by two more such periods, so a single early storm does not count.",
+  },
+  CHIRPS: {
+    term: "CHIRPS",
+    plain: "A rainfall record built from satellite images of cloud tops blended with rain gauges, every five days since 1981 at a few kilometres' detail. It is less reliable over steep mountains and where few gauges report.",
+  },
+  paddy: {
+    term: "paddy",
+    plain: "A flooded rice field, and the word for unhusked rice grain. A paddy map shows where rice grows, so rainfall can be averaged over the fields rather than over forest and town.",
+  },
+  "harvested area": {
+    term: "harvested area",
+    plain: "The land harvested in a period, counted once per crop, so a field cropped twice a year counts twice. It is not the amount of rice: a poor crop on the same land still counts in full.",
+  },
+  "placebo test": {
+    term: "placebo test",
+    plain: "Running the same analysis where the effect should not exist, for example giving earlier years the pattern of a later event. If it still finds an effect, the method is picking up something else.",
+  },
+  "permutation test": {
+    term: "permutation test",
+    plain: "A way to ask whether a result could be luck: shuffle the thing being tested many times, rerun the analysis on each shuffle, and count how often chance does as well as the real data.",
+  },
+  "Conley errors": {
+    term: "Conley errors",
+    plain: "A measure of uncertainty that allows neighbouring places to share weather, rivers and markets. Treating nearby regencies as independent would make a result look more certain than it is.",
+  },
+  "minimum detectable effect": {
+    term: "minimum detectable effect",
+    plain: "The smallest true effect a study had a fair chance of finding with the data it had. A real effect smaller than that can easily come out as 'no effect'.",
+  },
+  "pre-registration": {
+    term: "pre-registration",
+    plain: "Writing down the checks and what counts as passing before the results exist, and keeping that record public, so a pass mark cannot be moved after the answer is known.",
+  },
+  "import parity": {
+    term: "import parity",
+    plain: "What rice would cost if bought on the world market: the world price turned into rupiah. A domestic price far above it means the home market is held apart from the world one.",
+  },
+  "season zone": {
+    term: "season zone",
+    plain: "An area BMKG treats as sharing one pattern of rainy and dry seasons (zona musim). BMKG publishes each zone's normal start date and its forecasts, not a measured start date for each year.",
+  },
+  "leave-one-year-out": {
+    term: "leave-one-year-out",
+    plain: "Testing a prediction on each year in turn after fitting it to all the other years, so no year helps to predict itself.",
+  },
+  "skill score": {
+    term: "skill score",
+    plain: "How much better a forecast does than a simple benchmark, as a share of the benchmark's error. Zero means no better; below zero means worse than the benchmark.",
+  },
+  climatology: {
+    term: "climatology",
+    plain: "The benchmark of assuming this year will look like the recent average. A forecast that cannot beat it has added nothing.",
+  },
+  detrended: {
+    term: "detrended",
+    plain: "With the slow drift over decades taken out, so a long-term change is not mistaken for a year-to-year effect.",
+  },
+  ENSO: {
+    term: "ENSO",
+    plain: "The El Niño–Southern Oscillation: the Pacific's swing between El Niño, neutral years and La Niña, its cool opposite. An ENSO-neutral year is one with neither.",
+  },
+  "Holm adjustment": {
+    term: "Holm adjustment",
+    plain: "A correction for testing several things at once: each extra test raises the chance that one passes by luck, so the bar each must clear is raised to match.",
+  },
+  OISST: {
+    term: "OISST",
+    plain: "NOAA's weekly record of sea-surface temperature from satellites, ships and buoys, which the weekly Niño 3.4 readings come from.",
+  },
+  PIHPS: {
+    term: "PIHPS",
+    plain: "Bank Indonesia's daily survey of food prices in markets across the country. Its terms do not allow the series to be republished, so these pages show only what a model made of it.",
+  },
 };
 
 /**
