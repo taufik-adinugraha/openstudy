@@ -1,10 +1,13 @@
 # air-asean · phase A: the station-day dataset. Run on the research VM, from this directory.
 # Every stage caches what it fetched and is safe to rerun; `make all` runs them in order.
-# No stage trains a model or scores one: the pre-registered checks come first (config.py / definitions.py).
+# Phase B (models, checks, pages) follows the pre-registration in config.py (commit 1003fb1) and the
+# decisions in definitions.py. Order matters: `points` builds the last input, `freeze` fingerprints the
+# analysis code and inputs, then `fit`, `checks`, `validate` and `export`. fit and checks refuse to run
+# unless the fingerprint equals the latest freeze. `dev` runs the same code on a synthetic table only.
 
 PY := uv run python
 
-.PHONY: all stations ground geoscf power fires static assemble coverage poll
+.PHONY: all stations ground geoscf power fires static assemble coverage poll points freeze fit checks validate live export dev phase-b
 
 all: stations ground geoscf power fires static assemble coverage
 
@@ -34,3 +37,30 @@ coverage:   ## counts only -> data/coverage.json
 
 poll:       ## hourly archive of the live-only feeds (cron runs this with the system python)
 	python3 poll_live.py
+
+# ── phase B ────────────────────────────────────────────────────────────────────────────────
+points:     ## predictors at Phnom Penh's centre for the dashboard window (no monitor there) -> data/points/
+	$(PY) points.py
+
+freeze:     ## fingerprint analysis code + inputs BEFORE any model is fitted on real rows -> data/freeze.json
+	$(PY) freeze.py $(NOTE)
+
+fit:        ## the ladder M0/M1/M2, the 80% range, the unlike-training score, NO2 -> data/model/
+	$(PY) fit.py
+
+checks:     ## G-A1..G-A10, the chosen model, the ladder, the dashboard rows -> data/check_<id>.json ...
+	$(PY) checks.py $(if $(NOTE),--note "$(NOTE)")
+
+validate:   ## every check into one record, refused if code/inputs moved since the freeze -> data/stats.json
+	$(PY) validate.py
+
+live:       ## the polled live feeds as daily means, for display only (not in the freeze) -> data/live_days.json
+	$(PY) live_days.py
+
+export:     ## what the three pages show -> ../web/src/data/*.json
+	$(PY) export_web.py
+
+dev:        ## the same fit and checks on a synthetic table (writes data/dev/ only)
+	$(PY) fit.py --synthetic && $(PY) checks.py --synthetic
+
+phase-b: fit checks validate live export
