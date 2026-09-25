@@ -326,6 +326,14 @@ const richerThanList = richerThanLight
   .map((q) => `${q.name} (GDP about ${Math.round(Math.exp(q.r))} times what its light predicts)`)
   .reduce((acc, t, i, all) => (i === 0 ? t : acc + (i === all.length - 1 ? " and " : ", ") + t), "");
 const growthRow = A.ladder.find((l: any) => l.k.startsWith("Growth, annual"));
+// PDRB in the scatter is ln(BPS var 2194: billion rupiah, constant 2010 prices)
+const bySize = [...PS].sort((u, v) => u.y - v.y);
+const smallest = bySize[0], largest = bySize[bySize.length - 1];
+const sizeRatio = Math.exp(largest.y - smallest.y);
+const rp = (lnBillion: number) => {
+  const b = Math.exp(lnBillion);
+  return b >= 1000 ? `Rp ${Math.round(b / 1000).toLocaleString("en-US")} trillion` : `Rp ${Math.round(b)} billion`;
+};
 const rkMin = Math.min(...rk), rkMax = Math.max(...rk);
 const javaLight = 0.667, javaGdp = 0.5702, javaLand = 0.066;
 // Only the terms this article actually uses, scanned from its own source at build
@@ -592,6 +600,23 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h2>In short — can night lights stand in for GDP in Indonesia?</h2>
         <p>For the size of a regency's economy, roughly yes. For its growth, no. On size, this study
         and Gibson et al. (2021) agree about cities and disagree about rural regencies.</p>
+        <h3>What "size" and "growth" mean</h3>
+        <p><b>Size</b> is how much a regency's economy produces in a year: the total value of all the
+        goods and services made there, its regional GDP (PDRB). It is money, not land area or
+        population. In {last.year}, at constant 2010 prices, the largest is {largest.name} at about
+        {" "}{rp(largest.y)} a year, and the smallest is {smallest.name} at about {rp(smallest.y)}. The
+        largest economy is about {(Math.round(sizeRatio / 100) * 100).toLocaleString("en-US")} times the
+        smallest.</p>
+        <p><b>Growth</b> is how much one regency's economy changed from the year before: for example,
+        whether it grew 4% or 6%.</p>
+        <p>Lights can tell sizes apart because the differences between places are enormous, and even a
+        rough measure sees a gap that large. Growth differences are small: most regencies grow a few
+        percent a year, close to one another. Measured light often moves by more than that from year to
+        year for reasons that have nothing to do with the economy, such as clouds, new LED streetlights
+        or a change of satellite (§9). The noise is bigger than the signal. It is like a bathroom scale
+        that is off by two kilograms: it can tell an adult from a child, but not whether you gained half
+        a kilo this month.</p>
+
         <div class="tablewrap">
         <table>
           <thead><tr><th></th><th>Gibson et al. (2021), {R.gibson.years.join("–")}</th><th>This study, {last.year}</th></tr></thead>
