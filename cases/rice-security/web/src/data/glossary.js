@@ -30,7 +30,7 @@ export const GLOSSARY = {
   },
   VIIRS: {
     term: "VIIRS",
-    plain: "The instrument on the satellites that records night lights. Different versions of the same instrument are not interchangeable, which is why the year matters more than the brightness.",
+    plain: "An instrument on NASA and NOAA satellites that images the Earth in visible and infrared light: at night it records artificial light, and it detects the heat of fires by day and night. Different copies of the instrument are not interchangeable, which is why the satellite and the year matter.",
   },
   radar: {
     term: "radar",
@@ -865,6 +865,112 @@ export const GLOSSARY = {
     term: "geoBoundaries",
     plain: "An open database of administrative boundaries for every country. Each layer keeps its own source and licence.",
   },
+
+  // ── air across ASEAN: ground monitors, a chemistry model, and how an estimate is scored ─────
+  "PM2.5": {
+    term: "PM2.5",
+    plain: "Fine particles in the air, small enough to be breathed deep into the lungs; the name gives their largest size in micrometres. It is reported as a mass per cubic metre of air, averaged over an hour or a day.",
+  },
+  "µg/m³": {
+    term: "µg/m³",
+    plain: "Micrograms per cubic metre: the mass of particles in a cubic metre of air, the usual unit for fine-particle pollution.",
+  },
+  NO2: {
+    term: "NO2",
+    plain: "Nitrogen dioxide, a gas that comes mostly from vehicle exhausts and burning fuel. It is measured by some monitors and not others, so it is often missing where particles are measured.",
+  },
+  "GEOS-CF": {
+    term: "GEOS-CF",
+    plain: "NASA's global model of atmospheric chemistry. It computes air pollution from emissions, weather and chemistry instead of measuring it, so it has a number for every place, including places with no monitor — but that number is an estimate, not a measurement.",
+  },
+  replay: {
+    term: "replay",
+    plain: "A model run that re-creates past days using the best available record of the weather, instead of forecasting them. It is published some time after the days it covers.",
+  },
+  "physics model": {
+    term: "physics model",
+    plain: "A model that computes a quantity from physical laws and its inputs — emissions, winds, chemistry — rather than learning it from measurements. Its errors come from the inputs and the simplifications, and they can be steady in one place and different in another.",
+  },
+  "reference monitor": {
+    term: "reference monitor",
+    plain: "A government-grade air monitor, calibrated and maintained to a standard. Its readings are treated as the ground truth that models and cheaper sensors are judged against.",
+  },
+  "low-cost sensor": {
+    term: "low-cost sensor",
+    plain: "An inexpensive air sensor that estimates particles from how they scatter light. It tends to read high in humid air, so its readings are usually corrected against a reference monitor nearby.",
+  },
+  OpenAQ: {
+    term: "OpenAQ",
+    plain: "An open platform that gathers air-quality measurements from governments and other networks worldwide and serves them in one format. Each network's own terms still apply to its data.",
+  },
+  AirNow: {
+    term: "AirNow",
+    plain: "The US government's air-quality data service. Abroad, it publishes the readings of monitors at US embassies and consulates, which in some cities are the only reference monitors.",
+  },
+  Air4Thai: {
+    term: "Air4Thai",
+    plain: "Thailand's national air-quality network and website, run by the Pollution Control Department.",
+  },
+  "NASA POWER": {
+    term: "NASA POWER",
+    plain: "A NASA service that gives daily weather — rain, wind, temperature, humidity, sunshine — at any point on Earth, taken from a weather model's reconstruction of the past.",
+  },
+  "station-day": {
+    term: "station-day",
+    plain: "One monitor on one day: the unit in which these scores are counted. A city with many monitors contributes many station-days for each calendar day.",
+  },
+  "boundary layer": {
+    term: "boundary layer",
+    plain: "The lowest layer of the atmosphere, stirred by the heat of the ground. Pollution released at the surface is diluted through it, so a shallow layer, as on still nights, means dirtier air.",
+  },
+  "aerosol optical depth": {
+    term: "aerosol optical depth",
+    plain: "How much the particles in a column of air dim sunlight passing through it. It is a sign of how hazy the whole column is, not a measure of the air people breathe at the ground.",
+  },
+  "least squares": {
+    term: "least squares",
+    plain: "Fitting a straight-line relationship by making the squared misses as small as possible. Simple and transparent; it cannot bend where the real relationship bends.",
+  },
+  LightGBM: {
+    term: "LightGBM",
+    plain: "A widely used software library for gradient boosting: many small decision trees, each correcting the errors of the ones before.",
+  },
+  "out-of-fold": {
+    term: "out-of-fold",
+    plain: "Estimated by a model that never saw that case: the data are split into groups, and each group is predicted by a model fitted on the others. It is how a model is scored on its own training data without grading it on answers it was shown.",
+  },
+  "conformal adjustment": {
+    term: "conformal adjustment",
+    plain: "A correction that widens or narrows a model's uncertainty range until, on cases the model was not fitted on, it holds the share it promises. It makes the range honest on average, not on every day.",
+  },
+  coverage: {
+    term: "coverage",
+    plain: "The share of cases in which the measured value fell inside a stated range. A range should cover about the share it promises: much less means it is overconfident, much more means it is vaguer than it needs to be.",
+  },
+  "critical success index": {
+    term: "critical success index",
+    plain: "A score for warnings of events such as unhealthy days: hits divided by hits, misses and false alarms together. It ignores the days correctly left unflagged, so a warning cannot look good simply because most days are clean.",
+  },
+  "hit rate": {
+    term: "hit rate",
+    plain: "The share of real events that a warning caught.",
+  },
+  "false-alarm ratio": {
+    term: "false-alarm ratio",
+    plain: "The share of warnings that turned out to be wrong.",
+  },
+  "unlike-training score": {
+    term: "unlike-training score",
+    plain: "How far a day's conditions are from anything in a model's training data, measured as the average distance to the most similar training days. A high score is a warning that the model is being used beyond what it learned from.",
+  },
+  "nearest neighbours": {
+    term: "nearest neighbours",
+    plain: "The cases in a set that are most similar to a given one, judged by distance across their measured features.",
+  },
+  "burning season": {
+    term: "burning season",
+    plain: "The dry months when crop residue and forest are burned, and smoke spreads across whole regions. Where and when it peaks differs from one place to the next.",
+  },
 };
 
 /**
@@ -1018,6 +1124,17 @@ GLOSSARY.onset = GLOSSARY["rainy-season onset"];
 GLOSSARY["rain onset"] = GLOSSARY["rainy-season onset"];
 GLOSSARY.LOYO = GLOSSARY["leave-one-year-out"];
 GLOSSARY["import-parity"] = GLOSSARY["import parity"];
+
+GLOSSARY.skill = GLOSSARY["skill score"];
+GLOSSARY["boosted trees"] = GLOSSARY["gradient boosting"];
+GLOSSARY["boosted-tree"] = GLOSSARY["gradient boosting"];
+GLOSSARY.OLS = GLOSSARY["least squares"];
+GLOSSARY.AOD = GLOSSARY["aerosol optical depth"];
+GLOSSARY["out of fold"] = GLOSSARY["out-of-fold"];
+GLOSSARY.CSI = GLOSSARY["critical success index"];
+GLOSSARY["reference monitors"] = GLOSSARY["reference monitor"];
+GLOSSARY["low-cost sensors"] = GLOSSARY["low-cost sensor"];
+GLOSSARY["station-days"] = GLOSSARY["station-day"];
 
 GLOSSARY["relative ONI"] = GLOSSARY.RONI;
 GLOSSARY["Nam Bo"] = GLOSSARY["Nam Bộ"];
