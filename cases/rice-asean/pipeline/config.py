@@ -15,9 +15,12 @@ reused here as an input, not recomputed.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+# RICE_ASEAN_ROOT lets a copy of pipeline/ run against the repo's case directory while the VM's
+# checkout cannot take a push (another case's uncommitted edit there); unset, it is this case.
+ROOT = Path(os.environ.get("RICE_ASEAN_ROOT") or Path(__file__).resolve().parents[1])
 DATA = ROOT / "data"
 RAW = DATA / "raw"
 REPO = ROOT.parents[1]
@@ -53,7 +56,7 @@ REGIONS = {
         "provinces": ("An Giang", "Bạc Liêu", "Bến Tre", "Cà Mau", "Cần Thơ", "Đồng Tháp", "Hậu Giang",
                       "Kiên Giang", "Long An", "Sóc Trăng", "Tiền Giang", "Trà Vinh", "Vĩnh Long"),
         "gb": {"parent": "VNM/ADM1", "unit": "VNM/ADM2"},
-        "box": (103.4, 8.3, 107.1, 11.3),
+        "box": (103.1, 8.3, 107.1, 11.3),       # west edge takes in Phu Quoc's islands (103.19 E)
     },
     "thai_central": {
         "name": "Thai Central Plain", "country": "Thailand", "iso3": "THA", "hemisphere": "N",
