@@ -120,3 +120,24 @@ PLACEBO_YEARS = ("2018/19", "2019/20", "2020/21", "2021/22")
 # so far, mapped to the ONI by a line fitted over 1990-2025; its error adds the spread between
 # a partial and a full season's mean. Issues are appended, never edited.
 OUTLOOK_DRAWS = 10000
+
+# ── the January-April outlook (G-K4) ─────────────────────────────────────────────────
+# forecast(target) = Jan-Apr(target - 1) x exp(share x beta x dO), where share = Java and
+# Bali's share of national production in 2018, beta = the panel's January-April elasticity
+# (log area per 10 days of onset anomaly) fitted on crop years before the season forecast,
+# and dO = the season's Java onset anomaly as known on the issue date minus the previous
+# season's (both on normals and trends fitted before the season). A regency still waiting on
+# the issue date takes the G-K1 line at the season's Nino 3.4, never earlier than 5 days after
+# the issue date.
+OUTLOOK_MODEL = "persistence x onset elasticity"
+OUTLOOK_ISSUE_DAYS = ((11, 1), (12, 1), (1, 1))          # config.ISSUE_DATES, month and day
+OUTLOOK_BACKTEST_TARGETS = tuple(range(2021, 2027))      # the panel needs two crop years first
+OUTLOOK_MIN_PANEL_YEARS = 2
+# Climatology: the mean of the three previous January-Aprils. The El Nino composite: in a
+# season whose July-September ONI >= EL_NINO_ONI, last January-April times the mean
+# January-April change after earlier El Nino seasons in the same national series. BPS's
+# method starts in 2018, so before 2023/24 the series holds no El Nino season: unless
+# pre-2018 January-April figures are added, that clause cannot be evaluated, which counts as
+# not passed, and G-K4 then publishes scenarios instead of a forecast.
+EL_NINO_ONI = 0.5
+# Skill: 1 - MAE(forecast) / MAE(climatology) over every backtest issue (three a year).
