@@ -28,6 +28,7 @@ def fingerprint() -> tuple[str, dict]:
         if (DATA / name).exists():
             extra[name] = sha256(DATA / name)
     for pattern in ("raw/pihps/*.json", "raw/satudata/*.xlsx", "raw/bmkg/*", "raw/nesea/*.zip",
+                    "raw/hpg/*.csv", "raw/bps/*.json",
                     "raw/public/*", "chirps_pentad/*.npz"):
         for f in sorted(DATA.glob(pattern)):
             extra[str(f.relative_to(DATA))] = sha256(f)
