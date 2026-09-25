@@ -34,6 +34,10 @@ from config import DATA, NESEA, PILOT_HALF_M, PILOT_PADDY_MIN, PILOT_RES_M, PILO
 OUT = DATA / "radar"
 N = 2 * PILOT_HALF_M // PILOT_RES_M
 THREADS = 4
+# Phase B (2026-09-26): G-R8 runs the rice-security CNN over the 252 six-day steps ending
+# 2026-08-31, which start in July 2022, so An Giang's fetch is extended back to 2022-01-01 as the
+# registered rule says. Karawang keeps PILOT_START. A fetch parameter, not a definition.
+START = {"an_giang": "2022-01-01"}
 
 
 def target(p: dict):
@@ -79,17 +83,19 @@ def paddy_share(p: dict, transform) -> np.ndarray:
     return warp(str(f), p["epsg"], transform, nod), name
 
 
-def search(p: dict):
+def search(p: dict, start: str = PILOT_START):
     import planetary_computer
     import pystac_client
 
     c = pystac_client.Client.open(STAC, modifier=planetary_computer.sign_inplace)
     s = c.search(collections=[S1_COLLECTION], intersects={"type": "Point", "coordinates": list(p["centre"])},
-                 datetime=f"{PILOT_START}/{time.strftime('%Y-%m-%d')}")
+                 datetime=f"{start}/{time.strftime('%Y-%m-%d')}")
     return list(s.items())
 
 
-def read_item(item, p, transform):
+def read_item(item, p, transform, rr=None, cc=None):
+    """VV and VH on the grid; with rr/cc, only those pixels are kept (the paddy mask), which
+    holds memory to the mask's size rather than the window's."""
     import planetary_computer
 
     out = {}
@@ -99,7 +105,8 @@ def read_item(item, p, transform):
         href = planetary_computer.sign(a.href)
         for k in range(4):
             try:
-                out[band] = warp(href, p["epsg"], transform, nod)
+                g = warp(href, p["epsg"], transform, nod)
+                out[band] = g if rr is None else g[rr, cc]
                 break
             except Exception as e:                                               # noqa: BLE001
                 err = f"{type(e).__name__}: {str(e)[:100]}"
@@ -116,42 +123,55 @@ def run(key: str) -> pd.DataFrame:
     share, tile = paddy_share(p, transform)
     mask = np.nan_to_num(share, nan=0.0) >= PILOT_PADDY_MIN
     rr, cc = np.nonzero(mask)
-    items = search(p)
+    items = search(p, START.get(key, PILOT_START))
     meta = pd.DataFrame([{"item": i.id, "datetime": i.datetime, "date": i.datetime.date().isoformat(),
                           "platform": str(i.properties.get("platform", "")).lower(),
                           "orbit_state": i.properties.get("sat:orbit_state"),
                           "relative_orbit": int(i.properties.get("sat:relative_orbit")),
                           "product": i.properties.get("s1:product_identifier")} for i in items])
     t0 = time.time()
-    with ThreadPoolExecutor(THREADS) as ex:
-        res = list(ex.map(lambda it: read_item(it, p, transform), items))
-    meta["error"] = [e for _, e in res]
-    meta["valid_share"] = [float(np.isfinite(r["vv"][mask]).mean()) if r is not None and mask.any() else 0.0
-                           for r, _ in res]
-    arrays = {i: r for i, (r, _) in enumerate(res)}
-    acq, vv, vh = [], [], []
-    for (date, orbit, state), g in meta.sort_values("datetime").groupby(["date", "relative_orbit", "orbit_state"], sort=False):
+    # One pass (same day and relative orbit: the frames of one datatake) at a time, first valid
+    # pixel wins in time order, converted to int16 as soon as it is mosaicked; only paddy pixels
+    # are ever held (phase B: the same result as phase A's whole-window reads, in less memory).
+    passes = [(k, list(g.index)) for k, g in
+              meta.sort_values("datetime").groupby(["date", "relative_orbit", "orbit_state"], sort=False)]
+
+    def one_pass(idx):
         a_vv = np.full(mask.sum(), np.nan, "float32")
         a_vh = a_vv.copy()
-        used = []
-        for i in g.index:
-            r = arrays[i]
+        used, errs, shares = [], {}, {}
+        for i in idx:
+            r, err = read_item(items[i], p, transform, rr, cc)
+            errs[i] = err
+            shares[i] = float(np.isfinite(r["vv"]).mean()) if r is not None and mask.any() else 0.0
             if r is None:
                 continue
             for a, band in ((a_vv, "vv"), (a_vh, "vh")):
-                v = r[band][rr, cc]
+                v = r[band]
                 fill = ~np.isfinite(a) & np.isfinite(v)
                 a[fill] = v[fill]
             used.append(meta.loc[i, "item"])
-        valid = float(np.isfinite(a_vv).mean()) if len(a_vv) else 0.0
-        if not used or valid == 0:
-            continue
-        acq.append({"pilot": key, "date": date, "orbit_state": state, "relative_orbit": int(orbit),
-                    "platform": "+".join(sorted(set(g["platform"]))), "items": len(used),
-                    "item_ids": ";".join(used), "paddy_valid_share": round(valid, 4)})
-        with np.errstate(divide="ignore", invalid="ignore"):
-            vv.append(np.where(a_vv > 0, np.round(1000 * np.log10(a_vv)), -32768).astype("int16"))
-            vh.append(np.where(a_vh > 0, np.round(1000 * np.log10(a_vh)), -32768).astype("int16"))
+        return a_vv, a_vh, used, errs, shares
+
+    acq, vv, vh = [], [], []
+    errors, valid_share = {}, {}
+    with ThreadPoolExecutor(THREADS) as ex:
+        for ((date, orbit, state), idx), (a_vv, a_vh, used, errs, shares) in zip(
+                passes, ex.map(lambda kv: one_pass(kv[1]), passes)):
+            errors.update(errs)
+            valid_share.update(shares)
+            g = meta.loc[idx]
+            valid = float(np.isfinite(a_vv).mean()) if len(a_vv) else 0.0
+            if not used or valid == 0:
+                continue
+            acq.append({"pilot": key, "date": date, "orbit_state": state, "relative_orbit": int(orbit),
+                        "platform": "+".join(sorted(set(g["platform"]))), "items": len(used),
+                        "item_ids": ";".join(used), "paddy_valid_share": round(valid, 4)})
+            with np.errstate(divide="ignore", invalid="ignore"):
+                vv.append(np.where(a_vv > 0, np.round(1000 * np.log10(a_vv)), -32768).astype("int16"))
+                vh.append(np.where(a_vh > 0, np.round(1000 * np.log10(a_vh)), -32768).astype("int16"))
+    meta["error"] = [errors.get(i) for i in meta.index]
+    meta["valid_share"] = [valid_share.get(i, 0.0) for i in meta.index]
     acq = pd.DataFrame(acq)
     OUT.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(OUT / f"{key}.npz", vv_db100=np.stack(vv), vh_db100=np.stack(vh),
@@ -162,6 +182,7 @@ def run(key: str) -> pd.DataFrame:
                         orbit_state=acq["orbit_state"].to_numpy(str), platform=acq["platform"].to_numpy(str))
     meta.drop(columns="datetime").to_parquet(OUT / f"{key}_items.parquet", index=False)
     rec = {"pilot": p["name"], "centre": p["centre"], "epsg": p["epsg"], "grid": [N, N], "res_m": PILOT_RES_M,
+           "start": START.get(key, PILOT_START), "fetched": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "paddy_tile": tile, "paddy_min_share": PILOT_PADDY_MIN, "paddy_pixels": int(mask.sum()),
            "paddy_share_of_window": round(float(mask.mean()), 4), "items": len(meta),
            "items_failed": int(meta["error"].notna().sum()), "acquisitions": len(acq),
