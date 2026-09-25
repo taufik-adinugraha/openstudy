@@ -41,8 +41,12 @@ def read(file: str) -> pd.DataFrame:
         if name is None:
             continue
         x = book[name]
-        head = next(i for i in range(12) if (x.iloc[i] == YEAR).any() or (x.iloc[i] == float(YEAR)).any())
-        col = next(c for c in x.columns if x.iloc[head, c] in (YEAR, float(YEAR)))
+        # year headers carry footnote marks as text ("2019", "20192)" = 2019 with note 2)
+        def is_year(v) -> bool:
+            t = str(v).strip().replace(".0", "")
+            return t == str(YEAR) or (t.startswith(str(YEAR)) and t.endswith(")"))
+        head = next(i for i in range(12) if any(is_year(v) for v in x.iloc[i]))
+        col = next(c for c in x.columns if is_year(x.iloc[head, c]))
         for _, r in x.iloc[head + 1:].iterrows():
             if pd.isna(r[0]) or not str(r[0]).strip().isdigit():
                 continue
