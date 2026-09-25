@@ -484,6 +484,13 @@ cmd_publish() {
       (( hit )) || continue
     fi
     [[ -d "$wd/dist" ]] || { echo "  skip $unit — no dist, run build first"; continue; }
+    # A FAILED BUILD LEAVES AN EMPTY dist, not a missing one: Astro clears its output
+    # directory before it starts. On 2026-09-25 a build failed, publish mirrored that empty
+    # dist over the site root with --delete, and the swap guard below passed because the
+    # case slugs were still in the tree -- the home page and /learn/ went dark for about
+    # two minutes. Every app here emits an index.html at the root of its dist, so an app
+    # without one is a failed build, and it is skipped rather than published.
+    [[ -f "$wd/dist/index.html" ]] || { echo "  SKIP $unit — dist has no index.html; the last build failed, nothing published for it" >&2; continue; }
     if is_retired "$base"; then
       echo "  $unit — retired, $base now redirects to /"
       sudo rm -rf "$STAGE/${base#/}"
