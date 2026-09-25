@@ -1,0 +1,134 @@
+/* GDP cross-check: charts, outcome pills and the pieces the three pages share.
+   Colours come from tokens.css only: --official (site-wide teal) for official series,
+   --evidence for the independent evidence, --accent for the case's identity. */
+
+.chart { display: block; width: 100%; height: auto; overflow: visible;
+  font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.chart .grid { stroke: var(--hairline); stroke-width: 1; }
+.chart .grid.zero { stroke: var(--ink-muted); stroke-opacity: 0.55; }
+.chart .xtick { stroke: var(--hairline); }
+.chart .tick { fill: var(--ink-muted); font-size: 12px; }
+.chart .axis-label { fill: var(--ink-muted); font-size: 11px; letter-spacing: 0.02em; }
+.chart .axis-label.sm { font-size: 10px; }
+.chart .end-label { fill: var(--ink); font-size: 12px; }
+.chart .row-label { fill: var(--ink-muted); font-size: 12px; }
+.chart .row-label.strong { fill: var(--ink); font-weight: 600; }
+.chart .group-label { fill: var(--ink); font-size: 12px; }
+.chart .val { fill: var(--ink); font-size: 11px; }
+.chart .sh-train { fill: var(--ink); fill-opacity: 0.025; }
+.chart .sh-excl { fill: var(--ink); fill-opacity: 0.07; }
+.chart .sh-test { fill: var(--accent); fill-opacity: 0.07; }
+.chart .sh-label { fill: var(--ink-muted); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+.chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .l-official { stroke: var(--official); stroke-width: 2.4; }
+.chart .l-indicator { stroke: var(--evidence); stroke-width: 1.4; stroke-opacity: 0.85; }
+.chart .l-fitted { stroke: var(--evidence); stroke-dasharray: 6 4; }
+.chart .l-evidence { stroke: var(--evidence); }
+.chart .l-aside { stroke: var(--ink-muted); stroke-dasharray: 3 4; stroke-width: 1.4; }
+
+.chart .gbar { fill: var(--ink-muted); fill-opacity: 0.55; }
+.chart .gbar.test { fill: var(--accent); fill-opacity: 0.9; }
+.chart .gbar.excluded { fill-opacity: 0.25; }
+.chart .margin-band { fill: var(--accent); fill-opacity: 0.1; stroke: var(--accent); stroke-opacity: 0.45; stroke-width: 1; }
+.chart .mean-line { stroke: var(--ink); stroke-width: 1.6; }
+.chart .bar-line { stroke-width: 1.2; }
+.chart .bar-line.agree { stroke: var(--agree); }
+.chart .bar-line.disagree { stroke: var(--parts); }
+.chart .rbar { fill: var(--ink-muted); fill-opacity: 0.6; }
+.chart .rbar.test { fill: var(--accent); fill-opacity: 0.9; }
+.chart .rbar.excluded { fill-opacity: 0.25; }
+.chart .sbar.base { fill: var(--ink-muted); fill-opacity: 0.5; }
+.chart .sbar.mid { fill: var(--ink-muted); fill-opacity: 0.8; }
+.chart .sbar.late { fill: var(--accent); }
+
+.chart .dot { fill: var(--evidence); stroke: var(--surface); stroke-width: 2; }
+.chart .dot.out { fill: var(--surface); stroke: var(--parts); stroke-width: 2.4; }
+.chart.sc .dot { fill: var(--accent); }
+.chart .band-bar { stroke: var(--ink-muted); stroke-opacity: 0.5; stroke-width: 6; stroke-linecap: round; }
+.chart .band-mid { stroke: var(--ink); stroke-width: 1.5; }
+.chart .band-dot.in { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.chart .band-dot.out { fill: var(--surface); stroke: var(--parts); stroke-width: 2.4; }
+
+.sharebar { display: flex; gap: 3px; margin: 12px 0; }
+.sharebar .seg { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.sharebar .seg i { display: block; height: 22px; border-radius: 3px; background: var(--hairline); }
+.sharebar .seg.covered i { background: var(--accent); }
+.sharebar .seg.services i { background: color-mix(in srgb, var(--ink-muted) 50%, transparent); }
+.sharebar .sv { font-family: var(--font-data); font-size: 0.8rem; font-weight: 600; color: var(--ink); }
+.sharebar .sl { font-family: var(--font-data); font-size: 0.68rem; line-height: 1.35; color: var(--ink-muted); overflow-wrap: anywhere; }
+
+.chart .hit, .chart .hit-dot { fill: transparent; cursor: crosshair; }
+.chart .hit:hover, .chart .hit.on { fill: var(--ink); fill-opacity: 0.06; }
+.chart .gbar:hover, .chart .rbar:hover, .chart .sbar:hover, .chart .gbar.on, .chart .rbar.on, .chart .sbar.on { fill-opacity: 1; }
+
+/* legend: line keys, never boxes, mirroring the marks */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 8px; padding: 0; list-style: none;
+  font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 2.4px solid var(--official); }
+.legend i.ind { border-top: 1.6px solid var(--evidence); }
+.legend i.fit { border-top: 2px dashed var(--evidence); }
+.legend i.band { height: 10px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.legend i.gtest { width: 8px; height: 12px; border: 0; background: var(--accent); border-radius: 1.5px; }
+.legend i.gtrain { width: 8px; height: 12px; border: 0; background: var(--ink-muted); opacity: 0.6; border-radius: 1.5px; }
+.legend i.mean { border-top: 1.6px solid var(--ink); }
+.legend i.aside { border-top: 1.6px dashed var(--ink-muted); }
+.legend i.dotin { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--accent); }
+.legend i.dotout { width: 10px; height: 10px; border: 2px solid var(--parts); border-radius: 50%; }
+.legend i.bandbar { height: 6px; border: 0; border-radius: 3px; background: var(--ink-muted); opacity: 0.5; }
+
+/* outcome pills: the registered word, a mark and a colour — never colour alone */
+.pill { display: inline-flex; align-items: center; gap: 0.45em; padding: 0.22em 0.7em 0.22em 0.35em;
+  border: 1.5px solid var(--unsure); border-radius: 999px; font-family: var(--font-data);
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink); white-space: nowrap; background: var(--surface); }
+.pill .mk { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%;
+  font-size: 0.95em; line-height: 1; color: var(--ground); background: var(--unsure); }
+.pill.agrees { border-color: var(--agree); }
+.pill.agrees .mk { background: var(--agree); }
+.pill.disagrees { border-color: var(--parts); border-width: 2px; }
+.pill.disagrees .mk { background: var(--parts); }
+.pill.inconclusive { border-style: dashed; }
+
+/* hover read-out, shared by every chart on the page */
+#tip { position: fixed; z-index: 60; pointer-events: none; background: var(--surface-raised);
+  border: 1px solid var(--hairline); border-radius: 5px; padding: 8px 11px; font-family: var(--font-data);
+  font-size: 0.72rem; line-height: 1.5; color: var(--ink-muted); box-shadow: 0 8px 26px rgba(0,0,0,0.45);
+  max-width: 19rem; white-space: pre-line; }
+#tip b { color: var(--ink); font-weight: 600; }
+#tip[hidden] { display: none; }
+
+/* figures scroll inside themselves on a phone rather than shrinking text to nothing */
+.figscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.figscroll > .chart { min-width: 680px; }
+.figscroll > .chart.sc, .figscroll > .chart.share { min-width: 0; }
+
+details.data { margin: 10px 0 0; font-size: 0.82rem; }
+details.data > summary { cursor: pointer; color: var(--accent); font-family: var(--font-data);
+  font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
+details.data > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tw { overflow-x: auto; margin-top: 8px; }
+table.vals { border-collapse: collapse; width: 100%; font-family: var(--font-data); font-size: 0.74rem;
+  font-variant-numeric: tabular-nums; }
+table.vals caption { text-align: left; color: var(--ink-muted); padding: 0 0 6px; font-size: 0.74rem; }
+table.vals th { text-align: right; font-weight: 600; color: var(--ink-muted); padding: 7px 9px;
+  border-bottom: 1px solid var(--ink-muted); white-space: nowrap; }
+table.vals td { text-align: right; padding: 6px 9px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+table.vals th:first-child, table.vals td:first-child, table.vals .l { text-align: left; }
+table.vals tr.test td { color: var(--ink); }
+table.vals tr.excluded td { color: var(--ink-muted); }
+
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .chart * { transition: none !important; } }
+
+/* Grid and flex children default to min-width: auto, so a chart's min-width inside an
+   overflow:auto wrapper would otherwise widen the whole page on a phone. */
+.two > *, .panels > *, .fixed-grid > *, .cards > *, .tally > *, .sector, figure, .figscroll { min-width: 0; }
+.figscroll { max-width: 100%; }
+@media (max-width: 40rem) {
+  .stamp-bar .stamp.dim { white-space: normal; overflow-wrap: anywhere; }
+}
+.swipe { margin: 2px 0 6px; font-family: var(--font-data); font-size: 0.66rem; letter-spacing: 0.06em;
+  color: var(--ink-muted); text-align: right; }

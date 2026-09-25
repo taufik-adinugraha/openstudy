@@ -1,0 +1,7 @@
+---
+// An outcome as registered (agrees / disagrees / inconclusive): the word, a mark and a
+// colour, so the meaning never rests on colour alone.
+interface Props { outcome: string; words: { label: string; mark: string; gloss: string }; small?: boolean }
+const { outcome, words, small = false } = Astro.props;
+---
+<span class:list={["pill", outcome, { small }]} title={words.gloss}><span class="mk" aria-hidden="true">{words.mark}</span>{words.label}</span>

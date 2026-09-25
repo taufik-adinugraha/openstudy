@@ -1,0 +1,610 @@
+---
+// The GDP cross-check, technical article: data, method, each check with its rule quoted
+// from config.py, results, limits, sources. Every figure is imported from the records the
+// pipeline wrote (web/src/data/*.json); table identifiers and references come from the
+// frontmatter or from meta.json, never typed into prose.
+import "../styles/tokens.css";
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./article.astro?raw";
+import "../styles/case.css";
+import OPS from "../data/operational.json";
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+import S from "../data/summary.json";
+import C from "../data/checks.json";
+import M from "../data/meta.json";
+import PW from "../data/portwatch.json";
+import Pill from "../components/Pill.astro";
+import Sector from "../components/Sector.astro";
+import { f, sg, pc } from "../lib/charts.js";
+import * as V from "../lib/view.js";
+
+const B = V.BY;
+const W = S.windows;
+const X = S.context;
+const n = S.counts;
+const g1 = B["G-G1"], g2 = B["G-G2"], g3 = B["G-G3"], g4 = B["G-G4"];
+const coal = g4.clauses.coal, ore = g4.clauses.metal_ores;
+const v5 = V.g5(), v6 = V.g6(), v7 = V.g7(), v8 = V.g8(), pw = V.portwatch(), share = V.share();
+const g5 = v5.c, g6 = v6.c, g7 = v7.c, g8 = v8.c;
+const parted = C.filter((c) => c.outcome === "disagrees");
+const lead = [
+  `${V.Word(n.agrees)} of the ${V.word(S.n_checks)} checks agree with the official figures.`,
+  n.inconclusive ? `${V.Word(n.inconclusive)} cannot tell either way.` : "",
+  n.disagrees ? `${V.Word(n.disagrees)}, on ${parted.map((c) => c.name.toLowerCase()).join(" and ")}, disagrees.` : "",
+].filter(Boolean).join(" ");
+const RULE = Object.fromEntries(M.gates.map((g) => [g.id, g]));
+const SRC = Object.fromEntries(M.sources.map((s) => [s.id, s]));
+const oreYear = (y) => ore.series.find((r) => r.year === y) ?? {};
+const DATA_ROWS = [
+  ["Official", "Growth by industry, year on year (sectors in G-G1 to G-G4, G-G8)", "BPS var 104", "quarterly and annual", "2011 on"],
+  ["Official", "GDP by industry, current prices (shares of the economy)", "BPS var 65", "annual", String(X.share_year)],
+  ["Official", "Provincial GDP growth, constant prices (G-G5)", "BPS var 291", "annual", "2011 on"],
+  ["Official", "Provincial household consumption, current prices (G-G6)", "BPS var 534", "annual", "2010 on"],
+  ["Official", "National household consumption, current prices (G-G6, beside)", "BPS var 1955", "annual", "2010 on"],
+  ["Official", "Goods exports and imports, constant prices (PortWatch panel)", "BPS var 1956", "quarterly", "2019 on"],
+  ["Evidence", "Production index, large and medium manufacturing, all industries (G-G1)", "BPS var 2084", "quarterly", "2010 on"],
+  ["Evidence", "Cargo loaded and unloaded, inter-island, five main ports (G-G2)", "BPS var 68", "monthly", "2006 on"],
+  ["Evidence", "Cargo loaded and unloaded, international, four main ports (G-G2 sensitivity)", "BPS var 2348", "monthly", "2017 on"],
+  ["Evidence", "Electricity distributed by province (G-G3, G-G5)", "BPS var 859", "annual", "2011–2024, no 2016"],
+  ["Evidence", "Coal and nickel ore production, tonnes (G-G4)", "BPS var 508", "annual", "no 2016"],
+  ["Evidence", "Spending per person by province, Susenas March round (G-G6)", "BPS static table 945", "annual", "2011 on"],
+  ["Evidence", "Partners' imports from Indonesia; Indonesia's exports (G-G7)", "UN Comtrade", "annual", "2011 on"],
+  ["Evidence", "Port calls and cargo, all Indonesian ports (descriptive)", "IMF PortWatch", "daily", "2019 on"],
+];
+const __glossary = glossaryFor(__src.slice(__src.indexOf('\n---', 3)));
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const DESC = `Eight pre-registered checks of BPS's official growth against evidence collected separately. ${lead} Data, method, every rule quoted, results and limits.`;
+---
+<html lang="en" data-case="gdp" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content={DESC} />
+    <meta name="twitter:description" content={DESC} />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content="Does Indonesia's Official Growth Agree With Independent Evidence?" />
+    <title>Does Indonesia's Official Growth Agree With Independent Evidence?</title>
+    <meta name="description" content={DESC} />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp dim">TECHNICAL ARTICLE · OFFICIAL FIGURES TO <span class="nb">{X.official_latest_label}</span></span>
+    </header>
+
+    <main id="content">
+    <article>
+      <div class="masthead">
+        <span class="eyebrow">METHODS &amp; RESULTS · OFFICIAL GROWTH AGAINST EVIDENCE COLLECTED SEPARATELY</span>
+        <h1>Does Indonesia's official growth agree with independent evidence?</h1>
+        <p class="standfirst">{lead} Services, {pc(X.services_share)} of GDP, have no independent measure here. The
+          checks, their pass marks and the reasons that could explain each gap were fixed before any comparison ran;
+          a disagreement is reported as one, with those reasons first, and none of it says an official figure is wrong.</p>
+        <div class="byline">
+          <span>openstudy.id</span><span>Official figures to {X.official_latest_label}</span>
+          <span>Rules {S.prereg_commit} · freeze {S.freeze.short}</span>
+        </div>
+      </div>
+
+      <details class="glossary" id="glossary">
+        <summary>
+          <span>Plain-language glossary</span>
+          <span class="gcount">{__glossary.length} terms this article uses</span>
+        </summary>
+        <p class="glossary-lede">
+          Written for someone who knows the subject and not this vocabulary. The instrument
+          and measurement terms come first, because those are the ones a specialist in the
+          subject has no reason to know; the statistics follow.
+        </p>
+        <dl>
+          {__glossary.map((g) => (
+            <div>
+              <dt>{g.term}</dt>
+              <dd>{g.plain}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+
+      <section class="abstract">
+        <h2>Abstract</h2>
+        <p><b>Question.</b> Does BPS's official growth move with evidence of the same activity that is collected
+          separately from the national accounts?</p>
+        <p><b>Data.</b> Official growth by industry, provincial growth and household consumption from BPS; as evidence,
+          the large-and-medium factory production index, cargo at the main ports, electricity distributed, coal and nickel
+          ore tonnage, Susenas spending per person, and partners' import records from UN Comtrade. IMF PortWatch ship
+          tracking is shown descriptively.</p>
+        <p><b>Method.</b> Eight checks with pass marks committed before any comparison ({S.prereg_commit}). Four pair a
+          sector with its evidence: a least-squares relation fitted on {W.train[0]}–{W.train[1]}, and the mean gap from it
+          tested from {W.test_from} against a margin and a Newey-West t test. Four others test provincial rankings, the
+          survey–accounts gap, the partners' ratio and steadiness. {W.excluded[0]}–{W.excluded[1]} are shown and not used.
+          Code and inputs were fingerprinted before the checks ran.</p>
+        <p><b>Findings.</b> {V.Word(n.agrees)} agree (sea transport, electricity, household spending, steadiness),
+          {V.word(n.inconclusive)} are inconclusive (manufacturing, provinces, partners' trade) and {V.word(n.disagrees)}
+          disagrees (mining: coal agrees, metal ores do not, gap {sg(ore.test.m, 1)} pp against ±{f(ore.margin_pp, 0)},
+          p = {f(ore.test.p, 3)}). Two agreements are weak: in the fitting years the port and factory indicators explained
+          almost none of their sectors' growth (R² {f(g2.fit.r2, 2)} and {f(g1.fit.r2, 2)}).</p>
+        <p><b>Limits.</b> The four sector checks pair {pc(X.covered_share)} of GDP with evidence; services outside sea
+          transport ({pc(X.services_unmeasured_share)}) have none. Annual checks rest on few years. The checks test how
+          growth moves, not the level of output.</p>
+      </section>
+
+      <nav class="toc">
+        <a href="#s1">1 · The question</a><a href="#s2">2 · Data</a><a href="#s3">3 · Method and rules</a>
+        <a href="#s4">4 · Results</a><a href="#s5">5 · Ship tracking</a><a href="#s6">6 · What the checks cannot tell</a>
+        <a href="#s7">7 · Fixed in advance</a><a href="#refs">8 · Sources and references</a>
+      </nav>
+
+      <section id="s1">
+        <h2><span class="num">1</span> The question</h2>
+        <p>BPS publishes GDP every quarter, nationally and for every province. Outside the pandemic years, official growth has
+          moved in a narrow band for a decade, and some economists find it steadier than they would expect. This study
+          does not ask anyone to trust or distrust BPS. It asks a narrower question that can be answered with public
+          data: where there is evidence of the same activity collected separately from the national accounts, does the
+          official figure move with it?</p>
+        <p>A gap between two measurements has many possible causes, and most of them say nothing about which
+          measurement is right: a method change on either side, a part of the sector the evidence does not cover, a break
+          in the evidence's own series, or its noise. The reasons that could explain each gap were written down for each
+          check before it ran (<code>pipeline/caveats.py</code>, fingerprinted in the freeze) and are listed first with
+          every result.</p>
+        <p>Most of the evidence is republished by BPS but collected separately from GDP: the factory survey, port
+          authorities, the state electricity company, the energy and mining ministry, and the household survey. The
+          partners' trade records are other countries' customs data. Agreement between an official figure and evidence
+          that shares an upstream source shows consistency, not independence.</p>
+      </section>
+
+      <section id="s2">
+        <h2><span class="num">2</span> Data</h2>
+        <div class="table-wrap">
+          <table class="vals">
+            <caption>Series used. Official figures are what is checked; evidence is what they are checked against.</caption>
+            <thead><tr><th scope="col" class="l">Role</th><th scope="col" class="l">Series</th><th scope="col" class="l">Source</th><th scope="col" class="l">Frequency</th><th scope="col" class="l">Years</th></tr></thead>
+            <tbody>{DATA_ROWS.map((r) => <tr><td class="l">{r[0]}</td><td class="l wrap">{r[1]}</td><td class="l">{r[2]}</td><td class="l">{r[3]}</td><td class="l">{r[4]}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <p><b>Holes, kept as holes.</b> The electricity and mining tables have no {g3.indicator_info.years_missing.join(", ")}, so
+          annual growth for that year and the next cannot be computed. The quarter {g2.indicator_info.incomplete_quarters_dropped.join(", ")}
+          of port cargo is incomplete and is dropped. Nickel ore tonnage starts in {ore.indicator_info.years[0]}. The household
+          survey reports Kalimantan Utara inside Kalimantan Timur until 2014, and Papua's four new provinces from 2024.
+          Partners report late: {g7.series[g7.series.length - 1].reporters_all} reporters for {g7.series[g7.series.length - 1].year}
+          against {Math.min(...g7.series.filter((r) => r.set === "train").map((r) => r.reporters_all))} or more in the fitting years.
+          No hole is filled.</p>
+        <p><b>Breaks on the evidence's side.</b> BPS notes that from 2022 the port cargo series was adjusted for ports added to
+          or removed from coverage under Pelindo's management. The factory index moved to the KBLI 2020 classification. Both are
+          listed among the reasons for their checks.</p>
+      </section>
+
+      <section id="s3">
+        <h2><span class="num">3</span> Method and the registered rules</h2>
+        <h3>3.1 The rule every sector check uses</h3>
+        <ol class="steps">
+          <li><b>Growth.</b> Official: year on year as BPS publishes it (var 104, the "y-on-y" category; quarters, or the
+            annual figure). Evidence: its own year-on-year change in level, in percent; quarters are summed from months, and
+            a quarter counts only when every month, port and flow in it is present.</li>
+          <li><b>Fit.</b> official = a + b × evidence, by least squares, over {W.train[0]}–{W.train[1]} (the years both
+            series have). {W.excluded[0]} and {W.excluded[1]} are used in neither fit nor test.</li>
+          <li><b>Test.</b> From {W.test_from}, every period both series have: the gaps official − (a + b × evidence), and
+            their mean m.</li>
+          <li><b>Outcome.</b> Agrees if |m| is within the margin and the gap is not significant (p ≥ {f(g1.threshold.alpha, 2)});
+            disagrees if |m| exceeds the margin and is significant; otherwise inconclusive. Status: agrees → pass,
+            disagrees → fail, inconclusive → disclosed.</li>
+        </ol>
+        <p><b>Choices the registration left open, fixed in the code before the first run.</b> Significance: the gaps are
+          regressed on a constant with Newey-West (Bartlett) standard errors, {g1.lags} lags for quarterly data and
+          {g3.lags} for annual, no small-sample correction, and a two-sided p from Student's t with n − 1 degrees of
+          freedom. The t distribution is the conservative choice for three-year annual test windows; the normal p is
+          recorded beside it and decides nothing. SD is the sample standard deviation throughout. Province boundaries and
+          the Comtrade reporter set follow the rules in 4.5–4.7.</p>
+
+        <h3>3.2 Each check as registered</h3>
+        <p>Quoted from <code>pipeline/config.py</code> as committed in {S.prereg_commit}; not changed since.</p>
+        <dl class="rules">
+          {M.gates.map((g) => (
+            <div>
+              <dt><span class="gid">{g.id}</span> {g.name}</dt>
+              <dd><q>{g.rule}</q><span class="thr">Pass marks: <code>{JSON.stringify(g.threshold)}</code></span></dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section id="s4">
+        <h2><span class="num">4</span> Results</h2>
+        <div class="table-wrap">
+          <table class="vals">
+            <caption>All eight checks. Gap m in percentage points; p two-sided, Newey-West, t distribution.</caption>
+            <thead><tr><th scope="col" class="l">Check</th><th scope="col" class="l">Outcome</th><th scope="col">Fitted n</th><th scope="col">R² fitted</th><th scope="col">Tested n</th><th scope="col">m</th><th scope="col">Margin</th><th scope="col">p</th></tr></thead>
+            <tbody>
+              {[["G-G1", g1], ["G-G2", g2], ["G-G3", g3], ["G-G4 coal", coal], ["G-G4 metal ores", ore]].map(([id, c]: any) => (
+                <tr><th scope="row" class="l">{id}</th><td class="l"><Pill outcome={c.outcome} words={c.words} /></td><td>{c.fit.n_train}</td><td>{f(c.fit.r2, 3)}</td><td>{c.test.n}</td><td>{sg(c.test.m, 2)}</td><td>±{f(c.margin_pp, 1)}</td><td>{f(c.test.p, 4)}</td></tr>
+              ))}
+              <tr><th scope="row" class="l">G-G5</th><td class="l"><Pill outcome={g5.outcome} words={g5.words} /></td><td colspan="6" class="l">median rank correlation {f(g5.median_rho_test, 3)} since {W.test_from} ({f(g5.median_rho_train, 3)} fitted years); bars {f(g5.threshold.disagree_rho, 1)} and {f(g5.threshold.agree_rho, 1)}</td></tr>
+              <tr><th scope="row" class="l">G-G6</th><td class="l"><Pill outcome={g6.outcome} words={g6.words} /></td><td colspan="6" class="l">{g6.n_in_band} of {g6.n_provinces} provinces in band ({pc(g6.share_in_band)}); agrees at {pc(g6.threshold.agree_share)}, disagrees below {pc(g6.threshold.disagree_share)}</td></tr>
+              <tr><th scope="row" class="l">G-G7</th><td class="l"><Pill outcome={g7.outcome} words={g7.words} /></td><td colspan="6" class="l">{g7.n_outside} of {g7.test_years.length} tested years outside {f(g7.band.lo, 3)}–{f(g7.band.hi, 3)} ({g7.years_outside.join(", ")})</td></tr>
+              <tr><th scope="row" class="l">G-G8</th><td class="l"><Pill outcome={g8.outcome} words={g8.words} /></td><td colspan="6" class="l">{Object.entries(g8.pairs).map(([k, p]: any) => `${k === "manufacturing" ? "manufacturing" : "sea transport"} ${f(p.relative_to_base.mid, 3)} and ${f(p.relative_to_base.late, 3)} of the first-period ratio`).join("; ")}; floor {f(g8.ratio_floor, 1)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        {[{ c: g1, sec: "4.1", title: "Manufacturing outside oil and gas", on: "manufacturing", ev: "factory index" },
+          { c: g2, sec: "4.2", title: "Sea transport", on: "sea transport", ev: "port cargo" },
+          { c: g3, sec: "4.3", title: "Electricity and gas supply", on: "electricity and gas", ev: "electricity delivered" }].map(({ c, sec, title, on, ev }) => (
+          <div class="check" id={`r-${c.id}`}>
+            <h3>{sec} {c.id} · {c.name} <Pill outcome={c.outcome} words={c.words} /></h3>
+            <p class="rule"><b>Rule.</b> {RULE[c.id].rule}</p>
+            <div class="first">
+              <p><b>Reasons the two could part company, written before the result.</b></p>
+              <ul>{c.caveats.explanations.map((e) => <li>{e}</li>)}</ul>
+              <p class="small"><b>Not covered by the evidence:</b> {c.caveats.not_covered}</p>
+            </div>
+            <p><b>Result.</b> Fitted on {c.fit.n_train} periods ({c.fit.train_periods[0]}–{c.fit.train_periods[1]}):
+              a = {f(c.fit.a, 3)}, b = {f(c.fit.b, 3)} (standard error {f(c.fit.b_se, 3)}), R² = {f(c.fit.r2, 3)}. Tested on
+              {c.test.n} periods, {c.test.first} to {c.test.last}: official growth averaged {f(c.test.official_mean, 2)}%, the
+              evidence {f(c.test.indicator_mean, 2)}%, and the relation implies {f(c.test.fitted_mean, 2)}%. The mean gap is
+              m = {sg(c.test.m, 3)} pp (standard error {f(c.test.se, 3)}, t = {f(c.test.t, 2)}, p = {f(c.test.p, 4)}; normal
+              p {f(c.test.p_normal, 4)}), against a margin of ±{f(c.margin_pp, 1)}: <b>{c.words.label.toLowerCase()}</b>.</p>
+            {c.fit.r2 < 0.1 && <p class="caveat"><b>A weak test.</b> With R² = {f(c.fit.r2, 3)} in the fitting years the
+              evidence carried almost no information about official growth's movements, so the implied figure is close to the
+              fitted-period average and the check mostly asks whether official growth kept that average. It is reported as the
+              rule decides it.</p>}
+            {c.sensitivity && (
+              <p class="small"><b>Sensitivity, deciding nothing.</b> {Object.values(c.sensitivity).map((s: any) =>
+                `${s.what}: the rule would say ${s.outcome_if_it_decided} (m ${sg(s.test.m, 2)} pp, p ${f(s.test.p, 3)}, R² fitted ${f(s.fit.r2, 3)}).`).join(" ")}</p>
+            )}
+            <p class="small"><b>What agreement would not show:</b> {c.caveats.agreement_limits}</p>
+            <Sector rec={c} id={`fig-${c.id}`} title={title} officialName={on} evidenceName={ev} w={720} />
+          </div>
+        ))}
+
+        <div class="check" id="r-G-G4">
+          <h3>4.4 {g4.id} · {g4.name} <Pill outcome={g4.outcome} words={g4.words} /></h3>
+          <p class="rule"><b>Rule.</b> {RULE["G-G4"].rule}</p>
+          <div class="first">
+            <p><b>Reasons the two could part company, written before the result.</b></p>
+            <ul>{g4.caveats.explanations.map((e) => <li>{e}</li>)}</ul>
+            <p class="small"><b>Not covered by the evidence:</b> {g4.caveats.not_covered}</p>
+          </div>
+          <p><b>Coal.</b> Fitted on {coal.fit.n_train} years: a = {f(coal.fit.a, 2)}, b = {f(coal.fit.b, 3)}, R² = {f(coal.fit.r2, 3)}.
+            Tested {coal.test.first}–{coal.test.last}: m = {sg(coal.test.m, 3)} pp (t = {f(coal.test.t, 2)}, p = {f(coal.test.p, 3)}),
+            margin ±{f(coal.margin_pp, 1)}: <b>{coal.words.label.toLowerCase()}</b>.</p>
+          <p><b>Metal ores.</b> Fitted on {ore.fit.n_train} years ({ore.fit.train_periods[0]}–{ore.fit.train_periods[1]}): a =
+            {f(ore.fit.a, 2)}, b = {f(ore.fit.b, 4)} (standard error {f(ore.fit.b_se, 3)}), R² = {f(ore.fit.r2, 4)}. Tested
+            {ore.test.first}–{ore.test.last}: official metal-ore growth averaged {f(ore.test.official_mean, 2)}%, nickel ore tonnage
+            {f(ore.test.indicator_mean, 2)}%, and the relation implies {f(ore.test.fitted_mean, 2)}%. m = {sg(ore.test.m, 2)} pp
+            (standard error {f(ore.test.se, 2)}, t = {f(ore.test.t, 2)}, p = {f(ore.test.p, 3)}; normal p {f(ore.test.p_normal, 4)}),
+            margin ±{f(ore.margin_pp, 1)}: <b>{ore.words.label.toLowerCase()}</b>. Combined under the rule, the check
+            <b>{g4.words.label.toLowerCase()}</b>: {g4.words.gloss}.</p>
+          <p><b>How far this goes.</b> The fitted relation has no slope to speak of, so the implied figure is essentially the
+            fitted-years average of official metal-ore growth, and the check finds official growth well above it while the
+            evidence itself grew faster still. What it establishes is that nickel ore tonnage and official metal-ore growth did
+            not move together in the fitting years and do not now; it does not say which is off.</p>
+          <p class="caveat"><b>Written after the result was known, and so not part of the registered reasoning.</b> Two
+            events fall inside the fitting years. Indonesia banned exports of unprocessed nickel ore from January 2014, allowed
+            some again from 2017 and banned them again from January 2020, so ore tonnage in those years followed export policy
+            as much as mining. And the metal-ore sector includes copper and gold from Grasberg, whose move underground runs
+            through the same years: official metal-ore growth was {sg(oreYear(W.train[1]).official, 1)}% in {W.train[1]} and
+            {sg(oreYear(W.excluded[0]).official, 1)}% and {sg(oreYear(W.excluded[1]).official, 1)}% in the two years after. Both
+            fit the first reason listed above; neither was used to set or change anything.</p>
+          <p class="small"><b>What agreement would not show:</b> {g4.caveats.agreement_limits}</p>
+          <Sector rec={ore} id="fig-ore" title="Metal-ore mining" officialName="metal ores" evidenceName="nickel ore tonnes" w={720} />
+          <Sector rec={coal} id="fig-coal" title="Coal mining" officialName="coal mining" evidenceName="coal tonnes" w={720} />
+        </div>
+
+        <div class="check" id="r-G-G5">
+          <h3>4.5 {g5.id} · {g5.name} <Pill outcome={g5.outcome} words={g5.words} /></h3>
+          <p class="rule"><b>Rule.</b> {RULE["G-G5"].rule}</p>
+          <div class="first"><ul>{g5.caveats.explanations.map((e) => <li>{e}</li>)}</ul></div>
+          <p><b>Result.</b> Spearman rank correlation across {g5.years[g5.years.length - 1].n} provinces each year. Since
+            {W.test_from} the yearly values are {g5.years.filter((y) => y.set === "test").map((y) => `${f(y.rho, 3)} (${y.year})`).join(", ")},
+            median {f(g5.median_rho_test, 3)}: between {f(g5.threshold.disagree_rho, 1)} and {f(g5.threshold.agree_rho, 1)},
+            <b>{g5.words.label.toLowerCase()}</b>. The fitted-years median, shown beside it by rule, is
+            {f(g5.median_rho_train, 3)}. The two excluded years ranked provinces much more closely
+            ({g5.years.filter((y) => y.set === "excluded").map((y) => f(y.rho, 2)).join(" and ")}); they are shown and not used.</p>
+          <p class="small"><b>Provinces.</b> {g5.province_rule} {g5.holes}</p>
+          <div class="figscroll" set:html={v5.chart} />
+          <div class="panels">{v5.panels.map((p) => <div class="panel" set:html={p.svg} />)}</div>
+        </div>
+
+        <div class="check" id="r-G-G6">
+          <h3>4.6 {g6.id} · {g6.name} <Pill outcome={g6.outcome} words={g6.words} /></h3>
+          <p class="rule"><b>Rule.</b> {RULE["G-G6"].rule}</p>
+          <div class="first"><ul>{g6.caveats.explanations.map((e) => <li>{e}</li>)}</ul></div>
+          <p><b>Result.</b> {g6.n_in_band} of {g6.n_provinces} provinces have a mean gap since {W.test_from} inside their
+            fitted-years mean ± {f(g6.threshold.band_sd, 0)} SD ({pc(g6.share_in_band)}; agrees at {pc(g6.threshold.agree_share)}):
+            <b>{g6.words.label.toLowerCase()}</b>. The national series, shown beside it and deciding nothing: a fitted-years mean
+            gap of {sg(g6.national.train_mean, 2)} pp (SD {f(g6.national.train_sd, 2)}) and {sg(g6.national.test_mean, 2)} pp
+            since {W.test_from}, inside. The bands are wide: provincial SDs run from
+            {f(Math.min(...g6.provinces.map((p) => p.train_sd)), 1)} to {f(Math.max(...g6.provinces.map((p) => p.train_sd)), 1)} pp,
+            so a province's gap would have to move a long way to leave its band.</p>
+          {g6.deviation && <p class="caveat"><b>Deviation.</b> {g6.deviation}</p>}
+          <p class="small"><b>Provinces.</b> {g6.province_rule}</p>
+          <div class="figscroll" set:html={v6.chart} />
+        </div>
+
+        <div class="check" id="r-G-G7">
+          <h3>4.7 {g7.id} · {g7.name} <Pill outcome={g7.outcome} words={g7.words} /></h3>
+          <p class="rule"><b>Rule.</b> {RULE["G-G7"].rule}</p>
+          <div class="first"><ul>{g7.caveats.explanations.map((e) => <li>{e}</li>)}</ul></div>
+          <p><b>Result.</b> Band from the fitted years: {f(g7.band.mean, 4)} ± {f(g7.band.k, 0)} × {f(g7.band.sd, 4)}, that is
+            {f(g7.band.lo, 4)} to {f(g7.band.hi, 4)}. Tested years: {g7.series.filter((r) => r.set === "test").map((r) => `${r.year} ${f(r.ratio, 4)}`).join(", ")}.
+            {g7.n_outside} outside ({g7.years_outside.join(", ")}): <b>{g7.words.label.toLowerCase()}</b>. The fixed partners
+            accounted for {pc(g7.panel_share_of_all_2019)} of all reporters' recorded imports from Indonesia in {W.train[1]}.</p>
+          <p class="caveat"><b>Deviation.</b> {g7.deviation}</p>
+          <div class="figscroll" set:html={v7.chart} />
+        </div>
+
+        <div class="check" id="r-G-G8">
+          <h3>4.8 {g8.id} · {g8.name} <Pill outcome={g8.outcome} words={g8.words} /></h3>
+          <p class="rule"><b>Rule.</b> {RULE["G-G8"].rule}</p>
+          <div class="first"><ul>{g8.caveats.explanations.map((e) => <li>{e}</li>)}</ul></div>
+          <p><b>Result.</b> {Object.entries(g8.pairs).map(([k, p]: any) => `${v8.names[k]}: ratio ${f(p.periods.base.ratio, 3)} in ${p.periods.base.years[0]}–${p.periods.base.years[1]}, ${f(p.periods.mid.ratio, 3)} in ${p.periods.mid.years[0]}–${p.periods.mid.years[1]} and ${f(p.periods.late.ratio, 3)} in ${p.periods.late.years[0]}–${p.periods.late.years[1]}, so ${f(p.relative_to_base.mid, 3)} and ${f(p.relative_to_base.late, 3)} of the first period.`).join(" ")}
+            Neither pair fell below {f(g8.ratio_floor, 1)} of its first-period ratio: <b>{g8.words.label.toLowerCase()}</b>.</p>
+          <div class="figscroll" set:html={v8.chart} />
+        </div>
+      </section>
+
+      <section id="s5">
+        <h2><span class="num">5</span> Ship tracking, descriptive</h2>
+        <p>{PW.what}</p>
+        <p>From {PW.first_day} to {PW.last_day}, {PW.ports} ports. Correlation of year-on-year change, ship calls against
+          official sea transport: {f(PW.correlations.calls_vs_sea_transport.since_2020.r, 2)} from
+          {PW.correlations.calls_vs_sea_transport.since_2020.from} (n = {PW.correlations.calls_vs_sea_transport.since_2020.n}),
+          {f(PW.correlations.calls_vs_sea_transport.since_2022.r, 2)} from {PW.correlations.calls_vs_sea_transport.since_2022.from}.
+          Ship cargo against official goods trade volume: {f(PW.correlations.cargo_vs_goods_trade.since_2020.r, 2)} and
+          {f(PW.correlations.cargo_vs_goods_trade.since_2022.r, 2)}. These are descriptions, not tests.</p>
+        <div class="two">
+          <figure><figcaption>Ship calls and official sea transport, % year on year</figcaption>
+            <ul class="legend"><li><i></i>official sea transport</li><li><i class="ind"></i>ship calls</li></ul>
+            <div class="figscroll" set:html={pw.calls} /></figure>
+          <figure><figcaption>Ship cargo and official goods trade volume, % year on year</figcaption>
+            <ul class="legend"><li><i></i>official goods trade</li><li><i class="ind"></i>ship cargo</li></ul>
+            <div class="figscroll" set:html={pw.cargo} /></figure>
+        </div>
+      </section>
+
+      <section id="s6">
+        <h2><span class="num">6</span> What the checks cannot tell</h2>
+        <p>In {X.share_year}, at current prices, the sectors the four sector checks pair with evidence made up
+          {pc(X.covered_share)} of GDP: {Object.entries(X.covered_share_by_check).map(([k, v]) => `${k} ${pc(v, 1)}`).join(", ")}.
+          Services (sections G to U) made up {pc(X.services_share)}, and all of them except sea transport have no independent
+          measure here.</p>
+        <div set:html={share.svg} />
+        <ul>{M.cannot_tell.map((t) => <li>{t}</li>)}</ul>
+        <p>The checks cannot establish the level of GDP, only whether its growth moves with its evidence. An agreement can
+          be weak, as the R² values in 4.1 and 4.2 show; a disagreement names two series that part company, not an error.
+          Annual checks rest on few test years, and the latest official and mining figures are provisional.</p>
+      </section>
+
+      <section id="s7">
+        <h2><span class="num">7</span> Fixed in advance, and what was seen first</h2>
+        <p>The data were loaded and their coverage read (labels, years, holes) before any pass mark was written. The pass
+          marks were committed in {S.prereg_commit}. The reasons for each check (<code>caveats.py</code>) and the code were
+          written next, and code, rules and every raw input were fingerprinted before the checks ran:</p>
+        <p><code class="digest">{S.freeze.digest}</code><br /><span class="small">frozen {S.freeze.frozen}; freeze records: {S.freeze.freezes}</span></p>
+        <p><code>make validate</code> refuses to publish if anything fingerprinted has changed since. The page-layout script
+          (<code>export_web.py</code>) is outside the fingerprint because it computes nothing a verdict depends on.</p>
+        <p><b>Seen before the checks were written, and disclosed:</b></p>
+        <ul class="small">{M.disclosed.map((d) => <li>{d}</li>)}</ul>
+        <p class="small">Reproduce: on a machine with the repository, <code>make official indicators portwatch extra coverage freeze checks validate export</code>
+          in <code>cases/gdp-crosscheck</code>.</p>
+      </section>
+
+      <section id="refs">
+        <h2><span class="num">8</span> Sources and references</h2>
+        <ol class="refs">
+          {M.sources.map((s) => <li><b>{s.name}.</b> {s.what} <a href={s.url}>{s.url}</a></li>)}
+          {M.references.map((r) => <li id={`ref-${r.id}`}>{r.text} <a href={r.url}>{r.url}</a></li>)}
+        </ol>
+        <p class="small">BPS data are published for public use; UN Comtrade's public API and IMF PortWatch are open. Only
+          aggregates and derived growth rates are shown.</p>
+      </section>
+
+      <footer class="end">
+        <p>Built end to end on public data: acquisition, checks, validation and this write-up.</p>
+        <a class="cta" href={`${CASE_BASE}/`}>← Dashboard</a>
+      </footer>
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </article>
+
+    <section class="colophon">
+      <style>
+        .colophon { max-width: var(--content-width, 72rem); margin: 0 auto;
+          padding: 3rem 5vw 4rem; border-top: 1px solid var(--hairline, #2a2a2a);
+          display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+        .colophon h3 { font-family: var(--font-data, monospace); font-size: 0.7rem;
+          letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem;
+          color: var(--accent, #6fc7d6); }
+        .colophon p { margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.55;
+          color: var(--ink-muted, #93a198); }
+        .colophon b { color: var(--ink, #e8ede9); font-weight: 600; }
+        .colophon .sm { font-size: 0.78rem; }
+      </style>
+      <div>
+        <h3>Instrument</h3>
+        <p>Method, checks, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
+        <p class="sm">Pairing of sectors with evidence, pass marks, validation design. Implementation was AI-assisted
+        (Claude), under the builder's direction. Pass marks were fixed before any comparison ran, and every check is
+        published with its outcome, including the ones that disagree.</p>
+      </div>
+      <div>
+        <h3>Domain interpretation · open</h3>
+        <p>This instrument has no domain author yet. Someone who knows how BPS compiles the national accounts, sector by
+        sector. What is missing is how each sector's value added is estimated in practice, which would say which of the
+        listed reasons explains each gap.</p>
+        <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
+      </div>
+    </section>
+    </main>
+
+    <div id="tip" hidden></div>
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+      import "../lib/tip.js";
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        const el = a as HTMLAnchorElement;
+        if (!el.host || el.host === location.host) continue;
+        el.target = "_blank";
+        const rels = new Set((el.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        el.rel = [...rels].join(" ");
+        const label = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => {
+          if (window.scrollY > 600) totop.setAttribute("data-show", "");
+          else totop.removeAttribute("data-show");
+        };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <script src="/assistant.js" defer></script>
+
+    <style is:global>
+      body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); line-height: 1.7;
+        -webkit-font-smoothing: antialiased; }
+      *, *::before, *::after { box-sizing: border-box; }
+      a { color: var(--accent); }
+      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center;
+        gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--ground) 92%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline);
+        padding-left: max(24px, calc((100% - 50rem) / 2 + 24px));
+        padding-right: max(24px, calc((100% - 50rem) / 2 + 24px)); }
+      .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
+        margin-right: auto; padding-right: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink);
+        text-decoration: none; }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .bar .nb { white-space: nowrap; }
+      @media (max-width: 30rem) { .bar { font-size: 0.72rem; } }
+      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp.dim { color: var(--ink-muted); }
+      article { max-width: 50rem; margin: 0 auto; padding: 0 24px clamp(48px, 12vh, 120px); }
+      .masthead { padding: clamp(40px, 8vh, 88px) 0 clamp(24px, 4vh, 44px); border-bottom: 1px solid var(--hairline); }
+      .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--accent); }
+      h1 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -0.02em;
+        margin: 18px 0 20px; }
+      .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 26px; max-width: 44rem; }
+      .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data); font-size: 0.74rem;
+        letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
+      .abstract { margin: clamp(28px, 5vh, 56px) 0; padding: 26px 28px; border: 1px solid var(--hairline); border-left: 3px solid var(--accent);
+        border-radius: var(--radius); background: var(--surface); }
+      .abstract h2 { font-family: var(--font-data); font-size: 0.76rem; letter-spacing: 0.16em; color: var(--accent);
+        margin: 0 0 14px; text-transform: uppercase; display: block; }
+      .abstract p { margin: 0 0 12px; font-size: 0.97rem; }
+      .abstract p:last-child { margin-bottom: 0; }
+      .toc { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 20px 0 8px; margin-bottom: clamp(24px, 4vh, 44px);
+        border-bottom: 1px solid var(--hairline); font-family: var(--font-data); font-size: 0.74rem; }
+      .toc a { text-decoration: none; color: var(--ink-muted); }
+      .toc a:hover { color: var(--accent); }
+      section { margin: clamp(36px, 6vh, 72px) 0; }
+      h2 { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.01em; margin: 0 0 20px;
+        display: flex; gap: 14px; align-items: baseline; }
+      h3 { font-family: var(--font-display); font-size: 1.12rem; margin: 30px 0 12px; display: flex; flex-wrap: wrap;
+        gap: 8px 12px; align-items: center; }
+      .num { font-family: var(--font-data); font-size: 0.9rem; color: var(--accent); flex: none; }
+      p { margin: 0 0 16px; }
+      b { color: var(--ink); font-weight: 600; }
+      .small { font-size: 0.86rem; color: var(--ink-muted); }
+      .rule { font-size: 0.92rem; color: var(--ink-muted); }
+      .caveat { border-left: 2px solid var(--parts); padding: 2px 0 2px 18px; color: var(--ink-muted); }
+      .first { margin: 12px 0 16px; padding: 12px 18px; border-left: 3px solid var(--parts); background: var(--surface);
+        border-radius: 0 var(--radius) var(--radius) 0; }
+      .first p { margin: 0 0 6px; }
+      .first ul { margin: 4px 0 6px; padding-left: 20px; }
+      .first li { font-size: 0.92rem; margin: 0 0 5px; }
+      .check { margin: 40px 0 0; padding-top: 12px; border-top: 1px solid var(--hairline); }
+      .sector { margin: 18px 0 10px; padding: 14px 14px 10px; border: 1px solid var(--hairline); border-radius: var(--radius);
+        background: var(--surface); }
+      .check > .figscroll, #s6 > .figscroll { padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius);
+        background: var(--surface); margin: 12px 0; }
+      .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 10px; margin: 10px 0; }
+      .panel { padding: 6px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      .two { display: grid; gap: 12px; }
+      .two figure { margin: 0; padding: 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      .two figcaption { font-size: 0.86rem; margin: 0 0 8px; }
+      .table-wrap { overflow-x: auto; margin: 22px 0; border: 1px solid var(--hairline); border-radius: var(--radius);
+        background: var(--surface); padding: 4px 6px; }
+      .table-wrap table.vals { min-width: 620px; }
+      .table-wrap td.wrap { white-space: normal; min-width: 16rem; }
+      .table-wrap td[colspan] { white-space: normal; }
+      ol.steps { padding-left: 22px; }
+      ol.steps li { margin-bottom: 10px; }
+      dl.rules { margin: 0; display: grid; gap: 12px; }
+      dl.rules > div { padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      dl.rules dt { font-weight: 600; }
+      dl.rules .gid { font-family: var(--font-data); font-size: 0.8rem; color: var(--accent); margin-right: 6px; }
+      dl.rules dd { margin: 6px 0 0; font-size: 0.92rem; color: var(--ink-muted); }
+      dl.rules q { quotes: "\201C" "\201D"; }
+      dl.rules .thr { display: block; margin-top: 6px; font-size: 0.82rem; }
+      ol.refs { padding-left: 22px; font-size: 0.9rem; color: var(--ink-muted); }
+      ol.refs li { margin-bottom: 12px; }
+      ol.refs a { word-break: break-all; }
+      code { font-family: var(--font-data); font-size: 0.88em; color: var(--accent); word-break: break-word; }
+      code.digest { word-break: break-all; }
+      .end { margin-top: clamp(40px, 8vh, 88px); padding-top: 26px; border-top: 1px solid var(--hairline); }
+      .end p { color: var(--ink-muted); font-size: 0.9rem; }
+      .cta { display: inline-block; font-family: var(--font-data); font-size: 0.78rem; letter-spacing: 0.08em; color: var(--accent);
+        border: 1px solid var(--accent); border-radius: 4px; padding: 10px 18px; text-decoration: none; }
+      .cta:hover { background: var(--accent-ink); }
+      @media (max-width: 680px) { article { padding: 0 16px 80px; } .masthead { padding-top: 36px; } h2 { font-size: 1.25rem; } }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0;
+    border: 1px solid var(--hairline, #2a2a2a); background: rgba(255,255,255,0.015); }
+  .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex;
+    flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+    font-size: 0.95rem; font-weight: 600; color: var(--ink, #e8ede9); }
+  .glossary > summary:hover { color: var(--accent, #6fc7d6); }
+  .glossary > summary { list-style: none; }
+  .glossary > summary::-webkit-details-marker { display: none; }
+  .glossary > summary::before { content: "\25B8"; color: var(--accent, #6fc7d6);
+    font-size: 0.85em; line-height: 1.4; }
+  .glossary[open] > summary::before { content: "\25BE"; }
+  .glossary > summary:focus-visible { outline: 2px solid var(--accent, #6fc7d6);
+    outline-offset: 2px; }
+  .glossary .gcount { font-size: 0.78rem; font-weight: 400;
+    color: var(--ink-muted, #93a198); }
+  .glossary-lede { margin: 0 1.1rem 1.1rem; font-size: 0.88rem; line-height: 1.6;
+    color: var(--ink-muted, #93a198); }
+  .glossary dl { margin: 0; padding: 0 1.1rem 1.2rem; display: grid; gap: 1rem; }
+  .glossary dt { font-weight: 600; font-size: 0.93rem; color: var(--ink, #e8ede9); }
+  .glossary dd { margin: 0.25rem 0 0; font-size: 0.91rem; line-height: 1.6;
+    color: var(--ink-muted, #93a198); }
+    </style>
+  </body>
+</html>

@@ -1,0 +1,172 @@
+{
+ "outcome_words": {
+  "agrees": {
+   "label": "Agrees",
+   "mark": "=",
+   "gloss": "the evidence moves with the official figure"
+  },
+  "disagrees": {
+   "label": "Disagrees",
+   "mark": "≠",
+   "gloss": "the evidence and the official figure part company here"
+  },
+  "inconclusive": {
+   "label": "Inconclusive",
+   "mark": "?",
+   "gloss": "the evidence cannot settle it either way"
+  }
+ },
+ "outcome_status": {
+  "agrees": "pass",
+  "disagrees": "fail",
+  "inconclusive": "disclosed"
+ },
+ "cannot_tell": [
+  "Services have no independent measure in these checks: trade, finance, government, education, health, information, property and business services.",
+  "Farming, construction and oil and gas have no independent measure here either.",
+  "The checks compare how growth moves, not how large the economy is.",
+  "An indicator and an official figure can share a source; agreement then shows consistency, not independence."
+ ],
+ "disclosed": [
+  "BPS year-on-year GDP growth revisions 2022-2026 (small: 2022Q2 5.44 -> 5.46, 2023Q1 5.03 -> 5.04)",
+  "GDP growth 2026Q1 5.61% and Q2 5.29%, and Jawa Timur 2026Q2 +5.72%",
+  "PLN electricity sales +3.7% in 2025 against reported GDP growth of about 5.1%",
+  "tax revenue +24.1% January-August 2026, much of it administrative (Coretax, refunds)",
+  "one sample value from each indicator source, taken to confirm access (proposal, section 3)"
+ ],
+ "sources": [
+  {
+   "id": "bps-api",
+   "name": "BPS (Statistics Indonesia) Web API",
+   "url": "https://webapi.bps.go.id/developer/",
+   "what": "Official GDP by industry (var 65) and its growth (var 104), GDP by expenditure (vars 1955, 1956), provincial GDP (vars 2267, 2268, 533, 534) and provincial growth (var 291); the indicator tables: port cargo (vars 68, 2348), factory production index (vars 2077, 2084), electricity distributed (var 859), PLN sales (var 314), mining output (var 508), vehicles (var 57)."
+  },
+  {
+   "id": "bps-945",
+   "name": "BPS static table 945: average monthly spending per person by province (Susenas)",
+   "url": "https://webapi.bps.go.id/developer/",
+   "what": "Household survey spending per person, March round, 2011 onward, read through the Web API's static-table view."
+  },
+  {
+   "id": "comtrade",
+   "name": "UN Comtrade public API",
+   "url": "https://comtradeplus.un.org/",
+   "what": "Every reporter's imports from Indonesia and Indonesia's exports to the world, goods, annual, totals (endpoint https://comtradeapi.un.org/public/v1/preview/C/A/HS)."
+  },
+  {
+   "id": "portwatch",
+   "name": "IMF PortWatch",
+   "url": "https://portwatch.imf.org/",
+   "what": "Daily port calls and AIS-estimated trade volume for Indonesian ports, from 2019 (ArcGIS layer https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Ports_Data/FeatureServer/0/query)."
+  },
+  {
+   "id": "statsmodels",
+   "name": "statsmodels",
+   "url": "https://www.statsmodels.org/",
+   "what": "Least-squares fits and Newey-West standard errors."
+  }
+ ],
+ "references": [
+  {
+   "id": "newey-west",
+   "text": "Newey, W.K. & West, K.D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica 55(3), 703–708.",
+   "url": "https://doi.org/10.2307/1913610"
+  },
+  {
+   "id": "spearman",
+   "text": "Spearman, C. (1904). The proof and measurement of association between two things. American Journal of Psychology 15(1), 72–101.",
+   "url": "https://doi.org/10.2307/1412159"
+  },
+  {
+   "id": "deaton",
+   "text": "Deaton, A. (2005). Measuring poverty in a growing world (or measuring growth in a poor world). Review of Economics and Statistics 87(1), 1–19.",
+   "url": "https://doi.org/10.1162/0034653053327612"
+  },
+  {
+   "id": "fisman-wei",
+   "text": "Fisman, R. & Wei, S.-J. (2004). Tax rates and tax evasion: evidence from “missing imports” in China. Journal of Political Economy 112(2), 471–496.",
+   "url": "https://doi.org/10.1086/381476"
+  },
+  {
+   "id": "baci",
+   "text": "Gaulier, G. & Zignago, S. (2010). BACI: International trade database at the product-level. The 1994–2007 version. CEPII Working Paper 2010-23.",
+   "url": "http://www.cepii.fr/CEPII/en/publications/wp/abstract.asp?NoDoc=2726"
+  }
+ ],
+ "gates": [
+  {
+   "id": "G-G1",
+   "name": "Manufacturing",
+   "rule": "official non-oil manufacturing growth vs the large-and-medium factory output index: the 2022+ gap from the 2011-2019 relation is within 1.0 point and not significant (agrees), beyond it and significant (disagrees), else inconclusive",
+   "threshold": {
+    "margin_pp": 1.0,
+    "alpha": 0.05
+   }
+  },
+  {
+   "id": "G-G2",
+   "name": "Sea transport",
+   "rule": "official sea-transport growth vs cargo at the five main ports, same rule, margin 2.0 points",
+   "threshold": {
+    "margin_pp": 2.0,
+    "alpha": 0.05
+   }
+  },
+  {
+   "id": "G-G3",
+   "name": "Electricity",
+   "rule": "official electricity-and-gas growth vs electricity distributed, annual, same rule, margin 1.5 points",
+   "threshold": {
+    "margin_pp": 1.5,
+    "alpha": 0.05
+   }
+  },
+  {
+   "id": "G-G4",
+   "name": "Mining",
+   "rule": "official coal-mining growth vs coal tonnes (margin 3.0) and metal-ore mining vs nickel ore tonnes (margin 5.0), annual, same rule; the check agrees only if both clauses agree, disagrees if either disagrees, else inconclusive",
+   "threshold": {
+    "margin_pp": {
+     "coal": 3.0,
+     "metal_ores": 5.0
+    },
+    "alpha": 0.05
+   }
+  },
+  {
+   "id": "G-G5",
+   "name": "Provinces",
+   "rule": "each year, the Spearman rank correlation across provinces between electricity-distributed growth and official provincial GDP growth (constant prices, annual); over 2022+ the median is >= 0.3 (agrees), <= 0.1 (disagrees), else inconclusive; the 2012-2019 median is shown beside it",
+   "threshold": {
+    "agree_rho": 0.3,
+    "disagree_rho": 0.1
+   }
+  },
+  {
+   "id": "G-G6",
+   "name": "Household spending",
+   "rule": "for each province, gap = nominal growth of household consumption in provincial GDP minus nominal growth of Susenas spending per person (the gap absorbs population growth); a province is in band when its 2022+ mean gap lies within its 2012-2019 mean +/- 2 SD; share in band >= 80% agrees, < 60% disagrees, else inconclusive; the national series is shown beside it",
+   "threshold": {
+    "band_sd": 2.0,
+    "agree_share": 0.8,
+    "disagree_share": 0.6
+   }
+  },
+  {
+   "id": "G-G7",
+   "name": "Trade as partners record it",
+   "rule": "ratio of partners' recorded imports from Indonesia (CIF) to Indonesia's recorded exports (FOB), yearly; every 2022+ year within the 2012-2019 mean +/- 2 SD agrees; two or more years outside disagrees; one year outside is inconclusive",
+   "threshold": {
+    "band_sd": 2.0
+   }
+  },
+  {
+   "id": "G-G8",
+   "name": "Steadiness",
+   "rule": "for manufacturing (G-G1 pair) and sea transport (G-G2 pair): ratio of the standard deviation of official growth to that of the indicator's growth, 2015-2019 and 2022+ against 2011-2014; a ratio falling below half its 2011-2014 value in either later period, for both pairs, disagrees (official growth became much steadier than its evidence); for neither pair agrees; else inconclusive",
+   "threshold": {
+    "ratio_floor": 0.5
+   }
+  }
+ ]
+}

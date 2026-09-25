@@ -1,0 +1,39 @@
+---
+// One official sector against its evidence: growth over time (official, the evidence, and
+// what the evidence implies through the 2011-2019 relation), then the gap the rule tests,
+// then every value in a table. All values from checks.json.
+import { sector, SET_WORD } from "../lib/view.js";
+import { f, sg } from "../lib/charts.js";
+interface Props { rec: any; title: string; officialName: string; evidenceName: string; id: string; w?: number }
+const { rec, title, officialName, evidenceName, id, w = 880 } = Astro.props;
+const V = sector(rec, { title, officialName, evidenceName, w });
+---
+<div class="sector" id={id}>
+  <ul class="legend" aria-label="Key">
+    <li><i></i>{officialName}, official</li>
+    <li><i class="ind"></i>{evidenceName}</li>
+    <li><i class="fit"></i>what the evidence implies</li>
+  </ul>
+  <div class="figscroll" set:html={V.growth} />
+  <ul class="legend" aria-label="Key to the gap chart">
+    <li><i class="gtrain"></i>gap, fitted years</li>
+    <li><i class="gtest"></i>gap, tested years</li>
+    <li><i class="band"></i>registered margin</li>
+    <li><i class="mean"></i>mean gap tested</li>
+  </ul>
+  <div class="figscroll" set:html={V.gap} />
+  <details class="data">
+    <summary>Every value, as a table</summary>
+    <div class="tw">
+      <table class="vals">
+        <caption>{title}: growth in percent year on year; gap in percentage points (official minus evidence-implied)</caption>
+        <thead><tr><th scope="col">Period</th><th scope="col" class="l">Used</th><th scope="col">Official</th><th scope="col">{evidenceName}</th><th scope="col">Evidence-implied</th><th scope="col">Gap</th></tr></thead>
+        <tbody>
+          {V.rows.map((r) => (
+            <tr class={r.set}><th scope="row" class="l">{r.period}</th><td class="l">{SET_WORD[r.set]}</td><td>{f(r.official, 2)}</td><td>{f(r.indicator, 1)}</td><td>{f(r.fitted, 2)}</td><td>{sg(r.gap, 2)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>

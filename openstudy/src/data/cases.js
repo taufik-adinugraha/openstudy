@@ -16,6 +16,9 @@
 
 import { existsSync } from "node:fs";
 import W from "./work.json";
+// The GDP cross-check's answer is counted from its own published record (committed, written by
+// cases/gdp-crosscheck/pipeline/export_web.py), so the sentence cannot drift from the page.
+import GDP from "../../../cases/gdp-crosscheck/web/src/data/summary.json";
 
 const n = (x) => x.toLocaleString("en-US");
 const pc = (x) => `${Math.round(x * 100)}%`;
@@ -159,6 +162,24 @@ export const CASES = [
       scope: "none, and the model is not the reason",
       blocker: "Four of six checks failed, but the one that decides it is data coverage — it asks for a handful of stations reporting near-continuously for three months. Almost none of the registered public sensors still report, and two last published nearly a decade ago.",
       needs: "A working sensor network. That is a procurement and maintenance problem rather than a modelling one — a production system on this feed would have degraded silently.",
+    },
+  },
+  {
+    slug: "gdp", dir: "gdp-crosscheck",
+    question: "Does Indonesia's official growth agree with independent evidence?",
+    audience: "If you rely on official growth figures",
+    answer: `${GDP.counts.agrees} of ${GDP.n_checks} checks agree with the official figures, `
+      + `${GDP.counts.inconclusive} cannot tell either way and ${GDP.counts.disagrees} disagrees, on `
+      + `${GDP.results.filter((r) => r.outcome === "disagrees").map((r) => r.name.toLowerCase()).join(" and ")}. `
+      + `Services, ${pc(GDP.context.services_share)} of the economy, have no independent measure here.`,
+    methods: "/gdp/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "none — a one-off check of the official figures, not a monitor",
+      blocker: "It is a study, not a product. Several checks rest on annual data with only a few test years, the two quarterly indicators explain almost none of their sectors' growth even in the years they were fitted on, and services have no independent measure at all.",
+      needs: "Independent quarterly measures for services, and indicators that track their sectors in the fitting years. The registered checks could then be re-run each quarter as BPS publishes.",
     },
   },
   {

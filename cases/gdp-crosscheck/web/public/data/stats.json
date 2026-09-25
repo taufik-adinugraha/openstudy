@@ -1,0 +1,225 @@
+{
+ "case": "gdp-crosscheck",
+ "freeze": {
+  "digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a",
+  "frozen": "2026-09-25T15:09:54Z",
+  "freezes": 1
+ },
+ "outcome_status": {
+  "agrees": "pass",
+  "disagrees": "fail",
+  "inconclusive": "disclosed"
+ },
+ "gates": [
+  {
+   "id": "G-G1",
+   "name": "Manufacturing",
+   "rule": "official non-oil manufacturing growth vs the large-and-medium factory output index: the 2022+ gap from the 2011-2019 relation is within 1.0 point and not significant (agrees), beyond it and significant (disagrees), else inconclusive",
+   "threshold": {
+    "margin_pp": 1.0,
+    "alpha": 0.05
+   },
+   "status": "disclosed",
+   "outcome": "inconclusive",
+   "numbers": {
+    "a": 5.064396397383976,
+    "b": 0.08312613466549537,
+    "r2_train": 0.021454935341722825,
+    "n_train": 36,
+    "m": -0.40524801585354603,
+    "p": 0.0002960269224019102,
+    "n_test": 18,
+    "margin_pp": 1.0
+   },
+   "deviation": null,
+   "computed": "2026-09-25T15:09:56Z",
+   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+  },
+  {
+   "id": "G-G2",
+   "name": "Sea transport",
+   "rule": "official sea-transport growth vs cargo at the five main ports, same rule, margin 2.0 points",
+   "threshold": {
+    "margin_pp": 2.0,
+    "alpha": 0.05
+   },
+   "status": "pass",
+   "outcome": "agrees",
+   "numbers": {
+    "a": 6.413691255840776,
+    "b": 0.06259971898154179,
+    "r2_train": 0.020007993257147194,
+    "n_train": 36,
+    "m": 0.770865485971261,
+    "p": 0.6735416521331175,
+    "n_test": 18,
+    "margin_pp": 2.0
+   },
+   "deviation": null,
+   "computed": "2026-09-25T15:09:56Z",
+   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+  },
+  {
+   "id": "G-G3",
+   "name": "Electricity",
+   "rule": "official electricity-and-gas growth vs electricity distributed, annual, same rule, margin 1.5 points",
+   "threshold": {
+    "margin_pp": 1.5,
+    "alpha": 0.05
+   },
+   "status": "pass",
+   "outcome": "agrees",
+   "numbers": {
+    "a": -0.6006870520128209,
+    "b": 0.9897422896212076,
+    "r2_train": 0.8048009890619535,
+    "n_train": 6,
+    "m": 0.16298992943409166,
+    "p": 0.7305108092761263,
+    "n_test": 3,
+    "margin_pp": 1.5
+   },
+   "deviation": null,
+   "computed": "2026-09-25T15:09:56Z",
+   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+  },
+  {
+   "id": "G-G4",
+   "name": "Mining",
+   "rule": "official coal-mining growth vs coal tonnes (margin 3.0) and metal-ore mining vs nickel ore tonnes (margin 5.0), annual, same rule; the check agrees only if both clauses agree, disagrees if either disagrees, else inconclusive",
+   "threshold": {
+    "margin_pp": {
+     "coal": 3.0,
+     "metal_ores": 5.0
+    },
+    "alpha": 0.05
+   },
+   "status": "fail",
+   "outcome": "disagrees",
+   "numbers": {
+    "coal": {
+     "outcome": "agrees",
+     "a": 3.095649830054536,
+     "b": 0.5820187000722926,
+     "m": -1.0990251989096367,
+     "p": 0.06363900463900646,
+     "n_test": 3,
+     "n_train": 7,
+     "margin_pp": 3.0
+    },
+    "metal_ores": {
+     "outcome": "disagrees",
+     "a": -4.421994252332174,
+     "b": 0.007779465557592312,
+     "m": 15.677132646666244,
+     "p": 0.02246249378677938,
+     "n_test": 3,
+     "n_train": 4,
+     "margin_pp": 5.0
+    }
+   },
+   "deviation": null,
+   "computed": "2026-09-25T15:09:56Z",
+   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+  },
+  {
+   "id": "G-G5",
+   "name": "Provinces",
+   "rule": "each year, the Spearman rank correlation across provinces between electricity-distributed growth and official provincial GDP growth (constant prices, annual); over 2022+ the median is >= 0.3 (agrees), <= 0.1 (disagrees), else inconclusive; the 2012-2019 median is shown beside it",
+   "threshold": {
+    "agree_rho": 0.3,
+    "disagree_rho": 0.1
+   },
+   "status": "disclosed",
+   "outcome": "inconclusive",
+   "numbers": {
+    "median_rho_test": 0.1763358086408802,
+    "median_rho_train": 0.11089217004363808,
+    "test_years": [
+     2022,
+     2023,
+     2024
+    ]
+   },
+   "deviation": null,
+   "computed": "2026-09-25T15:09:56Z",
+   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+  },
+  {
+   "id": "G-G6",
+   "name": "Household spending",
+   "rule": "for each province, gap = nominal growth of household consumption in provincial GDP minus nominal growth of Susenas spending per person (the gap absorbs population growth); a province is in band when its 2022+ mean gap lies within its 2012-2019 mean +/- 2 SD; share in band >= 80% agrees, < 60% disagrees, else inconclusive; the national series is shown beside it",
+   "threshold": {
+    "band_sd": 2.0,
+    "agree_share": 0.8,
+    "disagree_share": 0.6
+   },
+   "status": "pass",
+   "outcome": "agrees",
+   "numbers": {
+    "share_in_band": 1.0,
+    "n_in_band": 32,
+    "n_provinces": 32
+   },
+   "deviation": "For Kalimantan Timur and Kalimantan Utara the band is built from 2016-2019, not 2012-2019, because the survey reports them as one province until 2014 while the accounts report them separately.",
+   "computed": "2026-09-25T15:09:56Z",
+   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+  },
+  {
+   "id": "G-G7",
+   "name": "Trade as partners record it",
+   "rule": "ratio of partners' recorded imports from Indonesia (CIF) to Indonesia's recorded exports (FOB), yearly; every 2022+ year within the 2012-2019 mean +/- 2 SD agrees; two or more years outside disagrees; one year outside is inconclusive",
+   "threshold": {
+    "band_sd": 2.0
+   },
+   "status": "disclosed",
+   "outcome": "inconclusive",
+   "numbers": {
+    "n_outside": 1,
+    "years_outside": [
+     2024
+    ],
+    "band": {
+     "mean": 1.0575806277394721,
+     "sd": 0.011545985279978932,
+     "lo": 1.0344886571795142,
+     "hi": 1.08067259829943,
+     "k": 2.0
+    },
+    "panel_size": 96
+   },
+   "deviation": "The rule compares partners' recorded imports with Indonesia's exports. Partners report late: the latest years have fewer reporters (103 in 2025, against 168 or more in 2012-2019). To compare like with like the numerator is the 96 reporters present in every year 2012-2025. The all-reporter ratio is recorded beside it and decides nothing.",
+   "computed": "2026-09-25T15:09:56Z",
+   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+  },
+  {
+   "id": "G-G8",
+   "name": "Steadiness",
+   "rule": "for manufacturing (G-G1 pair) and sea transport (G-G2 pair): ratio of the standard deviation of official growth to that of the indicator's growth, 2015-2019 and 2022+ against 2011-2014; a ratio falling below half its 2011-2014 value in either later period, for both pairs, disagrees (official growth became much steadier than its evidence); for neither pair agrees; else inconclusive",
+   "threshold": {
+    "ratio_floor": 0.5
+   },
+   "status": "pass",
+   "outcome": "agrees",
+   "numbers": {
+    "manufacturing": {
+     "relative_to_base": {
+      "mid": 1.286724177730056,
+      "late": 0.6706230853933418
+     },
+     "fell_below_floor": false
+    },
+    "sea_transport": {
+     "relative_to_base": {
+      "mid": 1.2521013545454196,
+      "late": 2.0411512612465925
+     },
+     "fell_below_floor": false
+    }
+   },
+   "deviation": null,
+   "computed": "2026-09-25T15:09:56Z",
+   "freeze_digest": "53f709022a4762e32dc132bcb1395e91b95128bfd86f73b98fd419d1bbf9190a"
+  }
+ ]
+}
