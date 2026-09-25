@@ -17,7 +17,7 @@ import shutil
 import pandas as pd
 
 import wording
-from checks import DECISIONS, REVISIONS
+from checks import DECISIONS, REVISIONS, WORDING_REVISION
 from config import (COUNTRY_RULE, DATA, DISCLOSED, GATES, LUZON_PROVINCES, RADAR_DETECTOR, REGIONS, ROOT, SEARCH_WINDOW,
                     VN_MERGER, CROP_LAG_DAYS, PILOTS, S1A_END, PILOT_HALF_M, PILOT_RES_M, PILOT_START, NESEA)
 from onset_rules import RULES
@@ -204,6 +204,22 @@ def calls() -> list:
         return list(csv.DictReader(fh))
 
 
+# The bins the rule-behaviour diagnostic uses (checks.daily_variant), restated for the pages and checked
+# against that function's source, so the words on the page cannot drift from the computation.
+BEHAVIOUR_BINS = {"wet_mm": 1.0, "light_mm": [10, 25], "heavy_mm": [25, 50]}
+
+
+def behaviour_bins() -> dict:
+    import inspect
+
+    import checks
+
+    src = inspect.getsource(checks.daily_variant)
+    for frag in ("blk >= 1.0", "tot >= 10) & (tot < 25)", "tot >= 25) & (tot < 50)"):
+        assert frag in src, f"rule-behaviour bins changed: {frag!r} not in checks.daily_variant"
+    return {**BEHAVIOUR_BINS, "pagasa_window": list(RULES["pagasa"]["params"]["search"])}
+
+
 def report_links() -> list:
     """Each An Giang / Kien Giang report the checks use: number, month, link."""
     sown = jl(DATA / "official" / "vnm_sown.json") or {}
@@ -241,10 +257,15 @@ def main() -> None:
                                 "n_code": f.get("n_code"), "n_inputs": f.get("n_inputs")} for i, f in enumerate(freezes)]},
         "registered": stats["registered"], "tally": wording.tally(stats["gates"]), "lead": wording.lead(stats["gates"]),
         "answer": wording.answer(live_recs, mon), "answer_card": wording.answer_card(live_recs, mon),
+        "answer_parts": {"season": wording.season_sentences(mon),
+                         "enso": wording.enso_sentences(live_recs.get("G-R2") or {}),
+                         "planting": wording.planting_sentences(live_recs)},
         "question": wording.QUESTION,
         "outcome_words": wording.OUTCOME_WORDS, "status_words": wording.STATUS_WORDS,
         "status_note": wording.STATUS_NOTE, "plain_outcome_note": wording.PLAIN_OUTCOME_NOTE,
         "bug_fix_line": wording.BUG_FIX_LINE, "gates": gates,
+        "enso_thresholds": {"warm": wording.ENSO_WARM, "cool": wording.ENSO_COOL},
+        "wording_revision": WORDING_REVISION,
         "decisions": [{"date": d["date"], "applies": d["applies"], "text": d["text"],
                        "added_after_results": bool(d.get("added_after_results"))} for d in DECISIONS],
         "revisions": [{"title": v["title"], "date": v["date"], "change": v["change"], "affects": v["affects_text"],
@@ -282,7 +303,7 @@ def main() -> None:
         "sown_notes": (jl(DATA / "official" / "vnm_sown.json") or {}).get("notes"),
         "reports": report_links(),
         "agency": {**(jl(DATA / "agency" / "agency_dates.json") or {}), "rows": agency_rows()},
-        "kind_labels": KIND_LABEL,
+        "kind_labels": KIND_LABEL, "behaviour_bins": behaviour_bins(),
         "sources": sources, "published": mon.get("built", "")[:10],
         "registered_rules": [{"id": g["id"], "name": g["name"], "rule": g["rule"], "threshold": g["threshold"]}
                              for g in GATES],
