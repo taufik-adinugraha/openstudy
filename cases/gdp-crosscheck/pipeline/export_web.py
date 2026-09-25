@@ -1,52 +1,26 @@
 """Lay the published records out for the three pages: web/src/data/*.json.
 
-Reads only what checks.py and validate.py wrote (data/check_<id>.json, data/stats.json,
-data/context.json, data/portwatch_panel.json) and the registered rules in config.py, so every figure
-a page shows comes from a pipeline record; no page types a number. Computes nothing a verdict
-depends on (freeze.py leaves this file out of the fingerprint for that reason) — it only selects,
-renames and rounds nothing: values are passed through at full precision and the pages format them.
-
-Refuses to export if validate.py has not published a record for every gate, or if a check's
-status does not follow from its outcome.
+Reads only what checks.py, validate.py and timeline.py wrote (data/check_<id>.json, data/stats.json,
+data/context.json, data/portwatch_panel.json, data/timeline.json) and the frozen wording
+(wording.py, review_notes.py, caveats.py, config.py), so every figure and every outcome word a page
+shows comes from a pipeline record; no page types a number. It computes nothing a verdict depends on
+(freeze.py leaves this file out of the fingerprint for that reason): it selects fields, fills the
+frozen templates with values from the records, and refuses to export if its tally differs from
+stats.json or a status does not follow from its outcome.
 """
 
 from __future__ import annotations
 
 import json
 
+import review_notes as RN
 from caveats import CANNOT_TELL
 from config import DATA, DISCLOSED, GATES, OUTCOME_STATUS, PORTWATCH, ROOT, SECTOR_PAIRS, TRAIN, EXCLUDED, TEST_FROM
+from wording import (CLAUSE_NAME, OUTCOME_WORDS, PLAIN_NAMES, ROLE_WORD, STATUS_NOTE, holds, lead, pc)
 
 OUT = ROOT / "web" / "src" / "data"
-PREREG = "db2405c"          # the commit that fixed the pass marks (a label, not a figure)
-
-# How each outcome word is said on the pages. The registered words are kept; the plain gloss is
-# the wording rule in config.py.
-OUTCOME_WORDS = {
-    "agrees": {"label": "Agrees", "mark": "=", "gloss": "the evidence moves with the official figure"},
-    "disagrees": {"label": "Disagrees", "mark": "≠",
-                  "gloss": "the evidence and the official figure part company here"},
-    "inconclusive": {"label": "Inconclusive", "mark": "?", "gloss": "the evidence cannot settle it either way"},
-}
-
-PLAIN_NAMES = {
-    "G-G1": {"what": "Factory output", "sector": "manufacturing outside oil and gas",
-             "evidence": "the production index of large and medium factories"},
-    "G-G2": {"what": "Port cargo", "sector": "sea transport",
-             "evidence": "cargo handled at five main ports"},
-    "G-G3": {"what": "Electricity", "sector": "electricity and gas supply",
-             "evidence": "electricity delivered to customers"},
-    "G-G4": {"what": "Mining output", "sector": "coal mining and metal-ore mining",
-             "evidence": "tonnes of coal and of nickel ore mined"},
-    "G-G5": {"what": "Provinces", "sector": "growth in each province",
-             "evidence": "growth in each province's electricity use"},
-    "G-G6": {"what": "Household spending", "sector": "household consumption in each province",
-             "evidence": "spending per person in the national household survey"},
-    "G-G7": {"what": "Partners' trade records", "sector": "exports",
-             "evidence": "what Indonesia's trading partners record as imports from Indonesia"},
-    "G-G8": {"what": "Steadiness", "sector": "manufacturing and sea transport",
-             "evidence": "the spread of the two quarterly indicators"},
-}
+QUESTION = "Does Indonesia's official growth move with evidence collected separately?"
+MINUS = "−"
 
 SOURCES = [
     {"id": "bps-api", "name": "BPS (Statistics Indonesia) Web API", "url": "https://webapi.bps.go.id/developer/",
@@ -58,11 +32,11 @@ SOURCES = [
      "url": "https://webapi.bps.go.id/developer/", "what": "Household survey spending per person, March round, "
              "2011 onward, read through the Web API's static-table view."},
     {"id": "comtrade", "name": "UN Comtrade public API", "url": "https://comtradeplus.un.org/",
-     "what": "Every reporter's imports from Indonesia and Indonesia's exports to the world, goods, annual, "
-             "totals (endpoint https://comtradeapi.un.org/public/v1/preview/C/A/HS)."},
+     "what": "Every reporter's imports from Indonesia, Indonesia's exports to the world and to each partner, goods, "
+             "annual, totals only.", "endpoint": "https://comtradeapi.un.org/public/v1/preview/C/A/HS"},
     {"id": "portwatch", "name": "IMF PortWatch", "url": "https://portwatch.imf.org/",
-     "what": f"Daily port calls and AIS-estimated trade volume for Indonesian ports, from 2019 "
-             f"(ArcGIS layer {PORTWATCH['daily']})."},
+     "what": "Daily port calls and AIS-estimated trade volume for Indonesian ports, from 2019.",
+     "endpoint": PORTWATCH["daily"]},
     {"id": "statsmodels", "name": "statsmodels", "url": "https://www.statsmodels.org/",
      "what": "Least-squares fits and Newey-West standard errors."},
 ]
@@ -76,9 +50,6 @@ REFERENCES = [
     {"id": "deaton", "text": "Deaton, A. (2005). Measuring poverty in a growing world (or measuring growth in a "
      "poor world). Review of Economics and Statistics 87(1), 1–19.",
      "url": "https://doi.org/10.1162/0034653053327612"},
-    {"id": "fisman-wei", "text": "Fisman, R. & Wei, S.-J. (2004). Tax rates and tax evasion: evidence from "
-     "“missing imports” in China. Journal of Political Economy 112(2), 471–496.",
-     "url": "https://doi.org/10.1086/381476"},
     {"id": "baci", "text": "Gaulier, G. & Zignago, S. (2010). BACI: International trade database at the "
      "product-level. The 1994–2007 version. CEPII Working Paper 2010-23.",
      "url": "http://www.cepii.fr/CEPII/en/publications/wp/abstract.asp?NoDoc=2726"},
@@ -89,8 +60,71 @@ def load(name: str):
     return json.loads((DATA / name).read_text())
 
 
+def sg(v: float, d: int = 1) -> str:
+    return (MINUS if v < 0 else "+" if v > 0 else "") + f"{abs(v):.{d}f}"
+
+
+def pct(v: float, d: int = 1) -> str:
+    return f"{sg(v, d)}%"
+
+
+def years_text(ys: list) -> str:
+    ys = sorted(set(ys))
+    if not ys:
+        return ""
+    return str(ys[0]) if len(ys) == 1 else (f"{ys[0]}–{ys[-1]}" if ys == list(range(ys[0], ys[-1] + 1))
+                                            else ", ".join(map(str, ys)))
+
+
+def join(xs: list) -> str:
+    xs = list(xs)
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1] if xs else ""
+
+
 def trim_series(rows, keys):
     return [{k: r.get(k) for k in keys} for r in rows]
+
+
+SERIES_KEYS = ("period", "year", "q", "set", "role", "official", "indicator", "fitted", "gap")
+
+
+def weak_text(c: dict) -> str | None:
+    d = c.get("descriptors") or {}
+    if not d.get("weak"):
+        return None
+    why = d.get("weak_why", "r2")
+    if why == "r2":
+        return RN.WEAK_WHY["r2"].format(r2=f"{c['fit']['r2']:.3f}")
+    if why == "band_half_width":
+        h = c["band_half_width"]
+        return RN.WEAK_WHY["band_half_width"].format(min=f"{h['min']:.1f}", max=f"{h['max']:.1f}",
+                                                    median=f"{h['median']:.1f}")
+    return RN.WEAK_WHY[why]
+
+
+def sector_view(c: dict) -> dict:
+    return {"outcome": c["outcome"], "words": OUTCOME_WORDS[c["outcome"]], "fit": c["fit"],
+            "margin_pp": c["margin_pp"], "freq": c["freq"], "lags": c["lags"],
+            "test": {k: v for k, v in c["test"].items() if k != "periods"},
+            "descriptors": c.get("descriptors"), "weak_text": weak_text(c), "windows": c.get("windows"),
+            "sensitivities": c.get("sensitivities"), "sensitivity_list": c.get("sensitivity_list"),
+            "official_item": c.get("official_item"), "indicator_info": c.get("indicator_info"),
+            "series": trim_series(c["series"], SERIES_KEYS)}
+
+
+def mining_note(g4: dict) -> list:
+    ore = g4["clauses"]["metal_ores"]
+    rows = {r["year"]: r for r in ore["series"]}
+    fitted = [r["year"] for r in ore["series"] if r["role"] == "fitted"]
+    pol = [y for y in RN.POLICY_YEARS if y in fitted]
+    y_last = max(fitted)
+    after = [y for y in (y_last + 1, y_last + 2) if y in rows and rows[y]["official"] is not None]
+    vals = dict(n_policy=len(pol) and ["No", "One", "Two", "Three", "Four"][len(pol)], n_fitted=len(fitted),
+                policy_years=join([str(y) for y in pol]),
+                policy_growth=join([f"{pct(rows[y]['indicator'])} in {y}" for y in pol]),
+                g_last_fit=pct(rows[y_last]["official"]), y_last_fit=y_last,
+                g_after=join([pct(rows[y]["official"]) for y in after]))
+    return [p.format(**vals) for p in RN.POST_RESULT["G-G4"]]
 
 
 def main() -> None:
@@ -99,66 +133,108 @@ def main() -> None:
     missing = [g["id"] for g in GATES if by_id.get(g["id"], {}).get("status") in (None, "pending")]
     if missing:
         raise SystemExit(f"no published result for {missing}: run `make checks validate` first")
+    digest = stats["freeze"]["digest"]
     ctx = load("context.json")
     pw = load("portwatch_panel.json")
+    tl = load("timeline.json")
+    raw = {g["id"]: load(f"check_{g['id']}.json") for g in GATES}
     checks = []
     for g in GATES:
-        r = load(f"check_{g['id']}.json")
+        r = raw[g["id"]]
         if r["status"] != OUTCOME_STATUS[r["outcome"]] or r["status"] != by_id[g["id"]]["status"]:
             raise SystemExit(f"{g['id']}: status does not follow from outcome, or differs from stats.json")
+        if r.get("freeze_digest") != digest:
+            raise SystemExit(f"{g['id']}: record is from another freeze")
         rec = {"id": r["id"], "name": r["name"], "rule": g["rule"], "threshold": g["threshold"],
                "outcome": r["outcome"], "status": r["status"], "words": OUTCOME_WORDS[r["outcome"]],
                "plain": PLAIN_NAMES[r["id"]], "pair": SECTOR_PAIRS.get(r["id"]), "caveats": r["caveats"],
-               "deviation": r.get("deviation"), "numbers": by_id[g["id"]]["numbers"]}
+               "deviation": r.get("deviation"), "numbers": by_id[g["id"]]["numbers"],
+               "revisions": r.get("revisions"), "run_history": r.get("run_history"),
+               "descriptors": r.get("descriptors"), "weak_text": None,
+               "sensitivity_list": r.get("sensitivity_list"), "sensitivities": r.get("sensitivities"),
+               "windows": r.get("windows"), "post_result": None}
         if "fit" in r:
-            rec.update({"fit": r["fit"], "test": {k: v for k, v in r["test"].items() if k != "periods"},
-                        "margin_pp": r["margin_pp"], "freq": r["freq"], "lags": r["lags"],
-                        "official_item": r.get("official_item"), "indicator_info": r.get("indicator_info"),
-                        "series": trim_series(r["series"], ("period", "year", "q", "set", "official",
-                                                            "indicator", "fitted", "gap"))})
+            rec.update(sector_view(r))
+            rec["words"] = OUTCOME_WORDS[r["outcome"]]
             if "sensitivity" in r:
                 rec["sensitivity"] = {k: {"what": v["what"], "outcome_if_it_decided": v["outcome_if_it_decided"],
                                           "fit": v["fit"], "test": {x: y for x, y in v["test"].items() if x != "periods"}}
                                       for k, v in r["sensitivity"].items()}
         if "clauses" in r:
-            rec["clauses"] = {k: {"outcome": c["outcome"], "words": OUTCOME_WORDS[c["outcome"]],
-                                  "fit": c["fit"], "margin_pp": c["margin_pp"], "freq": c["freq"], "lags": c["lags"],
-                                  "test": {x: y for x, y in c["test"].items() if x != "periods"},
-                                  "official_item": c["official_item"], "indicator_info": c["indicator_info"],
-                                  "series": trim_series(c["series"], ("period", "year", "q", "set", "official",
-                                                                      "indicator", "fitted", "gap"))}
-                              for k, c in r["clauses"].items()}
-        for k in ("median_rho_test", "median_rho_train", "test_years", "train_years", "province_rule", "holes",
-                  "share_in_band", "n_provinces", "n_in_band", "national", "band", "years_outside", "n_outside",
-                  "panel_size", "panel_years", "panel_share_of_all_2019", "ratio_floor", "pairs", "source"):
+            rec["clauses"] = {k: {**sector_view(c), "name": CLAUSE_NAME[k]} for k, c in r["clauses"].items()}
+        for k in ("median_rho_test", "median_rho_train", "test_years", "train_years", "years_at_or_above_agree",
+                  "province_rule", "kaltim_from", "holes_years", "share_in_band", "n_provinces", "n_in_band",
+                  "n_provinces_in_accounts", "dropped_provinces", "band_years", "band_half_width", "national", "band",
+                  "years_outside", "n_outside", "panel_size", "panel_years", "panel_share_of_all_2019",
+                  "regular_reporters", "reporters_band_min", "ratio_floor", "pairs", "base_years", "source",
+                  "years", "provinces"):
             if k in r:
                 rec[k] = r[k]
-        if "years" in r:           # G-G5
-            rec["years"] = r["years"]
-        if "provinces" in r:       # G-G6
-            rec["provinces"] = r["provinces"]
         if r["id"] == "G-G7":
             rec["series"] = r["series"]
+        rec["weak_text"] = rec.get("weak_text") or weak_text(r)
+        if r["outcome"] == "disagrees":
+            rec["holds"] = holds(r)
         checks.append(rec)
-    counts = {o: sum(1 for c in checks if c["outcome"] == o) for o in OUTCOME_WORDS}
+    by = {c["id"]: c for c in checks}
+    by["G-G4"]["post_result"] = mining_note(raw["G-G4"])
+    by["G-G2"]["post_result"] = RN.POST_RESULT["G-G2"]
+    L = lead(list(raw.values()), ctx)
+    if L["counts"] != stats["counts"]:
+        raise SystemExit(f"export tally {L['counts']} differs from stats.json {stats['counts']}")
+    # the checks that carry information, and where they end
+    info_ids = [c for c in raw.values() if c.get("fit") and c["outcome"] == "agrees" and not c["descriptors"]["weak"]]
+    info_last = max([c["test"]["last_year"] for c in info_ids]
+                    + [cl["test"]["last_year"] for c in raw.values() for cl in (c.get("clauses") or {}).values()
+                       if cl["outcome"] == "agrees" and not cl["descriptors"]["weak"]])
+    prov = ctx["provisional"]
+    add = [t.format(info_last=info_last, after=info_last + 1, latest=ctx["official_latest_year"],
+                    prov_gdp=years_text(prov["official_gdp"]),
+                    prov_ind=years_text(prov["electricity"] + prov["mining"])) for t in RN.CANNOT_TELL_ADD]
+    elec_last = raw["G-G3"]["indicator_info"]["years"][1]
+    disclosed = [DISCLOSED[i].replace("->", "→") for i in RN.DISCLOSED_KEEP[:2]] \
+        + [RN.DISCLOSED_REPLACE.format(elec_last=elec_last)] \
+        + [DISCLOSED[i] for i in RN.DISCLOSED_KEEP[2:]]
     fr = stats["freeze"]
+    fmt_t = lambda s: s[11:16] if s else None      # HH:MM of "YYYY-MM-DD HH:MM:SS"
+    timeline = RN.TIMELINE_TEXT.format(
+        official_first=fmt_t(tl["official_first"]), indicators_last=fmt_t(tl["indicators_last"]),
+        prereg=fmt_t(tl["prereg"]), prereg_commit=tl["prereg_commit"], susenas=fmt_t(tl["susenas"]),
+        comtrade=fmt_t(tl["comtrade"]), portwatch=fmt_t(tl["portwatch"]), freeze1=fmt_t(tl["freeze1"]),
+        run1=fmt_t(tl["run1"]), partners=fmt_t(tl["partners"]) + f" on {tl['partners'][:10]}" if tl["partners"] else "—",
+        freeze2=fmt_t(tl["freeze2"]) if tl["freeze2"] else "—")
+    first_day = tl["freeze1"][:10]
     summary = {
-        "question": "Does Indonesia's official growth agree with independent evidence?",
-        "n_checks": len(checks), "counts": counts,
+        "question": QUESTION, "n_checks": len(checks), "counts": stats["counts"], "lead": L,
         "results": [{"id": c["id"], "name": c["name"], "outcome": c["outcome"], "status": c["status"]} for c in checks],
-        "freeze": {"digest": fr["digest"], "short": fr["digest"][:16], "frozen": fr["frozen"], "freezes": fr["freezes"]},
-        "prereg_commit": PREREG, "windows": {"train": list(TRAIN), "excluded": list(EXCLUDED), "test_from": TEST_FROM},
+        "freeze": {"digest": fr["digest"], "short": fr["digest"][:16], "frozen": fr["frozen"], "freezes": fr["freezes"],
+                   "first": tl["freezes"][0]},
+        "prereg_commit": tl["prereg_commit"], "first_day": first_day,
+        "windows": {"train": list(TRAIN), "excluded": list(EXCLUDED), "test_from": TEST_FROM},
+        "band_years": ctx["band_years"], "steady_base": ctx["steady_base"], "info_last": info_last,
         "context": ctx,
     }
-    meta = {"outcome_words": OUTCOME_WORDS, "outcome_status": OUTCOME_STATUS, "cannot_tell": CANNOT_TELL,
-            "disclosed": list(DISCLOSED), "sources": SOURCES, "references": REFERENCES,
+    prose = " ".join([QUESTION, L["lead"], STATUS_NOTE, timeline, RN.SHARED_SOURCE["text"]]
+                     + [c["plain"]["sector"] + " " + c["plain"]["evidence"] for c in checks]
+                     + [x for c in checks for x in c["caveats"]["explanations"]]
+                     + [c["caveats"]["not_covered"] for c in checks] + list(CANNOT_TELL) + add + disclosed
+                     + RN.DEPARTURES + RN.REVISIONS + (by["G-G4"]["post_result"] or []))
+    meta = {"outcome_words": OUTCOME_WORDS, "outcome_status": OUTCOME_STATUS, "status_note": STATUS_NOTE,
+            "role_word": ROLE_WORD, "cannot_tell": list(CANNOT_TELL) + add, "disclosed": disclosed,
+            "disclosed_registered": list(DISCLOSED), "departures": RN.DEPARTURES, "shared_source": RN.SHARED_SOURCE,
+            "timeline_text": timeline, "timeline": tl, "revisions": RN.REVISIONS, "reviewed": RN.REVIEWED,
+            "first_result": RN.FIRST_RESULT, "plain_mining": {
+                "metal_ores": [p.format(n_fitted=raw["G-G4"]["clauses"]["metal_ores"]["fit"]["n_train"])
+                               for p in RN.PLAIN_MINING["metal_ores"]], "coal": RN.PLAIN_MINING["coal"]},
+            "sources": SOURCES, "references": REFERENCES, "prose": prose,
             "gates": [{"id": g["id"], "name": g["name"], "rule": g["rule"], "threshold": g["threshold"]} for g in GATES]}
     OUT.mkdir(parents=True, exist_ok=True)
     for name, doc in (("checks.json", checks), ("summary.json", summary), ("meta.json", meta),
                       ("portwatch.json", pw)):
         (OUT / name).write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     print(f"  exported {len(checks)} checks to {OUT.relative_to(ROOT.parents[1])}: "
-          + ", ".join(f"{k} {v}" for k, v in counts.items()))
+          + ", ".join(f"{k} {v}" for k, v in stats["counts"].items()))
+    print("  lead:", L["lead"])
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 """Collect every check into one record, in the list shape ops/gates reads.
 
-checks.py writes data/check_<id>.json. This joins them to config.GATES (a gate with no result is
-"pending"), stamps each with the latest freeze digest, and writes data/stats.json and
+checks.py writes data/check_<id>.json, each carrying the digest of the freeze it ran under. This joins
+them to config.GATES (a gate with no result is "pending"), refuses any record whose digest is not the
+latest freeze's, and writes data/stats.json and
 web/public/data/stats.json. A result computed from code or inputs that differ from the freeze is
 refused rather than published: re-freeze deliberately first, as a new dated record, so the change
 is visible in data/freeze.json.
@@ -33,7 +34,7 @@ def key_numbers(r: dict) -> dict:
         return {"share_in_band": r["share_in_band"], "n_in_band": r["n_in_band"], "n_provinces": r["n_provinces"]}
     if "years_outside" in r:
         return {"n_outside": r["n_outside"], "years_outside": r["years_outside"], "band": r["band"],
-                "panel_size": r["panel_size"]}
+                "reading": "all reporters (as registered)"}
     if "pairs" in r:
         return {k: {"relative_to_base": p["relative_to_base"], "fell_below_floor": p["fell_below_floor"]}
                 for k, p in r["pairs"].items()}
@@ -55,14 +56,21 @@ def main() -> None:
         rec = {"id": g["id"], "name": g["name"], "rule": g["rule"], "threshold": g["threshold"], "status": "pending"}
         if f.exists():
             r = json.loads(f.read_text())
+            if r.get("freeze_digest") != digest:
+                raise SystemExit(f"{g['id']}: computed under freeze {str(r.get('freeze_digest'))[:16]}, not the latest "
+                                 f"({digest[:16]}); re-run the checks under the latest freeze")
             if r.get("status") != OUTCOME_STATUS.get(r.get("outcome")):
                 raise SystemExit(f"{g['id']}: status {r.get('status')!r} does not follow from outcome {r.get('outcome')!r}")
             rec.update({"status": r["status"], "outcome": r["outcome"], "numbers": key_numbers(r),
-                        "deviation": r.get("deviation"), "computed": r.get("computed"), "freeze_digest": digest})
+                        "sensitivities": [{k: x[k] for k in ("key", "what", "outcome_if_it_decided")}
+                                          for x in r.get("sensitivity_list") or []],
+                        "deviation": r.get("deviation"), "computed": r.get("computed"), "freeze_digest": digest,
+                        "run_history": r.get("run_history"), "revisions": r.get("revisions")})
         out.append(rec)
     stats = {"case": "gdp-crosscheck", "freeze": {"digest": digest, "frozen": freezes[-1]["frozen"],
                                                    "freezes": len(freezes)},
-             "outcome_status": OUTCOME_STATUS, "gates": out}
+             "outcome_status": OUTCOME_STATUS, "counts": {o: sum(1 for x in out if x.get("outcome") == o)
+                                                           for o in OUTCOME_STATUS}, "gates": out}
     (DATA / "stats.json").write_text(json.dumps(stats, indent=1, default=float))
     WEB.mkdir(parents=True, exist_ok=True)
     (WEB / "stats.json").write_text(json.dumps(stats, indent=1, default=float))
