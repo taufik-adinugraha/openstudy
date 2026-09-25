@@ -2,10 +2,10 @@
 
 Question: when do the rains start for Southeast Asia's rice, and does planting follow?
 
-PHASE A IS DATA ONLY. This file fixes where things are, which places and units the case covers,
-which sources it reads and how the rains' start is MEASURED under each country's rule. It holds
-no check and no pass mark: those are written by the orchestrator in GATES below (and in
-definitions.py) and committed before phase B computes any comparison. Nothing in phase A
+This file fixes where things are, which places and units the case covers, which sources it
+reads and how the rains' start is MEASURED under each country's rule. Phase A (data) held no
+check; GATES below, the pre-registration, was written by the orchestrator after phase A and
+committed before phase B computes any comparison. Nothing in phase A
 correlates onset with ENSO, compares radar with official statistics, or scores accuracy.
 
 Background: docs/rice-season-watch-data.md (the verified data landscape, 2026-09-25). The sibling
@@ -196,6 +196,169 @@ OFFICIAL_YEARS = (2018, 2026)
 UA_BARE = {"User-Agent": "curl/8.5.0"}
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) openstudy-research"}
 
-# ── the checks: written by the orchestrator before phase B ───────────────────────────
-GATES: list[dict] = []
-DISCLOSED: tuple[str, ...] = ()
+# ── the checks, with pass marks (THE PRE-REGISTRATION) ───────────────────────────────
+# Written 2026-09-25 (about 19:30 UTC) by the orchestrator under the owner's standing instruction
+# ("you set pass marks and commit them before comparisons; I review later; changes after results
+# are dated amendments"). Written after phase A loaded the data and after reading only
+# data/coverage.json (what exists per source, unit, orbit and year) and the column layout of each
+# official table; before any onset was compared with ENSO, with an agency's dates, with planting,
+# harvest or sowing, and before any radar planting date was detected. Nothing below may be changed
+# after a result; a change is a dated amendment recorded in the check's record and on the pages.
+#
+# Scope decision (the phase-A agent asked): the Thai Central Plain stays the lower Chao Phraya
+# plain for v1. The upper plain (Phichit, Phitsanulok, Kamphaeng Phet, Sukhothai) is more rain-fed
+# and would make the planting check more informative, but adding it now would rebuild units and
+# series; it is a second ring for v2, disclosed on the pages.
+#
+# Common definitions (every check uses these unless it says otherwise)
+#   onset version  each country rule is taken in its CELL-SHARE variant ("cells"), the analogue of
+#                  the agencies' station-share conditions; BMKG's common rule in its AREA-MEAN
+#                  variant, as BMKG applies it to a zone's mean. Viet Nam's rule: criterion 1 OR 2
+#                  (criterion None in onset.parquet). The other variants are sensitivities that
+#                  decide nothing. Cambodia has no published rule, so the Tonle Sap uses BMKG's.
+#   onset day      days from the season's search start (1 March in the north; 1 August in Java).
+#                  A censored unit-season counts as the window's last day + 1; undetermined and
+#                  not_yet are left out. onset_provisional counts as onset.
+#   region onset   the median over the region's units, for a season in which at least half of
+#                  the units are dated (onset, provisional or censored).
+#   province onset the same median over the units inside one province.
+#   seasons        the north: 1981-2025 (2026 is not complete everywhere); Java: 1981/82-2025/26.
+#   ENSO           NOAA CPC's relative index RONI (official since 1 February 2026), 3-month
+#                  seasons: the north uses DJF ending in the onset year (the winter peak before the
+#                  monsoon); Java uses JAS of the season's first year. ONI (current CPC basis) is a
+#                  sensitivity that decides nothing.
+#   permutation    10,000 shuffles of the seasons, seed 20260925, one-sided in the stated direction.
+#   outcome        agrees -> pass, disagrees -> fail, inconclusive or not testable -> disclosed,
+#                  waiting for data -> pending.
+#
+# Radar planting detector (fixed here, before any detection; no tuning afterwards):
+#   per paddy pixel and per relative orbit, the VH gamma0 series in dB (int16 dB x 100 / 100);
+#   smoothed by a centred running median of 3 acquisitions; a planting event is a trough of the
+#   smoothed series with prominence >= 4.0 dB (scipy.signal.find_peaks on -VH, prominence=4.0);
+#   two troughs closer than 60 days keep the deeper; the event's date is the trough's acquisition
+#   date (flooding and transplanting). Each event stands for one 20 m pixel (0.04 ha).
+#   Primary orbit per pilot = the relative orbit with the most acquisitions 2023-01-01..2025-12-31
+#   in coverage.json: Karawang ascending 98 (80), An Giang ascending 26 (94).
+RADAR_DETECTOR = {"band": "vh", "smooth_median_n": 3, "prominence_db": 4.0, "min_separation_days": 60,
+                  "pixel_ha": 0.04, "primary_orbit": {"karawang": ("ascending", 98), "an_giang": ("ascending", 26)},
+                  "second_orbit": {"karawang": ("descending", 149), "an_giang": ("descending", 18)}}
+CROP_LAG_DAYS = 100          # transplanting to harvest for the 110-120 day varieties grown in both pilots
+PERMUTATIONS, SEED = 10_000, 20260925
+LUZON_PROVINCES = ("Bataan", "Bulacan", "Nueva Ecija", "Pampanga", "Tarlac", "Zambales")   # Aurora flagged out
+
+GATES = [
+    {"id": "G-R1", "name": "The rule matches the agency",
+     "threshold": {"agree_median_abs_days": 10, "agree_rho": 0.5, "disagree_median_abs_days": 20,
+                   "disagree_rho": 0.2, "min_years": 10},
+     "rule": "for each agency whose own declared onset dates can be found for at least 10 years of 1981-2025: "
+             "PAGASA (its 1961-2018 onset table in the amended-criteria deck, plus yearly declarations), TMD (yearly "
+             "rainy-season announcements for upper Thailand), Viet Nam's Southern Hydro-Meteorological Station "
+             "(yearly declarations for Nam Bo). Compare each declared date with the region onset under that "
+             "country's rule (Central Luzon, Thai Central Plain, Mekong Delta). A clause agrees if the median "
+             "absolute difference is <= 10 days AND the Spearman rho across years is >= 0.5; it disagrees if the "
+             "median absolute difference is > 20 days OR rho < 0.2; else inconclusive. An agency with fewer than "
+             "10 years found is not testable. The check agrees if every testable clause agrees; disagrees if any "
+             "disagrees; else inconclusive; pending if no clause is testable. The agencies declare for a wider "
+             "area than the region (all of western Philippines, upper Thailand, Nam Bo); that is stated beside it."},
+    {"id": "G-R2", "name": "The rains start later after El Nino",
+     "threshold": {"agree_rho": 0.3, "alpha": 0.05, "disagree_rho": 0.0, "regions_agree": 4, "regions_disagree": 2},
+     "rule": "in each of the five regions, the Spearman rho across seasons between the region onset (country rule; "
+             "BMKG's for the Tonle Sap) and RONI (DJF before the onset in the north, JAS in Java) is >= 0.3 with "
+             "one-sided permutation p < 0.05 (agrees; later onset after a warmer Pacific), <= 0.0 (disagrees), else "
+             "inconclusive. The check agrees if at least 4 of the 5 regions agree and none disagrees; disagrees if 2 "
+             "or more regions disagree; else inconclusive. The share of units with rho >= 0.3 is shown beside it."},
+    {"id": "G-R3", "name": "The rule does not decide the answer",
+     "threshold": {"same_outcome_regions": 3},
+     "rule": "in the three regions with a country rule other than BMKG's (Mekong Delta, Thai Central Plain, Central "
+             "Luzon), G-R2's regional outcome is recomputed with BMKG's common rule. Agrees if the outcome is the "
+             "same in all three; disagrees if any region flips between agrees and disagrees; else inconclusive. The "
+             "median onset difference between the two rules and their rank correlation, per region, are shown."},
+    {"id": "G-R4", "name": "Planting follows the rain in Thailand",
+     "threshold": {"agree_median_rho": 0.3, "agree_share_positive": 0.7, "disagree_median_rho": 0.1,
+                   "min_provinces": 5, "min_years": 15, "min_sd_days": 5},
+     "rule": "OAE's monthly shares of major-rice (na pi) planted area, 16 provinces, crop years 1992-2024: a "
+             "province-year's planting centre is the share-weighted mean of the months' 15th days, counted from 1 "
+             "March. A province is informative if it has >= 15 years and its planting centre varies by >= 5 days "
+             "(SD across years); a fixed calendar copied between years is not informative. For each informative "
+             "province, Spearman rho across years between planting centre and the province onset (TMD rule). "
+             "Agrees if at least 5 provinces are informative, the median rho is >= 0.3 and rho > 0 in at least 70% "
+             "of them; disagrees if the median rho is <= 0.1; else inconclusive; not testable if fewer than 5 "
+             "provinces are informative."},
+    {"id": "G-R5", "name": "The wet-season harvest shifts with the rain in Central Luzon",
+     "threshold": {"agree_median_rho": 0.3, "agree_positive_of_6": 5, "disagree_median_rho": 0.1},
+     "rule": "PSA palay area harvested, all ecosystems (irrigated + rain-fed), six provinces (Aurora left out: "
+             "Pacific side), 1987-2025: the fourth-quarter share = Q4 / (Q3 + Q4). For each province, Spearman rho "
+             "across years between that share and the province onset (PAGASA rule): later rain, more of the "
+             "wet-season harvest pushed into Q4. Agrees if the median rho is >= 0.3 and rho > 0 in at least 5 of 6 "
+             "provinces; disagrees if the median rho is <= 0.1; else inconclusive. Rain-fed only and irrigated "
+             "only are shown beside it and decide nothing."},
+    {"id": "G-R6", "name": "In the Mekong Delta, sowing does not wait for the rain",
+     "threshold": {"min_seasons": 2},
+     "rule": "summer-autumn (he thu) seasons with monthly season-to-date sown area from the provincial statistics "
+             "office reports: Kien Giang 2024 and 2025 (before the merger), merged An Giang 2026. The date the "
+             "cumulative sown area first reaches 50% of the season's largest reported value, by linear "
+             "interpolation between month ends (a first report already at >= 50% gives 'on or before' that month "
+             "end). Compared with the onset (Viet Nam's rule) over the units of the area the report covers. Agrees "
+             "(the calendar is set by irrigation and floods, not by the rain) if the 50% date precedes the onset in "
+             "every testable season; disagrees if it falls after the onset in every testable season; else "
+             "inconclusive; not testable with fewer than 2 seasons."},
+    {"id": "G-R7", "name": "Radar planting dates match the official calendar in the pilots",
+     "threshold": {"agree_r": 0.6, "disagree_r": 0.3},
+     "rule": "the fixed detector (RADAR_DETECTOR), primary orbit. Karawang: the window's monthly planted hectares "
+             "moved forward by 100 days (CROP_LAG_DAYS) and summed to calendar months, against BPS KSA monthly "
+             "harvested area for Karawang regency, May 2023 to December 2025; An Giang: the window's monthly "
+             "planted hectares against the monthly increments of merged An Giang's season-to-date sown area, all "
+             "seasons (a season's first reported cumulative falls in its report month), July 2025 to the last "
+             "report. Both series as shares of their own totals over the overlap; Pearson r. A clause agrees if "
+             "r >= 0.6, disagrees if r < 0.3, else inconclusive. The check agrees if both clauses agree, disagrees "
+             "if either disagrees, else inconclusive. The lag that maximises r (60-150 days) is shown and decides "
+             "nothing. The windows are about 10 km across; the official figures cover the whole province."},
+    {"id": "G-R8", "name": "A model trained on Java reads cropping intensity in the Mekong",
+     "threshold": {"agree_abs": 0.3, "disagree_abs": 0.6},
+     "rule": "the rice-security case's CNN, weights unchanged, on the An Giang pilot's paddy cells aggregated to "
+             "100 m, primary orbit, with that case's own preprocessing, over the 252 six-day steps ending "
+             "2026-08-31 (the pilot's radar fetch is extended back to 2022-01-01 for this). Its mean crops per "
+             "year over paddy cells (non-rice 0, single 1, double 2, triple 3) against pre-merger An Giang's "
+             "official cropping intensity, NSO sown area (spring + autumn incl. thu dong + winter) / spring, mean "
+             "of 2022-2024. Agrees if the gap is <= 0.3 crops a year; disagrees if > 0.6; else inconclusive. The "
+             "model was trained on another radar product (stated beside it); that is part of what is tested."},
+    {"id": "G-R9", "name": "One satellite is enough to date planting",
+     "threshold": {"agree_matched": 0.7, "agree_median_days": 12, "disagree_matched": 0.5, "disagree_median_days": 24,
+                   "match_window_days": 30},
+     "rule": "in each pilot, Sentinel-1A acquisitions only (a single satellite, 12-day revisit), 2023-01-01 to "
+             "2026-06-30: detector events on the primary orbit are matched, pixel by pixel, to the nearest event on "
+             "the second orbit (RADAR_DETECTOR) within 30 days. A clause agrees if at least 70% of events match and "
+             "the median absolute date difference is <= 12 days; disagrees if fewer than 50% match or the median is "
+             "> 24 days; else inconclusive. The check agrees if both pilots agree, disagrees if either disagrees, "
+             "else inconclusive. The Sentinel-1D-only months since July 2026 are counted beside it."},
+    {"id": "G-R10", "name": "Onsets called early hold up",
+     "threshold": {"agree_share": 0.8, "disagree_share": 0.6, "within_days": 10, "min_regencies": 60},
+     "rule": "Java 2026/27: the first time a regency's onset is called on rain that includes preliminary CHIRPS, "
+             "the called date is logged with the call time (a daily job on the research VM; the log is committed). "
+             "When final CHIRPS covers the called date + 30 days, it is compared with the onset on final data. "
+             "Agrees if at least 80% of called regencies are within 10 days; disagrees if fewer than 60%; else "
+             "inconclusive; pending until at least 60 regencies are scorable (at the latest 30 April 2027)."},
+]
+OUTCOME_STATUS = {"agrees": "pass", "disagrees": "fail", "inconclusive": "disclosed", "not_testable": "disclosed",
+                  "pending": "pending"}
+
+# ── seen before the checks were written (disclosed) ──────────────────────────────────
+DISCLOSED = (
+    "the el-nino-rice case's Java results: regency onset tracks July-September Nino 3.4 (rho 0.674, PSL ONI); "
+    "the 2023/24 harvest came about a week later, short of that case's mark",
+    "BMKG's 22 September 2026 outlook (most of Java's rains late), from a reviewer of the el-nino-rice case",
+    "the phase-A report: status counts of the onset tables (every unit-season dated under the three country rules; "
+    "BMKG's rule censored in about 5% of Thai unit-seasons in 1981-1991), radar acquisitions per orbit, and each "
+    "official table's coverage and columns",
+    "one line of An Giang's August 2026 report while reading its columns: summer-autumn sown area 503,000 ha, "
+    "99.5% of plan",
+    "the literature's expectation that El Nino winters delay the next summer monsoon over Indochina and the "
+    "Philippines, and delay Java's onset in the same year",
+)
+
+
+def require_gates() -> None:
+    """Refuse to run a check until the pass marks are fixed (they are, above)."""
+    missing = [g["id"] for g in GATES if not g.get("threshold")]
+    if not GATES or missing:
+        raise SystemExit(f"pass marks not fixed for {missing or 'any check'}")
