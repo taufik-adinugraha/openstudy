@@ -35,7 +35,8 @@ BPS_RAW = DATA / "raw" / "bps"
 def key(name: str) -> str:
     s = str(name).upper().replace("KEPULAUAN", "KEP").replace("KEP.", "KEP").replace("D.I.", "DI")
     s = s.replace("DAERAH ISTIMEWA", "DI").replace("DKI", "DKI ")
-    return re.sub(r"[^A-Z]", "", s)
+    s = re.sub(r"[^A-Z]", "", s)
+    return {"KEPBANGKABELITUNG": "BANGKABELITUNG"}.get(s, s)       # the Satu Data sheets drop "Kep."
 
 
 def ikrt() -> pd.Series:
@@ -120,6 +121,9 @@ def main() -> None:
                         "value": float(med.get("rain-fed-dominant", np.nan)), "pass": falls}],
            "provinces": d.sort_values("revenue_change").drop(columns="k").to_dict(orient="records"),
            "groups": d["group"].value_counts().to_dict(), "unmatched_irrigation": unmatched,
+           "run_history": "the first run (freeze d47a5e9e) dropped Kep. Bangka Belitung on a name mismatch with the "
+                          "irrigation workbook (rain-fed-dominant median then +1.7%, same verdict: fail); fixed, and "
+                          "this record includes it",
            "ikrt": {int(k): v for k, v in defl.items()}}
     (DATA / "check_G-K6.json").write_text(json.dumps(rec, indent=1, default=float))
     for g, v in med.items():
