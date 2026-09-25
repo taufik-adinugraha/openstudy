@@ -196,6 +196,9 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
           <button type="button" data-speed="3600" role="radio" aria-checked="false">1 h/s</button>
           <button type="button" id="now" title="Back to now">Now</button>
         </div>
+        <button type="button" class="reset" id="reset" title="Back to how the page opened: all satellites, Jakarta, the time now">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /><path d="M5.6 2.6v3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          Reset</button>
         <button type="button" class="tour" id="tour">
           <span class="tri" aria-hidden="true"></span><span id="tour-t">Tour</span>
         </button>
@@ -627,6 +630,10 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     font-size: 1.02rem; letter-spacing: 0.1em; text-transform: uppercase; color: #121212; background: var(--paper);
     border: 0; border-radius: 10px; padding: 0.62rem 1.1rem; cursor: pointer;
   }
+  .reset { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.8rem; color: var(--muted);
+    background: transparent; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; padding: 0.5rem 0.8rem; cursor: pointer; }
+  .reset:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.32); }
+  .reset svg { width: 15px; height: 15px; }
   .tour .tri { width: 0; height: 0; border-left: 9px solid #121212; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
   .tour[aria-pressed="true"] .tri { width: 9px; height: 11px; border: 0; border-left: 3px solid #121212; border-right: 3px solid #121212; }
   .bar button:focus-visible, .zoom button:focus-visible, .cities button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1105,7 +1112,7 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     document.querySelectorAll(".mode[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
     if (m === "place") { sim?.view("wide"); setSpeed(60); $("#panel").scrollTo?.({ top: 0, behavior: "smooth" }); }
     else if (m === "often") { sim?.view("wide"); if (startCoverage()) caption("How often", `Sixteen days over ${pin.name || "your pin"}, in under a minute.`,
-        "Painted: the sharp cameras and the radar. The wide imagers see almost everywhere daily, so they are counted, not drawn."); }
+        "Painted: the sharp cameras and the radar. The wide imagers see almost everywhere daily, so they are counted, not drawn. The globe is held still while the days run."); }
     else if (m === "ride") { const id = snap?.selected?.id ?? selectedId; const s = SATELLITES[id];
       if (s?.geostationary) { sim?.select(42063); } sim?.ride(s?.geostationary ? 42063 : id); setSpeed(1); $("#ride-note").hidden = false; }
     else if (m === "far") { sim?.view("far"); sim?.select(41836); setSpeed(600);
@@ -1198,22 +1205,22 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
   const STEPS = [
     { k: "Orbit", h: "Thirteen satellites carry the data behind our cases.",
       s: () => `Each glowing dot is a real satellite, where it is right now. Most circle from pole to pole every 100 minutes, ${LEO_MIN}–${LEO_MAX} km up.`,
-      go: () => { setMode("free"); sim?.select(null); sim?.view("wide"); setSpeed(60); }, ms: 9000 },
+      go: () => { setMode("free"); sim?.select(null); sim?.view("wide"); setSpeed(60); }, ms: 13000 },
     { k: "The turn", h: "The rings stay put. The Earth turns underneath.",
-      s: "One day now passes every 24 seconds. Watch the pin slide east, under ring after ring.",
-      go: () => { sim?.view("wide"); setSpeed(3600); }, ms: 10000 },
+      s: "One day now passes every 48 seconds. Watch the pin slide east, under ring after ring.",
+      go: () => { sim?.view("wide"); setSpeed(1800); }, ms: 16000 },
     { k: "One strip", h: "Each pass records one strip of ground.",
       s: "Sentinel-2B's camera sees a strip 290 km wide. On the night side the strip stops, because a camera needs sunlight.",
-      go: () => { sim?.select(42063); setSpeed(600); }, ms: 12000 },
+      go: () => { sim?.select(42063); setSpeed(600); }, ms: 16000 },
     { k: "Sideways", h: "Radar looks sideways.",
       s: "Sentinel-1C's strip runs 350 to 600 km to one side of its path. It brings its own signal, so darkness and cloud don't stop it.",
-      go: () => { sim?.select(62261); setSpeed(600); }, ms: 12000 },
+      go: () => { sim?.select(62261); setSpeed(600); }, ms: 16000 },
     { k: "Same time", h: "Sentinel-2 crosses Indonesia at about half past ten, every day.",
       s: "Its orbit turns with the sun, once a year, so every pass comes at the same local time. The radar pair crosses at dawn and dusk.",
-      go: () => { sim?.select(42063); setSpeed(3600); }, ms: 10000 },
+      go: () => { sim?.select(42063); setSpeed(1800); }, ms: 18000 },
     { k: "How often", h: null, s: null, go: () => setMode("often"), ms: null },
-    { k: "Far out", h: null, s: null, go: () => setMode("far"), ms: 11000 },
-    { k: "Up close", h: null, s: null, go: () => { sim?.select(42063); setMode("ride"); }, ms: 13000 },
+    { k: "Far out", h: null, s: null, go: () => setMode("far"), ms: 15000 },
+    { k: "Up close", h: null, s: null, go: () => { sim?.select(42063); setMode("ride"); }, ms: 17000 },
     { k: "Your turn", h: "Now pick a place.",
       s: "Click anywhere on the Earth, or choose a city in the panel, to see who passes over it, when, and how often.",
       go: () => { setMode("free"); sim?.view("wide"); setSpeed(60); }, ms: null },
@@ -1237,6 +1244,18 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     $("#cap-nav").hidden = true; $("#tour").setAttribute("aria-pressed", "false"); $("#tour-t").textContent = "Tour";
   }
   $("#tour").addEventListener("click", () => { if (tourIdx < 0) startTour(); else { endTour(); setMode("free"); } });
+  // RESET: back to how the page opened. All thirteen shown, Sentinel-2B selected, the pin
+  // on Jakarta, the clock at now and x60, the wide view, no mode, no tour, a clean address.
+  $("#reset").addEventListener("click", () => {
+    endTour(); toggleChooser(false);
+    setMode("free");
+    applyVisible(PRESETS.all, { quiet: true });
+    if (pin.name !== "Jakarta" || pin.lat !== -6.2 || pin.lon !== 106.85) movePin(-6.2, 106.85, "Jakarta");
+    sim?.now(); setSpeed(reduced ? 1 : 60); setPlaying(!reduced);
+    sim?.select(42063); sim?.view("wide");
+    caption(...DEFAULT_CAP);
+    history.replaceState(null, "", location.pathname);
+  });
   $("#tour-next").addEventListener("click", () => { if (tourIdx >= STEPS.length - 1) { endTour(); setMode("free"); } else showStep(tourIdx + 1); });
   $("#tour-back").addEventListener("click", () => showStep(tourIdx - 1));
   $("#tour-end").addEventListener("click", () => { endTour(); setMode("free"); });

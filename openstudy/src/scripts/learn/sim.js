@@ -91,12 +91,12 @@ const EARTH_FS = `uniform sampler2D dayTex; uniform sampler2D nightTex; uniform 
 const HALO_VS = `varying vec3 vNV; varying vec3 vNW;
   void main(){ vNV = normalize(normalMatrix * normal); vNW = normalize(mat3(modelMatrix) * normal);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const HALO_FS = `uniform vec3 sun; varying vec3 vNV; varying vec3 vNW;
+const HALO_FS = `uniform vec3 sun; uniform float uGain; varying vec3 vNV; varying vec3 vNW;
   void main(){ float i = pow(max(0.0, 0.72 - dot(vNV, vec3(0.0, 0.0, 1.0))), 3.0);
     float s = dot(vNW, sun), lit = smoothstep(-0.3, 0.35, s);
     float tw = smoothstep(-0.38, -0.05, s) * (1.0 - smoothstep(-0.05, 0.25, s));
     vec3 c = mix(vec3(0.04, 0.08, 0.2), vec3(0.32, 0.62, 1.0), lit) + vec3(1.0, 0.42, 0.18) * tw * 0.9;
-    gl_FragColor = vec4(c * i * (0.25 + 2.4 * lit + 1.4 * tw), 1.0); }`;
+    gl_FragColor = vec4(c * i * (0.25 + 2.4 * lit + 1.4 * tw) * uGain, 1.0); }`;
 // Stars with size and colour: a few bright, many faint, crowded toward one band so the
 // sky has the grain of a real one rather than evenly sprinkled dots.
 const STAR_VS = `attribute float aSize; attribute vec3 aColor; uniform float uPx; varying vec3 vC;
@@ -276,7 +276,7 @@ export function createSim(host, opts) {
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
   const earthUni = { dayTex: { value: tex(textures.day) }, nightTex: { value: tex(textures.night) },
     landTex: { value: textures.land ? tex(textures.land, false) : null }, sun: { value: new THREE.Vector3(1, 0, 0) } };
-  const haloUni = { sun: earthUni.sun };
+  const haloUni = { sun: earthUni.sun, uGain: { value: 1 } };
   const earth = new THREE.Group(); scene.add(earth);
   const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 80),
     new THREE.ShaderMaterial({ uniforms: earthUni, vertexShader: EARTH_VS, fragmentShader: EARTH_FS }));
@@ -375,6 +375,10 @@ export function createSim(host, opts) {
 
   // ── state ──
   let simMs = Date.now(), speed = reducedMotion ? 1 : 60, playing = !reducedMotion;
+  // `speed` is what was asked for; `rate` is what the clock runs at, eased toward it over
+  // about a second and a half, so a jump from x60 to eight hours a second is a slow push,
+  // not a lurch. Reduced motion gets the asked-for speed at once.
+  let rate = speed, lastG = null, exposure = 1.05;
   let selected = null, mode = "free", stripOf = null, coverage = null, model = null, modelFor = null;
   const looks = {};                                   // live counts during coverage
 
@@ -473,7 +477,10 @@ export function createSim(host, opts) {
   // ── camera ──
   let tween = null;
   const ridePrev = { pos: null, up: null };
-  function flyTo(dir, dist, ms = 1300, target = new THREE.Vector3()) {
+  // SLOW AND SOFT. At 1.3 s with a cubic ease the camera peaked at three times its average
+  // speed, and a reader called the tour dizzying. Now 2.4 s with a sine ease: a quarter of
+  // the peak angular speed, and every flight still ends where it did.
+  function flyTo(dir, dist, ms = 2400, target = new THREE.Vector3()) {
     const to = dir.clone().normalize().multiplyScalar(dist).add(target);
     if (reducedMotion) { camera.position.copy(to); controls.target.copy(target); controls.update(); return; }
     tween = { from: camera.position.clone(), to, fromT: controls.target.clone(), toT: target.clone(), t0: performance.now(), ms };
@@ -491,7 +498,7 @@ export function createSim(host, opts) {
     if (name === "far") {
       const h = byId[41836]; const hd = ensurePos(h) ? toScene(h.pos).normalize() : pinWorld();
       const side = new THREE.Vector3().crossVectors(hd, UP).normalize();
-      flyTo(hd.clone().multiplyScalar(0.55).addScaledVector(side, 1).add(new THREE.Vector3(0, 0.35, 0)), VIEWS.far * fit(), 1700);
+      flyTo(hd.clone().multiplyScalar(0.55).addScaledVector(side, 1).add(new THREE.Vector3(0, 0.35, 0)), VIEWS.far * fit(), 3000);
       return;
     }
     const d = pinWorld().add(new THREE.Vector3(0, name === "earth" ? 0.12 : 0.28, 0));
@@ -512,7 +519,7 @@ export function createSim(host, opts) {
     const side = new THREE.Vector3().crossVectors(fwd, up);
     const offset = fwd.clone().multiplyScalar(-0.03).addScaledVector(up, 0.012).addScaledVector(side, 0.02);
     ridePrev.pos = p.clone(); ridePrev.up = up.clone();
-    flyTo(offset, offset.length(), 1600, p);
+    flyTo(offset, offset.length(), 2800, p);
   }
   function exitRide() {
     mode = "free"; if (model) model.visible = false;
@@ -615,11 +622,34 @@ export function createSim(host, opts) {
   let last = performance.now(), lastTick = 0, visible = true, pulse = 0;
   const tmp = new THREE.Vector3();
   function frame(now) {
-    const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (playing) simMs += dt * 1000 * speed;
+    // NEVER NEGATIVE. A frame's timestamp can fall just before the last one (a restarted
+    // loop, a throttled tab). That once only nudged the clock back; now dt drives eased
+    // values, and a negative step pushes them AWAY from their targets, frame after frame:
+    // the exposure ran off to white.
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now;
+    rate = reducedMotion ? speed : rate + (speed - rate) * (1 - Math.exp(-dt / 0.5));
+    if (playing) simMs += dt * 1000 * rate;
     const g = gst(simMs);
+    // HOW OFTEN HOLDS THE GROUND STILL. It runs at eight simulated hours a second, and in
+    // the stars' frame that turned the globe a third of a revolution every second while
+    // day and night swept across it three times a second: a reader got dizzy. While the
+    // strips are painted, the camera turns with the Earth, so only the strips move.
+    if (coverage && lastG !== null) {
+      const dg = Math.atan2(Math.sin(g - lastG), Math.cos(g - lastG));
+      camera.position.applyAxisAngle(UP, dg); controls.target.applyAxisAngle(UP, dg);
+      if (tween) for (const v of [tween.from, tween.to, tween.fromT, tween.toT]) v.applyAxisAngle(UP, dg);
+    }
+    lastG = g;
     earth.rotation.y = g;
-    const sd = sunDir(simMs); earthUni.sun.value.copy(sd); sunLight.position.copy(sd).multiplyScalar(10);
+    // ...and lit steadily from beside the camera, not by the racing sun. Which strips count
+    // as daylight is still decided by the real sun (sunlit() in sample()); only the shading
+    // on screen stops strobing.
+    let sd;
+    if (coverage) {
+      const cd = camera.position.clone().normalize(), side = new THREE.Vector3().crossVectors(UP, cd).normalize();
+      sd = cd.addScaledVector(side, -0.5).addScaledVector(UP, 0.35).normalize();
+    } else sd = sunDir(simMs);
+    earthUni.sun.value.copy(sd); sunLight.position.copy(sd).multiplyScalar(10);
 
     for (const s of sats) {
       if (!isShown(s)) continue;
@@ -656,6 +686,7 @@ export function createSim(host, opts) {
       }
     }
     upLines.geometry.setDrawRange(0, nUp * 2); la.needsUpdate = true; lc.needsUpdate = true;
+    upLines.visible = !coverage;                   // at eight hours a second they only flicker
     pulse = Math.max(0, pulse - dt * 1.4);
     // two ripples, half a cycle apart, spreading and fading; a recorded look adds a flash
     for (const [rg, off] of [[ring, 0], [ring2, 0.5]]) {
@@ -668,7 +699,7 @@ export function createSim(host, opts) {
     if (mode === "ride") updateRide();
 
     if (tween) {
-      const k = Math.min(1, (now - tween.t0) / tween.ms), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      const k = Math.min(1, (now - tween.t0) / tween.ms), e = 0.5 - 0.5 * Math.cos(Math.PI * k);
       const a = tween.from.clone().sub(tween.fromT), b = tween.to.clone().sub(tween.toT);
       const t = tween.fromT.clone().lerp(tween.toT, e);
       const dir = a.clone().normalize().lerp(b.clone().normalize(), e).normalize();
@@ -677,6 +708,18 @@ export function createSim(host, opts) {
       if (k >= 1) tween = null;
     }
     controls.update();
+    // EXPOSURE FOLLOWS THE CAMERA IN. The Earth is lit at nearly twice its texture's
+    // brightness so that, seen whole, its day side glows against space. Riding along, that
+    // ground fills the frame, the bloom pass catches all of it, and the screen went white.
+    // Hugging the Earth, the exposure comes down and the bloom backs off, gently.
+    const near = 1 - THREE.MathUtils.smoothstep(camera.position.length(), 1.2, 2.0), kE = 1 - Math.exp(-dt / 0.4);
+    exposure = THREE.MathUtils.clamp(exposure + ((1.05 - 0.5 * near) - exposure) * kE, 0.5, 1.1);
+    renderer.toneMappingExposure = exposure;
+    bloom.strength = 0.75 - 0.6 * near; bloom.threshold = 0.86 + 0.5 * near;
+    // THE ATMOSPHERE'S GLOW IS DRAWN FOR THE VIEW FROM AFAR: a thin rim round the disc. From
+    // 800 km up, looking toward the horizon, the same shell covers most of the screen at
+    // full strength, and bloom turned it into a white wall. Up close it fades to a trace.
+    haloUni.uGain.value = 1 - 0.93 * near;
     composer.render();
     adapt(now);
 
@@ -696,7 +739,7 @@ export function createSim(host, opts) {
       if (distLabel.textContent !== txt) distLabel.textContent = txt;
       items.push({ el: distLabel, p: pw.clone().lerp(sl, 0.5), pri: 2.5 });
     } else distLabel.classList.add("hid");
-    for (const s of sats) if (s.pos && s.sprite.visible) items.push({ el: s.label, p: s.sprite.position, pri: s === selected ? 2 : 1 });
+    for (const s of sats) if (s.pos && s.sprite.visible && (!coverage || s === selected)) items.push({ el: s.label, p: s.sprite.position, pri: s === selected ? 2 : 1 });
       else s.label.classList.add("hid");
     layoutLabels(items, w, h);
 
@@ -821,7 +864,7 @@ export function createSim(host, opts) {
   return {
     select, view, ride, exitRide, zoomBy, setCoverage, setPin, setShown,
     setInset(px) { inset = Math.max(0, px || 0); resize(); },
-    setSpeed(x) { speed = x; }, play(on) { playing = on; },
+    setSpeed(x) { speed = x; if (x === 1) rate = 1; }, play(on) { playing = on; },
     now() { simMs = Date.now(); for (const s of sats) { s.ribbon?.clear(); s.prevPt = null; s.lastSample = null; } if (coverage) setCoverage([...coverage.paint]); },
     fullscreenTouch(on) { controls.touches = on ? { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: -1, TWO: THREE.TOUCH.DOLLY_ROTATE }; },
     get simMs() { return simMs; }, get speed() { return speed; }, get mode() { return mode; },
