@@ -44,6 +44,8 @@ import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
 import P from "../data/plain.json";
 import BMK from "../data/benchmark.json";
+// The size-vs-growth numbers: the case's own calibration record (pipeline export).
+import CAL from "../../public/data/calibration.json";
 
 const pct = (x: number, nd = 0) => `${(x * 100).toFixed(nd)}%`;
 const sgn = (x: number, nd = 1) => `${x > 0 ? "+" : ""}${x.toFixed(nd)}%`;
@@ -55,6 +57,10 @@ const C = P.change;
 const RM = P.ramadan;
 const FL = P.flares;
 const NC = P.nowcast;
+const LV = (CAL as any).levels as { year: number; r2: number; n: number }[];
+const GR = (CAL as any).growth.annual;
+const lvMin = Math.min(...LV.map((l) => l.r2));
+const lvMax = Math.max(...LV.map((l) => l.r2));
 const RP = P.replication;
 const WK = P.weak;
 const JV = P.java;
@@ -455,6 +461,26 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           work expects in cities and behaves like nobody's published expectation in the
           countryside. That disagreement is why the rest of this page is careful about which
           question the lights are being asked.
+        </p>
+
+
+        <h2>Size, yes. Growth, no.</h2>
+        <p>
+          Across all {LV[0].n} regencies and cities, brighter places have bigger
+          economies. In every year from {LV[0].year} to {LV[LV.length - 1].year}, the lights
+          explain <b>{pct(lvMin)} to {pct(lvMax)}</b> of the differences in regional GDP
+          between places.
+        </p>
+        <p>
+          Growth is different. When a place's lights grow faster, its economy does not
+          grow noticeably faster. Across {n(GR.n)} regency-years, the lights explain
+          {" "}<b>{pct(GR.r2, 1)}</b> of the differences in growth. A 10% rise in light goes
+          with only about {(GR.beta * 10).toFixed(2)} percentage points more growth. That
+          is too small to use.
+        </p>
+        <p>
+          So the lights show where the economy is. They cannot tell you whether it is
+          speeding up or slowing down.
         </p>
 
 
