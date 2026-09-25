@@ -67,12 +67,22 @@ def susenas_tidy(t: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
+# The preview returns every breakdown (second partner, mode of transport, customs procedure) as its
+# own row and stops at 500 rows, so an unfiltered request for partners' imports from Indonesia
+# came back cut off at 500 rows covering about 28 reporters. Asking for the totals only (second
+# partner 0 = world, all modes, all customs procedures) gives one row per reporter. A response of
+# exactly LIMIT rows is treated as truncated and refused.
+TOTALS = {"partner2Code": 0, "motCode": 0, "customsCode": "C00", "includeDesc": "true"}
+LIMIT = 500
+
+
 def comtrade() -> pd.DataFrame:
     rows = []
     for y in YEARS:
         for label, params in (("partners_import_from_idn", {"partnerCode": 360, "flowCode": "M"}),
                               ("idn_export_to_world", {"reporterCode": 360, "partnerCode": 0, "flowCode": "X"})):
-            dest = RAW / "comtrade" / f"{label}_{y}.json"
+            params = {**params, **TOTALS}
+            dest = RAW / "comtrade" / f"{label}_totals_{y}.json"
             if dest.exists():
                 j = json.loads(dest.read_text())
             else:
@@ -90,10 +100,16 @@ def comtrade() -> pd.DataFrame:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(json.dumps(j))
                 time.sleep(3)
+            if len(j.get("data") or []) >= LIMIT:
+                raise SystemExit(f"Comtrade {label} {y}: {len(j['data'])} rows, the preview's cap; the answer is truncated")
             for d in j.get("data") or []:
+                if d.get("partner2Code") not in (0, None) or d.get("motCode") not in (0, None) \
+                        or d.get("customsCode") not in ("C00", None):
+                    continue
                 rows.append({"series": label, "year": y, "reporter": d.get("reporterCode"),
                              "reporter_name": d.get("reporterDesc"), "partner": d.get("partnerCode"),
-                             "value_usd": d.get("primaryValue"), "flow": d.get("flowCode")})
+                             "value_usd": d.get("primaryValue"), "cif_usd": d.get("cifvalue"), "fob_usd": d.get("fobvalue"),
+                             "flow": d.get("flowCode"), "classification": d.get("classificationCode")})
     return pd.DataFrame(rows)
 
 
