@@ -28,9 +28,13 @@ SHEETS = {"JaBar": "32", "JaTim": "35", "JaTeng": "33", "D.I Yogya": "34", "Bant
 YEAR = 2019
 
 
+TYPOS = {"karang asern": "karangasem", "wonosoho": "wonosobo", "p a t i": "pati"}   # as spelled in the workbooks
+
+
 def norm(s: str) -> str:
     s = re.sub(r"\s+", " ", str(s)).strip().lower().replace("kab.", "").replace("kabupaten", "").strip()
-    return s.replace("kota adm.", "kota").replace("kota administrasi", "kota")
+    s = s.replace("kota adm.", "kota").replace("kota administrasi", "kota")
+    return TYPOS.get(s, s)
 
 
 def read(file: str) -> pd.DataFrame:
