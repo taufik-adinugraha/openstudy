@@ -1,0 +1,689 @@
+---
+/* Technical article — Case K, El Niño and Indonesia's rice.
+ *
+ * Data, method, every pre-registered check with its rule quoted as committed, the results,
+ * the first run's bug, the 2026/27 onset outlook, the limits and the sources. Every figure is
+ * imported from the records pipeline/export_web.py wrote from the check files; the rules are
+ * the strings validate.py carried into stats.json, so a rule on this page cannot differ from
+ * the one that was evaluated.
+ */
+import "../styles/tokens.css";
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./article.astro?raw";
+import OPS from "../data/operational.json";
+// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
+// the issue template arrive with the operational block, so neither is copied per template.
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+import C from "../data/checks.json";
+import S from "../data/summary.json";
+import MX from "../data/mechanism.json";
+import NAT from "../data/national.json";
+import M from "../data/map.json";
+import Mechanism from "../components/Mechanism.astro";
+import NationalChart from "../components/NationalChart.astro";
+import CheckFigure from "../components/CheckFigure.astro";
+import { day, pct, spct, sgn, fix, n, mt, word, STATUS } from "../lib/fmt.js";
+
+const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
+const cl = (id: string, i: number) => G[id].clauses[i];
+const th = (id: string) => G[id].threshold;
+const D = (id: string) => G[id].detail;
+const O = S.outlook;
+const T = S.thresholds;
+const P = S.paddy;
+const Z = S.zom;
+const lab = (s: number) => `${s}/${String((s + 1) % 100).padStart(2, "0")}`;
+const seasons = MX.seasons;
+const first = seasons[0].s, last = seasons[seasons.length - 1].s;
+const g1 = D("G-K1"), g2 = D("G-K2"), g3 = D("G-K3a"), g3b = D("G-K3b"), g4 = D("G-K4"), g5 = D("G-K5"), g6 = D("G-K6");
+const p4 = (x: number | null) => (x == null ? "no value" : x < 0.001 ? x.toFixed(4) : x.toFixed(3));
+const lastFall = NAT.large_falls[NAT.large_falls.length - 1];
+const EVENT = lab(lastFall.year - 1);
+const finalEnd = O.final_through;
+const prelimFrom = new Date(Date.parse(finalEnd + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+const rangePct = Math.round(O.range * 100);
+const skills = C.issue_dates.map((d: string) => `${day(d)}: ${fix(g4.skill_by_issue_day[d.slice(5)], 2)}`);
+const g4note = String(cl("G-K4", 1).note || "").replace(/^not evaluable:\s*/, "");
+const fr = g1.first_run;
+const frClauses = fr.clauses.map((c: any) => `${c.clause}: ${c.value == null ? "no value (NaN)" : fix(c.value, 3)}`);
+const pvsMax = g5.models.primary;
+const irrigatedN = g6.groups["irrigated-dominant"], rainfedN = g6.groups["rain-fed-dominant"];
+const excluded = S.excluded_little_paddy;
+const cities = excluded.filter((x: string) => x.startsWith("Kota")).length;
+const nonCity = excluded.filter((x: string) => !x.startsWith("Kota"));
+const notReg = M.regencies.filter((r: any) => r.st === "not_regency").map((r: any) => r.n);
+const counts = C.counts;
+const nProv = new Set(M.regencies.map((r: any) => r.p)).size;
+// Only the terms this article actually uses, scanned from its own source at build
+// time so no per-article list has to be kept in step by hand. The frontmatter is
+// excluded: variable names are not prose, and scanning them defined 'F1' and
+// 'median' on pages where no reader ever meets those words.
+const __glossary = glossaryFor(__src.slice(__src.indexOf('\n---', 3)));
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const Word = (k: number) => { const w = word(k); return w[0].toUpperCase() + w.slice(1); };
+const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's rice: the late-rain mechanism passes; `
+  + `the regency records of ${EVENT} do not show a measurably later or smaller harvest; the harvest outlook fails its `
+  + `backtest; the ${O.season} onset ranges, and why they are likely too narrow.`;
+---
+<html lang="en" data-case="elnino" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content={DESC} />
+    <meta name="twitter:description" content={DESC} />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content="El Niño and Indonesia's rice: late rains, and what the regency records can show" />
+    <title>El Niño and Indonesia's rice: late rains, and what the regency records can show</title>
+    <meta name="description" content={DESC} />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp dim">TECHNICAL ARTICLE · FREEZE <span class="nb">{S.freeze.short}</span></span>
+    </header>
+
+    <main id="content">
+    <article>
+      <div class="masthead">
+        <span class="eyebrow">METHODS &amp; VALIDATION · EL NIÑO AND INDONESIA'S RICE</span>
+        <h1>El Niño and Indonesia's rice: late rains, and what the regency records can show</h1>
+        <p class="standfirst">A warm Pacific delays the rains on Java; that link passes its
+        pre-registered check on {seasons.length} seasons of rainfall. The regency records of the last
+        El Niño, {EVENT}, do not show the main harvest arriving measurably later or the year's
+        harvested area measurably smaller, and the harvest outlook fails its backtest. The
+        {O.season} rain-onset ranges are published, with the reason they are likely too narrow.</p>
+        <div class="byline">
+          <span>Measurement: Taufik Adi Nugraha (openstudy.id)</span>
+          <span>Freeze {S.freeze.short}, {day(S.freeze.frozen.slice(0, 10), { year: true })}</span>
+        </div>
+      </div>
+
+      <details class="glossary" id="glossary">
+        <summary>
+          <span>Plain-language glossary</span>
+          <span class="gcount">{__glossary.length} terms this article uses</span>
+        </summary>
+        <p class="glossary-lede">
+          Written for someone who knows the subject and not this vocabulary. The instrument
+          and measurement terms come first, because those are the ones a specialist in the
+          subject has no reason to know; the statistics follow.
+        </p>
+        <dl>
+          {__glossary.map((g) => (
+            <div>
+              <dt>{g.term}</dt>
+              <dd>{g.plain}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+
+      <section class="abstract">
+        <h2>Abstract</h2>
+        <p><b>Question.</b> El Niño is back, with the warmest July–September Pacific in the
+        {first}–{last} record. Does it make Indonesia's rice harvest smaller, or only later?</p>
+        <p><b>Design.</b> {Word(C.total)} checks with fixed pass marks were committed before any was
+        evaluated; a fingerprint of the code and inputs (freeze {S.freeze.short}) is stamped on every
+        verdict. Rain onset per Java and Bali regency from five-day CHIRPS rainfall under BMKG's rule,
+        {lab(first)} to {lab(last)}; a regency panel of BPS harvested area for West and East
+        Java; national BPS production; a pseudo-real-time backtest of a January–April outlook.</p>
+        <p><b>Findings.</b> The mechanism check (G-K1) passes: the paddy-weighted Java onset anomaly
+        correlates with July–September Niño 3.4 at {fix(cl("G-K1", 0).value, 2)}, a line on Niño 3.4
+        beats the long-run average by {pct(cl("G-K1", 1).value)} out of sample, and {pct(cl("G-K1", 2).value)}
+        of {g1.regencies} regencies clear the regency mark. The calendar check (G-K2) fails: the median
+        regency's {EVENT} harvest centre moved {fix(g2.median_shift_weeks, 1)} weeks later than normal. The harvest-amount
+        check (G-K3a) fails with an estimate of the wrong sign. The rain-fed contrast (G-K3b) is
+        inconclusive. The outlook check (G-K4) fails with a skill of {fix(cl("G-K4", 0).value, 2)}, so
+        scenarios are published instead of a forecast. The price (G-K5) and farmer (G-K6) checks fail.
+        G-K0 cannot run; G-K7 to G-K9 are pending.</p>
+        <p><b>This season.</b> The onset outlook, issued {day(O.issued_date, { year: true })}, puts the
+        median regency's rains {Math.round(O.median_days_later)} days later than normal. This season's
+        July–September Niño 3.4, estimated at {fix(O.nino.estimate, 2)} °C, is beyond every season the
+        lines were fitted on (the highest, {lab(O.nino_record_max.season)}, was {fix(O.nino_record_max.value, 2)} °C),
+        so the outlook is an extrapolation and its ranges likely understate the uncertainty.</p>
+        <p><b>Reading.</b> The mechanism holds strongly. What the regency data cannot show is how much
+        a late onset delays or shrinks the harvest: the data are monthly, hold one strong El Niño, and
+        count harvested area, not production. That is a limit of the evidence, not evidence of no effect.</p>
+      </section>
+
+      <nav class="toc" aria-label="Sections">
+        <a href="#s1">1 Question</a><a href="#s2">2 Data</a><a href="#s3">3 Method</a>
+        <a href="#s4">4 Pre-registration</a><a href="#checks">5 Checks</a><a href="#first-run">6 First run</a>
+        <a href="#outlook">7 Outlook</a><a href="#s8">8 National</a><a href="#s9">9 Meaning</a>
+        <a href="#limits">10 Limits</a><a href="#sources">11 Sources</a>
+      </nav>
+
+      <section id="s1">
+        <h2><span class="num">1</span> The question, and the chain it rests on</h2>
+        <p>El Niño is thought to hurt Indonesian rice less by drying the rainy season than by making
+        the rains arrive late. Farmers wait for the rain to plant the main crop, so the January–April
+        harvest should come later and partly smaller. The chain has five links: a warm Pacific, a late
+        onset, late planting, a later and smaller harvest, higher prices. This study tests the links it
+        can measure with public data, regency by regency, and separates timing from amount throughout.</p>
+        <p>Naylor and colleagues found that ENSO sea-surface temperatures explain much of the
+        year-to-year variation in Java's main-season planting and production, and used a monsoon-onset
+        delay as the threshold for serious damage (<a href="#ref-naylor01">Naylor et al. 2001</a>;
+        <a href="#ref-naylor07">Naylor et al. 2007</a>). This study repeats the mechanism on a
+        regency grid with BMKG's own onset rule, and tests the harvest links on the regency statistics
+        BPS has published under its area-sampling method since {NAT.years[0].year}.</p>
+      </section>
+
+      <section id="s2">
+        <h2><span class="num">2</span> Data</h2>
+        <div class="tw">
+          <table>
+            <caption>Inputs. Every file is fingerprinted in the freeze; links in section 11.</caption>
+            <thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">Use</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Rainfall, five-day</th><td>CHIRPS v3 pentads (UCSB Climate Hazards Center), Java–Bali window; preliminary pentads after the last final one</td><td>onset per regency and season; the season so far (final to {day(finalEnd, { year: true })}, preliminary from {day(prelimFrom)} to {day(O.rain_through)})</td></tr>
+              <tr><th scope="row">Pacific</th><td>NOAA CPC ONI, and the weekly OISST Niño 3.4</td><td>each season's July–September Niño 3.4; this season's estimate</td></tr>
+              <tr><th scope="row">Paddy</th><td>{P.map}</td><td>weights: rain on the paddy, not on forest and town</td></tr>
+              <tr><th scope="row">Harvest</th><td>BPS KSA harvested area by regency and month, West and East Java; BPS national monthly production; BPS provincial production</td><td>calendar (G-K2), panel (G-K3a, G-K3b), outlook (G-K4), context</td></tr>
+              <tr><th scope="row">Season zones</th><td>BMKG zone polygons and normal onsets: the official set (normals {Z.zom342.normal_years[0]}–{Z.zom342.normal_years[1]}) and the {Z.zom699.normal_years[0]}–{Z.zom699.normal_years[1]} update</td><td>beside G-K0, not counted</td></tr>
+              <tr><th scope="row">Irrigation</th><td>Kementan Satu Data, irrigated and total paddy land by regency</td><td>rain-fed share (G-K3b), provincial groups (G-K6)</td></tr>
+              <tr><th scope="row">Prices</th><td>Bank Indonesia PIHPS (retail, not republished); World Bank Pink Sheet (Thai 5%); ECB euro rates for USD/IDR; BPS farm-gate paddy prices and the rural consumer price index</td><td>G-K5, R-K1, G-K6</td></tr>
+              <tr><th scope="row">Boundaries</th><td>BPS regency boundaries, as used by this site's poverty case</td><td>regency cells; the map ({n(M.points)} points after simplification)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><b>The paddy map is used only as a set of relative weights.</b> Inside Java and Bali's
+        regencies NESEA-Rice10 maps {fix(P.regency_total_mha, 2)} Mha of paddy ({fix(P.grid_total_mha, 2)} Mha over
+        the whole rainfall window), against {fix(P.official_paddy_land_mha, 2)} Mha of paddy land in the
+        ministry's figures, {pct(P.mapped_share_of_official)} of it. It says where paddy is, not how much.
+        {P.area_weighted} regencies have under {n(T.min_paddy_cells_ha)} ha of mapped paddy in their cells and fall back
+        to area weights; {P.area_weighted_cities} of them are cities.</p>
+      </section>
+
+      <section id="s3">
+        <h2><span class="num">3</span> Method</h2>
+        <h3>Onset</h3>
+        <p>A regency's rainfall is the mean of its CHIRPS cells weighted by the share of each cell
+        inside the regency, the cell's mapped paddy and the cosine of latitude. Pairs of pentads form
+        BMKG's dasarian. The onset is the first dasarian from 1 August with at least
+        {n(T.onset_dasarian_mm)} mm whose next {word(T.onset_following)} dasarian also reach it; none by 31 March
+        is censored at 1 April. The rice case's rule ({n(T.sensitivity_ten_day_mm)} mm in ten days, then no dry
+        spell) is computed beside it as the pre-registered sensitivity. Across {S.onset.regencies}
+        regencies and {S.onset.seasons[1] - S.onset.seasons[0] + 1} seasons the rule dates
+        {n(S.onset.status.onset)} onsets and censors {n(S.onset.status.censored)}.</p>
+        <p>The anomaly is the onset minus the regency's {T.climate_normal[0]}–{T.climate_normal[1]} mean,
+        detrended about the centre of that normal. A season's Niño 3.4 is NOAA's ONI centred on August of
+        its start year. The Java index is the paddy-weighted mean of the anomalies of Java regencies with
+        a distinct onset and at least {n(T.min_city_paddy_ha)} ha of paddy: BPS harvested area where the inputs
+        hold it, mapped paddy elsewhere. That leaves {g1.regencies}; {excluded.length} are excluded: {cities} cities,
+        {notReg.length} polygons in the boundary file that are a reservoir or forest rather than a
+        regency, and {nonCity.filter((x: string) => !notReg.includes(x)).join(" and ")}. In Yogyakarta, where only mapped paddy
+        was available, the map's under-count dropped Sleman.</p>
+        <h3>Harvest timing and amount</h3>
+        <p>The main-season harvest centre is the area-weighted mean month over January–June. Its
+        ENSO-neutral normal is each regency's level at zero ONI in a line fitted over the other crop
+        years of the panel. The panel regresses the log of crop-year harvested area (October–September) on the onset
+        anomaly in ten-day units, with regency and crop-year fixed effects and Conley errors that treat
+        regencies within {n(T.conley_km)} km in a year, and every year of one regency, as correlated.</p>
+        <h3>Outlook, prices, farmers</h3>
+        <p>The January–April outlook scales last year's January–April production by the panel's
+        January–April elasticity times Java and Bali's share of national production
+        ({pct(g4.java_share)}) and the change in the Java onset anomaly as known on each issue date. It is
+        backtested for target years {g4.targets[0]}–{g4.targets[g4.targets.length - 1]} at {word(C.issue_dates.length)} issue
+        dates a year ({C.issue_dates.map((d: string) => day(d)).join(", ")} for this season), using only what was known on each date. The price model regresses the log retail
+        price on the log import-parity price and a domestic supply anomaly, fitted to December 2022. The
+        farmer measure is each province's farm-gate price times production, both against 2018, deflated
+        by the rural consumer price index.</p>
+        <p>Tests are one-sided at {C.alpha} where a direction is stated, by permutation where the rule
+        allows ({n(T.permutations)} shuffles for G-K1 and G-K2), with a Holm adjustment across a check's sub-clauses.
+        A sub-clause passes when its pass mark is met and its adjusted probability is below {C.alpha}.</p>
+      </section>
+
+      <section id="s4">
+        <h2><span class="num">4</span> Pre-registration, and what was seen before</h2>
+        <p>The checks and their pass marks are in <code>pipeline/config.py</code>, committed before any
+        was evaluated; the choices they left open are in <code>pipeline/definitions.py</code>, committed
+        before each check's script first ran. Neither was changed after a result. Each run of the
+        pipeline is fingerprinted: the freeze record now holds {S.freeze.records} entries, and every
+        published verdict carries <code>{S.freeze.short}</code>. This page's export recomputes the
+        fingerprint without the export script itself and refuses to write if it differs, so the verdicts
+        shown here were computed from exactly the code and data on file.</p>
+        <p>Already seen when the checks were written:</p>
+        <ul>{S.disclosed.map((d: string) => <li>{d}</li>)}</ul>
+        <p>The national January–April falls were therefore known in advance. They motivated the question
+        and are shown as context (section 8), never as evidence for a check.</p>
+      </section>
+
+      <section id="checks">
+        <h2><span class="num">5</span> The checks, one by one</h2>
+        <p>{counts.pass} passed, {counts.fail} failed, {counts.pending} pending, {counts.disclosed}
+        inconclusive and disclosed. Each rule is quoted as committed.</p>
+
+        {C.gates.map((g: any) => (
+          <div class={`check ${STATUS[g.status].cls}`} id={g.id}>
+            <h3>
+              <span class="cid">{g.id}</span> {g.name}
+              <span class={`badge ${STATUS[g.status].cls}`}><span aria-hidden="true">{STATUS[g.status].glyph}</span> {STATUS[g.status].word}</span>
+            </h3>
+            <blockquote>{g.rule}</blockquote>
+            {g.clauses.length > 0 && (
+              <div class="tw">
+                <table class="clauses">
+                  <thead><tr><th scope="col">Sub-clause</th><th scope="col">Value</th><th scope="col">Pass mark</th><th scope="col">Probability (adjusted)</th><th scope="col">Result</th></tr></thead>
+                  <tbody>
+                    {g.clauses.map((c: any) => (
+                      <tr>
+                        <th scope="row">{c.clause}</th>
+                        <td class="val">{c.value == null ? "none" : fix(c.value, 3)}</td>
+                        <td class="val">{c.threshold == null ? "" : fix(c.threshold, 2)}</td>
+                        <td class="val">{c.p_holm != null ? p4(c.p_holm) : c.p != null ? p4(c.p) : ""}</td>
+                        <td>{c.pass ? "met" : "not met"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ))}
+      </section>
+
+      <section id="results">
+        <h2><span class="num">5a</span> What each result says</h2>
+
+        <h3 class="rh">G-K0 · Onset measure · pending</h3>
+        <p>The rule needs BMKG's observed onset per season zone and season. BMKG publishes each zone's
+        normal onset and its forecasts; its observed onsets appear only as island totals or as maps too
+        coarse for Java's zones. The check stays pending, and is not redefined; what it needs is
+        {D("G-K0").needs}.</p>
+        <p>Beside it, and not counted: the same rule applied to CHIRPS over each zone, against BMKG's
+        published normal onset. On the official set ({Z.zom342.zones} Java and Bali zones, normals
+        {Z.zom342.normal_years[0]}–{Z.zom342.normal_years[1]}) the rule on the zone's mean rainfall lands within one
+        dasarian of BMKG's normal in {pct(Z.zom342.within_1_climatology)} of zones (mean difference
+        {sgn(Z.zom342.mean_diff_climatology, 2)} dasarian); the median of season-by-season onsets does so in
+        {pct(Z.zom342.within_1_median)}. On the {Z.zom699.zones}-zone update the figures are
+        {pct(Z.zom699.within_1_climatology)} and {pct(Z.zom699.within_1_median)}. This is not independent
+        evidence of the rainfall: BMKG built its zones and normals partly from CHIRP satellite rainfall
+        blended with gauges. It checks that the rule is implemented as BMKG applies it.</p>
+
+        <h3 class="rh">G-K1 · Mechanism · passed</h3>
+        <p>On {g1.regencies} Java regencies and {seasons.length} seasons, the Java onset anomaly and
+        July–September Niño 3.4 have a rank correlation of {fix(cl("G-K1", 0).value, 3)}. Leave-one-year-out,
+        a line on Niño 3.4 has a mean absolute error of {fix(g1.loyo.mae_model, 1)} days against
+        {fix(g1.loyo.mae_climatology, 1)} for the long-run average, a gain of {pct(cl("G-K1", 1).value, 1)}. The
+        regency correlation reaches {th("G-K1").regency_rho} in {pct(cl("G-K1", 2).value, 1)} of regencies. All three
+        adjusted probabilities are {p4(cl("G-K1", 0).p_holm)} ({n(g1.permutations)} permutations of Niño 3.4 across
+        seasons: the smallest value this many shuffles can give, times the number of sub-clauses). {g1.censored} regency-seasons
+        were censored. Under the {n(T.sensitivity_ten_day_mm)} mm rule the three values are {g1.sensitivity_40mm.clauses.map((c: any) => fix(c.value, 3)).join(", ")},
+        and it passes too.</p>
+        <Mechanism MX={MX} O={O} idp="art-mech" view="scatter" />
+        <p class="figcap">Each dot is a season, {lab(first)} to {lab(last)}. The line is fitted to all of them;
+        its dashed extension runs to this season's estimated Niño 3.4, beyond every season on record.</p>
+        <figure><CheckFigure kind="rho" C={C} /><figcaption>The regency correlations. Median
+        {fix(MX.regency_rho_median, 2)}, lowest {fix(MX.regency_rho_min, 2)}, highest {fix(MX.regency_rho_max, 2)}.</figcaption></figure>
+
+        <h3 class="rh">G-K2 · Calendar · failed</h3>
+        <p>In {g2.regencies} West and East Java regencies, the median {EVENT} harvest centre sat
+        {fix(g2.median_shift_weeks, 2)} weeks later than its ENSO-neutral normal. {pct(cl("G-K2", 0).value)} of regencies
+        were {th("G-K2").weeks_late} weeks or more late, against a mark of {pct(th("G-K2").regency_share)}. The shift's
+        rank correlation with the regency's onset anomaly is {fix(cl("G-K2", 1).value, 3)} (mark {th("G-K2").rho}; probability
+        {p4(cl("G-K2", 1).p)} against {n(g2.permutations)} spatially autocorrelated surrogates of the onset map). The
+        sensitivities agree: January–May gives {pct(g2.sensitivity["months 1-5"].share_2wk)} of regencies at
+        {th("G-K2").weeks_late} weeks (median {fix(g2.sensitivity["months 1-5"].median_weeks, 2)}), February–June
+        {pct(g2.sensitivity["months 2-6"].share_2wk)} (median {fix(g2.sensitivity["months 2-6"].median_weeks, 2)}), and the
+        plain mean of the other years as the normal {pct(g2.sensitivity["plain mean of other years"].share_2wk)}.</p>
+        <figure><CheckFigure kind="calendar" C={C} /><figcaption>One dot per regency; hover for its name.
+        A shift of a week or two is close to the resolution of monthly data: a harvest centre is a weighted
+        mean of whole months.</figcaption></figure>
+
+        <h3 class="rh">G-K3a · Harvest amount · failed</h3>
+        <p>In the panel ({g3.primary.n} regency-years, {g3.primary.regencies} regencies), each ten days of late rain
+        goes with {spct(g3.primary.pct_per_10d / 100, 2)} crop-year harvested area (standard error
+        {fix(g3.primary.se, 2)} points; one-sided probability of a loss {p4(g3.primary.p_one_sided)}). The check needed a
+        loss of at least {th("G-K3a").min_effect_pct_per_10d}% with probability below {th("G-K3a").p}. With no loss
+        to compare against, the placebo clause cannot pass either (placebo mean {spct(g3.placebo.mean_pct / 100, 2)}).
+        The sensitivities do not rescue it: the {n(T.sensitivity_ten_day_mm)} mm onset gives {spct(g3.sensitivity.onset_40mm.pct_per_10d / 100, 2)}
+        (probability {p4(g3.sensitivity.onset_40mm.p_one_sided)}), and the estimate instrumented by predicted
+        exposure is {spct(g3.sensitivity.iv_predicted_exposure.pct_per_10d / 100, 1)} with a standard error of
+        {fix(g3.sensitivity.iv_predicted_exposure.se, 1)} points and a weak first stage. January–April area alone,
+        reported as timing and not as a check, moves {spct(g3.timing.pct_per_10d / 100, 2)} per ten days.</p>
+        <figure><CheckFigure kind="panel" C={C} TH={T} /><figcaption>Estimates with 90% intervals (the one-sided 5%
+        bound is the left end). The shaded region is the loss the check required.</figcaption></figure>
+
+        <h3 class="rh">G-K3b · Rain-fed vs irrigated · inconclusive, disclosed</h3>
+        <p>Adding the onset anomaly times the centred rain-fed share (mean {pct(g3b.rainfed_share.mean)}, from
+        {pct(g3b.rainfed_share.min)} to {pct(g3b.rainfed_share.max)}), the slope is {fix(g3b.gamma_pct_per_10d_per_rainfed_share, 2)}
+        points per ten days steeper going from all irrigated to all rain-fed (standard error {fix(g3b.se_pct, 2)},
+        one-sided probability {p4(g3b.p_one_sided)}; 90% interval {fix(g3b.ci90_pct[0], 2)} to {fix(g3b.ci90_pct[1], 2)}). That
+        is not "steeper", and the interval is wider than the ±{fix(g3b.no_difference_margin_pct, 2)} that "no difference"
+        requires, so the outcome is inconclusive, as the rule allows. The minimum detectable effect at this
+        precision is {fix(g3b.minimum_detectable_effect_pct, 2)} points.</p>
+
+        <h3 class="rh">G-K4 · Outlook · failed: scenarios, not a forecast</h3>
+        <p>Over {g4.issues} backtest issues the forecast's mean absolute error is {mt(g4.mae_forecast_t)} against
+        {mt(g4.mae_climatology_t)} for the average of the three previous January–Aprils: a skill of
+        {fix(cl("G-K4", 0).value, 3)}, where the mark is {th("G-K4").skill}. By issue date: {skills.join("; ")}. The
+        second clause, no worse than an El Niño composite, could not be evaluated: {g4note}. The backtest is scored
+        against {g4.scored_against}. As pre-registered, scenarios are published instead of a forecast.</p>
+        <figure><CheckFigure kind="backtest" C={C} /><figcaption>Each target year: what BPS recorded, the
+        benchmark, and the three forecasts issued before it. Hover for the values.</figcaption></figure>
+
+        <h3 class="rh">G-K5 · Prices · failed: split not identified</h3>
+        <p>Fitted on {pvsMax.fit_months} months to December 2022, the model stays within
+        ±{pct(th("G-K5").band)} of the retail price in {pct(pvsMax.share_within_band)} of the {pvsMax.test_months} months
+        of 2023–24 (the rule needs every month); its largest error is {pct(pvsMax.max_abs_error, 1)} and its mean
+        absolute error {pct(pvsMax.mape, 1)}. With a trend it manages {pct(g5.models.trend.share_within_band)}; with a
+        three-month supply anomaly {pct(g5.models.supply_3_months.share_within_band)}. The retail series is PIHPS,
+        whose terms do not allow republication, so only the model's errors are drawn. Reporting rule R-K1
+        still applies: the world and domestic parts of the fitted change are shown side by side, and the
+        part neither explains is the largest.</p>
+        <figure><CheckFigure kind="prices" C={C} /><figcaption>Model error each month, as a share of the
+        price paid. Below zero: the model predicts less than was paid.</figcaption></figure>
+
+        <h3 class="rh">G-K6 · Farmers · failed</h3>
+        <p>Real rice revenue in 2024 against 2018–2022 rose in the {irrigatedN} irrigated-dominant provinces (median
+        {spct(cl("G-K6", 0).value, 1)}) and also in the {rainfedN} rain-fed-dominant ones ({spct(cl("G-K6", 1).value, 1)}). The
+        check needed the second to fall. Higher farm-gate prices outweighed smaller harvests in most
+        provinces. {g6.run_history.charAt(0).toUpperCase() + g6.run_history.slice(1)}.</p>
+        <figure><CheckFigure kind="farmers" C={C} /><figcaption>One dot per province; hover for its price
+        and production change. A provincial measure cannot show households whose crop failed.</figcaption></figure>
+
+        <h3 class="rh">G-K7, G-K8, G-K9 · pending</h3>
+        <p>G-K7 needs controls fixed before the outcome, among them pre-season fertilizer quotas by
+        regency, which are on request from the Ministry of Agriculture and Pupuk Indonesia, and the
+        <i>Gernas</i> target list. G-K8 and G-K9 are true
+        pre-registrations about the {O.season} season: pumps against the dry-season deficit, and prices
+        against the shortfall. They wait for this season's data.</p>
+      </section>
+
+      <section id="first-run">
+        <h2><span class="num">6</span> The first run of G-K1, and why it was re-run</h2>
+        <p>The first run returned {fr.status === "fail" ? "a failure" : fr.status}. Its sub-clauses read:
+        {frClauses.join("; ")}. Every one of the {fr.regency_rho_nan} regency correlations was missing. The record
+        of what happened, as the check file carries it:</p>
+        <blockquote>{G["G-K1"].detail.run_history}</blockquote>
+        <p>Between the first run's freeze (<code>{S.first_run_diff.from}</code>, {S.first_run_diff.from_frozen}) and the
+        re-run's (<code>{S.first_run_diff.to}</code>, {S.first_run_diff.to_frozen}) the freeze records show one changed
+        file, {S.first_run_diff.code.join(", ")}, and {S.first_run_diff.inputs.length === 0 && S.first_run_diff.downloads.length === 0 ? "no changed input" : "changed inputs"}.
+        The pass marks and definitions did not move. A failure that turns into a pass after a fix deserves
+        suspicion, so the fix is small and checkable: the correlation function compared a series indexed by
+        season with an array indexed from zero, found no overlap, and returned no value; it now compares
+        plain arrays. The one sub-clause that did not use that function, the leave-one-year-out gain, gave
+        the same {fix(cl("G-K1", 1).value, 3)} in both runs.</p>
+      </section>
+
+      <section id="outlook">
+        <h2><span class="num">7</span> The {O.season} onset outlook</h2>
+        <p>G-K1 promised the season's onset range before the rains. For each of its {O.regencies} regencies, the
+        detrended onset anomaly is regressed on season Niño 3.4 over {lab(first)}–{lab(last)}; the season's onset is
+        that line at this season's Niño 3.4, put back on the regency's normal and trend. Its {rangePct}% range
+        comes from draws that combine the regency's own leave-one-year-out errors with the uncertainty in
+        this season's Niño 3.4. It was issued at {O.issued} and appended to a log that is never edited
+        (<a href={`${CASE_BASE}/data/outlook_onset_issues.json`}>the issue log</a>; <a href={`${CASE_BASE}/data/outlook_2026_27.csv`}>as a table</a>).
+        It will be scored against {O.scored_against}.</p>
+        <p>This season's July–September Niño 3.4 is not an ONI yet, so it is estimated from {O.nino.weeks}
+        weekly OISST values to {day(O.nino.through, { year: true })} (mean {fix(O.nino.weekly_mean_so_far, 2)} °C), mapped
+        to the ONI by a line fitted over earlier seasons: {fix(O.nino.estimate, 2)} °C with a standard deviation of
+        {fix(O.nino.sd, 2)}.</p>
+        <div class="caveat">
+          <p><b>This is an extrapolation.</b> The estimate is {fix(O.nino_excess_over_max, 2)} °C above the warmest
+          season in the {first}–{last} record ({lab(O.nino_record_max.season)}, {fix(O.nino_record_max.value, 2)} °C; next
+          {lab(O.nino_record_second.season)}, {fix(O.nino_record_second.value, 2)} °C). Every regency's straight line is
+          extended past anything it was fitted on, and the ranges are built from errors seen inside the fitted
+          range. They are likely too narrow. A line may also not stay straight that far out: onset cannot
+          move past the end of the season, and a very late start may behave differently from a late one.</p>
+        </div>
+        <p>The median regency's central estimate is {Math.round(O.median_days_later)} days later than normal; a
+        tenth of regencies are under {Math.round(O.p10_days_later)} and a tenth over {Math.round(O.p90_days_later)}. The
+        ranges are {O.min_range_days} to {O.max_range_days} days wide (median {Math.round(O.median_range_days)}). On the
+        record to {day(O.rain_through, { year: true })}, final CHIRPS to {day(finalEnd)} and preliminary from
+        {day(prelimFrom)}, no regency's rains had begun ({O.begun} of {O.regencies}). The outlook was issued under
+        freeze <code>{O.freeze_digest}</code>; the only change from there to <code>{S.freeze.short}</code> is
+        {O.outlook_code_change_since_its_freeze.code.join(", ")}, the correlation fix, which the outlook does not call.</p>
+      </section>
+
+      <section id="s8">
+        <h2><span class="num">8</span> National context: later, not only lost</h2>
+        <p>BPS's national monthly production (the {NAT.unit}) is descriptive here and was seen before the
+        checks. January–April fell {NAT.large_falls.map((f: any) => `${spct(f.jan_apr_change, 1)} in ${f.year}`).join(" and ")};
+        May–December rose {NAT.large_falls.map((f: any) => `${spct(f.may_dec_change, 1)}`).join(" and ")} in the same years.
+        The regency panel was built to test whether that pattern follows the onset; at its resolution, it
+        does not show it.</p>
+        <NationalChart NAT={NAT} idp="art-nat" />
+      </section>
+
+      <section id="s9">
+        <h2><span class="num">9</span> What this does and does not show</h2>
+        <p><b>Findings.</b> Late rains follow a warm Pacific on Java, strongly and almost everywhere. In
+        {EVENT}, the regency records of West and East Java do not show the main harvest arriving measurably
+        later where the rains were later, nor a smaller crop-year harvested area. A simple onset-driven outlook
+        of national January–April production does worse than a three-year average. The price rise of
+        {EVENT} is not split by the model, and provincial rice revenue rose in both irrigated- and
+        rain-fed-dominant provinces.</p>
+        <p><b>What the findings do not show.</b> That El Niño does not delay or shrink the harvest. The
+        regency data are monthly, so a shift of one or two weeks is close to their resolution. They hold one
+        strong El Niño, and regencies share weather, so the {g3.primary.regencies} regencies are not that many
+        independent observations. They count harvested area: a field harvested late in the same month, or
+        harvested with a poor yield, counts the same. And the national January–April falls, which were
+        known in advance, sit beside all of this unexplained by the regency tests.</p>
+      </section>
+
+      <section id="limits">
+        <h2><span class="num">10</span> Limits</h2>
+        <ul>
+          <li>CHIRPS is weaker over steep terrain and where gauges are sparse; the last weeks of this season are preliminary.</li>
+          <li>The paddy map under-counts paddy land, so it is used only as relative weights, and its under-count removed Sleman from G-K1.</li>
+          <li>Regency harvests are harvested area by month for West and East Java only; Central Java is annual.</li>
+          <li>BPS's current method starts in {NAT.years[0].year}: one strong El Niño in the panel, and no earlier El Niño season for the outlook's composite benchmark.</li>
+          <li>The outlook's backtest is scored against current BPS revisions, not first releases.</li>
+          <li>The price model is a border-price model for a managed market; it failed out of sample.</li>
+          <li>Farmer results are for provinces, and household outcomes overlap rice aid, cash transfers and the 2024 election.</li>
+          <li>BMKG's observed onsets per zone are not public, so the onset measure is not checked against them.</li>
+          <li>This season's Niño 3.4 is outside the record the onset lines were fitted on.</li>
+        </ul>
+      </section>
+
+      <section id="sources">
+        <h2><span class="num">11</span> Sources</h2>
+        <ul class="refs">
+          <li>Climate Hazards Center, UCSB. CHIRPS v3 pentads, final and preliminary. <a href="https://data.chc.ucsb.edu/products/CHIRPS/v3.0/">data.chc.ucsb.edu/products/CHIRPS/v3.0</a>. Method: Funk et al. (2015), <i>Scientific Data</i> 2, 150066, <a href="https://doi.org/10.1038/sdata.2015.66">doi:10.1038/sdata.2015.66</a>.</li>
+          <li>NOAA Climate Prediction Center. <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">ONI</a> and <a href="https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for">weekly Niño indices</a>.</li>
+          <li>Han, J. et al. NESEA-Rice10, paddy rice maps of Northeast and Southeast Asia, {P.map}. Zenodo, <a href={`https://doi.org/${P.doi}`}>doi:{P.doi}</a>, CC BY 4.0.</li>
+          <li>BPS (Statistics Indonesia). KSA harvested area by regency and month; national and provincial rice production; farm-gate paddy prices; rural consumer price index. <a href="https://webapi.bps.go.id/">webapi.bps.go.id</a>.</li>
+          <li>BMKG. Season zones (zona musim) and normal onsets; <i>Pemutakhiran Zona Musim 1991–2020</i>. <a href="https://www.bmkg.go.id/">bmkg.go.id</a>.</li>
+          <li>Ministry of Agriculture, Satu Data. Irrigated and total paddy land by regency. <a href="https://satudata.pertanian.go.id/">satudata.pertanian.go.id</a>.</li>
+          <li>Bank Indonesia. PIHPS national food prices (all rights reserved; used, cited, not republished). <a href="https://www.bi.go.id/hargapangan">bi.go.id/hargapangan</a>.</li>
+          <li>World Bank. Commodity price data (Pink Sheet), Thai 5% rice. <a href="https://www.worldbank.org/en/research/commodity-markets">worldbank.org/en/research/commodity-markets</a>. ECB euro reference rates via <a href="https://api.frankfurter.app/">frankfurter.app</a>.</li>
+          <li id="ref-naylor01">Naylor, R. L. et al. (2001). Using El Niño/Southern Oscillation climate data to predict rice production in Indonesia. <i>Climatic Change</i>. <a href="https://doi.org/10.1023/A:1010662115348">doi:10.1023/A:1010662115348</a>.</li>
+          <li id="ref-naylor07">Naylor, R. L. et al. (2007). Assessing risks of climate variability and climate change for Indonesian rice agriculture. <i>PNAS</i>. <a href="https://doi.org/10.1073/pnas.0701825104">doi:10.1073/pnas.0701825104</a>.</li>
+          <li>Conley, T. G. (1999). GMM estimation with cross sectional dependence. <i>Journal of Econometrics</i>. <a href="https://doi.org/10.1016/S0304-4076(98)00084-0">doi:10.1016/S0304-4076(98)00084-0</a>.</li>
+          <li>Wagner, H. H. and Dray, S. (2015). Generating spatially constrained null models for irregularly spaced data using Moran spectral randomization. <i>Methods in Ecology and Evolution</i>. <a href="https://doi.org/10.1111/2041-210X.12407">doi:10.1111/2041-210X.12407</a>.</li>
+          <li>The study proposal, the pre-registration (<code>pipeline/config.py</code>) and the definitions (<code>pipeline/definitions.py</code>): <a href={`${OPS.report.repo}/tree/main/cases/el-nino-rice`}>the case in the repository</a>.</li>
+        </ul>
+      </section>
+
+      <footer class="end">
+        <a class="cta" href={`${CASE_BASE}/`}>← Dashboard</a>
+      </footer>
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </article>
+
+    <div id="tip" hidden></div>
+
+    <section class="colophon">
+      <div>
+        <h3>Measurement</h3>
+        <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b> (openstudy.id): data pipelines, the checks, the outlook, the visualizations.</p>
+        <p class="sm">Implementation was AI-assisted (Claude), under the builder's direction. The checks
+        and their pass marks were committed before any was evaluated, and every check is published with
+        its outcome, including the failures.</p>
+      </div>
+    </section>
+    </main>
+
+    <style is:global>
+      body { margin: 0; background: var(--ground); color: var(--ink);
+        font-family: var(--font-body); line-height: 1.7; -webkit-font-smoothing: antialiased; }
+      *, *::before, *::after { box-sizing: border-box; }
+      a { color: var(--accent); }
+      a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      code { font-size: 0.86em; color: var(--ink); }
+      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between;
+        align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--ground) 92%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .bar .home { display: inline-flex; align-items: center; gap: 0.5rem; margin-right: auto; padding-right: 1rem;
+        font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
+        color: var(--ink, #E8EAED); text-decoration: none; }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .bar .nb { white-space: nowrap; }
+      .bar { padding-left: max(24px, calc((100% - 50rem) / 2 + 24px)); padding-right: max(24px, calc((100% - 50rem) / 2 + 24px)); }
+      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp.dim { color: var(--ink-muted); }
+      @media (max-width: 30rem) { .bar { font-size: 0.72rem; } .bar .stamp { font-size: 0.64rem; } }
+
+      article { max-width: 50rem; margin: 0 auto; padding: 0 clamp(16px, 4vw, 24px) 8vh; }
+      .masthead { padding: 56px 0 28px; border-bottom: 1px solid var(--hairline); }
+      .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--accent); }
+      h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4.6vw, 2.8rem); line-height: 1.12; letter-spacing: -0.02em; margin: 16px 0 18px; }
+      .standfirst { font-size: 1.1rem; margin: 0 0 22px; }
+      .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data); font-size: 0.74rem;
+        letter-spacing: 0.06em; color: var(--ink-muted); text-transform: uppercase; }
+      .abstract { margin: 32px 0; padding: 24px 26px; border: 1px solid var(--hairline); border-left: 3px solid var(--accent);
+        border-radius: var(--radius); background: var(--surface); }
+      .abstract h2 { font-family: var(--font-data); font-size: 0.76rem; letter-spacing: 0.16em; color: var(--accent); margin: 0 0 14px; text-transform: uppercase; }
+      .abstract p { margin: 0 0 12px; font-size: 0.97rem; }
+      .abstract p:last-child { margin-bottom: 0; }
+      .toc { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 18px; margin-bottom: 20px;
+        border-bottom: 1px solid var(--hairline); font-family: var(--font-data); font-size: 0.76rem; }
+      .toc a { text-decoration: none; color: var(--ink-muted); }
+      .toc a:hover { color: var(--accent); }
+      section { margin: 52px 0; }
+      h2 { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.25; margin: 0 0 18px; display: flex; gap: 14px; align-items: baseline; }
+      h3 { font-family: var(--font-display); font-size: 1.1rem; margin: 26px 0 10px; }
+      .num { font-family: var(--font-data); font-size: 0.9rem; color: var(--accent); flex: none; }
+      p { margin: 0 0 16px; }
+      b { color: var(--ink); font-weight: 600; }
+      ul { padding-left: 1.2rem; }
+      li { margin-bottom: 6px; }
+      blockquote { margin: 8px 0 12px; padding: 8px 14px; border-left: 2px solid var(--hairline); color: var(--ink-muted);
+        font-size: 0.9rem; font-style: italic; }
+      .caveat { border-left: 3px solid var(--disclosed); background: var(--surface); padding: 12px 16px; border-radius: 0 var(--radius) var(--radius) 0; margin: 16px 0; }
+      .caveat p { margin: 0; }
+      .check { padding: 4px 0 6px 16px; border-left: 3px solid var(--hairline); margin: 0 0 18px; }
+      .check.pass { border-left-color: var(--pass); }
+      .check.fail { border-left-color: var(--fail); }
+      .check.pending { border-left-color: var(--pending); border-left-style: dashed; }
+      .check.disclosed { border-left-color: var(--disclosed); }
+      .check h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 10px 0 4px; }
+      .cid { font-family: var(--font-data); font-size: 0.85rem; color: var(--ink-muted); }
+      .badge { margin-left: auto; font-family: var(--font-data); font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; font-weight: 500; }
+      .badge.pass { color: var(--pass); } .badge.fail { color: var(--fail); } .badge.pending { color: var(--pending); } .badge.disclosed { color: var(--disclosed); }
+      .rh { font-size: 1.05rem; margin-top: 34px; }
+      .tw { overflow-x: auto; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.86rem; margin: 6px 0 12px; }
+      caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding-bottom: 6px; }
+      th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+      thead th { color: var(--ink-muted); font-weight: 500; }
+      tbody th { font-weight: 500; }
+      td.val { text-align: right; font-family: var(--font-data); font-size: 0.8rem; white-space: nowrap; }
+      figure { margin: 20px 0 26px; padding: 16px 16px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      figcaption, .figcap { font-size: 0.85rem; color: var(--ink-muted); margin-top: 10px; line-height: 1.55; }
+      .refs li { font-size: 0.9rem; margin-bottom: 10px; }
+      .end { margin-top: 40px; }
+      .cta { font-family: var(--font-data); font-size: 0.8rem; text-decoration: none; }
+      #tip { position: fixed; z-index: 60; pointer-events: none; max-width: 20rem; padding: 6px 9px; border: 1px solid var(--hairline);
+        border-radius: 4px; background: var(--surface-raised); color: var(--ink); font-size: 0.8rem; line-height: 1.45; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+      .colophon { max-width: var(--content-width, 72rem); margin: 0 auto; padding: 3rem 5vw 4rem; border-top: 1px solid var(--hairline);
+        display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+      .colophon h3 { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem; color: var(--accent); }
+      .colophon p { margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.55; color: var(--ink-muted); }
+      .colophon .sm { font-size: 0.78rem; }
+
+  .glossary { max-width: 46rem; margin: 2rem auto 2.5rem; padding: 0;
+    border: 1px solid var(--hairline, #2a2a2a); background: rgba(255,255,255,0.015); }
+  .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex;
+    flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+    font-size: 0.95rem; font-weight: 600; color: var(--ink, #e8ede9); }
+  .glossary > summary:hover { color: var(--accent, #6fc7d6); }
+  .glossary > summary { list-style: none; }
+  .glossary > summary::-webkit-details-marker { display: none; }
+  .glossary > summary::before { content: "\25B8"; color: var(--accent, #6fc7d6);
+    font-size: 0.85em; line-height: 1.4; }
+  .glossary[open] > summary::before { content: "\25BE"; }
+  .glossary > summary:focus-visible { outline: 2px solid var(--accent, #6fc7d6);
+    outline-offset: 2px; }
+  .glossary .gcount { font-size: 0.78rem; font-weight: 400;
+    color: var(--ink-muted, #93a198); }
+  .glossary-lede { margin: 0 1.1rem 1.1rem; font-size: 0.88rem; line-height: 1.6;
+    color: var(--ink-muted, #93a198); }
+  .glossary dl { margin: 0; padding: 0 1.1rem 1.2rem; display: grid; gap: 1rem; }
+  .glossary dt { font-weight: 600; font-size: 0.93rem; color: var(--ink, #e8ede9); }
+  .glossary dd { margin: 0.25rem 0 0; font-size: 0.91rem; line-height: 1.6;
+    color: var(--ink-muted, #93a198); }
+    </style>
+
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+      /* External links open in a new tab and say so; internal ones never do. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!(a instanceof HTMLAnchorElement) || !a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+      /* Hover text for the check figures: any mark with data-tip. */
+      const tip = document.getElementById("tip");
+      if (tip) {
+        document.querySelectorAll("[data-tip]").forEach((el) => {
+          el.addEventListener("pointermove", (e) => {
+            const ev = e as PointerEvent;
+            tip.textContent = (el as HTMLElement).dataset.tip || "";
+            tip.hidden = false;
+            let x = ev.clientX + 14, y = ev.clientY + 14;
+            if (x + tip.offsetWidth > innerWidth - 8) x = ev.clientX - tip.offsetWidth - 14;
+            if (y + tip.offsetHeight > innerHeight - 8) y = ev.clientY - tip.offsetHeight - 14;
+            tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+          });
+          el.addEventListener("pointerleave", () => { tip.hidden = true; });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <script src="/assistant.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,371 @@
+---
+// Case K dashboard — El Niño and Indonesia's rice.
+//
+// Four things, in the order a reader needs them: the pre-registered checks at a glance;
+// "waiting for the rain", the 2026/27 onset outlook per regency; forty-five seasons of
+// Java's rains beside the Pacific; and the national harvest split into January-April and
+// the rest of the year. Every figure is imported from the records pipeline/export_web.py
+// wrote from the case's check files (freeze-verified), never typed.
+import "../styles/tokens.css";
+import OPS from "../data/operational.json";
+// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
+// the issue template arrive with the operational block, so neither is copied per template.
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(
+      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+import C from "../data/checks.json";
+import S from "../data/summary.json";
+import MX from "../data/mechanism.json";
+import NAT from "../data/national.json";
+import M from "../data/map.json";
+import RainMap from "../components/RainMap.astro";
+import WaitingCurve from "../components/WaitingCurve.astro";
+import Mechanism from "../components/Mechanism.astro";
+import NationalChart from "../components/NationalChart.astro";
+import { day, pct, spct, fix, word, STATUS } from "../lib/fmt.js";
+
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
+const cl = (id: string, i: number) => G[id].clauses[i];
+const th = (id: string) => G[id].threshold;
+const O = S.outlook;
+const CN = C.counts;
+const rangePct = Math.round(O.range * 100);
+const lab = (s: number) => `${s}/${String((s + 1) % 100).padStart(2, "0")}`;
+const seasons = MX.seasons;
+const first = seasons[0].s, last = seasons[seasons.length - 1].s;
+const warmest = [...seasons].sort((a: any, b: any) => b.nino - a.nino).slice(0, 5);
+const warmestAllLate = warmest.every((d: any) => d.a > 0);
+const falls = NAT.large_falls;
+const finalEnd = O.final_through;
+const prelimFrom = (() => { const d = new Date(Date.parse(finalEnd + "T00:00:00Z") + 86400000); return d.toISOString().slice(0, 10); })();
+const g2 = G["G-K2"].detail, g3 = G["G-K3a"].detail, g3b = G["G-K3b"].detail, g4 = G["G-K4"].detail,
+  g5 = G["G-K5"].detail, g6 = G["G-K6"].detail, g1 = G["G-K1"].detail;
+const zom = S.zom.zom342;
+const outRows = M.regencies.filter((r: any) => r.st === "outlook").sort((a: any, b: any) => a.o.central.localeCompare(b.o.central) || a.n.localeCompare(b.n));
+
+// One line per check, built from its record. Thresholds come from the pre-registration
+// (config.GATES, exported with each check), results from the check's own file.
+const RESULT: Record<string, string> = {
+  "G-K0": `Cannot run as written: BMKG publishes no observed onset per season zone. Beside it, not counted: CHIRPS under BMKG's rule lands within one dasarian of BMKG's normal onset in ${pct(zom.within_1_climatology)} of ${zom.zones} Java and Bali zones.`,
+  "G-K1": `Rank correlation ${fix(cl("G-K1", 0).value, 2)} (needs ${th("G-K1").rho}). Predicts each season ${pct(cl("G-K1", 1).value)} better than the average (needs ${pct(th("G-K1").loyo_mae_gain)}). Holds in ${pct(cl("G-K1", 2).value)} of ${g1.regencies} regencies (needs ${pct(th("G-K1").regency_share)}).`,
+  "G-K2": `Median regency's 2023/24 harvest ${fix(g2.median_shift_weeks, 1)} weeks later than normal. ${pct(cl("G-K2", 0).value)} of ${g2.regencies} regencies were ${th("G-K2").weeks_late} or more weeks late (needs ${pct(th("G-K2").regency_share)}); the shift barely follows the onset (${fix(cl("G-K2", 1).value, 2)}, needs ${th("G-K2").rho}).`,
+  "G-K3a": `${spct(g3.primary.pct_per_10d / 100, 2)} harvested area per ten days late: the wrong sign, and not distinguishable from zero. It needed a loss of at least ${th("G-K3a").min_effect_pct_per_10d}%.`,
+  "G-K3b": `From all-irrigated to all-rain-fed the slope changes by ${fix(g3b.gamma_pct_per_10d_per_rainfed_share, 2)} points, well within chance. This data could only detect a difference of ${fix(g3b.minimum_detectable_effect_pct, 1)} points or more.`,
+  "G-K4": `Skill ${fix(cl("G-K4", 0).value, 2)} against the average of the last three years (needs ${th("G-K4").skill}): worse than that simple benchmark. Published as scenarios, not a forecast.`,
+  "G-K5": `The price model stayed within ${pct(th("G-K5").band)} in ${pct(cl("G-K5", 0).value)} of ${g5.models.primary.test_months} test months (needs every month). World and domestic parts not identified.`,
+  "G-K6": `Real rice revenue rose in 2024 in irrigated-dominant provinces (median ${spct(cl("G-K6", 0).value)}) and also in rain-fed-dominant ones (${spct(cl("G-K6", 1).value)}); the check needed the second to fall.`,
+  "G-K7": "Not yet run. It needs pre-season fertilizer quotas by regency, which are on request, and the Gernas target list.",
+  "G-K8": "Pre-registered for the 2026 dry season. Regency pump allocations are on request.",
+  "G-K9": "Pre-registered for 2026–27. It needs this season's prices and harvest.",
+};
+---
+
+<html lang="en" data-case="elnino" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content="Late rains follow a warm Pacific on Java, and this season's Pacific is warmer than any on record. The 2026/27 rain-onset ranges for every Java regency, and the checks that decide what can and cannot be said about the harvest." />
+    <meta name="twitter:description" content="Late rains follow a warm Pacific on Java, and this season's Pacific is warmer than any on record. The 2026/27 rain-onset ranges for every Java regency, and the checks that decide what can and cannot be said about the harvest." />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content="Waiting for the rain — El Niño and Indonesia's rice" />
+    <title>Waiting for the rain — El Niño and Indonesia's rice</title>
+    <meta name="description" content="Late rains follow a warm Pacific on Java, and this season's Pacific is warmer than any on record. The 2026/27 rain-onset ranges for every Java regency, and the checks that decide what can and cannot be said about the harvest." />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp dim">EL NIÑO AND RICE · OUTLOOK ISSUED <span class="nb">{day(O.issued_date, { short: true, year: true }).toUpperCase()}</span></span>
+    </header>
+
+    <main id="content">
+      <section class="hero wrap">
+        <p class="eyebrow">Java and Bali · the {O.season} rainy season · dashboard</p>
+        <h1>Waiting for the rain</h1>
+        <p class="lede">
+          On Java the rains start late after a warm Pacific: that link held in every clause of its
+          check. This season's Pacific is warmer than any season on record. In the last El Niño the
+          regency records do not show the harvest arriving measurably later or smaller, and the
+          harvest outlook failed its backtest, so it is not issued as a forecast.
+        </p>
+        <div class="tiles">
+          <div class="tile">
+            <span class="tl">Rains expected later than normal, median regency</span>
+            <span class="tv">+{Math.round(O.median_days_later)} days</span>
+            <span class="ts">central estimate for {O.regencies} Java regencies; each has a {rangePct}% range</span>
+          </div>
+          <div class="tile">
+            <span class="tl">July–September Niño 3.4, this season</span>
+            <span class="tv">{fix(O.nino.estimate, 2)} °C</span>
+            <span class="ts">estimated; the warmest of {first}–{last} was {lab(O.nino_record_max.season)} at {fix(O.nino_record_max.value, 2)}</span>
+          </div>
+          <div class="tile">
+            <span class="tl">Regencies whose rains have begun</span>
+            <span class="tv">{O.begun} of {O.regencies}</span>
+            <span class="ts">on the record to {day(O.rain_through)}; from {day(prelimFrom)} preliminary</span>
+          </div>
+          <div class="tile">
+            <span class="tl">Pre-registered checks</span>
+            <span class="tv">{CN.pass} of {C.total} passed</span>
+            <span class="ts">{CN.fail} failed · {CN.pending} pending · {CN.disclosed} inconclusive</span>
+          </div>
+        </div>
+        <div class="reading">
+          <p><b>What the evidence shows.</b> A warmer Pacific in July–September is followed by later
+          rains on Java, season after season and regency by regency. In 2023/24, the last strong El
+          Niño, the median regency's main harvest came {fix(g2.median_shift_weeks, 1)} weeks later
+          than normal, short of the check's mark, and the year's harvested area did not fall
+          measurably where the rains came later.</p>
+          <p><b>What it does not show.</b> That El Niño leaves the harvest alone. BPS counts regency
+          harvests by month, so a shift of a week or two is hard to see; the regency record holds
+          one strong El Niño; and it counts harvested area, not tonnes of rice. Nationally, the
+          January–April harvest did fall in 2024, and the rest of the year made up part of it.</p>
+        </div>
+      </section>
+
+      <section class="wrap" id="checks">
+        <h2>The checks at a glance</h2>
+        <p class="sub">Written down and committed before any was evaluated; a failed check is shown as
+        failed. Each check's full rule, as committed, is quoted on the <a href={`${CASE_BASE}/article/#checks`}>technical page</a>.
+        Every verdict carries the freeze <code>{S.freeze.short}</code>, the fingerprint of the code and
+        data it was computed from.</p>
+        <ul class="checks">
+          {C.gates.map((g: any) => (
+            <li class={`chk ${STATUS[g.status].cls}`}>
+              <div class="chk-top">
+                <span class="chk-id">{g.id}</span>
+                <span class="chk-name">{g.name}</span>
+                <span class={`badge ${STATUS[g.status].cls}`}><span aria-hidden="true">{STATUS[g.status].glyph}</span> {STATUS[g.status].word}</span>
+              </div>
+              <p>{RESULT[g.id]}</p>
+              <span class="chk-kind">{g.kind === "preregistration" ? "about an outcome that does not exist yet" : "about past events"}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="note">G-K1's first run returned no correlation at all, because of a bug in how two
+        series were lined up; it was fixed and re-run with the thresholds, definitions and inputs
+        unchanged. <a href={`${CASE_BASE}/article/#first-run`}>What happened, in full.</a></p>
+      </section>
+
+      <section class="wrap" id="rain">
+        <h2>Waiting for the rain</h2>
+        <p class="sub">The outlook was issued on {day(O.issued_date, { year: true })}, before any
+        regency's rains had begun, and it will be scored against the record when they do. Each
+        regency's range comes from its own line on Niño 3.4 over {first}–{last}, with that line's
+        past errors and the uncertainty in this season's Niño 3.4.</p>
+        <div class="callout warn">
+          <p><b>This season is outside the record.</b> Its July–September Niño 3.4 is estimated at
+          {fix(O.nino.estimate, 2)} °C from {O.nino.weeks} weekly readings to {day(O.nino.through)},
+          {fix(O.nino_excess_over_max, 2)} °C above the warmest season the lines were fitted on
+          ({lab(O.nino_record_max.season)}, {fix(O.nino_record_max.value, 2)} °C). So every line is
+          extended beyond anything it has seen, and the ranges, built only from past errors, are
+          likely too narrow.</p>
+        </div>
+        <RainMap M={M} O={O} idp="dash-map" csv={`${CASE_BASE}/data/outlook_2026_27.csv`} />
+        <WaitingCurve M={M} O={O} idp="dash-wait" />
+        <details class="tablebox">
+          <summary>Every regency's range, as a table</summary>
+          <div class="tw">
+            <table>
+              <caption>The {O.season} onset outlook, issued {day(O.issued_date, { year: true })}, sorted by central estimate</caption>
+              <thead><tr><th scope="col">Regency</th><th scope="col">Province</th><th scope="col">Normal start</th><th scope="col">Central estimate</th><th scope="col">{rangePct}% range</th><th scope="col">Days later</th><th scope="col">Rain since 1 August, mm (normal)</th></tr></thead>
+              <tbody>
+                {outRows.map((r: any) => (
+                  <tr><th scope="row">{r.n}</th><td>{r.p}</td><td>{day(r.o.normal, { short: true })}</td><td>{day(r.o.central, { short: true })}</td><td>{day(r.o.lo, { short: true })} – {day(r.o.hi, { short: true })}</td><td class="num">{Math.round(r.o.later)}</td><td class="num">{r.rain ? `${Math.round(r.rain.mm)} (${Math.round(r.rain.normal_mm)})` : ""}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <p class="note">Rain on each regency's paddy is CHIRPS: final to {day(finalEnd)}, preliminary
+        from {day(prelimFrom)} to {day(O.rain_through)}. The outlook was issued under freeze
+        <code>{O.freeze_digest}</code>; between that and the checks' freeze <code>{S.freeze.short}</code>
+        the only change is {O.outlook_code_change_since_its_freeze.code.join(", ")} (the correlation
+        fix), which the outlook does not use. The outlook covers the {O.regencies} Java regencies
+        the mechanism check tested; cities with too little paddy, and Bali, are shown hatched.</p>
+      </section>
+
+      <section class="wrap" id="record">
+        <h2>{seasons.length} seasons of late rains</h2>
+        <p class="sub">Each season's start of the rains on Java, against the regency's own
+        {S.thresholds.climate_normal[0]}–{S.thresholds.climate_normal[1]} normal, with the slow
+        drift over the decades removed and each regency weighted by its paddy. In each of the
+        {word(warmest.length)} warmest seasons on record the rains came {warmestAllLate ? "late" : "late in most"}.
+        The rank correlation with July–September Niño 3.4 is {fix(cl("G-K1", 0).value, 2)}.</p>
+        <Mechanism MX={MX} O={O} idp="dash-mech" />
+      </section>
+
+      <section class="wrap" id="national">
+        <h2>Later, and partly made up later in the year</h2>
+        <p class="sub">BPS's national monthly production, split at the end of April. January–April
+        fell {falls.map((f: any) => `${spct(f.jan_apr_change, 1)} in ${f.year}`).join(" and ")},
+        while May–December rose {falls.map((f: any) => `${spct(f.may_dec_change, 1)}`).join(" and ")}
+        in the same years. These national figures were seen before the checks were written, so
+        they are context here, not evidence for any check.</p>
+        <NationalChart NAT={NAT} idp="dash-nat" />
+      </section>
+
+      <section class="wrap onward">
+        <p>For the same story in plain words, see <a href={`${CASE_BASE}/plain/`}>the plain-language page</a>.
+        The data, each check's rule as committed, the results in full, the first-run bug and the
+        limits are on <a href={`${CASE_BASE}/article/`}>the technical article</a>.</p>
+      </section>
+
+      <section class="colophon">
+        <div>
+          <h3>Measurement</h3>
+          <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b> (openstudy.id): the data, the checks, this dashboard.</p>
+          <p class="sm">Implementation was AI-assisted (Claude), under the builder's direction. The
+          checks and their pass marks were committed before any was evaluated.</p>
+        </div>
+        <div>
+          <h3>Sources</h3>
+          <p class="sm">Rainfall: CHIRPS (UCSB Climate Hazards Center). Pacific: NOAA CPC. Paddy map:
+          NESEA-Rice10. Harvests and production: BPS. Season zones: BMKG. Boundaries: BPS. Full
+          citations on the <a href={`${CASE_BASE}/article/#sources`}>technical page</a>.</p>
+        </div>
+      </section>
+
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </main>
+
+    <style is:global>
+      body { margin: 0; background: var(--ground); color: var(--ink);
+        font-family: var(--font-body); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+      *, *::before, *::after { box-sizing: border-box; }
+      a { color: var(--accent); }
+      a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      code { font-size: 0.86em; color: var(--ink); }
+
+      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between;
+        align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--ground) 92%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .bar .home { display: inline-flex; align-items: center; gap: 0.5rem; margin-right: auto; padding-right: 1rem;
+        font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
+        color: var(--ink, #E8EAED); text-decoration: none; }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .bar .nb { white-space: nowrap; }
+      .bar { padding-left: max(24px, calc((100% - var(--content-width)) / 2 + 24px));
+        padding-right: max(24px, calc((100% - var(--content-width)) / 2 + 24px)); }
+      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp.dim { color: var(--ink-muted); }
+      @media (max-width: 30rem) { .bar { font-size: 0.72rem; } .bar .stamp { font-size: 0.64rem; } }
+
+      .wrap { max-width: var(--content-width); margin: 0 auto; padding: 0 clamp(16px, 4vw, 24px); }
+      main > section.wrap { margin: 0 auto 72px; }
+      .hero { padding-top: 56px; }
+      .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0; }
+      h1 { font-family: var(--font-display); font-size: clamp(2.1rem, 5vw, 3.3rem); line-height: 1.08; letter-spacing: -0.02em; margin: 14px 0 16px; }
+      h2 { font-family: var(--font-display); font-size: clamp(1.35rem, 3vw, 1.75rem); line-height: 1.2; margin: 0 0 10px; }
+      .lede { font-size: 1.13rem; max-width: 46rem; margin: 0 0 28px; }
+      .sub { color: var(--ink-muted); max-width: 50rem; margin: 0 0 20px; }
+      .note { color: var(--ink-muted); font-size: 0.86rem; max-width: 52rem; margin: 16px 0 0; }
+
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px; margin: 0 0 24px; }
+      .tile { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid var(--hairline);
+        border-radius: var(--radius); background: var(--surface); }
+      .tl { font-size: 0.82rem; color: var(--ink-muted); }
+      .tv { font-family: var(--font-body); font-weight: 600; font-size: 1.9rem; line-height: 1.15; color: var(--ink); }
+      .ts { font-size: 0.78rem; color: var(--ink-muted); line-height: 1.45; }
+      .reading { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 12px 28px; max-width: 64rem; }
+      .reading p { margin: 0; font-size: 0.97rem; }
+      .reading b { color: var(--ink); }
+
+      .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px;
+        grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); }
+      .chk { padding: 14px 16px 12px; border: 1px solid var(--hairline); border-left-width: 3px;
+        border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; }
+      .chk.pass { border-left-color: var(--pass); }
+      .chk.fail { border-left-color: var(--fail); }
+      .chk.pending { border-left-color: var(--pending); border-left-style: dashed; }
+      .chk.disclosed { border-left-color: var(--disclosed); }
+      .chk-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+      .chk-id { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
+      .chk-name { font-weight: 600; }
+      .badge { margin-left: auto; font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.04em;
+        padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+      .badge.pass { color: var(--pass); }
+      .badge.fail { color: var(--fail); }
+      .badge.pending { color: var(--pending); }
+      .badge.disclosed { color: var(--disclosed); }
+      .chk p { margin: 8px 0 8px; font-size: 0.88rem; line-height: 1.5; }
+      .chk-kind { margin-top: auto; font-size: 0.74rem; color: var(--ink-muted); }
+
+      .callout { border-left: 3px solid var(--disclosed); background: var(--surface); padding: 12px 16px;
+        border-radius: 0 var(--radius) var(--radius) 0; margin: 0 0 18px; max-width: 58rem; }
+      .callout p { margin: 0; font-size: 0.95rem; }
+      .callout b { color: var(--ink); }
+
+      .tablebox { margin: 18px 0 0; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      .tablebox > summary { cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 0.92rem; }
+      .tablebox .tw { overflow-x: auto; padding: 0 12px 12px; }
+      table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+      caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding: 4px 0 8px; }
+      th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+      thead th { color: var(--ink-muted); font-weight: 500; }
+      tbody th { font-weight: 500; }
+      td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-data); font-size: 0.8rem; }
+
+      .onward p { max-width: 50rem; }
+      .colophon { max-width: var(--content-width); margin: 0 auto; padding: 2.4rem clamp(16px, 4vw, 24px) 1rem;
+        border-top: 1px solid var(--hairline); display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+      .colophon h3 { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+        margin: 0 0 0.6rem; color: var(--accent); }
+      .colophon p { margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.55; color: var(--ink-muted); }
+      .colophon b { color: var(--ink); font-weight: 600; }
+      .colophon .sm { font-size: 0.8rem; }
+    </style>
+
+    <button type="button" class="totop" aria-label="Back to top">
+      <span aria-hidden="true">&uarr;</span> Top
+    </button>
+    <script>
+      /* External links open in a new tab and say so; internal ones never do. */
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        if (!(a instanceof HTMLAnchorElement) || !a.host || a.host === location.host) continue;
+        a.target = "_blank";
+        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        a.rel = [...rels].join(" ");
+        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !a.hasAttribute("aria-label")) a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <script src="/assistant.js" defer></script>
+  </body>
+</html>

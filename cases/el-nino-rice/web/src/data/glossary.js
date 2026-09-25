@@ -1,0 +1,873 @@
+/**
+ * One definition per term, for the whole site.
+ *
+ * Written for someone who knows their own subject and not this vocabulary — an economist
+ * who studies food security has no reason to know what backscatter is, and asking her to
+ * learn it before she can read a claim about rice is the wrong way round.
+ *
+ * Rules for entries, so they stay useful:
+ *   - one or two sentences, no formulae, no other jargon inside a definition
+ *   - say what it is FOR, not just what it is
+ *   - where a term is routinely misread, say what it does not mean
+ *
+ * Articles render only the terms they actually use (see glossaryFor), so this file is the
+ * single source of truth and no page can drift from it.
+ */
+
+export const GLOSSARY = {
+  // ── instruments and data sources ────────────────────────────────────────
+  "Sentinel-1": {
+    term: "Sentinel-1",
+    plain: "A European radar satellite. Because radar makes its own signal it sees through cloud and at night, which matters in a country that is cloudy for half the year.",
+  },
+  "Sentinel-5P": {
+    term: "Sentinel-5P",
+    plain: "A European satellite that measures gases in the atmosphere rather than surfaces — used for air quality rather than land.",
+  },
+  "Black Marble": {
+    term: "Black Marble",
+    plain: "NASA's processed night-lights product: how much light each patch of ground emits at night, cleaned of moonlight and cloud. Used as an indirect signal of economic activity.",
+  },
+  VIIRS: {
+    term: "VIIRS",
+    plain: "The instrument on the satellites that records night lights. Different versions of the same instrument are not interchangeable, which is why the year matters more than the brightness.",
+  },
+  radar: {
+    term: "radar",
+    plain: "Instead of photographing reflected sunlight, the satellite sends its own microwave pulse and listens for the echo. It works through cloud and at night; it does not see colour.",
+  },
+  backscatter: {
+    term: "backscatter",
+    plain: "How much of a radar pulse bounces back. Smooth wet surfaces return little, rough vegetation returns more — which is how flooded rice fields can be told from dry ones.",
+  },
+  InSAR: {
+    term: "InSAR",
+    plain: "Comparing radar images of the same place taken weeks apart, precisely enough to measure ground that has sunk by millimetres.",
+  },
+  GDELT: {
+    term: "GDELT",
+    plain: "A public archive of news coverage worldwide, machine-read for who and what is mentioned. It records what was reported, not what happened.",
+  },
+  ERA5: {
+    term: "ERA5",
+    plain: "A reconstructed record of past weather — a model reconciled with observations to give a consistent history of wind, rain and temperature.",
+  },
+  GTFS: {
+    term: "GTFS",
+    plain: "The standard file format transport operators publish timetables in. It says when a bus is scheduled, not when it arrives.",
+  },
+  FWI: {
+    term: "Fire Weather Index",
+    plain: "A long-established weather-based measure of how easily fires start and spread. Any new fire model has to beat it to be worth having.",
+  },
+
+  // ── what a radar measurement actually is ────────────────────────────────
+  VV: {
+    term: "VV and VH",
+    plain: "Two ways the radar listens. VV sends and receives the same way up and responds mostly to how wet and smooth the ground is — a flooded field goes dark. VH listens the other way up and responds to structure, so it rises as a canopy grows. Reading the two together is how a flooded paddy can be told from a growing crop.",
+  },
+  "γ⁰": {
+    term: "γ⁰ (gamma nought)",
+    plain: "The standardised strength of the returned radar signal, corrected for terrain so a hillside is comparable with a plain. It is what \"how bright the radar sees this field\" means numerically.",
+  },
+  look: {
+    term: "a look",
+    plain: "One pass of the satellite over a field. More looks means the crop's cycle is sampled more often; too few and a short stage — flooding, heading — can happen entirely between two looks and never be seen.",
+  },
+  revisit: {
+    term: "revisit",
+    plain: "How many days pass between looks at the same field. It sets the finest thing the method can detect: a 12-day revisit cannot resolve a stage that lasts a week.",
+  },
+  "C-band": {
+    term: "C-band and X-band",
+    plain: "Radar wavelengths. C-band (Sentinel-1) penetrates a canopy further and suits whole-field crop monitoring; X-band is shorter, sees finer structure, and behaves differently over the same rice — which is why results from the two are not interchangeable.",
+  },
+  "incidence angle": {
+    term: "incidence angle",
+    plain: "How steeply the radar looks down at the ground. The same field returns a different value at a different angle, so passes from different orbits cannot be compared until this is corrected.",
+  },
+  F1: {
+    term: "F1 score",
+    plain: "One number combining precision and recall, for when a model must both find the real cases and avoid false alarms. It hides which of the two is weak, so it is reported alongside them rather than instead.",
+  },
+
+  // ── models ──────────────────────────────────────────────────────────────
+  "gradient boosting": {
+    term: "gradient boosting",
+    plain: "A machine-learning method that builds many small, deliberately weak rules and adds them up. Strong at prediction; it does not explain why, and it cannot see anything absent from its inputs.",
+  },
+  "random forest": {
+    term: "random forest",
+    plain: "A machine-learning method that averages many decision trees grown on different slices of the data, which makes it steadier than any single tree.",
+  },
+  "quantile regression": {
+    term: "quantile regression",
+    plain: "Instead of predicting one number, it predicts a range — for example the 10th and 90th percentile — so the uncertainty is part of the answer.",
+  },
+  "small-area estimation": {
+    term: "small-area estimation",
+    plain: "Producing estimates for places too small for the survey to measure directly, by borrowing strength from similar places. The estimate is always less certain than the survey it came from.",
+  },
+  nowcast: {
+    term: "nowcast",
+    plain: "An estimate of what a statistic is doing right now, before the official figure is published. It is a forecast of the present, not the future.",
+  },
+  deseason: {
+    term: "deseasonalise",
+    plain: "Removing the regular yearly pattern — the monsoon, the harvest, Ramadan — so what is left is the change that is not just the calendar.",
+  },
+  elasticity: {
+    term: "elasticity",
+    plain: "How much one thing moves when another moves by one percent. An elasticity near zero means the two barely track each other.",
+  },
+
+  // ── how a model is judged ───────────────────────────────────────────────
+  baseline: {
+    term: "baseline",
+    plain: "The dumbest sensible answer, used as the thing to beat — for example \"this year looks like last year\". A model that cannot beat its baseline has added nothing, however good its score looks alone. Careful: in the radar sections the same word means something else entirely — a reference level a signal is measured against, as in \"3 dB below the cell's own baseline\".",
+  },
+  "hold-out": {
+    term: "hold-out",
+    plain: "Data deliberately kept away from the model while it learns, then used to test it. Without one, a model is graded on the answers it was shown.",
+  },
+  "cross-validation": {
+    term: "cross-validation",
+    plain: "Testing repeatedly, each time holding back a different slice of the data, so the score does not depend on one lucky split.",
+  },
+  "leave-one-province-out": {
+    term: "leave-one-province-out",
+    plain: "A strict test: the model never sees the province it is being scored on. Neighbouring places resemble each other, so an ordinary random split quietly lets the answer leak in and flatters the model.",
+  },
+  fold: {
+    term: "fold",
+    plain: "One slice of the data in a repeated test. How the slices are drawn can matter more to the score than the model does.",
+  },
+  leakage: {
+    term: "leakage",
+    plain: "When information the model should not have had reaches it during training — a neighbour, a later date, the answer itself. It produces good scores and useless predictions.",
+  },
+  "R²": {
+    term: "R² (r-squared)",
+    plain: "How much of the variation the model accounts for. 1 is perfect, 0 is no better than guessing the average, and below 0 is worse than guessing the average — which does happen.",
+  },
+  RMSE: {
+    term: "RMSE",
+    plain: "Typical size of the error, in the units of the thing being measured, with big misses weighted heavily.",
+  },
+  MAE: {
+    term: "MAE",
+    plain: "Average size of the error, in the units of the thing being measured, treating all misses alike.",
+  },
+  AUC: {
+    term: "AUC",
+    plain: "For yes/no predictions: the chance the model ranks a real case above a non-case. 0.5 is a coin toss. It flatters models when the thing being predicted is rare.",
+  },
+  ROC: {
+    term: "ROC",
+    plain: "The curve behind AUC, trading off catching real cases against raising false alarms.",
+  },
+  precision: {
+    term: "precision",
+    plain: "Of the cases the model flagged, how many were real. It can always be raised by flagging fewer things, which is why it is never reported alone.",
+  },
+  recall: {
+    term: "recall",
+    plain: "Of the real cases, how many the model found. Precision and recall pull against each other.",
+  },
+  Brier: {
+    term: "Brier score",
+    plain: "Scores a probability rather than a yes/no — it rewards being confident when right and punishes being confident when wrong. Lower is better.",
+  },
+  Spearman: {
+    term: "Spearman correlation",
+    plain: "Whether two lists put things in the same order, ignoring the actual values. Useful when the ranking matters more than the number.",
+  },
+  residual: {
+    term: "residual",
+    plain: "What the model got wrong at one place or time — the observed value minus the predicted one. Patterns in the residuals show what the model cannot see.",
+  },
+  intercept: {
+    term: "intercept",
+    plain: "The part of a prediction that is the same for everything, before any input is considered. A prediction that is mostly intercept is mostly a constant wearing a model's clothes.",
+  },
+
+  // ── inequality and economics ────────────────────────────────────────────
+  Gini: {
+    term: "Gini coefficient",
+    plain: "One number for how unequally something is spread: 0 is everyone equal, 1 is one person holding it all.",
+  },
+  Palma: {
+    term: "Palma ratio",
+    plain: "What the richest tenth has, divided by what the poorest 40% has. More sensitive to the two ends than the Gini.",
+  },
+  Pareto: {
+    term: "Pareto front",
+    plain: "The set of options where you cannot improve one goal without giving up another — cheaper but less efficient, or the reverse. It is a menu of trade-offs, not a single best answer.",
+  },
+  exergy: {
+    term: "exergy",
+    plain: "The useful part of energy — how much work it could actually do, given the surrounding temperature. Efficiency measured this way exposes waste that ordinary efficiency hides.",
+  },
+  isentropic: {
+    term: "isentropic efficiency",
+    plain: "How close a real compressor comes to the ideal, lossless one. Around 0.65 means a third of the effort goes to heat and friction rather than compression.",
+  },
+
+  // ── statistics a reader meets in passing ────────────────────────────────
+  calibration: {
+    term: "calibration",
+    plain: "Adjusting a model's output so it lines up with a trusted measurement. It can genuinely fix a scale error — or quietly force agreement and teach you nothing, which is why the before-and-after is always published here.",
+  },
+  percentile: {
+    term: "percentile",
+    plain: "The value below which a given share of cases fall. The 90th percentile is the level only one case in ten exceeds.",
+  },
+  median: {
+    term: "median",
+    plain: "The middle value: half are higher, half lower. Unlike an average, one extreme case cannot drag it.",
+  },
+  interquartile: {
+    term: "interquartile range",
+    plain: "The span covering the middle half of the cases, ignoring the extremes at both ends.",
+  },
+  "confidence interval": {
+    term: "confidence interval",
+    plain: "A range the true value is likely to sit in, given how much data there is. A wide interval is not a failure — it is the honest width of what the data supports.",
+  },
+  bootstrap: {
+    term: "bootstrap",
+    plain: "Re-drawing the same data thousands of times to see how much an answer wobbles. It turns one estimate into a range without assuming the shape of the errors.",
+  },
+  autocorrelation: {
+    term: "autocorrelation",
+    plain: "When nearby measurements resemble each other — yesterday's weather, the next village. It makes ordinary statistics overconfident, because near-duplicates are counted as independent evidence.",
+  },
+  sensitivity: {
+    term: "sensitivity (analysis)",
+    plain: "Changing an assumption on purpose to see how much the answer moves. If a conclusion depends on a choice nobody can justify, this is what exposes it.",
+  },
+  log1p: {
+    term: "log transform",
+    plain: "Compressing a scale so that large values stop dominating. It helps a model fit, and it also drags predictions toward the middle — which matters when the extremes are the thing you cared about.",
+  },
+
+  // ── remote sensing, in passing ──────────────────────────────────────────
+  composite: {
+    term: "composite",
+    plain: "One image assembled from many passes over the same place, so cloud and noise average out. Composites built by different methods are not comparable, even from the same satellite.",
+  },
+  raster: {
+    term: "raster",
+    plain: "A grid of cells covering the ground, each holding one measurement. The cell size sets the finest thing the data can possibly show.",
+  },
+  orbit: {
+    term: "orbit (ascending/descending)",
+    plain: "Whether the satellite passed heading north or south. It looks from a different angle each way, so measurements from the two are never mixed.",
+  },
+  dB: {
+    term: "decibel (dB)",
+    plain: "A ratio on a compressed scale, used for radar strength. Because it is compressed, averaging decibels is not the same as averaging the underlying signal — and doing it the wrong way biases whole regions.",
+  },
+
+  // ── Indonesian institutions and surveys ─────────────────────────────────
+  BPS: {
+    term: "BPS",
+    plain: "Badan Pusat Statistik, Indonesia's national statistics agency. Its published figures are the benchmark every case here is scored against.",
+  },
+  BMKG: {
+    term: "BMKG",
+    plain: "Indonesia's meteorology, climatology and geophysics agency — the official source for weather and earthquakes.",
+  },
+  BNPB: {
+    term: "BNPB",
+    plain: "Indonesia's national disaster management agency, which acts on flood, fire and earthquake information.",
+  },
+  Susenas: {
+    term: "Susenas",
+    plain: "Indonesia's national socio-economic household survey. It is what the official poverty rate is measured from, and its sample size sets the smallest area that figure can honestly describe.",
+  },
+  KSA: {
+    term: "KSA",
+    plain: "BPS's area sampling framework for rice — field observers reporting crop stage on sampled plots. It is the official harvest figure a satellite estimate has to answer to.",
+  },
+  GRDP: {
+    term: "GRDP / PDRB",
+    plain: "Gross regional domestic product: the economic output of one province or regency. Published annually, long after the year it describes, which is why a faster estimate is wanted.",
+  },
+
+  // ── terms the checker found in published prose, undefined ───────────────
+  Bayesian: {
+    term: "Bayesian",
+    plain: "An approach that starts from what was already believed and updates it with new evidence, ending with a range of plausible answers rather than a single number.",
+  },
+  ensemble: {
+    term: "ensemble",
+    plain: "Running the same model many times with slightly different starting points, and reading the spread of results as the uncertainty.",
+  },
+  coherence: {
+    term: "coherence",
+    plain: "How stable a radar echo stays between two passes. High coherence means the ground has not changed much, which is what makes measuring millimetres of movement possible; vegetation destroys it.",
+  },
+  speckle: {
+    term: "speckle",
+    plain: "The grainy noise in every radar image, as strong as the signal itself in a single pixel. It is why radar measurements are averaged over an area before they mean anything.",
+  },
+  zonal: {
+    term: "zonal statistics",
+    plain: "Summarising a grid of measurements inside a boundary — the average brightness within one regency, say. The boundary version matters: districts split over time, so the same name can mean different areas in different years.",
+  },
+  pemekaran: {
+    term: "pemekaran",
+    plain: "The splitting of an Indonesian district or province into new ones. It means a place's boundary changed, so a rise in any total may be an administrative event rather than a real one.",
+  },
+  Podes: {
+    term: "Podes",
+    plain: "Indonesia's village potential census — a periodic count of facilities and conditions in every village. It reaches below the level household surveys can describe.",
+  },
+  NDVI: {
+    term: "NDVI",
+    plain: "A greenness index from satellite imagery, high where leaves are dense. It saturates: beyond a certain thickness of canopy it stops distinguishing more growth.",
+  },
+  "fixed effects": {
+    term: "fixed effects",
+    plain: "Letting every place or year have its own baseline level, so the model compares within a place over time rather than between places. It removes differences it cannot see, and also removes the ability to say anything about them.",
+  },
+
+  // ── the eleven ops/assistant gaps found, September 2026 ─────────────────
+  // A reader asked the assistant what RADD meant. It refused, correctly — the word was
+  // nowhere in this file — and in refusing it pointed at a real hole: the forest case
+  // used the acronym in published prose and never said what it stood for. Running the
+  // check properly surfaced ten more of the same kind. Every one is an acronym a reader
+  // meets on a written-for-anyone page, which is the page written for the person least
+  // likely to already know it.
+  RADD: {
+    term: "RADD",
+    plain: "Radar for Detecting Deforestation — a forest-loss alert built from radar rather than ordinary photography, so it keeps working through cloud and smoke, which is when forest is most often cleared. Alerts are published weekly.",
+  },
+  CAMS: {
+    term: "CAMS",
+    plain: "The Copernicus Atmosphere Monitoring Service, Europe's public service for the composition of the air. Where no ground sensor exists, what it offers is a model's estimate rather than a measurement — a different kind of number, and one worth labelling as such.",
+  },
+  EAC4: {
+    term: "EAC4",
+    plain: "CAMS's reanalysis of atmospheric composition: a physics model run over past years and pulled towards whatever observations existed at the time, producing a complete gridded record where real measurements are patchy. Complete is not the same as measured.",
+  },
+  FIRMS: {
+    term: "FIRMS",
+    plain: "NASA's Fire Information for Resource Management System, a near-real-time feed of hotspots detected from orbit. It records where a satellite saw heat — not what was burning, and not who lit it.",
+  },
+  DAAC: {
+    term: "ORNL DAAC",
+    plain: "One of NASA's subject archives, run at Oak Ridge National Laboratory, holding biogeochemical and land data. A citation ending in a DAAC is naming the archive that stores a dataset, not the instrument that produced it.",
+  },
+  HDX: {
+    term: "HDX",
+    plain: "The Humanitarian Data Exchange, run by the UN's humanitarian affairs office, where agencies publish datasets for a crisis or a country. It stores and versions other people's data rather than producing any of its own.",
+  },
+  "COD-AB": {
+    term: "COD-AB",
+    plain: "Common Operational Dataset – Administrative Boundaries: the boundary set humanitarian agencies agree to share for a country so that everybody's maps line up. It is chosen so figures can be compared, which is not always the same as being the most current boundary.",
+  },
+  KRL: {
+    term: "KRL",
+    plain: "Kereta Rel Listrik, Greater Jakarta's electric commuter rail. The oldest and by far the longest of the region's rail networks, reaching well past the city into Bogor, Bekasi and Tangerang, and the only one most commuters can actually reach.",
+  },
+  MRT: {
+    term: "MRT",
+    plain: "Jakarta's metro, opened in 2019. Newer and far shorter than the commuter rail, so the number of people living near it is small next to the size of the region.",
+  },
+  LRT: {
+    term: "LRT",
+    plain: "Light rail — two separate short systems in Greater Jakarta, one run by the city and one by the national operator. Smaller again in reach than the metro.",
+  },
+  PDNS: {
+    term: "PDNS",
+    plain: "Pusat Data Nasional Sementara, Indonesia's interim national data centre. It appears here as the subject of a June 2024 ransomware attack, which is one of the news events this case measures coverage of.",
+  },
+
+  // ── ADDED FROM READER TESTING, 2026-09-05 ──────────────────────────────
+  // Each term below was named by a reader persona as a word they did not know, in at least
+  // two of three runs. That bar exists because a single run's list of unknown terms shared
+  // no words at all with the next run's: the count reproduced, the list did not, so only
+  // what recurs is acted on.
+  //
+  // "regency" is the one that matters and the one this file made hardest to see. kabupaten
+  // was already defined, IN TERMS OF the word regency, while regency itself had no entry —
+  // the glossary explained the Indonesian word to a reader who could not look up the
+  // English one, on four plain pages that use it throughout.
+  regency: {
+    term: "regency",
+    plain: "The English name for a kabupaten: the administrative level below a province, and the level Indonesia publishes most official statistics at. A regency is not a city — cities are counted separately here, and on several of these cases they behave differently enough to be reported on their own.",
+  },
+  "average precision": {
+    term: "average precision",
+    plain: "One number for how well a ranking puts the rare thing near the top, across every cut-off at once. It is the measure to ask for when what is being predicted is uncommon — a fire, a harvest week — because a score that can be earned by answering \"no\" to everything will not survive it.",
+  },
+  IGS14: {
+    term: "IGS14",
+    plain: "The global reference frame that satellite positions are measured against. Ground movement only means something relative to a frame: a place can be sinking against IGS14 while looking perfectly still against a nearby marker that is sinking with it.",
+  },
+  "affine transformation": {
+    term: "affine transformation",
+    plain: "A fixed stretch and shift applied to a whole set of coordinates at once — the same correction everywhere, with no bending. It lines one survey up with another, and by construction it cannot absorb an error that varies from place to place.",
+  },
+  // ── Indonesian administrative units ─────────────────────────────────────
+  kabupaten: {
+    term: "kabupaten",
+    plain: "An Indonesian regency — the administrative level below a province, and the level most official statistics are published at.",
+  },
+  kecamatan: {
+    term: "kecamatan",
+    plain: "An Indonesian sub-district, below a regency. Official poverty figures are not published at this level, which is why estimating them there is both useful and risky.",
+  },
+  concession: {
+    term: "concession",
+    plain: "A licensed area a company may operate in — for palm, timber or mining. Who holds which concession is often not public, which limits what can be attributed to whom.",
+  },
+
+  // ── terms the articles use and nothing defined, found by ops/glossary undefined ──
+  //
+  // Written from how each one is actually used in the article that uses it, not from the
+  // term alone. Several are this site's own coinages rather than field vocabulary — a
+  // reader will not find "alert budget" or "receptor-day" in a textbook, which is exactly
+  // why leaving them undefined was the worse option.
+  "cell-day": {
+    term: "cell-day",
+    plain: "One grid square on one day — the unit the fire model is scored on. Three seasons of a 0.25\u00b0 Indonesian grid come to millions of them, and almost none contain a fire, which is why accuracy is a useless measure here.",
+  },
+  "alert budget": {
+    term: "alert budget",
+    plain: "How many places you are willing to send someone to look. Fixing it at 1% of cell-days asks a fairer question than \u201chow accurate is the model\u201d: out of the hundred alerts a patrol team can actually act on, how many are real fires.",
+  },
+  "receptor-day": {
+    term: "receptor-day",
+    plain: "One place on one day, taken as the point smoke arrived at. Trajectories are run backwards from it to ask where that air had been, so the count of receptor-days is the number of separate arrival events tested.",
+  },
+  "episode days": {
+    term: "episode days",
+    plain: "The days a haze episode was actually running, as opposed to every day in the calendar. Scoring only these avoids flattering a method with the many quiet days it would get right by saying nothing happened.",
+  },
+  "half-width": {
+    term: "ensemble half-width",
+    plain: "How far apart a bundle of trajectories has spread by a given travel time \u2014 the distance from their own centre. It is the honest error bar on \u201cthe smoke came from there\u201d: 24 km after six hours, 177 km after three days.",
+  },
+  "day lead": {
+    term: "lead time",
+    plain: "How far ahead a warning is issued. A one-day lead is a far easier problem than a seven-day lead, so a skill figure means nothing until you know which one it was measured at.",
+  },
+  "day-of-year": {
+    term: "day-of-year climatology",
+    plain: "A baseline that predicts each date from what usually happens on that date \u2014 the average of past years, with no knowledge of this year at all. Beating it is the minimum a forecasting model has to do to be worth running.",
+  },
+  "fire-occurrence": {
+    term: "fire occurrence",
+    plain: "Whether a fire started in a place on a day \u2014 a yes-or-no event, not an area burned or an amount of smoke. Predicting occurrence and predicting severity are different problems with different baselines.",
+  },
+  "station-hours": {
+    term: "station-hour",
+    plain: "One monitoring station for one hour, the unit air-quality forecasts are scored on. Twenty thousand station-hours can come from a handful of stations over a long period, so the count alone does not tell you how many places were covered.",
+  },
+  "co-located": {
+    term: "co-located",
+    plain: "Two instruments placed close enough together to be measuring the same air, so their readings can be compared directly. Without it, a disagreement between sensors cannot be told apart from a real difference between places.",
+  },
+  "absolute error": {
+    term: "mean absolute error",
+    plain: "The average size of the mistakes, ignoring whether each was too high or too low. It is in the same units as the thing being predicted, which makes it easier to judge than a squared measure.",
+  },
+  "asset index": {
+    term: "asset index",
+    plain: "A score built from what a household owns \u2014 roof material, a motorbike, a fridge. It is a stand-in for wealth that a survey can collect quickly, and it is not the same thing as income or spending.",
+  },
+  "wealth index": {
+    term: "wealth index",
+    plain: "The same idea as an asset index, as published by the DHS household surveys. Models predict it far better than they predict what people actually spend, which is the distinction most satellite-poverty claims blur.",
+  },
+  "poverty headcount": {
+    term: "poverty headcount",
+    plain: "The share of people below the poverty line \u2014 a count of who falls short, not a measure of how far short they fall. Two districts with the same headcount can have very different depths of poverty.",
+  },
+  "monetary headcount": {
+    term: "monetary headcount",
+    plain: "A poverty count defined by money \u2014 spending or income against a line \u2014 rather than by assets. It is the harder thing to see from orbit, because a satellite sees what a place looks like, not what its households can afford.",
+  },
+  "nominal poverty": {
+    term: "nominal poverty line",
+    plain: "The poverty line in plain rupiah, before adjusting for prices differing between places. Two regencies on the same nominal line are not equally poor if one is far more expensive to live in.",
+  },
+  "price level": {
+    term: "price level",
+    plain: "How expensive it is to live in a place, relative to elsewhere. Ignoring it makes remote areas look richer than they are, because the same money buys less there.",
+  },
+  "explained variance": {
+    term: "explained variance",
+    plain: "How much of the variation in the thing being predicted the model accounts for. A high figure against an asset index and a low one against consumption is the usual pattern, and quoting only the first overstates what the model can do.",
+  },
+  "feature families": {
+    term: "feature family",
+    plain: "A group of inputs of the same kind \u2014 all the night-lights measures, all the land-cover measures. Grouping them shows whether a model leans on one source or genuinely combines several.",
+  },
+  "rank correlation": {
+    term: "rank correlation",
+    plain: "Agreement about ORDER rather than about values \u2014 whether two measures put the same places at the top, regardless of the numbers attached. Useful when the units are not comparable and only the ranking is being claimed.",
+  },
+  "cross-section": {
+    term: "cross-section",
+    plain: "A comparison across places at one moment in time, as opposed to following the same place as it changes. The two answer different questions, and a relationship visible across places often weakens within one.",
+  },
+  "log lights": {
+    term: "log lights",
+    plain: "Night-light brightness on a logarithmic scale, so a doubling counts the same whether it starts from dim or bright. It is what makes the relationship with economic output roughly a straight line.",
+  },
+  "cumulative-opportunity": {
+    term: "cumulative-opportunity measure",
+    plain: "A count of what you can reach within a time limit \u2014 jobs within 45 minutes, say. It is a count inside a boundary, so it says nothing about how much better the near destinations are than the far ones.",
+  },
+  "population-weighted": {
+    term: "population-weighted",
+    plain: "An average in which places count in proportion to how many people live there, rather than every area counting equally. Without it, an empty district can pull a regional figure as hard as a crowded one.",
+  },
+  "land subsidence": {
+    term: "land subsidence",
+    plain: "Ground sinking, usually because water has been pumped out from under it. It is measured against a fixed reference, and confusing it with rising sea level is the most common way its consequences get double-counted.",
+  },
+  "elevation model": {
+    term: "digital elevation model",
+    plain: "A grid of ground heights. Every one has a vertical resolution, so a place can appear to stop sinking simply because the change has become smaller than the model can round to.",
+  },
+  "low-ground share": {
+    term: "low-ground share",
+    plain: "The fraction of a neighbourhood lying below a chosen height. It is a measure of exposure to flooding, and it is not a measure of how fast the ground is sinking \u2014 in this case the two barely correlate.",
+  },
+  "per-municipality": {
+    term: "per-municipality",
+    plain: "Reported one figure per municipality \u2014 Jakarta's five \u2014 rather than per neighbourhood. A municipal average hides most of the variation that matters for exposure.",
+  },
+  "primary-forest": {
+    term: "primary forest",
+    plain: "Forest that has not been cleared and regrown, as marked by a fixed baseline map. Alerts here are only raised inside that mask, so clearing outside it is invisible to the system by design.",
+  },
+  "oil-palm": {
+    term: "oil palm",
+    plain: "The plantation crop that replaced much of Indonesia's lowland forest. Mapping its extent is contested: published maps disagree with each other by more than the change being measured in some years.",
+  },
+  "detection domain": {
+    term: "detection domain",
+    plain: "The area a system can actually see \u2014 where its alerts are possible at all. A skill figure computed inside it says nothing about what happens beyond it, and the fraction of the subject lying outside is the first thing to ask for.",
+  },
+  "size floor": {
+    term: "size floor",
+    plain: "The smallest clearing a system will report. It flatters accuracy quietly: excluding small events removes most of the hard cases, so part of any headline skill is the floor rather than the method.",
+  },
+  "linkage check": {
+    term: "linkage check",
+    plain: "A test of whether two records really refer to the same thing \u2014 an alert and a mill, a row and a place. Weak linkage produces confident findings about relationships that were never established.",
+  },
+  "catchment share": {
+    term: "catchment share",
+    plain: "The proportion of something falling within a mill's plausible sourcing radius. Filtered and unfiltered versions of the same figure can differ enormously, so which one is being quoted matters.",
+  },
+  "double-cropping": {
+    term: "double-cropping",
+    plain: "Growing two rice harvests on the same field in one year. Detectors trained on the seasonal rise and fall of the canopy see double-cropped fields far more easily than single-cropped ones, which biases where they work.",
+  },
+  "canopy swing": {
+    term: "canopy swing",
+    plain: "How much the crop canopy rises and falls through a season, as radar sees it. A large swing is what makes a harvest detectable; a flat one hides it, whatever the field is actually doing.",
+  },
+  "late bias": {
+    term: "late bias",
+    plain: "A detector that reports events consistently later than they happened. It is more tractable than random error, because a one-signed, one-month offset can be corrected once it is measured.",
+  },
+  "economic complexity": {
+    term: "economic complexity",
+    plain: "A ranking of economies by how many distinct and rare things they export, used as a predictor of future growth. It describes what a country already makes, and does not by itself say what it should make next.",
+  },
+  "complexity rank": {
+    term: "complexity rank",
+    plain: "A country's position in the economic-complexity ordering. A rank moves when other countries move, so a change in it is not evidence that anything changed at home.",
+  },
+  "product space": {
+    term: "product space",
+    plain: "A map of which products tend to be exported by the same countries, used to argue which industries a country could plausibly move into next. Nearness in it is a statistical regularity, not a plan.",
+  },
+  "world crawl": {
+    term: "world crawl",
+    plain: "GDELT's global sweep of news for a period \u2014 the denominator everything else is measured against. When the crawl itself shrinks, a story can appear to fade while nothing about its coverage changed.",
+  },
+  "state wire": {
+    term: "state wire",
+    plain: "A state-owned news agency's feed. It is tracked separately because its volume responds to official attention rather than to reader interest, and mixing it into a total blurs the distinction.",
+  },
+  "event layer": {
+    term: "event layer",
+    plain: "GDELT's extracted list of who-did-what-to-whom, derived automatically from news text. It is a layer of inference over the articles, so its errors are not the same as errors in the reporting underneath.",
+  },
+  "machine-translated": {
+    term: "machine-translated",
+    plain: "Text rendered into English by software before analysis. Tone and sentiment measured downstream of translation inherit whatever the translation flattened, which matters most for the languages it handles worst.",
+  },
+  // ── economic complexity, the vocabulary of the trade case ───────────────────────
+  //
+  // Found by asking why that article rendered nine terms when haze renders forty-two. The
+  // answer was not that it is plainer: ECI appears twelve times, the Atlas twenty-three,
+  // RCA five, and none of them was defined. The compound check could not see them — two
+  // are acronyms and one is a proper name — which is a real limit of that check, not a
+  // sign there was nothing to find.
+  ECI: {
+    term: "ECI (Economic Complexity Index)",
+    plain: "A single score ranking each country by how many distinct and hard-to-make things it exports. It is built from trade data alone \u2014 it knows nothing about schools, institutions or wages \u2014 and a country's position moves when other countries move.",
+  },
+  RCA: {
+    term: "RCA (revealed comparative advantage)",
+    plain: "Whether a country exports more of a product than its size would suggest \u2014 its share of that product against the world's. Above 1 means it is a relative specialist. It says nothing about profit, or about whether the specialising is a good idea.",
+  },
+  Atlas: {
+    term: "Atlas of Economic Complexity",
+    plain: "Harvard's published rankings and product maps, the reference version of these measures. Comparing against it is how a rebuilt index is checked; agreeing with it is not independent evidence that the method is right.",
+  },
+  "standard deviation": {
+    term: "standard deviation",
+    plain: "The usual distance of values from their average \u2014 a measure of spread rather than of level. Two rankings with the same mean can differ enormously in how far apart the places are.",
+  },
+  "export basket": {
+    term: "export basket",
+    plain: "The mix of products a country actually sells abroad, taken as a whole rather than one commodity at a time. Complexity measures are statements about the basket, so a single large export can move the score without the basket having changed much.",
+  },
+  Herfindahl: {
+    term: "Herfindahl index",
+    plain: "A concentration measure: the sum of squared shares. High means a few products or partners dominate, which is the thing a diversification argument is trying to reduce.",
+  },
+  peat: {
+    term: "peatland",
+    plain: "Waterlogged ground made of partly decayed plants, holding enormous amounts of carbon. Drained peat burns underground for weeks and is very hard to extinguish.",
+  },
+
+  // ── El Niño and the rice harvest, the vocabulary of the el-nino-rice case ───────────
+  "El Niño": {
+    term: "El Niño",
+    plain: "A warming of the sea surface across the central and eastern tropical Pacific that returns every few years and moves rainfall around the world. Over Java it usually means a longer dry season and rains that start late; it does not mean every place dries out equally.",
+  },
+  "Niño 3.4": {
+    term: "Niño 3.4",
+    plain: "The standard gauge of El Niño: how much warmer or cooler than normal the sea surface is over one box of the central Pacific, in degrees. The bigger the positive number, the stronger the El Niño.",
+  },
+  ONI: {
+    term: "ONI",
+    plain: "NOAA's Oceanic Niño Index: the Niño 3.4 reading averaged over three months, the figure agencies use to declare an El Niño or La Niña.",
+  },
+  dasarian: {
+    term: "dasarian",
+    plain: "BMKG's ten-day period: the first ten days of a month, the second ten, and the rest of the month. BMKG dates the start of the rains in dasarian, so being one dasarian off means being about ten days off.",
+  },
+  "rainy-season onset": {
+    term: "rainy-season onset",
+    plain: "The date the rains start in earnest. BMKG's rule is the first ten-day period with at least fifty millimetres of rain that is followed by two more such periods, so a single early storm does not count.",
+  },
+  CHIRPS: {
+    term: "CHIRPS",
+    plain: "A rainfall record built from satellite images of cloud tops blended with rain gauges, every five days since 1981 at a few kilometres' detail. It is less reliable over steep mountains and where few gauges report.",
+  },
+  paddy: {
+    term: "paddy",
+    plain: "A flooded rice field, and the word for unhusked rice grain. A paddy map shows where rice grows, so rainfall can be averaged over the fields rather than over forest and town.",
+  },
+  "harvested area": {
+    term: "harvested area",
+    plain: "The land harvested in a period, counted once per crop, so a field cropped twice a year counts twice. It is not the amount of rice: a poor crop on the same land still counts in full.",
+  },
+  "placebo test": {
+    term: "placebo test",
+    plain: "Running the same analysis where the effect should not exist, for example giving earlier years the pattern of a later event. If it still finds an effect, the method is picking up something else.",
+  },
+  "permutation test": {
+    term: "permutation test",
+    plain: "A way to ask whether a result could be luck: shuffle the thing being tested many times, rerun the analysis on each shuffle, and count how often chance does as well as the real data.",
+  },
+  "Conley errors": {
+    term: "Conley errors",
+    plain: "A measure of uncertainty that allows neighbouring places to share weather, rivers and markets. Treating nearby regencies as independent would make a result look more certain than it is.",
+  },
+  "minimum detectable effect": {
+    term: "minimum detectable effect",
+    plain: "The smallest true effect a study had a fair chance of finding with the data it had. A real effect smaller than that can easily come out as 'no effect'.",
+  },
+  "pre-registration": {
+    term: "pre-registration",
+    plain: "Writing down the checks and what counts as passing before the results exist, and keeping that record public, so a pass mark cannot be moved after the answer is known.",
+  },
+  "import parity": {
+    term: "import parity",
+    plain: "What rice would cost if bought on the world market: the world price turned into rupiah. A domestic price far above it means the home market is held apart from the world one.",
+  },
+  "season zone": {
+    term: "season zone",
+    plain: "An area BMKG treats as sharing one pattern of rainy and dry seasons (zona musim). BMKG publishes each zone's normal start date and its forecasts, not a measured start date for each year.",
+  },
+  "leave-one-year-out": {
+    term: "leave-one-year-out",
+    plain: "Testing a prediction on each year in turn after fitting it to all the other years, so no year helps to predict itself.",
+  },
+  "skill score": {
+    term: "skill score",
+    plain: "How much better a forecast does than a simple benchmark, as a share of the benchmark's error. Zero means no better; below zero means worse than the benchmark.",
+  },
+  climatology: {
+    term: "climatology",
+    plain: "The benchmark of assuming this year will look like the recent average. A forecast that cannot beat it has added nothing.",
+  },
+  detrended: {
+    term: "detrended",
+    plain: "With the slow drift over decades taken out, so a long-term change is not mistaken for a year-to-year effect.",
+  },
+  ENSO: {
+    term: "ENSO",
+    plain: "The El Niño–Southern Oscillation: the Pacific's swing between El Niño, neutral years and La Niña, its cool opposite. An ENSO-neutral year is one with neither.",
+  },
+  "Holm adjustment": {
+    term: "Holm adjustment",
+    plain: "A correction for testing several things at once: each extra test raises the chance that one passes by luck, so the bar each must clear is raised to match.",
+  },
+  OISST: {
+    term: "OISST",
+    plain: "NOAA's weekly record of sea-surface temperature from satellites, ships and buoys, which the weekly Niño 3.4 readings come from.",
+  },
+  PIHPS: {
+    term: "PIHPS",
+    plain: "Bank Indonesia's daily survey of food prices in markets across the country. Its terms do not allow the series to be republished, so these pages show only what a model made of it.",
+  },
+};
+
+/**
+ * Drop the parts of an .astro source that are definitively not prose.
+ *
+ * Callers hand this the whole source, and it was matching terms out of the stylesheet
+ * and out of HTML attributes. Sixteen definitions across ten pages were for terms the
+ * reader never meets:
+ *
+ *   "baseline"  from `align-items: baseline` — any page with a flex row, so most
+ *   "a look"    from `class="look"`
+ *   "F1 score"  from an "F1" inside markup rather than text
+ *
+ * A glossary that defines terms the reader never met is worse than a missing one: on a
+ * plain-language page it reintroduces exactly the jargon the page was written to avoid.
+ *
+ * A further nine came from property names inside interpolations — `{pooled.precision}`
+ * and `{pooled.recall}` put both words in the rice article's glossary, on the one page
+ * written specifically to state those two ideas without naming them.
+ *
+ * So brace groups are dropped too, but only those holding no markup. The distinction
+ * matters: `{cond && (<p>…</p>)}` is a paragraph wrapped in braces, and a blanket
+ * brace-strip deletes the paragraph along with the condition. Angle brackets are what
+ * separates the two, which is why this runs before tags are removed.
+ *
+ * <script> is deliberately kept. fire-haze/index.astro builds real panel prose in a
+ * template literal, and its only mentions of "Brier score" and "ERA5" live there;
+ * stripping scripts silently removed two definitions a reader does need. Learned by
+ * measuring the two variants against the rendered pages, not by reasoning about them.
+ *
+ * The honest limit: what a reader sees is the rendered page, and this only ever sees
+ * the source. ops/review checks the rendered output against MUST_DEFINE, which is the
+ * half of the problem source-scanning cannot reach.
+ */
+function proseOf(text) {
+  let s = String(text)
+    // A DEVELOPER'S NOTE IS NOT PROSE A READER MEETS. This was found by a reader asking
+    // why GDELT — a news-event database belonging to another case entirely — was defined
+    // on the rice page. Its only mention there is inside a /* … */ comment in an inline
+    // <script>, explaining why external links open in a new tab and citing "one GDELT
+    // link" as the inconsistency that prompted the rule. <script> is deliberately kept
+    // (see below), so the note's text reached the matcher and the glossary offered a
+    // reader a definition for a word that appears nowhere on the page.
+    //
+    // Block comments are stripped everywhere; line comments only where "//" opens a line,
+    // because "https://" is a "//" in the middle of one and stripping to end-of-line
+    // would eat the rest of every sentence containing a URL.
+    // The lookbehind matters. rice-security/index.astro contains the live path
+    // `web/public/data/*`, and a bare /\/\*/ treats that as a comment opener and
+    // swallows the 205 characters up to the next */ — real prose, deleted from the
+    // haystack, so a term mentioned in it would silently lose its definition. A genuine
+    // opener is always preceded by whitespace, a brace or the start of a line.
+    // A GLOBAL /* … */ STRIP CANNOT BE USED HERE, and using one deleted 68% of a page.
+    // fire-haze/plain.astro has a comment opening inside its markup and another closing
+    // inside its stylesheet; a non-greedy global match paired those two and removed the
+    // 26,000 characters between them — every word of the article. The page's glossary
+    // silently went from four terms to none, and two other cases lost terms too.
+    //
+    // So comments are removed only where they cannot span markup: Astro's own {/* … */},
+    // which is a single well-formed node, and C-style comments INSIDE a script block,
+    // rewritten in place. <script> itself has to survive — fire-haze builds real reader
+    // prose in a template literal there, and stripping scripts loses two definitions.
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, " ")                 // Astro comments
+    .replace(/<script([^>]*)>([\s\S]*?)<\/script>/gi,
+             (_m, attrs, code) =>
+               `<script${attrs}>${code.replace(/\/\*[\s\S]*?\*\//g, " ")
+                                      .replace(/^[ \t]*\/\/.*$/gm, " ")}</script>`)
+    .replace(/^[ \t]*\/\/.*$/gm, " ")                     // whole-line JS comments
+    .replace(/<!--[\s\S]*?-->/g, " ")                    // HTML comments
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, " ");    // CSS declarations
+  // Innermost-first, so nesting unwraps; three passes covers every page here and the
+  // loop stops as soon as a pass changes nothing.
+  for (let i = 0; i < 3; i++) {
+    const next = s.replace(/\{[^{}<>]*\}/g, " ");        // a brace group with no markup is code
+    if (next === s) break;
+    s = next;
+  }
+  return s
+    .replace(/<[^>]+>/g, " ")                            // tags, and every attribute with them
+    .replace(/\s+/g, " ");
+}
+
+/** Terms this text actually uses, in the order they are defined. */
+export function glossaryFor(text) {
+  const hay = proseOf(text);
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // UNIQUE BY IDENTITY FIRST. An entry reachable under two keys — "rank correlation" and
+  // "rank-correlation" pointing at one object — appears twice in Object.values, so the
+  // aliases added for the reader's spelling put the same definition on the page twice.
+  const entries = [...new Set(Object.values(GLOSSARY))];
+  return entries.filter((e) => {
+    const keys = Object.keys(GLOSSARY).filter((k) => GLOSSARY[k] === e);
+    // Word boundaries, or "fold" matches "folder" and "manifold" and every article
+    // ends up claiming every term.
+    return [e.term, ...keys].some((n) => {
+      // Not \\b: that fails after a superscript, so "R²" never matched. Require only
+      // that the term is not glued to a letter on either side.
+      const w = esc(String(n));
+      return new RegExp(`(?<![A-Za-z])${w}(?![A-Za-z])`, "i").test(hay);
+    });
+  });
+}
+
+/**
+ * Terms that must be defined if a reader meets them.
+ *
+ * ops/review reads this and fails a case whose PUBLISHED prose uses one of these while
+ * GLOSSARY does not define it. It reads the rendered page rather than the source,
+ * because source scanning flags variable names — "F1" appeared in nine articles as
+ * `const F1 = fig1()` and in none of them as a word a reader sees.
+ *
+ * Add a term here the moment it enters an article; the checker then insists on a
+ * definition rather than trusting anyone to remember.
+ */
+export const WATCHLIST = [
+  "speckle", "coherence", "multi-look", "incidence angle", "pemekaran", "zonal",
+  "heteroskedastic", "collinearity", "regularisation", "hyperparameter", "SHAP",
+  "confusion matrix", "specificity", "p-value", "OLS", "fixed effects",
+  "difference-in-differences", "propensity", "Fay-Herriot", "Podes", "PMTiles",
+  "kriging", "variogram", "endmember", "NDVI", "albedo", "aerosol optical depth",
+  "reanalysis", "Monte Carlo", "prior distribution", "posterior distribution",
+];
+
+// ALIASES, NOT COPIES. A second entry with the same `term` renders a second <dt> with
+// identical text — the first draft of the new terms did exactly that, and /haze/article/
+// listed "cross-validation" and "rank correlation" twice each. glossaryFor compares
+// entries by IDENTITY when it collects a term's keys, so pointing a spelling at the
+// existing object makes it match the reader's wording and still render once.
+GLOSSARY["cross-validated"] = GLOSSARY["cross-validation"];
+GLOSSARY["rank-correlation"] = GLOSSARY["rank correlation"];
+GLOSSARY["held-out"] = GLOSSARY["hold-out"];
+GLOSSARY["economic complexity index"] = GLOSSARY.ECI;
+GLOSSARY["revealed comparative advantage"] = GLOSSARY.RCA;
+
+export const TERM_COUNT = Object.keys(GLOSSARY).length;

@@ -1,0 +1,303 @@
+---
+// The technical article's per-check figures. One component, one `kind` per check, so the
+// article file stays prose. Every value is read from checks.json (each check's own record,
+// exported by pipeline/export_web.py); nothing is typed. Hover text rides on data-tip and
+// one script in the article positions it. No retail price level is drawn: G-K5 shows only
+// the model's errors and the split (PIHPS terms).
+import { ticks, scale, fix, spct, mt } from "../lib/fmt.js";
+import MX from "../data/mechanism.json";
+
+interface Props { kind: "rho" | "calendar" | "panel" | "backtest" | "prices" | "farmers"; C: any; TH?: any; }
+const { kind, C, TH } = Astro.props;
+const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
+const W = 640;
+
+// ── G-K1: the regency correlations ──
+let rho: any = null;
+if (kind === "rho") {
+  const vals = MX.regency_rho as number[];
+  const thr = G["G-K1"].threshold.regency_rho;
+  const lo = Math.floor(Math.min(...vals, 0) * 20) / 20, hi = Math.ceil(Math.max(...vals) * 20) / 20;
+  const edges = Array.from({ length: Math.round((hi - lo) * 20) + 1 }, (_, i) => +(lo + i / 20).toFixed(2));
+  const counts = edges.slice(0, -1).map((e, i) => vals.filter((v) => v >= e && (i === edges.length - 2 ? v <= edges[i + 1] : v < edges[i + 1])).length);
+  const H = 220, L = 40, R = 12, T = 20, B = 36;
+  const x = scale(lo, hi, L, W - R), cmax = Math.max(...counts);
+  const y = scale(0, cmax, H - B, T);
+  rho = { H, L, R, T, B, x, y, edges, counts, thr, xt: ticks(lo, hi, 6), yt: ticks(0, cmax, 4), n: vals.length,
+    above: vals.filter((v) => v >= thr).length };
+}
+
+// ── G-K2: harvest-centre shift against the onset anomaly ──
+let cal: any = null;
+if (kind === "calendar") {
+  const d = G["G-K2"].detail;
+  const pts = d.points.filter((p: any) => p.anom != null);
+  const H = 320, L = 50, R = 14, T = 18, B = 42;
+  const xlo = Math.min(-10, Math.floor(Math.min(...pts.map((p: any) => p.anom)) / 10) * 10 - 10);
+  const xhi = Math.ceil(Math.max(...pts.map((p: any) => p.anom)) / 10) * 10 + 10;
+  const ymin = Math.floor(Math.min(...pts.map((p: any) => p.shift), -1)), ymaxv = Math.ceil(Math.max(...pts.map((p: any) => p.shift), G["G-K2"].threshold.weeks_late + 1));
+  const x = scale(xlo, xhi, L, W - R), y = scale(ymin, ymaxv, H - B, T);
+  cal = { H, L, R, T, B, x, y, pts, xt: ticks(xlo, xhi, 6), yt: ticks(ymin, ymaxv, 5), wk: G["G-K2"].threshold.weeks_late };
+}
+
+// ── G-K3a: the panel estimate and its sensitivities ──
+let pan: any = null;
+if (kind === "panel") {
+  const d = G["G-K3a"].detail;
+  const z = 1.645;                      // one-sided 5% bound, as the check tests it
+  const rows = [
+    { k: `Primary: Conley errors, ${d.conley_km} km`, v: d.primary.pct_per_10d, se: d.primary.se, main: true },
+    ...d.conley_sensitivity_km.map((km: number) => ({ k: `Conley errors, ${km} km`,
+      v: d.sensitivity[`conley_${km}km`].pct_per_10d, se: d.sensitivity[`conley_${km}km`].se })),
+    { k: `Onset by the ${TH?.sensitivity_ten_day_mm ?? ""} mm rule`, v: d.sensitivity.onset_40mm.pct_per_10d, se: d.sensitivity.onset_40mm.se },
+    { k: "Instrumented by predicted exposure", v: d.sensitivity.iv_predicted_exposure.pct_per_10d, se: d.sensitivity.iv_predicted_exposure.se },
+    { k: "January–April area (timing only)", v: d.timing.pct_per_10d, se: d.timing.se },
+    { k: "Placebo: 2023/24's map on earlier years", v: d.placebo.mean_pct, se: null },
+  ];
+  const lim = 3;
+  const cl = (v: number) => Math.max(-lim, Math.min(lim, v));
+  for (const r of rows as any[]) {
+    r.lo = r.se == null ? r.v : r.v - z * r.se;
+    r.hi = r.se == null ? r.v : r.v + z * r.se;
+    r.clo = cl(r.lo); r.chi = cl(r.hi);
+    r.cutLo = r.se != null && r.lo < -lim; r.cutHi = r.se != null && r.hi > lim;
+    r.vIn = Math.abs(r.v) <= lim;
+    r.tip = `${r.k}: ${spct(r.v / 100, 2)} per ten days late` + (r.se == null ? "" : `, 90% interval ${spct(r.lo / 100, 2)} to ${spct(r.hi / 100, 2)}`);
+  }
+  const H = 58 + rows.length * 38, L = 330, R = 20, T = 30, B = 44;
+  const x = scale(-lim, lim, L, W - R);
+  pan = { rows, z, lim, H, L, R, T, B, x, xt: ticks(-lim, lim, 6), need: -G["G-K3a"].threshold.min_effect_pct_per_10d };
+}
+
+// ── G-K4: the pseudo-real-time backtest ──
+let bt: any = null;
+if (kind === "backtest") {
+  const d = G["G-K4"].detail;
+  const targets = d.targets as number[];
+  const rows = d.backtest;
+  const vals = rows.flatMap((r: any) => [r.forecast_t, r.climatology_t, r.actual_t]);
+  const lo = Math.floor(Math.min(...vals) / 2e6) * 2e6, hi = Math.ceil(Math.max(...vals) / 2e6) * 2e6;
+  const H = 300, L = 46, R = 14, T = 18, B = 34;
+  const slot = (W - L - R) / targets.length;
+  const y = scale(lo, hi, H - B, T);
+  bt = { targets, rows, H, L, R, T, B, slot, y, yt: ticks(lo / 1e6, hi / 1e6, 5) };
+}
+
+// ── G-K5: out-of-sample errors, and the R-K1 split ──
+let pr: any = null;
+if (kind === "prices") {
+  const d = G["G-K5"].detail;
+  const band = G["G-K5"].threshold.band;
+  const e = (d.errors as { m: string; e: number }[]).map((x) => ({ ...x, inb: Math.abs(x.e) <= band }));
+  const emin = Math.min(...e.map((x) => x.e), -band), emax = Math.max(...e.map((x) => x.e), band);
+  const lo = Math.floor(emin * 20) / 20, hi = Math.ceil(emax * 20) / 20;
+  const H = 240, L = 46, R = 12, T = 16, B = 34;
+  const bw = (W - L - R) / e.length;
+  const y = scale(lo, hi, H - B, T);
+  const sp = d.split;
+  const parts = [
+    { k: "Actual change", v: sp.actual_pct, cls: "tot" },
+    { k: "World price part", v: sp.world_pct, cls: "world" },
+    { k: "Domestic harvest part", v: sp.domestic_pct, cls: "dom" },
+    { k: "Not explained by either", v: sp.unexplained_pct, cls: "rest" },
+  ];
+  const smax = Math.ceil(Math.max(...parts.map((p) => Math.abs(p.v))) / 5) * 5;
+  pr = { e, band, H, L, R, T, B, bw, y, yt: ticks(lo * 100, hi * 100, 5), parts, smax, sp };
+}
+
+// ── G-K6: provinces' real revenue change ──
+let fa: any = null;
+if (kind === "farmers") {
+  const d = G["G-K6"].detail;
+  const groups = ["irrigated-dominant", "rain-fed-dominant"];
+  const ps = d.provinces;
+  const lo = Math.floor(Math.min(...ps.map((p: any) => p.revenue)) * 10) / 10, hi = Math.ceil(Math.max(...ps.map((p: any) => p.revenue)) * 10) / 10;
+  const H = 190, L = 150, R = 16, T = 20, B = 34;
+  const x = scale(lo, hi, L, W - R);
+  const med = groups.map((g) => {
+    const v = ps.filter((p: any) => p.group === g).map((p: any) => p.revenue).sort((a: number, b: number) => a - b);
+    return v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+  });
+  fa = { groups, ps, H, L, R, T, B, x, xt: ticks(lo * 100, hi * 100, 6), med, rowY: (i: number) => T + 30 + i * 60 };
+}
+---
+{rho && (
+  <svg viewBox={`0 0 ${W} ${rho.H}`} class="cf" role="img" aria-label={`Histogram of the rank correlation in ${rho.n} regencies; ${rho.above} are at or above ${rho.thr}.`}>
+    {rho.yt.map((v: number) => <g><line class="grid" x1={rho.L} x2={W - rho.R} y1={rho.y(v)} y2={rho.y(v)} /><text class="tk" x={rho.L - 6} y={rho.y(v) + 4} text-anchor="end">{v}</text></g>)}
+    {rho.counts.map((c: number, i: number) => (
+      <rect class={rho.edges[i] >= rho.thr ? "bar b-on" : "bar b-off"} x={rho.x(rho.edges[i]) + 1} width={rho.x(rho.edges[i + 1]) - rho.x(rho.edges[i]) - 2}
+        y={rho.y(c)} height={rho.y(0) - rho.y(c)} data-tip={`${c} regencies with a correlation from ${rho.edges[i].toFixed(2)} to ${rho.edges[i + 1].toFixed(2)}`} />
+    ))}
+    <line class="thr" x1={rho.x(rho.thr)} x2={rho.x(rho.thr)} y1={rho.T - 6} y2={rho.H - rho.B} />
+    <text class="lab" x={rho.x(rho.thr) - 6} y={rho.T + 4} text-anchor="end">the check's mark</text>
+    {rho.xt.map((v: number) => <text class="tk" x={rho.x(v)} y={rho.H - rho.B + 16} text-anchor="middle">{fix(v, 1)}</text>)}
+    <text class="ax" x={(rho.L + W - rho.R) / 2} y={rho.H - 4} text-anchor="middle">rank correlation of a regency's onset anomaly with Niño 3.4, {rho.n} regencies</text>
+  </svg>
+)}
+
+{cal && (
+  <svg viewBox={`0 0 ${W} ${cal.H}`} class="cf" role="img" aria-label={`Scatter of ${cal.pts.length} regencies: the 2023/24 harvest-centre shift against the onset anomaly. Few sit above the ${cal.wk}-week line, and the shift barely follows the onset.`}>
+    {cal.yt.map((v: number) => <g><line class={v === 0 ? "zero" : "grid"} x1={cal.L} x2={W - cal.R} y1={cal.y(v)} y2={cal.y(v)} /><text class="tk" x={cal.L - 6} y={cal.y(v) + 4} text-anchor="end">{v > 0 ? `+${v}` : v}</text></g>)}
+    {cal.xt.map((v: number) => <text class="tk" x={cal.x(v)} y={cal.H - cal.B + 16} text-anchor="middle">{v > 0 ? `+${v}` : v}</text>)}
+    <line class="zero" x1={cal.x(0)} x2={cal.x(0)} y1={cal.T} y2={cal.H - cal.B} />
+    <line class="thr" x1={cal.L} x2={W - cal.R} y1={cal.y(cal.wk)} y2={cal.y(cal.wk)} />
+    <text class="lab" x={cal.L + 6} y={cal.y(cal.wk) - 6}>{cal.wk} weeks later: the check's mark</text>
+    {cal.pts.map((p: any) => (
+      <circle class={p.shift >= cal.wk ? "pt on" : "pt"} cx={cal.x(p.anom)} cy={cal.y(p.shift)} r="4.5"
+        data-tip={`${p.n}: rains ${p.anom > 0 ? "+" : ""}${p.anom} days against normal; harvest centre ${p.shift > 0 ? "+" : ""}${p.shift} weeks`} />
+    ))}
+    <text class="ax" x={(cal.L + W - cal.R) / 2} y={cal.H - 4} text-anchor="middle">2023/24 rains, days later (+) or earlier (−) than the regency's normal</text>
+    <text class="ax" transform={`translate(13 ${(cal.T + cal.H - cal.B) / 2}) rotate(-90)`} text-anchor="middle">harvest centre shift, weeks</text>
+  </svg>
+)}
+
+{pan && (
+  <svg viewBox={`0 0 ${W} ${pan.H}`} class="cf" role="img" aria-label="Estimates of the change in crop-year harvested area per ten days of late rain, with their uncertainty. None reaches the loss the check required with enough certainty.">
+    <rect class="need" x={pan.x(-pan.lim)} y={pan.T} width={pan.x(pan.need) - pan.x(-pan.lim)} height={pan.H - pan.T - pan.B} />
+    <text class="lab" x={pan.x(pan.need) - 6} y={pan.T - 8} text-anchor="end">the loss the check needed</text>
+    {pan.xt.map((v: number) => <g><line class={v === 0 ? "zero" : "grid"} x1={pan.x(v)} x2={pan.x(v)} y1={pan.T} y2={pan.H - pan.B} /><text class="tk" x={pan.x(v)} y={pan.H - pan.B + 16} text-anchor="middle">{v > 0 ? `+${v}` : v}</text></g>)}
+    {pan.rows.map((r: any, i: number) => {
+      const yy = pan.T + 20 + i * 38;
+      return (
+        <g data-tip={r.tip} class="row">
+          <text class={r.main ? "rk main" : "rk"} x={pan.L - 10} y={yy + 4} text-anchor="end">{r.k}</text>
+          {r.se != null && <line class="ci" x1={pan.x(r.clo)} x2={pan.x(r.chi)} y1={yy} y2={yy} />}
+          {r.cutLo && <text class="clip" x={pan.x(-pan.lim) + 2} y={yy - 5}>◂</text>}
+          {r.cutHi && <text class="clip" x={pan.x(pan.lim) - 9} y={yy - 5}>▸</text>}
+          {r.vIn ? <circle class={r.main ? "est main" : "est"} cx={pan.x(r.v)} cy={yy} r="5" /> :
+            <text class="tk" x={pan.x(-pan.lim) + 12} y={yy - 7}>{spct(r.v / 100, 1)}, off the scale</text>}
+          <rect class="hitrow" x="0" y={yy - 15} width={W} height="30" />
+        </g>
+      );
+    })}
+    <text class="ax" x={W - pan.R} y={pan.H - 4} text-anchor="end">% change in harvested area per ten days late (lines: 90% intervals)</text>
+  </svg>
+)}
+
+{bt && (
+  <>
+    <div class="cleg" aria-hidden="true">
+      <span><i class="k-act"></i>what BPS recorded</span>
+      <span><i class="k-fc"></i>forecast, three issue dates</span>
+      <span><i class="k-cl"></i>benchmark: the last three years' average</span>
+    </div>
+    <svg viewBox={`0 0 ${W} ${bt.H}`} class="cf" role="img" aria-label="Backtest of the January to April forecast against what BPS recorded and against the three-year average, target years in turn.">
+      {bt.yt.map((v: number) => <g><line class="grid" x1={bt.L} x2={W - bt.R} y1={bt.y(v * 1e6)} y2={bt.y(v * 1e6)} /><text class="tk" x={bt.L - 6} y={bt.y(v * 1e6) + 4} text-anchor="end">{v}</text></g>)}
+      <text class="tk" x={bt.L} y={bt.T - 6}>million tonnes of grain, January–April</text>
+      {bt.targets.map((t: number, i: number) => {
+        const cx = bt.L + i * bt.slot + bt.slot / 2;
+        const rs = bt.rows.filter((r: any) => r.target === t);
+        return (
+          <g class="row" data-tip={`${t}: BPS ${mt(rs[0].actual_t)}; benchmark ${mt(rs[0].climatology_t)}; forecasts ${rs.map((r: any) => mt(r.forecast_t)).join(", ")} (issued ${rs.map((r: any) => r.issue).join(", ")})`}>
+            <rect class="hitrow" x={cx - bt.slot / 2} y={bt.T} width={bt.slot} height={bt.H - bt.T - bt.B} />
+            <line class="cl" x1={cx - 22} x2={cx + 22} y1={bt.y(rs[0].climatology_t)} y2={bt.y(rs[0].climatology_t)} />
+            {rs.map((r: any, j: number) => <circle class="fc" cx={cx - 10 + j * 10} cy={bt.y(r.forecast_t)} r="4" />)}
+            <circle class="act" cx={cx} cy={bt.y(rs[0].actual_t)} r="6" />
+            <text class="tk" x={cx} y={bt.H - bt.B + 16} text-anchor="middle">{t}{rs[0].el_nino ? " ·El Niño" : ""}</text>
+          </g>
+        );
+      })}
+    </svg>
+  </>
+)}
+
+{pr && (
+  <div class="pr">
+    <svg viewBox={`0 0 ${W} ${pr.H}`} class="cf" role="img" aria-label={`Monthly out-of-sample errors of the price model, January 2023 to December 2024, against a band of plus or minus ${Math.round(pr.band * 100)} percent. Most months fall below the band: the model predicts a lower price than was paid.`}>
+      <rect class="band" x={pr.L} width={W - pr.L - pr.R} y={pr.y(pr.band)} height={pr.y(-pr.band) - pr.y(pr.band)} />
+      {pr.yt.map((v: number) => <g><line class={v === 0 ? "zero" : "grid"} x1={pr.L} x2={W - pr.R} y1={pr.y(v / 100)} y2={pr.y(v / 100)} /><text class="tk" x={pr.L - 6} y={pr.y(v / 100) + 4} text-anchor="end">{v > 0 ? `+${v}` : v}%</text></g>)}
+      <text class="lab" x={W - pr.R - 4} y={pr.y(pr.band) - 6} text-anchor="end">the check's band</text>
+      {pr.e.map((m: any, i: number) => (
+        <rect class={m.inb ? "eb in" : "eb out"} x={pr.L + i * pr.bw + 1} width={pr.bw - 2}
+          y={Math.min(pr.y(m.e), pr.y(0))} height={Math.abs(pr.y(m.e) - pr.y(0))} data-tip={`${m.m}: model ${spct(m.e, 1)} against the price paid`} />
+      ))}
+      {pr.e.filter((m: any) => m.m.endsWith("-01")).map((m: any) => <text class="tk" x={pr.L + pr.e.indexOf(m) * pr.bw} y={pr.H - pr.B + 16}>{m.m.slice(0, 4)}</text>)}
+    </svg>
+    <p class="cf-sub">R-K1: the fitted change from {pr.sp.from} to {pr.sp.to}, split side by side. Not identified: the model failed its check.</p>
+    <svg viewBox={`0 0 ${W} 170`} class="cf" role="img" aria-label="The price change split into a world price part, a domestic harvest part, and a part neither explains.">
+      {pr.parts.map((p: any, i: number) => {
+        const sx = scale(0, pr.smax, 230, W - 70);
+        const yy = 22 + i * 36;
+        return (
+          <g class="row" data-tip={`${p.k}: ${spct(p.v / 100, 1)}`}>
+            <text class="rk" x="220" y={yy + 4} text-anchor="end">{p.k}</text>
+            <rect class={`sp ${p.cls}`} x={Math.min(sx(0), sx(p.v))} y={yy - 9} width={Math.max(2, Math.abs(sx(p.v) - sx(0)))} height="18" rx="3" />
+            <text class="tk" x={Math.max(sx(0), sx(p.v)) + 6} y={yy + 4}>{spct(p.v / 100, 1)}</text>
+            <rect class="hitrow" x="0" y={yy - 16} width={W} height="32" />
+          </g>
+        );
+      })}
+    </svg>
+  </div>
+)}
+
+{fa && (
+  <>
+    <div class="cleg" aria-hidden="true">
+      <span><i class="k-irr"></i>irrigated-dominant province</span>
+      <span><i class="k-rf"></i>rain-fed-dominant province</span>
+      <span><i class="k-med"></i>group median</span>
+    </div>
+    <svg viewBox={`0 0 ${W} ${fa.H}`} class="cf" role="img" aria-label={`Real rice revenue change, 2024 against 2018 to 2022, by province. Both groups' medians are above zero: ${spct(fa.med[0], 1)} and ${spct(fa.med[1], 1)}.`}>
+      {fa.xt.map((v: number) => <g><line class={v === 0 ? "zero" : "grid"} x1={fa.x(v / 100)} x2={fa.x(v / 100)} y1={fa.T} y2={fa.H - fa.B} /><text class="tk" x={fa.x(v / 100)} y={fa.H - fa.B + 16} text-anchor="middle">{v > 0 ? `+${v}` : v}%</text></g>)}
+      {fa.groups.map((g: string, i: number) => (
+        <g>
+          <text class="rk" x={fa.L - 12} y={fa.rowY(i) + 4} text-anchor="end">{g}</text>
+          <line class="med" x1={fa.x(fa.med[i])} x2={fa.x(fa.med[i])} y1={fa.rowY(i) - 18} y2={fa.rowY(i) + 18} />
+          {fa.ps.filter((p: any) => p.group === g).map((p: any) => (
+            <circle class={i === 0 ? "pv irr" : "pv rf"} cx={fa.x(p.revenue)} cy={fa.rowY(i)} r="5.5"
+              data-tip={`${p.province}: real revenue ${spct(p.revenue, 1)} (price ${spct(p.price, 1)}, production ${spct(p.production, 1)})`} />
+          ))}
+        </g>
+      ))}
+    </svg>
+  </>
+)}
+
+<style>
+  .cf { display: block; width: 100%; height: auto; overflow: visible; }
+  .grid { stroke: var(--hairline); stroke-width: 1; }
+  .zero { stroke: var(--ink-muted); stroke-width: 1; }
+  .tk { fill: var(--ink-muted); font-size: 11.5px; font-family: var(--font-data); }
+  .ax { fill: var(--ink-muted); font-size: 12px; }
+  .lab { fill: var(--ink); font-size: 12px; font-weight: 600; }
+  .rk { fill: var(--ink); font-size: 12.5px; }
+  .rk.main { font-weight: 600; }
+  .thr { stroke: var(--disclosed); stroke-width: 2; stroke-dasharray: 4 3; }
+  .bar.b-on { fill: var(--cool); }
+  .bar.b-off { fill: var(--ink-muted); opacity: 0.5; }
+  .pt { fill: var(--ink-muted); stroke: var(--surface); stroke-width: 2; }
+  .pt.on { fill: var(--warm); }
+  .need { fill: var(--disclosed); opacity: 0.1; }
+  .ci { stroke: var(--ink-muted); stroke-width: 2; stroke-linecap: round; }
+  .est { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+  .est.main { fill: var(--warm); }
+  .clip { fill: var(--ink-muted); font-size: 11px; }
+  .hitrow { fill: transparent; }
+  .row:hover .hitrow { fill: var(--ink); opacity: 0.05; }
+  .act { fill: #199e70; stroke: var(--surface); stroke-width: 2; }
+  .fc { fill: var(--warm); stroke: var(--surface); stroke-width: 1.5; }
+  .cl { stroke: var(--ink); stroke-width: 2; }
+  .band { fill: var(--pass); opacity: 0.1; }
+  .eb.out { fill: var(--fail); }
+  .eb.in { fill: var(--pass); }
+  .sp.tot { fill: var(--ink-muted); }
+  .sp.world { fill: #199e70; }
+  .sp.dom { fill: #9085e9; }
+  .sp.rest { fill: var(--hairline); stroke: var(--ink-muted); stroke-dasharray: 3 2; }
+  .med { stroke: var(--ink); stroke-width: 2; }
+  .pv { stroke: var(--surface); stroke-width: 2; opacity: 0.9; }
+  .pv.irr { fill: #199e70; }
+  .pv.rf { fill: #9085e9; }
+  .cleg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.78rem; color: var(--ink-muted); margin: 0 0 6px; }
+  .cleg span { display: inline-flex; align-items: center; gap: 6px; }
+  .cleg i { display: inline-block; }
+  .k-act { width: 11px; height: 11px; border-radius: 50%; background: #199e70; }
+  .k-fc { width: 8px; height: 8px; border-radius: 50%; background: var(--warm); }
+  .k-cl { width: 16px; height: 2px; background: var(--ink); }
+  .k-irr { width: 10px; height: 10px; border-radius: 50%; background: #199e70; }
+  .k-rf { width: 10px; height: 10px; border-radius: 50%; background: #9085e9; }
+  .k-med { width: 2px; height: 12px; background: var(--ink); }
+  .cf-sub { font-size: 0.84rem; color: var(--ink-muted); margin: 14px 0 4px; }
+  @media (max-width: 40rem) { .tk, .ax, .lab, .rk { font-size: 19px; } }
+</style>

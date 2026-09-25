@@ -1,0 +1,1383 @@
+{
+ "gates": [
+  {
+   "id": "G-K0",
+   "name": "Onset measure",
+   "kind": "replication",
+   "rule": "CHIRPS onset under BMKG's rule falls within one dasarian of BMKG's published onset in at least 60% of zone-seasons where BMKG publishes one",
+   "threshold": {
+    "agree_share": 0.6,
+    "tolerance_dasarian": 1
+   },
+   "status": "pending",
+   "outcome": "not evaluable as written: BMKG publishes no observed onset per zone and season",
+   "decision": null,
+   "evaluated": true,
+   "clauses": [],
+   "detail": {
+    "needs": "observed onsets per zone from BMKG (data request)",
+    "beside_it": "data/zom_check.json compares CHIRPS with BMKG's normal onsets; not counted as this check"
+   }
+  },
+  {
+   "id": "G-K1",
+   "name": "Mechanism",
+   "kind": "replication",
+   "rule": "the paddy-weighted, detrended Java onset anomaly 1981-2025 (monsoonal regencies) correlates with July-September Nino 3.4 at Spearman rho >= 0.5; leave-one-year-out prediction beats climatology by >= 20% in mean absolute error; regency-level rho >= 0.3 in >= 60% of regencies",
+   "threshold": {
+    "rho": 0.5,
+    "loyo_mae_gain": 0.2,
+    "regency_rho": 0.3,
+    "regency_share": 0.6
+   },
+   "status": "pass",
+   "outcome": null,
+   "decision": null,
+   "evaluated": true,
+   "clauses": [
+    {
+     "clause": "Java rho",
+     "value": 0.6737,
+     "threshold": 0.5,
+     "met": true,
+     "p": 0.0001,
+     "p_holm": 0.0003,
+     "pass": true
+    },
+    {
+     "clause": "LOYO gain over climatology",
+     "value": 0.2536,
+     "threshold": 0.2,
+     "met": true,
+     "p": 0.0001,
+     "p_holm": 0.0003,
+     "note": "p from permutations of a fixed-normal LOYO; the value refits the normal and trend in every fold",
+     "pass": true
+    },
+    {
+     "clause": "share of regencies with rho >= 0.3",
+     "value": 0.9796,
+     "threshold": 0.6,
+     "met": true,
+     "p": 0.0001,
+     "p_holm": 0.0003,
+     "pass": true
+    }
+   ],
+   "detail": {
+    "regencies": 98,
+    "censored": 16,
+    "loyo": {
+     "mae_model": 16.66,
+     "mae_climatology": 22.32,
+     "gain": 0.25
+    },
+    "permutations": 9999,
+    "excluded_little_paddy": 24,
+    "excluded_no_distinct_onset": 0,
+    "sensitivity_40mm": {
+     "pass": true,
+     "clauses": [
+      {
+       "clause": "Java rho",
+       "value": 0.6651,
+       "threshold": 0.5,
+       "met": true,
+       "p": 0.0001,
+       "p_holm": 0.0003,
+       "pass": true
+      },
+      {
+       "clause": "LOYO gain over climatology",
+       "value": 0.29,
+       "threshold": 0.2,
+       "met": true,
+       "p": 0.0001,
+       "p_holm": 0.0003,
+       "note": "p from permutations of a fixed-normal LOYO; the value refits the normal and trend in every fold",
+       "pass": true
+      },
+      {
+       "clause": "share of regencies with rho >= 0.3",
+       "value": 1.0,
+       "threshold": 0.6,
+       "met": true,
+       "p": 0.0002,
+       "p_holm": 0.0003,
+       "pass": true
+      }
+     ],
+     "censored": 0
+    },
+    "run_history": "first run 2026-09-25 14:45 UTC (freeze de6958d7): Java rho and every regency rho came out NaN because spearman() aligned a season-indexed Series with a 0..n array; the NaN also made the permutation p meaningless. Fixed (plain arrays) and re-run under a new freeze; thresholds, definitions and inputs unchanged. The LOYO gain did not use spearman() and was unaffected.",
+    "first_run": {
+     "status": "fail",
+     "clauses": [
+      {
+       "clause": "Java rho",
+       "value": null,
+       "threshold": 0.5,
+       "met": false,
+       "p": 0.0001,
+       "p_holm": 0.0003,
+       "pass": false
+      },
+      {
+       "clause": "LOYO gain over climatology",
+       "value": 0.2536,
+       "threshold": 0.2,
+       "met": true,
+       "p": 0.0001,
+       "p_holm": 0.0003,
+       "note": "p from permutations of a fixed-normal LOYO; the value refits the normal and trend in every fold",
+       "pass": true
+      },
+      {
+       "clause": "share of regencies with rho >= 0.3",
+       "value": 0.0,
+       "threshold": 0.6,
+       "met": false,
+       "p": 1.0,
+       "p_holm": 1.0,
+       "pass": false
+      }
+     ],
+     "regency_rho_nan": 98
+    }
+   }
+  },
+  {
+   "id": "G-K2",
+   "name": "Calendar",
+   "kind": "replication",
+   "rule": "the 2023/24 main-season harvest centre is >= 2 weeks later than each regency's ENSO-neutral normal in >= 60% of regencies, and the shift correlates with the onset anomaly at rho >= 0.3 (spatial permutation p < 0.05)",
+   "threshold": {
+    "weeks_late": 2.0,
+    "regency_share": 0.6,
+    "rho": 0.3,
+    "p": 0.05
+   },
+   "status": "fail",
+   "outcome": null,
+   "decision": null,
+   "evaluated": true,
+   "clauses": [
+    {
+     "clause": ">= 2 weeks later in >= 60% of regencies",
+     "value": 0.2281,
+     "threshold": 0.6,
+     "met": false,
+     "p": null,
+     "pass": false,
+     "note": "no test stated by the rule; the threshold alone decides"
+    },
+    {
+     "clause": "shift follows the onset anomaly",
+     "value": 0.1295,
+     "threshold": 0.3,
+     "met": false,
+     "p": 0.2783,
+     "p_holm": 0.2783,
+     "pass": false
+    }
+   ],
+   "detail": {
+    "regencies": 57,
+    "median_shift_weeks": 1.01,
+    "share_2wk": 0.2281,
+    "share_later": 0.8947,
+    "max_shift": 5.1,
+    "min_shift": -2.5,
+    "sensitivity": {
+     "months 1-5": {
+      "share_2wk": 0.298,
+      "median_weeks": 1.299
+     },
+     "months 2-6": {
+      "share_2wk": 0.228,
+      "median_weeks": 0.744
+     },
+     "plain mean of other years": {
+      "share_2wk": 0.263,
+      "median_weeks": 1.164
+     }
+    },
+    "permutations": 9999,
+    "points": [
+     {
+      "c": "3201",
+      "n": "Bogor",
+      "shift": -0.02,
+      "anom": 18.0
+     },
+     {
+      "c": "3202",
+      "n": "Sukabumi",
+      "shift": 3.18,
+      "anom": 18.8
+     },
+     {
+      "c": "3203",
+      "n": "Cianjur",
+      "shift": 1.7,
+      "anom": 16.3
+     },
+     {
+      "c": "3204",
+      "n": "Bandung",
+      "shift": 1.05,
+      "anom": -1.1
+     },
+     {
+      "c": "3205",
+      "n": "Garut",
+      "shift": 1.39,
+      "anom": 17.6
+     },
+     {
+      "c": "3206",
+      "n": "Tasikmalaya",
+      "shift": 1.14,
+      "anom": 22.7
+     },
+     {
+      "c": "3207",
+      "n": "Ciamis",
+      "shift": 3.17,
+      "anom": 25.6
+     },
+     {
+      "c": "3208",
+      "n": "Kuningan",
+      "shift": 1.9,
+      "anom": 15.6
+     },
+     {
+      "c": "3209",
+      "n": "Cirebon",
+      "shift": 1.91,
+      "anom": 37.2
+     },
+     {
+      "c": "3210",
+      "n": "Majalengka",
+      "shift": 1.33,
+      "anom": 51.5
+     },
+     {
+      "c": "3211",
+      "n": "Sumedang",
+      "shift": 0.57,
+      "anom": 15.5
+     },
+     {
+      "c": "3212",
+      "n": "Indramayu",
+      "shift": 2.41,
+      "anom": 42.8
+     },
+     {
+      "c": "3213",
+      "n": "Subang",
+      "shift": 1.3,
+      "anom": 48.6
+     },
+     {
+      "c": "3214",
+      "n": "Purwakarta",
+      "shift": 1.72,
+      "anom": 12.6
+     },
+     {
+      "c": "3215",
+      "n": "Karawang",
+      "shift": -0.78,
+      "anom": -8.3
+     },
+     {
+      "c": "3216",
+      "n": "Bekasi",
+      "shift": 0.46,
+      "anom": 0.0
+     },
+     {
+      "c": "3217",
+      "n": "Bandung Barat",
+      "shift": 0.76,
+      "anom": 12.2
+     },
+     {
+      "c": "3218",
+      "n": "Pangandaran",
+      "shift": 5.14,
+      "anom": 28.5
+     },
+     {
+      "c": "3272",
+      "n": "Kota Sukabumi",
+      "shift": 1.45,
+      "anom": 22.5
+     },
+     {
+      "c": "3273",
+      "n": "Kota Bandung",
+      "shift": 1.01,
+      "anom": 4.2
+     },
+     {
+      "c": "3278",
+      "n": "Kota Tasikmalaya",
+      "shift": 3.76,
+      "anom": 24.3
+     },
+     {
+      "c": "3279",
+      "n": "Kota Banjar",
+      "shift": 3.0,
+      "anom": 21.1
+     },
+     {
+      "c": "3501",
+      "n": "Pacitan",
+      "shift": 2.7,
+      "anom": 50.4
+     },
+     {
+      "c": "3502",
+      "n": "Ponorogo",
+      "shift": 0.42,
+      "anom": 35.4
+     },
+     {
+      "c": "3503",
+      "n": "Trenggalek",
+      "shift": 2.35,
+      "anom": 39.3
+     },
+     {
+      "c": "3504",
+      "n": "Tulungagung",
+      "shift": 2.1,
+      "anom": 65.3
+     },
+     {
+      "c": "3505",
+      "n": "Blitar",
+      "shift": 1.69,
+      "anom": 76.4
+     },
+     {
+      "c": "3506",
+      "n": "Kediri",
+      "shift": 0.43,
+      "anom": 40.2
+     },
+     {
+      "c": "3507",
+      "n": "Malang",
+      "shift": 1.53,
+      "anom": 76.0
+     },
+     {
+      "c": "3508",
+      "n": "Lumajang",
+      "shift": 0.9,
+      "anom": 104.5
+     },
+     {
+      "c": "3509",
+      "n": "Jember",
+      "shift": 0.52,
+      "anom": 102.1
+     },
+     {
+      "c": "3510",
+      "n": "Banyuwangi",
+      "shift": 1.03,
+      "anom": 94.8
+     },
+     {
+      "c": "3511",
+      "n": "Bondowoso",
+      "shift": 0.26,
+      "anom": 35.6
+     },
+     {
+      "c": "3512",
+      "n": "Situbondo",
+      "shift": -0.09,
+      "anom": 26.6
+     },
+     {
+      "c": "3513",
+      "n": "Probolinggo",
+      "shift": 0.88,
+      "anom": 42.1
+     },
+     {
+      "c": "3514",
+      "n": "Pasuruan",
+      "shift": 0.02,
+      "anom": 36.0
+     },
+     {
+      "c": "3515",
+      "n": "Sidoarjo",
+      "shift": 0.25,
+      "anom": -6.4
+     },
+     {
+      "c": "3516",
+      "n": "Mojokerto",
+      "shift": 0.69,
+      "anom": 3.3
+     },
+     {
+      "c": "3517",
+      "n": "Jombang",
+      "shift": 0.45,
+      "anom": 13.8
+     },
+     {
+      "c": "3518",
+      "n": "Nganjuk",
+      "shift": 0.46,
+      "anom": 40.1
+     },
+     {
+      "c": "3519",
+      "n": "Madiun",
+      "shift": 0.76,
+      "anom": 37.3
+     },
+     {
+      "c": "3520",
+      "n": "Magetan",
+      "shift": 0.37,
+      "anom": 38.1
+     },
+     {
+      "c": "3521",
+      "n": "Ngawi",
+      "shift": -0.09,
+      "anom": 49.6
+     },
+     {
+      "c": "3522",
+      "n": "Bojonegoro",
+      "shift": 0.93,
+      "anom": 39.0
+     },
+     {
+      "c": "3523",
+      "n": "Tuban",
+      "shift": 0.49,
+      "anom": 44.8
+     },
+     {
+      "c": "3524",
+      "n": "Lamongan",
+      "shift": 0.54,
+      "anom": 40.5
+     },
+     {
+      "c": "3525",
+      "n": "Gresik",
+      "shift": 0.46,
+      "anom": 32.2
+     },
+     {
+      "c": "3526",
+      "n": "Bangkalan",
+      "shift": 0.14,
+      "anom": 33.4
+     },
+     {
+      "c": "3527",
+      "n": "Sampang",
+      "shift": 0.73,
+      "anom": 43.3
+     },
+     {
+      "c": "3528",
+      "n": "Pamekasan",
+      "shift": 2.48,
+      "anom": 43.5
+     },
+     {
+      "c": "3529",
+      "n": "Sumenep",
+      "shift": 1.26,
+      "anom": 24.2
+     },
+     {
+      "c": "3571",
+      "n": "Kota Kediri",
+      "shift": 2.81,
+      "anom": 37.0
+     },
+     {
+      "c": "3573",
+      "n": "Kota Malang",
+      "shift": 2.45,
+      "anom": 41.4
+     },
+     {
+      "c": "3574",
+      "n": "Kota Probolinggo",
+      "shift": -0.13,
+      "anom": 29.4
+     },
+     {
+      "c": "3575",
+      "n": "Kota Pasuruan",
+      "shift": -2.51,
+      "anom": 26.5
+     },
+     {
+      "c": "3577",
+      "n": "Kota Madiun",
+      "shift": 1.8,
+      "anom": 39.5
+     },
+     {
+      "c": "3578",
+      "n": "Kota Surabaya",
+      "shift": 2.04,
+      "anom": 35.4
+     }
+    ]
+   }
+  },
+  {
+   "id": "G-K3a",
+   "name": "Harvest amount",
+   "kind": "replication",
+   "rule": "in the regency x year panel (fixed effects, 2018/19-2024/25), onset delay reduces crop-year output, one-sided p < 0.05 with spatially robust errors, by at least 0.5% per 10 days; the placebo (2023's exposure on 2019-22 outcomes) gives under half the main effect",
+   "threshold": {
+    "min_effect_pct_per_10d": 0.5,
+    "p": 0.05,
+    "placebo_ratio_max": 0.5
+   },
+   "status": "fail",
+   "outcome": "log harvested area, October-September (BPS KSA)",
+   "decision": null,
+   "evaluated": true,
+   "clauses": [
+    {
+     "clause": "loss >= 0.5% per 10 days late",
+     "value": 0.4265,
+     "threshold": -0.5,
+     "met": false,
+     "pass": false
+    },
+    {
+     "clause": "one-sided p < 0.05 (Conley 100 km)",
+     "value": 0.8603,
+     "threshold": 0.05,
+     "met": false,
+     "pass": false
+    },
+    {
+     "clause": "placebo under half the loss",
+     "value": null,
+     "threshold": 0.5,
+     "met": false,
+     "pass": false
+    }
+   ],
+   "detail": {
+    "primary": {
+     "pct_per_10d": 0.426,
+     "se": 0.394,
+     "p_one_sided": 0.86,
+     "n": 399.0,
+     "regencies": 57.0
+    },
+    "sensitivity": {
+     "conley_50km": {
+      "pct_per_10d": 0.426,
+      "se": 0.39,
+      "p_one_sided": 0.863,
+      "n": 399.0,
+      "regencies": 57.0
+     },
+     "conley_200km": {
+      "pct_per_10d": 0.426,
+      "se": 0.42,
+      "p_one_sided": 0.845,
+      "n": 399.0,
+      "regencies": 57.0
+     },
+     "iv_predicted_exposure": {
+      "pct_per_10d": -7.474,
+      "se": 10.101,
+      "p_one_sided": 0.23
+     },
+     "onset_40mm": {
+      "pct_per_10d": -0.559,
+      "se": 0.498,
+      "p_one_sided": 0.131,
+      "n": 399.0,
+      "regencies": 57.0
+     },
+     "without_unusable_cells": {
+      "pct_per_10d": 0.426,
+      "se": 0.394,
+      "p_one_sided": 0.86,
+      "n": 399.0,
+      "regencies": 57.0
+     }
+    },
+    "iv_first_stage_t": 1.15,
+    "placebo": {
+     "slopes_pct": {
+      "2018/19": -0.078,
+      "2019/20": -0.089,
+      "2020/21": 0.467,
+      "2021/22": 0.029
+     },
+     "mean_pct": 0.082
+    },
+    "timing": {
+     "pct_per_10d": 0.085,
+     "se": 0.7,
+     "p_one_sided": 0.548
+    },
+    "outcome": "log harvested area, October-September (BPS KSA)",
+    "se_unit": "percentage points per 10 days",
+    "conley_km": 100.0,
+    "conley_sensitivity_km": [
+     50.0,
+     200.0
+    ]
+   }
+  },
+  {
+   "id": "G-K3b",
+   "name": "Rain-fed vs irrigated",
+   "kind": "replication",
+   "rule": "the effect is steeper where paddy is rain-fed; the minimum detectable effect is published with the result, and 'inconclusive' is a valid outcome",
+   "threshold": {
+    "p": 0.05,
+    "outcomes": [
+     "steeper",
+     "no difference",
+     "inconclusive"
+    ]
+   },
+   "status": "disclosed",
+   "outcome": "inconclusive",
+   "decision": null,
+   "evaluated": true,
+   "clauses": [
+    {
+     "clause": "steeper where rain-fed (gamma < 0, one-sided p < 0.05)",
+     "value": -0.5496,
+     "p": 0.2471,
+     "pass": false
+    }
+   ],
+   "detail": {
+    "gamma_pct_per_10d_per_rainfed_share": -0.55,
+    "se_pct": 0.804,
+    "p_one_sided": 0.247,
+    "no_difference_margin_pct": 0.426,
+    "minimum_detectable_effect_pct": 1.999,
+    "main_effect_pct_same_sample": 0.426,
+    "regencies": 57.0,
+    "n": 399.0,
+    "ci90_pct": [
+     -1.872,
+     0.773
+    ],
+    "rainfed_share": {
+     "mean": 0.279,
+     "min": 0.0,
+     "max": 0.811
+    }
+   }
+  },
+  {
+   "id": "G-K4",
+   "name": "Outlook",
+   "kind": "replication",
+   "rule": "in the pseudo-real-time backtest the forecast beats climatology by an MAE skill score >= 0.2 and does no worse than an El Nino-composite rule in El Nino years; if not, scenarios are published instead of a forecast. The 2027 score (preregistration): the outcome inside the 80% range, error compared with BPS's first potential figure at the same lead",
+   "threshold": {
+    "skill": 0.2,
+    "range": 0.8
+   },
+   "status": "fail",
+   "outcome": null,
+   "decision": "scenarios instead of a forecast",
+   "evaluated": true,
+   "clauses": [
+    {
+     "clause": "MAE skill >= 0.2 against climatology",
+     "value": -0.3965,
+     "threshold": 0.2,
+     "met": false,
+     "pass": false
+    },
+    {
+     "clause": "no worse than the El Nino composite in El Nino years",
+     "value": null,
+     "met": null,
+     "pass": false,
+     "note": "not evaluable: no earlier El Nino season in the national series (BPS's method starts in 2018); counts as not passed"
+    }
+   ],
+   "detail": {
+    "skill_by_issue_day": {
+     "01-01": -0.39,
+     "11-01": -0.407,
+     "12-01": -0.393
+    },
+    "java_share": 0.561,
+    "scored_against": "current BPS figures on disk, not first releases",
+    "mae_forecast_t": 2496556,
+    "mae_climatology_t": 1787752,
+    "issues": 18,
+    "targets": [
+     2021,
+     2022,
+     2023,
+     2024,
+     2025,
+     2026
+    ],
+    "backtest": [
+     {
+      "target": 2021,
+      "issue": "2020-11-01",
+      "el_nino": false,
+      "forecast_t": 18286076,
+      "climatology_t": 23190968,
+      "actual_t": 23582899,
+      "d_onset_10d": -4.83,
+      "beta_jan_apr_pct": 3.295
+     },
+     {
+      "target": 2021,
+      "issue": "2020-12-01",
+      "el_nino": false,
+      "forecast_t": 18444055,
+      "climatology_t": 23190968,
+      "actual_t": 23582899,
+      "d_onset_10d": -4.36,
+      "beta_jan_apr_pct": 3.295
+     },
+     {
+      "target": 2021,
+      "issue": "2021-01-01",
+      "el_nino": false,
+      "forecast_t": 18443376,
+      "climatology_t": 23190968,
+      "actual_t": 23582899,
+      "d_onset_10d": -4.36,
+      "beta_jan_apr_pct": 3.295
+     },
+     {
+      "target": 2022,
+      "issue": "2021-11-01",
+      "el_nino": false,
+      "forecast_t": 23595280,
+      "climatology_t": 22450653,
+      "actual_t": 23816309,
+      "d_onset_10d": -0.27,
+      "beta_jan_apr_pct": -0.346
+     },
+     {
+      "target": 2022,
+      "issue": "2021-12-01",
+      "el_nino": false,
+      "forecast_t": 23600735,
+      "climatology_t": 22450653,
+      "actual_t": 23816309,
+      "d_onset_10d": -0.39,
+      "beta_jan_apr_pct": -0.346
+     },
+     {
+      "target": 2022,
+      "issue": "2022-01-01",
+      "el_nino": false,
+      "forecast_t": 23600208,
+      "climatology_t": 22450653,
+      "actual_t": 23816309,
+      "d_onset_10d": -0.38,
+      "beta_jan_apr_pct": -0.346
+     },
+     {
+      "target": 2023,
+      "issue": "2022-11-01",
+      "el_nino": false,
+      "forecast_t": 23889554,
+      "climatology_t": 22464263,
+      "actual_t": 22546386,
+      "d_onset_10d": -2.44,
+      "beta_jan_apr_pct": -0.224
+     },
+     {
+      "target": 2023,
+      "issue": "2022-12-01",
+      "el_nino": false,
+      "forecast_t": 23889557,
+      "climatology_t": 22464263,
+      "actual_t": 22546386,
+      "d_onset_10d": -2.44,
+      "beta_jan_apr_pct": -0.224
+     },
+     {
+      "target": 2023,
+      "issue": "2023-01-01",
+      "el_nino": false,
+      "forecast_t": 23889557,
+      "climatology_t": 22464263,
+      "actual_t": 22546386,
+      "d_onset_10d": -2.44,
+      "beta_jan_apr_pct": -0.224
+     },
+     {
+      "target": 2024,
+      "issue": "2023-11-01",
+      "el_nino": true,
+      "forecast_t": 22309794,
+      "climatology_t": 23315198,
+      "actual_t": 19220854,
+      "d_onset_10d": 7.21,
+      "beta_jan_apr_pct": -0.261
+     },
+     {
+      "target": 2024,
+      "issue": "2023-12-01",
+      "el_nino": true,
+      "forecast_t": 22321763,
+      "climatology_t": 23315198,
+      "actual_t": 19220854,
+      "d_onset_10d": 6.84,
+      "beta_jan_apr_pct": -0.261
+     },
+     {
+      "target": 2024,
+      "issue": "2024-01-01",
+      "el_nino": true,
+      "forecast_t": 22289235,
+      "climatology_t": 23315198,
+      "actual_t": 19220854,
+      "d_onset_10d": 7.84,
+      "beta_jan_apr_pct": -0.261
+     },
+     {
+      "target": 2025,
+      "issue": "2024-11-01",
+      "el_nino": false,
+      "forecast_t": 19245507,
+      "climatology_t": 21861183,
+      "actual_t": 24328375,
+      "d_onset_10d": -3.46,
+      "beta_jan_apr_pct": -0.066
+     },
+     {
+      "target": 2025,
+      "issue": "2024-12-01",
+      "el_nino": false,
+      "forecast_t": 19249845,
+      "climatology_t": 21861183,
+      "actual_t": 24328375,
+      "d_onset_10d": -4.07,
+      "beta_jan_apr_pct": -0.066
+     },
+     {
+      "target": 2025,
+      "issue": "2025-01-01",
+      "el_nino": false,
+      "forecast_t": 19249935,
+      "climatology_t": 21861183,
+      "actual_t": 24328375,
+      "d_onset_10d": -4.08,
+      "beta_jan_apr_pct": -0.066
+     },
+     {
+      "target": 2026,
+      "issue": "2025-11-01",
+      "el_nino": false,
+      "forecast_t": 24295600,
+      "climatology_t": 22031872,
+      "actual_t": 24357140,
+      "d_onset_10d": -2.82,
+      "beta_jan_apr_pct": 0.085
+     },
+     {
+      "target": 2026,
+      "issue": "2025-12-01",
+      "el_nino": false,
+      "forecast_t": 24296528,
+      "climatology_t": 22031872,
+      "actual_t": 24357140,
+      "d_onset_10d": -2.74,
+      "beta_jan_apr_pct": 0.085
+     },
+     {
+      "target": 2026,
+      "issue": "2026-01-01",
+      "el_nino": false,
+      "forecast_t": 24296762,
+      "climatology_t": 22031872,
+      "actual_t": 24357140,
+      "d_onset_10d": -2.72,
+      "beta_jan_apr_pct": 0.085
+     }
+    ]
+   }
+  },
+  {
+   "id": "G-K5",
+   "name": "Prices",
+   "kind": "replication",
+   "rule": "a model of the domestic retail price on the import-parity price (World Bank Thai 5% x exchange rate) plus a domestic supply anomaly, fitted to data up to 2022, tracks the 2023-24 retail path within +/-10% out of sample; otherwise the split is published as 'not identified'",
+   "threshold": {
+    "band": 0.1
+   },
+   "status": "fail",
+   "outcome": "split not identified",
+   "decision": null,
+   "evaluated": true,
+   "clauses": [
+    {
+     "clause": "every 2023-24 month within +/-10%",
+     "value": 0.0833,
+     "threshold": 1.0,
+     "pass": false
+    }
+   ],
+   "detail": {
+    "models": {
+     "primary": {
+      "share_within_band": 0.083,
+      "max_abs_error": 0.246,
+      "mape": 0.172,
+      "fit_months": 49,
+      "test_months": 24
+     },
+     "trend": {
+      "share_within_band": 0.125,
+      "max_abs_error": 0.242,
+      "mape": 0.168,
+      "fit_months": 49,
+      "test_months": 24
+     },
+     "supply_3_months": {
+      "share_within_band": 0.083,
+      "max_abs_error": 0.247,
+      "mape": 0.172,
+      "fit_months": 58,
+      "test_months": 24
+     }
+    },
+    "errors": [
+     {
+      "m": "2023-01",
+      "e": -0.0639
+     },
+     {
+      "m": "2023-02",
+      "e": -0.0893
+     },
+     {
+      "m": "2023-03",
+      "e": -0.1028
+     },
+     {
+      "m": "2023-04",
+      "e": -0.1119
+     },
+     {
+      "m": "2023-05",
+      "e": -0.114
+     },
+     {
+      "m": "2023-06",
+      "e": -0.1192
+     },
+     {
+      "m": "2023-07",
+      "e": -0.1155
+     },
+     {
+      "m": "2023-08",
+      "e": -0.1181
+     },
+     {
+      "m": "2023-09",
+      "e": -0.1507
+     },
+     {
+      "m": "2023-10",
+      "e": -0.1759
+     },
+     {
+      "m": "2023-11",
+      "e": -0.1808
+     },
+     {
+      "m": "2023-12",
+      "e": -0.1744
+     },
+     {
+      "m": "2024-01",
+      "e": -0.1825
+     },
+     {
+      "m": "2024-02",
+      "e": -0.2165
+     },
+     {
+      "m": "2024-03",
+      "e": -0.246
+     },
+     {
+      "m": "2024-04",
+      "e": -0.236
+     },
+     {
+      "m": "2024-05",
+      "e": -0.2201
+     },
+     {
+      "m": "2024-06",
+      "e": -0.2135
+     },
+     {
+      "m": "2024-07",
+      "e": -0.218
+     },
+     {
+      "m": "2024-08",
+      "e": -0.2177
+     },
+     {
+      "m": "2024-09",
+      "e": -0.2184
+     },
+     {
+      "m": "2024-10",
+      "e": -0.2202
+     },
+     {
+      "m": "2024-11",
+      "e": -0.2165
+     },
+     {
+      "m": "2024-12",
+      "e": -0.2141
+     }
+    ],
+    "elasticity_parity": 0.0431,
+    "split": {
+     "from": "2022-12",
+     "to": "2024-02",
+     "actual_pct": 23.2,
+     "world_pct": 1.28,
+     "domestic_pct": 0.03,
+     "unexplained_pct": 21.6,
+     "identified": false
+    },
+    "price_series": "PIHPS Medium I (not republished)"
+   }
+  },
+  {
+   "id": "G-K6",
+   "name": "Farmers",
+   "kind": "replication",
+   "rule": "the provincial revenue measure (farm-gate price x production change) rises in irrigated-dominant provinces and falls in rain-fed-dominant ones in 2023/24 relative to their normals; either direction is published",
+   "threshold": {},
+   "status": "fail",
+   "outcome": null,
+   "decision": null,
+   "evaluated": true,
+   "clauses": [
+    {
+     "clause": "median real revenue change > 0, irrigated-dominant",
+     "value": 0.1137,
+     "pass": true
+    },
+    {
+     "clause": "median real revenue change < 0, rain-fed-dominant",
+     "value": 0.062,
+     "pass": false
+    }
+   ],
+   "detail": {
+    "groups": {
+     "irrigated-dominant": 17,
+     "rain-fed-dominant": 8
+    },
+    "run_history": "the first run (freeze d47a5e9e) dropped Kep. Bangka Belitung on a name mismatch with the irrigation workbook (rain-fed-dominant median then +1.7%, same verdict: fail); fixed, and this record includes it",
+    "provinces": [
+     {
+      "province": "Kalimantan Utara",
+      "group": "rain-fed-dominant",
+      "revenue": -0.1064,
+      "price": 0.0733,
+      "production": -0.1281,
+      "irrigated": 0.442
+     },
+     {
+      "province": "D.I. Yogyakarta",
+      "group": "irrigated-dominant",
+      "revenue": -0.0303,
+      "price": 0.1483,
+      "production": -0.1583,
+      "irrigated": 0.592
+     },
+     {
+      "province": "Kalimantan Tengah",
+      "group": "rain-fed-dominant",
+      "revenue": -0.0218,
+      "price": 0.1489,
+      "production": -0.1451,
+      "irrigated": 0.033
+     },
+     {
+      "province": "Jambi",
+      "group": "rain-fed-dominant",
+      "revenue": 0.0046,
+      "price": 0.1878,
+      "production": -0.1511,
+      "irrigated": 0.36
+     },
+     {
+      "province": "Kalimantan Selatan",
+      "group": "rain-fed-dominant",
+      "revenue": 0.0171,
+      "price": 0.1153,
+      "production": -0.0899,
+      "irrigated": 0.252
+     },
+     {
+      "province": "Sulawesi Utara",
+      "group": "irrigated-dominant",
+      "revenue": 0.048,
+      "price": 0.0243,
+      "production": 0.0267,
+      "irrigated": 0.794
+     },
+     {
+      "province": "Bengkulu",
+      "group": "irrigated-dominant",
+      "revenue": 0.0508,
+      "price": 0.1034,
+      "production": -0.0465,
+      "irrigated": 0.777
+     },
+     {
+      "province": "Sulawesi Selatan",
+      "group": "irrigated-dominant",
+      "revenue": 0.0671,
+      "price": 0.1602,
+      "production": -0.0793,
+      "irrigated": 0.619
+     },
+     {
+      "province": "Kalimantan Timur",
+      "group": "irrigated-dominant",
+      "revenue": 0.0751,
+      "price": 0.0919,
+      "production": -0.0118,
+      "irrigated": 0.55
+     },
+     {
+      "province": "Jawa Barat",
+      "group": "irrigated-dominant",
+      "revenue": 0.0778,
+      "price": 0.1575,
+      "production": -0.0683,
+      "irrigated": 0.705
+     },
+     {
+      "province": "Aceh",
+      "group": "irrigated-dominant",
+      "revenue": 0.0901,
+      "price": 0.1161,
+      "production": -0.0209,
+      "irrigated": 0.754
+     },
+     {
+      "province": "Jawa Tengah",
+      "group": "irrigated-dominant",
+      "revenue": 0.1004,
+      "price": 0.2061,
+      "production": -0.0856,
+      "irrigated": 0.714
+     },
+     {
+      "province": "Riau",
+      "group": "rain-fed-dominant",
+      "revenue": 0.107,
+      "price": 0.1716,
+      "production": -0.0526,
+      "irrigated": 0.119
+     },
+     {
+      "province": "Sumatera Barat",
+      "group": "irrigated-dominant",
+      "revenue": 0.1137,
+      "price": 0.1588,
+      "production": -0.0372,
+      "irrigated": 0.812
+     },
+     {
+      "province": "Kalimantan Barat",
+      "group": "rain-fed-dominant",
+      "revenue": 0.1207,
+      "price": 0.137,
+      "production": -0.0116,
+      "irrigated": 0.307
+     },
+     {
+      "province": "Jawa Timur",
+      "group": "irrigated-dominant",
+      "revenue": 0.1299,
+      "price": 0.1965,
+      "production": -0.0549,
+      "irrigated": 0.695
+     },
+     {
+      "province": "Banten",
+      "group": "irrigated-dominant",
+      "revenue": 0.1355,
+      "price": 0.2002,
+      "production": -0.0551,
+      "irrigated": 0.509
+     },
+     {
+      "province": "Sumatera Utara",
+      "group": "irrigated-dominant",
+      "revenue": 0.1804,
+      "price": 0.1056,
+      "production": 0.0682,
+      "irrigated": 0.531
+     },
+     {
+      "province": "Sumatera Selatan",
+      "group": "rain-fed-dominant",
+      "revenue": 0.2152,
+      "price": 0.1454,
+      "production": 0.0643,
+      "irrigated": 0.237
+     },
+     {
+      "province": "Sulawesi Tenggara",
+      "group": "irrigated-dominant",
+      "revenue": 0.2262,
+      "price": 0.148,
+      "production": 0.0688,
+      "irrigated": 0.897
+     },
+     {
+      "province": "Sulawesi Barat",
+      "group": "irrigated-dominant",
+      "revenue": 0.2388,
+      "price": 0.264,
+      "production": -0.0196,
+      "irrigated": 0.577
+     },
+     {
+      "province": "Lampung",
+      "group": "irrigated-dominant",
+      "revenue": 0.248,
+      "price": 0.1126,
+      "production": 0.1186,
+      "irrigated": 0.778
+     },
+     {
+      "province": "Bali",
+      "group": "irrigated-dominant",
+      "revenue": 0.256,
+      "price": 0.2156,
+      "production": 0.0323,
+      "irrigated": 0.928
+     },
+     {
+      "province": "Nusa Tenggara Barat",
+      "group": "irrigated-dominant",
+      "revenue": 0.2781,
+      "price": 0.2395,
+      "production": 0.0305,
+      "irrigated": 0.593
+     },
+     {
+      "province": "Kep. Bangka Belitung",
+      "group": "rain-fed-dominant",
+      "revenue": 0.5705,
+      "price": 0.1321,
+      "production": 0.3653,
+      "irrigated": 0.374
+     }
+    ]
+   }
+  },
+  {
+   "id": "G-K7",
+   "name": "Other forces",
+   "kind": "replication",
+   "rule": "with controls fixed before the outcome (pre-2023 irrigation share, pre-season fertilizer quota, 2022 cropping intensity, land-conversion trend, Gernas target list) the G-K3a effect keeps its sign and at least half its size; a coefficient-stability bound is reported",
+   "threshold": {
+    "size_ratio_min": 0.5
+   },
+   "status": "pending",
+   "outcome": null,
+   "decision": null,
+   "evaluated": false,
+   "clauses": [],
+   "detail": {}
+  },
+  {
+   "id": "G-K8",
+   "name": "Pumps",
+   "kind": "preregistration",
+   "rule": "comparing 2026 with 2023, the dry-season crop's response to the dry-season deficit is flatter where pumps per hectare of paddy (allocated before 2026) were higher: helped (>= 30% flatter), no meaningful effect (30% ruled out), or inconclusive; province level only if regency pump data are not released",
+   "threshold": {
+    "flattening": 0.3
+   },
+   "status": "pending",
+   "outcome": null,
+   "decision": null,
+   "evaluated": false,
+   "clauses": [],
+   "detail": {}
+  },
+  {
+   "id": "G-K9",
+   "name": "Reserves and market operations",
+   "kind": "preregistration",
+   "rule": "the retail price rise per 1% domestic shortfall, allowing for the border price, is lower in 2026-27 than in 2023-24: helped, no meaningful effect, or inconclusive",
+   "threshold": {},
+   "status": "pending",
+   "outcome": null,
+   "decision": null,
+   "evaluated": false,
+   "clauses": [],
+   "detail": {}
+  }
+ ],
+ "counts": {
+  "pass": 1,
+  "fail": 5,
+  "pending": 4,
+  "disclosed": 1
+ },
+ "total": 11,
+ "alpha": 0.05,
+ "issue_dates": [
+  "2026-11-01",
+  "2026-12-01",
+  "2027-01-01"
+ ],
+ "reporting_rules": [
+  {
+   "id": "R-K1",
+   "rule": "world-price and domestic components of a price change are always shown side by side"
+  }
+ ]
+}

@@ -1,0 +1,246 @@
+---
+// Waiting for the rain: Java and Bali regencies, coloured by how much later than normal the
+// 2026/27 outlook expects each one's rains to start, and blue once they have begun.
+//
+// Paths are projected and simplified by pipeline/export_web.py, so this renders them as
+// they are; the script only moves a highlight and fills in the card, because Astro scopes
+// component styles and nodes made at runtime would get none. Every figure is a prop or
+// comes from map.json. The keyboard route is the <select>, not the paths: ninety-eight
+// focusable shapes in a row would be a trap, not a map.
+import { day, binOf } from "../lib/fmt.js";
+
+interface Props { M: any; O: any; idp: string; csv: string; }
+const { M, O, idp, csv } = Astro.props;
+
+const [, , VW, VH] = M.viewBox;
+const B = M.breaks as number[];
+const rangePct = Math.round(O.range * 100);
+const LEG = [
+  { k: "b0", t: `under ${B[0]} days` },
+  ...B.slice(0, -1).map((b: number, i: number) => ({ k: `b${i + 1}`, t: `${b}–${B[i + 1]} days` })),
+  { k: `b${B.length}`, t: `${B[B.length - 1]} days or more` },
+].map((l, i) => ({ ...l, count: M.counts.bins[i] }));
+
+const cls = (r: any) =>
+  r.st !== "outlook" ? "idle" : r.o.begun ? "begun" : `b${binOf(r.o.later, B)}`;
+
+const outlookRows = M.regencies.filter((r: any) => r.st === "outlook");
+const DEFAULT = outlookRows.reduce((a: any, b: any) => (b.pm > a.pm ? b : a), outlookRows[0]).c;
+const provinces = [...new Set(M.regencies.map((r: any) => r.p))] as string[];
+const REASON: Record<string, string> = {
+  little_paddy: "Not in the outlook: too little paddy here for the mechanism check, which the outlook follows.",
+  bali: "Not in the outlook: Bali's rain is measured, but the outlook covers the Java regencies the mechanism check tested.",
+  not_regency: "Not a regency: a reservoir or forest polygon in the boundary file.",
+};
+// Compact rows for the script: code, name, province, status, normal, central, lo, hi, later,
+// begun, rain so far (mm), normal rain to the same date (mm), class.
+const ROWS = M.regencies.map((r: any) => [
+  r.c, r.n, r.p, r.st, r.o?.normal ?? null, r.o?.central ?? null, r.o?.lo ?? null, r.o?.hi ?? null,
+  r.o?.later ?? null, r.o?.begun ?? null, r.rain?.mm ?? null, r.rain?.normal_mm ?? null, cls(r),
+]);
+const START = `${O.season.slice(0, 4)}-08-01`;
+---
+<figure class="rainmap" id={idp} data-default={DEFAULT}>
+  <div class="rm-legend" role="list" aria-label="What the colours show">
+    <span class="rm-lt">Expected start of the rains, later than normal by</span>
+    {LEG.map((l) => (
+      <span class="rm-key" role="listitem"><i class={`sw ${l.k}`}></i>{l.t} <span class="rm-n">({l.count})</span></span>
+    ))}
+    <span class="rm-key" role="listitem"><i class="sw begun"></i>rains begun <span class="rm-n">({O.begun})</span></span>
+    <span class="rm-key" role="listitem"><i class="sw idle"></i>not in the outlook</span>
+  </div>
+  <svg class="rm-svg" viewBox={`0 0 ${VW} ${VH}`} role="img"
+    aria-label={`Map of Java and Bali. ${O.regencies} regencies in the outlook; the median one is expected to wait ${O.median_days_later} days longer than normal for its rains. Choose a regency below for its dates.`}>
+    <defs>
+      <pattern id={`${idp}-hatch`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="5" height="5" class="hatch-bg" />
+        <line x1="0" y1="0" x2="0" y2="5" class="hatch" />
+      </pattern>
+    </defs>
+    <g class="rm-regs">
+      {M.regencies.map((r: any) => (
+        <path d={r.d} class={`rg ${cls(r)}`} data-c={r.c} fill={cls(r) === "idle" ? `url(#${idp}-hatch)` : undefined} />
+      ))}
+    </g>
+    <g class="rm-provs" aria-hidden="true">
+      {M.provinces.map((p: any) => <path d={p.d} />)}
+    </g>
+    <path class="rm-sel" d="" aria-hidden="true" />
+  </svg>
+  <div class="rm-tip" hidden></div>
+  <div class="rm-controls">
+    <label for={`${idp}-q`}>Choose a regency</label>
+    <select id={`${idp}-q`}>
+      {provinces.map((p) => (
+        <optgroup label={p}>
+          {M.regencies.filter((r: any) => r.p === p).sort((a: any, b: any) => a.n.localeCompare(b.n)).map((r: any) => (
+            <option value={r.c} selected={r.c === DEFAULT}>{r.n}{r.st === "outlook" ? "" : " (not in the outlook)"}</option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+    <a class="rm-dl" href={csv} download>Download every range (CSV)</a>
+  </div>
+  <div class="rm-card" aria-live="polite">
+    <p class="rm-name"><b data-f="name"></b> <span data-f="prov"></span></p>
+    <p class="rm-line" data-f="l1"></p>
+    <p class="rm-line" data-f="l2"></p>
+    <p class="rm-line rm-dim" data-f="l3"></p>
+    <svg class="rm-strip" viewBox="0 0 600 46" aria-hidden="true">
+      <g class="rm-axis"></g>
+      <rect class="rm-range" x="0" y="14" width="0" height="10" rx="3" />
+      <line class="rm-normal" x1="0" x2="0" y1="8" y2="30" />
+      <circle class="rm-central" cx="0" cy="19" r="5" />
+      <line class="rm-today" x1="0" x2="0" y1="4" y2="34" />
+    </svg>
+    <p class="rm-keyline rm-dim"><i class="k-normal"></i> normal start <i class="k-range"></i> {rangePct}% range <i class="k-central"></i> central estimate <i class="k-today"></i> rain record so far</p>
+  </div>
+</figure>
+
+<script is:inline define:vars={{ ROWS, idp, START, REASON, THROUGH: O.rain_through, RANGE_PCT: rangePct, SEASON: O.season }}>
+(() => {
+  const root = document.getElementById(idp);
+  if (!root) return;
+  const M = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const day = (iso, y) => { if (!iso) return ""; const [yy, m, d] = iso.split("-").map(Number); return `${d} ${M[m - 1]}${y ? " " + yy : ""}`; };
+  const t0 = Date.parse(START + "T00:00:00Z");
+  const sd = (iso) => (Date.parse(iso + "T00:00:00Z") - t0) / 86400000;
+  const by = Object.fromEntries(ROWS.map((r) => [r[0], r]));
+  const paths = Object.fromEntries([...root.querySelectorAll(".rg")].map((p) => [p.dataset.c, p]));
+  const sel = root.querySelector(".rm-sel");
+  const select = root.querySelector("select");
+  const f = (k) => root.querySelector(`[data-f="${k}"]`);
+  const tip = root.querySelector(".rm-tip");
+  // strip: 1 August to 30 April, 600 units wide
+  const W = 600, DMAX = sd(`${Number(START.slice(0, 4)) + 1}-04-30`);
+  const X = (d) => 8 + (d / DMAX) * (W - 16);
+  const axis = root.querySelector(".rm-axis");
+  const NS = "http://www.w3.org/2000/svg";
+  for (let k = 0; k < 9; k++) {
+    const y0 = Number(START.slice(0, 4)), m = (7 + k) % 12, yy = y0 + (7 + k >= 12 ? 1 : 0);
+    const iso = `${yy}-${String(m + 1).padStart(2, "0")}-01`;
+    const x = X(sd(iso));
+    const l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", x); l.setAttribute("x2", x); l.setAttribute("y1", 12); l.setAttribute("y2", 26);
+    l.setAttribute("class", "rm-tick");
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", x + 3); t.setAttribute("y", 44); t.textContent = M[m].slice(0, 3);
+    t.setAttribute("class", "rm-tick-t");
+    axis.append(l, t);
+  }
+  const strip = root.querySelector(".rm-strip");
+  const setStrip = (r) => {
+    const on = r[3] === "outlook";
+    strip.style.visibility = on ? "visible" : "hidden";
+    root.querySelector(".rm-keyline").style.visibility = on ? "visible" : "hidden";
+    if (!on) return;
+    const lo = X(sd(r[6])), hi = X(sd(r[7]));
+    const rg = root.querySelector(".rm-range");
+    rg.setAttribute("x", lo); rg.setAttribute("width", Math.max(2, hi - lo));
+    const nx = X(sd(r[4]));
+    const nl = root.querySelector(".rm-normal"); nl.setAttribute("x1", nx); nl.setAttribute("x2", nx);
+    root.querySelector(".rm-central").setAttribute("cx", X(sd(r[5])));
+    const tx = X(sd(THROUGH));
+    const tl = root.querySelector(".rm-today"); tl.setAttribute("x1", tx); tl.setAttribute("x2", tx);
+  };
+  const show = (code) => {
+    const r = by[code];
+    if (!r) return;
+    sel.setAttribute("d", paths[code]?.getAttribute("d") || "");
+    f("name").textContent = r[1];
+    f("prov").textContent = r[2];
+    if (r[3] === "outlook") {
+      f("l1").textContent = `Normally the rains start here around ${day(r[4])}.`;
+      f("l2").textContent = r[9]
+        ? `The rains began on the provisional record on ${day(r[9])}.`
+        : `This season the outlook expects ${day(r[5])}, about ${Math.round(r[8])} days later than normal. Its ${RANGE_PCT}% range runs from ${day(r[6])} to ${day(r[7], true)}.`;
+      f("l3").textContent = r[10] == null ? "" :
+        `Rain on its paddy from 1 August to ${day(THROUGH)}: ${Math.round(r[10])} mm, against ${Math.round(r[11])} mm in a normal year by that date. The last weeks are preliminary satellite rainfall. ${r[9] ? "" : "The rains had not begun."}`;
+    } else {
+      f("l1").textContent = REASON[r[3]] || "";
+      f("l2").textContent = "";
+      f("l3").textContent = r[10] == null ? "" :
+        `Rain from 1 August to ${day(THROUGH)}: ${Math.round(r[10])} mm, against ${Math.round(r[11])} mm in a normal year by that date (preliminary).`;
+    }
+    setStrip(r);
+    if (select.value !== code) select.value = code;
+  };
+  select.addEventListener("change", () => show(select.value));
+  const svg = root.querySelector(".rm-svg");
+  svg.addEventListener("click", (e) => { const c = e.target?.dataset?.c; if (c) show(c); });
+  svg.addEventListener("pointermove", (e) => {
+    const c = e.target?.dataset?.c;
+    if (!c) { tip.hidden = true; return; }
+    const r = by[c];
+    tip.textContent = r[3] === "outlook"
+      ? (r[9] ? `${r[1]}: rains begun ${day(r[9])}` : `${r[1]}: expected ${day(r[5])}, ${Math.round(r[8])} days later than normal`)
+      : `${r[1]}: not in the outlook`;
+    const box = root.getBoundingClientRect();
+    tip.hidden = false;
+    let x = e.clientX - box.left + 12, y = e.clientY - box.top + 12;
+    if (x + tip.offsetWidth > box.width - 4) x = e.clientX - box.left - tip.offsetWidth - 12;
+    tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+  });
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; });
+  show(root.dataset.default);
+})();
+</script>
+
+<style>
+  .rainmap { position: relative; margin: 0; padding: 18px 18px 16px; border: 1px solid var(--hairline);
+    border-radius: var(--radius); background: var(--surface); }
+  .rm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-bottom: 12px;
+    font-size: 0.8rem; color: var(--ink-muted); }
+  .rm-lt { width: 100%; color: var(--ink); font-weight: 600; font-size: 0.84rem; }
+  .rm-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .rm-n { font-family: var(--font-data); font-size: 0.72rem; }
+  .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; border: 1px solid var(--hairline); }
+  .sw.b0, .rg.b0 { background: var(--late-0); fill: var(--late-0); }
+  .sw.b1, .rg.b1 { background: var(--late-1); fill: var(--late-1); }
+  .sw.b2, .rg.b2 { background: var(--late-2); fill: var(--late-2); }
+  .sw.b3, .rg.b3 { background: var(--late-3); fill: var(--late-3); }
+  .sw.b4, .rg.b4 { background: var(--late-4); fill: var(--late-4); }
+  .sw.begun, .rg.begun { background: var(--cool); fill: var(--cool); }
+  .sw.idle { background: repeating-linear-gradient(45deg, var(--idle) 0 3px, var(--hairline) 3px 5px); }
+  .hatch { stroke: var(--hairline); stroke-width: 2; }
+  .hatch-bg { fill: var(--idle); }
+  .rm-svg { display: block; width: 100%; height: auto; }
+  .rg { stroke: var(--ground); stroke-width: 0.8; stroke-linejoin: round; cursor: pointer; }
+  .rg.idle { stroke: var(--hairline); }
+  .rg:hover { stroke: var(--ink); stroke-width: 1.4; }
+  .rm-provs path { fill: none; stroke: var(--ink-muted); stroke-opacity: 0.55; stroke-width: 1.1; pointer-events: none; }
+  .rm-sel { fill: none; stroke: var(--ink); stroke-width: 2.4; pointer-events: none; }
+  .rm-tip { position: absolute; z-index: 5; pointer-events: none; max-width: 17rem; padding: 6px 9px;
+    border: 1px solid var(--hairline); border-radius: 4px; background: var(--surface-raised);
+    color: var(--ink); font-size: 0.8rem; line-height: 1.4; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+  .rm-controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 10px;
+    font-size: 0.86rem; }
+  .rm-controls label { color: var(--ink-muted); }
+  .rm-controls select { font: inherit; color: var(--ink); background: var(--surface-raised);
+    border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 8px; max-width: 100%; }
+  .rm-controls select:focus-visible, .rm-dl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .rm-dl { margin-left: auto; color: var(--accent); font-size: 0.82rem; }
+  .rm-card { border-top: 1px solid var(--hairline); padding-top: 12px; }
+  .rm-card p { margin: 0 0 6px; font-size: 0.93rem; line-height: 1.55; }
+  .rm-name b { font-size: 1.05rem; }
+  .rm-name span { color: var(--ink-muted); font-size: 0.85rem; margin-left: 6px; }
+  .rm-dim { color: var(--ink-muted); font-size: 0.86rem !important; }
+  .rm-strip { display: block; width: 100%; max-width: 640px; height: auto; margin: 8px 0 2px; overflow: visible; }
+  .rm-strip :global(.rm-tick) { stroke: var(--hairline); stroke-width: 1; }
+  .rm-strip :global(.rm-tick-t) { fill: var(--ink-muted); font-size: 14px; font-family: var(--font-data); }
+  .rm-range { fill: var(--warm); opacity: 0.35; }
+  .rm-normal { stroke: var(--cool); stroke-width: 3; stroke-linecap: round; }
+  .rm-central { fill: var(--warm); stroke: var(--surface); stroke-width: 2; }
+  .rm-today { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 2; }
+  .rm-keyline { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+  .rm-keyline i { display: inline-block; margin-right: -6px; }
+  .k-normal { width: 3px; height: 12px; background: var(--cool); border-radius: 2px; }
+  .k-range { width: 16px; height: 8px; background: var(--warm); opacity: 0.35; border-radius: 2px; }
+  .k-central { width: 9px; height: 9px; border-radius: 50%; background: var(--warm); }
+  .k-today { width: 0; height: 12px; border-left: 1px dashed var(--ink); }
+  @media (max-width: 40rem) {
+    .rainmap { padding: 12px 10px; }
+    .rm-dl { margin-left: 0; }
+    .rm-legend { font-size: 0.74rem; gap: 4px 10px; }
+  }
+</style>

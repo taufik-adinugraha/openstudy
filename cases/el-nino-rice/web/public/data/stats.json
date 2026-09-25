@@ -1,0 +1,194 @@
+{
+ "case": "el-nino-rice",
+ "freeze": {
+  "digest": "553c39043592252eecbde1e6dd9a43532b6d6504bbd2e2c09e533e7c7e55ff73",
+  "frozen": "2026-09-25T14:55:27Z"
+ },
+ "gates": [
+  {
+   "id": "G-K0",
+   "name": "Onset measure",
+   "kind": "replication",
+   "rule": "CHIRPS onset under BMKG's rule falls within one dasarian of BMKG's published onset in at least 60% of zone-seasons where BMKG publishes one",
+   "status": "pending",
+   "outcome": "not evaluable as written: BMKG publishes no observed onset per zone and season",
+   "clauses": null,
+   "freeze_digest": "553c39043592252eecbde1e6dd9a43532b6d6504bbd2e2c09e533e7c7e55ff73"
+  },
+  {
+   "id": "G-K1",
+   "name": "Mechanism",
+   "kind": "replication",
+   "rule": "the paddy-weighted, detrended Java onset anomaly 1981-2025 (monsoonal regencies) correlates with July-September Nino 3.4 at Spearman rho >= 0.5; leave-one-year-out prediction beats climatology by >= 20% in mean absolute error; regency-level rho >= 0.3 in >= 60% of regencies",
+   "status": "pass",
+   "clauses": null,
+   "freeze_digest": "553c39043592252eecbde1e6dd9a43532b6d6504bbd2e2c09e533e7c7e55ff73"
+  },
+  {
+   "id": "G-K2",
+   "name": "Calendar",
+   "kind": "replication",
+   "rule": "the 2023/24 main-season harvest centre is >= 2 weeks later than each regency's ENSO-neutral normal in >= 60% of regencies, and the shift correlates with the onset anomaly at rho >= 0.3 (spatial permutation p < 0.05)",
+   "status": "fail",
+   "clauses": [
+    {
+     "clause": ">= 2 weeks later in >= 60% of regencies",
+     "value": 0.22807017543859648,
+     "threshold": 0.6,
+     "met": false,
+     "p": null,
+     "pass": false,
+     "note": "no test stated by the rule; the threshold alone decides"
+    },
+    {
+     "clause": "shift follows the onset anomaly",
+     "value": 0.12950479647394347,
+     "threshold": 0.3,
+     "met": false,
+     "p": 0.2783,
+     "p_holm": 0.2783,
+     "pass": false
+    }
+   ],
+   "freeze_digest": "553c39043592252eecbde1e6dd9a43532b6d6504bbd2e2c09e533e7c7e55ff73"
+  },
+  {
+   "id": "G-K3a",
+   "name": "Harvest amount",
+   "kind": "replication",
+   "rule": "in the regency x year panel (fixed effects, 2018/19-2024/25), onset delay reduces crop-year output, one-sided p < 0.05 with spatially robust errors, by at least 0.5% per 10 days; the placebo (2023's exposure on 2019-22 outcomes) gives under half the main effect",
+   "status": "fail",
+   "outcome": "log harvested area, October-September (BPS KSA)",
+   "clauses": [
+    {
+     "clause": "loss >= 0.5% per 10 days late",
+     "value": 0.42646967414254205,
+     "threshold": -0.5,
+     "met": false,
+     "pass": false
+    },
+    {
+     "clause": "one-sided p < 0.05 (Conley 100 km)",
+     "value": 0.8602865607973493,
+     "threshold": 0.05,
+     "met": false,
+     "pass": false
+    },
+    {
+     "clause": "placebo under half the loss",
+     "value": null,
+     "threshold": 0.5,
+     "met": false,
+     "pass": false
+    }
+   ],
+   "freeze_digest": "553c39043592252eecbde1e6dd9a43532b6d6504bbd2e2c09e533e7c7e55ff73"
+  },
+  {
+   "id": "G-K3b",
+   "name": "Rain-fed vs irrigated",
+   "kind": "replication",
+   "rule": "the effect is steeper where paddy is rain-fed; the minimum detectable effect is published with the result, and 'inconclusive' is a valid outcome",
+   "status": "disclosed",
+   "outcome": "inconclusive",
+   "clauses": [
+    {
+     "clause": "steeper where rain-fed (gamma < 0, one-sided p < 0.05)",
+     "value": -0.5496023027483162,
+     "p": 0.24707154182325886,
+     "pass": false
+    }
+   ],
+   "freeze_digest": "553c39043592252eecbde1e6dd9a43532b6d6504bbd2e2c09e533e7c7e55ff73"
+  },
+  {
+   "id": "G-K4",
+   "name": "Outlook",
+   "kind": "replication",
+   "rule": "in the pseudo-real-time backtest the forecast beats climatology by an MAE skill score >= 0.2 and does no worse than an El Nino-composite rule in El Nino years; if not, scenarios are published instead of a forecast. The 2027 score (preregistration): the outcome inside the 80% range, error compared with BPS's first potential figure at the same lead",
+   "status": "fail",
+   "decision": "scenarios instead of a forecast",
+   "clauses": [
+    {
+     "clause": "MAE skill >= 0.2 against climatology",
+     "value": -0.3964771602675903,
+     "threshold": 0.2,
+     "met": false,
+     "pass": false
+    },
+    {
+     "clause": "no worse than the El Nino composite in El Nino years",
+     "value": null,
+     "met": null,
+     "pass": false,
+     "note": "not evaluable: no earlier El Nino season in the national series (BPS's method starts in 2018); counts as not passed"
+    }
+   ],
+   "freeze_digest": "553c39043592252eecbde1e6dd9a43532b6d6504bbd2e2c09e533e7c7e55ff73"
+  },
+  {
+   "id": "G-K5",
+   "name": "Prices",
+   "kind": "replication",
+   "rule": "a model of the domestic retail price on the import-parity price (World Bank Thai 5% x exchange rate) plus a domestic supply anomaly, fitted to data up to 2022, tracks the 2023-24 retail path within +/-10% out of sample; otherwise the split is published as 'not identified'",
+   "status": "fail",
+   "outcome": "split not identified",
+   "clauses": [
+    {
+     "clause": "every 2023-24 month within +/-10%",
+     "value": 0.08333333333333333,
+     "threshold": 1.0,
+     "pass": false
+    }
+   ],
+   "freeze_digest": "553c39043592252eecbde1e6dd9a43532b6d6504bbd2e2c09e533e7c7e55ff73"
+  },
+  {
+   "id": "G-K6",
+   "name": "Farmers",
+   "kind": "replication",
+   "rule": "the provincial revenue measure (farm-gate price x production change) rises in irrigated-dominant provinces and falls in rain-fed-dominant ones in 2023/24 relative to their normals; either direction is published",
+   "status": "fail",
+   "clauses": [
+    {
+     "clause": "median real revenue change > 0, irrigated-dominant",
+     "value": 0.11370048448310577,
+     "pass": true
+    },
+    {
+     "clause": "median real revenue change < 0, rain-fed-dominant",
+     "value": 0.062008791094661064,
+     "pass": false
+    }
+   ],
+   "freeze_digest": "553c39043592252eecbde1e6dd9a43532b6d6504bbd2e2c09e533e7c7e55ff73"
+  },
+  {
+   "id": "G-K7",
+   "name": "Other forces",
+   "kind": "replication",
+   "rule": "with controls fixed before the outcome (pre-2023 irrigation share, pre-season fertilizer quota, 2022 cropping intensity, land-conversion trend, Gernas target list) the G-K3a effect keeps its sign and at least half its size; a coefficient-stability bound is reported",
+   "status": "pending"
+  },
+  {
+   "id": "G-K8",
+   "name": "Pumps",
+   "kind": "preregistration",
+   "rule": "comparing 2026 with 2023, the dry-season crop's response to the dry-season deficit is flatter where pumps per hectare of paddy (allocated before 2026) were higher: helped (>= 30% flatter), no meaningful effect (30% ruled out), or inconclusive; province level only if regency pump data are not released",
+   "status": "pending"
+  },
+  {
+   "id": "G-K9",
+   "name": "Reserves and market operations",
+   "kind": "preregistration",
+   "rule": "the retail price rise per 1% domestic shortfall, allowing for the border price, is lower in 2026-27 than in 2023-24: helped, no meaningful effect, or inconclusive",
+   "status": "pending"
+  }
+ ],
+ "reporting_rules": [
+  {
+   "id": "R-K1",
+   "rule": "world-price and domestic components of a price change are always shown side by side"
+  }
+ ]
+}
