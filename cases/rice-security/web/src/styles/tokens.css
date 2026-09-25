@@ -224,6 +224,25 @@
   --pass: #54B884; --fail: #E4735F; --pending: #98A3B0; --disclosed: #B99AF0;
 }
 
+/* ── Case: air across ASEAN — coral dusk over a haze night ─────────────────────────── */
+/* The accent is the case's identity only. Measured values are drawn in ink (the ground truth),
+   modelled ones in colour: one hue per rung of the model ladder (GEOS-CF raw, simple correction,
+   boosted trees), validated for separation and >= 3:1 against the surface in both themes. The PM2.5
+   ramp is sequential and data-only (dim to bright in the dark theme, light to dark in the light
+   one); monitors on the map are ringed so colour is never the only cue. Status colours travel with
+   a word. */
+[data-case="airasean"] {
+  --ground: #0E1116; --surface: #161A21; --surface-raised: #1D232C;
+  --ink: #E9EBEF; --ink-muted: #9BA3AF; --hairline: #262D38;
+  --accent: #FF8A65;          /* coral dusk — chrome and identity, never a data series */
+  --accent-ink: #3A1206;
+  --m0: #B7A3E0; --m1: #E6B450; --m2: #5AAEFF;   /* GEOS-CF raw, simple correction, boosted trees */
+  --measured: #E9EBEF; --fire: #FFD27A;
+  --pm-0: #1A2130; --pm-1: #2E3563; --pm-2: #5B3F86; --pm-3: #944A8C;
+  --pm-4: #CC5E6E; --pm-5: #F28A4E; --pm-6: #FBD15B;
+  --pass: #54B884; --fail: #E4735F; --pending: #9BA3AF; --disclosed: #D6B04E;
+}
+
 /* ── Light fallback (accessibility/print) ───────────────────────────── */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -284,6 +303,17 @@
     --idle: #55606E;
     --pass: #1B7648; --fail: #B8432F; --pending: #55606E; --disclosed: #6B47B8;
   }
+  :root[data-case="airasean"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="airasean"] {
+    --ground: #F8F8F6; --surface: #EFEFEA; --surface-raised: #FFFFFF;
+    --ink: #1B1F27; --ink-muted: #565E6C; --hairline: #DEDFD8;
+    --accent: #B03F24; --accent-ink: #FCE9E3;
+    --m0: #6A52A8; --m1: #855C0B; --m2: #1D63B3;
+    --measured: #1B1F27; --fire: #B8420C;
+    --pm-0: #F4F0E4; --pm-1: #F1D59A; --pm-2: #EBA964; --pm-3: #D7744A;
+    --pm-4: #AF4652; --pm-5: #76275A; --pm-6: #3E1A4A;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #565E6C; --disclosed: #86660F;
+  }
 }
 :root[data-theme="light"] {
   --ground: #FAF9F5; --surface: #F1EFE8; --surface-raised: #FFFFFF;
@@ -309,6 +339,16 @@
   --on-0: #5A74C6; --on-1: #4661B5; --on-2: #3450A0; --on-3: #243F88; --on-4: #172F6E;
   --idle: #55606E;
   --pass: #1B7648; --fail: #B8432F; --pending: #55606E; --disclosed: #6B47B8;
+}
+:root[data-theme="light"][data-case="airasean"] {
+  --ground: #F8F8F6; --surface: #EFEFEA; --surface-raised: #FFFFFF;
+  --ink: #1B1F27; --ink-muted: #565E6C; --hairline: #DEDFD8;
+  --accent: #B03F24; --accent-ink: #FCE9E3;
+  --m0: #6A52A8; --m1: #855C0B; --m2: #1D63B3;
+  --measured: #1B1F27; --fire: #B8420C;
+  --pm-0: #F4F0E4; --pm-1: #F1D59A; --pm-2: #EBA964; --pm-3: #D7744A;
+  --pm-4: #AF4652; --pm-5: #76275A; --pm-6: #3E1A4A;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #565E6C; --disclosed: #86660F;
 }
 :root[data-case="gdp"][data-theme="light"] {
   --ground: #F8F8F5; --surface: #EEEFEB; --surface-raised: #FFFFFF;
