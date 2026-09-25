@@ -216,6 +216,10 @@ def rwi_block() -> dict | None:
            "committed_hm": rc["preregistration"]["committed_at"][11:16],
            "matches_commit": rc["preregistration"]["thresholds"].get("matches_commit")},
         "rules": rules, "rules_match_commit": same,
+        # What RWI is, as the amendment's source line states it (config.py, 639646e):
+        # "2.4 km tiles, released April 2021, inputs mainly 2018", trained on DHS surveys.
+        "about": {"tile_km": 2.4, "zoom": 14, "released": "April 2021", "inputs_year": 2018,
+                  "trained_on": "DHS household surveys"},
         "source": {k: src.get(k) for k in ("citation", "doi", "licence", "source", "file", "tiles",
                                            "md5", "md5_matches_hdx")},
         "population": {k: rc["population"].get(k) for k in ("year", "share_in_rwi_tiles")},
