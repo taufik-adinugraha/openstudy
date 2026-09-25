@@ -32,8 +32,9 @@ const LESSONS = [
     play: "A boosted-tree model trains in your browser on points you can see. Change its step size, its trees, its leaves and its bins, and watch what each one does.",
     learn: "How a tree chooses its questions, why hundreds of small trees that correct each other beat one big one, what makes LightGBM fast, and where trees fail.",
     cases: "Poverty, haze, air quality, rice" },
-  { live: false, kind: "Models", title: "Learning from examples",
-    play: "Train a small neural network and watch it learn — including a case where it learned less than a simple rule.",
+  { href: "/learn/networks/", live: true, viz: "networks", kind: "Models", title: "Learning from examples",
+    play: "A small neural network trains in your browser. Add layers and neurons, change how it learns, and see what every neuron picks out.",
+    learn: "What one neuron does, how a network learns by rolling downhill, how the blame for a mistake flows backwards, what \"deep\" adds, and where networks go wrong.",
     cases: "Rice, haze" },
   { live: false, kind: "Method", title: "How do you know it works?",
     play: "Train on some islands and test on others, and see the same model look twice as good or half as good depending only on the test.",
@@ -66,7 +67,13 @@ const LESSONS = [
             <p class="play">{l.play}</p>
             <p class="learn">{l.learn}</p>
             <p class="cases">Leads to: {l.cases}</p>
-            {l.viz === "orbits" ? (
+            {l.viz === "networks" ? (
+              <ul class="key" aria-label="Colours in the picture">
+                <li><i style="background:#62aefc"></i>Blue points</li>
+                <li><i style="background:#f0a35e"></i>Orange points</li>
+                <li><i class="ramp"></i>The network's guess for every spot</li>
+              </ul>
+            ) : l.viz === "orbits" ? (
               <ul class="key" aria-label="Colours on the globe">
                 {Object.values(FAMILIES).map((f) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
                 <li><i class="pin"></i>Jakarta</li>
@@ -80,7 +87,15 @@ const LESSONS = [
             )}
             <span class="go">Open the lesson →</span>
           </div>
-          {l.viz === "orbits" ? (
+          {l.viz === "networks" ? (
+            <div class="view" id="card-networks" aria-hidden="true">
+              <div class="hud">
+                <p class="hud-t">Round <b id="cn-round">0</b> of 160</p>
+                <p class="hud-s">Unseen points right <b id="cn-acc">–</b></p>
+                <p class="hud-n">Made-up points · 2 inputs, 6 + 6 neurons, 1 answer</p>
+              </div>
+            </div>
+          ) : l.viz === "orbits" ? (
             <div class="view" id="card-globe" aria-hidden="true">
               <div class="hud">
                 <p class="hud-t"><span id="cg-date">&nbsp;</span> <b id="cg-time">05:30</b> WIB</p>
@@ -132,6 +147,7 @@ const LESSONS = [
 <script>
   import { mountCardGlobe } from "../../scripts/learn/card-globe.js";
   import { mountCardTrees } from "../../scripts/learn/card-trees.js";
+  import { mountCardNetworks } from "../../scripts/learn/card-networks.js";
   import FALLBACK from "../../data/orbits.json";
   const view = document.getElementById("card-globe");
   async function orbits() {
@@ -143,6 +159,12 @@ const LESSONS = [
     } catch (e) {}
     return FALLBACK;
   }
+  const netView = document.getElementById("card-networks");
+  if (netView) mountCardNetworks(netView, {
+    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    hud: { round: document.getElementById("cn-round"), acc: document.getElementById("cn-acc") },
+    hoverTarget: netView.closest(".card"),
+  });
   const treesView = document.getElementById("card-trees");
   if (treesView) mountCardTrees(treesView, {
     reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,

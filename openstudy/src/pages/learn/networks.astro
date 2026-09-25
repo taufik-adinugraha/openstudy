@@ -1,0 +1,1105 @@
+---
+// Learn · 3 · Learning from examples: how neural networks and deep learning work.
+//
+// The method on its own, on made-up data (src/scripts/learn/toydata.js) — the same two-
+// colour patterns as the trees lesson, so the two can be compared. No case is discussed;
+// the page ends by naming the cases that use it.
+//
+// The top is a lab: a small network trains in the browser, every setting can be changed,
+// and every neuron shows what it responds to. Below, one idea at a time: one neuron,
+// rolling downhill, more neurons, passing the blame back, what "deep" adds, and where
+// networks fail.
+//
+// Every number is computed in the browser, except the check that the engine's gradients
+// are right, which is src/data/nn-check.json (openstudy/tools/nn-check/check.mjs).
+import Page from "../../layouts/Page.astro";
+import CHECK from "../../data/nn-check.json";
+
+const G = CHECK.gradients, T = CHECK.training;
+const worst = Math.max(...Object.values(G).map((g) => g.worst_relative_error));
+---
+
+<Page
+  title="Learning from examples"
+  description="How neural networks and deep learning work, in a lab you can change: a small network trains in your browser, and every neuron shows what it has learned to notice."
+  current="/learn/"
+>
+  <section class="lab" id="lab" aria-label="Neural network lab">
+    <div class="lab-main">
+      <header class="title">
+        <p class="crumbs"><a href="/learn/">Learn</a> / Learning from examples</p>
+        <h1>Learning from examples</h1>
+        <p class="truth">A neural network training in your browser, right now, on points you can see.
+          Every small square is one neuron, showing what it has learned to notice. Point at one to
+          see it large.</p>
+      </header>
+      <div class="work">
+        <div class="plotbox" id="plotbox">
+          <canvas id="plane" aria-label="The points, and the network's guess for every spot on the plane"></canvas>
+          <p class="plane-tag" id="plane-tag">The network's guess</p>
+          <div class="axis-x">x →</div><div class="axis-y">y →</div>
+        </div>
+        <div class="side">
+          <div class="netbar">
+            <button type="button" class="play" id="play" aria-label="Pause training">❚❚</button>
+            <button type="button" class="mini" id="step1">One more round</button>
+            <button type="button" class="mini" id="restart">Start again</button>
+            <p class="epoch">Round <b id="epoch">0</b></p>
+          </div>
+          <div class="netwrap" id="netwrap"><canvas id="net" aria-label="The network: inputs on the left, the answer on the right, and every neuron's picture in between"></canvas></div>
+          <p class="netnote">Lines are weights: <span class="o">orange</span> adds, <span class="b">blue</span> takes away, and thicker counts for more. Each square shows, for every spot on the plane, how strongly that neuron fires.</p>
+          <div class="legend">
+            <span><i class="dot b"></i>blue point</span><span><i class="dot o"></i>orange point</span>
+            <span><i class="dot ring"></i>unseen: held back for testing</span>
+            <label><input type="checkbox" id="show-test" checked /> show unseen</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel" aria-label="Settings and results">
+      <section class="pp">
+        <p class="pp-k">The data</p>
+        <div class="chips" id="shapes" role="radiogroup" aria-label="Pattern"></div>
+        <div class="ctl two">
+          <div><p class="ctl-h"><b>Points</b></p>
+            <div class="seg" role="radiogroup" aria-label="Points" data-param="n">
+              {[200, 500, 1000].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}</div></div>
+          <div><p class="ctl-h"><b>Wrong colour</b></p>
+            <div class="seg" role="radiogroup" aria-label="Share of points given the wrong colour" data-param="noise">
+              {[0, 0.05, 0.1, 0.2, 0.3].map((v) => <button type="button" role="radio" data-v={v}>{Math.round(v * 100)}%</button>)}</div></div>
+        </div>
+      </section>
+      <section class="pp">
+        <p class="pp-k">The network</p>
+        <div class="ctl two">
+          <div><p class="ctl-h"><b>Hidden layers</b></p>
+            <div class="seg" role="radiogroup" aria-label="Hidden layers" data-param="layers">
+              {[0, 1, 2, 3, 4].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}</div></div>
+          <div><p class="ctl-h"><b>Neurons per layer</b></p>
+            <div class="seg" role="radiogroup" aria-label="Neurons per layer" data-param="width">
+              {[1, 2, 3, 4, 6, 8].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}</div></div>
+        </div>
+        <div class="ctl">
+          <p class="ctl-h"><b>Activation</b> <span>how a neuron squashes its total</span></p>
+          <div class="seg" role="radiogroup" aria-label="Activation" data-param="act">
+            <button type="button" role="radio" data-v="relu">ReLU</button>
+            <button type="button" role="radio" data-v="tanh">tanh</button>
+            <button type="button" role="radio" data-v="sigmoid">sigmoid</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <p class="ctl-h"><b>Learning rate</b> <span>the size of each step</span></p>
+          <div class="seg" role="radiogroup" aria-label="Learning rate" data-param="lr">
+            {[0.003, 0.01, 0.03, 0.1, 0.3, 1].map((v) => <button type="button" role="radio" data-v={v}>{v}</button>)}</div>
+        </div>
+        <div class="ctl">
+          <p class="ctl-h"><b>Shrink the weights</b> <span>L2, against memorising</span></p>
+          <div class="seg" role="radiogroup" aria-label="Weight shrinkage" data-param="l2">
+            {[0, 0.001, 0.003, 0.01].map((v) => <button type="button" role="radio" data-v={v}>{v === 0 ? "off" : v}</button>)}</div>
+        </div>
+        <div class="presets">
+          <span>Try:</span>
+          <button type="button" data-preset="line">No hidden layer</button>
+          <button type="button" data-preset="enough">Just enough</button>
+          <button type="button" data-preset="deep">Deep spiral</button>
+          <button type="button" data-preset="big">Big steps</button>
+          <button type="button" data-preset="memorise">Memorise the noise</button>
+        </div>
+      </section>
+      <section class="pp score">
+        <p class="pp-k">How well it does</p>
+        <p class="big"><b id="sc-big">–</b><span>of the unseen points get the right colour</span></p>
+        <p class="sub" id="sc-sub"></p>
+        <svg id="curve" viewBox="0 0 340 160" role="img" aria-label="Error against rounds of training"></svg>
+        <p class="curve-key"><span><i class="k-train"></i>points it learned from</span><span><i></i>unseen points</span></p>
+      </section>
+    </aside>
+  </section>
+
+  <section class="lesson-intro">
+    <p class="eyebrow">The lesson, one step deeper</p>
+    <p class="lead">
+      The lab is the whole method at once. Below, one idea at a time: what a single neuron
+      does, how a network learns by rolling downhill, how more neurons bend the line, how the
+      blame for a mistake flows backwards, what "deep" adds, and where networks go wrong.
+    </p>
+  </section>
+
+  <section class="sec wide" id="neuron">
+    <div class="rail">One neuron<span>a line, softened</span></div>
+    <div class="col">
+      <h2>A neuron weighs its inputs, adds them up, and squashes the total</h2>
+      <p class="note">
+        One neuron takes the two numbers of a point, x and y, multiplies each by a weight, adds
+        them and a bias, and squashes the total into a number between 0 and 1: its confidence
+        that the point is orange. Where the total is zero it is exactly unsure, and that place
+        is always a straight line. The weights turn the line; the bias slides it. Set them by
+        hand, then let it learn.
+      </p>
+      <div class="neurofig">
+        <canvas id="n-plane" aria-label="One neuron's guess for every spot on the plane"></canvas>
+        <div class="knobs">
+          <label>Weight on x <b id="n-w1v"></b><input type="range" id="n-w1" min="-8" max="8" step="0.1" value="2" /></label>
+          <label>Weight on y <b id="n-w2v"></b><input type="range" id="n-w2" min="-8" max="8" step="0.1" value="-1" /></label>
+          <label>Bias <b id="n-bv"></b><input type="range" id="n-b" min="-6" max="6" step="0.1" value="1" /></label>
+          <div class="seg" role="radiogroup" aria-label="Pattern" id="n-shape">
+            <button type="button" role="radio" data-v="diagonal" aria-checked="true">Diagonal</button>
+            <button type="button" role="radio" data-v="circle" aria-checked="false">Circle</button>
+          </div>
+          <button type="button" class="line-btn" id="n-learn">Let it learn</button>
+          <p class="qread" id="n-read"></p>
+        </div>
+      </div>
+      <p class="note">
+        On the diagonal, one neuron is enough. On the circle it can only ever draw one straight
+        line, so the best it can do is lean the line to get most points right. That limit is
+        why networks have more than one neuron.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="descent">
+    <div class="rail">Learning<span>rolling downhill</span></div>
+    <div class="col">
+      <h2>Learning is rolling downhill</h2>
+      <p class="note">
+        For every choice of weights there is an error: how wrong the neuron is, on average,
+        about the points it is shown. Draw that error for every pair of weights and you get a
+        landscape; the best weights are at the bottom of the valley. Learning is starting
+        somewhere and repeatedly stepping downhill, in the steepest direction, by a step whose
+        size is the learning rate. Click anywhere on the landscape to drop a ball there.
+      </p>
+      <div class="growbar">
+        <span class="lbl">Learning rate</span>
+        <div class="seg" role="radiogroup" aria-label="Learning rate" id="d-lr">
+          {[1, 4, 16, 40].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 4 ? "true" : "false"}>{v}</button>)}
+        </div>
+        <button type="button" class="line-btn" id="d-roll">Roll</button>
+      </div>
+      <div class="descfig">
+        <canvas id="d-land" aria-label="The error for every pair of weights, and the path taken downhill"></canvas>
+        <div>
+          <svg id="d-curve" viewBox="0 0 420 200" role="img" aria-label="Error after each step"></svg>
+          <p class="qread" id="d-read"></p>
+        </div>
+      </div>
+      <p class="note">
+        Too small a step and the ball crawls. Too big and it overshoots the valley floor, bounces
+        from side to side, or flies off. A real network has thousands or millions of weights, so
+        its landscape has as many directions, but the rule is the same: find which way is down
+        for every weight at once, and step.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="bend">
+    <div class="rail">More neurons<span>bending the line</span></div>
+    <div class="col">
+      <h2>Each neuron draws one line; the next one combines them</h2>
+      <p class="note">
+        Put several neurons side by side, each looking at x and y and drawing its own soft line,
+        and add one more neuron that listens to all of them. That last neuron can say "orange if
+        I'm inside all of these lines", and a few straight lines make a triangle, a square, an
+        almost-circle. Choose how many neurons the middle layer gets.
+      </p>
+      <div class="growbar">
+        <span class="lbl">Neurons in the middle</span>
+        <div class="seg" role="radiogroup" aria-label="Neurons in the middle layer" id="b-k">
+          {[1, 2, 3, 4, 6, 8].map((v) => <button type="button" role="radio" data-v={v} aria-checked={v === 3 ? "true" : "false"}>{v}</button>)}
+        </div>
+      </div>
+      <div class="descfig">
+        <canvas id="b-plane" aria-label="The network's guess, with each middle neuron's line"></canvas>
+        <div>
+          <svg id="b-bars" viewBox="0 0 420 200" role="img" aria-label="Unseen points right for each number of neurons"></svg>
+          <p class="qread" id="b-read"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wide" id="backprop">
+    <div class="rail">Backpropagation<span>passing the blame</span></div>
+    <div class="col">
+      <h2>After a mistake, the blame flows backwards</h2>
+      <p class="note">
+        To step downhill, every weight needs to know which way to move. Backpropagation works it
+        out for all of them in one sweep: run a point forward to get a guess, compare it with the
+        answer, then pass the blame back through the network, each weight getting a share in
+        proportion to how much it contributed. Step through it on a network small enough to read.
+      </p>
+      <div class="growbar">
+        <button type="button" class="line-btn quiet" id="bp-back">Back</button>
+        <button type="button" class="line-btn" id="bp-next">Next step</button>
+        <span class="lbl" id="bp-count"></span>
+      </div>
+      <svg id="bp" viewBox="0 0 900 360" role="img" aria-label="A tiny network, one step of learning at a time"></svg>
+      <p class="qread big-read" id="bp-read"></p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="deep">
+    <div class="rail">Deep learning<span>layers of filters</span></div>
+    <div class="col">
+      <h2>"Deep" means many layers, each building on the one before</h2>
+      <p class="note">
+        With points on a plane, two inputs are enough. An image has thousands of pixels, and
+        connecting every pixel to every neuron would need more weights than there are examples
+        to learn them from. Deep networks for images use a trick: a small grid of weights, a
+        <b>filter</b>, slides across the picture and asks the same question everywhere, "is there
+        an edge like this here?". The first layer's filters find edges; the next layer, sliding
+        over those answers, finds corners and curves; the next, shapes. Each layer is a new,
+        more useful description of the picture, and the network learns every filter from
+        examples.
+      </p>
+      <div class="chips" id="c-filters" role="radiogroup" aria-label="Filter"></div>
+      <div class="convfig">
+        <figure><canvas id="c-in" aria-label="A made-up aerial picture"></canvas><figcaption>A made-up aerial picture: fields, a river, a road, houses</figcaption></figure>
+        <figure class="filt"><svg id="c-filter" viewBox="0 0 120 120" role="img" aria-label="The filter's nine weights"></svg><figcaption id="c-filter-cap">The filter</figcaption></figure>
+        <figure><canvas id="c-out" aria-label="Where the filter fires"></canvas><figcaption>Where it fires: orange where the filter matches, blue where it matches the opposite</figcaption></figure>
+      </div>
+      <p class="qread" id="c-read">Point at the right-hand picture to see the nine pixels behind any spot, and the sum the filter makes of them.</p>
+      <div class="convfig two">
+        <figure><canvas id="c-l2" aria-label="A second layer: where both kinds of edge meet"></canvas><figcaption>A second layer, reading the first layer's answers: where an up-and-down edge and an across edge meet. Corners of fields, and houses, light up.</figcaption></figure>
+        <figure><svg id="c-1d" viewBox="0 0 520 250" role="img" aria-label="A filter sliding along a series over time"></svg><figcaption>The same idea along time instead of space: a filter shaped like one bump slides along a series and fires wherever the bump recurs.</figcaption></figure>
+      </div>
+      <p class="note">
+        The filters shown here were set by hand, to show what first-layer filters usually end up
+        looking like after training. In a real deep network there can be dozens of layers and
+        millions of weights, all learned from examples by the same downhill steps and the same
+        passing back of blame as the small network above.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="fails">
+    <div class="rail">Where it fails<span>four ways</span></div>
+    <div class="col">
+      <h2>Where it starts decides where it ends</h2>
+      <p class="note">
+        A network starts from random weights, and there are many valleys in its landscape. Three
+        networks below were trained on exactly the same points with exactly the same settings.
+        Only the random start differs, and so do their answers where the points are sparse.
+      </p>
+      <div class="diag" id="seeds"></div>
+
+      <h2 class="h2b">Outside the examples, it guesses</h2>
+      <p class="note">
+        Past the last example, nothing pulls the network toward the truth. What it does there is
+        an accident of its build: a network of ReLU neurons carries on in a straight line; a tanh
+        network bends however its neurons happen to add up. Neither was shown this stretch, so
+        if one follows the real curve for a while, that is luck, not knowledge.
+      </p>
+      <figure class="fig">
+        <svg id="extra" viewBox="0 0 900 280" role="img" aria-label="Two networks trained on the left part of a curve, and what they do beyond it"></svg>
+        <figcaption>Both trained only on the left part. Teal: ReLU network. Light: tanh network.
+          Dashed: the curve the points came from. Shaded: no examples.</figcaption>
+      </figure>
+
+      <h2 class="h2b">Given enough weights, it memorises the noise</h2>
+      <p class="note">
+        A big network on a few noisy points can draw a little island around every wrongly
+        coloured point. The error on the points it learned from keeps falling; on unseen points
+        it turns and climbs. Shrinking the weights, more examples, or stopping when the unseen
+        error is lowest are the usual cures.
+        <button type="button" class="inline" data-go="memorise">Show me in the lab</button>
+      </p>
+
+      <h2 class="h2b">On small tables, it is often not the best tool</h2>
+      <p class="note">
+        Networks shine where the input is raw and rich, like pictures, sound, text or long
+        series, because they learn their own features. On a modest table of numbers, where a
+        person has already chosen good columns, gradient-boosted trees usually match or beat them,
+        with less tuning (Grinsztajn, Oyallon and Varoquaux, NeurIPS 2022). The
+        <a href="/learn/trees/">tree lesson</a> uses the same patterns as this one, so the two can
+        be compared: trees cut boxes, networks bend curves.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="used">
+    <div class="rail">Used in<span>on this site</span></div>
+    <div class="col">
+      <ul class="cases">
+        <li><a href="/rice/article/#s14">Java's rice harvest, read from radar</a><span>a convolutional network reading each field's radar history over time</span></li>
+        <li><a href="/haze/article/#s16">Who caused the haze?</a><span>a convolutional network over a weather grid</span></li>
+      </ul>
+      <p class="note">Next in this series: how do you know it works. <a href="/learn/">All lessons</a></p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="about">
+    <div class="rail">About these networks<span>what they are</span></div>
+    <div class="col">
+      <p class="note">
+        Every network on this page is written out by hand in about 200 lines of JavaScript: fully
+        connected layers, weights started at random on the usual scale for their activation, a
+        sigmoid on the output, log loss, and backpropagation. The lab trains with plain steps on
+        batches of ten points; the ready-made examples use Adam, a steadier way of stepping, so
+        they finish in a moment.
+      </p>
+      <p class="note">
+        Checked ({CHECK.checked}): every gradient the code computes agrees with a numerical
+        estimate of the same slope to within a relative {worst.toExponential(0).replace("e-", " × 10^-")},
+        for each activation; and the lab's first network, trained for {T.epochs} rounds on the circle
+        with {Math.round(T.noise * 100)}% of points wrongly coloured, gets {Math.round(T.test_acc * 100)}% of
+        unseen points right, where {Math.round((1 - T.noise) * 100)}% is the best possible.
+      </p>
+    </div>
+  </section>
+
+  <p class="src">
+    All data on this page is made up in your browser from a fixed seed, so everyone sees the
+    same points and pictures. Grinsztajn, Oyallon, Varoquaux, "Why do tree-based models still
+    outperform deep learning on typical tabular data?", NeurIPS 2022 Datasets and Benchmarks.
+  </p>
+</Page>
+
+<style>
+  .lab {
+    --cond: "IBM Plex Sans Condensed", var(--sans);
+    --pw: 23rem;
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--pw);
+    width: calc(100vw - var(--sbw, 0px));
+    margin-left: calc(50% - (100vw - var(--sbw, 0px)) / 2);
+    margin-top: calc(-1 * clamp(2.5rem, 6vw, 4.5rem));
+    min-height: clamp(640px, calc(100svh - 57px), 1000px);
+    background: radial-gradient(ellipse 80% 70% at 35% 38%, #0d1719 0%, #05080a 70%);
+    border-bottom: 1px solid var(--rule);
+  }
+  .lab-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.4rem 1.6rem; }
+  .title { max-width: 46rem; }
+  .crumbs { margin: 0 0 0.35rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); }
+  .crumbs a { color: var(--muted); }
+  .title h1 { margin: 0; font-family: var(--cond); font-weight: 700; font-size: clamp(1.3rem, 2.6vw, 1.9rem); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); line-height: 1.1; }
+  .truth { margin: 0.35rem 0 0; font-family: var(--sans); font-size: 0.8rem; color: var(--muted); max-width: 66ch; }
+  .work { display: grid; grid-template-columns: minmax(0, auto) minmax(18rem, 1fr); gap: 1.4rem; align-items: start; }
+  .plotbox { position: relative; width: min(36rem, calc(100svh - 15rem), 48vw); aspect-ratio: 1; margin-left: 1.2rem; }
+  #plane { position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid #1e2926; border-radius: 4px; }
+  .plane-tag { position: absolute; left: 0.6rem; top: 0.5rem; margin: 0; font-family: var(--sans); font-size: 0.72rem; color: var(--ink); background: rgba(6, 9, 9, 0.7); padding: 0.1rem 0.45rem; border-radius: 4px; pointer-events: none; }
+  .axis-x, .axis-y { position: absolute; font-family: var(--sans); font-size: 0.7rem; color: var(--faint); }
+  .axis-x { right: 0; bottom: -1.2rem; }
+  .axis-y { left: -1.2rem; top: 0; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .side { min-width: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+  .netbar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .play { width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid rgba(79, 216, 192, 0.6); background: rgba(79, 216, 192, 0.14); color: var(--ink); font-size: 0.85rem; cursor: pointer; }
+  .play:hover { background: rgba(79, 216, 192, 0.24); }
+  .epoch { margin: 0 0 0 auto; font-family: var(--cond); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .epoch b { color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .netwrap { position: relative; width: 100%; }
+  #net { display: block; width: 100%; height: 22rem; cursor: pointer; }
+  .netnote { margin: 0; font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 60ch; }
+  .netnote .o { color: #f0a35e; } .netnote .b { color: #62aefc; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; align-items: center; font-family: var(--sans); font-size: 0.72rem; color: var(--muted); }
+  .legend span, .legend label { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .legend input { accent-color: var(--accent); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot.b { background: #62aefc; } .dot.o { background: #f0a35e; }
+  .dot.ring { border: 1.6px solid #9BAAA5; }
+
+  .panel { border-left: 1px solid rgba(255, 255, 255, 0.07); background: rgba(9, 13, 15, 0.82); font-family: var(--sans); font-size: 0.84rem; overflow-y: auto; max-height: clamp(640px, calc(100svh - 57px), 1000px); position: sticky; top: 0; }
+  .pp { padding: 1rem 1.3rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .pp:first-child { padding-right: 4.8rem; }
+  .pp:last-child { border-bottom: 0; }
+  .pp-k { margin: 0 0 0.65rem; font-family: var(--cond); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .ctl { margin: 0 0 0.8rem; }
+  .ctl.two { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.7rem; }
+  .ctl-h { margin: 0 0 0.3rem; display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+  .ctl-h b { font-weight: 600; color: var(--ink); font-size: 0.82rem; }
+  .ctl-h span { font-size: 0.7rem; color: var(--faint); }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: rgba(0, 0, 0, 0.25); }
+  .seg button { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.28rem 0.55rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-checked="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 216, 192, 0.45); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .chips :global(button) { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.22rem 0.65rem; cursor: pointer; }
+  .chips :global(button:hover) { color: var(--ink); }
+  .chips :global(button[aria-checked="true"]) { color: var(--ink); border-color: rgba(79, 216, 192, 0.6); background: rgba(79, 216, 192, 0.1); }
+  .mini { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer; }
+  .mini:hover { border-color: var(--accent); }
+  .presets { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.2rem; font-size: 0.74rem; color: var(--muted); }
+  .presets button { font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.2rem 0.55rem; cursor: pointer; }
+  .presets button:hover { border-color: var(--accent); }
+  .score .big { margin: 0; display: flex; align-items: baseline; gap: 0.55rem; }
+  .score .big b { font-family: var(--cond); font-size: 2.4rem; font-weight: 700; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
+  .score .big span { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+  .score .sub { margin: 0.35rem 0 0.6rem; font-size: 0.76rem; color: var(--muted); }
+  .score .sub :global(b) { color: var(--ink); font-weight: 600; }
+  #curve { display: block; width: 100%; height: auto; }
+  :global(#curve text) { font-family: var(--sans); font-size: 10px; fill: var(--muted); }
+  .curve-key { margin: 0.1rem 0 0; display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.7rem; color: var(--muted); }
+  .curve-key span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .curve-key i { display: inline-block; width: 16px; height: 0; border-top: 2px solid #4FD8C0; }
+  .curve-key i.k-train { border-top: 1.5px dashed #9BAAA5; }
+  @media (max-width: 1100px) { .work { grid-template-columns: minmax(0, 1fr); } .plotbox { width: min(calc(100% - 1.2rem), 34rem); } }
+  @media (max-width: 900px) {
+    .lab { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .lab-main { padding: 1rem 0.9rem; }
+    .panel { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--rule); }
+    .score { max-width: 34rem; }
+  }
+
+  .lesson-intro { margin-top: 3rem; }
+  .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+  .lesson-intro .lead { max-width: 62ch; }
+  .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
+  .note b { color: var(--ink); font-weight: 600; }
+  .h2b { margin-top: 2.6rem; }
+  .fig { margin: 1rem 0 1.2rem; }
+  .fig svg { display: block; width: 100%; height: auto; }
+  .fig figcaption, .convfig figcaption, .diag :global(figcaption) { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin-top: 0.5rem; max-width: 80ch; }
+  :global(.fig text), :global(#d-curve text), :global(#b-bars text), :global(#bp text), :global(#c-filter text), :global(#c-1d text) { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+  .qread { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); margin: 0.4rem 0 0.8rem; max-width: 74ch; min-height: 1.5em; }
+  .qread :global(b) { color: var(--ink); font-weight: 600; }
+  .big-read { font-size: 0.95rem; min-height: 3em; }
+  .line-btn { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
+  .line-btn:hover { background: rgba(79, 216, 192, 0.2); }
+  .line-btn:disabled { opacity: 0.45; cursor: default; }
+  .line-btn.quiet { background: transparent; border-color: var(--grid); font-weight: 500; }
+  .growbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 1rem; }
+  .lbl { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); }
+  .neurofig, .descfig { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; margin: 0.4rem 0 1.2rem; }
+  .neurofig canvas, .descfig canvas { width: 100%; aspect-ratio: 1; border: 1px solid #1e2926; border-radius: 4px; display: block; }
+  .descfig canvas { cursor: crosshair; }
+  .descfig svg { display: block; width: 100%; max-width: 30rem; height: auto; }
+  .knobs { display: flex; flex-direction: column; gap: 0.7rem; font-family: var(--sans); font-size: 0.84rem; color: var(--muted); max-width: 26rem; }
+  .knobs label { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 0.6rem; align-items: center; }
+  .knobs label b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .knobs input { grid-column: 1 / -1; accent-color: var(--accent); }
+  .knobs .seg, .knobs .line-btn { align-self: flex-start; }
+  @media (max-width: 900px) { .neurofig, .descfig { grid-template-columns: minmax(0, 1fr); } .neurofig canvas, .descfig canvas { max-width: 22rem; } }
+  #bp { display: block; width: 100%; height: auto; margin: 0.4rem 0 0.2rem; }
+  .convfig { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.45fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; margin: 0.8rem 0 0.4rem; max-width: 52rem; }
+  .convfig.two { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  .convfig figure { margin: 0; }
+  .convfig canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid #1e2926; border-radius: 4px; display: block; }
+  #c-out { cursor: crosshair; }
+  .convfig .filt svg { width: 100%; height: auto; display: block; }
+  #c-1d { width: 100%; height: auto; display: block; }
+  @media (max-width: 760px) { .convfig, .convfig.two { grid-template-columns: minmax(0, 1fr); } }
+  .diag { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0.6rem 0 1rem; max-width: 46rem; }
+  .diag :global(figure) { margin: 0; }
+  .diag :global(canvas) { width: 100%; aspect-ratio: 1; border: 1px solid #1e2926; border-radius: 4px; display: block; }
+  .diag :global(figcaption b) { color: var(--ink); }
+  button.inline { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
+  .cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
+  .cases li span { color: var(--muted); font-size: 0.8rem; }
+  .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+</style>
+
+<script>
+  import { makeNet, cloneNet, forward, forward1, backward, zeroGrad, step, evaluate, centred, centre, makeAdam, adamStep, ACTS } from "../../scripts/learn/mlp.js";
+  import { SHAPES, makePoints, makeLine, curve, rng } from "../../scripts/learn/toydata.js";
+
+  const $ = (s) => document.querySelector(s);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); parent?.append(e); return e; };
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const sig = (z) => 1 / (1 + Math.exp(-z));
+  const niceStep = (r) => { const p = 10 ** Math.floor(Math.log10(r)), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+  const BLUE = "#62aefc", ORANGE = "#f0a35e", ACC = "#4FD8C0", INK = "#E8EFEC", MUTED = "#9BAAA5", FAINT = "#73847f", AMB = "#FFD27A";
+  const hexRgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const DARK = hexRgb("#10171a"), CB = hexRgb("#1d4a73"), CO = hexRgb("#6b3f16"), CBb = hexRgb("#2f6fa8"), COb = hexRgb("#a5621f");
+  // v in 0..1: 0 blue, 0.5 dark, 1 orange. bright: stronger colours for the small squares.
+  function divRgb(v, bright = false) {
+    const t = clamp(Math.abs(v - 0.5) * 2, 0, 1) ** 0.8, c = v < 0.5 ? (bright ? CBb : CB) : (bright ? COb : CO);
+    return [DARK[0] + (c[0] - DARK[0]) * t, DARK[1] + (c[1] - DARK[1]) * t, DARK[2] + (c[2] - DARK[2]) * t];
+  }
+
+  // ── a smooth field on the plane: a grid of values, drawn with smoothing, and the 0.5 line ──
+  function makePlane(canvas) {
+    const ctx = canvas.getContext("2d"), img = document.createElement("canvas"), ictx = img.getContext("2d");
+    let S = 0, dpr = 1;
+    const size = () => { const r = canvas.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); S = r.width; canvas.width = Math.round(S * dpr); canvas.height = Math.round(S * dpr); return S > 10; };
+    // grid: G x G values in 0..1 (row 0 at the top); level: where to draw the line (null for none)
+    function draw({ grid, G, level = 0.5, points = null, showTest = true, extra = null, bright = false }) {
+      if (!S && !size()) return;
+      img.width = img.height = G;
+      const id = ictx.createImageData(G, G), d = id.data;
+      for (let k = 0; k < G * G; k++) { const c = divRgb(grid[k], bright); d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255; }
+      ictx.putImageData(id, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const X = (v) => v * S, Y = (v) => (1 - v) * S, cell = S / G;
+      if (level !== null) {                               // marching squares on the cell centres
+        ctx.strokeStyle = "rgba(232,239,236,0.9)"; ctx.lineWidth = 1.6; ctx.beginPath();
+        const at = (i, j) => grid[j * G + i];
+        const px = (i) => (i + 0.5) * cell, py = (j) => (j + 0.5) * cell;
+        for (let j = 0; j < G - 1; j++) for (let i = 0; i < G - 1; i++) {
+          const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), e = at(i, j + 1);
+          const pts = [];
+          const edge = (v1, v2, x1, y1, x2, y2) => { if ((v1 > level) !== (v2 > level)) { const t = (level - v1) / (v2 - v1); pts.push([x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]); } };
+          edge(a, b, px(i), py(j), px(i + 1), py(j)); edge(b, c, px(i + 1), py(j), px(i + 1), py(j + 1));
+          edge(c, e, px(i + 1), py(j + 1), px(i), py(j + 1)); edge(e, a, px(i), py(j + 1), px(i), py(j));
+          for (let k = 0; k + 1 < pts.length; k += 2) { ctx.moveTo(pts[k][0], pts[k][1]); ctx.lineTo(pts[k + 1][0], pts[k + 1][1]); }
+        }
+        ctx.stroke();
+      }
+      if (extra) extra(ctx, S);
+      if (points) {
+        const r = S > 400 ? 3.6 : 2.8;
+        for (const [rows, hollow] of [[points.train, false], [showTest ? points.test : [], true]]) for (const i of rows) {
+          const c = points.y[i] > 0.5 ? ORANGE : BLUE;
+          ctx.beginPath(); ctx.arc(X(points.X[i * 2]), Y(points.X[i * 2 + 1]), r, 0, 2 * Math.PI);
+          if (hollow) { ctx.lineWidth = 1.6; ctx.strokeStyle = c; ctx.stroke(); } else { ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = 0.8; ctx.strokeStyle = "#05080a"; ctx.stroke(); }
+        }
+      }
+    }
+    return { draw, size };
+  }
+  // the network's answer for a G x G grid of spots
+  function netGrid(net, G) {
+    const out = new Float32Array(G * G);
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) out[j * G + i] = forward(net, centre((i + 0.5) / G), centre(1 - (j + 0.5) / G));
+    return out;
+  }
+  function trainAdam(net, d, X, steps, lr = 0.02) { const st = makeAdam(net); for (let k = 0; k < steps; k++) adamStep(net, st, X, d.y, d.train, lr); return net; }
+
+  // ══════════════════════════ the lab ══════════════════════════
+  const DEFAULTS = { shape: "circle", n: 500, noise: 0.1, layers: 2, width: 4, act: "tanh", lr: 0.03, l2: 0 };
+  const PRESETS = {
+    line: { shape: "circle", layers: 0, width: 4, act: "tanh", lr: 0.03, l2: 0, noise: 0.1, n: 500 },
+    enough: { shape: "circle", layers: 1, width: 4, act: "tanh", lr: 0.03, l2: 0, noise: 0.1, n: 500 },
+    deep: { shape: "spiral", layers: 3, width: 8, act: "tanh", lr: 0.03, l2: 0, noise: 0, n: 500 },
+    big: { shape: "moons", layers: 2, width: 6, act: "tanh", lr: 1, l2: 0, noise: 0.1, n: 500 },
+    memorise: { shape: "moons", layers: 4, width: 8, act: "relu", lr: 0.03, l2: 0, noise: 0.3, n: 200 },
+  };
+  const lab = { ...DEFAULTS, seed: 1, playing: !reduced, epoch: 0, showTest: true, hover: null };
+  {
+    const q = new URLSearchParams(location.search);
+    const pick = (k, ok, num = true) => { const v = num ? parseFloat(q.get(k)) : q.get(k); return ok.includes(v) ? v : null; };
+    lab.shape = pick("shape", Object.keys(SHAPES), false) ?? lab.shape;
+    lab.n = pick("n", [200, 500, 1000]) ?? lab.n; lab.noise = pick("noise", [0, 0.05, 0.1, 0.2, 0.3]) ?? lab.noise;
+    lab.layers = pick("layers", [0, 1, 2, 3, 4]) ?? lab.layers; lab.width = pick("width", [1, 2, 3, 4, 6, 8]) ?? lab.width;
+    lab.act = pick("act", ["relu", "tanh", "sigmoid"], false) ?? lab.act;
+    lab.lr = pick("lr", [0.003, 0.01, 0.03, 0.1, 0.3, 1]) ?? lab.lr; lab.l2 = pick("l2", [0, 0.001, 0.003, 0.01]) ?? lab.l2;
+  }
+  const plane = makePlane($("#plane"));
+  let D = null, Xc = null, net = null, hist = null, order = null, shuf = null;
+  const GRID = 64;
+  function newData() { D = makePoints(lab.shape, { n: lab.n, noise: lab.noise, seed: lab.seed }); Xc = centred(D.X); }
+  function newNet() {
+    const sizes = [2, ...Array(lab.layers).fill(lab.width), 1];
+    net = makeNet(sizes, { act: lab.act, seed: lab.seed * 97 + lab.layers * 13 + lab.width });
+    lab.epoch = 0; hist = { trL: [], teL: [], trA: [], teA: [] }; order = Array.from(D.train); shuf = rng(lab.seed * 31 + 7);
+    record(); lastGrid = null; schedule(true);
+  }
+  function record() {
+    const tr = evaluate(net, Xc, D.y, D.train), te = evaluate(net, Xc, D.y, D.test);
+    hist.trL.push(tr.loss); hist.teL.push(te.loss); hist.trA.push(tr.acc); hist.teA.push(te.acc);
+  }
+  function epoch() {
+    for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(shuf() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+    for (let k = 0; k < order.length; k += 10) step(net, Xc, D.y, order.slice(k, k + 10), lab.lr, lab.l2);
+    lab.epoch++; record();
+  }
+  function syncControls() {
+    document.querySelectorAll("#panel .seg[data-param]").forEach((g) => { const p = g.dataset.param; g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(String(lab[p]) === b.dataset.v))); });
+    document.querySelectorAll("#shapes button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.s === lab.shape)));
+    $("#play").textContent = lab.playing ? "❚❚" : "▶"; $("#play").setAttribute("aria-label", lab.playing ? "Pause training" : "Train");
+    const q = new URLSearchParams();
+    for (const k of Object.keys(DEFAULTS)) if (lab[k] !== DEFAULTS[k]) q.set(k, lab[k]);
+    history.replaceState(null, "", `${location.pathname}${q.toString() ? `?${q}` : ""}${location.hash}`);
+  }
+
+  // every neuron's value over the grid, from one forward pass per spot
+  let lastGrid = null;
+  function gridPass() {
+    const L = net.L, acts = net.sizes.map((n) => Array.from({ length: n }, () => new Float32Array(GRID * GRID)));
+    for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
+      const k = j * GRID + i; forward(net, centre((i + 0.5) / GRID), centre(1 - (j + 0.5) / GRID));
+      for (let l = 0; l <= L; l++) { const a = net.a[l], A = acts[l]; for (let u = 0; u < a.length; u++) A[u][k] = a[u]; }
+    }
+    return acts;
+  }
+  // a neuron's values, as 0..1 for colouring: tanh -1..1, ReLU scaled by its largest value
+  function toUnit(vals, l) {
+    const out = new Float32Array(vals.length);
+    if (l === 0) { for (let k = 0; k < vals.length; k++) out[k] = (vals[k] + 1) / 2; return out; }
+    if (l === net.L || net.act === "sigmoid") { out.set(vals); return out; }
+    if (net.act === "tanh") { for (let k = 0; k < vals.length; k++) out[k] = (vals[k] + 1) / 2; return out; }
+    let m = 1e-9; for (const v of vals) m = Math.max(m, v);
+    for (let k = 0; k < vals.length; k++) out[k] = 0.5 + 0.5 * (vals[k] / m);
+    return out;
+  }
+
+  // the network drawing
+  const netCv = $("#net"), nctx = netCv.getContext("2d");
+  let layout = null;
+  function netLayout() {
+    const r = netCv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    netCv.width = Math.round(r.width * dpr); netCv.height = Math.round(r.height * dpr);
+    const cols = net.sizes.length, W = r.width, H = r.height;
+    const T = Math.min(40, (H - 30) / Math.max(...net.sizes) - 8, (W - 40) / cols - 22);
+    const gx = (c) => 20 + T / 2 + (c / Math.max(1, cols - 1)) * (W - 40 - T);
+    const nodes = net.sizes.map((n, l) => Array.from({ length: n }, (_, j) => ({ l, j, x: gx(l), y: H / 2 + (j - (n - 1) / 2) * (T + 9) + 6 })));
+    layout = { nodes, T, W, H, dpr };
+  }
+  const thumb = document.createElement("canvas"), tctx = thumb.getContext("2d");
+  function drawNet(acts) {
+    if (!layout) netLayout();
+    const { nodes, T, W, H, dpr } = layout;
+    nctx.setTransform(dpr, 0, 0, dpr, 0, 0); nctx.clearRect(0, 0, W, H);
+    // weights
+    let m = 1e-9; for (const w of net.W) for (const v of w) m = Math.max(m, Math.abs(v));
+    for (let l = 1; l < nodes.length; l++) {
+      const w = net.W[l - 1], nIn = net.sizes[l - 1];
+      for (const b of nodes[l]) for (const a of nodes[l - 1]) {
+        const v = w[b.j * nIn + a.j];
+        nctx.strokeStyle = v >= 0 ? `rgba(240,163,94,${0.25 + 0.6 * Math.min(1, Math.abs(v) / m)})` : `rgba(98,174,252,${0.25 + 0.6 * Math.min(1, Math.abs(v) / m)})`;
+        nctx.lineWidth = 0.4 + 4 * Math.min(1, Math.abs(v) / Math.max(m, 2));
+        const x1 = a.x + T / 2, x2 = b.x - T / 2;
+        nctx.beginPath(); nctx.moveTo(x1, a.y); nctx.bezierCurveTo((x1 + x2) / 2, a.y, (x1 + x2) / 2, b.y, x2, b.y); nctx.stroke();
+      }
+    }
+    // pictures
+    thumb.width = thumb.height = GRID;
+    for (const col of nodes) for (const nd of col) {
+      const u = toUnit(acts[nd.l][nd.j], nd.l), id = tctx.createImageData(GRID, GRID), d = id.data;
+      for (let k = 0; k < u.length; k++) { const c = divRgb(u[k], true); d[k * 4] = c[0]; d[k * 4 + 1] = c[1]; d[k * 4 + 2] = c[2]; d[k * 4 + 3] = 255; }
+      tctx.putImageData(id, 0, 0);
+      nctx.imageSmoothingEnabled = true;
+      nctx.drawImage(thumb, nd.x - T / 2, nd.y - T / 2, T, T);
+      const on = lab.hover && lab.hover.l === nd.l && lab.hover.j === nd.j;
+      nctx.strokeStyle = on ? INK : "rgba(155,170,165,0.35)"; nctx.lineWidth = on ? 2 : 1;
+      nctx.strokeRect(nd.x - T / 2 + 0.5, nd.y - T / 2 + 0.5, T - 1, T - 1);
+    }
+    nctx.fillStyle = MUTED; nctx.font = '10px "IBM Plex Sans", Arial, sans-serif'; nctx.textAlign = "center";
+    nctx.fillText("x", nodes[0][0].x, nodes[0][0].y - T / 2 - 4); nctx.fillText("y", nodes[0][1].x, nodes[0][1].y - T / 2 - 4);
+    nctx.fillText("answer", nodes[nodes.length - 1][0].x, nodes[nodes.length - 1][0].y - T / 2 - 4);
+    for (let l = 1; l < nodes.length - 1; l++) nctx.fillText(`layer ${l}`, nodes[l][0].x, 12);
+  }
+
+  let raf = 0, needGrid = true, frame = 0;
+  function schedule(grid = false) { if (grid) needGrid = true; if (!raf) raf = requestAnimationFrame(tick); }
+  function tick() {
+    raf = 0;
+    if (!net) return;
+    if (lab.playing) {
+      epoch();                                        // one round over every training point per frame
+      needGrid = true;
+      if (lab.epoch >= 3000) { lab.playing = false; syncControls(); }
+    }
+    frame++;
+    if (needGrid && (frame % (net.sizes.reduce((a, b) => a + b, 0) > 24 ? 2 : 1) === 0 || !lab.playing)) { lastGrid = gridPass(); needGrid = false; }
+    if (lastGrid) render();
+    if (lab.playing && onScreen) raf = requestAnimationFrame(tick);
+  }
+  let onScreen = true;
+  new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; if (onScreen && lab.playing) schedule(); }, { rootMargin: "40px" }).observe($("#lab"));
+  function render() {
+    const acts = lastGrid, h = lab.hover;
+    const showing = h ? toUnit(acts[h.l][h.j], h.l) : acts[net.L][0];
+    plane.draw({ grid: showing, G: GRID, level: 0.5, points: D, showTest: lab.showTest });
+    $("#plane-tag").textContent = !h ? "The network's guess" : h.l === 0 ? `Input ${h.j ? "y" : "x"} itself` : h.l === net.L ? "The network's guess" : `Layer ${h.l}, neuron ${h.j + 1}: where it fires`;
+    drawNet(acts);
+    $("#epoch").textContent = String(lab.epoch);
+    const e = lab.epoch;
+    $("#sc-big").textContent = `${Math.round(hist.teA[e] * 100)}%`;
+    let ones = 0; for (const i of D.test) ones += D.y[i];
+    $("#sc-sub").innerHTML = `Of the points it learned from: <b>${Math.round(hist.trA[e] * 100)}%</b>. Guessing one colour for everything would get ${Math.round(Math.max(ones, D.test.length - ones) / D.test.length * 100)}%. ` +
+      `This network has <b>${net.W.reduce((a, w) => a + w.length, 0) + net.b.reduce((a, b) => a + b.length, 0)}</b> weights and biases.`;
+    renderCurve();
+  }
+  function renderCurve() {
+    const svg = $("#curve"); svg.replaceChildren();
+    const W0 = 340, H0 = 160, L = 30, R = 8, T0 = 14, B = 22, n = hist.teL.length - 1, span = Math.max(100, n);
+    let top = hist.trL[0] * 1.2; for (let k = 0; k <= n; k++) top = Math.max(top, Math.min(hist.teL[k], 3));
+    const xs = (t) => L + (t / span) * (W0 - L - R), ys = (v) => T0 + (1 - clamp(v / top, 0, 1)) * (H0 - T0 - B), stp = niceStep(top / 4);
+    for (let v = 0; v <= top + 1e-9; v += stp) { el("line", { x1: L, x2: W0 - R, y1: ys(v), y2: ys(v), stroke: "#1e2926" }, svg); el("text", { x: L - 5, y: ys(v) + 3.5, "text-anchor": "end" }, svg).textContent = +v.toFixed(2); }
+    const xst = niceStep(span / 4);
+    for (let t = 0; t <= span; t += xst) el("text", { x: xs(t), y: H0 - 6, "text-anchor": "middle" }, svg).textContent = t;
+    el("text", { x: W0 - R, y: 9, "text-anchor": "end" }, svg).textContent = "error (log loss) by round";
+    const every = Math.max(1, Math.floor(n / 300));
+    const line = (arr, attrs) => { let d = ""; for (let t = 0; t <= n; t += every) d += `${t ? "L" : "M"}${xs(t).toFixed(1)},${ys(Math.min(arr[t], top)).toFixed(1)}`; el("path", { d, fill: "none", ...attrs }, svg); };
+    line(hist.trL, { stroke: MUTED, "stroke-width": 1.4, "stroke-dasharray": "4 3" });
+    line(hist.teL, { stroke: ACC, "stroke-width": 2.2 });
+  }
+
+  // controls
+  {
+    const box = $("#shapes");
+    for (const [k, s] of Object.entries(SHAPES)) { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.s = k; b.textContent = s.label; box.append(b); }
+    box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || b.dataset.s === lab.shape) return; lab.shape = b.dataset.s; newData(); newNet(); syncControls(); });
+  }
+  document.querySelectorAll("#panel .seg[data-param]").forEach((g) => g.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const p = g.dataset.param, v = p === "act" ? b.dataset.v : parseFloat(b.dataset.v);
+    if (lab[p] === v) return;
+    lab[p] = v;
+    if (p === "n" || p === "noise") { newData(); newNet(); }
+    else if (p === "layers" || p === "width" || p === "act") { layout = null; newNet(); }
+    // learning rate and shrinkage apply from the next step on, as in any training run
+    syncControls(); schedule(true);
+  }));
+  function applyPreset(k) {
+    const p = PRESETS[k], dataChange = p.shape !== lab.shape || p.n !== lab.n || p.noise !== lab.noise;
+    Object.assign(lab, p); layout = null;
+    if (dataChange) newData();
+    newNet(); lab.playing = !reduced; syncControls(); schedule(true);
+  }
+  document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => { applyPreset(b.dataset.go); $("#lab").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); }));
+  $("#play").addEventListener("click", () => { lab.playing = !lab.playing; syncControls(); schedule(true); });
+  $("#step1").addEventListener("click", () => { lab.playing = false; epoch(); syncControls(); schedule(true); });
+  $("#restart").addEventListener("click", () => { lab.seed++; newNet(); syncControls(); });
+  $("#show-test").addEventListener("change", (e) => { lab.showTest = e.target.checked; schedule(); });
+  netCv.addEventListener("pointermove", (e) => {
+    if (!layout) return;
+    const r = netCv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let hit = null; for (const col of layout.nodes) for (const nd of col) if (Math.abs(x - nd.x) <= layout.T / 2 + 3 && Math.abs(y - nd.y) <= layout.T / 2 + 3) hit = nd;
+    const h = hit ? { l: hit.l, j: hit.j } : null;
+    if (JSON.stringify(h) !== JSON.stringify(lab.hover)) { lab.hover = h; schedule(); }
+  });
+  netCv.addEventListener("pointerleave", () => { lab.hover = null; schedule(); });
+  new ResizeObserver(() => { plane.size(); layout = null; schedule(true); }).observe($("#plotbox"));
+  new ResizeObserver(() => { layout = null; schedule(true); }).observe($("#netwrap"));
+
+  // ══════════════════════════ one neuron ══════════════════════════
+  const nPlane = makePlane($("#n-plane"));
+  const nd = { shape: "diagonal", data: null, X: null, anim: 0 };
+  function nData() { nd.data = makePoints(nd.shape, { n: 300, noise: 0.08, seed: 3, testShare: 0 }); nd.X = centred(nd.data.X); }
+  const nW = () => [+$("#n-w1").value, +$("#n-w2").value, +$("#n-b").value];
+  function nLoss(w1, w2, b) {
+    let s = 0, ok = 0; const d = nd.data;
+    for (let i = 0; i < d.n; i++) { const p = clamp(sig(w1 * nd.X[i * 2] + w2 * nd.X[i * 2 + 1] + b), 1e-12, 1 - 1e-12); s += -(d.y[i] * Math.log(p) + (1 - d.y[i]) * Math.log(1 - p)); ok += (p > 0.5) === (d.y[i] > 0.5) ? 1 : 0; }
+    return { loss: s / d.n, acc: ok / d.n };
+  }
+  function drawNeuron() {
+    const [w1, w2, b] = nW(), G = 48, grid = new Float32Array(G * G);
+    for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) grid[j * G + i] = sig(w1 * centre((i + 0.5) / G) + w2 * centre(1 - (j + 0.5) / G) + b);
+    nPlane.size(); nPlane.draw({ grid, G, points: nd.data });
+    $("#n-w1v").textContent = w1.toFixed(1); $("#n-w2v").textContent = w2.toFixed(1); $("#n-bv").textContent = b.toFixed(1);
+    const r = nLoss(w1, w2, b);
+    $("#n-read").innerHTML = `<b>${Math.round(r.acc * 100)}%</b> of points on the right side. Error (log loss): <b>${r.loss.toFixed(3)}</b>. ` +
+      (nd.shape === "circle" ? "However you set it, one line can't wrap around a circle." : "The white line is where the neuron is exactly unsure.");
+  }
+  ["#n-w1", "#n-w2", "#n-b"].forEach((q) => $(q).addEventListener("input", () => { cancelAnimationFrame(nd.anim); drawNeuron(); }));
+  document.querySelectorAll("#n-shape button").forEach((b) => b.addEventListener("click", () => {
+    nd.shape = b.dataset.v; document.querySelectorAll("#n-shape button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); nData(); drawNeuron();
+  }));
+  $("#n-learn").addEventListener("click", () => {
+    cancelAnimationFrame(nd.anim);
+    let [w1, w2, b] = nW(), k = 0;
+    const go = () => {
+      for (let s = 0; s < (reduced ? 400 : 4); s++) {
+        let g1 = 0, g2 = 0, gb = 0; const d = nd.data;
+        for (let i = 0; i < d.n; i++) { const e = sig(w1 * nd.X[i * 2] + w2 * nd.X[i * 2 + 1] + b) - d.y[i]; g1 += e * nd.X[i * 2]; g2 += e * nd.X[i * 2 + 1]; gb += e; }
+        w1 = clamp(w1 - 2 * g1 / d.n, -8, 8); w2 = clamp(w2 - 2 * g2 / d.n, -8, 8); b = clamp(b - 2 * gb / d.n, -6, 6); k++;
+      }
+      $("#n-w1").value = w1; $("#n-w2").value = w2; $("#n-b").value = b; drawNeuron();
+      if (k < 400) nd.anim = requestAnimationFrame(go);
+    };
+    go();
+  });
+
+  // ══════════════════════════ rolling downhill ══════════════════════════
+  const dd = { data: null, X: null, grid: null, lo: 0, hi: 0, lr: 4, path: null, start: [6, -5], anim: 0 };
+  const DR = 9, DG = 90;
+  const dx = (w) => ((w + DR) / (2 * DR)), dy = (w) => 1 - ((w + DR) / (2 * DR));
+  function dLoss(w1, w2) { let s = 0; const d = dd.data; for (let i = 0; i < d.n; i++) { const p = clamp(sig(w1 * dd.X[i * 2] + w2 * dd.X[i * 2 + 1]), 1e-12, 1 - 1e-12); s += -(d.y[i] * Math.log(p) + (1 - d.y[i]) * Math.log(1 - p)); } return s / d.n; }
+  function dGrad(w1, w2) { let g1 = 0, g2 = 0; const d = dd.data; for (let i = 0; i < d.n; i++) { const e = sig(w1 * dd.X[i * 2] + w2 * dd.X[i * 2 + 1]) - d.y[i]; g1 += e * dd.X[i * 2]; g2 += e * dd.X[i * 2 + 1]; } return [g1 / d.n, g2 / d.n]; }
+  const dCv = $("#d-land"), dctx = dCv.getContext("2d");
+  function dInit() {
+    dd.data = makePoints("diagonal", { n: 240, noise: 0.12, seed: 8, testShare: 0 }); dd.X = centred(dd.data.X);
+    dd.grid = new Float32Array(DG * DG); dd.lo = Infinity; dd.hi = -Infinity;
+    for (let j = 0; j < DG; j++) for (let i = 0; i < DG; i++) { const v = dLoss(-DR + ((i + 0.5) / DG) * 2 * DR, DR - ((j + 0.5) / DG) * 2 * DR); dd.grid[j * DG + i] = v; dd.lo = Math.min(dd.lo, v); dd.hi = Math.max(dd.hi, v); }
+    let best = 0; for (let k = 1; k < dd.grid.length; k++) if (dd.grid[k] < dd.grid[best]) best = k;
+    dd.min = [-DR + ((best % DG + 0.5) / DG) * 2 * DR, DR - ((Math.floor(best / DG) + 0.5) / DG) * 2 * DR];
+  }
+  function dDraw(upto = null) {
+    const r = dCv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), S = r.width;
+    dCv.width = Math.round(S * dpr); dCv.height = Math.round(S * dpr);
+    const img = document.createElement("canvas"); img.width = img.height = DG; const ic = img.getContext("2d"), id = ic.createImageData(DG, DG), d = id.data;
+    const lo = Math.log(dd.lo), hi = Math.log(Math.min(dd.hi, 6));
+    for (let k = 0; k < DG * DG; k++) {
+      const t = clamp((Math.log(dd.grid[k]) - lo) / (hi - lo), 0, 1);           // low error dark, high error bright: a valley
+      d[k * 4] = 12 + 70 * t; d[k * 4 + 1] = 26 + 150 * t ** 0.9; d[k * 4 + 2] = 30 + 130 * t ** 0.8; d[k * 4 + 3] = 255;
+    }
+    ic.putImageData(id, 0, 0);
+    dctx.setTransform(1, 0, 0, 1, 0, 0); dctx.imageSmoothingEnabled = true; dctx.drawImage(img, 0, 0, dCv.width, dCv.height);
+    dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // contour rings
+    dctx.strokeStyle = "rgba(232,239,236,0.18)"; dctx.lineWidth = 1;
+    const levels = []; for (let k = 1; k <= 9; k++) levels.push(Math.exp(lo + (hi - lo) * (k / 10) ** 1.4));
+    const cell = S / DG;
+    for (const lv of levels) {
+      dctx.beginPath();
+      for (let j = 0; j < DG - 1; j++) for (let i = 0; i < DG - 1; i++) {
+        const a = dd.grid[j * DG + i], b = dd.grid[j * DG + i + 1], c = dd.grid[(j + 1) * DG + i + 1], e = dd.grid[(j + 1) * DG + i], pts = [];
+        const px = (q) => (q + 0.5) * cell, edge = (v1, v2, x1, y1, x2, y2) => { if ((v1 > lv) !== (v2 > lv)) { const t = (lv - v1) / (v2 - v1); pts.push([x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]); } };
+        edge(a, b, px(i), px(j), px(i + 1), px(j)); edge(b, c, px(i + 1), px(j), px(i + 1), px(j + 1)); edge(c, e, px(i + 1), px(j + 1), px(i), px(j + 1)); edge(e, a, px(i), px(j + 1), px(i), px(j));
+        for (let k = 0; k + 1 < pts.length; k += 2) { dctx.moveTo(pts[k][0], pts[k][1]); dctx.lineTo(pts[k + 1][0], pts[k + 1][1]); }
+      }
+      dctx.stroke();
+    }
+    dctx.fillStyle = MUTED; dctx.font = '11px "IBM Plex Sans", Arial, sans-serif';
+    dctx.fillText("weight on x →", S - 88, S - 8); dctx.save(); dctx.translate(12, 96); dctx.rotate(-Math.PI / 2); dctx.fillText("weight on y →", 0, 0); dctx.restore();
+    dctx.strokeStyle = ACC; dctx.lineWidth = 1.4; dctx.beginPath(); dctx.arc(dx(dd.min[0]) * S, dy(dd.min[1]) * S, 6, 0, 2 * Math.PI); dctx.stroke();
+    if (dd.path) {
+      const n = upto ?? dd.path.length;
+      dctx.strokeStyle = AMB; dctx.lineWidth = 1.6; dctx.beginPath();
+      for (let k = 0; k < n; k++) { const [a, b] = dd.path[k]; const x = dx(clamp(a, -DR, DR)) * S, y = dy(clamp(b, -DR, DR)) * S; k ? dctx.lineTo(x, y) : dctx.moveTo(x, y); }
+      dctx.stroke();
+      for (let k = 0; k < n; k++) { const [a, b] = dd.path[k]; dctx.fillStyle = k === n - 1 ? INK : AMB; dctx.beginPath(); dctx.arc(dx(clamp(a, -DR, DR)) * S, dy(clamp(b, -DR, DR)) * S, k === n - 1 ? 5 : 2.2, 0, 2 * Math.PI); dctx.fill(); }
+    } else { dctx.fillStyle = INK; dctx.beginPath(); dctx.arc(dx(dd.start[0]) * S, dy(dd.start[1]) * S, 5, 0, 2 * Math.PI); dctx.fill(); }
+  }
+  function dCurve(n) {
+    const svg = $("#d-curve"); svg.replaceChildren();
+    const L0 = 44, R0 = 410, T0 = 16, B0 = 172, top = Math.max(...dd.path.map(([a, b]) => Math.min(6, dLoss(a, b)))) * 1.05;
+    const xs = (k) => L0 + (k / 40) * (R0 - L0), ys = (v) => B0 - (Math.min(v, top) / top) * (B0 - T0);
+    for (const v of [0, top / 2, top]) { el("line", { x1: L0, x2: R0, y1: ys(v), y2: ys(v), stroke: "#1e2926" }, svg); el("text", { x: L0 - 6, y: ys(v) + 4, "text-anchor": "end" }, svg).textContent = v.toFixed(2); }
+    el("line", { x1: L0, x2: R0, y1: ys(dd.lo), y2: ys(dd.lo), stroke: ACC, "stroke-dasharray": "3 3" }, svg);
+    el("text", { x: R0, y: ys(dd.lo) - 5, "text-anchor": "end", fill: ACC }, svg).textContent = "the valley floor";
+    el("text", { x: R0, y: 194, "text-anchor": "end" }, svg).textContent = "step";
+    el("text", { x: L0, y: 10 }, svg).textContent = "error after each step";
+    el("path", { d: dd.path.slice(0, n).map(([a, b], k) => `${k ? "L" : "M"}${xs(k).toFixed(1)},${ys(dLoss(a, b)).toFixed(1)}`).join(""), fill: "none", stroke: AMB, "stroke-width": 2 }, svg);
+    const [a, b] = dd.path[n - 1], e = dLoss(a, b);
+    $("#d-read").innerHTML = `Step ${n - 1} at learning rate ${dd.lr}: error <b>${e.toFixed(3)}</b>, against <b>${dd.lo.toFixed(3)}</b> at the bottom. ` +
+      (Math.abs(a) > DR || Math.abs(b) > DR ? "It has flown off the map." : e - dd.lo < 0.01 ? "It has reached the floor." : bouncing(n) ? "It is bouncing from wall to wall, never settling." : "Still rolling.");
+  }
+  // bouncing: over the last steps the error went up as well as down
+  function bouncing(n) { let ups = 0; for (let k = Math.max(1, n - 10); k < n; k++) if (dLoss(...dd.path[k]) > dLoss(...dd.path[k - 1]) + 1e-6) ups++; return ups >= 2; }
+  function dRoll() {
+    cancelAnimationFrame(dd.anim);
+    let [a, b] = dd.start; dd.path = [[a, b]];
+    for (let k = 0; k < 40; k++) { const [g1, g2] = dGrad(a, b); a -= dd.lr * g1; b -= dd.lr * g2; dd.path.push([a, b]); if (Math.abs(a) > 60 || Math.abs(b) > 60) break; }
+    let n = 1; const t0 = performance.now();
+    // a frame's timestamp can fall just before the roll began, so never fewer than one step
+    const go = (now) => { n = reduced ? dd.path.length : clamp(1 + Math.floor((now - t0) / 90), 1, dd.path.length); dDraw(n); dCurve(n); if (n < dd.path.length) dd.anim = requestAnimationFrame(go); };
+    dd.anim = requestAnimationFrame(go);
+  }
+  dCv.addEventListener("click", (e) => { const r = dCv.getBoundingClientRect(); dd.start = [-DR + ((e.clientX - r.left) / r.width) * 2 * DR, DR - ((e.clientY - r.top) / r.height) * 2 * DR]; dRoll(); });
+  $("#d-roll").addEventListener("click", dRoll);
+  document.querySelectorAll("#d-lr button").forEach((b) => b.addEventListener("click", () => { dd.lr = +b.dataset.v; document.querySelectorAll("#d-lr button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); dRoll(); }));
+
+  // ══════════════════════════ more neurons ══════════════════════════
+  const bn = { data: null, X: null, nets: new Map(), k: 3 };
+  const bPlane = makePlane($("#b-plane"));
+  const LINE_COLS = ["#FFD27A", "#c7a4ff", "#7ee0b5", "#ff9f9f", "#9fd0ff", "#f5b3e0", "#d9e38a", "#b0c4c0"];
+  function bNet(k) {
+    if (!bn.nets.has(k)) { const nt = makeNet([2, k, 1], { act: "tanh", seed: 11 + k }); trainAdam(nt, bn.data, bn.X, 1500, 0.03); bn.nets.set(k, { net: nt, acc: evaluate(nt, bn.X, bn.data.y, bn.data.test).acc }); }
+    return bn.nets.get(k);
+  }
+  function drawBend() {
+    const { net: nt, acc } = bNet(bn.k), G = 64, grid = netGrid(nt, G);
+    bPlane.size();
+    bPlane.draw({ grid, G, points: bn.data, showTest: false, extra: (ctx, S) => {
+      // each middle neuron's line: where its weighted total is zero
+      const w = nt.W[0], b = nt.b[0];
+      for (let j = 0; j < bn.k; j++) {
+        const a1 = w[j * 2], a2 = w[j * 2 + 1], c = b[j], pts = [];
+        const Xp = (u) => ((u / 2) + 0.5) * S, Yp = (v) => (1 - ((v / 2) + 0.5)) * S;
+        if (Math.abs(a2) > 1e-6) for (const u of [-1, 1]) { const v = -(a1 * u + c) / a2; if (v >= -1 && v <= 1) pts.push([u, v]); }
+        if (Math.abs(a1) > 1e-6) for (const v of [-1, 1]) { const u = -(a2 * v + c) / a1; if (u >= -1 && u <= 1) pts.push([u, v]); }
+        if (pts.length >= 2) { ctx.setLineDash([6, 4]); ctx.strokeStyle = LINE_COLS[j % LINE_COLS.length]; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(Xp(pts[0][0]), Yp(pts[0][1])); ctx.lineTo(Xp(pts[1][0]), Yp(pts[1][1])); ctx.stroke(); ctx.setLineDash([]); }
+      }
+    } });
+    $("#b-read").innerHTML = `<b>${bn.k} neuron${bn.k > 1 ? "s" : ""}</b> in the middle: each dashed line is one of them. <b>${Math.round(acc * 100)}%</b> of unseen points right. ` +
+      (bn.k === 1 ? "One line: the same limit as a single neuron." : bn.k === 2 ? "Two lines make a band or a wedge." : bn.k <= 4 ? "A few lines already enclose the circle roughly." : "Enough lines, softened, give a smooth round boundary.");
+    const svg = $("#b-bars"); svg.replaceChildren();
+    const ks = [1, 2, 3, 4, 6, 8], xs = (k) => 60 + ks.indexOf(k) * 58, ys = (v) => 170 - ((v - 0.5) / 0.5) * 150;
+    for (const v of [0.5, 0.75, 1]) { el("line", { x1: 50, x2: 410, y1: ys(v), y2: ys(v), stroke: "#1e2926" }, svg); el("text", { x: 44, y: ys(v) + 4, "text-anchor": "end" }, svg).textContent = `${v * 100}%`; }
+    for (const k of ks) {
+      const known = bn.nets.get(k);
+      if (known) { el("rect", { x: xs(k), y: ys(known.acc), width: 36, height: 170 - ys(known.acc), rx: 3, fill: k === bn.k ? ACC : "#2f5a52" }, svg); el("text", { x: xs(k) + 18, y: ys(known.acc) - 5, "text-anchor": "middle" }, svg).textContent = `${Math.round(known.acc * 100)}%`; }
+      el("text", { x: xs(k) + 18, y: 188, "text-anchor": "middle" }, svg).textContent = k;
+    }
+    el("text", { x: 410, y: 12, "text-anchor": "end" }, svg).textContent = "unseen points right, by neurons in the middle";
+  }
+  document.querySelectorAll("#b-k button").forEach((b) => b.addEventListener("click", () => { bn.k = +b.dataset.v; document.querySelectorAll("#b-k button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); drawBend(); }));
+
+  // ══════════════════════════ backpropagation ══════════════════════════
+  const bp = { k: 0 };
+  const BPX = [0.8, -0.4], BPY = 1, BPLR = 0.5;
+  function bpNet() {
+    const nt = makeNet([2, 2, 1], { act: "tanh", seed: 1 });
+    nt.W[0].set([1.2, -0.7, -0.5, 1.1]); nt.b[0].set([0.1, -0.2]); nt.W[1].set([0.9, -1.3]); nt.b[1].set([0.05]);
+    return nt;
+  }
+  const bpA = bpNet(); forward(bpA, BPX[0], BPX[1]);
+  const snapA = { h: Array.from(bpA.a[1]), z: Array.from(bpA.z[1]), p: bpA.a[2][0], zo: bpA.z[2][0] };
+  zeroGrad(bpA); backward(bpA, BPY);
+  const gW1 = Array.from(bpA.gW[0]), gW2 = Array.from(bpA.gW[1]), dh = Array.from(bpA.d[1]);
+  const bpB = bpNet(); for (let l = 0; l < 2; l++) { for (let k = 0; k < bpB.W[l].length; k++) bpB.W[l][k] -= BPLR * bpA.gW[l][k]; for (let k = 0; k < bpB.b[l].length; k++) bpB.b[l][k] -= BPLR * bpA.gb[l][k]; }
+  const pAfter = forward(bpB, BPX[0], BPX[1]);
+  const f2 = (v) => (v >= 0 ? "" : "−") + Math.abs(v).toFixed(2);
+  const STEPS = [
+    { t: `A point goes in: x = <b>${f2(BPX[0])}</b>, y = <b>${f2(BPX[1])}</b>. Its answer is <b>orange</b> (1). The network has six weights and three biases, set at random before learning.` },
+    { t: `Each middle neuron multiplies the inputs by its weights, adds them and its bias, and squashes the total with tanh: <b>${f2(snapA.z[0])} → ${f2(snapA.h[0])}</b> and <b>${f2(snapA.z[1])} → ${f2(snapA.h[1])}</b>.` },
+    { t: `The answer neuron does the same with the middle neurons' outputs, and squashes to a probability: <b>${Math.round(snapA.p * 100)}% orange</b>.` },
+    { t: `Compare with the answer: it said ${Math.round(snapA.p * 100)}%, the truth is 100%. The error is <b>${f2(snapA.p - 1)}</b>: it guessed too low, so everything that would raise the guess should grow a little.` },
+    { t: `Blame for the last two weights: the error times what came in along each. The weight from the first middle neuron gets <b>${f2(gW2[0])}</b>, from the second <b>${f2(gW2[1])}</b>. A negative blame means "grow".` },
+    { t: `The blame flows back to the middle neurons, each receiving the error times its weight to the answer, times how responsive it was (tanh's slope where it sat): <b>${f2(dh[0])}</b> and <b>${f2(dh[1])}</b>.` },
+    { t: `Blame for the first four weights: each middle neuron's share times the input along that weight, from <b>${f2(Math.min(...gW1))}</b> to <b>${f2(Math.max(...gW1))}</b>.` },
+    { t: `Every weight and bias steps against its blame, by the learning rate (${BPLR}). Run the same point again: <b>${Math.round(snapA.p * 100)}% → ${Math.round(pAfter * 100)}% orange</b>. Closer. Training repeats this for every example, many times over.` },
+  ];
+  function drawBP() {
+    const svg = $("#bp"); svg.replaceChildren(); const k = bp.k;
+    const P = { x: [130, 110], y: [130, 250], h: [[450, 110], [450, 250]], o: [770, 180] };
+    const nodes = [["x", P.x, k >= 0 ? f2(BPX[0]) : ""], ["y", P.y, k >= 0 ? f2(BPX[1]) : ""]];
+    const wIn = [[P.x, P.h[0], bpA.W[0][0], gW1[0]], [P.y, P.h[0], bpA.W[0][1], gW1[1]], [P.x, P.h[1], bpA.W[0][2], gW1[2]], [P.y, P.h[1], bpA.W[0][3], gW1[3]]];
+    const wOut = [[P.h[0], P.o, bpA.W[1][0], gW2[0]], [P.h[1], P.o, bpA.W[1][1], gW2[1]]];
+    const edge = ([a, b, w, g], showG, newW, at = 0.5) => {
+      const hot = showG, col = hot ? (g < 0 ? ORANGE : BLUE) : (w >= 0 ? "rgba(240,163,94,0.55)" : "rgba(98,174,252,0.55)");
+      el("line", { x1: a[0] + 34, y1: a[1], x2: b[0] - 34, y2: b[1], stroke: col, "stroke-width": hot ? 3 : 1.6 + Math.abs(w) }, svg);
+      const mx = a[0] + 34 + (b[0] - a[0] - 68) * at, my = a[1] + (b[1] - a[1]) * at - 9;
+      el("text", { x: mx, y: my, "text-anchor": "middle", fill: hot ? INK : MUTED }, svg).textContent = newW !== undefined ? `${f2(w)} → ${f2(newW)}` : hot ? `blame ${f2(g)}` : `w ${f2(w)}`;
+    };
+    wIn.forEach((e, q) => edge(e, k === 6, k === 7 ? e[2] - BPLR * e[3] : undefined, e[0][1] === e[1][1] ? 0.5 : 0.24));
+    wOut.forEach((e, q) => edge(e, k === 4, k === 7 ? e[2] - BPLR * e[3] : undefined));
+    // back-flow arrows
+    if (k === 5) for (let j = 0; j < 2; j++) el("path", { d: `M${P.o[0] - 40},${P.o[1]} Q${(P.o[0] + P.h[j][0]) / 2},${P.h[j][1] - 40} ${P.h[j][0] + 40},${P.h[j][1] - 6}`, fill: "none", stroke: AMB, "stroke-width": 2, "stroke-dasharray": "5 4" }, svg);
+    const node = (label, p, val, on, sub) => {
+      el("circle", { cx: p[0], cy: p[1], r: 32, fill: "#0c1416", stroke: on ? INK : "#2c3a36", "stroke-width": on ? 2 : 1.2 }, svg);
+      el("text", { x: p[0], y: p[1] - 40, "text-anchor": "middle" }, svg).textContent = label;
+      if (val !== "") { const t = el("text", { x: p[0], y: p[1] + 5, "text-anchor": "middle", fill: INK }, svg); t.textContent = val; t.setAttribute("font-size", "14"); }
+      if (sub) el("text", { x: p[0], y: p[1] + 52, "text-anchor": "middle", fill: AMB }, svg).textContent = sub;
+    };
+    node("x", P.x, f2(BPX[0]), k === 0); node("y", P.y, f2(BPX[1]), k === 0);
+    for (let j = 0; j < 2; j++) node(`middle ${j + 1}`, P.h[j], k >= 1 ? f2(snapA.h[j]) : "", k === 1, k === 5 ? `blame ${f2(dh[j])}` : "");
+    node("answer", P.o, k >= 2 ? `${Math.round((k === 7 ? pAfter : snapA.p) * 100)}%` : "", k === 2 || k === 3 || k === 7, k === 3 ? `error ${f2(snapA.p - 1)}` : "");
+    el("text", { x: P.o[0], y: P.o[1] + 76, "text-anchor": "middle", fill: ORANGE }, svg).textContent = "the truth: orange";
+    $("#bp-read").innerHTML = STEPS[k].t;
+    $("#bp-count").textContent = `Step ${k + 1} of ${STEPS.length}: ${k <= 2 ? "forward" : k === 3 ? "compare" : k <= 6 ? "backward" : "learn"}`;
+    $("#bp-back").disabled = k === 0; $("#bp-next").textContent = k === STEPS.length - 1 ? "Start over" : "Next step";
+  }
+  $("#bp-next").addEventListener("click", () => { bp.k = (bp.k + 1) % STEPS.length; drawBP(); });
+  $("#bp-back").addEventListener("click", () => { bp.k = Math.max(0, bp.k - 1); drawBP(); });
+
+  // ══════════════════════════ deep: filters ══════════════════════════
+  const IMG = 56;
+  function makeScene() {
+    const r = rng(20260925), px = new Float32Array(IMG * IMG);
+    const cols = [0.34, 0.5, 0.42, 0.58, 0.3, 0.46], cuts = [0, 14, 30, 41, 56], rcuts = [0, 18, 33, 56];
+    for (let y = 0; y < IMG; y++) for (let x = 0; x < IMG; x++) {
+      const cx = cuts.findIndex((c, k) => x >= c && x < cuts[k + 1]), cy = rcuts.findIndex((c, k) => y >= c && y < rcuts[k + 1]);
+      px[y * IMG + x] = cols[(cx * 3 + cy * 5) % cols.length] + (r() - 0.5) * 0.05;
+    }
+    for (let y = 0; y < IMG; y++) for (let x = 0; x < IMG; x++) { const cyv = 24 + 7 * Math.sin(x / 6.5); if (Math.abs(y - cyv) < 2.4) px[y * IMG + x] = 0.1 + (r() - 0.5) * 0.03; }
+    for (let t = 0; t <= 1; t += 0.002) { const x = Math.round(3 + t * 50), y = Math.round(52 - t * 44); for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) if (x + a < IMG && y + b < IMG) px[(y + b) * IMG + x + a] = 0.9; }
+    for (let k = 0; k < 16; k++) { const t = r(), x = Math.round(6 + t * 44 + (r() < 0.5 ? -4 : 4)), y = Math.round(50 - t * 44 + (r() < 0.5 ? -3 : 3)); for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) if (x + a >= 0 && x + a < IMG && y + b >= 0 && y + b < IMG) px[(y + b) * IMG + x + a] = 0.82; }
+    return px;
+  }
+  const FILTERS = {
+    vertical: { label: "Up-and-down edges", w: [-1, 0, 1, -2, 0, 2, -1, 0, 1] },
+    horizontal: { label: "Across edges", w: [-1, -2, -1, 0, 0, 0, 1, 2, 1] },
+    diagonal: { label: "Slanted edges", w: [0, 1, 2, -1, 0, 1, -2, -1, 0] },
+    spots: { label: "Spots", w: [-1, -1, -1, -1, 8, -1, -1, -1, -1] },
+    blur: { label: "Blur", w: [1, 1, 1, 1, 1, 1, 1, 1, 1].map((v) => v / 9) },
+  };
+  const cv = { scene: null, f: "vertical", hover: null };
+  function convolve(px, w, N) { const M = N - 2, out = new Float32Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { let s = 0; for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) s += w[b * 3 + a] * px[(y + b) * N + x + a]; out[y * M + x] = s; } return out; }
+  function paint(canvas, vals, N, mode) {
+    canvas.width = N; canvas.height = N; const c = canvas.getContext("2d"), id = c.createImageData(N, N), d = id.data;
+    let m = 1e-9; for (const v of vals) m = Math.max(m, Math.abs(v));
+    for (let k = 0; k < N * N; k++) {
+      let rgb;
+      if (mode === "gray") { const g = clamp(vals[k], 0, 1) * 235 + 10; rgb = [g * 0.92, g, g * 0.95]; }
+      else rgb = divRgb(0.5 + 0.5 * (vals[k] / m), true);
+      d[k * 4] = rgb[0]; d[k * 4 + 1] = rgb[1]; d[k * 4 + 2] = rgb[2]; d[k * 4 + 3] = 255;
+    }
+    c.putImageData(id, 0, 0);
+  }
+  function drawConv() {
+    const f = FILTERS[cv.f], out = convolve(cv.scene, f.w, IMG);
+    const inCv = $("#c-in"); paint(inCv, cv.scene, IMG, "gray");
+    if (cv.hover) { const c = inCv.getContext("2d"); c.strokeStyle = AMB; c.lineWidth = 1; c.strokeRect(cv.hover[0] + 0.5, cv.hover[1] + 0.5, 2, 2); }
+    const outCv = $("#c-out"); paint(outCv, out, IMG - 2, "div");
+    if (cv.hover) { const c = outCv.getContext("2d"); c.fillStyle = INK; c.fillRect(cv.hover[0], cv.hover[1], 1, 1); }
+    const svg = $("#c-filter"); svg.replaceChildren();
+    const m = Math.max(...f.w.map(Math.abs));
+    for (let k = 0; k < 9; k++) {
+      const x = 6 + (k % 3) * 36, y = 6 + Math.floor(k / 3) * 36, v = f.w[k], c = divRgb(0.5 + 0.5 * v / m, true);
+      el("rect", { x, y, width: 34, height: 34, rx: 3, fill: `rgb(${c.map(Math.round).join(",")})` }, svg);
+      el("text", { x: x + 17, y: y + 21, "text-anchor": "middle", fill: INK }, svg).textContent = Number.isInteger(v) ? v : v.toFixed(2);
+    }
+    $("#c-filter-cap").textContent = `The filter: ${f.label.toLowerCase()}`;
+    if (cv.hover) {
+      const [hx, hy] = cv.hover; let s = 0; const parts = [];
+      for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) { const p = cv.scene[(hy + b) * IMG + hx + a], w = f.w[b * 3 + a]; s += p * w; if (w !== 0) parts.push(`${Number.isInteger(w) ? w : w.toFixed(2)}×${p.toFixed(2)}`); }
+      $("#c-read").innerHTML = `At this spot the filter multiplies the nine pixels under it by its nine weights and adds them up: ${parts.slice(0, 6).join(" + ")}${parts.length > 6 ? " + …" : ""} = <b>${s.toFixed(2)}</b>.`;
+    }
+    // second layer: where both edge kinds are strong
+    const v = convolve(cv.scene, FILTERS.vertical.w, IMG), h = convolve(cv.scene, FILTERS.horizontal.w, IMG), M = IMG - 2, both = new Float32Array(M * M);
+    for (let k = 0; k < M * M; k++) both[k] = Math.sqrt(Math.abs(v[k]) * Math.abs(h[k]));
+    const l2 = convolve(both, FILTERS.blur.w, M);
+    paint($("#c-l2"), l2.map((x) => x), M - 2, "div");
+  }
+  {
+    const box = $("#c-filters");
+    for (const [k, f] of Object.entries(FILTERS)) { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.f = k; b.textContent = f.label; b.setAttribute("aria-checked", String(k === cv.f)); box.append(b); }
+    box.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cv.f = b.dataset.f; box.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === b))); drawConv(); });
+    const oc = $("#c-out");
+    oc.addEventListener("pointermove", (e) => { const r = oc.getBoundingClientRect(), M = IMG - 2; const hx = clamp(Math.floor(((e.clientX - r.left) / r.width) * M), 0, M - 1), hy = clamp(Math.floor(((e.clientY - r.top) / r.height) * M), 0, M - 1); cv.hover = [hx, hy]; drawConv(); });
+    oc.addEventListener("pointerleave", () => { cv.hover = null; drawConv(); });
+  }
+  function draw1D() {
+    const r = rng(77), N = 160, s = new Float32Array(N);
+    for (let t = 0; t < N; t++) { const yr = t / 40, ph = (yr % 1) * 2 * Math.PI; const fallow = t > 70 && t < 96; s[t] = (fallow ? 0.12 : 0.5 + 0.35 * Math.cos(2 * ph)) + (r() - 0.5) * 0.14; }
+    const K = 11, bump = Array.from({ length: K }, (_, k) => Math.exp(-(((k - 5) / 2.4) ** 2))), mean = bump.reduce((a, b) => a + b) / K, filt = bump.map((v) => v - mean);
+    const out = new Float32Array(N); for (let t = 0; t + K <= N; t++) { let v = 0; for (let k = 0; k < K; k++) v += filt[k] * s[t + k]; out[t + 5] = Math.max(0, v); }
+    const svg = $("#c-1d"); svg.replaceChildren();
+    const X0 = 40, X1 = 510, xs = (t) => X0 + (t / (N - 1)) * (X1 - X0);
+    const ys = (v) => 110 - v * 95, yo = (v, m) => 230 - (v / m) * 90;
+    el("text", { x: X0, y: 12 }, svg).textContent = "a series over time";
+    el("path", { d: Array.from(s, (v, t) => `${t ? "L" : "M"}${xs(t).toFixed(1)},${ys(v).toFixed(1)}`).join(""), fill: "none", stroke: "#c9d3cf", "stroke-width": 1.5 }, svg);
+    el("path", { d: filt.map((v, k) => `${k ? "L" : "M"}${(X1 - 60 + k * 5).toFixed(1)},${(26 - v * 30).toFixed(1)}`).join(""), fill: "none", stroke: AMB, "stroke-width": 2 }, svg);
+    el("text", { x: X1 - 64, y: 12, "text-anchor": "end", fill: AMB }, svg).textContent = "the filter";
+    const m = Math.max(...out, 1e-6);
+    el("text", { x: X0, y: 132 }, svg).textContent = "where it fires";
+    el("path", { d: Array.from(out, (v, t) => `${t ? "L" : "M"}${xs(t).toFixed(1)},${yo(v, m).toFixed(1)}`).join(""), fill: "none", stroke: ACC, "stroke-width": 2 }, svg);
+    el("line", { x1: X0, x2: X1, y1: 230, y2: 230, stroke: "#2c3a36" }, svg);
+    el("text", { x: xs(83), y: 246, "text-anchor": "middle" }, svg).textContent = "a quiet stretch: nothing to find";
+  }
+
+  // ══════════════════════════ where it fails ══════════════════════════
+  function drawSeeds() {
+    const box = $("#seeds"); box.replaceChildren();
+    const d = makePoints("moons", { n: 120, noise: 0.03, seed: 6 }), X = centred(d.X);
+    let first = null;
+    for (const seed of [1, 2, 3]) {
+      const nt = makeNet([2, 6, 6, 1], { act: "tanh", seed: seed * 1000 + 5 }); trainAdam(nt, d, X, 400, 0.02);
+      const grid = netGrid(nt, 56); first = first || grid;
+      let dis = 0; for (let k = 0; k < grid.length; k++) dis += (grid[k] > 0.5) !== (first[k] > 0.5) ? 1 : 0;
+      const f = document.createElement("figure"), c = document.createElement("canvas"), cap = document.createElement("figcaption");
+      f.append(c, cap); box.append(f);
+      const pl = makePlane(c); pl.size(); pl.draw({ grid, G: 56, points: d, showTest: false });
+      cap.innerHTML = `<b>Random start ${seed}</b> · ${Math.round(evaluate(nt, X, d.y, d.test).acc * 100)}% of unseen points right` +
+        (seed > 1 ? ` · disagrees with start 1 over ${Math.round((dis / grid.length) * 100)}% of the square` : "");
+    }
+  }
+  function drawExtra() {
+    const tr = makeLine({ n: 90, noise: 0.12, seed: 6, from: 0, to: 0.6 }), X = Float64Array.from(tr.X, centre), rows = Int32Array.from({ length: tr.n }, (_, i) => i);
+    const fit = (act) => { const nt = makeNet([1, 16, 16, 1], { act, seed: 4, out: "linear" }); const st = makeAdam(nt); for (let k = 0; k < 2500; k++) adamStep(nt, st, X, tr.y, rows, 0.01, 1); return nt; };
+    const nr = fit("relu"), nh = fit("tanh");
+    const svg = $("#extra"); svg.replaceChildren();
+    const X0 = 60, X1 = 880, ex = (v) => X0 + v * (X1 - X0), ey = (v) => 250 - ((v + 1.4) / 3) * 236;
+    const clip = el("clipPath", { id: "extra-clip" }, svg); el("rect", { x: X0, y: 8, width: X1 - X0, height: 246 }, clip);
+    el("rect", { x: ex(0.6), y: 8, width: X1 - ex(0.6), height: 246, fill: "rgba(255,255,255,0.035)" }, svg);
+    el("text", { x: ex(0.6) + 10, y: 26 }, svg).textContent = "no examples out here";
+    for (const v of [-1, -0.5, 0, 0.5, 1, 1.5]) { el("line", { x1: X0, x2: X1, y1: ey(v), y2: ey(v), stroke: "#1e2926" }, svg); el("text", { x: X0 - 8, y: ey(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
+    let d = ""; for (let k = 0; k <= 200; k++) { const x = k / 200; d += `${k ? "L" : "M"}${ex(x).toFixed(1)},${ey(curve(x)).toFixed(1)}`; }
+    el("path", { d, fill: "none", stroke: FAINT, "stroke-width": 1.4, "stroke-dasharray": "5 4" }, svg);
+    for (let i = 0; i < tr.n; i++) el("circle", { cx: ex(tr.X[i]), cy: ey(tr.y[i]), r: 3.4, fill: "#c9d3cf", "fill-opacity": 0.7 }, svg);
+    for (const [nt, col] of [[nr, ACC], [nh, "#d8e2de"]]) { let m = ""; for (let k = 0; k <= 300; k++) { const x = k / 300; m += `${k ? "L" : "M"}${ex(x).toFixed(1)},${ey(clamp(forward1(nt, centre(x)), -20, 20)).toFixed(1)}`; } el("path", { d: m, fill: "none", stroke: col, "stroke-width": 2.2, "clip-path": "url(#extra-clip)" }, svg); }
+  }
+
+  // ── start: the lab now, each section as it comes near ──
+  newData(); newNet(); syncControls(); schedule(true);
+  if (reduced) { for (let k = 0; k < 200; k++) epoch(); schedule(true); }
+  const later = {
+    neuron: () => { nData(); drawNeuron(); },
+    descent: () => { dInit(); dRoll(); },
+    bend: () => { bn.data = makePoints("circle", { n: 400, noise: 0.04, seed: 2 }); bn.X = centred(bn.data.X); drawBend(); let k = 0; const ks = [1, 2, 3, 4, 6, 8]; const more = () => { if (k < ks.length) { bNet(ks[k++]); drawBend(); setTimeout(more, 0); } }; more(); },
+    backprop: () => drawBP(),
+    deep: () => { cv.scene = makeScene(); drawConv(); draw1D(); },
+    fails: () => { drawSeeds(); drawExtra(); },
+  };
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting && later[e.target.id]) { const f = later[e.target.id]; delete later[e.target.id]; io.unobserve(e.target); f(); } }, { rootMargin: "400px" });
+  for (const id of Object.keys(later)) io.observe(document.getElementById(id));
+</script>
