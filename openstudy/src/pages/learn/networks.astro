@@ -564,7 +564,8 @@ const worst = Math.max(...Object.values(G).map((g) => g.worst_relative_error));
   const PRESETS = {
     line: { shape: "circle", layers: 0, width: 4, act: "tanh", lr: 0.03, l2: 0, noise: 0.1, n: 500 },
     enough: { shape: "circle", layers: 1, width: 4, act: "tanh", lr: 0.03, l2: 0, noise: 0.1, n: 500 },
-    deep: { shape: "spiral", layers: 3, width: 8, act: "tanh", lr: 0.03, l2: 0, noise: 0, n: 500 },
+    // at 0.03 plain steps take ~1,000 rounds on the spiral; at 0.1 about 300 reach 92%
+    deep: { shape: "spiral", layers: 3, width: 8, act: "tanh", lr: 0.1, l2: 0, noise: 0, n: 500 },
     big: { shape: "moons", layers: 2, width: 6, act: "tanh", lr: 1, l2: 0, noise: 0.1, n: 500 },
     memorise: { shape: "moons", layers: 4, width: 8, act: "relu", lr: 0.03, l2: 0, noise: 0.3, n: 200 },
   };
