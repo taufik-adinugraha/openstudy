@@ -111,3 +111,12 @@ EXPOSURE_FIT_SEASONS = (1981, 2017)
 # 2018/19-2022/23) is regressed on the map; the placebo effect is the mean of the four
 # slopes. It passes when the placebo loss per 10 days is under half the primary loss.
 PLACEBO_YEARS = ("2018/19", "2019/20", "2020/21", "2021/22")
+
+# ── the 2026/27 onset outlook (G-K1's "range published before the rains") ────────────
+# Per G-K1 regency: detrended anomaly = a + b * Nino 3.4 over 1981/82-2025/26; the season's
+# onset = normal + trend at 2026 + a + b * Nino. OUTLOOK_DRAWS draws of (Nino from its
+# estimate and error) + (one of the regency's leave-one-year-out residuals); the 10th and 90th
+# percentiles are the 80% range. The season's Nino 3.4 is the weekly OISST July-September mean
+# so far, mapped to the ONI by a line fitted over 1990-2025; its error adds the spread between
+# a partial and a full season's mean. Issues are appended, never edited.
+OUTLOOK_DRAWS = 10000

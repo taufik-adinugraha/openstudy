@@ -31,11 +31,11 @@ DASARIAN_DAY = (1, 11, 21)
 RICE_RULE = {"accum_mm": ONSET_SENSITIVITY["ten_day_mm"], "dry_pair_mm": 10.0, "look_pentads": 6, "from": (9, 1)}
 
 
-def regency_series(area_only: bool = False):
+def regency_series(area_only: bool = False, cubes=CUBES):
     cells = pd.read_parquet(DATA / "regency_cells.parquet")
     regs = pd.read_parquet(DATA / "regencies.parquet").set_index("bps_code")
     has_paddy = (not area_only) and cells["paddy_ha"].notna().any()
-    years = sorted(int(p.stem) for p in CUBES.glob("*.npz"))
+    years = sorted(int(p.stem) for p in cubes.glob("*.npz"))
     key = cells[["row", "col"]].drop_duplicates().reset_index(drop=True)
     key["k"] = np.arange(len(key))
     cells = cells.merge(key, on=["row", "col"])
@@ -53,7 +53,7 @@ def regency_series(area_only: bool = False):
     rows, cols = key["row"].to_numpy(), key["col"].to_numpy()
     out = []
     for y in years:
-        cube = np.load(CUBES / f"{y}.npz")["rain"][:, rows, cols].astype("float64")      # 72 x cells
+        cube = np.load(cubes / f"{y}.npz")["rain"][:, rows, cols].astype("float64")      # 72 x cells
         ok = np.isfinite(cube)
         x = np.where(ok, cube, 0.0)
         blocks = []
@@ -153,6 +153,11 @@ def main() -> None:
     on = on.merge(weights, on="bps_code").merge(regs[["name", "province"]], left_on="bps_code", right_index=True)
     on["java"] = on["province"].isin(["DKI Jakarta", "Jawa Barat", "Jawa Tengah", "DI Yogyakarta", "Jawa Timur", "Banten"])
     on.to_parquet(DATA / "onset.parquet", index=False)
+    prelim = DATA / "chirps_prelim"
+    if list(prelim.glob("*.npz")):                     # the season under way, provisional only
+        sp, _, _ = regency_series(area_only, prelim)
+        dp = dasarian(sp).dropna(subset=["mm"])
+        dp.to_parquet(prelim / "regency_dasarian_prelim.parquet", index=False)
     summary = {"seasons": [seasons[0], seasons[-1]], "regencies": int(on["bps_code"].nunique()),
                "status": on["status"].value_counts().to_dict(),
                "weights": weights["weights"].value_counts().to_dict(), "area_only_run": area_only}
