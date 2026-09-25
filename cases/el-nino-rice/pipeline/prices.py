@@ -24,6 +24,13 @@ from config import DATA, GATES
 from definitions import PRICE_FIT_END, PRICE_SPLIT, PRICE_TEST
 
 GATE = next(g for g in GATES if g["id"] == "G-K5")
+RUN_HISTORY = [
+    "2026-09-25 09:10 UTC: first run, under freeze 7f8eb92e; run twice more before the 14:54 run (freeze "
+    "de6958d7) and again at 15:04 (553c3904). The outcome was the same each time.",
+    "2026-09-26 re-run after review under a new freeze: the price variation in the fit and test windows is "
+    "recorded beside the verdict. The per-month errors stay in this record only; PIHPS's terms do not allow "
+    "the series, and those errors with the coefficient would rebuild it, so no page shows them.",
+]
 RAW = DATA / "raw" / "pihps"
 URL = ("https://www.bi.go.id/hargapangan/WebSite/TabelHarga/GetGridDataDaerah?price_type_id=1&comcat_id=cat_1,"
        "com_1,com_2,com_3,com_4,com_5,com_6&province_id=&regency_id=&market_id=&tipe_laporan=1"
@@ -120,7 +127,11 @@ def main() -> None:
              "domestic_pct": 100 * (np.exp(domestic) - 1),
              "unexplained_pct": 100 * (np.exp(actual - world - domestic) - 1),
              "identified": bool(passed)}
+    lp = np.log(d["idr"])
+    variation = {"fit_window_log_sd": float(lp[fitmask].std()), "test_window_log_sd": float(lp[test].std()),
+                 "note": "log retail price standard deviation; the fit window had almost no movement"}
     rec = {"id": "G-K5", "name": GATE["name"], "kind": GATE["kind"], "rule": GATE["rule"],
+           "price_variation": variation, "run_history": RUN_HISTORY,
            "status": "pass" if passed else "fail",
            "outcome": "split identified" if passed else "split not identified",
            "clauses": [{"clause": "every 2023-24 month within +/-10%", "value": prim["share_within_band"],

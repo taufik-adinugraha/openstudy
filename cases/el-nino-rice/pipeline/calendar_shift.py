@@ -28,6 +28,15 @@ from definitions import (CALENDAR_NINO, HARVEST_CENTRE_MONTHS, HARVEST_CENTRE_SE
 from mechanism import anomalies
 
 GATE = next(g for g in GATES if g["id"] == "G-K2")
+RUN_HISTORY = [
+    "2026-09-25 08:28 UTC, before the check's first real run: a test run with 99 permutations on an onset table "
+    "built with area weights only, output sent to /dev/null and the check JSON deleted; the panel's shape was "
+    "inspected (385 rows, 14 regency-years missing). At 08:29 the zero-fill rule for months the BPS API leaves out "
+    "(definitions.ZERO_FILL_TOLERANCE_HA) was added to definitions.py and to this script. No result was read.",
+    "2026-09-25 14:54 UTC: first real run (freeze de6958d7), re-run 15:04 (freeze 553c3904); same outcome.",
+    "2026-09-26 re-run after review under a new freeze; the descriptive peak-month shares and the share of "
+    "regencies later than normal were added beside the verdict. Pass marks and definitions unchanged.",
+]
 TH = GATE["threshold"]
 WEEKS_PER_MONTH = 30.44 / 7
 EVENT = 2023
@@ -153,9 +162,25 @@ def main() -> None:
     shp = normal_shift(c, nino, plain=True)
     sens["plain mean of other years"] = {"share_2wk": float(np.mean(shp >= TH["weeks_late"])),
                                          "median_weeks": float(shp.median())}
+    # descriptive, not a clause: where in January-June the West+East Java harvest fell, by month
+    agg = m[m["month"].isin(HARVEST_CENTRE_MONTHS)].groupby(["year", "month"])["ha"].sum().unstack()
+    shares = agg.div(agg.sum(axis=1), axis=0)
+    shares.index = shares.index - 1                          # crop year y/y+1 is labelled y
+    ev_share = shares.loc[EVENT]
+    other = shares.drop(index=EVENT).loc[[int(c[:4]) for c in CROP_YEARS if int(c[:4]) != EVENT]]
+    agg_centre = (agg.mul(agg.columns, axis=1).sum(axis=1) / agg.sum(axis=1))
+    agg_centre.index = agg_centre.index - 1
+    descriptive = {"month_share_event": {int(k): round(float(v), 4) for k, v in ev_share.items()},
+                   "month_share_other_mean": {int(k): round(float(v), 4) for k, v in other.mean().items()},
+                   "aggregate_centre_month": {int(k): round(float(v), 3) for k, v in agg_centre.items()
+                                              if int(k) in [int(c[:4]) for c in CROP_YEARS]},
+                   "calendar_oni": {int(y): float(nino.get(y)) for y in (int(c[:4]) for c in CROP_YEARS)},
+                   "note": "West and East Java together, harvested area by month; descriptive, not a clause"}
     rec = {"id": "G-K2", "name": GATE["name"], "kind": GATE["kind"], "rule": GATE["rule"],
            "status": "pass" if all(x["pass"] for x in clauses) else "fail", "clauses": clauses,
            "regencies": len(codes), "median_shift_weeks": float(np.median(s)),
+           "share_later": float(np.mean(s > 0)), "later_count": int(np.sum(s > 0)),
+           "descriptive": descriptive, "run_history": RUN_HISTORY,
            "shift_weeks": {k: round(float(v), 2) for k, v in shift.loc[codes].items()},
            "onset_anomaly_days": {k: round(float(v), 1) for k, v in onset_anom.loc[codes].items()},
            "sensitivity": sens, "permutations": perms,

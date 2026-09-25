@@ -27,6 +27,15 @@ from definitions import CONLEY_KM, CONLEY_SENSITIVITY_KM, EXPOSURE_FIT_SEASONS, 
 from mechanism import anomalies
 
 GATE = next(g for g in GATES if g["id"] == "G-K3a")
+RUN_HISTORY = [
+    "2026-09-25 08:28 UTC, before the first real run: a test run on an onset table built with area weights only, "
+    "output discarded; at 08:29 the zero-fill rule was added to definitions.py and calendar_shift.py, which this "
+    "script uses. No result was read.",
+    "2026-09-25 14:54 UTC: first real run (freeze de6958d7), re-run 15:04 (freeze 553c3904); same outcome.",
+    "2026-09-26 re-run after review under a new freeze; the design block (what the fixed effects remove, the "
+    "one-sided bound, power at the mark, the minimum detectable effect, the crop-year totals) was added beside "
+    "the verdict. Pass marks and definitions unchanged.",
+]
 TH = GATE["threshold"]
 YEARS = [int(c[:4]) for c in CROP_YEARS]
 EVENT = 2023
@@ -164,8 +173,26 @@ def main() -> None:
     pj = p.dropna(subset=["y_jan_apr"]).assign(y=lambda d: d["y_jan_apr"])
     timing = {"jan_apr_area": fit(pj, "x", CONLEY_KM),
               "note": "log January-April harvested area on the same onset anomaly; descriptive, not a check"}
+    # What the design can and cannot see (descriptive). Crop-year fixed effects remove the Java-wide
+    # swing of each season, so beta compares regencies within a year: later than the rest of Java
+    # that year, against earlier. The totals by crop year are the part the design cannot see.
+    z = stats.norm.ppf(1 - ALPHA)
+    dm = two_way_demean(p, ["x"])["x"]
+    bound = main_fit["beta"] - z * main_fit["se"]
+    need = -TH["min_effect_pct_per_10d"] / 100
+    power = float(stats.norm.cdf((-z * main_fit["se"] - need) / main_fit["se"]))   # P(reject) if the true loss is the mark
+    totals = p.groupby("crop_year")["ha"].sum()
+    design = {"sd_onset_raw_10d": float(p["x"].std()), "sd_onset_after_fe_10d": float(dm.std()),
+              "variance_removed_share": float(1 - dm.var() / p["x"].var()),
+              "one_sided_95_bound_pct": 100 * bound, "power_at_mark": power,
+              "mde_pct": 100 * (z + stats.norm.ppf(0.80)) * main_fit["se"],
+              "area_by_crop_year_mha": {int(k): round(float(v) / 1e6, 4) for k, v in totals.items()},
+              "mean_anomaly_by_year_days": {int(k): round(float(v), 1)
+                                            for k, v in p.groupby("crop_year")["anom_days"].mean().items()},
+              "note": "within-year, between-regency test; the Java-wide change from year to year is absorbed"}
     rec = {"id": "G-K3a", "name": GATE["name"], "kind": GATE["kind"], "rule": GATE["rule"],
            "status": "pass" if all(c["pass"] for c in clauses) else "fail", "clauses": clauses,
+           "design": design, "run_history": RUN_HISTORY,
            "primary": main_fit, "placebo": plc, "sensitivity": sens, "timing": timing, "alpha": ALPHA,
            "outcome": "log harvested area, October-September (BPS KSA)"}
     (DATA / "check_G-K3a.json").write_text(json.dumps(rec, indent=1))

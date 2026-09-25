@@ -1,6 +1,6 @@
 """How outcomes are said on the pages, and the lead built from the records (frozen with the code).
 
-Moved here from export_web.py on review (2026-09-26) so that the words attached to each registered
+Moved here from export_web.py on review so that the words attached to each registered
 outcome, and the sentence that sums the checks up, are fingerprinted with everything else. The
 lead is assembled from the check records only: counts, names, which sensitivities would decide
 differently, which fits are weak, and the share of the economy not checked. Nothing here is typed

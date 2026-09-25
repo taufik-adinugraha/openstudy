@@ -19,9 +19,33 @@ def sha256(path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# The analysis code, listed by name (revision 2026-09-26, after review). Until then the
+# fingerprint hashed README.md and every pipeline/*.py, so adding a page exporter changed it and
+# made validate.py refuse results nothing had touched. Now only the files that fetch, build or
+# judge are hashed. A new pipeline file must be added to one of the two lists, or the
+# fingerprint refuses to compute: nothing can join the analysis unhashed.
+ANALYSIS_CODE = (
+    "config.py", "definitions.py", "freeze.py", "validate.py",
+    "ingest_existing.py", "ingest_public.py", "ingest_oni_bases.py",
+    "chirps_pentad.py", "chirps_prelim.py", "paddy.py", "regions.py", "onset.py", "irrigation.py",
+    "zom_check.py", "mechanism.py", "calendar_shift.py", "harvest.py", "rainfed.py", "outlook.py",
+    "onset_outlook.py", "prices.py", "farmers.py", "national.py",
+)
+PAGE_EXPORTERS = ("export_web.py",)          # read records, write view models; judge nothing
+REVISIONS = (
+    {"date": "2026-09-26", "kind": "infrastructure",
+     "change": "the fingerprint covers the analysis code listed in ANALYSIS_CODE, not README.md and every "
+               "pipeline file; page exporters are excluded"},
+)
+
+
 def fingerprint() -> tuple[str, dict]:
-    """The digest of the code and inputs as they are now (what a freeze would record)."""
-    files = sorted([ROOT / "README.md", *(ROOT / "pipeline").glob("*.py")])
+    """The digest of the analysis code and inputs as they are now (what a freeze would record)."""
+    present = {p.name for p in (ROOT / "pipeline").glob("*.py")}
+    unlisted = sorted(present - set(ANALYSIS_CODE) - set(PAGE_EXPORTERS))
+    if unlisted:
+        raise SystemExit(f"pipeline files in neither ANALYSIS_CODE nor PAGE_EXPORTERS: {unlisted}")
+    files = [ROOT / "pipeline" / name for name in ANALYSIS_CODE]
     inputs = json.loads((DATA / "inputs.json").read_text())["inputs"]
     extra = {}
     for name in ("paddy.json", "public.json"):                 # downloaded after the inputs snapshot
@@ -41,8 +65,11 @@ def fingerprint() -> tuple[str, dict]:
 
 
 def main() -> None:
+    import sys
+
     digest, body = fingerprint()
-    rec = {"frozen": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "digest": digest, **body}
+    rec = {"frozen": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "digest": digest,
+           "note": " ".join(sys.argv[1:]) or None, "revisions": list(REVISIONS), **body}
     log = DATA / "freeze.json"
     history = json.loads(log.read_text()) if log.exists() else []
     history.append(rec)

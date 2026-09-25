@@ -33,6 +33,13 @@ from harvest import build_panel, fit
 from mechanism import eligible, nino_by_season
 
 GATE = next(g for g in GATES if g["id"] == "G-K4")
+RUN_HISTORY = [
+    "2026-09-25 14:54 UTC: first run (freeze de6958d7), re-run 15:04 (freeze 553c3904); same outcome.",
+    "2026-09-26 re-run after review under a new freeze: eligibility now drops the BPS rows the rice case marked "
+    "unusable (mechanism.eligible), which changes the regencies that make up the Java onset index. Notes added "
+    "beside the verdict: the elasticities, the unevaluable composite clause, the look-ahead in 'seen', and the "
+    "possibly provisional 2026 target. Pass marks and definitions unchanged.",
+]
 TH = GATE["threshold"]
 JAVA_BALI = ("DKI JAKARTA", "JAWA BARAT", "JAWA TENGAH", "DI YOGYAKARTA", "JAWA TIMUR", "BANTEN", "BALI")
 
@@ -138,7 +145,18 @@ def main() -> None:
     passed = all(c["pass"] for c in clauses)
     per_issue = {md: float(1 - (g["forecast"] - g["actual"]).abs().mean() / (g["climatology"] - g["actual"]).abs().mean())
                  for md, g in b.groupby(b["issue"].str[5:])}
+    nm = pd.read_parquet(DATA / "inputs" / "bps_national_month.parquet")
+    last_t = int(b["target"].max())
+    annual = nm[(nm["year"] == last_t) & (nm["month"] == 0)]["value"].sum()
+    notes = {"elasticity_range_pct_per_10d": [100 * float(b["beta_jan_apr"].min()), 100 * float(b["beta_jan_apr"].max())],
+             "composite_clause_unevaluable": comp_clause is None,
+             "look_ahead": "an onset counts as seen on an issue date if its start date is before it, although BMKG's "
+                           "rule confirms it only once the next two dasarian are in, up to 30 days later",
+             "last_target": last_t, "last_target_annual_equals_jan_apr":
+                 bool(annual > 0 and abs(float(annual) - float(ja.get(last_t, np.nan))) < 1.0),
+             "last_target_annual_t": float(annual)}
     rec = {"id": "G-K4", "name": GATE["name"], "kind": GATE["kind"], "rule": GATE["rule"],
+           "notes": notes, "run_history": RUN_HISTORY,
            "status": "pass" if passed else "fail", "clauses": clauses,
            "decision": "forecast" if passed else "scenarios instead of a forecast",
            "skill_by_issue_day": per_issue, "java_share": share, "backtest": b.to_dict(orient="records"),

@@ -4,7 +4,7 @@
 
 PY := uv run python pipeline
 
-.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom irrigation rainfed prices-fetch prices farmers export
+.PHONY: help inputs freeze national chirps paddy regions onset mechanism calendar harvest public prelim outlook-onset outlook validate zom irrigation rainfed prices-fetch prices farmers export oni-bases
 
 help:
 	@echo "inputs     copy/link the inputs other cases already hold -> data/inputs.json"
@@ -12,6 +12,7 @@ help:
 	@echo "national   descriptive: late, not only lost -> data/national.json"
 	@echo "chirps     5-day CHIRPS over Java and Bali, 1981 to now -> data/chirps_pentad/ (resumable)"
 	@echo "public     weekly Nino 3.4, World Bank Thai 5%, ECB USD/IDR -> data/public.json"
+	@echo "oni-bases  CPC ERSST v6 ONI and RONI, for sensitivities that decide nothing -> data/oni_bases.parquet"
 	@echo "prelim     preliminary CHIRPS pentads after the last final one (provisional only) -> data/chirps_prelim/"
 	@echo "paddy      paddy share of each CHIRPS cell, NESEA-Rice10 2019 -> data/paddy.npz"
 	@echo "regions    which cells each Java/Bali regency covers -> data/regency_cells.parquet"
@@ -95,3 +96,6 @@ farmers:
 
 export:
 	$(PY)/export_web.py
+
+oni-bases:
+	$(PY)/ingest_oni_bases.py

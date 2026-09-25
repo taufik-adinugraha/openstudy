@@ -26,9 +26,9 @@ def main() -> None:
         rows.append({"year": int(y), "jan_apr_t": round(jan_apr), "may_dec_t": round(rest) if rest else None,
                      "complete": bool(y in full)})
     for a, b in zip(rows, rows[1:]):
-        b["jan_apr_change"] = round(b["jan_apr_t"] / a["jan_apr_t"] - 1, 4)
+        b["jan_apr_change"] = round(b["jan_apr_t"] / a["jan_apr_t"] - 1, 6)
         if a["may_dec_t"] and b["may_dec_t"]:
-            b["may_dec_change"] = round(b["may_dec_t"] / a["may_dec_t"] - 1, 4)
+            b["may_dec_change"] = round(b["may_dec_t"] / a["may_dec_t"] - 1, 6)
     out = {"unit": "tonnes of unhusked grain (BPS var 2345)", "years": rows,
            "monthly": [{"year": int(y), "month": int(m), "t": round(float(v))}
                        for (y, m), v in t.stack().dropna().items()]}

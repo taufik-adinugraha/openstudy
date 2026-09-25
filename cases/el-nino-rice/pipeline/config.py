@@ -146,6 +146,30 @@ GATES = [
              "2026-27 than in 2023-24: helped, no meaningful effect, or inconclusive",
      "threshold": {}},
 ]
+
+# ── amendment, 2026-09-26: how the onset outlook is scored ───────────────────────────
+# Added after the adversarial review and BEFORE any 2026/27 onset: on the record through
+# 20 September 2026 no regency's rains had begun (0 of the outlook's regencies; the wettest
+# dasarian so far is far below the 50 mm rule). The proposal promised an onset range before
+# the rains but no committed check said how it would be judged. This is that check. The IDs
+# above are unchanged; this one takes the next free number. Status stays "pending" until the
+# season is dated.
+GATES.append(
+    {"id": "G-K10", "name": "Onset outlook scored", "kind": "preregistration",
+     "added": "2026-09-26, after the review and before any 2026/27 onset",
+     "rule": "the revised 2026/27 onset outlook (the issue appended to outlook_onset_issues.json on 2026-09-26, "
+             "with its freeze) is scored on two clauses. Clause 1: the share of regencies whose final onset falls "
+             "inside its published 80% range; at least 0.70 agrees, below 0.50 disagrees, otherwise inconclusive. "
+             "Clause 2: the median signed error of the central estimates across regencies (final onset minus "
+             "central, days); within +/-15 days agrees, beyond +/-30 days disagrees, otherwise inconclusive. "
+             "The outlook agrees only if both clauses agree, and disagrees if either disagrees. A regency with no "
+             "onset by 31 March counts at 31 March, and is inside its range only if the range was capped there. "
+             "Scored when every regency's onset is dated on final CHIRPS pentads, or on 30 April 2027 at the latest",
+     "threshold": {"inside_agree": 0.70, "inside_disagree": 0.50, "median_error_agree_days": 15,
+                   "median_error_disagree_days": 30, "cap": "03-31", "score_by": "2027-04-30",
+                   "outcomes": {"agrees": "pass", "disagrees": "fail", "inconclusive": "disclosed"}}}
+)
+
 REPORTING_RULES = [
     {"id": "R-K1", "rule": "world-price and domestic components of a price change are always shown side by side"},
 ]

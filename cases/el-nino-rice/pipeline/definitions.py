@@ -57,6 +57,15 @@ NO_DISTINCT_ONSET_SHARE = 0.5
 DETREND_CENTRE = 2005.5
 # Nino 3.4 for a season is NOAA's ONI centred on August (the JAS mean) of its start year.
 NINO_FOR_SEASON = ("ONI", 8)
+# Source, recorded after review (2026-09-26): the ONI in inputs/enso.parquet is NOAA PSL's
+# oni.data (psl.noaa.gov/data/correlation/oni.data), cached on 2026-08-30 by the rice case's
+# ingest_climate.py because CPC's host did not resolve from that network. It is NOT CPC's
+# current table, which since August 2026 is computed on ERSST v6, nor NOAA's relative index
+# (RONI). The primary stays as committed; both CPC series are added as sensitivities that decide
+# nothing (ingest_oni_bases.py), and the outlook carries the spread between the three bases.
+NINO_SOURCE = {"psl": "NOAA PSL oni.data, cached 2026-08-30 by cases/rice-security/pipeline/ingest_climate.py",
+               "cpc_v6": "NOAA CPC oni.ascii.txt (ERSST v6)", "roni": "NOAA CPC RONI.ascii.txt (relative ONI)"}
+NINO_BASES = ("psl", "cpc_v6", "roni")
 # The Java index: paddy-weighted mean of the regency anomalies (weight = mapped paddy area).
 # G-K1 uses Java regencies with a distinct onset and >= MIN_CITY_PADDY_HA of paddy: BPS
 # harvested area (mean 2018-2025) where the inputs have it (West, Central, East Java), mapped
@@ -120,6 +129,21 @@ PLACEBO_YEARS = ("2018/19", "2019/20", "2020/21", "2021/22")
 # so far, mapped to the ONI by a line fitted over 1990-2025; its error adds the spread between
 # a partial and a full season's mean. Issues are appended, never edited.
 OUTLOOK_DRAWS = 10000
+# Revision after review (2026-09-26), for the issue appended that day; the first issue stays as
+# issued. The first issue's draws left out the fitted line's own uncertainty at this season's
+# Nino 3.4, which is far outside the fitted range, and used one ONI basis. The revised issue, per
+# basis in NINO_BASES: the line's coefficients are drawn from their sampling distribution (normal,
+# OLS covariance), plus one of the regency's leave-one-year-out residuals, plus this season's
+# Nino 3.4 on that basis from its estimate and error; OUTLOOK_DRAWS draws per basis, pooled. It is
+# still a straight line, labelled "80% range if the straight line holds". Any date after 31 March
+# is shown as "no onset by 31 March" (the rule censors there). A curved (quadratic) Java-level line
+# is reported beside it as descriptive only.
+OUTLOOK_CAP = "03-31"
+# Eligibility, fixed after review (2026-09-26): the BPS harvested-area mean that sizes a regency
+# uses only rows the rice case marked benchmark_usable (its audit found Central Java's 2024-25
+# cells defective). Without the filter Kota Tegal averaged 404,145 ha (true 565) and Kota Salatiga
+# 1,151 ha (true 660), and both were admitted. The mark (MIN_CITY_PADDY_HA) is unchanged.
+ELIGIBLE_USABLE_ONLY = True
 
 # ── the January-April outlook (G-K4) ─────────────────────────────────────────────────
 # forecast(target) = Jan-Apr(target - 1) x exp(share x beta x dO), where share = Java and

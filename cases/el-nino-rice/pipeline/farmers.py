@@ -121,9 +121,11 @@ def main() -> None:
                         "value": float(med.get("rain-fed-dominant", np.nan)), "pass": falls}],
            "provinces": d.sort_values("revenue_change").drop(columns="k").to_dict(orient="records"),
            "groups": d["group"].value_counts().to_dict(), "unmatched_irrigation": unmatched,
-           "run_history": "the first run (freeze d47a5e9e) dropped Kep. Bangka Belitung on a name mismatch with the "
-                          "irrigation workbook (rain-fed-dominant median then +1.7%, same verdict: fail); fixed, and "
-                          "this record includes it",
+           "run_history": ["the first run (2026-09-25 09:24 UTC, freeze d47a5e9e) dropped Kep. Bangka Belitung on a "
+                           "name mismatch with the irrigation workbook (rain-fed-dominant median then +1.7%, same "
+                           "verdict: fail); fixed, and this record includes it. Re-run 14:54 (de6958d7) and 15:04 "
+                           "(553c3904); same outcome.",
+                           "2026-09-26 re-run after review under a new freeze; pass marks and definitions unchanged."],
            "ikrt": {int(k): v for k, v in defl.items()}}
     (DATA / "check_G-K6.json").write_text(json.dumps(rec, indent=1, default=float))
     for g, v in med.items():

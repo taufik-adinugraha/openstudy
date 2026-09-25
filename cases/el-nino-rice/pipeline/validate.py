@@ -30,10 +30,14 @@ def main() -> None:
     for g in GATES:
         f = DATA / f"check_{g['id']}.json"
         rec = {"id": g["id"], "name": g["name"], "kind": g["kind"], "rule": g["rule"], "status": "pending"}
+        if g.get("added"):
+            rec["added"] = g["added"]
         if f.exists():
             r = json.loads(f.read_text())
-            rec.update({k: r[k] for k in ("status", "outcome", "decision") if k in r})
-            rec["clauses"] = r.get("clauses")
+            rec.update({k: r[k] for k in ("status", "outcome", "decision", "run_history") if k in r})
+            # G-K1 keeps its clauses under "primary" (a sensitivity sits beside it); read them there
+            # too, so the joined record is never left with an empty clause list (fixed 2026-09-26).
+            rec["clauses"] = r.get("clauses") or (r.get("primary") or {}).get("clauses")
             rec["freeze_digest"] = digest
         out.append(rec)
     stats = {"case": "el-nino-rice", "freeze": {"digest": digest, "frozen": freezes[-1]["frozen"]},

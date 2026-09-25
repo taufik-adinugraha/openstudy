@@ -142,8 +142,12 @@ def main() -> None:
            "zom342": compare("zom342"), "zom699": compare("zom699"), "counted_as_gate": False}
     (DATA / "zom_check.json").write_text(json.dumps(res, indent=1, default=float))
     g0 = {"id": "G-K0", "name": GATE["name"], "kind": GATE["kind"], "rule": GATE["rule"], "status": "pending",
-          "outcome": "not evaluable as written: BMKG publishes no observed onset per zone and season",
-          "needs": "observed onsets per zone from BMKG (data request)",
+          "outcome": "not evaluable as written: we found no public archive of BMKG's observed onsets per season "
+                     "zone for past seasons",
+          "needs": "BMKG's observed onsets per season zone and season (requested)",
+          "run_history": ["2026-09-25 08:52 UTC: first run; status pending, reason recorded.",
+                          "2026-09-26 re-run after review under a new freeze; the reason is reworded to what was "
+                          "searched and not found, not a claim about what BMKG publishes."],
           "beside_it": "data/zom_check.json compares CHIRPS with BMKG's normal onsets; not counted as this check"}
     (DATA / "check_G-K0.json").write_text(json.dumps(g0, indent=1))
     for k in ("zom342", "zom699"):

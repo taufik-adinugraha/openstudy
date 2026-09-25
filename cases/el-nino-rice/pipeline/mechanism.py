@@ -23,17 +23,23 @@ import numpy as np
 import pandas as pd
 
 from config import ALPHA, CLIMATE_NORMAL, DATA, GATES, MIN_CITY_PADDY_HA
-from definitions import (DETREND_CENTRE, NINO_FOR_SEASON, NO_DISTINCT_ONSET_SHARE, PERMUTATIONS, SEED)
+from definitions import (DETREND_CENTRE, ELIGIBLE_USABLE_ONLY, NINO_BASES, NINO_FOR_SEASON, NINO_SOURCE,
+                         NO_DISTINCT_ONSET_SHARE, PERMUTATIONS, SEED)
 
 GATE = next(g for g in GATES if g["id"] == "G-K1")
 TH = GATE["threshold"]
 FIRST, LAST = 1981, 2025
 
 
-def nino_by_season() -> pd.Series:
-    e = pd.read_parquet(DATA / "inputs" / "enso.parquet")
+def nino_by_season(basis: str = "psl") -> pd.Series:
+    """July-September Nino 3.4 per season on one basis (definitions.NINO_SOURCE); psl is the primary."""
     idx, month = NINO_FOR_SEASON
-    e = e[(e["index"] == idx) & (e["month"] == month)]
+    if basis == "psl":
+        e = pd.read_parquet(DATA / "inputs" / "enso.parquet")
+        e = e[(e["index"] == idx) & (e["month"] == month)]
+    else:
+        e = pd.read_parquet(DATA / "oni_bases.parquet")
+        e = e[(e["basis"] == basis) & (e["month"] == month)]
     return e.set_index("year")["value"].astype(float)
 
 
@@ -43,13 +49,16 @@ def eligible(on: pd.DataFrame) -> pd.DataFrame:
     wet = normal.groupby("bps_code")["at_window_start"].apply(lambda s: s.fillna(False).astype(bool).mean())
     ky = pd.read_parquet(DATA / "inputs" / "bps_kab_year.parquet")
     ky = ky[ky["region"].astype(str) != ky["region"].astype(str).str[:2] + "00"]
+    if ELIGIBLE_USABLE_ONLY:                            # definitions: the rice case's audit flags
+        ky = ky[ky["benchmark_usable"].astype(bool)]
     harvested = ky.groupby(ky["region"].astype(str))["ha"].mean()
     regs = on.drop_duplicates("bps_code").set_index("bps_code")
     size = harvested.reindex(regs.index)
+    size_basis = pd.Series(np.where(size.notna(), "bps_harvested", "mapped_paddy"), index=regs.index)
     size = size.fillna(regs["paddy_ha_mapped"])         # no BPS table (Banten, DIY, DKI): mapped paddy
     keep = regs[regs["java"] & (wet.reindex(regs.index) < NO_DISTINCT_ONSET_SHARE) & (size >= MIN_CITY_PADDY_HA)]
     out = regs.assign(no_distinct_onset=wet.reindex(regs.index) >= NO_DISTINCT_ONSET_SHARE,
-                      paddy_size_ha=size, in_check=regs.index.isin(keep.index))
+                      paddy_size_ha=size, size_basis=size_basis, in_check=regs.index.isin(keep.index))
     return out
 
 
@@ -79,10 +88,18 @@ def spearman(x, y) -> float:
     return float(pd.Series(x).rank().corr(pd.Series(y).rank()))
 
 
-RUN_HISTORY = ("first run 2026-09-25 14:45 UTC (freeze de6958d7): Java rho and every regency rho came out NaN "
-               "because spearman() aligned a season-indexed Series with a 0..n array; the NaN also made the "
-               "permutation p meaningless. Fixed (plain arrays) and re-run under a new freeze; thresholds, "
-               "definitions and inputs unchanged. The LOYO gain did not use spearman() and was unaffected.")
+RUN_HISTORY = [
+    "first run 2026-09-25 14:45 UTC (freeze de6958d7): Java rho and every regency rho came out NaN "
+    "because spearman() aligned a season-indexed Series with a 0..n array; the NaN also made the "
+    "permutation p meaningless. Fixed (plain arrays) and re-run under a new freeze; thresholds, "
+    "definitions and inputs unchanged. The LOYO gain did not use spearman() and was unaffected.",
+    "re-run 2026-09-26 after review: eligibility now uses only BPS rows the rice case marked usable "
+    "(definitions.ELIGIBLE_USABLE_ONLY), which removes Kota Tegal and Kota Salatiga (both wrongly admitted "
+    "by Central Java's defective 2024-25 cells); the ONI source is recorded (PSL, definitions.NINO_SOURCE) and "
+    "the check is repeated on CPC's ERSST v6 ONI and on RONI as sensitivities that decide nothing. Pass marks "
+    "and the primary basis are unchanged.",
+]
+BASIS_PERMUTATIONS = 999          # the basis sensitivities decide nothing; their p-values are for reference
 
 
 def loyo(on, col, keep_codes, weights, nino) -> dict:
@@ -181,9 +198,19 @@ def main() -> None:
     nino = nino_by_season()
     primary = evaluate(on, "onset_days", regs, nino, perms)
     sens = evaluate(on, "onset40_days", regs, nino, perms)
+    bases = {}
+    for b in NINO_BASES[1:]:
+        r = evaluate(on, "onset_days", regs, nino_by_season(b), min(perms, BASIS_PERMUTATIONS))
+        bases[b] = {"pass": r["pass"], "clauses": r["clauses"], "regencies": r["regencies"],
+                    "nino": r["nino"], "source": NINO_SOURCE[b]}
+    drop = regs.index[regs["java"] & ~regs["in_check"]]
     rec = {"id": "G-K1", "name": GATE["name"], "kind": GATE["kind"], "rule": GATE["rule"],
            "status": "pass" if primary["pass"] else "fail", "primary": primary, "sensitivity_40mm": sens,
-           "permutations": perms, "run_history": RUN_HISTORY,
+           "sensitivity_basis": bases, "nino_source": NINO_SOURCE["psl"],
+           "permutations": perms, "basis_permutations": min(perms, BASIS_PERMUTATIONS), "run_history": RUN_HISTORY,
+           "excluded_detail": {c: {"name": regs.loc[c, "name"], "size_ha": round(float(regs.loc[c, "paddy_size_ha"]), 1),
+                                   "size_basis": regs.loc[c, "size_basis"],
+                                   "no_distinct_onset": bool(regs.loc[c, "no_distinct_onset"])} for c in drop},
            "excluded": {"no_distinct_onset": regs.index[regs["java"] & regs["no_distinct_onset"]].tolist(),
                         "too_little_paddy": regs.index[regs["java"] & ~regs["no_distinct_onset"]
                                                        & (regs["paddy_size_ha"] < MIN_CITY_PADDY_HA)].tolist()}}
