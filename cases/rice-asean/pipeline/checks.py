@@ -157,6 +157,13 @@ REVISIONS = [
                "only 2026 cell-share rows changed. No threshold, definition or detector changed.",
      "affects": ["G-R6"], "unaffected": "every check that reads only the seasons before 2026 (G-R1 to G-R5) and "
                                         "every radar check; they were re-run under the new freeze with the same inputs"},
+    {"id": "V2", "date": "2026-09-25", "kind": "bug fix in a check's code, after a run",
+     "found_by": "reading G-R6's record after the V1 run: both testable seasons were half sown after the onset, yet "
+                 "the outcome was 'inconclusive'",
+     "change": "G-R6 compared each season's 'half sown before the onset' with 'is False', and the value was a numpy "
+               "boolean, which never is; so a season that fell after the onset was not counted as falling after it. "
+               "The values are now plain booleans. The registered rule, its marks and the inputs are unchanged.",
+     "affects": ["G-R6"], "unaffected": "every other check (re-run under the new freeze with the same inputs)"},
 ]
 
 
@@ -620,7 +627,8 @@ def g_r6() -> dict:
             elif on_before:
                 precedes, testable = (True, True) if d50 < po else (None, False)
             else:
-                precedes, testable = (d50 < po, d50 != po)
+                # plain Python booleans: V2 (numpy booleans failed the identity tests in verdict())
+                precedes, testable = (bool(d50 < po), bool(d50 != po))
                 if d50 == po:
                     precedes = None
             row = {"area": prov if prov == "Kien Giang" else "An Giang (merged)", "season": key, "year": year,
@@ -637,7 +645,7 @@ def g_r6() -> dict:
         tst = [r for r in rows if r["testable"]]
         if len(tst) < T["G-R6"]["min_seasons"]:
             return "not_testable", tst
-        if all(r["sown_half_before_onset"] for r in tst):
+        if all(r["sown_half_before_onset"] is True for r in tst):
             return "agrees", tst
         if all(r["sown_half_before_onset"] is False for r in tst):
             return "disagrees", tst
