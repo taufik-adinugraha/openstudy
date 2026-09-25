@@ -309,6 +309,21 @@ const rk = R.testA.map((r: any) => r.kabupaten.r2);
 const g15 = R.testA.find((r: any) => r.year === 2015), g16 = R.testA.find((r: any) => r.year === 2016);
 const hr = R.testB[R.testB.length - 1];
 const dens = R.testC[R.testC.length - 1];
+
+/* ── The plain summary after §6: how far off one regency is, from the published levels fit ──
+   Refitted here on scatterLatest (natural logs) so every figure in that box traces to the record. */
+const PS = A.scatterLatest.points as any[];
+const pmx = mean(PS.map((q) => q.x)), pmy = mean(PS.map((q) => q.y));
+const pb = PS.reduce((t, q) => t + (q.x - pmx) * (q.y - pmy), 0) / PS.reduce((t, q) => t + (q.x - pmx) ** 2, 0);
+const pa = pmy - pb * pmx;
+const RES = PS.map((q) => ({ name: q.name, r: q.y - (pa + pb * q.x) }));
+const absR = RES.map((q) => Math.abs(q.r)).sort((u, v) => u - v);
+const typicalFactor = Math.exp(absR[Math.floor(absR.length / 2)]);
+const offTwice = absR.filter((v) => v > Math.log(2)).length / absR.length;
+const richerThanLight = [...RES].sort((u, v) => v.r - u.r).slice(0, 3);
+const brighterThanOutput = [...RES].sort((u, v) => u.r - v.r).slice(0, 2);
+const growthRow = A.ladder.find((l: any) => l.k.startsWith("Growth, annual"));
+const rkMin = Math.min(...rk), rkMax = Math.max(...rk);
 const javaLight = 0.667, javaGdp = 0.5702, javaLand = 0.066;
 // Only the terms this article actually uses, scanned from its own source at build
 // time so no per-article list has to be kept in step by hand. The frontmatter is
@@ -420,6 +435,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <a href="#s1">1 · The claim under test</a><a href="#s2">2 · Prior art</a>
         <a href="#s3">3 · Data and method</a><a href="#s4">4 · Lights locate activity</a>
         <a href="#s5">5 · The sensor, not the decade</a><a href="#s6">6 · Not an artefact of scale</a>
+        <a href="#proxy">In short · Can lights stand in for GDP?</a>
         <a href="#s7">7 · The signal dies</a><a href="#s8">8 · The nowcast is a constant</a>
         <a href="#s9">9 · Coverage confounds growth</a><a href="#s10">10 · The bias is structured</a>
         <a href="#s11">11 · What follows for decisions</a><a href="#s12">12 · What remains open</a>
@@ -567,6 +583,66 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         per km² on log lights per km² gives R² <b>{sig(dens.all.r2)}</b> with elasticity
         {sig(dens.all.slope)} — <i>higher</i> than the levels form, and {sig(dens.kabupaten.r2)} for rural
         regencies alone. Stripping scale out does not weaken the relationship; it sharpens it.</p>
+      </section>
+
+      <section id="proxy" class="plainbox">
+        <h2>In short — can night lights stand in for GDP in Indonesia?</h2>
+        <p>For the size of a regency's economy, roughly yes. For its growth, no. On size, this study
+        and Gibson et al. (2021) agree about cities and disagree about rural regencies.</p>
+        <div class="tablewrap">
+        <table>
+          <thead><tr><th></th><th>Gibson et al. (2021), {R.gibson.years.join("–")}</th><th>This study, {last.year}</th></tr></thead>
+          <tbody>
+            <tr><td>Cities (kota)</td><td>R² {GIBSON.kota.r2}: lights work</td><td>R² {sig(last.kota.r2, 2)}: lights work</td></tr>
+            <tr><td>Rural regencies (kabupaten)</td><td>R² {GIBSON.kabupaten.r2}: lights do not work</td><td>R² {sig(last.kabupaten.r2, 2)}: lights work</td></tr>
+            <tr><td>Rural regencies, their years, our product</td><td>—</td><td>R² {sig(g15.kabupaten.r2, 2)} ({g15.year}), {sig(g16.kabupaten.r2, 2)} ({g16.year})</td></tr>
+          </tbody>
+        </table>
+        </div>
+
+        <h3>Why the rural results differ</h3>
+        <p>The two studies use different satellite products. Gibson et al. used yearly composites with
+        little correction. This study uses NASA Black Marble, which corrects for moonlight, the
+        atmosphere, terrain and vegetation, and stray light. Those errors matter most where lights are
+        dim, and rural regencies are where lights are dim.</p>
+        <p>Three checks point to the product, not the country. First, Black Marble for the same two years
+        they used gives rural R² of {sig(g15.kabupaten.r2, 2)} and {sig(g16.kabupaten.r2, 2)}, not
+        {" "}{GIBSON.kabupaten.r2}. Second, the rural fit stays between {sig(rkMin, 2)} and {sig(rkMax, 2)}
+        in every year from {R.testA[0].year} to {R.testA[R.testA.length - 1].year}; if rural light had only
+        become visible as villages got electricity, the fit would rise over time, and it does not (§5).
+        Third, lights add about {Math.round(hr.increment * 100)} points of R² on top of population and land
+        area, so they measure economic activity, not just how big a place is (§6).</p>
+
+        <h3>How rough it is for one regency</h3>
+        <p>A good fit across {A.bps.n_regencies} places still leaves large errors for any single place. In
+        {" "}{last.year}, the typical regency's GDP differs from what its light predicts by a factor of about
+        {" "}<b>{typicalFactor.toFixed(1)}</b>, up or down. <b>{pct(offTwice, 0)}</b> of regencies, almost one
+        in four, are off by more than a factor of two.</p>
+        <p>The misses follow a pattern (§10). Dense service cities earn far more than their light shows:
+        {richerThanLight.map((q, i) => (
+          <span>{i ? (i === richerThanLight.length - 1 ? " and " : ", ") : " "}{q.name} (GDP about
+          {" "}{Math.round(Math.exp(q.r))} times what its light predicts)</span>
+        ))}. At the other end, {brighterThanOutput.map((q) => q.name).join(" and ")} show far more light
+        than their recorded output, by factors of about
+        {" "}{brighterThanOutput.map((q) => Math.round(Math.exp(-q.r))).join(" and ")}. A place where the
+        satellite and the statistics disagree this much is worth a second look, not a number to trust.</p>
+
+        <h3>Growth</h3>
+        <p>None of this makes lights a growth measure. Year on year, a regency's light growth explains
+        {" "}<b>{pct(growthRow.r2, 1)}</b> of the differences in its GDP growth (§7), and a forecast built on
+        it did worse than simply assuming last year's growth again (§8).</p>
+
+        <h3>What this settles, and what it does not</h3>
+        <ul>
+          <li>We compared our results with their published table. We did not re-run their pipeline,
+          because the data source they used became paid in June 2026.</li>
+          <li>They used {GIBSON.all.n} regencies on 2010 boundaries; we use {A.bps.n_regencies} on
+          frozen 2020 boundaries. Finer units would tend to lower our fit, not raise it.</li>
+          <li>Their result is peer reviewed. Ours is not.</li>
+        </ul>
+        <p class="pull"><b>For Indonesia:</b> corrected night lights show roughly where economic activity
+        is, in cities and in rural regencies, and they flag places where light and official figures
+        disagree. Do not use them to put a GDP number on one regency, and do not use them for growth.</p>
       </section>
 
       <section id="s7">
@@ -844,6 +920,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       b { color: #FFF3DC; font-weight: 600; }
 
       .caveat { border-left: 2px solid var(--alert); padding: 2px 0 2px 18px; color: var(--ink-muted); }
+      .plainbox { border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface);
+                  padding: 22px 24px 8px; margin: 34px 0; }
+      .plainbox h3 { margin: 22px 0 8px; font-size: 1.02rem; }
+      .plainbox .tablewrap { overflow-x: auto; margin: 16px 0 6px; }
+      .plainbox table { border-collapse: collapse; width: 100%; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+      .plainbox th, .plainbox td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+      .plainbox th { color: var(--ink-muted); font-weight: 500; }
+      .plainbox ul { padding-left: 20px; }
+      .plainbox li { margin-bottom: 8px; }
       .caveat b { color: var(--alert); }
       .pull { font-size: 1.1rem; line-height: 1.6; border-left: 3px solid var(--accent);
         padding: 8px 0 8px 20px; color: #FFF3DC; }
