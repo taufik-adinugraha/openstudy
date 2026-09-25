@@ -28,10 +28,22 @@ RAW = DATA / "raw" / "public"
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) openstudy-research"}
 SOURCES = {
     "nino34_weekly": "https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for",
-    "pink_sheet": "https://thedocs.worldbank.org/en/doc/5d903e848db1d1b83e0ec8f744e55570-0350012021/related/"
-                  "CMO-Historical-Data-Monthly.xlsx",
+    "pink_sheet": "{pink}",       # the file moves every month; found on PINK_PAGE at run time
     "usd_idr": "https://api.frankfurter.app/2000-01-01..{today}?from=USD&to=IDR",
 }
+
+
+PINK_PAGE = "https://www.worldbank.org/en/research/commodity-markets"
+
+
+def pink_url() -> str:
+    import re
+
+    html = requests.get(PINK_PAGE, headers=UA, timeout=120).text
+    found = sorted(set(re.findall(r"https://thedocs\.worldbank\.org[^\"']*CMO-Historical-Data-Monthly\.xlsx", html)))
+    if len(found) != 1:
+        raise SystemExit(f"expected one monthly Pink Sheet link on {PINK_PAGE}, found {found}")
+    return found[0]
 
 
 def get(name: str, url: str) -> bytes:
@@ -80,7 +92,7 @@ def main() -> None:
     today = time.strftime("%Y-%m-%d")
     record = {}
     for name, url in SOURCES.items():
-        url = url.format(today=today)
+        url = url.format(today=today, pink=pink_url() if name == "pink_sheet" else "")
         b = get(name, url)
         record[name] = {"url": url, "bytes": len(b), "sha256": hashlib.sha256(b).hexdigest(),
                         "fetched": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
