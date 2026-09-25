@@ -19,7 +19,7 @@ from config import DATA, DISCLOSED, GATES, OUTCOME_STATUS, PORTWATCH, ROOT, SECT
 from wording import (CLAUSE_NAME, OUTCOME_WORDS, PLAIN_NAMES, ROLE_WORD, STATUS_NOTE, holds, lead, pc, word)
 
 OUT = ROOT / "web" / "src" / "data"
-QUESTION = "Does Indonesia's official growth move with evidence collected separately?"
+QUESTION = "Does Indonesia's official GDP growth match evidence collected separately?"
 MINUS = "−"
 
 SOURCES = [

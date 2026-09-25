@@ -48,8 +48,8 @@ ROLE_WORD = {"fitted": "fitted", "tested": "tested", "excluded": "not used (2020
 
 # The sensitivity each lead sentence names when a disagreement does not hold under it.
 SOFTENING = {"G-G4": ("fit_uncertainty_ols", "fit_uncertainty_hac"), "G-G7": ("complete_years", "panel_matched")}
-SOFTENING_WORDS = {"G-G4": "counting the fitted line's own uncertainty", "G-G7": "allowing for partners who have not "
-                                                                                 "yet reported"}
+SOFTENING_WORDS = {"G-G4": "allowing for the uncertainty in the line the check compares against",
+                   "G-G7": "allowing for trading partners that have not reported yet"}
 
 WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
@@ -99,7 +99,8 @@ def lead(checks: list, ctx: dict) -> dict:
     n = {o: [c for c in checks if c["outcome"] == o] for o in OUTCOME_WORDS}
     N = len(checks)
     dis = n["disagrees"]
-    s1 = (f"As registered, {word(len(n['agrees']))} of {word(N)} checks agree with the official figures, "
+    s1 = (f"Of {word(N)} checks of BPS's GDP growth figures against evidence collected separately, "
+          f"{word(len(n['agrees']))} agree, "
           f"{word(len(dis))} disagree{'s' if len(dis) == 1 else ''}"
           + (f" ({join([PLAIN_NAMES[c['id']]['lead'] for c in dis])})" if dis else "")
           + f" and {word(len(n['inconclusive']))} cannot tell.")
@@ -111,15 +112,15 @@ def lead(checks: list, ctx: dict) -> dict:
         if soft and not firm:
             which = "Neither disagreement holds" if len(dis) == 2 else ("The disagreement does not hold" if len(dis) == 1
                                                                         else "None of the disagreements holds")
-            s2 = (f"{which} up under checks that decide nothing: "
+            s2 = (f"{which} up under extra tests that do not count toward the result: "
                   + join([f"{x['words']} ({PLAIN_NAMES[c['id']]['lead']})" for c, x in soft]) + ".")
         elif soft:
-            s2 = ("Under checks that decide nothing, "
+            s2 = ("Under extra tests that do not count toward the result, "
                   + join([f"the disagreement on {PLAIN_NAMES[c['id']]['lead']} does not hold ({x['words']})"
                           for c, x in soft])
                   + "; " + join([f"the one on {PLAIN_NAMES[c['id']]['lead']} does" for c in firm]) + ".")
         else:
-            s2 = "The disagreement" + ("s hold" if len(dis) > 1 else " holds") + " under every check that decides nothing."
+            s2 = "The disagreement" + ("s hold" if len(dis) > 1 else " holds") + " under every extra test."
     agree = n["agrees"]
     weak = [c for c in agree if is_weak(c)]
     info = informative(checks)
@@ -129,7 +130,7 @@ def lead(checks: list, ctx: dict) -> dict:
             "Some of the agreements are weak tests" if weak else "None of the agreements is a weak test")
         s3 = q + (f"; the ones that carry information are {join(info).replace(' and within', ' and, within')}."
                   if info else ".")
-    s4 = (f"Services other than sea transport, {pc(ctx['services_unmeasured_share'])} of the economy, "
+    s4 = (f"Services other than sea transport, {pc(ctx['services_unmeasured_share'])} of GDP, "
           "were not checked.")
     plain_open = "Partly." if agree and len(agree) < N else ("Yes." if len(agree) == N else "No.")
     return {"sentences": [s1, s2, s3, s4], "lead": " ".join(x for x in (s1, s2, s3, s4) if x),

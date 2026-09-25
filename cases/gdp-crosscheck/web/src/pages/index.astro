@@ -63,7 +63,7 @@ const coalReason = g4.caveats.explanations.filter((e) => /^Coal /.test(e));
 const oreReasons = g4.caveats.explanations.filter((e) => !/^Coal /.test(e));
 const fixedYrs = (c) => (c.windows?.fitted ? `${c.windows.fitted[0]}–${c.windows.fitted[1]}` : "");
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const DESC = `Eight checks of BPS's official growth against evidence collected separately, fixed before any comparison ran. ${L.sentences[0]} ${L.sentences[1]}`;
+const DESC = `Eight checks of BPS's official GDP growth against evidence collected separately, fixed before any comparison ran. ${L.sentences[0]} ${L.sentences[1]}`;
 ---
 <html lang="en" data-case="gdp" data-theme="dark">
   <head>
@@ -145,7 +145,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
 
       <section class="wrap" id="so-far" aria-labelledby="h-sofar">
         <h2 id="h-sofar"><span class="num">02</span> {SF.year} so far</h2>
-        <p class="intro">BPS's official growth for the whole economy was {V.join(sfTotals)}, each against the same quarter a
+        <p class="intro">BPS's official GDP growth for the whole economy was {V.join(sfTotals)}, each against the same quarter a
           year before{SF.cumulative && `, and ${f(SF.cumulative.value, 2)}% for ${SF.year} up to ${SF.cumulative.through.split(" ")[1]} against the same months of ${SF.year - 1}`}.
           This case has no total of its own: each check pairs one sector with its own evidence. For {SF.year},
           {" "}{V.word(sfPairs.length)} checks have data so far, covering {pc(SF.covered_share_this_year)} of the economy{sfWeak ? ", and both are weak tests" : ""}.</p>
