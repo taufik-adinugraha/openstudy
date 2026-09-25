@@ -28,6 +28,8 @@ const B = V.BY;
 const W = S.windows;
 const X = S.context;
 const L = S.lead;
+const SF = S.so_far;
+const sfLeads = SF.pairs.map((p) => C.find((c) => c.id === p.id).plain.lead);
 const g4 = B["G-G4"], g7 = B["G-G7"];
 const coal = g4.clauses.coal, ore = g4.clauses.metal_ores;
 const byOutcome = (o) => C.filter((c) => c.outcome === o);
@@ -157,7 +159,7 @@ const DESC = `${L.plain_open} ${L.sentences[0]} ${L.sentences[3]}`;
         <p>The check stands as registered: it disagrees. It shows that nickel ore tonnes and official metal-ore growth have not
           moved together. It does not show which, if either, is wrong. Counting how uncertain the check's own expectation is,
           a check that decides nothing, the mining check would {P.says(g4.sensitivities.fit_uncertainty_ols.outcome_if_it_decided)}.</p>
-        <div class="after"><span class="when">Written after the result was known ({M.reviewed})</span>{oreFit.map((t) => <p>{t}</p>)}</div>
+        <div class="after"><span class="when">Written after the result was known ({M.post_result_date})</span>{oreFit.map((t) => <p>{t}</p>)}</div>
         <figure class="fig">
           <figcaption>Metal-ore mining: official growth, nickel ore output, and what the check expected, % a year</figcaption>
           <Sector rec={ore} id="fig-ore" title="Metal-ore mining" officialName="metal ores" evidenceName="nickel ore tonnes" size="article" plain weak={`Nickel ore tonnes barely followed official metal-ore growth even in the ${V.word(ore.fit.n_train)} fitted years, so the check expected about the same growth every year.`} />
@@ -178,6 +180,13 @@ const DESC = `${L.plain_open} ${L.sentences[0]} ${L.sentences[3]}`;
         <h2>Where the evidence cannot decide</h2>
         {byOutcome("inconclusive").map((c) => <p><b>{c.name}.</b> {plainText(c)}</p>)}
 
+        <h2>{SF.year} so far</h2>
+        <p>BPS says the economy grew {V.join(SF.quarters.map((q) => `${f(q.official_total, 1)}% in ${q.label}`))}, each compared
+          with the same quarter a year before. These checks cannot confirm or question that yet. Only {V.word(SF.pairs.length)} of
+          them have {SF.year} data: {V.join(sfLeads)}. Together they are {pc(SF.covered_share_this_year)} of the economy. Even
+          before 2020, their evidence explained only a small part of the changes in official growth. The other checks have no {SF.year} data yet.
+          The <a href={`${CASE_BASE}/#so-far`}>dashboard</a> has the numbers.</p>
+
         <h2>What the checks do not cover</h2>
         <p>Services other than sea transport make up {pc(X.services_unmeasured_share)} of Indonesia's economy: shops and
           wholesale trade, banks and insurance, government, schools, hospitals, telecoms, property, hotels and restaurants,
@@ -193,8 +202,8 @@ const DESC = `${L.plain_open} ${L.sentences[0]} ${L.sentences[3]}`;
         <p>{OPS.preamble}</p>
 
         <h2>If you want the detail</h2>
-        <p>The technical article has every rule as it was fixed, the data, the method, the full results and what was changed
-          after review: <a href={`${CASE_BASE}/article/`}>technical article</a>. The <a href={`${CASE_BASE}/`}>dashboard</a> has
+        <p>The technical article has every rule as it was fixed, the data, the method and the full results:
+          <a href={`${CASE_BASE}/article/`}>technical article</a>. The <a href={`${CASE_BASE}/`}>dashboard</a> has
           every chart and table. This page reads from the same records as both.</p>
 
         <details class="glossary">

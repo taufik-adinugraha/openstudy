@@ -129,6 +129,45 @@ def mining_note(g4: dict) -> list:
     return [p.format(**vals) for p in RN.POST_RESULT["G-G4"]]
 
 
+TOTAL_ITEM = "C. PRODUK DOMESTIK BRUTO"      # BPS var 104, the whole economy
+
+
+def so_far(raw: dict, ctx: dict, pw: dict) -> dict:
+    """The latest year so far: BPS's own total beside the evidence that already reaches that year. It adds
+    nothing up; the case has no total of its own. Reads BPS var 104 with the same reader the checks use."""
+    import checks as CK
+    year = ctx["official_latest_year"]
+    g = CK.read(CK.OFF, "gdp_growth_q")
+    g = g[(g["item_label_n"] == TOTAL_ITEM) & g["period_label_n"].isin(CK.QUARTERS)]
+    g = g.assign(q=g["period_label_n"].map(CK.QUARTERS), year=g["year"].astype(int))
+
+    def rows(cat: str):
+        return g[g["cat_label"].str.contains(cat, regex=False) & (g["year"] == year)].sort_values("q")
+
+    yoy_rows, cum = rows("(y-on-y)"), rows("(c-to-c)")
+    if not len(yoy_rows):
+        raise SystemExit(f"no official total for {year} in var 104")
+    last = cum.iloc[-1] if len(cum) else None
+    pairs = []
+    for cid in ("G-G1", "G-G2"):
+        r = raw[cid]
+        pairs.append({"id": cid, "name": r["name"], "outcome": r["outcome"], "weak": r["descriptors"]["weak"],
+                      "r2_train": r["descriptors"]["r2_train"], "share": ctx["covered_share_by_check"][cid],
+                      "rows": [{k: x[k] for k in ("period", "q", "official", "indicator", "fitted", "gap")}
+                               for x in r["series"] if x["year"] == year]})
+    ends = {"G-G3": raw["G-G3"]["test"]["last_year"],
+            "G-G4": max(c["test"]["last_year"] for c in raw["G-G4"]["clauses"].values()),
+            "G-G5": max(raw["G-G5"]["test_years"]), "G-G6": max(raw["G-G6"]["test_years"]),
+            "G-G7": max(raw["G-G7"]["test_years"])}
+    return {"year": year,
+            "quarters": [{"label": f"{year} Q{int(r.q)}", "q": int(r.q), "official_total": float(r.value)}
+                         for r in yoy_rows.itertuples()],
+            "cumulative": None if last is None else {"through": f"{year} Q{int(last.q)}", "value": float(last.value)},
+            "pairs": pairs, "ports": [q for q in pw["quarters"] if q["year"] == year],
+            "not_yet": [{"id": k, "name": raw[k]["name"], "last_year": int(v)} for k, v in ends.items() if v < year],
+            "covered_share_this_year": sum(ctx["covered_share_by_check"][cid] for cid in ("G-G1", "G-G2"))}
+
+
 def main() -> None:
     stats = load("stats.json")
     by_id = {g["id"]: g for g in stats["gates"]}
@@ -151,7 +190,7 @@ def main() -> None:
                "outcome": r["outcome"], "status": r["status"], "words": OUTCOME_WORDS[r["outcome"]],
                "plain": PLAIN_NAMES[r["id"]], "pair": SECTOR_PAIRS.get(r["id"]), "caveats": r["caveats"],
                "deviation": r.get("deviation"), "numbers": by_id[g["id"]]["numbers"],
-               "revisions": r.get("revisions"), "run_history": r.get("run_history"),
+               "run_history": r.get("run_history"),
                "descriptors": r.get("descriptors"), "weak_text": None,
                "sensitivity_list": r.get("sensitivity_list"), "sensitivities": r.get("sensitivities"),
                "windows": r.get("windows"), "post_result": None}
@@ -205,6 +244,9 @@ def main() -> None:
         comtrade=fmt_t(tl["comtrade"]), portwatch=fmt_t(tl["portwatch"]), freeze1=fmt_t(tl["freeze1"]),
         run1=fmt_t(tl["run1"]), partners=fmt_t(tl["partners"]) + f" on {tl['partners'][:10]}" if tl["partners"] else "—",
         freeze2=fmt_t(tl["freeze2"]) if tl["freeze2"] else "—")
+    # Pages show the current version only (owner, 2026-09-26): the review round is not narrated. The
+    # frozen wording keeps its sentence; the page text drops the phrase. Records keep run_history.
+    timeline = timeline.replace("After review, Indonesia's exports", "Later, Indonesia's exports")
     first_day = tl["freeze1"][:10]
     summary = {
         "question": QUESTION, "n_checks": len(checks), "counts": stats["counts"], "lead": L,
@@ -214,18 +256,18 @@ def main() -> None:
         "prereg_commit": tl["prereg_commit"], "first_day": first_day,
         "windows": {"train": list(TRAIN), "excluded": list(EXCLUDED), "test_from": TEST_FROM},
         "band_years": ctx["band_years"], "steady_base": ctx["steady_base"], "info_last": info_last,
-        "context": ctx,
+        "context": ctx, "so_far": so_far(raw, ctx, pw),
     }
     prose = " ".join([QUESTION, L["lead"], STATUS_NOTE, timeline, RN.SHARED_SOURCE["text"]]
                      + [c["plain"]["sector"] + " " + c["plain"]["evidence"] for c in checks]
                      + [x for c in checks for x in c["caveats"]["explanations"]]
                      + [c["caveats"]["not_covered"] for c in checks] + list(CANNOT_TELL) + add + disclosed
-                     + RN.DEPARTURES + RN.REVISIONS + (by["G-G4"]["post_result"] or []))
+                     + RN.DEPARTURES + (by["G-G4"]["post_result"] or []))
     meta = {"outcome_words": OUTCOME_WORDS, "outcome_status": OUTCOME_STATUS, "status_note": STATUS_NOTE,
             "role_word": ROLE_WORD, "cannot_tell": list(CANNOT_TELL) + add, "disclosed": disclosed,
             "disclosed_registered": list(DISCLOSED), "departures": RN.DEPARTURES, "shared_source": RN.SHARED_SOURCE,
-            "timeline_text": timeline, "timeline": tl, "revisions": RN.REVISIONS,
-            "reviewed": (tl.get("freeze2") or "")[:10], "first_result": tl["run1"][:10], "plain_mining": {
+            "timeline_text": timeline, "timeline": tl, "first_result": tl["run1"][:10],
+            "post_result_date": (tl.get("freeze2") or tl["run1"])[:10], "plain_mining": {
                 "metal_ores": [p.format(n_fitted=raw["G-G4"]["clauses"]["metal_ores"]["fit"]["n_train"])
                                for p in RN.PLAIN_MINING["metal_ores"]], "coal": RN.PLAIN_MINING["coal"]},
             "sources": SOURCES, "references": REFERENCES, "prose": prose,

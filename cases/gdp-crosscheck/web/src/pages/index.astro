@@ -34,6 +34,12 @@ const B = V.BY;
 const W = S.windows;
 const X = S.context;
 const L = S.lead;
+const SF = S.so_far;
+const cap1 = (t) => t[0].toUpperCase() + t.slice(1);
+const atQ = (rows, key) => SF.quarters.map((q) => { const r = rows.find((x) => x.q === q.q); return r ? r[key] : null; });
+const sfPairs = SF.pairs.map((p) => ({ ...p, plain: C.find((c) => c.id === p.id).plain }));
+const sfTotals = SF.quarters.map((q) => `${f(q.official_total, 2)}% in ${q.label}`);
+const sfWeak = sfPairs.every((p) => p.weak);
 const g1 = B["G-G1"], g2 = B["G-G2"], g3 = B["G-G3"], g4 = B["G-G4"], g5 = B["G-G5"], g6 = B["G-G6"], g7 = B["G-G7"], g8 = B["G-G8"];
 const coal = g4.clauses.coal, ore = g4.clauses.metal_ores;
 const share = V.share();
@@ -135,8 +141,40 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
           marks, quoted with each. {M.status_note}</p>
       </section>
 
+      <section class="wrap" id="so-far" aria-labelledby="h-sofar">
+        <h2 id="h-sofar"><span class="num">02</span> {SF.year} so far</h2>
+        <p class="intro">BPS's official growth for the whole economy was {V.join(sfTotals)}, each against the same quarter a
+          year before{SF.cumulative && `, and ${f(SF.cumulative.value, 2)}% for ${SF.year} up to ${SF.cumulative.through.split(" ")[1]} against the same months of ${SF.year - 1}`}.
+          This case has no total of its own: each check pairs one sector with its own evidence. For {SF.year},
+          {" "}{V.word(sfPairs.length)} checks have data so far, covering {pc(SF.covered_share_this_year)} of the economy{sfWeak ? ", and both are weak tests" : ""}.</p>
+        <div class="table-wrap">
+          <table class="vals">
+            <caption>{SF.year} so far: growth against the same quarter a year earlier, %</caption>
+            <thead><tr><th scope="col" class="l">Series</th>{SF.quarters.map((q) => <th scope="col">{q.label}</th>)}</tr></thead>
+            <tbody>
+              <tr><th scope="row" class="l">Whole economy, official (BPS)</th>{SF.quarters.map((q) => <td>{f(q.official_total, 2)}</td>)}</tr>
+              {sfPairs.map((p) => (
+                <>
+                  <tr><th scope="row" class="l">{cap1(p.plain.sector)}, official</th>{atQ(p.rows, "official").map((v) => <td>{f(v, 2)}</td>)}</tr>
+                  <tr><th scope="row" class="l">{cap1(p.plain.sector)}, what the {W.train[0]}–{W.train[1]} line gives from its evidence</th>{atQ(p.rows, "fitted").map((v) => <td>{f(v, 2)}</td>)}</tr>
+                  <tr><th scope="row" class="l">{cap1(p.plain.evidence)}, its own growth</th>{atQ(p.rows, "indicator").map((v) => <td>{sg(v, 1)}</td>)}</tr>
+                </>
+              ))}
+              <tr><th scope="row" class="l">Ship tracking: international cargo, all ports (IMF PortWatch)</th>{atQ(SF.ports, "cargo_yoy").map((v) => <td>{sg(v, 1)}</td>)}</tr>
+              <tr><th scope="row" class="l">Ship tracking: port calls, all ports (IMF PortWatch)</th>{atQ(SF.ports, "calls_yoy").map((v) => <td>{sg(v, 1)}</td>)}</tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">Why these are weak tests: over {W.train[0]}–{W.train[1]} the evidence explained
+          {" "}{V.join(sfPairs.map((p) => `${pc(p.r2_train)} of the ups and downs in official ${p.plain.lead} growth`))}.
+          So the line's value stays close to that period's average whatever the evidence does, and the evidence's own growth is
+          shown beside it. Neither is a measure of the whole economy.</p>
+        <p class="small">No {SF.year} evidence yet for {V.join(SF.not_yet.map((n) => `${n.name.toLowerCase()} (its data end in ${n.last_year})`))}.
+          Ship tracking is shown, not tested.</p>
+      </section>
+
       <section class="wrap" id="sectors" aria-labelledby="h-sectors">
-        <h2 id="h-sectors"><span class="num">02</span> Sector by sector</h2>
+        <h2 id="h-sectors"><span class="num">03</span> Sector by sector</h2>
 
         {[{ c: g1, id: "s-g1", what: "manufacturing outside oil and gas", on: "manufacturing", ev: "factory index" },
           { c: g2, id: "s-g2", what: "sea transport", on: "sea transport", ev: "port cargo" },
@@ -149,7 +187,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
               <p class="finding small">Two more readings decide nothing. Against all of transport and storage, the rule would {P.says(s2t.outcome_if_it_decided)} (gap {sg(s2t.test.m, 2)} points, {pv(s2t.test.p)}); adding international cargo, fitted on {s2i.fit.train_periods[0]}–{s2i.fit.train_periods[1]} only, it would {P.says(s2i.outcome_if_it_decided)} (gap {sg(s2i.test.m, 2)} points).</p>
             )}
             {c.post_result && (
-              <div class="after small"><span class="when">Written after the result was known ({M.reviewed})</span>{c.post_result.map((t) => <p>{t}</p>)}</div>
+              <div class="after small"><span class="when">Written after the result was known ({M.post_result_date})</span>{c.post_result.map((t) => <p>{t}</p>)}</div>
             )}
             <Sector rec={c} id={`fig-${id}`} title={c.name} officialName={on} evidenceName={ev} />
             <details class="reasons"><summary>Why the two could differ, written before the result</summary>
@@ -172,7 +210,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
           <p class="finding">Beside that gap: {P.triple(ore, "nickel ore tonnes", "metal-ore")}. The fitted line rests on
             {" "}{P.word(ore.fit.n_train)} years (R² {f(ore.fit.r2, 3)}), so it is essentially the fitted years' average.</p>
           <p class="finding small">{P.sensSentence(g4.sensitivity_list, g4.outcome)} {P.coalNote(coal)}</p>
-          <div class="after small"><span class="when">Written after the result was known ({M.reviewed})</span>{g4.post_result.map((t) => <p>{t}</p>)}</div>
+          <div class="after small"><span class="when">Written after the result was known ({M.post_result_date})</span>{g4.post_result.map((t) => <p>{t}</p>)}</div>
           <Sector rec={ore} id="fig-g4-ore" title="Metal-ore mining" officialName="metal ores" evidenceName="nickel ore tonnes" />
           <h4 class="sub-h">Coal mining</h4>
           <p class="small">{coalReason.join(" ")}</p>
@@ -181,7 +219,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
       </section>
 
       <section class="wrap" id="provinces" aria-labelledby="h-prov">
-        <h2 id="h-prov"><span class="num">03</span> Provinces</h2>
+        <h2 id="h-prov"><span class="num">04</span> Provinces</h2>
         <header class="pair-head"><h3>{g5.id} · {g5.name}</h3><Pill outcome={g5.outcome} words={g5.words} /></header>
         <p class="finding">Each year, do the provinces whose electricity use grew faster also have faster official growth?
           The median rank correlation over {V.years(g5.test_years)} is {f(g5.median_rho_test, 2)}, between the registered bars
@@ -211,7 +249,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
       </section>
 
       <section class="wrap" id="trade" aria-labelledby="h-trade">
-        <h2 id="h-trade"><span class="num">04</span> Trade, as Indonesia's partners record it</h2>
+        <h2 id="h-trade"><span class="num">05</span> Trade, as Indonesia's partners record it</h2>
         <header class="pair-head"><h3>{g7.id} · {g7.name}</h3><Pill outcome={g7.outcome} words={g7.words} /></header>
         <div class="first">
           <h4>First, the reasons the two records could differ</h4>
@@ -220,7 +258,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
             {g7miss.map((r) => ` Missing for ${r.year}, among others: ${V.join(r.regular_missing.slice(0, 3).map((m) => m.name))}.`).join("")}
             {" "}These were written before the result:</p>
           <ul>{g7.caveats.explanations.map((e) => <li>{e}</li>)}</ul>
-          <p class="small">The last reason describes the fixed-partner reading the first build used as the status. The check now uses all reporters, as registered; the fixed partners are a sensitivity that decides nothing.</p>
+          <p class="small">The last reason refers to a reading with a fixed set of partners. The check uses all reporters, as registered; the fixed partners are a sensitivity that decides nothing.</p>
         </div>
         <p class="finding">Partners' recorded imports from Indonesia run above Indonesia's recorded exports; valuation (freight
           and insurance) is at most part of that level gap. The check asks whether the ratio stayed in its usual range, the
@@ -230,11 +268,10 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
           {" "}{P.verdict(g7.outcome)}.</p>
         <p class="finding small">{P.sensSentence(g7.sensitivity_list, g7.outcome)}</p>
         <G7Block />
-        <p class="small">{g7.revisions[0]}</p>
       </section>
 
       <section class="wrap" id="steadiness" aria-labelledby="h-steady">
-        <h2 id="h-steady"><span class="num">05</span> Steadiness</h2>
+        <h2 id="h-steady"><span class="num">06</span> Steadiness</h2>
         <header class="pair-head"><h3>{g8.id} · {g8.name}</h3><Pill outcome={g8.outcome} words={g8.words} /></header>
         <p class="finding">This check asks whether official growth became much steadier than its evidence over time. It
           compares how much official growth varies with how much its indicator varies, and asks whether that ratio fell below
@@ -248,7 +285,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
       </section>
 
       <section class="wrap" id="ships" aria-labelledby="h-ships">
-        <h2 id="h-ships"><span class="num">06</span> Ship tracking, shown and not tested</h2>
+        <h2 id="h-ships"><span class="num">07</span> Ship tracking, shown and not tested</h2>
         <p class="finding">IMF PortWatch counts ship calls and estimates cargo at {PW.ports} Indonesian ports from ships'
           position signals, from {PW.first_year}. That is too late for the registered fitted years, so it is shown here and
           decides nothing. Since {pwc.calls_vs_sea_transport.since_2022.from}, the correlation between ship calls and official
@@ -258,7 +295,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
       </section>
 
       <section class="wrap" id="limits" aria-labelledby="h-limits">
-        <h2 id="h-limits"><span class="num">07</span> What these checks cannot tell</h2>
+        <h2 id="h-limits"><span class="num">08</span> What these checks cannot tell</h2>
         <p class="finding">The four sector checks pair {pc(X.covered_share)} of GDP ({X.share_year}, current prices) with
           evidence. Services other than sea transport, {pc(X.services_unmeasured_share)}, have none here; nor do the other
           parts of the economy in the bar below.</p>
@@ -267,7 +304,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
       </section>
 
       <section class="wrap" id="fixed" aria-labelledby="h-fixed">
-        <h2 id="h-fixed"><span class="num">08</span> What was fixed, and when</h2>
+        <h2 id="h-fixed"><span class="num">09</span> What was fixed, and when</h2>
         <p class="finding">{M.timeline_text}</p>
         <div class="fixed-grid">
           <div>
@@ -284,7 +321,7 @@ const DESC = `Eight checks of BPS's official growth against evidence collected s
             <ul class="small">{M.departures.map((d) => <li>{d}</li>)}</ul>
           </div>
         </div>
-        <p class="onward">Every rule, as fixed, with the data, the method and the revisions made after review, is in
+        <p class="onward">Every rule, as fixed, with the data and the method, is in
           <a href={`${CASE_BASE}/article/`}>the technical article</a>. The same results in plain words are on
           <a href={`${CASE_BASE}/plain/`}>the plain-language page</a>.</p>
       </section>
