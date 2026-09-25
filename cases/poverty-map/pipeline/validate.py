@@ -1,9 +1,11 @@
-"""Stage 5 · validate — gates G-F1…G-F4 → data/stats.json.
+"""Stage 5 · validate — gates G-F1…G-F6 → data/stats.json.
 
 Lab rule: a failing gate is published red, with its number. Nothing here re-tunes anything;
 this module only measures and records. G-F1 and G-F4 are hard gates (the case does not ship
 on a red G-F1); G-F2 is a disclosure gate — it fails only if the two sides were not measured,
-and it sets the "indicative" flag on off-Java estimates when off-Java R² < 0.35.
+and it sets the "indicative" flag on off-Java estimates when off-Java R² < 0.35. G-F5 and G-F6
+(amendment of 2026-09-26) compare the case with Meta's Relative Wealth Index; pipeline/rwi.py
+measures them, and an inconclusive outcome is recorded as "disclosed".
 """
 
 from __future__ import annotations
@@ -76,6 +78,136 @@ def disaggregation(latest: int) -> dict:
                  "benchmarking rule one level up, where the official regency rates supply "
                  "the truth, against the null of giving every regency its province's rate."),
     }
+
+
+RWI_CHECK = config.DATA_DIR / "rwi_check.json"
+RWI_OUTCOME_STATUS = {"agrees": "pass", "disagrees": "fail", "inconclusive": "disclosed"}
+RWI_COMMON = ("tile-centre", "point-in-polygon", "regency-membership", "population-weights",
+              "spearman", "decide-unrounded")
+RWI_ADDED = "added 2026-09-26, before the comparison"
+
+
+def _rwi_outcome(value, agree: float, disagree: float) -> str | None:
+    """The three-way rule of the 2026-09-26 amendment, recomputed here rather than trusted."""
+    if value is None or not np.isfinite(value):
+        return None
+    return "agrees" if value >= agree else "disagrees" if value <= disagree else "inconclusive"
+
+
+def rwi_gates() -> list[dict]:
+    """G-F5 and G-F6 — the pre-registered independent comparison with Meta's Relative Wealth
+    Index (config.py amendment, commit 639646e). Measured by pipeline/rwi.py; this only turns
+    the record into gate entries. Neither is hard: they compare, they do not block shipping.
+
+    Each entry carries its decision statistic in `checks` (pass mark and fail mark both), the
+    key numbers in `key`, and in `beside` the numbers the amendment shows next to it that
+    decide nothing.
+    """
+    pre = {"commit": "639646e", "committed_at": "2026-09-25T22:42:55Z",
+           "file": "cases/poverty-map/pipeline/config.py"}
+    base = {"hard": False, "added": "2026-09-26", "added_note": RWI_ADDED, "preregistered": pre}
+    t5 = "Independent comparison — regency ranking against Meta's Relative Wealth Index"
+    t6 = "Independent comparison — kecamatan pattern against Meta's Relative Wealth Index"
+    if not RWI_CHECK.exists():
+        pend = "Pending — data/rwi_check.json not built yet (make rwi)."
+        return [{"id": "G-F5", "title": t5, "status": "pending", "outcome": None, "detail": pend,
+                 "checks": [], **base},
+                {"id": "G-F6", "title": t6, "status": "pending", "outcome": None, "detail": pend,
+                 "checks": [], **base}]
+    rec = json.loads(RWI_CHECK.read_text())
+    f5, f6 = rec["g_f5"], rec["g_f6"]
+    # the record must have been measured against the thresholds in force, which are the
+    # committed ones (rwi.py checks them against 639646e and refuses to run otherwise)
+    assert f5["thresholds"] == {"agree": config.GATE_RWI_DIFF_AGREE,
+                                "disagree": config.GATE_RWI_DIFF_DISAGREE}, f5["thresholds"]
+    assert f6["thresholds"]["agree"] == config.GATE_RWI_KEC_AGREE
+    assert f6["thresholds"]["disagree"] == config.GATE_RWI_KEC_DISAGREE
+    assert f6["thresholds"]["min_tiles"] == config.GATE_RWI_KEC_MIN_TILES
+    assert f6["thresholds"]["min_per_regency"] == config.GATE_RWI_KEC_MIN_PER_REGENCY
+    dec = {d["id"]: d for d in rec.get("decisions", [])}
+    pre = {**pre, "matches_commit": rec["preregistration"]["thresholds"].get("matches_commit")}
+    base = {**base, "preregistered": pre, "computed_at": rec["computed_at"]}
+    src = rec["source"]
+
+    # ---- G-F5
+    o5 = _rwi_outcome(f5["diff"], config.GATE_RWI_DIFF_AGREE, config.GATE_RWI_DIFF_DISAGREE)
+    assert o5 == f5["outcome"], (o5, f5["outcome"])
+    b5 = f5["beside"]
+    wp, bs = b5["within_province"], b5["bootstrap"]
+    g5 = {
+        "id": "G-F5",
+        "title": f"{t5}, {f5['year']}",
+        "status": RWI_OUTCOME_STATUS[o5], "outcome": o5,
+        "detail": (f"Both rankings are scored against the official {f5['year']} BPS poverty rate over "
+                   f"the same {f5['n_regencies']} regencies. The held-out model reaches ρ "
+                   f"{f5['rho_ours']:.2f} and the regency's mean −RWI reaches ρ {f5['rho_rwi']:.2f}, "
+                   f"a difference of {f5['diff']:+.2f}. It passes at {config.GATE_RWI_DIFF_AGREE} "
+                   f"or above, fails at {config.GATE_RWI_DIFF_DISAGREE} or below, and is "
+                   f"inconclusive in between. RWI also uses satellite imagery, so it is not fully "
+                   f"independent of this case."),
+        "checks": [{"label": "ρ model − ρ RWI", "value": f5["diff"],
+                    "threshold": config.GATE_RWI_DIFF_AGREE, "cmp": ">=", "unit": "",
+                    "ok": {"agrees": True, "disagrees": False}.get(o5),
+                    "fail_threshold": config.GATE_RWI_DIFF_DISAGREE, "fail_cmp": "<="}],
+        "key": {"year": f5["year"], "n_regencies": f5["n_regencies"], "rho_ours": f5["rho_ours"],
+                "rho_rwi": f5["rho_rwi"], "diff": f5["diff"]},
+        "beside": [
+            {"id": "bootstrap", "label": f"95% bootstrap interval of the difference "
+                                         f"({bs['resamples']:,} resamples)",
+             "lo": bs["lo"], "hi": bs["hi"]},
+            {"id": "within_ours", "label": f"Median ρ inside a province, model "
+                                           f"({wp['provinces']} provinces with ≥ {wp['min_regencies']} regencies)",
+             "value": wp["median_rho_ours"], "n": wp["provinces"]},
+            {"id": "within_rwi", "label": "Median ρ inside a province, RWI",
+             "value": wp["median_rho_rwi"], "n": wp["provinces"]},
+            {"id": "rwi_2019", "label": "ρ RWI against the 2019 BPS rate (nearest RWI's inputs)",
+             "value": b5["rho_rwi_2019"]["rho"], "n": b5["rho_rwi_2019"]["n"]},
+            {"id": "popw", "label": "ρ RWI, population-weighted",
+             "value": b5["popw"]["rho_rwi"], "n": b5["popw"]["n"]},
+            {"id": "popw_diff", "label": "ρ model − ρ RWI, population-weighted",
+             "value": b5["popw"]["diff"], "n": b5["popw"]["n"]},
+        ],
+        "decisions": [dec[k] for k in (*RWI_COMMON, "g-f5-rows", "bootstrap-interval",
+                                       "within-province", "rho-2019") if k in dec],
+        **base,
+    }
+
+    # ---- G-F6
+    o6 = _rwi_outcome(f6["median_rho"], config.GATE_RWI_KEC_AGREE, config.GATE_RWI_KEC_DISAGREE)
+    assert o6 == f6["outcome"], (o6, f6["outcome"])
+    b6 = f6["beside"]
+    g6 = {
+        "id": "G-F6",
+        "title": f"{t6}, {f6['year']}",
+        "status": RWI_OUTCOME_STATUS[o6], "outcome": o6,
+        "detail": (f"Inside each of {f6['n_regencies']} regencies, this case's kecamatan estimates are "
+                   f"ranked against kecamatan −RWI ({f6['n_kecamatan']:,} kecamatan with at least "
+                   f"{config.GATE_RWI_KEC_MIN_TILES} RWI tiles, in regencies with at least "
+                   f"{config.GATE_RWI_KEC_MIN_PER_REGENCY} of them). The median ρ is "
+                   f"{f6['median_rho']:.2f}. It passes at {config.GATE_RWI_KEC_AGREE} or above and "
+                   f"fails at {config.GATE_RWI_KEC_DISAGREE} or below. This tests consistency with "
+                   f"an independent wealth map, not accuracy: no official poverty rate exists for "
+                   f"kecamatan."),
+        "checks": [{"label": "median ρ within a regency", "value": f6["median_rho"],
+                    "threshold": config.GATE_RWI_KEC_AGREE, "cmp": ">=", "unit": "",
+                    "ok": {"agrees": True, "disagrees": False}.get(o6),
+                    "fail_threshold": config.GATE_RWI_KEC_DISAGREE, "fail_cmp": "<="}],
+        "key": {"year": f6["year"], "median_rho": f6["median_rho"],
+                "n_regencies": f6["n_regencies"], "n_kecamatan": f6["n_kecamatan"]},
+        "beside": [
+            {"id": "iqr", "label": "Middle half of the regency ρ values", "lo": b6["q25"], "hi": b6["q75"]},
+            {"id": "share_positive", "label": "Share of regencies with ρ above zero",
+             "value": b6["share_positive"], "n": f6["n_regencies"]},
+            {"id": "popw", "label": "Median ρ, population-weighted RWI",
+             "value": b6["popw"]["median_rho"], "n": b6["popw"]["n_regencies"]},
+        ],
+        "decisions": [dec[k] for k in (*RWI_COMMON, "g-f6-rows") if k in dec],
+        **base,
+    }
+    for g in (g5, g6):
+        g["source"] = {"name": "Meta Relative Wealth Index (Chi et al. 2022)", "url": src["source"],
+                       "doi": src.get("doi"), "licence": src["licence"], "md5": src["md5"]}
+    return [g5, g6]
 
 
 def run() -> dict:
@@ -162,7 +294,7 @@ def run() -> dict:
               f"shipped file for all {n_units:,} regency-years." if n_units else
               "Pending — estimates_adm3.parquet not built yet.", g4c, hard=True)
 
-    gates = [g1, g2, g3, g4]
+    gates = [g1, g2, g3, g4, *rwi_gates()]
     hard_fail = [g["id"] for g in gates if g["hard"] and g["status"] == "fail"]
     recon = fm["recon"]
 
@@ -236,6 +368,7 @@ def run() -> dict:
     for g in gates:
         marks = " · ".join(
             f"{c['label']} {c['value']}{c['unit']} {c['cmp']} {c['threshold']}"
+            + (f" (fail {c['fail_cmp']} {c['fail_threshold']})" if "fail_threshold" in c else "")
             for c in g["checks"])
         print(f"[validate] {g['id']} {g['status'].upper():7s} {marks}", flush=True)
     print(f"[validate] ships={stats['ships']} -> {config.STATS_JSON.name}", flush=True)

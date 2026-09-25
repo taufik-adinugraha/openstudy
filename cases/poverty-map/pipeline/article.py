@@ -1,9 +1,10 @@
 """Build the review article's data layer from the case's own published output.
 
 Every number the article prints comes from here — data/stats.json (what the case
-publishes), data/model_stats.json (what the model recorded) and data/review.json
-(the independent recomputation and the four extra tests in review.py). The prose
-therefore cannot drift from the pipeline.
+publishes), data/model_stats.json (what the model recorded), data/review.json
+(the independent recomputation and the four extra tests in review.py) and
+data/rwi_check.json (the pre-registered comparison with Meta's Relative Wealth Index,
+pipeline/rwi.py). The prose therefore cannot drift from the pipeline.
 
 The one block that is not computed here is LITERATURE: figures transcribed by hand
 from the published papers, each with its DOI, its target variable and its validation
@@ -173,6 +174,69 @@ def fam_of(col: str) -> str:
     return "geography"
 
 
+def rwi_rules() -> tuple[list[str], bool | None]:
+    """The 2026-09-26 amendment's own words, quoted from config.py — the comment lines of the
+    block, so the article quotes the rules as committed rather than paraphrasing them. Checked
+    against commit 639646e when git is available."""
+    import subprocess
+
+    def comment_block(src: str) -> list[str]:
+        i = src.find("# --- AMENDMENT 2026-09-26")
+        if i < 0:
+            return []
+        lines = src[i:].splitlines()[1:]
+        return [ln[2:] if ln.startswith("# ") else "" for ln in lines if ln.startswith("#")]
+
+    here = comment_block((config.CASE_DIR / "pipeline" / "config.py").read_text())
+    try:
+        then = subprocess.run(["git", "show", "639646e:cases/poverty-map/pipeline/config.py"],
+                              cwd=config.REPO_ROOT, capture_output=True, text=True,
+                              check=True).stdout
+        return here, comment_block(then) == here
+    except Exception:
+        return here, None
+
+
+def rwi_block() -> dict | None:
+    """What the pages need from data/rwi_check.json (pipeline/rwi.py) beyond the two gate
+    entries stats.json already carries: provenance, decisions, counts and the distribution."""
+    path = config.DATA_DIR / "rwi_check.json"
+    if not path.exists():
+        return None
+    rc = json.loads(path.read_text())
+    f5, f6 = rc["g_f5"], rc["g_f6"]
+    rules, same = rwi_rules()
+    src = rc["source"]
+    return {
+        "added": rc["added"], "computed_at": rc["computed_at"],
+        "computed_date": rc["computed_at"][:10],
+        "preregistration": {k: rc["preregistration"].get(k)
+                            for k in ("commit", "committed_at", "file")}
+        | {"committed_date": rc["preregistration"]["committed_at"][:10],
+           "committed_hm": rc["preregistration"]["committed_at"][11:16],
+           "matches_commit": rc["preregistration"]["thresholds"].get("matches_commit")},
+        "rules": rules, "rules_match_commit": same,
+        "source": {k: src.get(k) for k in ("citation", "doi", "licence", "source", "file", "tiles",
+                                           "md5", "md5_matches_hdx")},
+        "population": {k: rc["population"].get(k) for k in ("year", "share_in_rwi_tiles")},
+        "join": rc["join"],
+        "decisions": rc["decisions"],
+        "g5": {k: f5[k] for k in ("year", "n_regencies", "rho_ours", "rho_rwi", "diff", "outcome",
+                                  "status", "thresholds")}
+        | {"g1_rows": f5["g_f1_rows"], "without_tile": len(f5["regencies_without_a_tile"]),
+           "bootstrap": f5["beside"]["bootstrap"],
+           "within": {k: v for k, v in f5["beside"]["within_province"].items() if k != "rows"},
+           "within_rows": f5["beside"]["within_province"]["rows"],
+           "rho2019": f5["beside"]["rho_rwi_2019"], "popw": f5["beside"]["popw"]},
+        "g6": {k: f6[k] for k in ("year", "n_regencies", "n_kecamatan", "median_rho", "outcome",
+                                  "status", "thresholds", "hist", "kecamatan_min_tiles",
+                                  "kecamatan_with_estimate_and_tile")}
+        | {"constant": len(f6["regencies_constant"]), **f6["beside"],
+           "hist": {"edges": [e + 0.0 for e in f6["hist"]["edges"]],     # no "-0.0" label
+                    "counts": f6["hist"]["counts"]}},
+    }
+
+
 def main() -> int:
     stats = json.loads((config.DATA_DIR / "stats.json").read_text())
     ms = json.loads((config.DATA_DIR / "model_stats.json").read_text())
@@ -255,6 +319,7 @@ def main() -> int:
         "pairs": PAIRS,
         "spatialPenalty": SPATIAL_PENALTY,
         "sae": SAE,
+        "rwi": rwi_block(),
     }
 
     OUT.parent.mkdir(parents=True, exist_ok=True)

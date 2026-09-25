@@ -21,7 +21,7 @@ Files
   adm3.geo.json     7,069 kecamatan, quantised
   ledger.json       BPS series + model prediction + SHAP top-5 per regency
   estimates.json    kecamatan estimates by year, intervals for the latest year
-  stats.json        gates, skill, coverage, caveats (copy of data/stats.json)
+  stats.json        gates G-F1…G-F6, skill, coverage, caveats (copy of data/stats.json)
   contrasts.json    kecamatan pairs inside one regency with non-overlapping intervals
 """
 
@@ -445,10 +445,25 @@ STEPS = [
 ]
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    """`--only stats` re-exports just the named steps and keeps every other manifest entry,
+    and every other file in web/public/data, exactly as it was. public/data is not in git and
+    the live copy is synced by hand, so a partial export must not rewrite files it did not
+    need to: adding a check to stats.json should change stats.json and manifest.json only."""
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", help="comma-separated step names: " + ", ".join(n for n, _, _ in STEPS))
+    only = set(filter(None, (ap.parse_args(argv).only or "").split(","))) or None
+    if only and only - {n for n, _, _ in STEPS}:
+        raise SystemExit(f"[export] unknown step(s): {', '.join(sorted(only - {n for n, _, _ in STEPS}))}")
     OUT.mkdir(parents=True, exist_ok=True)
     manifest: dict = {"generated": str(date.today()), "case": "poverty-map"}
+    if only and (OUT / "manifest.json").exists():
+        manifest = json.loads((OUT / "manifest.json").read_text())
     for name, fn, needs in STEPS:
+        if only and name not in only:
+            continue
         missing = [n().name for n in needs if not n().exists()]
         if missing:
             manifest[name] = {"status": "pending", "waiting_on": missing}
@@ -456,6 +471,8 @@ def main() -> None:
             continue
         try:
             fn(manifest)
+            if only and isinstance(manifest.get(name), dict):
+                manifest[name]["generated"] = str(date.today())
             print(f"[export] {name}: ok", flush=True)
         except Exception as err:
             manifest[name] = {"status": "error", "error": str(err)[:300]}
@@ -467,7 +484,7 @@ def main() -> None:
           f"{sum(1 for v in manifest.values() if isinstance(v, dict) and v.get('status')=='ready')}"
           f" ready view-models", flush=True)
     brief = config.CASE_DIR / "web" / "src" / "content" / "brief.md"
-    if brief.exists():
+    if brief.exists() and not only:
         shutil.copy(brief, OUT / "brief.md")
 
 
