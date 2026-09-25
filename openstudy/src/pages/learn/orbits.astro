@@ -1100,7 +1100,10 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
         "Choose some low satellites under Satellites to watch their strips build up.");
       return false;
     }
-    coverDone = false; sim?.setCoverage(paint); setSpeed(COVER_SPEED); return true;
+    // x60, NOT EIGHT HOURS A SECOND. At 28,800 the satellites whipped round in about a
+    // second an orbit and a reader found it too fast to follow. At x60 each pass paints at
+    // a pace the eye can track; the reader who wants all sixteen days picks 1 h/s.
+    coverDone = false; sim?.setCoverage(paint); setSpeed(60); return true;
   }
   function setMode(m) {
     if (m === mode && m !== "free") m = "free";           // pressing the active mode turns it off
@@ -1111,8 +1114,8 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     mode = m;
     document.querySelectorAll(".mode[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
     if (m === "place") { sim?.view("wide"); setSpeed(60); $("#panel").scrollTo?.({ top: 0, behavior: "smooth" }); }
-    else if (m === "often") { sim?.view("wide"); if (startCoverage()) caption("How often", `Sixteen days over ${pin.name || "your pin"}, in under a minute.`,
-        "Painted: the sharp cameras and the radar. The wide imagers see almost everywhere daily, so they are counted, not drawn. The globe is held still while the days run."); }
+    else if (m === "often") { sim?.view("wide"); if (startCoverage()) caption("How often", `Every pass over ${pin.name || "your pin"}, painted as it happens.`,
+        "Painted: the sharp cameras and the radar; the wide imagers see almost everywhere daily, so they are counted, not drawn. At ×60 a day takes 24 minutes: pick 1 h/s to watch all sixteen build up in about six."); }
     else if (m === "ride") { const id = snap?.selected?.id ?? selectedId; const s = SATELLITES[id];
       if (s?.geostationary) { sim?.select(42063); } sim?.ride(s?.geostationary ? 42063 : id); setSpeed(1); $("#ride-note").hidden = false; }
     else if (m === "far") { sim?.view("far"); sim?.select(41836); setSpeed(600);
@@ -1218,7 +1221,9 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
     { k: "Same time", h: "Sentinel-2 crosses Indonesia at about half past ten, every day.",
       s: "Its orbit turns with the sun, once a year, so every pass comes at the same local time. The radar pair crosses at dawn and dusk.",
       go: () => { sim?.select(42063); setSpeed(1800); }, ms: 18000 },
-    { k: "How often", h: null, s: null, go: () => setMode("often"), ms: null },
+    // The tour cannot wait out sixteen days at x60, nor go back to eight hours a second, so
+    // it shows a few hours of strips building at x600 and moves on.
+    { k: "How often", h: null, s: null, go: () => { setMode("often"); setSpeed(600); }, ms: 18000 },
     { k: "Far out", h: null, s: null, go: () => setMode("far"), ms: 15000 },
     { k: "Up close", h: null, s: null, go: () => { sim?.select(42063); setMode("ride"); }, ms: 17000 },
     { k: "Your turn", h: "Now pick a place.",
@@ -1300,7 +1305,8 @@ const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
 
     if (mode === "often" && t.coverage) {
       const day = Math.min(16, Math.floor(t.coverage.days) + 1);
-      caption("How often", `Day ${day} of 16 over ${pin.name || "your pin"}`, `Times recorded so far: ${groupCounts(t.coverage.looks)}.`);
+      caption("How often", `Day ${day} of 16 over ${pin.name || "your pin"}`, `Times recorded so far: ${groupCounts(t.coverage.looks)}.` +
+        (speed < 3600 ? " For all sixteen days, pick 1 h/s: about six minutes." : ""));
       if (t.coverage.days >= 16 && !coverDone) {
         coverDone = true; setPlaying(false);
         caption("How often", `In 16 days, ${pin.name || "this spot"} was recorded ${Object.values(t.coverage.looks).reduce((a, b) => a + b, 0)} times by the low satellites.`,
