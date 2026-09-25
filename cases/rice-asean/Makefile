@@ -1,10 +1,11 @@
-# Rice Season Watch (cases/rice-asean, slug riceasean). Phase A: data only.
-# Run on the research VM, never the laptop. No check is computed in phase A: the checks and
-# their pass marks are written into pipeline/config.py (GATES) and committed before phase B.
+# Rice Season Watch (cases/rice-asean, slug riceasean).
+# Run on the research VM, never the laptop. Phase A loaded the data; phase B runs the checks
+# registered in pipeline/config.py (GATES, commit 2ca6679) after `make freeze`.
 
 PY := uv run python pipeline
 
-.PHONY: help boundaries chirps daily prelim nesea paddy units series onset radar cnn official enso coverage all
+.PHONY: help boundaries chirps daily prelim nesea paddy units series onset radar cnn official enso coverage all \
+	agency sown freeze checks validate monitor live export
 
 help:
 	@echo "boundaries  geoBoundaries units per region (+ Java from el-nino-rice) -> data/units.parquet, units.json"
@@ -21,6 +22,14 @@ help:
 	@echo "official    official statistics (BPS, NSO VN, PPD, An Giang, PSA, OAE, CamStat) -> data/official/"
 	@echo "enso        ONI, RONI, weekly Nino 3.4 -> data/enso/"
 	@echo "coverage    what exists per source, unit and year -> data/coverage.json"
+	@echo "agency      the agencies' own declared onset dates (PAGASA, TMD, Nam Bo) -> data/agency/"
+	@echo "sown        season-to-date sown area transcribed from An Giang's monthly reports -> data/official/vnm_sown.*"
+	@echo "freeze      fingerprint the analysis code and inputs -> data/freeze.json (a dated history)"
+	@echo "checks      the ten registered checks (refuses unless the freeze matches) -> data/check_<id>.json"
+	@echo "validate    every record against the freeze -> data/stats.json, web/public/data/stats.json"
+	@echo "monitor     where the season stands now (descriptive) -> data/monitor.json"
+	@echo "live        the daily job: Java's first calls -> data/live/ (and branch live/riceasean)"
+	@echo "export      the view models for the three pages -> web/src/data/"
 
 boundaries:
 	$(PY)/boundaries.py
@@ -65,3 +74,27 @@ coverage:
 	$(PY)/coverage.py
 
 all: boundaries nesea paddy units series onset enso coverage
+
+agency:
+	$(PY)/agency_dates.py
+
+sown:
+	$(PY)/vn_sown.py
+
+freeze:
+	$(PY)/freeze.py $(NOTE)
+
+checks:
+	uv run --group cnn python pipeline/checks.py $(ONLY)
+
+validate:
+	$(PY)/validate.py
+
+monitor:
+	$(PY)/monitor.py
+
+live:
+	.venv/bin/python pipeline/live.py
+
+export:
+	$(PY)/export_web.py
