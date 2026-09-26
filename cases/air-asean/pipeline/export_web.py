@@ -671,7 +671,7 @@ def main() -> None:
         agency = pv.get("agency")
         label = ("city centre, no monitor" if not p.get("monitor") else
                  f"{p['name']} · {agency}" if agency else p["name"])
-        if p["name"] == p["city"]:
+        if p["name"] == p["city"] or (p.get("monitor") and p["name"].startswith("US Diplomatic Post")):
             label = agency or "monitor"
         inf = info.get(p["city"], {})
         pts.append({"city": p["city"], "country": p["country"], "label": label, "monitor": bool(p.get("monitor")),
@@ -772,7 +772,7 @@ def main() -> None:
          "firms_probe": AR["firms_probe"]["results"], "level": AR["level"]["per_city"], "high_days": AR["high_days"],
          "version_switch": AR["version_switch"], "before_training": AR["before_training"],
          "reproduce": {"make": "make stations ground geoscf power fires static assemble coverage points freeze fit checks validate live export",
-                       "after": "uv run python after/after_results.py", "display": "uv run python hero.py; uv run python tile.py",
+                       "cmd": "uv run python after/after_results.py", "commands": "uv run python hero.py; uv run python tile.py",
                        "dir": "cases/air-asean/pipeline"}}
     dump(OUT / "article.json", A)
     print(f"  exported {len(C)} checks, {len(pts)} panels, lag {lag} days; chosen {W.RUNGS[rung]['code']}")
