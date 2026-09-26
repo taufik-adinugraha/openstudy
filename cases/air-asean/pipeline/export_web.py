@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import time
 from datetime import date, datetime, timezone
 
@@ -85,6 +86,21 @@ REFERENCES = [
      "(PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon monoxide.",
      "url": "https://www.who.int/publications/i/item/9789240034228"},
 ]
+
+
+def clean(x):
+    """JSON a browser can parse: NaN and infinities become null (pandas leaves NaN for missing text)."""
+    if isinstance(x, dict):
+        return {k: clean(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [clean(v) for v in x]
+    if isinstance(x, float) and not math.isfinite(x):
+        return None
+    return x
+
+
+def dump(path, obj) -> None:
+    path.write_text(json.dumps(clean(obj), indent=1, ensure_ascii=False, default=str, allow_nan=False))
 
 
 def load(d, name: str, default=None):
@@ -244,13 +260,13 @@ def main() -> None:
         if g["id"] in ("G-A3", "G-A10"):
             e["units"] = (c.get("thai_units") or c.get("units") or [])
         C.append(e)
-    (OUT / "checks.json").write_text(json.dumps(C, indent=1, ensure_ascii=False))
+    dump(OUT / "checks.json", C)
 
     # ── the ladder ─────────────────────────────────────────────────────────────────────────
     L = {"cities": ladder["cities"], "pooled": ladder["pooled_station_days"], "thai_pooled": ladder["thai_pooled"],
          "scored": ladder["scored_station_days"], "removed": ladder["removed_without_m1_terms"],
          "thai_units": sorted(ladder["thai_units"], key=lambda u: -u["n"]), "m1_rule": ladder["m1_rule_outcome"]}
-    (OUT / "ladder.json").write_text(json.dumps(L, indent=1, ensure_ascii=False))
+    dump(OUT / "ladder.json", L)
 
     # ── the dashboard's estimates, with the live feeds beside them where days coincide ─────
     live_by_city = {}
@@ -282,7 +298,7 @@ def main() -> None:
          "flag_threshold": r(dash["flag_threshold"], 3), "points": pts, "overlap_days": overlap,
          "live": live_summary, "live_polled_from": live.get("polled_from"),
          "live_polled_label": dlabel(f"{live['polled_from'][:4]}-{live['polled_from'][4:6]}-{live['polled_from'][6:8]}") if live.get("polled_from") else None, "live_archived_not_read": live.get("archived_not_read")}
-    (OUT / "estimates.json").write_text(json.dumps(E, indent=1, ensure_ascii=False))
+    dump(OUT / "estimates.json", E)
 
     # ── the first run, before amendment A1, kept beside the amended one ─────────────────────
     first = None
@@ -330,10 +346,11 @@ def main() -> None:
          "end_label": dlabel(config.END), "does_not_show": W.DOES_NOT_SHOW,
          "amendments": DF.AMENDMENTS, "first_run_record": first, "airnow_fault_ug": DF.AIRNOW_FAULT_UG,
          "check_names": {c["id"]: {"name": c["name"], **W.CHECK_PLAIN[c["id"]]} for c in C}}
-    (OUT / "summary.json").write_text(json.dumps(S, indent=1, ensure_ascii=False))
+    dump(OUT / "summary.json", S)
 
     # ── the technical article: rules as registered, settings, data findings, sources ───────
-    A = {"gates": [{"id": g["id"], "name": g["name"], "rule": g["rule"], "threshold": g["threshold"]} for g in config.GATES],
+    A = {"rules_registered": [{"id": g["id"], "name": g["name"], "rule": g["rule"], "threshold": g["threshold"]}
+                              for g in config.GATES],
          "prereg_commit": DF.PREREG_COMMIT, "data_rules": {"min_hours": config.MIN_HOURS, "pm25_valid": config.PM25_VALID,
                                                             "gcf_min_hours": config.GCF_MIN_HOURS, "seed": config.SEED,
                                                             "folds": config.THAI_FOLDS, "window": [config.START, config.END],
@@ -354,7 +371,7 @@ def main() -> None:
          "prereg_text": prereg_text(), "does_not_show": W.DOES_NOT_SHOW,
          "data": df, "sources": SOURCES, "references": REFERENCES, "v1v2_overlap": config.V1V2_OVERLAP,
          "exceed_ug": config.EXCEED_UG, "fire_ring_km": max(config.FIRE_RINGS_KM)}
-    (OUT / "article.json").write_text(json.dumps(A, indent=1, ensure_ascii=False, default=str))
+    dump(OUT / "article.json", A)
     print(f"  exported {len(C)} checks, {len(pts)} estimate points, lag {lag} days; chosen {W.RUNGS[rung]['code']}")
 
 
