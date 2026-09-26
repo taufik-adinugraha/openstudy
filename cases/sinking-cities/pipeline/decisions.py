@@ -196,4 +196,18 @@ DECISIONS = [
      "internal": ("licsbas12_lowmem.py (numpy.zeros/full for 3-D arrays over 5e7 cells -> Fortran-order np.memmap in "
                   "<frame>/cubes, removed at exit); equivalence test in data/licsbas/_s12test (TSa plain vs TSb wrapped: "
                   "0 of 27 non-png files differ; peaks 614 MB and 581 MB on the subset).")},
+
+    {"id": "B4c", "date": "2026-09-26", "amends": "B2", "before": "the HyP3 plan was priced with the four resumed sites",
+     "choice": (
+         "After their reference areas were replaced, the Mekong Delta, Pekalongan, Hanoi and Phnom Penh join the HyP3 "
+         "plan. The Mekong Delta is a first-phase site, so its two 2017-2025 stacks (descending track 18D, then "
+         "ascending 26A) join the other first-phase 2017-2025 stacks, after Manila's and before the first-phase "
+         "monitor stacks; Ho Chi Minh City keeps its place. The other three sites' stacks join the second-phase group. "
+         "A second track of one viewing direction, shown beside the main one (Phnom Penh's descending track 91D), is "
+         "ordered last. Every stack uses the smallest valid burst group containing the bursts that touch its "
+         "processing area. A stack whose group exceeds 15 bursts, HyP3's limit for one order, is priced as not "
+         "orderable and left out of the schedule until a dated amendment says how to split it."),
+     "why": ("Earlier rules named the stacks of the sites that were active then; this places the resumed sites by the "
+             "same principle, first-phase 2017-2025 stacks first, without moving any stack already scheduled."),
+     "internal": "hyp3_plan.py order 4.1/4.2 for mekong 18D/26A; beside = track not in SITES[site]['chain']; schedule() simulates months."},
 ]

@@ -21,8 +21,7 @@ from common import clip_box, utcnow, write_json
 
 OUT = config.DATA / "hyp3_plan_v2.json"   # v1 (26 Sep, before the burst-group rule) is data/hyp3_plan.json
 TODAY = dt.date(2026, 9, 26)
-STOPPED = {"mekong": "disc check failed (R1, R3)", "pekalongan": "disc check failed (R1, R3)",
-           "hanoi": "disc check failed (R3)", "phnom_penh": "no reference discs named"}
+STOPPED: dict = {}    # the four stopped sites resumed after the dated amendment of 2026-09-26
 
 
 def stacks() -> list[dict]:
@@ -36,7 +35,11 @@ def stacks() -> list[dict]:
             ch = chains.get(key, {}).get(trk, {}).get("chain")
             if ch is None:
                 ch = "hyp3" if str(site["chain"].get(trk, "")).startswith("hyp3") else "licsar"
-            if ch == "hyp3":
+            beside = trk not in site["chain"]          # a second track of one geometry: shown beside, ordered last
+            if ch == "hyp3" and beside:
+                p2.append({"site": key, "track": trk, "kind": "history+monitor (beside)", "start": config.HISTORY[0],
+                           "end": TODAY.isoformat()})
+            elif ch == "hyp3":
                 (hist if site["phase"] == 1 else p2).append(
                     {"site": key, "track": trk, "kind": "history+monitor", "start": config.HISTORY[0],
                      "end": TODAY.isoformat()})
@@ -45,10 +48,12 @@ def stacks() -> list[dict]:
                     {"site": key, "track": trk, "kind": "monitor", "start": config.MONITOR_STACK_START,
                      "end": TODAY.isoformat()})
     order = {("bangkok", "62D"): 0, ("bangkok", "172A"): 1, ("hcmc", "18D"): 2, ("hcmc", "128A"): 3,
-             ("manila", "142A"): 4, ("jakarta", "98A"): 5, ("jakarta", "47D"): 6,
+             ("manila", "142A"): 4, ("mekong", "18D"): 4.1, ("mekong", "26A"): 4.2,      # decision B4c
+             ("jakarta", "98A"): 5, ("jakarta", "47D"): 6,
              ("semarang_demak", "127A"): 7, ("semarang_demak", "76D"): 8, ("manila", "32D"): 9}
     allst = hist + mon1 + p2
-    allst.sort(key=lambda s: (order.get((s["site"], s["track"]), 100), s["site"], s["track"]))
+    allst.sort(key=lambda s: (order.get((s["site"], s["track"]), 100), "beside" in s["kind"],
+                              config.SITES[s["site"]]["phase"], s["site"], s["track"]))
     return allst
 
 
@@ -168,8 +173,54 @@ def main() -> None:
         write_json(OUT, out)
     tot = sum(s["credits"] or 0 for s in out["stacks"])
     out["total_credits"] = tot
+    out["credits_by_phase"] = {ph: sum(s["credits"] or 0 for s in out["stacks"] if config.SITES[s["site"]]["phase"] == ph)
+                               for ph in (1, 2)}
+    out["not_orderable_as_one_job"] = [f"{s['site']}/{s['track']} ({s['n_bursts']} bursts)" for s in out["stacks"]
+                                       if s["credits_per_pair"] is None]
+    out["schedule"] = schedule(out)
     write_json(OUT, out)
-    print(f"[plan] total credits {tot}")
+    print(f"[plan] total credits {tot}; by phase {out['credits_by_phase']}; "
+          f"not orderable: {out['not_orderable_as_one_job']}")
+    for m in out["schedule"]:
+        print(f"   {m['month']}: {m['credits']} credits  " + "; ".join(f"{k} {v}" for k, v in m["orders"].items()))
+
+
+def schedule(plan: dict, first_month: str = "2026-10", per_month: int = 8000) -> list[dict]:
+    """Month-by-month orders under decisions B4, B4a and B4b: failed orders once more at the head of the next
+    month, then stacks in strict priority, a stack split by secondary date when a month's credits run out.
+    Stacks whose pairs exceed HyP3's 15-burst limit are left out (not orderable as one job)."""
+    jobs = [json.loads(ln) for ln in (config.DATA / "hyp3_jobs.jsonl").read_text().splitlines()] \
+        if (config.DATA / "hyp3_jobs.jsonl").exists() else []
+    fet = config.DATA / "hyp3" / "fetched.jsonl"
+    failed = {json.loads(ln)["job_id"] for ln in fet.read_text().splitlines()
+              if json.loads(ln).get("status") == "failed"} if fet.exists() else set()
+    tried: dict = {}
+    for j in jobs:
+        k = (j["site"], j["track"], j["ref_date"], j["sec_date"])
+        tried.setdefault(k, []).append(j["job_id"] in failed)
+    queue = []
+    for st in plan["stacks"]:
+        cpp = st["credits_per_pair"]
+        if cpp is None:
+            continue
+        for p in sorted(st["pairs"], key=lambda p: (p["sec_date"], p["ref_date"])):
+            k = (st["site"], st["track"], p["ref_date"], p["sec_date"])
+            t = tried.get(k, [])
+            if not t:
+                queue.append((1, f"{st['site']}/{st['track']}", cpp))
+            elif all(t) and len(t) < 2:
+                queue.append((0, f"{st['site']}/{st['track']} again", cpp))       # B4a: once more, first
+    queue.sort(key=lambda q: q[0])                                               # stable: priority order kept
+    months, y, m, i = [], int(first_month[:4]), int(first_month[5:]), 0
+    while i < len(queue):
+        left, orders = per_month, {}
+        while i < len(queue) and queue[i][2] <= left:
+            orders[queue[i][1]] = orders.get(queue[i][1], 0) + queue[i][2]
+            left -= queue[i][2]
+            i += 1
+        months.append({"month": f"{y}-{m:02d}", "credits": per_month - left, "orders": orders})
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return months
 
 
 if __name__ == "__main__":

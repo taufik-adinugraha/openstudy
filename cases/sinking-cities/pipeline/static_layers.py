@@ -28,8 +28,7 @@ from osgeo import gdal, osr  # noqa: E402
 gdal.UseExceptions()
 OUT = config.DATA / "static"
 MAN = OUT / "manifest.json"
-STOPPED = ("mekong", "pekalongan", "hanoi", "phnom_penh")
-ACTIVE = [k for k in config.SITES if k not in STOPPED]
+ACTIVE = list(config.SITES)          # narrowed by --sites; the four amended sites resumed on 2026-09-26
 S = requests.Session()
 S.headers["User-Agent"] = "openstudy-sinking-cities/0.1"
 
@@ -212,10 +211,30 @@ def osm_industrial() -> None:
 LAYERS = {"natural_earth": natural_earth, "geoboundaries": geoboundaries, "ghsl": ghsl, "io_lulc": io_lulc,
           "gedtm30": gedtm30, "worldpop": worldpop, "osm_industrial": osm_industrial}
 
+def area_deg2(sites) -> float:
+    return sum((clip_box(k)[2] - clip_box(k)[0]) * (clip_box(k)[3] - clip_box(k)[1]) for k in sites)
+
+
+# rough size of each layer on disk, GB per square degree of clip (measured on the first eight sites)
+GB_PER_DEG2 = {"natural_earth": 0.0, "geoboundaries": 0.0, "ghsl": 0.005, "io_lulc": 0.02, "gedtm30": 0.02,
+               "worldpop": 0.005, "osm_industrial": 0.005, "open_buildings": 0.55}
+
 if __name__ == "__main__":
+    import disk_guard
     OUT.mkdir(parents=True, exist_ok=True)
-    want = sys.argv[1:] or list(LAYERS)
+    args = sys.argv[1:]
+    if "--sites" in args:
+        i = args.index("--sites")
+        ACTIVE[:] = args[i + 1].split(",")
+        del args[i:i + 2]
+    want = args or list(LAYERS)
     for layer in want:
+        est = GB_PER_DEG2.get(layer, 0.05) * area_deg2(ACTIVE)
+        if not disk_guard.room_for(est):
+            print(f"-- {layer} deferred: about {est:.2f} GB would leave less than the 3 GB floor", flush=True)
+            record(layer, "_deferred_" + "_".join(ACTIVE), {"estimate_gb": round(est, 2), "when": utcnow(),
+                                                            "free_gb": round(disk_guard.free_gb(), 2)})
+            continue
         if layer == "open_buildings":
             import open_buildings
             open_buildings.main(ACTIVE)
