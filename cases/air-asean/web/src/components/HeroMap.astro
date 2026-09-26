@@ -1,9 +1,10 @@
 ---
 // "The haze season, from space and from the ground": GEOS-CF's daily PM2.5 field (a model), VIIRS fire
-// detections, and the reference monitors' measured PM2.5 on the same colour scale, one burning season,
-// day by day. Drawn on a canvas from public/data/hero.json (lazy-loaded); every figure in the text comes
-// from src/data/hero.json, written by pipeline/hero.py. Display only: it decides no check.
+// detections, and the reference monitors' measured PM2.5 on the same colour classes, one burning season,
+// day by day. Drawn on a canvas from public/data/hero.json (lazy-loaded; colour classes only); every figure in
+// the text comes from src/data/hero.json and summary.json, written by the pipeline. Display only.
 import H from "../data/hero.json";
+import S from "../data/summary.json";
 import { f, n, UG } from "../lib/fmt.js";
 interface Props { still?: boolean }
 const { still = false } = Astro.props;
@@ -11,45 +12,66 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const has = H && H.season;
 const peak = has ? H.peak : null;
 const breaks = has ? H.scale.breaks : [];
+const ex = has ? f(H.exceed_ug, 1) : "";
+const estName = H.toggle ? `${S.rungs[H.toggle.rung].name} estimate` : "";
+const aria = has ? `Map of mainland Southeast Asia on ${peak.label}: GEOS-CF's modelled PM2.5 as a coloured field, fire detections as bright points, and ${peak.reporting} reference monitors as ringed dots filled with their measured PM2.5; ${peak.above} measured more than ${ex} ${UG}.` : "";
 ---
 {has && (
   <figure class="hero-map" data-hero data-src={`${CASE_BASE}/data/hero.json`} data-still={still ? "1" : "0"}
-    data-peak={String(peak.index)} data-exceed={String(H.exceed_ug)} aria-labelledby="hero-cap">
-    <div class="readout" aria-live="polite">
+    data-peak={String(peak.index)} data-est-name={estName} data-exceed={ex} aria-labelledby="hero-cap">
+    <div class="readout" data-readout aria-live="polite">
       <span><b data-date>{peak.label}</b></span>
-      <span><span data-what>monitors measuring above</span>{` ${f(H.exceed_ug, 1)} ${UG}: `}<b data-above>{peak.above}</b>{" of "}<b data-reporting>{peak.reporting}</b></span>
+      <span data-count>monitors measuring above {`${ex} ${UG}`}: <b>{peak.above}</b> of <b>{peak.reporting}</b></span>
     </div>
     <div class="stage">
-      <canvas role="img" aria-label={`Map of mainland Southeast Asia on ${peak.label}: GEOS-CF's modelled PM2.5 as a coloured field, fire detections as bright points, and ${peak.reporting} reference monitors as ringed dots filled with their measured PM2.5.`}></canvas>
+      <canvas role="img" aria-label={aria}></canvas>
+    </div>
+    <ul class="hero-key" aria-label="Key to the map">
+      <li><i class="k-field"></i>GEOS-CF PM2.5 (a model)</li>
+      <li><i class="k-ring"></i><span data-ring-label>measured at the monitor</span></li>
+      <li><i class="k-nodata"></i>monitor, no valid day</li>
+      <li><i class="k-fire"></i>fire detection</li>
+    </ul>
+    <div class="ramp" aria-hidden="true">
+      <span class="unit">{UG}</span>
+      <span class="ramp-scale">
+        <span class="ramp-bar">{breaks.map((_, i) => <i style={`background: var(--pm-${i})`}></i>)}</span>
+        <span class="ramp-ticks">{breaks.map((b, i) => <span style={`left: ${(i / breaks.length) * 100}%`}>{b}</span>)}<span style="left: 100%">+</span></span>
+      </span>
     </div>
     {!still && (
       <div class="controls">
-        <button type="button" data-play aria-pressed="false">Play</button>
-        {H.toggle && <button type="button" data-est aria-pressed="false" title={`Fill the monitor rings with ${H.toggle.code}'s estimate, from a model that never saw that monitor's province or city`}>{H.toggle.code} estimate</button>}
-        <label class="vh" for="hero-day">Day of the season</label>
-        <input id="hero-day" type="range" min="0" max={String(H.days - 1)} step="1" value={String(peak.index)} data-scrub aria-valuetext={peak.label} />
+        <button type="button" data-play>Play</button>
+        {H.toggle && <button type="button" data-est aria-pressed="false">{estName}</button>}
       </div>
     )}
-    <div class="ramp" aria-hidden="true">
-      <span>{UG}</span>
-      <span class="bar">{breaks.slice(0, -1).map((_, i) => <i style={`background: var(--pm-${Math.min(6, i)})`}></i>)}</span>
-      <span>{breaks.slice(0, -1).map((b, i) => (i === 0 ? `${b}` : ` · ${b}`)).join("")}+</span>
-    </div>
+    {!still && (
+      <div class="scrub">
+        <label class="vh" for="hero-day">Day of the season</label>
+        <input id="hero-day" type="range" min="0" max={String(H.days - 1)} step="1" value={String(peak.index)} data-scrub aria-valuetext={peak.label} />
+        <span class="ends"><span>{H.season.first_label}</span><span>{H.season.last_label}</span></span>
+      </div>
+    )}
     <figcaption id="hero-cap" class="caption">
       <b>The haze season, from space and from the ground: {H.season.first_label} to {H.season.last_label}.</b>
-      {" "}The coloured field is GEOS-CF, a NASA chemistry model: a modelled estimate, not a measurement. Ringed dots are
-      reference monitors, filled with the PM2.5 they measured that day on the same scale; a thin empty ring means no valid day.
-      {H.toggle && `The ${H.toggle.code} estimate button fills the rings with the dashboard model's estimate for the same day instead, from a model that never saw that monitor's province (inside Thailand) or city (elsewhere). `}Bright points are satellite fire detections (VIIRS S-NPP), shown only within {H.fire_ring_km} km of a monitor, where
-      the fire record was kept. {H.season.why} On the peak day, {peak.label}, {peak.above} of {peak.reporting} monitors
-      measured more than {`${f(H.exceed_ug, 1)} ${UG}`}; GEOS-CF's mean over the map was {`${f(peak.gcf_mean, 1)} ${UG}`}.
-      {" "}Sources: GEOS-CF (NASA GMAO), NASA FIRMS, OpenAQ (CC BY 4.0 and each provider's terms), Natural Earth.
+      {" "}The coloured field is GEOS-CF, NASA's air-chemistry model: a modelled estimate, not a measurement. Ringed dots are
+      reference monitors, filled with the PM2.5 they measured that day in the same colour classes; a small dashed ring means the
+      monitor had no valid day.
+      {!still && H.toggle && ` The ${estName.toLowerCase()} button fills the rings with the dashboard model's estimate for the same day instead, from a model that never saw that monitor's province (inside Thailand) or city (elsewhere).`}
+      {" "}Bright points are satellite fire detections (VIIRS S-NPP), shown only within {H.fire_ring_km} km of a monitor, the only
+      area where fire data were collected. The season ends on {H.season.last_label}, the last day any monitor reported: from then
+      on OpenAQ's Thai record has a gap, and on {H.season.sparse_days} earlier days fewer than half the usual number of monitors reached a
+      valid day. {H.season.next_gcf_gap && `A later season is not shown because GEOS-CF has no data from ${H.season.next_gcf_gap.from_label} to ${H.season.next_gcf_gap.to_label}.`}
+      {" "}On the peak day, {peak.label}, {peak.above} of {peak.reporting} monitors measured more than {`${ex} ${UG}`}; GEOS-CF's mean
+      over the map was {`${f(peak.gcf_mean, 1)} ${UG}`}.
+      {" "}{S.credits_measured} Model: GEOS-CF (NASA GMAO). Fires: NASA FIRMS. Outlines: Natural Earth.
     </figcaption>
     {!still && (
       <details class="data"><summary>Every day, as a table</summary>
         <div class="tw"><table class="vals">
           <caption>Daily regional figures, {H.season.first_label} to {H.season.last_label} ({UG})</caption>
-          <thead><tr><th scope="col">Day</th><th scope="col">Monitors reporting</th><th scope="col">Above {f(H.exceed_ug, 1)}</th><th scope="col">Median measured</th><th scope="col">GEOS-CF map mean</th><th scope="col">Fire detections</th></tr></thead>
-          <tbody>{H.stats.map((d) => (<tr><th scope="row" class="l">{d.date}</th><td>{d.reporting}</td><td>{d.above}</td><td>{f(d.median, 1)}</td><td>{f(d.gcf_mean, 1)}</td><td>{n(d.fires)}</td></tr>))}</tbody>
+          <thead><tr><th scope="col">Day</th><th scope="col">Monitors reporting</th><th scope="col">Measured above {ex}</th>{H.toggle && <th scope="col">{estName} above {ex}</th>}<th scope="col">Median measured</th><th scope="col">GEOS-CF map mean</th><th scope="col">Fire detections</th></tr></thead>
+          <tbody>{H.stats.map((d) => (<tr><th scope="row" class="l">{d.label}</th><td>{d.reporting}{d.sparse ? " (few)" : ""}</td><td>{d.above}</td>{H.toggle && <td>{d.est_above ?? "—"}</td>}<td>{f(d.median, 1)}</td><td>{f(d.gcf_mean, 1)}</td><td>{n(d.fires)}</td></tr>))}</tbody>
         </table></div>
       </details>
     )}
@@ -60,33 +82,54 @@ const breaks = has ? H.scale.breaks : [];
 </style>
 <script>
   // Decode, draw, animate. Colours come from the page's tokens (--pm-0..6, --fire, --ink, --surface) and are
-  // re-read when the theme changes, so both themes work.
+  // re-read when the theme changes, so both themes work. The data are colour classes (255 = none).
   const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const unrle = (s: string, n: number) => {
+    const b = b64(s), out = new Uint8Array(n);
+    let i = 0;
+    for (let k = 0; k < b.length; k += 2) { out.fill(b[k], i, i + b[k + 1]); i += b[k + 1]; }
+    return out;
+  };
+  const unvarint = (s: string) => {
+    const b = b64(s), out: number[] = [];
+    let cur = 0, shift = 0, prev = 0;
+    for (const x of b) {
+      cur |= (x & 0x7f) << shift;
+      if (x & 0x80) { shift += 7; continue; }
+      prev += cur; out.push(prev); cur = 0; shift = 0;
+    }
+    return out;
+  };
+  const jitter = (c: number, k: number) => { const x = Math.sin(c * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
   for (const fig of document.querySelectorAll<HTMLElement>("[data-hero]")) {
     const canvas = fig.querySelector("canvas") as HTMLCanvasElement;
     const btn = fig.querySelector<HTMLButtonElement>("[data-play]");
     const estBtn = fig.querySelector<HTMLButtonElement>("[data-est]");
-    const outWhat = fig.querySelector("[data-what]");
-    let showEst = false;
     const scrub = fig.querySelector<HTMLInputElement>("[data-scrub]");
-    const outDate = fig.querySelector("[data-date]")!, outAbove = fig.querySelector("[data-above]")!, outRep = fig.querySelector("[data-reporting]")!;
+    const readout = fig.querySelector<HTMLElement>("[data-readout]")!;
+    const outDate = fig.querySelector("[data-date]")!, outCount = fig.querySelector<HTMLElement>("[data-count]")!;
+    const ringLabel = fig.querySelector("[data-ring-label]");
+    const estName = fig.dataset.estName || "";
     const still = fig.dataset.still === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const exceed = Number(fig.dataset.exceed);
-    let D: any = null, day = Number(fig.dataset.peak), timer: any = null, played = false;
-    let ramp: string[] = [], fire = "", ink = "", surf = "", coast = "";
+    let D: any = null, day = Number(fig.dataset.peak), timer: any = null, played = false, showEst = false;
+    let ramp: string[] = [], fire = "", ink = "", surf = "", muted = "";
     const readColours = () => {
       const cs = getComputedStyle(fig);
       ramp = [0, 1, 2, 3, 4, 5, 6].map((i) => cs.getPropertyValue(`--pm-${i}`).trim());
       fire = cs.getPropertyValue("--fire").trim(); ink = cs.getPropertyValue("--ink").trim();
-      surf = cs.getPropertyValue("--surface").trim(); coast = cs.getPropertyValue("--ink-muted").trim();
+      surf = cs.getPropertyValue("--surface").trim(); muted = cs.getPropertyValue("--ink-muted").trim();
     };
-    const classOf = (v: number) => {
-      const br = D.scale.breaks;
-      let k = 0;
-      while (k < br.length - 2 && v >= br[k + 1]) k++;
-      return Math.min(6, k);
+    const describe = () => {
+      const st = D.stats[day];
+      const ex = D.exceed;
+      const what = showEst ? `monitors whose ${estName.toLowerCase()} is above` : "monitors measuring above";
+      const rep = showEst ? st.est_reporting : st.reporting, above = showEst ? st.est_above : st.above;
+      outDate.textContent = st.label;
+      outCount.textContent = rep ? `${what} ${ex} µg/m³: ${above} of ${rep}${st.sparse ? " (few monitors reported)" : ""}` : "no monitor reported that day";
+      if (ringLabel) ringLabel.textContent = showEst ? estName.toLowerCase() : "measured at the monitor";
+      canvas.setAttribute("aria-label", `Map of mainland Southeast Asia on ${st.label}: GEOS-CF's modelled PM2.5 as a coloured field, fire detections as bright points, and reference monitors as ringed dots filled with ${showEst ? `the ${estName.toLowerCase()}` : "their measured PM2.5"}; ${rep ? `${above} of ${rep} above ${ex} µg/m³` : "no monitor reported that day"}.`);
+      if (scrub) { scrub.value = String(day); scrub.setAttribute("aria-valuetext", st.label); }
     };
-    const colourOf = (v: number) => ramp[classOf(v)];
     const draw = () => {
       if (!D) return;
       const r = canvas.getBoundingClientRect();
@@ -98,85 +141,89 @@ const breaks = has ? H.scale.breaks : [];
       const X = (lon: number) => ((lon - D.box[0]) / (D.box[2] - D.box[0])) * W;
       const Y = (lat: number) => ((D.box[3] - lat) / (D.box[3] - D.box[1])) * Hh;
       ctx.fillStyle = surf; ctx.fillRect(0, 0, W, Hh);
-      // the field: one pixel per cell on an offscreen canvas, drawn scaled with smoothing, so the modelled field reads
-      // as a continuous surface and not as tiles
-      const grid = D._grid[day];
+      // the field: one pixel per cell, drawn scaled with smoothing
+      const cls = D._grid[day];
       const off = D._off || (D._off = document.createElement("canvas"));
       off.width = g.nlon; off.height = g.nlat;
       const octx = off.getContext("2d")!;
       const img = octx.createImageData(g.nlon, g.nlat);
       const rgb = ramp.map((c) => { octx.fillStyle = c; const h = octx.fillStyle as string; return [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); });
       for (let i = 0; i < g.nlat; i++) for (let j = 0; j < g.nlon; j++) {
-        const v = grid[i * g.nlon + j], o = ((g.nlat - 1 - i) * g.nlon + j) * 4;
+        const v = cls[i * g.nlon + j], o = ((g.nlat - 1 - i) * g.nlon + j) * 4;
         if (v === 255) { img.data[o + 3] = 0; continue; }
-        const c = rgb[classOf(v)];
+        const c = rgb[v];
         img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
       }
       octx.putImageData(img, 0, 0);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
       const x0 = X(g.lon0 - g.d / 2), y0 = Y(g.lat0 + (g.nlat - 1) * g.d + g.d / 2);
       ctx.drawImage(off, x0, y0, X(g.lon0 + (g.nlon - 1) * g.d + g.d / 2) - x0, Y(g.lat0 - g.d / 2) - y0);
-      ctx.strokeStyle = coast; ctx.lineWidth = 0.8; ctx.globalAlpha = 0.9;
-      for (const ring of D.outline) {
-        ctx.beginPath();
-        for (let k = 0; k < ring.length; k += 2) { const x = X(ring[k] / 100), y = Y(ring[k + 1] / 100); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-        ctx.stroke();
+      // outlines: a dark halo under a light line, so they read over every class
+      for (const [col, lw, a] of [[surf, 2.4, 0.7], [muted, 0.9, 0.95]] as const) {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = a;
+        for (const ring of D.outline) {
+          ctx.beginPath();
+          for (let k = 0; k < ring.length; k += 2) { const x = X(ring[k] / 100), y = Y(ring[k + 1] / 100); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+          ctx.stroke();
+        }
       }
       ctx.globalAlpha = 1;
-      const fg = D.fire_grid, fires = D._fires[day];
-      ctx.fillStyle = fire;
-      const fs = Math.max(1.4, W / 480);
+      // fires: off-ramp colour with a dark halo, jittered inside their cell so they do not read as a grid
+      const fg = D.fire_grid, fires = D._fires[day], fs = Math.max(2, W / 330);
       for (let k = 0; k < fires.length; k++) {
         const c = fires[k], i = Math.floor(c / fg.nlon), j = c % fg.nlon;
-        ctx.fillRect(X(fg.lon0 + (j + 0.5) * fg.d) - fs / 2, Y(fg.lat0 + (i + 0.5) * fg.d) - fs / 2, fs, fs);
+        const x = X(fg.lon0 + (j + jitter(c, 1)) * fg.d), y = Y(fg.lat0 + (i + jitter(c, 2)) * fg.d);
+        ctx.fillStyle = surf; ctx.fillRect(x - fs / 2 - 0.8, y - fs / 2 - 0.8, fs + 1.6, fs + 1.6);
+        ctx.fillStyle = fire; ctx.fillRect(x - fs / 2, y - fs / 2, fs, fs);
       }
-      // monitors: an outer ring in ink, a thin gap in the surface colour, then the measured value's colour
+      // monitors: ink ring over a surface gap, filled with the class; no valid day = a small dashed ring
       const mon = showEst && D._est ? D._est[day] : D._mon[day], rad = Math.max(3.4, W / 150);
       D.stations.forEach((s: any, k: number) => {
         const v = mon[k], x = X(s[1]), y = Y(s[0]);
-        if (v === 255) {                 // no valid day: a thin hollow ring, the field shows through
-          ctx.beginPath(); ctx.arc(x, y, rad - 0.6, 0, 2 * Math.PI); ctx.lineWidth = 1; ctx.strokeStyle = ink; ctx.stroke();
+        if (v === 255) {
+          ctx.save(); ctx.setLineDash([1.6, 1.8]); ctx.globalAlpha = 0.85;
+          ctx.beginPath(); ctx.arc(x, y, rad - 1.2, 0, 2 * Math.PI); ctx.lineWidth = 1; ctx.strokeStyle = ink; ctx.stroke();
+          ctx.restore();
           return;
         }
+        ctx.beginPath(); ctx.arc(x, y, rad + 1.9, 0, 2 * Math.PI); ctx.fillStyle = surf; ctx.fill();
         ctx.beginPath(); ctx.arc(x, y, rad + 1.2, 0, 2 * Math.PI); ctx.fillStyle = ink; ctx.fill();
         ctx.beginPath(); ctx.arc(x, y, rad, 0, 2 * Math.PI); ctx.fillStyle = surf; ctx.fill();
-        ctx.beginPath(); ctx.arc(x, y, rad - 0.9, 0, 2 * Math.PI); ctx.fillStyle = colourOf(v); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, rad - 0.9, 0, 2 * Math.PI); ctx.fillStyle = ramp[v]; ctx.fill();
       });
-      const st = D.stats[day];
-      outDate.textContent = st.label;
-      outRep.textContent = String(showEst && st.est_reporting != null ? st.est_reporting : st.reporting);
-      outAbove.textContent = String(showEst && st.est_above != null ? st.est_above : st.above);
-      if (outWhat) outWhat.textContent = showEst ? `monitors whose ${D.toggle.code} estimate is above` : "monitors measuring above";
-      if (scrub) { scrub.value = String(day); scrub.setAttribute("aria-valuetext", st.label); }
+      describe();
     };
-    const stop = () => { clearInterval(timer); timer = null; if (btn) { btn.textContent = "Play"; btn.setAttribute("aria-pressed", "false"); } };
+    const setLive = (on: boolean) => readout.setAttribute("aria-live", on ? "polite" : "off");
+    const stop = () => { clearInterval(timer); timer = null; setLive(true); if (btn) btn.textContent = "Play"; describe(); };
     const play = (from?: number) => {
       if (timer) return;
       if (from != null) day = from;
-      if (btn) { btn.textContent = "Pause"; btn.setAttribute("aria-pressed", "true"); }
+      setLive(false);
+      if (btn) btn.textContent = "Pause";
       timer = setInterval(() => {
         if (day >= D.days - 1) { stop(); if (!played) { played = true; day = D.peak.index; draw(); } return; }
         day++; draw();
-      }, 150);
+      }, 200);
     };
     const load = async () => {
       readColours();
       D = await (await fetch(fig.dataset.src!)).json();
-      D._grid = D.grid.days.map(b64);
+      D.exceed = fig.dataset.exceed;
+      const n = D.grid.nlat * D.grid.nlon;
+      D._grid = D.grid.days.map((s: string) => unrle(s, n));
       D._mon = D.monitors.map(b64);
       if (D.estimates) D._est = D.estimates.map(b64);
-      D._fires = D.fires.map((s: string) => { const u = b64(s); return new Uint16Array(u.buffer, u.byteOffset, u.byteLength / 2); });
+      D._fires = D.fires.map(unvarint);
       draw();
       if (!still) play(0);
     };
     btn?.addEventListener("click", () => { played = true; timer ? stop() : play(day >= D.days - 1 ? 0 : day); });
     estBtn?.addEventListener("click", () => { showEst = !showEst; estBtn.setAttribute("aria-pressed", String(showEst)); draw(); });
-    scrub?.addEventListener("input", () => { played = true; stop(); day = Number(scrub.value); draw(); });
+    scrub?.addEventListener("input", () => { played = true; if (timer) stop(); day = Number(scrub.value); draw(); });
     new ResizeObserver(() => draw()).observe(canvas);
     new MutationObserver(() => { readColours(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { readColours(); draw(); });
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "200px" });
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "100px" });
     io.observe(fig);
   }
 </script>

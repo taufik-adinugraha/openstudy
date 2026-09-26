@@ -12,59 +12,7 @@
   "outcome": "agrees",
   "status": "pass",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:44Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "inconclusive",
-    "status": "disclosed",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:43Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:24Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:45Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:45Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Inconclusive",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Agrees",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Agrees",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Agrees",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Agrees",
    "gloss": "met the pass mark fixed in advance",
@@ -75,23 +23,10 @@
    "q": "Is the boosted-tree model more accurate than GEOS-CF in the cities it never saw?"
   },
   "finding": "In seven of eight held-out cities the boosted trees' error (RMSE) was below GEOS-CF's; the median skill was +0.31. The simple correction, judged by the same rule, passed: lower in seven cities, median skill +0.38.",
-  "decisions": [
-   {
-    "id": "D9",
-    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
-    "when": "2026-09-25T20:05Z"
-   },
-   {
-    "id": "D14",
-    "text": "G-A1's bootstrap resamples calendar-month blocks (year and month) with replacement within each city, 1,000 times with the registered seed, and reports the 95% percentile interval of the median skill.",
-    "when": "2026-09-25T20:05Z"
-   },
-   {
-    "id": "D15",
-    "text": "The burning-season skill is M2 against M0 over station-days in January to April of any year, per city.",
-    "when": "2026-09-25T20:05Z"
-   }
-  ],
+  "reader_finding": "The boosted trees had a smaller daily error than GEOS-CF in seven of eight cities they never saw; across the eight cities, the median cut in error was 31%. The simple correction did as well or better: smaller in seven of eight cities, a median cut of 38%. Neither beat GEOS-CF in Metro Manila.",
+  "reader_title": "Beats GEOS-CF in cities it never saw",
+  "tested": "the boosted trees; the simple correction by the same rule",
+  "m1_beside": null,
   "sensitivities": [
    {
     "key": "bootstrap_interval",
@@ -139,6 +74,24 @@
       "skill_m2": -0.025840914094261702
      }
     ]
+   }
+  ],
+  "runs": [
+   {
+    "computed": "2026-09-25T22:30:44Z",
+    "outcome": "inconclusive"
+   },
+   {
+    "computed": "2026-09-26T00:16:43Z",
+    "outcome": "agrees"
+   },
+   {
+    "computed": "2026-09-26T01:46:24Z",
+    "outcome": "agrees"
+   },
+   {
+    "computed": "2026-09-26T06:57:45Z",
+    "outcome": "agrees"
    }
   ],
   "cities_lower": 7,
@@ -301,59 +254,7 @@
   "outcome": "disagrees",
   "status": "fail",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:44Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:43Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:24Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:45Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:45Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Disagrees",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Disagrees",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Disagrees",
    "gloss": "met the fail mark fixed in advance",
@@ -364,14 +265,29 @@
    "q": "Is the boosted-tree model more accurate than the simple correction?"
   },
   "finding": "The boosted trees had lower error than the simple correction in three of eight cities, and the simple correction in five. The median gain was −0.06.",
-  "decisions": [
+  "reader_finding": "The boosted trees did not beat the simple correction: the simple correction had the smaller error in five of the eight cities, and across the cities the boosted trees' error was a median 6% higher.",
+  "reader_title": "The boosted trees beat the simple correction",
+  "tested": "both trained models",
+  "m1_beside": null,
+  "sensitivities": [],
+  "runs": [
    {
-    "id": "D9",
-    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-25T22:30:44Z",
+    "outcome": "disagrees"
+   },
+   {
+    "computed": "2026-09-26T00:16:43Z",
+    "outcome": "disagrees"
+   },
+   {
+    "computed": "2026-09-26T01:46:24Z",
+    "outcome": "disagrees"
+   },
+   {
+    "computed": "2026-09-26T06:57:45Z",
+    "outcome": "disagrees"
    }
   ],
-  "sensitivities": [],
   "cities": 8,
   "cities_m2_lower": 3,
   "cities_m1_lower": 5,
@@ -446,59 +362,7 @@
   "outcome": "inconclusive",
   "status": "disclosed",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:44Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:43Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "inconclusive",
-    "status": "disclosed",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:25Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "inconclusive",
-    "status": "disclosed",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:45Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "inconclusive",
-    "status": "disclosed",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:45Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Disagrees",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Inconclusive",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Inconclusive",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Inconclusive",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Inconclusive",
    "gloss": "landed between the pass and fail marks fixed in advance",
@@ -509,34 +373,33 @@
    "q": "Does it keep most of its gain in other countries, compared with Thai provinces it did not see?"
   },
   "finding": "The median skill was +0.31 in the held-out cities and +0.62 in 70 Thai units scored out of fold: a ratio of 0.49.",
-  "decisions": [
+  "reader_finding": "In other countries the boosted trees kept about 49% of the gain they showed in Thai provinces they had not seen: a median cut in error of 31% abroad against 62% in 70 Thai provinces. This result depends on how the fault readings are removed: the share ranges from 23% to 66% across the ways tried.",
+  "reader_title": "Another country is not much harder than another Thai province",
+  "tested": "the boosted trees",
+  "m1_beside": null,
+  "sensitivities": [],
+  "runs": [
    {
-    "id": "D1",
-    "text": "Thai hold-out units are the provinces with Thai reference readings in the table (the six provinces of greater Bangkok count as one unit), sorted alphabetically; each unit's fold is its position in that list, counted in tens. The same folds serve PM2.5, the range models and NO2.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-25T22:30:44Z",
+    "outcome": "disagrees"
    },
    {
-    "id": "D4",
-    "text": "Out-of-fold predictions (M2, the two quantile models, NO2) come from models refitted on the other nine folds with the fixed n_estimators, not from the early-stopped models, whose stopping point saw the fold being predicted. M1's out-of-fold predictions come from the same folds.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T00:16:43Z",
+    "outcome": "inconclusive"
    },
    {
-    "id": "D9",
-    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T01:46:25Z",
+    "outcome": "inconclusive"
    },
    {
-    "id": "D23",
-    "text": "The Thai reference score uses units with >= 365 eligible station-days; a unit's skill compares M2's out-of-fold estimates with M0 on the unit's station-days.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T06:57:45Z",
+    "outcome": "inconclusive"
    }
   ],
-  "sensitivities": [],
   "ratio": 0.4940533213209482,
   "heldout_median_skill": 0.3084027587096122,
   "thai_median_skill": 0.6242297043668021,
   "thai_units_scored": 70,
-  "thai_units_total": 71,
   "units": [
    {
     "unit": "Bangkok",
@@ -1333,59 +1196,7 @@
   "outcome": "disagrees",
   "status": "fail",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:44Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:43Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:25Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:45Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:45Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Disagrees",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Disagrees",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Disagrees",
    "gloss": "met the fail mark fixed in advance",
@@ -1396,38 +1207,32 @@
    "q": "Do its 80% ranges hold the measured value on about 80% of days?"
   },
   "finding": "One of eight cities had coverage between 70% and 90%. Averaged over the cities, the ranges held the measured value on 50% of days.",
-  "decisions": [
+  "reader_finding": "The ranges miss far more often than promised. Each is meant to hold the measured value on 80% of days; averaged over the cities, they held it on 50%. Only one of the eight cities was between 70% and 90%.",
+  "reader_title": "Its 80% ranges hold about 80% of days",
+  "tested": "the boosted-tree range models",
+  "m1_beside": null,
+  "sensitivities": [],
+  "runs": [
    {
-    "id": "D4",
-    "text": "Out-of-fold predictions (M2, the two quantile models, NO2) come from models refitted on the other nine folds with the fixed n_estimators, not from the early-stopped models, whose stopping point saw the fold being predicted. M1's out-of-fold predictions come from the same folds.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-25T22:30:44Z",
+    "outcome": "disagrees"
    },
    {
-    "id": "D6",
-    "text": "The two range models are quantile models at the 10th and 90th percentiles; every other setting of the boosted-tree model is unchanged, and they have the same number of trees.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T00:16:43Z",
+    "outcome": "disagrees"
    },
    {
-    "id": "D7",
-    "text": "The conformal adjustment is the finite-sample conformal quantile of the Thai out-of-fold scores max(lo - y, y - hi): the ceil((n+1) x 0.8)-th smallest, unweighted.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T01:46:25Z",
+    "outcome": "disagrees"
    },
    {
-    "id": "D9",
-    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
-    "when": "2026-09-25T20:05Z"
-   },
-   {
-    "id": "D16",
-    "text": "A ground value is inside the 80% range when lo <= y <= hi (both ends included).",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T06:57:45Z",
+    "outcome": "disagrees"
    }
   ],
-  "sensitivities": [],
   "cities": 8,
   "cities_in_band": 1,
   "pooled_coverage": 0.4958382581068377,
-  "pooled_station_days": 0.5002410567929805,
   "per_city": [
    {
     "city": "Hanoi",
@@ -1506,59 +1311,7 @@
   "outcome": "disagrees",
   "status": "fail",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:45Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:44Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:26Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:48Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:48Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Disagrees",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Disagrees",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Disagrees",
    "gloss": "met the fail mark fixed in advance",
@@ -1569,39 +1322,29 @@
    "q": "Is it less accurate on days whose conditions are unlike anything in its Thai training data?"
   },
   "finding": "Split into five equal groups by how unlike Thailand's training days they were, the typical error (log scale) went from 0.480 in the most-alike group to 0.443 in the least-alike: 0.92 times, with a rank correlation of −0.30.",
-  "decisions": [
+  "reader_finding": "Being unlike Thailand did not mark out worse days: the fifth of days least like the Thai training data had a typical error 0.92 times that of the most-alike fifth.",
+  "reader_title": "Its 'unlike Thailand' score marks out worse days",
+  "tested": "the boosted trees",
+  "m1_beside": null,
+  "sensitivities": [],
+  "runs": [
    {
-    "id": "D2",
-    "text": "The reference set for the unlike-training score is 'a fixed 200,000-row sample of the Thai training rows'. When the Thai training table has fewer rows than that, the reference set is every Thai training row; otherwise a sample drawn once with the registered seed.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-25T22:30:45Z",
+    "outcome": "disagrees"
    },
    {
-    "id": "D6",
-    "text": "The two range models are quantile models at the 10th and 90th percentiles; every other setting of the boosted-tree model is unchanged, and they have the same number of trees.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T00:16:44Z",
+    "outcome": "disagrees"
    },
    {
-    "id": "D9",
-    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T01:46:26Z",
+    "outcome": "disagrees"
    },
    {
-    "id": "D12",
-    "text": "The unlike-training score puts each non-date input on a common scale using the Thai training mean and population standard deviation, sets a missing value to the Thai mean, and averages the straight-line distances to the 20 nearest training rows.",
-    "when": "2026-09-25T20:05Z"
-   },
-   {
-    "id": "D16",
-    "text": "A ground value is inside the 80% range when lo <= y <= hi (both ends included).",
-    "when": "2026-09-25T20:05Z"
-   },
-   {
-    "id": "D17",
-    "text": "The five equal-count groups are cut over the scored held-out station-days of all eight cities together. The error is the absolute difference on the log1p scale; rho is Spearman's between group number (1 to 5) and the group's median error.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T06:57:48Z",
+    "outcome": "disagrees"
    }
   ],
-  "sensitivities": [],
   "rho": -0.3,
   "top_over_bottom": 0.9231027989573679,
   "bins": [
@@ -1720,59 +1463,7 @@
   "outcome": "agrees",
   "status": "pass",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:45Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:44Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:26Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:48Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:48Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Agrees",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Agrees",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Agrees",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Agrees",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Agrees",
    "gloss": "met the pass mark fixed in advance",
@@ -1783,19 +1474,29 @@
    "q": "Does it work as well on days before its Thai training data begins?"
   },
   "finding": "In five cities with enough days on both sides, skill before its training data begins minus skill after had a median of +0.03.",
-  "decisions": [
+  "reader_finding": "The boosted trees did about as well on days before the Thai training data begins (1 May 2021) as after: in five cities with enough days on both sides, their error was cut by a median 3 points more before. For the simple correction it was 6 points more.",
+  "reader_title": "It works on days before its training data begins",
+  "tested": "the boosted trees",
+  "m1_beside": "Simple correction under the same rule: +0.06.",
+  "sensitivities": [],
+  "runs": [
    {
-    "id": "D9",
-    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-25T22:30:45Z",
+    "outcome": "agrees"
    },
    {
-    "id": "D18",
-    "text": "'Before' is a date earlier than 2021-05-01; 'from' is that date or later.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T00:16:44Z",
+    "outcome": "agrees"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "outcome": "agrees"
+   },
+   {
+    "computed": "2026-09-26T06:57:48Z",
+    "outcome": "agrees"
    }
   ],
-  "sensitivities": [],
   "median_drop": 0.030321996047283473,
   "cities_qualifying": 5,
   "per_city": [
@@ -1867,59 +1568,7 @@
   "outcome": "inconclusive",
   "status": "disclosed",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:45Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "inconclusive",
-    "status": "disclosed",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:44Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "inconclusive",
-    "status": "disclosed",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:26Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "inconclusive",
-    "status": "disclosed",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:48Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "inconclusive",
-    "status": "disclosed",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:48Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Inconclusive",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Inconclusive",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Inconclusive",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Inconclusive",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Inconclusive",
    "gloss": "landed between the pass and fail marks fixed in advance",
@@ -1930,23 +1579,10 @@
    "q": "Does it keep its accuracy when GEOS-CF's newer version feeds it?"
   },
   "finding": "On 8,533 Thai station-days that both versions cover, the error was 5.2 µg/m³ with the old version's inputs and 6.0 with the new one's: a ratio of 1.15.",
-  "decisions": [
-   {
-    "id": "D1",
-    "text": "Thai hold-out units are the provinces with Thai reference readings in the table (the six provinces of greater Bangkok count as one unit), sorted alphabetically; each unit's fold is its position in that list, counted in tens. The same folds serve PM2.5, the range models and NO2.",
-    "when": "2026-09-25T20:05Z"
-   },
-   {
-    "id": "D4",
-    "text": "Out-of-fold predictions (M2, the two quantile models, NO2) come from models refitted on the other nine folds with the fixed n_estimators, not from the early-stopped models, whose stopping point saw the fold being predicted. M1's out-of-fold predictions come from the same folds.",
-    "when": "2026-09-25T20:05Z"
-   },
-   {
-    "id": "D19",
-    "text": "The version-switch check uses Thai station-days from 5 August to 30 November 2025 that have GEOS-CF PM2.5 from both versions and a day of newer-version inputs. The newer-version run replaces every GEOS-CF input with that day's newer-version value. Each row is predicted by its own fold's model; RMSE is pooled over the rows.",
-    "when": "2026-09-25T20:05Z"
-   }
-  ],
+  "reader_finding": "The boosted trees' error rose by 15% when GEOS-CF's newer version supplied the inputs: 6.0 µg/m³ against 5.2, on 8,533 Thai station-days both versions cover. The simple correction's error rose by 2% (5.9 against 5.8).",
+  "reader_title": "GEOS-CF's newer version does not break it",
+  "tested": "the boosted trees",
+  "m1_beside": "Simple correction under the same rule: ratio 1.02.",
   "sensitivities": [
    {
     "key": "raw_geoscf",
@@ -1955,6 +1591,24 @@
      "rmse_v1": 27.73661513408125,
      "rmse_v2": 19.849472545582945
     }
+   }
+  ],
+  "runs": [
+   {
+    "computed": "2026-09-25T22:30:45Z",
+    "outcome": "inconclusive"
+   },
+   {
+    "computed": "2026-09-26T00:16:44Z",
+    "outcome": "inconclusive"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "outcome": "inconclusive"
+   },
+   {
+    "computed": "2026-09-26T06:57:48Z",
+    "outcome": "inconclusive"
    }
   ],
   "ratio": 1.1480771955985347,
@@ -1977,82 +1631,40 @@
   "outcome": "disagrees",
   "status": "fail",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:45Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:44Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:26Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:48Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:48Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Disagrees",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Disagrees",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Disagrees",
    "gloss": "met the fail mark fixed in advance",
    "plain": "failed"
   },
   "plain": {
-   "short": "unhealthy days",
-   "q": "Does it catch unhealthy days better than GEOS-CF?"
+   "short": "days above Thailand's 24-hour standard",
+   "q": "Does it catch days above Thailand's 24-hour standard better than GEOS-CF?"
   },
-  "finding": "Six cities had enough unhealthy days to test. The trees' critical success index was higher than GEOS-CF's in none of the six; pooled, it was 0.19 against 0.43.",
-  "decisions": [
+  "finding": "Six cities had enough days above Thailand's 24-hour standard to test. The trees' critical success index was higher than GEOS-CF's in none of the six; pooled, it was 0.19 against 0.43.",
+  "reader_finding": "On days above Thailand's 24-hour standard (37.5 µg/m³), the boosted trees caught fewer than GEOS-CF: they did better in none of the six cities with enough such days. Over those cities together their critical success index was 0.19 against GEOS-CF's 0.43 (1 would be perfect). The simple correction scored 0.27.",
+  "reader_title": "It catches days above Thailand's 24-hour standard better than GEOS-CF",
+  "tested": "the boosted trees",
+  "m1_beside": "Simple correction: critical success index 0.27, hit rate 30%.",
+  "sensitivities": [],
+  "runs": [
    {
-    "id": "D9",
-    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-25T22:30:45Z",
+    "outcome": "disagrees"
    },
    {
-    "id": "D20",
-    "text": "Pooled CSI sums hits, misses and false alarms over the qualifying cities; 'a majority' is more than half of them. With no qualifying city the check is not testable. The M2 flag uses its point estimate.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T00:16:44Z",
+    "outcome": "disagrees"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "outcome": "disagrees"
+   },
+   {
+    "computed": "2026-09-26T06:57:48Z",
+    "outcome": "disagrees"
    }
   ],
-  "sensitivities": [],
   "cities_qualifying": 6,
   "cities_m2_better": 0,
   "pooled_m0": {
@@ -2223,59 +1835,7 @@
   "outcome": "disagrees",
   "status": "fail",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:45Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:44Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:26Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:49Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "disagrees",
-    "status": "fail",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:49Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Disagrees",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Disagrees",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Disagrees",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Disagrees",
    "gloss": "met the fail mark fixed in advance",
@@ -2286,31 +1846,32 @@
    "q": "Does a correction for low-cost sensors learned in Bangkok work in other places?"
   },
   "finding": "The Bangkok correction lowered the error at three of ten sensors elsewhere. At Jakarta Marunda it raised it, from 4.9 to 14.5 µg/m³.",
-  "decisions": [
+  "reader_finding": "A correction for low-cost sensors learned in Bangkok lowered the error at three of ten sensors elsewhere. At Jakarta Marunda it raised the error, from 4.9 to 14.5 µg/m³.",
+  "reader_title": "A low-cost sensor correction learned in Bangkok works elsewhere",
+  "tested": "a separate low-cost sensor correction",
+  "m1_beside": null,
+  "sensitivities": [],
+  "runs": [
    {
-    "id": "D21",
-    "text": "A brand is the sensor maker named by OpenAQ (AirGradient, Clarity). The correction is an unweighted least-squares fit over all of the brand's Bangkok pair-days. A pair-day needs the low-cost sensor's day (at least 18 hours), the partner reference monitor's valid day and NASA POWER humidity; GEOS-CF is not needed. Transfer sensors are the brand's sensors outside Bangkok with at least 60 pair-days. Jakarta Marunda is the transfer sensor in Jakarta. The shares count every transfer sensor, Jakarta included.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-25T22:30:45Z",
+    "outcome": "disagrees"
+   },
+   {
+    "computed": "2026-09-26T00:16:44Z",
+    "outcome": "disagrees"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "outcome": "disagrees"
+   },
+   {
+    "computed": "2026-09-26T06:57:49Z",
+    "outcome": "disagrees"
    }
   ],
-  "sensitivities": [],
   "share_lowered": 0.3,
   "transfer_sensors": 10,
   "lowered": 3,
-  "jakarta": [
-   {
-    "station_id": "L1894639",
-    "brand": "Clarity",
-    "name": "Jakarta",
-    "city": "Jakarta",
-    "country": "ID",
-    "pair_days": 292,
-    "rmse_raw": 4.949509834593697,
-    "rmse_corrected": 14.487055288406726,
-    "lowered": false,
-    "transfer": true
-   }
-  ],
   "fits": {
    "AirGradient": {
     "a": 2.4323149679204303,
@@ -2327,139 +1888,151 @@
     "sensors": 1
    }
   },
-  "note": "Jakarta's partner is tagged reference by OpenAQ, not verified.",
   "sensors": [
    {
-    "station_id": "L1236069",
     "brand": "AirGradient",
-    "name": "Rajaphat Yala University",
     "city": "Yala",
-    "country": "TH",
     "pair_days": 166,
+    "transfer": true,
     "rmse_raw": 8.04004791539999,
     "rmse_corrected": 3.8346264352498056,
     "lowered": true,
-    "transfer": true
+    "why_not": null,
+    "label": "AirGradient sensor, Yala",
+    "openaq_id": "L1236069"
    },
    {
-    "station_id": "L2136949",
     "brand": "AirGradient",
-    "name": "Pai: Wednesday Market",
     "city": "Mae Hong Son",
-    "country": "TH",
     "pair_days": 144,
+    "transfer": true,
     "rmse_raw": 15.173791893151385,
     "rmse_corrected": 23.309991283680326,
     "lowered": false,
-    "transfer": true
+    "why_not": null,
+    "label": "AirGradient sensor 1, Pai (Mae Hong Son)",
+    "openaq_id": "L2136949"
    },
    {
-    "station_id": "L2146217",
     "brand": "AirGradient",
-    "name": "Pai: Seng Tong Market",
     "city": "Mae Hong Son",
-    "country": "TH",
     "pair_days": 105,
+    "transfer": true,
     "rmse_raw": 13.822344057289822,
     "rmse_corrected": 26.523209218644897,
     "lowered": false,
-    "transfer": true
+    "why_not": null,
+    "label": "AirGradient sensor 2, Pai (Mae Hong Son)",
+    "openaq_id": "L2146217"
    },
    {
-    "station_id": "L2158149",
     "brand": "AirGradient",
-    "name": "Pai: Dr. Neung Clinic near PTT gas station",
     "city": "Mae Hong Son",
-    "country": "TH",
     "pair_days": 62,
+    "transfer": true,
     "rmse_raw": 19.396758043050525,
     "rmse_corrected": 26.163478582976257,
     "lowered": false,
-    "transfer": true
+    "why_not": null,
+    "label": "AirGradient sensor 3, Pai (Mae Hong Son)",
+    "openaq_id": "L2158149"
    },
    {
-    "station_id": "L2174592",
     "brand": "AirGradient",
-    "name": "Chiang moi",
     "city": "Chiang Mai",
-    "country": "TH",
     "pair_days": 567,
+    "transfer": true,
     "rmse_raw": 19.725502548570233,
     "rmse_corrected": 12.241025597957458,
     "lowered": true,
-    "transfer": true
+    "why_not": null,
+    "label": "AirGradient sensor 1, Chiang Mai",
+    "openaq_id": "L2174592"
    },
    {
-    "station_id": "L2393909",
     "brand": "AirGradient",
-    "name": "Pai: NT/TOT office near Pai Hospital",
     "city": "Mae Hong Son",
-    "country": "TH",
     "pair_days": 109,
+    "transfer": true,
     "rmse_raw": 8.161451851862832,
     "rmse_corrected": 21.89403448342399,
     "lowered": false,
-    "transfer": true
+    "why_not": null,
+    "label": "AirGradient sensor 4, Pai (Mae Hong Son)",
+    "openaq_id": "L2393909"
    },
    {
-    "station_id": "L2523394",
     "brand": "AirGradient",
-    "name": "Pai Immigration ",
     "city": "Mae Hong Son",
-    "country": "TH",
     "pair_days": 65,
+    "transfer": true,
     "rmse_raw": 30.088684302855835,
     "rmse_corrected": 7.356117657945244,
     "lowered": true,
-    "transfer": true
+    "why_not": null,
+    "label": "AirGradient sensor 5, Pai (Mae Hong Son)",
+    "openaq_id": "L2523394"
    },
    {
-    "station_id": "L2926254",
     "brand": "AirGradient",
-    "name": "โรงเรียนบ้านวังลุง",
     "city": "Chiang Mai",
-    "country": "TH",
     "pair_days": 241,
+    "transfer": true,
     "rmse_raw": 16.087809384387352,
     "rmse_corrected": 17.92537113474438,
     "lowered": false,
-    "transfer": true
+    "why_not": null,
+    "label": "AirGradient sensor 2, Chiang Mai",
+    "openaq_id": "L2926254"
    },
    {
-    "station_id": "L6225366",
     "brand": "AirGradient",
-    "name": "Sriphum",
     "city": "Chiang Mai",
-    "country": "TH",
     "pair_days": 20,
     "transfer": false,
-    "why_not": "fewer than 60 pair-days"
+    "rmse_raw": null,
+    "rmse_corrected": null,
+    "lowered": null,
+    "why_not": "fewer than 60 pair-days",
+    "label": "AirGradient sensor 3, Chiang Mai",
+    "openaq_id": "L6225366"
    },
    {
-    "station_id": "L6244503",
     "brand": "AirGradient",
-    "name": "Thairoj Pharmacy",
     "city": "Chiang Rai",
-    "country": "TH",
     "pair_days": 77,
+    "transfer": true,
     "rmse_raw": 13.193448098479514,
     "rmse_corrected": 64.80924290025322,
     "lowered": false,
-    "transfer": true
+    "why_not": null,
+    "label": "AirGradient sensor, Chiang Rai",
+    "openaq_id": "L6244503"
    },
    {
-    "station_id": "L1894639",
     "brand": "Clarity",
-    "name": "Jakarta",
     "city": "Jakarta",
-    "country": "ID",
     "pair_days": 292,
+    "transfer": true,
     "rmse_raw": 4.949509834593697,
     "rmse_corrected": 14.487055288406726,
     "lowered": false,
-    "transfer": true
+    "why_not": null,
+    "label": "Clarity sensor, Jakarta Marunda",
+    "openaq_id": "L1894639"
    }
-  ]
+  ],
+  "jakarta": [
+   {
+    "rmse_raw": 4.949509834593697,
+    "rmse_corrected": 14.487055288406726,
+    "lowered": false,
+    "pair_days": 292,
+    "label": "Clarity sensor, Jakarta Marunda",
+    "openaq_id": "L1894639"
+   }
+  ],
+  "note": "Jakarta Marunda's partner monitor is tagged reference by OpenAQ; that has not been verified here."
  },
  {
   "id": "G-A10",
@@ -2473,59 +2046,7 @@
   "outcome": "agrees",
   "status": "pass",
   "not_testable_reason": null,
-  "run_history": [
-   {
-    "computed": "2026-09-25T22:30:45Z",
-    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": null
-   },
-   {
-    "computed": "2026-09-26T00:16:44Z",
-    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
-   },
-   {
-    "computed": "2026-09-26T01:46:26Z",
-    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
-   },
-   {
-    "computed": "2026-09-26T06:57:49Z",
-    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
-    "outcome": "agrees",
-    "status": "pass",
-    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
-   }
-  ],
   "computed": "2026-09-26T06:57:49Z",
-  "runs": [
-   {
-    "label": "25 September, 22:30 UTC",
-    "outcome": "Agrees",
-    "reason": "before any model was fitted"
-   },
-   {
-    "label": "26 September, 00:16 UTC",
-    "outcome": "Agrees",
-    "reason": "after the fault-code correction"
-   },
-   {
-    "label": "26 September, 01:46 UTC",
-    "outcome": "Agrees",
-    "reason": "after a correction to the generated sentences"
-   },
-   {
-    "label": "26 September, 06:57 UTC",
-    "outcome": "Agrees",
-    "reason": "after a second correction to the generated sentences"
-   }
-  ],
   "words": {
    "label": "Agrees",
    "gloss": "met the pass mark fixed in advance",
@@ -2536,39 +2057,29 @@
    "q": "Does the same approach estimate NO2 in Thai provinces it did not see?"
   },
   "finding": "In 55 Thai units with enough NO2 days, the median skill against GEOS-CF's own NO2 was +0.34.",
-  "decisions": [
+  "reader_finding": "For NO2 inside Thailand the same approach beat GEOS-CF's own NO2: in 55 Thai provinces with enough NO2 days, the median cut in error was 34%.",
+  "reader_title": "NO2 in Thai provinces the model has not seen",
+  "tested": "the boosted trees, for NO2",
+  "m1_beside": null,
+  "sensitivities": [],
+  "runs": [
    {
-    "id": "D1",
-    "text": "Thai hold-out units are the provinces with Thai reference readings in the table (the six provinces of greater Bangkok count as one unit), sorted alphabetically; each unit's fold is its position in that list, counted in tens. The same folds serve PM2.5, the range models and NO2.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-25T22:30:45Z",
+    "outcome": "agrees"
    },
    {
-    "id": "D3",
-    "text": "The number of trees is the median of the ten folds' best iterations, rounded half up to a whole number.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T00:16:44Z",
+    "outcome": "agrees"
    },
    {
-    "id": "D4",
-    "text": "Out-of-fold predictions (M2, the two quantile models, NO2) come from models refitted on the other nine folds with the fixed n_estimators, not from the early-stopped models, whose stopping point saw the fold being predicted. M1's out-of-fold predictions come from the same folds.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T01:46:26Z",
+    "outcome": "agrees"
    },
    {
-    "id": "D5",
-    "text": "Early stopping validates on the left-out Thai fold, carrying the same weights as training, with LightGBM's default l2 metric on the log1p scale.",
-    "when": "2026-09-25T20:05Z"
-   },
-   {
-    "id": "D8",
-    "text": "The weights 1/sqrt(station-days of the unit) apply to fitting: M1's least squares, every LightGBM fit and its early-stopping loss. Every score (RMSE, skill, coverage, CSI, the conformal quantile) is unweighted over station-days, as the rules are written.",
-    "when": "2026-09-25T20:05Z"
-   },
-   {
-    "id": "D22",
-    "text": "The NO2 rows are Thai reference station-days with measured NO2 and GEOS-CF NO2; their weights count NO2 station-days per unit; the number of trees is chosen for NO2 by the same early-stopping rule.",
-    "when": "2026-09-25T20:05Z"
+    "computed": "2026-09-26T06:57:49Z",
+    "outcome": "agrees"
    }
   ],
-  "sensitivities": [],
   "median_skill": 0.3409982102618083,
   "units_scored": 55,
   "units_total": 65,

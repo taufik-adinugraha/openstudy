@@ -1,18 +1,19 @@
 ---
-// air-ASEAN in plain language. Straight sentences, answer first. Every figure, outcome word and direction
-// comes from the records the pipeline wrote (web/src/data/*.json); nothing here is typed. Measurement only.
+// air-ASEAN in plain language. Straight sentences, answer first. Every figure, outcome word and direction comes
+// from the records the pipeline wrote (web/src/data/*.json); nothing here is typed. Measurement only.
 import "../styles/tokens.css";
 import "../styles/case.css";
 import OPS from "../data/operational.json";
 import { glossaryFor } from "../data/glossary.js";
 import __src from "./plain.astro?raw";
+import __hero from "../components/HeroMap.astro?raw";
 import S from "../data/summary.json";
 import C from "../data/checks.json";
-import L from "../data/ladder.json";
 import E from "../data/estimates.json";
+import H from "../data/hero.json";
 import Pill from "../components/Pill.astro";
 import HeroMap from "../components/HeroMap.astro";
-import { f, sg, pc, n, word, Word, of, join, UG } from "../lib/fmt.js";
+import { f, pc, n, word, Word, of, join, UG } from "../lib/fmt.js";
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
@@ -21,16 +22,25 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const R = S.rungs;
 const rung = S.chosen.rung;
 const FR = S.freshness;
+const A = S.answer;
 const BY = Object.fromEntries(C.map((c) => [c.id, c]));
+const g1 = BY["G-A1"];
+const m1 = g1.m1_judged_by_this_rule;
+const rows = g1.per_city.filter((c) => c.n);
+const neither = rows.filter((c) => c.rmse_m1 >= c.rmse_m0 && c.rmse_m2 >= c.rmse_m0).map((c) => c.city);
+const first = S.first_run_record;
+const g1first = first?.gates.find((g) => g.id === "G-A1");
 const unscored = E.points.filter((p) => !p.monitor).map((p) => p.city);
-const rungKeys = Object.keys(R);
-const g1first = S.first_run_record?.gates.find((g) => g.id === "G-A1");
-const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)), S.lead, S.rungs, S.does_not_show,
-  C.map((c) => [c.name, c.plain, c.finding]), [OPS.scope, OPS.blocker, OPS.needs]);
-const DESC = `${S.lead.plain_open} ${S.lead.sentences[0]}`;
+const rungKeys = ["m0", "m1", "m2"];
+const plainWhat = { m0: "GEOS-CF's own number at the monitor's grid cell, with no learning.", m1: R.m1.what, m2: R.m2.what };
+const measuredBy = S.credits_measured.replace(/^Measured values: /, "").replace(/, through OpenAQ\.$/, "");
+const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)), S.answer, S.fix, S.does_not_show, S.checks_intro,
+  C.map((c) => [c.reader_title, c.plain, c.reader_finding, c.m1_beside]), [OPS.scope, OPS.blocker, OPS.needs],
+  __hero.slice(__hero.indexOf("\n---", 3)), H.season);
+const DESC = A.desc;
 ---
 <html lang="en" data-case="airasean" data-theme="dark">
-  <head>
+    <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -56,74 +66,89 @@ const DESC = `${S.lead.plain_open} ${S.lead.sentences[0]}`;
       <span class="stamp">PLAIN LANGUAGE</span>
     </header>
 
+
     <main id="content">
       <section class="hero">
         <p class="eyebrow">Air pollution in Southeast Asian cities · written for anyone</p>
         <h1>{S.question}</h1>
-        <p class="standfirst"><b>{S.lead.plain_open}</b> {S.lead.sentences[0]}</p>
-        <p class="standfirst sub">{S.lead.sentences[1]} {S.lead.sentences[2]}</p>
+        <p class="standfirst"><b>{A.opener}</b> {A.part1}</p>
+        <p class="standfirst sub">{A.part2} {A.tally}</p>
         {g1first && g1first.changed && (
-          <p class="standfirst sub">This answer follows a correction to the input data, explained below. Before it, the same test
-            {" "}{g1first.words.plain}.</p>
+          <p class="standfirst sub">This answer follows a correction to the input data, <a href="#correction">explained below</a>. Before
+            it, the same test {g1first.words.plain}.</p>
         )}
         <HeroMap still />
       </section>
 
       <article class="col">
         <h2>What was tested</h2>
-        <p>Thailand runs many government air monitors, and they report every hour. Most other cities in Southeast Asia have
-          only one or two reference monitors, often at a US embassy. The question is whether a model that learns only from
-          Thailand's monitors can estimate each day's fine-particle pollution, PM2.5, in cities it has never seen.</p>
+        <p>Thailand runs many government air monitors, and they report every hour. In the open archive used here (OpenAQ),
+          {" "}{word(S.single_monitor.n)} of the {word(S.single_monitor.of)} cities outside Thailand have a single reference monitor with
+          enough data. The question is whether a model that learns only from Thailand's monitors can estimate each day's fine-particle
+          pollution, PM2.5, in cities it has never seen.</p>
         <p>{Word(rungKeys.length)} models were tried, from the simplest to the most complex:</p>
-        <ul>{rungKeys.map((k) => <li><b>{R[k].name[0].toUpperCase() + R[k].name.slice(1)} ({R[k].code}).</b> {R[k].what}</li>)}</ul>
-        <p>The models learned from {n(S.rows.thai_pm25)} days of readings at Thai monitors (counting each monitor's day once),
-          across {S.rows.thai_units} areas (provinces, with greater Bangkok counted as one). They were then scored on {n(S.scored)} monitor-days in {word(S.n_cities)} cities
-          outside Thailand: {join(S.cities)}. No reading from those cities was used to build or tune any model.</p>
-        <p>Each check, and the result that would count as passing or failing, was written down and committed before any
-          model was fitted (commit {S.prereg_commit}).</p>
+        <ul>{rungKeys.map((k) => <li><b>{R[k].name[0].toUpperCase() + R[k].name.slice(1)}.</b> {plainWhat[k]}</li>)}</ul>
+        <p>The models learned from {n(S.rows.thai_pm25)} station-days at Thai monitors (one monitor on one day counts once), across
+          {" "}{S.rows.thai_units} areas: provinces, with greater Bangkok counted as one. They were then scored on {n(S.scored)} station-days
+          in {word(S.n_cities)} cities outside Thailand: {join(S.cities)}. No reading from those cities was used to build or tune any model.
+          The rule for which model the dashboard shows does use their scores: it takes the simplest model that passes the first check.</p>
+        <p>Each check, and the result that would count as passing or failing, was written down and saved in a dated record before any
+          model was fitted.</p>
 
         <h2>How accurate it is</h2>
-        <p>{BY["G-A1"].finding}</p>
+        <p>The simple correction beat GEOS-CF in {of(m1.cities_lower, m1.cities)} cities, with a median cut in error of {pc(m1.median_skill)}
+          {" "}across the eight. The boosted trees beat GEOS-CF in {of(g1.cities_lower, g1.cities)}, with a median cut of {pc(g1.median_skill)}.
+          {neither.length ? ` Neither trained model beat GEOS-CF in ${join(neither)}.` : ""} {A.level}</p>
         <p>The table gives each model's typical daily error in each city, in {UG}: smaller is better.</p>
         <div class="tw"><table class="vals">
           <caption>Typical daily error (RMSE) in each city the models never saw, {UG}</caption>
-          <thead><tr><th scope="col">City</th>{rungKeys.map((k) => <th scope="col">{R[k].name}</th>)}</tr></thead>
-          <tbody>{L.cities.filter((c) => c.n).map((c) => (<tr><th scope="row" class="l">{c.city}</th>{rungKeys.map((k) => <td>{f(c[`rmse_${k}`], 1)}</td>)}</tr>))}</tbody>
+          <thead><tr><th scope="col">City</th>{rungKeys.map((k) => <th scope="col">{R[k].name[0].toUpperCase() + R[k].name.slice(1)}</th>)}</tr></thead>
+          <tbody>{rows.map((c) => (<tr><th scope="row" class="l">{c.city}</th>{rungKeys.map((k) => <td>{f(c[`rmse_${k}`], 1)}</td>)}</tr>))}</tbody>
         </table></div>
-        <p>The dashboard shows the {R[rung].name}. The rule, fixed in advance, picks the simplest model that passes the first
-          check. {S.chosen.m1_outcome === S.chosen.m2_outcome ? `The simple correction and the boosted trees both ${S.chosen.m1_words.plain} it, so the simpler one is shown.` : `On that check, the simple correction ${S.chosen.m1_words.gloss}, and the boosted trees ${S.chosen.m2_words.gloss}.`}</p>
+        <p class="tw-hint">Scroll the table sideways for more columns.</p>
+        <p>The dashboard shows the {R[rung].name}. The rule, fixed in advance, picks the simplest model that passes the first check.
+          {" "}{S.chosen.m1_outcome === S.chosen.m2_outcome ? `The simple correction and the boosted trees both ${S.chosen.m1_words.plain} it, so the simpler one is shown.` : `The simple correction ${S.chosen.m1_words.plain} it and the boosted trees ${S.chosen.m2_words.plain} it.`}</p>
 
         <h2>How sure it is</h2>
-        <p>Every estimate comes with a range meant to hold the true value on {S.range_pct}% of days. {BY["G-A4"].finding}</p>
+        <p>{BY["G-A4"].reader_finding} {A.no_range}</p>
+
+        <h2>Days above Thailand's 24-hour standard</h2>
+        <p>{A.high_days}</p>
+        <p>{BY["G-A8"].reader_finding}</p>
 
         <h2>Where it holds up, and where it does not</h2>
-        <p>{BY["G-A5"].finding}</p>
-        <p>{BY["G-A6"].finding}</p>
-        <p>On unhealthy days, when PM2.5 is above {f(S.exceed_ug, 1)} {UG}: {BY["G-A8"].finding}</p>
-        <p>When GEOS-CF's newer version feeds the model: {BY["G-A7"].finding}</p>
+        <p><b>{S.checks_intro.split(". ")[0]}.</b></p>
+        <p>{BY["G-A5"].reader_finding}</p>
+        <p>{BY["G-A6"].reader_finding}</p>
+        <p>{BY["G-A7"].reader_finding}</p>
+        <p>{BY["G-A3"].reader_finding}</p>
 
         <h2>The {word(S.n_checks)} checks</h2>
+        <p class="small">{S.status_note}</p>
         <ol class="checks">
           {C.map((c) => (
             <li>
-              <span class="cname">{c.name}</span>
+              <span class="cname">{c.plain.q}</span>
               <Pill status={c.status} words={c.words} />
-              <span class="cwhat">{c.plain.q} {c.finding}</span>
+              <span class="cwhat">{c.reader_finding}</span>
+              <span class="creg">Registered as: {c.name}</span>
             </li>
           ))}
         </ol>
-        <p class="small">{S.status_note_reader}</p>
-        {S.first_run_record && (
-          <p>One fault in the input data was found after the first results, and corrected: some embassy monitors report the value
-            {" "}{f(S.airnow_fault_ug, 0)} {UG} as a fault code, and days carrying it had been counted as real readings. The results
-            from before the correction are on the technical page.
-            {" "}{S.first_run_record.n_changed ? `${Word(S.first_run_record.n_changed)} of the ${word(S.n_checks)} outcomes changed.` : `None of the ${word(S.n_checks)} outcomes changed.`}</p>
+
+        {first && (
+          <>
+            <h2 id="correction">A data fix after the first results</h2>
+            <p>{S.fix.what}</p>
+            <p>{S.fix.changed} {S.fix.same}</p>
+            <p><a href={`${CASE_BASE}/article/#fix`}>The technical article</a> gives the sources for the fault value, the results from before the fix and other ways of doing it.</p>
+          </>
         )}
 
         <h2>How current the estimates are</h2>
         <p>The latest estimate is for {FR.last_estimate_label}, {FR.lag_days} days before this page was last updated on
-          {" "}{FR.built_label}. The estimates cannot be more recent than GEOS-CF's public replay, the model's main input,
-          which ends on {FR.v2_last_label}. {unscored.length ? `${join(unscored)} has no reference monitor, so its estimates are shown and never scored.` : ""}</p>
+          {" "}{FR.built_label}. The estimates cannot be more recent than GEOS-CF's public replay, the model's main input, which ends
+          on {FR.v2_last_label}. {unscored.length ? `${join(unscored)} has no reference monitor, so its estimates are shown and never scored.` : ""}</p>
 
         <h2>What this does not show</h2>
         <ul>{S.does_not_show.map((t) => <li>{t}</li>)}</ul>
@@ -150,9 +175,10 @@ const DESC = `${S.lead.plain_open} ${S.lead.sentences[0]}`;
           <a href={`${CASE_BASE}/article/`}>The technical article</a> ·
           <a href="/work/">All questions</a>
         </p>
-        <p class="foot">{S.author}. Ground readings through OpenAQ; model input from NASA GEOS-CF, NASA POWER and NASA FIRMS.
-          The checks were fixed in commit {S.prereg_commit}, and the code and data were fingerprinted before any model was
-          fitted, and again after each correction. Figures are rounded for reading; every result was decided on unrounded numbers.</p>
+        <p class="foot">{S.author}. Ground readings through OpenAQ, mostly from {measuredBy}. Model inputs from NASA GEOS-CF, NASA
+          POWER and NASA FIRMS. The checks were written down before any model was fitted, and a digital fingerprint of the code and
+          data was taken then and again after the data fix. Figures are rounded for reading; every result was decided on unrounded
+          numbers.</p>
         <p class="fixme">
           <b>Found something wrong on this page?</b>
           <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
@@ -163,7 +189,7 @@ const DESC = `${S.lead.plain_open} ${S.lead.sentences[0]}`;
       </article>
     </main>
 
-    <nav class="viewnav" aria-label="Views of this case, and all cases">
+        <nav class="viewnav" aria-label="Views of this case, and all cases">
       <a class="home" href="/work/">All cases</a>
       <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
       <a aria-current="page" class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
@@ -184,16 +210,16 @@ const DESC = `${S.lead.plain_open} ${S.lead.sentences[0]}`;
     <style is:global>
       body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Newsreader", Georgia, serif; }
       *, *::before, *::after { box-sizing: border-box; }
-      .bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px);
+      header.bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px);
         display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--hairline);
         font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem;
         padding-left: max(1.4rem, calc((100% - 44rem) / 2)); padding-right: max(1.4rem, calc((100% - 44rem) / 2)); }
-      .bar a { color: var(--accent); text-decoration: none; }
-      .bar .home { font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; margin-right: auto; padding-right: 1rem;
+      header.bar a { color: var(--accent); text-decoration: none; }
+      header.bar .home { font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; margin-right: auto; padding-right: 1rem;
         display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); }
-      .bar .home .mark { display: block; flex: 0 0 auto; }
-      .bar .home .tld { color: var(--accent); }
-      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      header.bar .home .mark { display: block; flex: 0 0 auto; }
+      header.bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { header.bar .home .words { display: none; } }
       .stamp { color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; line-height: 1; }
       main { padding: 1.7rem 1rem 5rem; }
       .hero { max-width: 44rem; margin: 0 auto; padding-top: clamp(12px, 3vh, 32px); }
@@ -213,6 +239,7 @@ const DESC = `${S.lead.plain_open} ${S.lead.sentences[0]}`;
       ol.checks li { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.8rem; align-items: center; padding: 0.8rem 1rem;
         border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
       ol.checks .cname { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.98rem; }
+      ol.checks .creg { grid-column: 1 / -1; font-size: 0.82rem; color: var(--ink-muted); font-family: "IBM Plex Sans", sans-serif; }
       ol.checks .cwhat { grid-column: 1 / -1; font-size: 0.96rem; color: var(--ink-muted); line-height: 1.55; }
       .hero-map .caption, .hero-map .readout { font-family: "IBM Plex Sans", sans-serif; }
       .glossary { border: 1px solid var(--hairline); margin: 2.4rem 0 0; }

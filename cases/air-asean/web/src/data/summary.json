@@ -1,17 +1,23 @@
 {
- "question": "Can a model trained on Thailand's monitors estimate daily PM2.5 in Southeast Asian cities it has never seen?",
+ "question": "Can a model trained ONLY on Thailand's reference monitors estimate daily PM2.5 in Southeast Asian cities it has never seen, better than the physics model it starts from, and say honestly how unsure it is?",
+ "question_short": "Air Across ASEAN",
  "author": "Analysis: Taufik Adi Nugraha (openstudy.id)",
+ "answer": {
+  "opener": "Partly.",
+  "part1": "Once readings at a monitor's fault value (985 µg/m³) were removed, the simple correction the dashboard shows cut the daily PM2.5 error of GEOS-CF, NASA's air-chemistry model, in seven of eight cities outside Thailand; across the eight cities, the median cut was 38%. The boosted trees did not beat the simple correction (five of the eight cities favoured the simple one).",
+  "part2": "It cannot yet say honestly how unsure it is. The 80% ranges we tested held the measured value on only about 50% of days outside Thailand, and on days above Thailand's 24-hour standard the shown estimate usually reads too low: it flagged 30% of them.",
+  "qualifier": "Before the fault readings were removed, the first run found this test inconclusive and would have shown GEOS-CF as it stands.",
+  "tally": "Of the ten checks set in advance, three passed, five failed and two were inconclusive.",
+  "card": "Partly. Once a monitor fault value was removed, a simple correction of NASA's GEOS-CF air-chemistry model, trained only on Thailand's monitors, cut its daily PM2.5 error in seven of eight cities outside Thailand (a median cut of 38%). It cannot yet say how unsure it is: the ranges tested held the measured value on about 50% of days, and it reads too low on days above Thailand's 24-hour standard. Before that fix, the first run chose GEOS-CF as it stands.",
+  "level": "Most of the gain is a level correction. GEOS-CF reads 3.4 times the measured value in Hanoi on average, and between 2.7 and 4.1 times in every month; the simple correction scales it down.",
+  "high_days": "On days above Thailand's 24-hour standard (37.5 µg/m³), the shown estimate usually reads too low: it flagged 30% of such days. Raw GEOS-CF flagged 92%, but it reads high on most days, clean ones included. Pooled over the six cities with enough such days, the critical success index was 0.27 for the shown estimate against 0.43 for GEOS-CF (1 would be perfect).",
+  "no_range": "No uncertainty range is shown. The 80% ranges we tested held the measured value on only 50% of days outside Thailand, so they are not a reliable guide.",
+  "lead_text": "Partly. Once readings at a monitor's fault value (985 µg/m³) were removed, the simple correction the dashboard shows cut the daily PM2.5 error of GEOS-CF, NASA's air-chemistry model, in seven of eight cities outside Thailand; across the eight cities, the median cut was 38%. The boosted trees did not beat the simple correction (five of the eight cities favoured the simple one). It cannot yet say honestly how unsure it is. The 80% ranges we tested held the measured value on only about 50% of days outside Thailand, and on days above Thailand's 24-hour standard the shown estimate usually reads too low: it flagged 30% of them.",
+  "desc": "Partly. Once readings at a monitor's fault value (985 µg/m³) were removed, the simple correction the dashboard shows cut the daily PM2.5 error of GEOS-CF, NASA's air-chemistry model, in seven of eight cities outside Thailand; across the eight cities, the median cut was 38%. The boosted trees did not beat the simple correction (five of the eight cities favoured the simple one). Before the fault readings were removed, the first run found this test inconclusive and would have shown GEOS-CF as it stands."
+ },
+ "answer_card": "Partly. Once a monitor fault value was removed, a simple correction of NASA's GEOS-CF air-chemistry model, trained only on Thailand's monitors, cut its daily PM2.5 error in seven of eight cities outside Thailand (a median cut of 38%). It cannot yet say how unsure it is: the ranges tested held the measured value on about 50% of days, and it reads too low on days above Thailand's 24-hour standard. Before that fix, the first run chose GEOS-CF as it stands.",
  "lead": {
-  "opener": "Yes, better than the physics model it starts from.",
-  "plain_open": "Yes.",
-  "sentences": [
-   "In seven of eight cities it had never seen, the boosted-tree model's daily PM2.5 error was lower than GEOS-CF's. In the median city, its error was 31% lower.",
-   "The dashboard shows the simple correction (M1), the simplest model that passed the same test.",
-   "Its 80% ranges held the measured value on 50% of days, averaged over the cities; one of the eight cities was inside the band set in advance (70% to 90%).",
-   "Its errors were not larger on the days least like Thailand's: the least-alike fifth of days had a typical error 0.92 times the most-alike fifth's.",
-   "Of the ten checks set in advance, three passed, five failed and two were inconclusive or not testable."
-  ],
-  "answer": "Yes, better than the physics model it starts from. In seven of eight cities it had never seen, the boosted-tree model's daily PM2.5 error was lower than GEOS-CF's. In the median city, its error was 31% lower. The dashboard shows the simple correction (M1), the simplest model that passed the same test."
+  "answer": "Partly. Once a monitor fault value was removed, a simple correction of NASA's GEOS-CF air-chemistry model, trained only on Thailand's monitors, cut its daily PM2.5 error in seven of eight cities outside Thailand (a median cut of 38%). It cannot yet say how unsure it is: the ranges tested held the measured value on about 50% of days, and it reads too low on days above Thailand's 24-hour standard. Before that fix, the first run chose GEOS-CF as it stands."
  },
  "counts": {
   "pass": 3,
@@ -39,17 +45,30 @@
  "freeze": {
   "digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
   "short": "0f36f51e028a",
-  "frozen": "2026-09-26T01:47:28Z",
-  "frozen_label": "2026-09-26 01:47:28 UTC",
+  "frozen_label": "26 September 2026, 01:47 UTC",
   "freezes": 4
  },
- "first_run": "2026-09-25T20:28:09Z",
- "first_run_label": "2026-09-25 20:28:09 UTC",
- "this_run": "2026-09-26T01:47:29Z",
- "this_run_label": "2026-09-26 01:47:29 UTC",
  "first_freeze": {
   "digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-  "frozen_label": "2026-09-25 20:28:07 UTC"
+  "frozen_label": "25 September 2026, 20:28 UTC"
+ },
+ "timing": {
+  "registration": {
+   "commit": "1003fb1",
+   "time": "2026-09-25T19:49:54Z",
+   "label": "25 September 2026, 19:49 UTC"
+  },
+  "decisions": {
+   "commit": "c9cfede",
+   "time": "2026-09-25T20:21:51Z",
+   "label": "25 September 2026, 20:21 UTC"
+  },
+  "data_fix": {
+   "commit": "d1031be",
+   "time": "2026-09-25T22:33:15Z",
+   "label": "25 September 2026, 22:33 UTC"
+  },
+  "refreeze_label": "25 September 2026, 22:33 UTC"
  },
  "prereg_commit": "1003fb1",
  "phase_a_commit": "4225e4d",
@@ -122,16 +141,15 @@
    "plain": "has not run"
   }
  },
- "status_note": "A check's status follows from its outcome: agrees is pass, disagrees is fail, and inconclusive or not testable is disclosed. The status describes the check, not the model's worth anywhere else.",
+ "status_note": "Each check is marked Agrees (it met the pass mark set in advance), Disagrees (it met the fail mark), Inconclusive (in between) or Not testable. Each mark applies only to what that check tested.",
+ "checks_intro": "These checks test the boosted-tree model, not the simple correction the dashboard shows. Where the simple correction was also measured the same way, its result is given beside the check; those figures were added after the results and decide nothing.",
+ "tension": "No held-out city's data entered any model fit or tuning. The registered rule for which model the dashboard shows does use their scores: it takes the simplest model that passes the first check.",
  "freshness": {
   "last_estimate": "2026-08-31",
   "last_estimate_label": "31 August 2026",
-  "built": "2026-09-26T06:57:52Z",
   "built_label": "26 September 2026",
   "lag_days": 26,
-  "v1_last": "2026-01-02",
   "v1_last_label": "2 January 2026",
-  "v2_last": "2026-08-31",
   "v2_last_label": "31 August 2026",
   "window_days": 92
  },
@@ -252,10 +270,7 @@
   "m1": 18.21965289577333,
   "m2": 19.86541547834828
  },
- "air4thai_first_label": "30 April 2021",
  "before_training_label": "1 May 2021",
- "start_label": "1 January 2018",
- "end_label": "24 September 2026",
  "does_not_show": [
   "No satellite measurements of aerosol or NO2 were used; the model sees aerosols only through GEOS-CF.",
   "Cambodia and Brunei get no score. Neither has a reference monitor in the data. Phnom Penh gets estimates only.",
@@ -263,46 +278,168 @@
   "Image and sequence models were not tried; nothing here claims what they would do.",
   "A score is an average over station-days at monitors. It does not say how accurate an estimate is between monitors, or on a single day.",
   "The estimates are not a forecast and not a real-time feed. They run as far behind as GEOS-CF's public replay.",
-  "Nothing here says what anyone should do about the air."
+  "Nothing here says what anyone should do about the air.",
+  "The estimates shown caught about 30% of days above Thailand's 24-hour standard."
  ],
- "amendments": [
-  {
-   "id": "A1",
-   "date": "2026-09-25",
-   "date_label": "25 September 2026",
-   "when_label": "25 September 2026, 22:35 UTC",
-   "kind": "input data",
-   "short": "days when an embassy monitor reported the fault code 985 µg/m³ no longer count as readings",
-   "reason": "after the fault-code correction",
-   "change": "A station-day whose hourly values include 985 µg/m³ is not a valid PM2.5 day. 985 is a fault code in the AirNow feeds (US embassy and consulate monitors): 349 station-days carry it, all in the held-out cities (Viet Nam 240, Indonesia 77, Lao PDR 32), 148 of them in every hour, so their daily means were 985 µg/m³ or a blend of it with real readings. The registered validity range (0 to 1,000 µg/m³ for the daily mean) did not catch it. No Thai training row carries it, so no model changes; the held-out scores, and every check that reads them, are recomputed under a new fingerprint. No threshold, feature or parameter changes. The outcomes from before the correction are kept with each check and published beside the new ones."
+ "single_monitor": {
+  "n": 5,
+  "of": 8,
+  "cities": [
+   "Ho Chi Minh City",
+   "Kuala Lumpur",
+   "Metro Manila",
+   "Vientiane",
+   "Yangon"
+  ]
+ },
+ "airnow_fault_ug": 985.0,
+ "fix": {
+  "what": "After the first results, one fault in the input data was found and fixed. 349 held-out station-days carried hourly readings of 985 µg/m³, 148 of them in every hour. That is the full-scale value a Met One BAM-1020 monitor stores when a reading is invalid (or off its scale), and here it came from three US embassy and consulate monitors in the AirNow feed: Ho Chi Minh City 240, Jakarta 77 and Vientiane 32. Those days had been counted as real readings. They are now left out.",
+  "changed": "Two of the ten outcomes changed: “Beats GEOS-CF in cities it never saw” went from Inconclusive to Agrees and “Another country is not much harder than another Thai province” went from Disagrees to Inconclusive.",
+  "same": "No model, check or pass mark changed; only which days were scored. Before the fix, the rule would have shown GEOS-CF's own number on the dashboard.",
+  "robust": "Other ways of removing the value give the same outcome for the first check and the same model, except dropping only the days at 985 in every hour. The result for another country against a Thai province depends on the choice (share of gain kept 23% to 49%).",
+  "left_in": "Other questionable values were left in: 163 held-out days where every hour has the same value, four days filled with zeros and ten days at the instrument floor of −15 µg/m³ (all in Yangon); also 628 same-value days in the Thai training data. Removing the held-out ones would have raised the scores: the boosted trees' median cut in error would be 41% instead of 31%.",
+  "timing": {
+   "fix_commit": {
+    "commit": "d1031be",
+    "time": "2026-09-25T22:33:15Z"
+   },
+   "refreeze": {
+    "frozen": "2026-09-25T22:33:27Z",
+    "digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f"
+   },
+   "fix_commit_label": "25 September 2026, 22:33 UTC"
   },
-  {
-   "id": "A2",
-   "date": "2026-09-26",
-   "date_label": "26 September 2026",
-   "when_label": "26 September 2026, 00:25 UTC",
-   "kind": "wording only; nothing recomputed",
-   "short": "a grammar correction to the generated sentences; no number changed",
-   "reason": "after a correction to the generated sentences",
-   "change": null
-  },
-  {
-   "id": "A3",
-   "date": "2026-09-26",
-   "date_label": "26 September 2026",
-   "when_label": "26 September 2026, 01:50 UTC",
-   "kind": "wording only; nothing recomputed",
-   "short": "a second grammar correction to the generated sentences; no number changed",
-   "reason": "after a second correction to the generated sentences",
-   "change": null
-  }
- ],
+  "rules": [
+   {
+    "label": "the registered rule alone, as in the first run",
+    "rows": 21091,
+    "thai_dropped": 0,
+    "ga1": "Inconclusive",
+    "ga1_lower": 6,
+    "ga1_skill": 0.07866995024841555,
+    "m1": "Inconclusive",
+    "m1_skill": 0.13913343843721288,
+    "chosen": "GEOS-CF raw",
+    "ga3": "Disagrees",
+    "ga3_ratio": 0.1260272455765554
+   },
+   {
+    "label": "no hour at 985 µg/m³ (the correction published)",
+    "rows": 20742,
+    "thai_dropped": 0,
+    "ga1": "Agrees",
+    "ga1_lower": 7,
+    "ga1_skill": 0.3084027587096122,
+    "m1": "Agrees",
+    "m1_skill": 0.3847989441149257,
+    "chosen": "simple correction",
+    "ga3": "Inconclusive",
+    "ga3_ratio": 0.4940533213209482
+   },
+   {
+    "label": "no hour at or above 900",
+    "rows": 20742,
+    "thai_dropped": 2,
+    "ga1": "Agrees",
+    "ga1_lower": 7,
+    "ga1_skill": 0.3084027587096122,
+    "m1": "Agrees",
+    "m1_skill": 0.3847989441149257,
+    "chosen": "simple correction",
+    "ga3": "Inconclusive",
+    "ga3_ratio": 0.4940533213209482
+   },
+   {
+    "label": "no hour above 500",
+    "rows": 20734,
+    "thai_dropped": 6,
+    "ga1": "Agrees",
+    "ga1_lower": 7,
+    "ga1_skill": 0.3084027587096122,
+    "m1": "Agrees",
+    "m1_skill": 0.3850183532909862,
+    "chosen": "simple correction",
+    "ga3": "Inconclusive",
+    "ga3_ratio": 0.4940533213209482
+   },
+   {
+    "label": "daily mean at most 500",
+    "rows": 20910,
+    "thai_dropped": 1,
+    "ga1": "Agrees",
+    "ga1_lower": 7,
+    "ga1_skill": 0.22615599114150503,
+    "m1": "Agrees",
+    "m1_skill": 0.2927633984291666,
+    "chosen": "simple correction",
+    "ga3": "Disagrees",
+    "ga3_ratio": 0.36229610599981005
+   },
+   {
+    "label": "daily mean at most 300",
+    "rows": 20884,
+    "thai_dropped": 32,
+    "ga1": "Agrees",
+    "ga1_lower": 7,
+    "ga1_skill": 0.2777672295806149,
+    "m1": "Agrees",
+    "m1_skill": 0.35417199754633977,
+    "chosen": "simple correction",
+    "ga3": "Inconclusive",
+    "ga3_ratio": 0.44138876773978986
+   },
+   {
+    "label": "daily mean at most 200",
+    "rows": 20875,
+    "thai_dropped": 161,
+    "ga1": "Agrees",
+    "ga1_lower": 7,
+    "ga1_skill": 0.29301653976812353,
+    "m1": "Agrees",
+    "m1_skill": 0.36448858600877665,
+    "chosen": "simple correction",
+    "ga3": "Inconclusive",
+    "ga3_ratio": 0.4656208351536055
+   },
+   {
+    "label": "drop only days at 985 in every hour",
+    "rows": 20943,
+    "thai_dropped": 0,
+    "ga1": "Inconclusive",
+    "ga1_lower": 6,
+    "ga1_skill": 0.1447009830945421,
+    "m1": "Agrees",
+    "m1_skill": 0.18944550541349148,
+    "chosen": "simple correction",
+    "ga3": "Disagrees",
+    "ga3_ratio": 0.23180726915474484
+   },
+   {
+    "label": "as published, and also drop same-value-all-day, zero-filled and −15-floor days",
+    "rows": 20566,
+    "thai_dropped": 628,
+    "ga1": "Agrees",
+    "ga1_lower": 7,
+    "ga1_skill": 0.4114554103125369,
+    "m1": "Agrees",
+    "m1_skill": 0.43477974060384944,
+    "chosen": "simple correction",
+    "ga3": "Inconclusive",
+    "ga3_ratio": 0.6591410300314107
+   }
+  ],
+  "sources": [
+   {
+    "text": "Met One Instruments, BAM 1020 Particulate Monitor Operation Manual, BAM 1020-9805 Rev C, pp. 50 and 78: with the default range and offset the largest value reported is 985 µg/m³, and any error that prevents a valid hourly measurement stores the full-scale value to mark the hour invalid."
+   },
+   {
+    "text": "Washington State Department of Ecology, Met One BAM 1020 Operating Procedure, Publication 17-02-005 (2024), section 6.2.3: the monitor records the full-scale value (985 µg/m³) whenever it detects an error, and such values are flagged invalid.",
+    "url": "https://apps.ecology.wa.gov/publications/SummaryPages/1702005.html"
+   }
+  ]
+ },
  "first_run_record": {
-  "freeze": {
-   "digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
-   "frozen": "2026-09-25T20:28:07Z",
-   "freezes": 1
-  },
   "counts": {
    "pass": 2,
    "fail": 6,
@@ -310,7 +447,6 @@
    "pending": 0
   },
   "chosen": "m0",
-  "chosen_code": "M0",
   "chosen_name": "GEOS-CF raw",
   "scored": 21091,
   "gates": [
@@ -318,15 +454,11 @@
     "id": "G-A1",
     "name": "Beats the physics model in cities it has never seen",
     "outcome": "inconclusive",
-    "status": "disclosed",
     "words": {
      "label": "Inconclusive",
      "gloss": "landed between the pass and fail marks fixed in advance",
      "plain": "could not decide"
     },
-    "finding": "In six of eight held-out cities the boosted trees' error (RMSE) was below GEOS-CF's; the median skill was +0.08. The simple correction, judged by the same rule, could not decide: lower in six cities, median skill +0.14.",
-    "now_outcome": "agrees",
-    "now_status": "pass",
     "now_words": {
      "label": "Agrees",
      "gloss": "met the pass mark fixed in advance",
@@ -338,15 +470,11 @@
     "id": "G-A2",
     "name": "The trees earn their place over a simple correction",
     "outcome": "disagrees",
-    "status": "fail",
     "words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
      "plain": "failed"
     },
-    "finding": "The boosted trees had lower error than the simple correction in three of eight cities, and the simple correction in five. The median gain was −0.01.",
-    "now_outcome": "disagrees",
-    "now_status": "fail",
     "now_words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
@@ -358,15 +486,11 @@
     "id": "G-A3",
     "name": "Another country is not much harder than another Thai province",
     "outcome": "disagrees",
-    "status": "fail",
     "words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
      "plain": "failed"
     },
-    "finding": "The median skill was +0.08 in the held-out cities and +0.62 in 70 Thai units scored out of fold: a ratio of 0.13.",
-    "now_outcome": "inconclusive",
-    "now_status": "disclosed",
     "now_words": {
      "label": "Inconclusive",
      "gloss": "landed between the pass and fail marks fixed in advance",
@@ -378,15 +502,11 @@
     "id": "G-A4",
     "name": "Its 80% ranges hold about 80% of days",
     "outcome": "disagrees",
-    "status": "fail",
     "words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
      "plain": "failed"
     },
-    "finding": "None of the eight cities had coverage between 70% and 90%. Averaged over the cities, the ranges held the measured value on 48% of days.",
-    "now_outcome": "disagrees",
-    "now_status": "fail",
     "now_words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
@@ -398,15 +518,11 @@
     "id": "G-A5",
     "name": "It is worse where the place is unlike Thailand, and says so",
     "outcome": "disagrees",
-    "status": "fail",
     "words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
      "plain": "failed"
     },
-    "finding": "Split into five equal groups by how unlike Thailand's training days they were, the typical error (log scale) went from 0.496 in the most-alike group to 0.444 in the least-alike: 0.89 times, with a rank correlation of −0.30.",
-    "now_outcome": "disagrees",
-    "now_status": "fail",
     "now_words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
@@ -418,15 +534,11 @@
     "id": "G-A6",
     "name": "It works on days before its training data begins",
     "outcome": "agrees",
-    "status": "pass",
     "words": {
      "label": "Agrees",
      "gloss": "met the pass mark fixed in advance",
      "plain": "passed"
     },
-    "finding": "In five cities with enough days on both sides, skill before its training data begins minus skill after had a median of 0.00.",
-    "now_outcome": "agrees",
-    "now_status": "pass",
     "now_words": {
      "label": "Agrees",
      "gloss": "met the pass mark fixed in advance",
@@ -438,15 +550,11 @@
     "id": "G-A7",
     "name": "The switch to GEOS-CF's new version does not break it",
     "outcome": "inconclusive",
-    "status": "disclosed",
     "words": {
      "label": "Inconclusive",
      "gloss": "landed between the pass and fail marks fixed in advance",
      "plain": "could not decide"
     },
-    "finding": "On 8,533 Thai station-days that both versions cover, the error was 5.2 µg/m³ with the old version's inputs and 6.0 with the new one's: a ratio of 1.15.",
-    "now_outcome": "inconclusive",
-    "now_status": "disclosed",
     "now_words": {
      "label": "Inconclusive",
      "gloss": "landed between the pass and fail marks fixed in advance",
@@ -458,15 +566,11 @@
     "id": "G-A8",
     "name": "It catches unhealthy days better than the physics model",
     "outcome": "disagrees",
-    "status": "fail",
     "words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
      "plain": "failed"
     },
-    "finding": "Six cities had enough unhealthy days to test. The trees' critical success index was higher than GEOS-CF's in none of the six; pooled, it was 0.18 against 0.44.",
-    "now_outcome": "disagrees",
-    "now_status": "fail",
     "now_words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
@@ -478,15 +582,11 @@
     "id": "G-A9",
     "name": "A low-cost sensor correction learned in Bangkok works elsewhere",
     "outcome": "disagrees",
-    "status": "fail",
     "words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
      "plain": "failed"
     },
-    "finding": "The Bangkok correction lowered the error at three of ten sensors elsewhere. At Jakarta Marunda it raised it, from 4.9 to 14.5 µg/m³.",
-    "now_outcome": "disagrees",
-    "now_status": "fail",
     "now_words": {
      "label": "Disagrees",
      "gloss": "met the fail mark fixed in advance",
@@ -498,15 +598,11 @@
     "id": "G-A10",
     "name": "NO2 in Thai provinces the model has not seen",
     "outcome": "agrees",
-    "status": "pass",
     "words": {
      "label": "Agrees",
      "gloss": "met the pass mark fixed in advance",
      "plain": "passed"
     },
-    "finding": "In 55 Thai units with enough NO2 days, the median skill against GEOS-CF's own NO2 was +0.34.",
-    "now_outcome": "agrees",
-    "now_status": "pass",
     "now_words": {
      "label": "Agrees",
      "gloss": "met the pass mark fixed in advance",
@@ -583,58 +679,19 @@
   ],
   "n_changed": 2
  },
- "status_note_reader": "Each check is marked Agrees (it met the pass mark fixed in advance), Disagrees (it met the fail mark fixed in advance), Inconclusive (in between) or Not testable. The mark describes the check, not the model's worth anywhere else.",
- "airnow_fault_ug": 985.0,
- "check_names": {
-  "G-A1": {
-   "name": "Beats the physics model in cities it has never seen",
-   "short": "beats the physics model",
-   "q": "Is the boosted-tree model more accurate than GEOS-CF in the cities it never saw?"
+ "fault_changed_count": 2,
+ "wording_note": "Two later corrections changed only the wording on the pages; no number or outcome changed.",
+ "credits_measured": "Measured values: Thailand's Pollution Control Department (Air4Thai) and Hanoi's city monitoring network, through OpenAQ.",
+ "revisions": [
+  {
+   "id": "A2",
+   "date": "2026-09-26",
+   "change": "The answer's sentence on the ranges said 'one of eight cities were'; it now agrees in number and names the registered band. wording.py is part of the frozen code, so this is a new freeze and a re-run, with the same models and the same numbers."
   },
-  "G-A2": {
-   "name": "The trees earn their place over a simple correction",
-   "short": "trees beat the simple correction",
-   "q": "Is the boosted-tree model more accurate than the simple correction?"
-  },
-  "G-A3": {
-   "name": "Another country is not much harder than another Thai province",
-   "short": "another country vs another province",
-   "q": "Does it keep most of its gain in other countries, compared with Thai provinces it did not see?"
-  },
-  "G-A4": {
-   "name": "Its 80% ranges hold about 80% of days",
-   "short": "80% ranges",
-   "q": "Do its 80% ranges hold the measured value on about 80% of days?"
-  },
-  "G-A5": {
-   "name": "It is worse where the place is unlike Thailand, and says so",
-   "short": "worse where unlike Thailand",
-   "q": "Is it less accurate on days whose conditions are unlike anything in its Thai training data?"
-  },
-  "G-A6": {
-   "name": "It works on days before its training data begins",
-   "short": "days before its training data",
-   "q": "Does it work as well on days before its Thai training data begins?"
-  },
-  "G-A7": {
-   "name": "The switch to GEOS-CF's new version does not break it",
-   "short": "GEOS-CF version switch",
-   "q": "Does it keep its accuracy when GEOS-CF's newer version feeds it?"
-  },
-  "G-A8": {
-   "name": "It catches unhealthy days better than the physics model",
-   "short": "unhealthy days",
-   "q": "Does it catch unhealthy days better than GEOS-CF?"
-  },
-  "G-A9": {
-   "name": "A low-cost sensor correction learned in Bangkok works elsewhere",
-   "short": "low-cost sensor correction",
-   "q": "Does a correction for low-cost sensors learned in Bangkok work in other places?"
-  },
-  "G-A10": {
-   "name": "NO2 in Thai provinces the model has not seen",
-   "short": "NO2 in unseen Thai provinces",
-   "q": "Does the same approach estimate NO2 in Thai provinces it did not see?"
+  {
+   "id": "A3",
+   "date": "2026-09-26",
+   "change": "Every generated count now agrees in number in all cases (none, one, several, all), tested on each branch before this freeze: the range sentence, the tally sentence and two check findings. A fourth freeze and a re-run, with the same models and the same numbers."
   }
- }
+ ]
 }

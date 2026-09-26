@@ -1,10 +1,10 @@
 ---
-// The air-ASEAN dashboard: the latest daily estimates with their ranges, the model the pre-registered
-// rule chose, the ladder's scores in the eight held-out cities, and the ten registered checks.
+// The air-ASEAN dashboard: the answer to the registered question, the opening haze-season map, the latest daily
+// estimates of the model the pre-registered rule chose (with no uncertainty band: the tested ranges did not hold),
+// that model's weakness on high days, the three models' scores in the eight held-out cities, and the ten checks.
 //
 // Every figure, outcome word and direction is generated from the records pipeline/export_web.py wrote
-// (web/src/data/*.json); nothing on this page is typed. Measurement only: no sentence reads a result as
-// advice.
+// (web/src/data/*.json); nothing on this page is typed. Measurement only: no sentence reads a result as advice.
 import "../styles/tokens.css";
 import "../styles/case.css";
 import OPS from "../data/operational.json";
@@ -15,7 +15,7 @@ import E from "../data/estimates.json";
 import Pill from "../components/Pill.astro";
 import HeroMap from "../components/HeroMap.astro";
 import { panel, dotplot } from "../lib/charts.js";
-import { f, sg, pc, n, word, Word, of, join, UG, dlabel } from "../lib/fmt.js";
+import { f, sg, pc, n, word, Word, join, UG } from "../lib/fmt.js";
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
@@ -24,28 +24,28 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const R = S.rungs;
 const rung = S.chosen.rung;
 const FR = S.freshness;
-const pct = S.range_pct;
-const BY = Object.fromEntries(C.map((c) => [c.id, c]));
-const g1 = BY["G-A1"], g4 = BY["G-A4"];
+const A = S.answer;
 const WORDS = S.outcome_words;
 const pts = E.points;
-const scored = pts.filter((p) => p.monitor);
-const unscored = pts.filter((p) => !p.monitor);
-const flaggedLatest = pts.filter((p) => p.latest?.flag).map((p) => p.city);
-const liveCities = E.live.filter((l) => l.days > 0);
-const overlapCities = pts.filter((p) => p.live_days > 0);
+const anyGround = pts.some((p) => p.ground_days);
+const latestGround = pts.some((p) => p.latest?.ground != null);
+const sameDay = new Set(pts.map((p) => p.latest_label)).size === 1;
+const anyLive = pts.some((p) => p.live_days);
+const withGround = pts.filter((p) => p.ground_days);
 const ladderRows = L.cities.filter((c) => c.n).map((c) => ({ label: c.city, m0: c.rmse_m0, m1: c.rmse_m1, m2: c.rmse_m2,
   tip: `${n(c.n)} station-days · ${c.stations} monitor${c.stations === 1 ? "" : "s"}` }));
-const SERIES = ["m0", "m1", "m2"].map((k) => ({ key: k, cls: `r-${k}`, label: `${R[k].code} ${R[k].name}`, shape: { m0: "circle", m1: "square", m2: "diamond" }[k] }));
-const ladderW = dotplot(ladderRows, SERIES, { W: 720, lw: 150, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG} (lower is better)`, aria: `Daily error (RMSE) of the three models in each held-out city` });
-const ladderN = dotplot(ladderRows, SERIES, { W: 340, lw: 104, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: `Daily error (RMSE) of the three models in each held-out city` });
+const SHAPE = { m0: "circle", m1: "square", m2: "diamond" };
+const SERIES = ["m0", "m2", "m1"].map((k) => ({ key: k, cls: `r-${k}`, label: `${R[k].code} ${R[k].name}`, shape: SHAPE[k], emph: k === rung }));
+const KEYS = ["m0", "m1", "m2"];
+const ladderW = dotplot(ladderRows, SERIES, { W: 720, lw: 160, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG} (lower is better)`, aria: `Daily error (RMSE) of the three models in each held-out city` });
+const ladderN = dotplot(ladderRows, SERIES, { W: 340, lw: 124, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: `Daily error (RMSE) of the three models in each held-out city` });
 const counts = S.counts;
-const g1first = S.first_run_record?.gates.find((g) => g.id === "G-A1");
 const chosenRows = L.cities.filter((c) => c.n);
-const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
+const first = S.first_run_record;
+const DESC = A.desc;
 ---
 <html lang="en" data-case="airasean" data-theme="dark">
-  <head>
+    <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -73,27 +73,26 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
       <span class="stamp dim">ESTIMATES TO {FR.last_estimate_label.toUpperCase()}</span>
     </header>
 
+
     <main id="content">
       <section class="hero wrap">
         <p class="eyebrow">Daily PM2.5 · trained on Thailand's monitors · scored in {word(S.n_cities)} other cities · checks fixed in advance</p>
         <h1>{S.question}</h1>
-        <p class="lead"><b>{S.lead.opener}</b> {S.lead.sentences[0]}</p>
-        <p class="lead sub">{S.lead.sentences[1]} {S.lead.sentences[2]}</p>
-        {g1first && g1first.changed && (
-          <p class="lead sub"><b>This answer follows a correction to the input data.</b> Some embassy monitors report {f(S.airnow_fault_ug, 0)}
-            {" "}{UG} as a fault code, and those days had been counted as readings. Before the correction, this test ({g1first.id})
-            {" "}{g1first.words.plain}. Both results are published (<a href="#fixed">what changed</a>).</p>
+        <p class="lead"><b>{A.opener}</b> {A.part1}</p>
+        <p class="lead sub">{A.part2}</p>
+        <HeroMap />
+        {A.qualifier && (
+          <p class="lead sub">{A.qualifier} <a href="#fixed">What the data fix was</a>.</p>
         )}
         <p class="lead sub">The latest estimate is for {FR.last_estimate_label}, {FR.lag_days} days before this page was last updated
           ({FR.built_label}). The estimates can run no later than GEOS-CF's public replay, the model's main input, which ends on
-          {" "}{FR.v2_last_label}; its first version ended on {FR.v1_last_label}.</p>
-        <HeroMap />
+          {" "}{FR.v2_last_label}.</p>
         <div class="tally" role="list">
           {(["pass", "fail", "disclosed", "pending"] as const).filter((s) => s !== "pending" || counts.pending).map((s) => (
             <div class="tile" role="listitem">
               <span class="tv">{counts[s]}</span>
               <Pill status={s} words={{ label: s === "pass" ? WORDS.agrees.label : s === "fail" ? WORDS.disagrees.label : s === "disclosed" ? `${WORDS.inconclusive.label} / ${WORDS.not_testable.label}` : WORDS.pending.label, gloss: "" }} />
-              <span class="tl">{s === "pass" ? WORDS.agrees.gloss : s === "fail" ? WORDS.disagrees.gloss : s === "disclosed" ? `${WORDS.inconclusive.gloss}, or ${WORDS.not_testable.gloss}` : WORDS.pending.gloss}</span>
+              <span class="tl">{s === "pass" ? "met the pass mark set in advance" : s === "fail" ? "met the fail mark set in advance" : s === "disclosed" ? "fell between the two marks, or the rule set in advance could not be applied as written" : WORDS.pending.gloss}</span>
             </div>
           ))}
         </div>
@@ -101,45 +100,44 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
 
       <section class="wrap" id="latest" aria-labelledby="h-latest">
         <h2 id="h-latest">The latest estimates</h2>
-        <p class="intro">Each panel shows the {R[rung].name}'s ({R[rung].code}) daily estimate for the last {FR.window_days} days
-          GEOS-CF covers, {E.first_label} to {E.last_label}, with its {pct}% range. Dots are the monitor's own daily
-          measurements, where it reported. A tick above a day means that day's conditions were unlike the Thai days the model
-          learned from. {unscored.length ? `${join(unscored.map((p) => p.city))} has no monitor, so its panel is an estimate at the city centre and is never scored.` : ""}</p>
-        <p class="intro small">{liveCities.length
-          ? `Live feeds have been recorded every hour since ${E.live_polled_label}. ${overlapCities.length ? `Where a feed's own history reaches into this window, its daily values are drawn as diamonds: ${join(overlapCities.map((p) => `${p.city} on ${p.live_days} day${p.live_days === 1 ? "" : "s"}`))}.` : "None of their days falls in this window."} They are listed below and never scored.`
-          : "No live feed has a complete day yet."}</p>
-        <div class="tw">
-          <table class="vals">
-            <caption>Latest day with an estimate, per city ({UG})</caption>
-            <thead><tr><th scope="col">City</th><th scope="col">Day</th><th scope="col">Estimate</th><th scope="col">{pct}% range</th><th scope="col" class="l">Unlike training?</th><th scope="col">Measured</th></tr></thead>
-            <tbody>
-              {pts.map((p) => (
-                <tr><th scope="row" class="l">{p.city}{!p.monitor && <span class="small"> (no monitor)</span>}</th>
-                  <td>{p.latest_label}</td><td>{f(p.latest?.est, 1)}</td><td>{f(Math.max(0, p.latest?.lo), 1)}–{f(p.latest?.hi, 1)}</td>
-                  <td class="l">{p.latest?.flag ? "yes" : "no"}</td><td>{p.latest?.ground != null ? f(p.latest.ground, 1) : "—"}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <ul class="legend" aria-label="Key" style={`--chosen: var(--${rung})`}>
-          <li><i class={`l-${rung}`}></i>{R[rung].code} estimate</li>
-          <li><i class="band"></i>{pct}% range</li>
-          <li><i class="k-measured"></i>measured at the monitor</li>
-          <li><i class="k-live"></i>live feed</li>
-          <li><i class="k-flag"></i>unlike the training days</li>
+        <p class="intro">Each panel shows the {R[rung].name}'s daily estimate at one monitor per city for the last {FR.window_days} days
+          GEOS-CF covers, {E.first_label} to {E.last_label}. These estimates use GEOS-CF's newer version, which took over after
+          {" "}{FR.v1_last_label}. {S.unscored.length ? `${join(S.unscored)} has no monitor, so its panel is an estimate at the city centre and is never scored.` : ""}</p>
+        <p class="callout"><b>{A.no_range}</b></p>
+        <p class="callout">{A.high_days}</p>
+        <p class="intro small">{anyGround
+          ? `Measured values appear only for ${join(withGround.map((p) => p.city))}: no other city's monitor has a valid day in this window. `
+          : "No monitor has a valid day in this window, so no measured values appear. "}The other monitors' records end earlier:
+          {" "}{E.no_ground_cities.map((c) => `${c.city} ${c.last_label}`).join("; ")}.
+          {anyLive ? ` Live-feed values are drawn as diamonds where a feed's own history reaches into the window (${join(pts.filter((p) => p.live_days).map((p) => `${p.city}, ${p.live_days} day${p.live_days === 1 ? "" : "s"}`))}); they are never scored.` : ""}</p>
+        <div class="tw"><table class="vals fit">
+          <caption>{sameDay ? `Latest estimate per city, ${pts[0].latest_label} (${UG})` : `Latest day with an estimate, per city (${UG})`}</caption>
+          <thead><tr><th scope="col">City</th>{!sameDay && <th scope="col">Day</th>}<th scope="col">Estimate</th>{latestGround && <th scope="col">Measured</th>}<th scope="col">Monitor's last valid day</th></tr></thead>
+          <tbody>
+            {pts.map((p) => (
+              <tr><th scope="row" class="l">{p.city}{!p.monitor && <span class="small"> (no monitor)</span>}</th>
+                {!sameDay && <td>{p.latest_label}</td>}<td>{f(p.latest?.est, 1)}</td>{latestGround && <td>{p.latest?.ground != null ? f(p.latest.ground, 1) : "—"}</td>}
+                <td>{p.monitor ? p.last_valid_label : "—"}</td></tr>
+            ))}
+          </tbody>
+        </table></div>
+        <ul class="legend" aria-label="Key">
+          <li><i class={`l-${rung}`}></i>{R[rung].name} estimate</li>
+          {anyGround && <li><i class="k-measured"></i>measured at the monitor</li>}
+          {anyLive && <li><i class="k-live"></i>live feed</li>}
+          <li>all panels share one scale</li>
         </ul>
         <div class="panels">
           {pts.map((p) => (
             <figure class="pcard">
-              <figcaption><b>{p.city}</b> <span class="small">{p.monitor ? `${p.name}${p.network ? `, ${p.network}` : ""}` : "city centre, no monitor"}</span></figcaption>
-              <Fragment set:html={panel(p, rung, { label: p.city, pct })} />
-              <p class="pnote small">{p.ground_days ? `Measured on ${p.ground_days} of these days.` : p.monitor ? "The monitor reported no valid day in this window." : "Estimate only."}
-                {p.flagged_days ? ` ${p.flagged_days} day${p.flagged_days === 1 ? "" : "s"} unlike training.` : ""}</p>
+              <figcaption><b>{p.city}</b> <span class="small">{p.label}</span></figcaption>
+              <Fragment set:html={panel(p, rung, { label: p.city, ymax: E.ymax })} />
+              <p class="pnote small">{p.ground_days ? `Measured on ${p.ground_days} of these days.` : p.monitor ? `This monitor's record ends on ${p.last_valid_label}.` : "Estimate only."}</p>
               <details class="data"><summary>Every day, as a table</summary>
                 <div class="tw"><table class="vals">
                   <caption>{p.city}: daily values, {UG}</caption>
-                  <thead><tr><th scope="col">Day</th><th scope="col">Estimate</th><th scope="col">Low</th><th scope="col">High</th><th scope="col">Measured</th><th scope="col">Live</th><th scope="col" class="l">Unlike</th></tr></thead>
-                  <tbody>{p.days.map((d) => (<tr><th scope="row" class="l">{d.date}</th><td>{f(d.est, 1)}</td><td>{f(d.lo == null ? null : Math.max(0, d.lo), 1)}</td><td>{f(d.hi, 1)}</td><td>{d.ground != null ? f(d.ground, 1) : ""}</td><td>{d.live != null ? f(d.live, 1) : ""}</td><td class="l">{d.flag ? "yes" : ""}</td></tr>))}</tbody>
+                  <thead><tr><th scope="col">Day</th><th scope="col">Estimate</th><th scope="col">Measured</th><th scope="col">Live</th></tr></thead>
+                  <tbody>{p.days.map((d) => (<tr><th scope="row" class="l">{d.date}</th><td>{f(d.est, 1)}</td><td>{d.ground != null ? f(d.ground, 1) : ""}</td><td>{d.live != null ? f(d.live, 1) : ""}</td></tr>))}</tbody>
                 </table></div>
               </details>
             </figure>
@@ -148,13 +146,13 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
         {E.live.length > 0 && (
           <div class="livebox">
             <h3>Live ground feeds</h3>
-            <p class="small">Recorded every hour since {E.live_polled_label}, and shown for what they are: each network's own daily mean, at
-              its own monitors, on local days with enough hours. Not shown: {E.live_archived_not_read.map((a) => `${a.feed} (${a.why})`).join("; ")}.</p>
+            <p class="small">Recorded every hour since {E.live_polled_label} and shown as reported: each network's own daily mean, at its
+              own monitors, on local days with enough hours. Not shown: {E.live_not_shown.map((a) => `${a.feed} (${a.why})`).join("; ")}.</p>
             <div class="tw"><table class="vals">
               <caption>Most recent complete days in each feed ({UG})</caption>
-              <thead><tr><th scope="col">City</th><th scope="col" class="l">Feed</th><th scope="col">Days</th><th scope="col" class="l">Latest days</th></tr></thead>
-              <tbody>{E.live.map((l) => (<tr><th scope="row" class="l">{l.city}</th><td class="l wrap">{l.source}; {l.what}</td><td>{l.days}</td>
-                <td class="l wrap">{l.recent.length ? l.recent.map((d) => `${d.label.replace(/ \d{4}$/, "")}: ${f(d.mean, 1)}`).join(" · ") : "no complete day yet"}</td></tr>))}</tbody>
+              <thead><tr><th scope="col">City</th><th scope="col" class="l">Source</th><th scope="col">Days</th><th scope="col" class="l">Latest days</th></tr></thead>
+              <tbody>{E.live.map((l) => (<tr><th scope="row" class="l">{l.city}</th><td class="l wrap">{l.source}</td><td>{l.days}</td>
+                <td class="l wrap">{l.recent.map((d) => `${d.label.replace(/ \d{4}$/, "")}: ${f(d.mean, 1)}`).join(" · ")}</td></tr>))}</tbody>
             </table></div>
           </div>
         )}
@@ -162,50 +160,53 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
 
       <section class="wrap" id="chosen" aria-labelledby="h-chosen">
         <h2 id="h-chosen">The model the rule chose</h2>
-        <p class="finding">The rule, fixed before any result: show the simplest model that beats GEOS-CF by the first check's
-          pass marks; if none does, show GEOS-CF's own number with its measured error. {S.chosen.m1_outcome === S.chosen.m2_outcome
-            ? `On that test the simple correction and the boosted trees both ${S.chosen.m1_words.gloss} (${S.chosen.m1_words.label.toLowerCase()}).`
-            : `On that test the simple correction ${S.chosen.m1_words.gloss} (${S.chosen.m1_words.label.toLowerCase()}), and the boosted trees ${S.chosen.m2_words.gloss} (${S.chosen.m2_words.label.toLowerCase()}).`}
-          {" "}The dashboard therefore shows <b>{R[rung].name} ({R[rung].code})</b>. {R[rung].what}</p>
+        <p class="finding">The rule, fixed before any result: show the simplest model that beats GEOS-CF by the first check's pass
+          marks; if none does, show GEOS-CF's own number with its measured error. {S.chosen.m1_outcome === S.chosen.m2_outcome
+            ? `On that test the simple correction and the boosted trees both ${S.chosen.m1_words.gloss}.`
+            : `On that test the simple correction ${S.chosen.m1_words.gloss}, and the boosted trees ${S.chosen.m2_words.gloss}.`}
+          {" "}The dashboard therefore shows the <b>{R[rung].name} ({R[rung].code})</b>. {R[rung].what}</p>
+        {A.qualifier && <p class="finding small">This is the result after the fault readings were removed. {A.qualifier}</p>}
+        <p class="finding small">{S.tension}</p>
         <div class="tw"><table class="vals">
           <caption>Error of the shown model in each held-out city, beside GEOS-CF's own ({UG}, RMSE over station-days)</caption>
-          <thead><tr><th scope="col">City</th><th scope="col">Station-days</th><th scope="col">{R.m0.code} {R.m0.name}</th>{rung !== "m0" && <th scope="col">{R[rung].code} {R[rung].name}</th>}{rung !== "m0" && <th scope="col">Skill</th>}</tr></thead>
-          <tbody>{chosenRows.map((c) => (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{f(c.rmse_m0, 1)}</td>{rung !== "m0" && <td>{f(c[`rmse_${rung}`], 1)}</td>}{rung !== "m0" && <td>{sg(c[`skill_${rung}`], 2)}</td>}</tr>))}</tbody>
+          <thead><tr><th scope="col">City</th><th scope="col">Station-days</th><th scope="col">GEOS-CF</th>{rung !== "m0" && <th scope="col">{R[rung].name[0].toUpperCase() + R[rung].name.slice(1)}</th>}{rung !== "m0" && <th scope="col">Cut in error</th>}</tr></thead>
+          <tbody>{chosenRows.map((c) => (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{f(c.rmse_m0, 1)}</td>{rung !== "m0" && <td>{f(c[`rmse_${rung}`], 1)}</td>}{rung !== "m0" && <td>{pc(c[`skill_${rung}`])}</td>}</tr>))}</tbody>
         </table></div>
-        <p class="small">Skill is one minus the model's error divided by GEOS-CF's: above zero is better than GEOS-CF, zero is the same.</p>
+        <p class="tw-hint">Scroll the table sideways for more columns.</p>
+        <p class="small">The cut in error is one minus the model's error divided by GEOS-CF's: above zero is better than GEOS-CF.</p>
       </section>
 
       <section class="wrap" id="ladder" aria-labelledby="h-ladder">
-        <h2 id="h-ladder">{Word(Object.keys(R).length)} models, {word(S.n_cities)} cities they never saw</h2>
-        <p class="finding">{g1.finding} Pooled over every scored station-day, the errors were {f(L.pooled.m0, 1)} ({R.m0.code}),
-          {" "}{f(L.pooled.m1, 1)} ({R.m1.code}) and {f(L.pooled.m2, 1)} {UG} ({R.m2.code}). Inside Thailand, scored out of fold,
+        <h2 id="h-ladder">{Word(KEYS.length)} models, {word(S.n_cities)} cities they never saw</h2>
+        <p class="finding">{C[0].reader_finding} {A.level}</p>
+        <p class="finding small">Pooled over every scored station-day, the errors were {f(L.pooled.m0, 1)} (GEOS-CF), {f(L.pooled.m1, 1)}
+          {" "}({R.m1.name}) and {f(L.pooled.m2, 1)} {UG} ({R.m2.name}). Inside Thailand, scored on provinces each model did not see,
           they were {f(L.thai_pooled.m0, 1)}, {f(L.thai_pooled.m1, 1)} and {f(L.thai_pooled.m2, 1)}.</p>
         <ul class="legend" aria-label="Key">
-          {SERIES.map((s) => <li><i class={`s-${s.key}`}></i>{s.label}</li>)}
+          {KEYS.map((k) => <li><i class={`s-${k}`}></i>{R[k].code} {R[k].name}{k === rung ? " (shown on this dashboard)" : ""}</li>)}
         </ul>
         <div class="chartbox boxed"><div class="cw"><Fragment set:html={ladderW} /></div><div class="cn"><Fragment set:html={ladderN} /></div></div>
         <details class="data"><summary>Every city, as a table</summary>
           <div class="tw"><table class="vals">
-            <caption>Held-out cities: station-days scored, monitors, period, mean measured PM2.5, and each model's RMSE and skill ({UG})</caption>
-            <thead><tr><th scope="col">City</th><th scope="col">Station-days</th><th scope="col">Monitors</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Mean measured</th><th scope="col">{R.m0.code}</th><th scope="col">{R.m1.code}</th><th scope="col">{R.m2.code}</th><th scope="col">Skill {R.m1.code}</th><th scope="col">Skill {R.m2.code}</th></tr></thead>
-            <tbody>{L.cities.filter((c) => c.n).map((c) => (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{c.stations}</td><td>{c.first}</td><td>{c.last}</td><td>{f(c.mean_ground, 1)}</td><td>{f(c.rmse_m0, 1)}</td><td>{f(c.rmse_m1, 1)}</td><td>{f(c.rmse_m2, 1)}</td><td>{sg(c.skill_m1, 2)}</td><td>{sg(c.skill_m2, 2)}</td></tr>))}</tbody>
+            <caption>Held-out cities: station-days scored, monitors, period, mean measured PM2.5, and each model's RMSE ({UG})</caption>
+            <thead><tr><th scope="col">City</th><th scope="col">Station-days</th><th scope="col">Monitors</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Mean measured</th><th scope="col">GEOS-CF</th><th scope="col">{R.m1.name[0].toUpperCase() + R.m1.name.slice(1)}</th><th scope="col">{R.m2.name[0].toUpperCase() + R.m2.name.slice(1)}</th></tr></thead>
+            <tbody>{L.cities.filter((c) => c.n).map((c) => (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{c.stations}</td><td>{c.first}</td><td>{c.last}</td><td>{f(c.mean_ground, 1)}</td><td>{f(c.rmse_m0, 1)}</td><td>{f(c.rmse_m1, 1)}</td><td>{f(c.rmse_m2, 1)}</td></tr>))}</tbody>
           </table></div>
         </details>
-        <p class="small">{L.removed ? `${n(L.scored)} held-out station-days were scored; ${n(L.removed)} more lacked an input the simple correction needs and are left out of every score, for every model.` : `All ${n(L.scored)} eligible held-out station-days had every model's inputs, and all were scored.`}</p>
       </section>
 
       <section class="wrap" id="checks" aria-labelledby="h-checks">
         <h2 id="h-checks">The {word(S.n_checks)} checks</h2>
-        <p class="intro">Each rule and its pass and fail marks were committed before any model was fitted (commit <code>{S.prereg_commit}</code>).
-          {" "}{S.status_note_reader}</p>
+        <p class="intro"><b>{S.checks_intro}</b> Each rule and its pass and fail marks were written down before any model was fitted.</p>
+        <p class="intro small">{S.status_note}</p>
         <div class="cards">
           {C.map((c) => (
             <a class="card" href={`${CASE_BASE}/article/#${c.id.toLowerCase()}`}>
-              <span class="cid">{c.id}</span>
-              <span class="cname">{c.name}</span>
+              <span class="cid">{c.id} · tests {c.tested}</span>
+              <span class="cname">{c.reader_title}</span>
               <span class="pills"><Pill status={c.status} words={c.words} /></span>
-              <span class="cwhat">{c.plain.q}</span>
-              <span class="ckey">{c.finding}</span>
+              <span class="ckey">{c.reader_finding}</span>
+              {c.m1_beside && !(c.reader_finding || "").includes(R[rung].name) && <span class="ckey small">{c.m1_beside}</span>}
             </a>
           ))}
         </div>
@@ -216,29 +217,25 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
         <div class="fixed-grid">
           <div>
             <h3>Rules</h3>
-            <p class="small">The models, the checks and their pass marks: commit <code>{S.prereg_commit}</code>, written after the data were
-              assembled (commit <code>{S.phase_a_commit}</code>) and before any model was fitted.</p>
+            <p class="small">The models, the checks and their pass marks were committed on {S.timing.registration.label}, after the data
+              were assembled and before any model was fitted. The choices the rules left open were committed on {S.timing.decisions.label}.</p>
           </div>
           <div>
             <h3>Fingerprint</h3>
-            <p class="small">Before any model was fitted, the code and inputs were fingerprinted ({S.first_freeze?.frozen_label}). After each
-              correction they were fingerprinted again, and every result here comes from the latest fingerprint, <code>{S.freeze.short}</code>
-              {" "}({S.freeze.frozen_label}). A result made under an older fingerprint cannot be published.</p>
+            <p class="small">The code and inputs were fingerprinted on {S.first_freeze.frozen_label}, before any model was fitted, and
+              again after the data fix. The checks refuse to run under an older fingerprint. The first run's outcomes are shown only
+              because the data fix changed {word(S.fault_changed_count)} of them.</p>
           </div>
-          {S.first_run_record && (
+          {first && (
             <div>
-              <h3>Corrected after the first results</h3>
-              {S.amendments.map((a) => <p class="small"><b>{a.date_label}:</b> {a.short}.</p>)}
-              <p class="small">Before the first correction the checks gave {S.first_run_record.counts.pass} agrees,
-                {" "}{S.first_run_record.counts.fail} disagrees and {S.first_run_record.counts.disclosed} disclosed, and chose {S.first_run_record.chosen_name}
-                {" "}({S.first_run_record.chosen_code}). {S.first_run_record.n_changed ? `${Word(S.first_run_record.n_changed)} check outcome${S.first_run_record.n_changed === 1 ? "" : "s"} changed with it.` : "No check outcome changed with it."}
-                {" "}Both sets of outcomes are in <a href={`${CASE_BASE}/article/#amendments`}>the technical article</a>.</p>
+              <h3>A data fix after the first results</h3>
+              <p class="small">{S.fix.what.split(". ").slice(0, 2).join(". ")}. {S.fix.changed} <a href={`${CASE_BASE}/article/#fix`}>The fix, its sources and other ways of doing it</a>.</p>
             </div>
           )}
           <div>
             <h3>Seen before the rules were written</h3>
-            <p class="small">The data's coverage counts, the list of cities with enough days, and the start date of Thailand's PM2.5 record. The
-              full list is in <a href={`${CASE_BASE}/article/#disclosed`}>the technical article</a>.</p>
+            <p class="small">The data's coverage counts, the list of cities with enough days, and the start date of Thailand's PM2.5 record.
+              The full list is in <a href={`${CASE_BASE}/article/#disclosed`}>the technical article</a>.</p>
           </div>
         </div>
         <p class="onward">Every rule as registered, the models' settings and the decisions the rules left open are in
@@ -255,9 +252,10 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
         </div>
         <div>
           <h3>Data</h3>
-          <p class="sm">Ground monitors through OpenAQ (CC BY 4.0 and each provider's terms), NASA GEOS-CF, NASA POWER, NASA FIRMS,
-            WorldPop, GHSL, ESA WorldCover, Copernicus DEM and Natural Earth. Sources and licences are listed in the technical article.
-            A separate case on this site asks whether the air where you live is measured at all: <a href="/airquality/">the air-quality case</a>.</p>
+          <p class="sm">{S.credits_measured} Other monitors through OpenAQ, with each provider's licence listed in the technical article.
+            Model and map inputs: NASA GEOS-CF (GMAO), NASA POWER, NASA FIRMS, WorldPop, GHSL, ESA WorldCover, Copernicus DEM and
+            Natural Earth. A separate case on this site asks whether the air where you live is measured at all:
+            {" "}<a href="/airquality/">the air-quality case</a>.</p>
         </div>
       </section>
       <div class="wrap">
@@ -271,7 +269,7 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
       </div>
     </main>
 
-    <nav class="viewnav" aria-label="Views of this case, and all cases">
+        <nav class="viewnav" aria-label="Views of this case, and all cases">
       <a class="home" href="/work/">All cases</a>
       <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
       <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
@@ -340,6 +338,9 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
       code { font-family: var(--font-data); font-size: 0.88em; color: var(--accent); }
       code.digest { word-break: break-all; }
       .legend { margin-top: 14px; }
+      .callout { max-width: 50rem; margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; }
+      .chartbox .cw svg { max-width: 48rem; }
+      h1 { max-width: 30ch; }
       .panels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 14px; margin: 10px 0 0; }
       .pcard { margin: 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
       .pcard figcaption { font-size: 0.95rem; margin: 0 0 6px; }

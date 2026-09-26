@@ -22,15 +22,15 @@ export function mark(shape, x, y, s, cls, tip = "") {
   return `<circle class="${cls}" cx="${r1(x)}" cy="${r1(y)}" r="${r1(s)}"${t}/>`;
 }
 
-// One city's window: the 80% range as a band, the central estimate as a line, the ground and the live
-// feed where they exist, and a tick above each day flagged unlike training.
-export function panel(p, rung, { W = 360, H = 200, label = "", pct = "" } = {}) {
-  const m = { t: 34, r: 10, b: 26, l: 38 };
+// One city's window: the shown model's daily estimate as a line, the monitor's own measurement as dots and the live
+// feed as diamonds where they exist. Every panel shares one y-scale (ymax), so lines that look alike are alike.
+export function panel(p, rung, { W = 360, H = 190, label = "", ymax = null } = {}) {
+  const m = { t: 22, r: 10, b: 26, l: 38 };
   const days = p.days;
-  const vals = days.flatMap((d) => [d.hi, d.est, d.ground, d.live]).filter((v) => v != null && isFinite(v));
-  const ymax = Math.max(10, ...vals) * 1.05;
+  const vals = days.flatMap((d) => [d.est, d.ground, d.live]).filter((v) => v != null && isFinite(v));
+  const top = (ymax ?? Math.max(10, ...vals)) * 1.05;
   const x = scaleLinear().domain([0, days.length - 1]).range([m.l, W - m.r]);
-  const y = scaleLinear().domain([0, ymax]).nice(4).range([H - m.b, m.t]);
+  const y = scaleLinear().domain([0, top]).nice(4).range([H - m.b, m.t]);
   let s = "";
   for (const t of y.ticks(4)) {
     s += `<line class="grid${t === 0 ? " zero" : ""}" x1="${m.l}" x2="${W - m.r}" y1="${r1(y(t))}" y2="${r1(y(t))}"/>`;
@@ -42,35 +42,29 @@ export function panel(p, rung, { W = 360, H = 200, label = "", pct = "" } = {}) 
       s += `<text class="tick" x="${r1(x(i))}" y="${H - m.b + 17}" text-anchor="${i === 0 ? "start" : "middle"}">${mshort(d.date)}</text>`;
     }
   });
-  const ok = (d) => d.lo != null && d.hi != null && isFinite(d.lo) && isFinite(d.hi);
-  const band = d3area().defined(ok).x((_, i) => x(i)).y0((d) => y(Math.max(0, d.lo))).y1((d) => y(Math.min(ymax, d.hi)));
-  s += `<path class="band r-${rung}" d="${band(days)}"/>`;
   const ln = d3line().defined((d) => d.est != null && isFinite(d.est)).x((_, i) => x(i)).y((d) => y(d.est));
   s += `<path class="ln r-${rung}" d="${ln(days)}"/>`;
   days.forEach((d, i) => {
-    if (d.flag) s += `<line class="flagtick" x1="${r1(x(i))}" x2="${r1(x(i))}" y1="${m.t - 10}" y2="${m.t - 3}"/>`;
-    if (d.ground != null && isFinite(d.ground)) s += mark("circle", x(i), y(d.ground), 2.6, "pt-measured");
+    if (d.ground != null && isFinite(d.ground)) s += mark("circle", x(i), y(d.ground), 2.8, "pt-measured");
     if (d.live != null && isFinite(d.live)) s += mark("diamond", x(i), y(d.live), 2.8, "pt-live");
   });
   const step = (W - m.l - m.r) / Math.max(1, days.length - 1);
   days.forEach((d, i) => {
     const lines = [dshort(d.date) + " " + d.date.slice(0, 4),
       d.est != null ? `estimate ${f(d.est, 1)} ${UG}` : "no estimate (no model input)",
-      d.lo != null ? `${pct}% range ${f(Math.max(0, d.lo), 1)}–${f(d.hi, 1)}` : null,
       d.ground != null ? `measured ${f(d.ground, 1)}` : null,
-      d.live != null ? `live feed ${f(d.live, 1)}` : null,
-      d.flag ? "unlike the training days" : null].filter(Boolean);
+      d.live != null ? `live feed ${f(d.live, 1)}` : null].filter(Boolean);
     s += `<rect class="hit" x="${r1(x(i) - step / 2)}" y="${m.t}" width="${r1(step)}" height="${H - m.t - m.b}" data-tip="${esc(lines.join("\n"))}"/>`;
   });
   s += `<text class="axis-label" x="${m.l - 5}" y="12" text-anchor="end">${esc(UG)}</text>`;
-  const aria = `${label}: daily estimates with their ${pct}% range${p.ground_days ? ", measured values as dots" : ""}${p.live_days ? ", live-feed values as diamonds" : ""}.${KEYS}`;
+  const aria = `${label}: daily estimates${p.ground_days ? ", measured values as dots" : ""}${p.live_days ? ", live-feed values as diamonds" : ""}.${KEYS}`;
   return `<svg class="chart panel" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(aria)}">${s}</svg>`;
 }
 
 // Rows of dots on a shared axis: one row per city (or unit), one mark per series.
 // series: [{key, cls, label, shape}]; opts: {band: [lo, hi], ref: value, fmt, xmin, xmax, W, lw}
 export function dotplot(rows, series, o = {}) {
-  const W = o.W ?? 340, lw = o.lw ?? 104, rh = o.rh ?? 26;
+  const W = o.W ?? 340, lw = o.lw ?? 124, rh = o.rh ?? 30;
   const m = { t: 26, r: 14, b: 30, l: lw };
   const H = m.t + m.b + rows.length * rh;
   const vals = rows.flatMap((r) => series.map((s) => r[s.key])).filter((v) => v != null && isFinite(v));
@@ -90,10 +84,13 @@ export function dotplot(rows, series, o = {}) {
     s += `<text class="row-label" x="${m.l - 8}" y="${r1(yy + 4)}" text-anchor="end">${esc(r.label)}</text>`;
     const xs = series.map((sr) => r[sr.key]).filter((v) => v != null && isFinite(v));
     if (xs.length > 1) s += `<line class="connector" x1="${r1(x(Math.min(...xs)))}" x2="${r1(x(Math.max(...xs)))}" y1="${r1(yy)}" y2="${r1(yy)}"/>`;
-    for (const sr of series) {
+    const order = series.map((sr, k) => ({ sr, k })).sort((a, b) => (a.sr.emph ? 1 : 0) - (b.sr.emph ? 1 : 0));
+    for (const { sr, k } of order) {
       const v = r[sr.key];
       if (v == null || !isFinite(v)) continue;
-      s += mark(sr.shape, x(v), yy, 5, `dot ${sr.cls}`, `${r.label}\n${sr.label}: ${fmt(v)}${r.tip ? "\n" + r.tip : ""}`);
+      const dy = series.length > 1 ? (k - (series.length - 1) / 2) * 5.5 : 0;
+      s += mark(sr.shape, x(v), yy + dy, sr.emph ? 6.2 : 4.4, `dot ${sr.cls}${sr.emph ? " emph" : ""}`,
+        `${r.label}\n${sr.label}: ${fmt(v)}${r.tip ? "\n" + r.tip : ""}`);
     }
   });
   return `<svg class="chart dotplot" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc((o.aria ?? "") + KEYS)}">${s}</svg>`;

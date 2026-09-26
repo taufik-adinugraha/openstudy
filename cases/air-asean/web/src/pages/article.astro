@@ -1,8 +1,9 @@
 ---
-// air-ASEAN, technical article: the registered rules quoted as committed, the models' exact settings, the
-// decisions the rules left open, every check's result with its numbers and sensitivities, the data-phase
-// findings, limits, sources and licences. Every figure comes from web/src/data/*.json (pipeline/export_web.py);
-// nothing is typed. Derived statistics only: no provider series is reproduced wholesale.
+// air-ASEAN, technical article: the registered rules quoted as committed, the models' exact settings, the decisions
+// the rules left open, every check's result with its numbers and sensitivities, the data fix after the first
+// results with its sources and robustness, what the data showed, limits, sources and licences. Every figure comes
+// from web/src/data/*.json (pipeline/export_web.py); nothing is typed. The one provider series shown day by day is
+// the opening map's, as colour classes only; other provider data appear as derived statistics.
 import "../styles/tokens.css";
 import "../styles/case.css";
 import OPS from "../data/operational.json";
@@ -12,10 +13,9 @@ import S from "../data/summary.json";
 import C from "../data/checks.json";
 import L from "../data/ladder.json";
 import A from "../data/article.json";
-import E from "../data/estimates.json";
 import Pill from "../components/Pill.astro";
 import { dotplot, bins } from "../lib/charts.js";
-import { f, sg, pc, n, word, Word, of, join, UG, dlabel } from "../lib/fmt.js";
+import { f, sg, pc, n, word, Word, join, UG } from "../lib/fmt.js";
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
@@ -24,35 +24,54 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const R = S.rungs;
 const M = A.model;
 const DF = A.data;
+const AN = S.answer;
+const FX = S.fix;
+const T = S.timing;
 const BY = Object.fromEntries(C.map((c) => [c.id, c]));
 const pct = S.range_pct;
 const SHAPE = { m0: "circle", m1: "square", m2: "diamond" };
-const SERIES = ["m0", "m1", "m2"].map((k) => ({ key: k, cls: `r-${k}`, label: `${R[k].code} ${R[k].name}`, shape: SHAPE[k] }));
+const SERIES = ["m0", "m2", "m1"].map((k) => ({ key: k, cls: `r-${k}`, label: `${R[k].code} ${R[k].name}`, shape: SHAPE[k], emph: k === S.chosen.rung }));
 const cityRows = L.cities.filter((c) => c.n).map((c) => ({ label: c.city, m0: c.rmse_m0, m1: c.rmse_m1, m2: c.rmse_m2 }));
 const g4 = BY["G-A4"], g5 = BY["G-A5"], g8 = BY["G-A8"];
 const covRows = (g4.per_city || []).map((c) => ({ label: c.city, cov: c.coverage, tip: `${n(c.n)} station-days` }));
-const covChart = dotplot(covRows, [{ key: "cov", cls: "measured", label: "coverage", shape: "circle" }],
-  { W: 340, lw: 104, xmin: 0, xmax: 1, band: g4.threshold.city_band, fmt: (v) => pc(v), axis: `share of days inside the ${pct}% range`,
-    aria: `Coverage of the ${pct}% range in each held-out city, with the registered band shaded` });
-const csiRows = (g8.per_city || []).filter((c) => c.m2).map((c) => ({ label: c.city, m0: c.m0.csi, m2: c.m2.csi, tip: `${c.unhealthy_days} unhealthy station-days` }));
-const csiChart = csiRows.length ? dotplot(csiRows, [SERIES[0], SERIES[2]].map((s) => ({ ...s, label: s.label })), { W: 340, lw: 104, xmin: 0, xmax: 1, fmt: (v) => f(v, 2),
-  axis: "critical success index (higher is better)", aria: "Critical success index for unhealthy days, GEOS-CF raw against boosted trees, per city" }) : "";
-const ladW = dotplot(cityRows, SERIES, { W: 720, lw: 150, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: "RMSE of the three models per held-out city" });
-const ladN = dotplot(cityRows, SERIES, { W: 340, lw: 104, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: "RMSE of the three models per held-out city" });
-const binChart = g5.bins ? bins(g5.bins, { pct, W: 340 }) : "";
+const covOpts = { xmin: 0, xmax: 1, band: g4.threshold.city_band, fmt: (v) => pc(v), axis: `share inside the ${pct}% range`,
+  aria: `Coverage of the ${pct}% range in each held-out city, with the registered band shaded` };
+const covSeries = [{ key: "cov", cls: "measured", label: "coverage", shape: "circle" }];
+const covW = dotplot(covRows, covSeries, { ...covOpts, W: 720, lw: 160 });
+const covN = dotplot(covRows, covSeries, { ...covOpts, W: 340, lw: 124 });
+const hdCity = Object.fromEntries(A.high_days.per_city.map((c) => [c.city, c]));
+const csiRows = (g8.per_city || []).filter((c) => c.m2).map((c) => ({ label: c.city, m0: c.m0.csi, m1: hdCity[c.city]?.m1?.csi, m2: c.m2.csi, tip: `${c.unhealthy_days} days above the standard` }));
+const csiOpts = { xmin: 0, xmax: 1, fmt: (v) => f(v, 2), axis: "critical success index",
+  aria: "Critical success index on days above Thailand's 24-hour standard, per city, for the three models" };
+const csiW = csiRows.length ? dotplot(csiRows, SERIES, { ...csiOpts, W: 720, lw: 160 }) : "";
+const csiN = csiRows.length ? dotplot(csiRows, SERIES, { ...csiOpts, W: 340, lw: 124 }) : "";
+const ladW = dotplot(cityRows, SERIES, { W: 720, lw: 160, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: "RMSE of the three models per held-out city" });
+const ladN = dotplot(cityRows, SERIES, { W: 340, lw: 124, tickFmt: (v) => f(v, 0), axis: `RMSE, ${UG}`, aria: "RMSE of the three models per held-out city" });
+const binW = g5.bins ? bins(g5.bins, { pct, W: 720, H: 240 }) : "";
+const binN = g5.bins ? bins(g5.bins, { pct, W: 340 }) : "";
 const fams = Object.entries(M.features);
 const sens = (c, key) => (c.sensitivities || []).find((s) => s.key === key)?.value;
 const boot = sens(BY["G-A1"], "bootstrap_interval");
 const burn = sens(BY["G-A1"], "burning_season") || [];
 const rawv = sens(BY["G-A7"], "raw_geoscf");
+const cb = A.city_bootstrap;
+const vt = A.vientiane;
 const fx = DF.station_fixes;
 const gv1 = DF.geoscf.v1, gv2 = DF.geoscf.v2;
-const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)), S.lead, S.rungs, A.does_not_show,
-  C.map((c) => [c.name, c.plain, c.finding, c.rule]), A.prereg_text, A.decisions.map((d) => d.text));
-const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
+const openaq = A.sources.find((s) => s.id === "openaq");
+const others = A.sources.filter((s) => s.id !== "openaq");
+const snppGap = [...DF.fire_outages].sort((a, b) => b.days - a.days)[0];
+const probeOther = A.firms_probe.filter((x) => !x.product.includes("SNPP") && x.detections);
+const probeSnpp = A.firms_probe.filter((x) => x.product.includes("SNPP"));
+const shownFps = A.fingerprints.filter((z) => z.role);
+const first = S.first_run_record;
+const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)), S.answer, FX, A.does_not_show,
+  C.map((c) => [c.name, c.plain, c.finding, c.rule, c.m1_beside]), A.prereg_text, A.decisions.map((d) => d.text),
+  A.sources, DF.station_fixes, A.disclosed);
+const DESC = AN.desc;
 ---
 <html lang="en" data-case="airasean" data-theme="dark">
-  <head>
+    <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -78,53 +97,54 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
       <span class="stamp">TECHNICAL ARTICLE</span>
     </header>
 
+
     <main id="content">
       <article class="col">
         <p class="eyebrow">Air across ASEAN · methods and results</p>
         <h1>{S.question}</h1>
-        <p class="byline"><span>{S.author}</span> · <span>rules committed in <code>{S.prereg_commit}</code></span> · <span>code fingerprint <code>{S.freeze.short}</code></span></p>
+        <p class="byline"><span>{S.author}</span> · <span>rules committed {T.registration.label} (commit <code>{S.prereg_commit}</code>)</span> · <span>code fingerprint <code>{S.freeze.short}</code></span></p>
 
         <h2 id="answer">Answer</h2>
-        <p><b>{S.lead.opener}</b> {S.lead.sentences.join(" ")}</p>
+        <p><b>{AN.opener}</b> {AN.part1} {AN.part2}</p>
+        {AN.qualifier && <p>{AN.qualifier} The fix is described <a href="#fix">below</a>.</p>}
+        <p>{AN.tally} {AN.level}</p>
 
         <h2 id="design">Design</h2>
         <p>Every model learns only from Thailand's reference monitors: {n(M.rows.thai_pm25)} station-days in {M.rows.thai_units}
-          hold-out units (a province; Bangkok's metropolitan region counts as one). It is scored in {word(S.n_cities)} cities
-          outside Thailand that it never saw: {n(M.rows.heldout_pm25)} eligible station-days, of which {n(L.scored)} carry every
-          model's inputs and are scored. Inside Thailand, anything estimated out of fold uses {word(A.data_rules.folds)} folds of whole units.
-          Each Thai station-day weighs one over the square root of its unit's station-days, so Bangkok's many monitors do not
-          decide the fit alone. The unit of every score is the station-day; RMSE is on the {UG} scale and skill is one minus
-          a model's RMSE over GEOS-CF's.</p>
-        <div class="tw"><table class="vals">
-          <caption>Held-out cities: eligible station-days per city</caption>
-          <thead><tr><th scope="col">City</th><th scope="col">Station-days</th></tr></thead>
-          <tbody>{Object.entries(M.rows.heldout_by_city).map(([c, k]) => (<tr><th scope="row" class="l">{c}</th><td>{n(k)}</td></tr>))}</tbody>
-        </table></div>
+          hold-out units (a province; Bangkok's metropolitan region counts as one). It is scored in {word(S.n_cities)} cities outside
+          Thailand that it never saw: {n(S.first_run_record.scored)} eligible station-days before the data fix, {n(L.scored)} after it, all
+          with every model's inputs. In the open archive used here (OpenAQ), {word(S.single_monitor.n)} of the {word(S.single_monitor.of)}
+          {" "}cities have a single reference monitor with enough data ({join(S.single_monitor.cities)}), so a city's score there is
+          that site's score. Inside Thailand, anything estimated out of fold uses {word(A.data_rules.folds)} folds of whole units. Each
+          Thai station-day weighs one over the square root of its unit's station-days, so Bangkok's many monitors do not decide the fit
+          alone. The unit of every score is the station-day; RMSE is on the {UG} scale and skill is one minus a model's RMSE over
+          GEOS-CF's.</p>
+        <p>{S.tension}</p>
 
         <h2 id="prereg">The rules as registered</h2>
-        <p>The text below was committed in <a href={`${OPS.report.repo}/blob/${A.prereg_commit}/cases/air-asean/pipeline/config.py`}><code>{A.prereg_commit}</code></a>,
-          before any model was fitted or any predictor compared with a ground value. It is quoted exactly as committed; notes we edited
-          are in [brackets].</p>
+        <p>The text below was committed on {T.registration.label} (commit <code>{A.prereg_commit}</code>), before any model was fitted
+          or any predictor compared with a ground value. It is quoted exactly as committed; notes we edited are in [brackets]. The
+          capitalised names refer to the settings tables in the next section.</p>
         {A.prereg_text.map((t) => <pre class="quote">{t}</pre>)}
 
         <h2 id="models">The models' exact settings</h2>
         <h3>{R.m1.code} {R.m1.name}</h3>
         <p>Weighted least squares of log1p(PM2.5) on the registered terms, fitted on {n(M.m1_rows.thai_rows_used)} Thai
-          station-days{M.m1_rows.thai_rows_without_terms ? ` (${n(M.m1_rows.thai_rows_without_terms)} lacked a term)` : ", every one with all its terms"}; the estimate is expm1 of the fit.</p>
+          station-days{M.m1_rows.thai_rows_without_terms ? ` (${n(M.m1_rows.thai_rows_without_terms)} lacked a term)` : ", every one with all its terms"}; the estimate is expm1 of the fit, with no retransformation correction, which biases it low.</p>
         <div class="tw"><table class="vals"><caption>{R.m1.code} coefficients, fitted on every Thai row</caption>
           <thead><tr><th scope="col">Term</th><th scope="col">Coefficient</th></tr></thead>
           <tbody>{M.m1_terms.map((t, i) => (<tr><th scope="row" class="l"><code>{t}</code></th><td>{f(M.m1_beta[i], 4)}</td></tr>))}</tbody>
         </table></div>
         <h3>{R.m2.code} {R.m2.name}</h3>
         <p>LightGBM on log1p(PM2.5) with {M.n_features} features in {fams.length} families. No location identifier (latitude,
-          longitude, station, city, country, network) and no year is a feature. The number of trees is the median best
-          iteration over the {word(A.data_rules.folds)} Thai folds: {n(M.n_estimators)} (fold best iterations {M.best_iterations.join(", ")}).</p>
+          longitude, station, city, country, network) and no year is a feature. The number of trees is the median best iteration over
+          the {word(A.data_rules.folds)} Thai folds: {n(M.n_estimators)} (fold best iterations {M.best_iterations.join(", ")}).</p>
         <div class="tw"><table class="vals"><caption>{R.m2.code} features by family</caption>
           <thead><tr><th scope="col">Family</th><th scope="col" class="l">Features</th></tr></thead>
           <tbody>{fams.map(([k, v]) => (<tr><th scope="row" class="l">{k}</th><td class="l wrap"><code>{(v as string[]).join(", ")}</code></td></tr>))}</tbody>
         </table></div>
-        <div class="tw"><table class="vals"><caption>{R.m2.code} parameters, fixed in the registration</caption>
-          <thead><tr><th scope="col">Parameter</th><th scope="col">Value</th></tr></thead>
+        <div class="tw"><table class="vals"><caption>{R.m2.code} learning settings, fixed in the registration</caption>
+          <thead><tr><th scope="col">Setting</th><th scope="col">Value</th></tr></thead>
           <tbody>{Object.entries(M.params).map(([k, v]) => (<tr><th scope="row" class="l"><code>{k}</code></th><td>{String(v)}</td></tr>))}
             <tr><th scope="row" class="l"><code>early stopping</code></th><td>patience {M.early_stop.patience}, at most {n(M.early_stop.max_rounds)}</td></tr></tbody>
         </table></div>
@@ -133,68 +153,81 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
           <tbody>{M.gain_top.map((g) => (<tr><th scope="row" class="l"><code>{g.feature}</code></th><td>{pc(g.share, 1)}</td></tr>))}</tbody>
         </table></div>
         <h3>The {pct}% range</h3>
-        <p>LightGBM quantile models at the registered quantiles, with {R.m2.code}'s features, parameters and number of trees, are
-          conformalised on the Thai out-of-fold scores max(lo − y, y − hi): the adjustment is {sg(M.range.adjustment_log1p, 4)}
-          on the log1p scale (rank {n(M.range.rank_used)} of {n(M.range.n_scores)}). Out of fold in Thailand, the raw quantile
-          range held {pc(M.range.thai_oof_coverage_before_adjustment, 1)} of station-days and the adjusted one
-          {" "}{pc(M.range.thai_oof_coverage_after_adjustment, 1)}.</p>
+        <p>LightGBM quantile models at the registered quantiles, with {R.m2.code}'s features, settings and number of trees, are
+          conformalised on the Thai out-of-fold scores max(lo − y, y − hi): the adjustment is {sg(M.range.adjustment_log1p, 4)} on the
+          log1p scale (rank {n(M.range.rank_used)} of {n(M.range.n_scores)}). Out of fold in Thailand, the raw quantile range held
+          {" "}{pc(M.range.thai_oof_coverage_before_adjustment, 1)} of station-days and the adjusted one {pc(M.range.thai_oof_coverage_after_adjustment, 1)}.
+          Outside Thailand it held far less (the fourth check below), so the dashboard draws no range.</p>
         <h3>The unlike-training score</h3>
-        <p>The mean Euclidean distance from a station-day to its {M.ood.k} nearest Thai training rows, over the {R.m2.code} features
-          other than the date ones, each standardised with the Thai mean and standard deviation. The reference set has
-          {" "}{n(M.unlike.reference_rows)} rows: the registration asks for a fixed sample of {n(M.ood.reference_rows)}, and the Thai
-          table is smaller than that, so every row is used. The dashboard flags a day when its score is above
-          {" "}{f(M.unlike.flag_threshold, 3)}, the {M.flag_percentile}th percentile of {n(M.unlike.flag_sample)} Thai station-days
-          each scored against the rows outside its own fold. The flag decides no check.</p>
+        <p>The mean Euclidean distance from a station-day to its {M.ood.k} nearest Thai training rows, over the {R.m2.code} features other
+          than the date ones, each standardised with the Thai mean and standard deviation. The reference set has {n(M.unlike.reference_rows)}
+          {" "}rows: the registration asks for a fixed sample of {n(M.ood.reference_rows)}, and the Thai table is smaller than that, so every
+          row is used. A dashboard flag was defined at {f(M.unlike.flag_threshold, 3)}, the {M.flag_percentile}th percentile of
+          {" "}{n(M.unlike.flag_sample)} Thai station-days scored against the rows outside their own fold; it is not drawn, because the
+          fifth check found flagged days no less accurate.</p>
         <h3>NO2</h3>
         <p>For the NO2 check, the same LightGBM on log1p(NO2) with its own number of trees chosen the same way: {n(M.no2.n_estimators)}
           (fold best iterations {M.no2.best_iterations.join(", ")}).</p>
 
         <h2 id="decisions">Decisions the rules left open</h2>
-        <p>Each was written down, in the code, before the check it affects ran; the time is when it was written.</p>
-        <ol class="decisions">{A.decisions.map((d) => <li id={d.id.toLowerCase()}><span class="when">({d.when_label})</span> {d.text}</li>)}</ol>
-        {A.amendments.length > 0 && (
-          <section id="amendments">
-            <h3>Corrections after the first results</h3>
-            {A.amendments.map((a) => <p><b>{a.when_label}</b> <span class="when">({a.kind})</span>. {a.change ?? `${a.short[0].toUpperCase()}${a.short.slice(1)}.`}</p>)}
-            {S.first_run_record && (
-              <>
-                <p>Before the first correction the checks scored {n(S.first_run_record.scored)} held-out
-                  station-days and chose {S.first_run_record.chosen_name} ({S.first_run_record.chosen_code}). Its outcomes, beside the current ones:</p>
-                <div class="tw"><table class="vals"><caption>Each check's outcome before and after the fault-code correction</caption>
-                  <thead><tr><th scope="col">Check</th><th scope="col" class="l">Before the correction</th><th scope="col" class="l">After the correction</th></tr></thead>
-                  <tbody>{S.first_run_record.gates.map((g) => (<tr><th scope="row" class="l">{g.id} {g.name}</th><td class="l">{g.words.label}</td><td class="l">{g.now_words.label}{g.changed ? " (changed)" : ""}</td></tr>))}</tbody>
-                </table></div>
-                <div class="tw"><table class="vals"><caption>Before the correction: RMSE per held-out city ({UG}), with the fault-code days still in</caption>
-                  <thead><tr><th scope="col">City</th><th scope="col">n</th><th scope="col">Mean measured</th><th scope="col">{R.m0.code}</th><th scope="col">{R.m1.code}</th><th scope="col">{R.m2.code}</th></tr></thead>
-                  <tbody>{S.first_run_record.cities.filter((c) => c.n).map((c) => (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{f(c.mean_ground, 1)}</td><td>{f(c.rmse_m0, 2)}</td><td>{f(c.rmse_m1, 2)}</td><td>{f(c.rmse_m2, 2)}</td></tr>))}</tbody>
-                </table></div>
-              </>
-            )}
+        <p>These were committed on {T.decisions.label} (commit <code>{T.decisions.commit}</code>) and fingerprinted with the code on
+          {" "}{S.first_freeze.frozen_label}, before any model was fitted on real data.</p>
+        <ol class="decisions">{A.decisions.map((d) => <li id={d.id.toLowerCase()}>{d.text}</li>)}</ol>
+
+        {first && (
+          <section id="fix">
+            <h2>A data fix after the first results</h2>
+            <p>{FX.what}</p>
+            <p>{FX.changed} {FX.same} The fix was committed on {T.data_fix.label} (commit <code>{T.data_fix.commit}</code>) and the code
+              and inputs fingerprinted again on {T.refreeze_label}; the first run's records are kept.</p>
+            <p><b>Sources for the fault value.</b></p>
+            <ul>{FX.sources.map((s) => <li>{s.text}{s.url && <> <a href={s.url}>{s.url}</a></>}</li>)}</ul>
+            <p><b>Other ways of removing it</b>, computed after the results with the saved models; they decide nothing. {FX.robust}</p>
+            <div class="tw"><table class="vals fit"><caption>Held-out outcomes under other ways of removing the fault value</caption>
+              <thead><tr><th scope="col" class="l">Rule</th><th scope="col">Held-out days</th><th scope="col">Thai days dropped</th><th scope="col">First check (trees)</th><th scope="col">Trees' median skill</th><th scope="col">Simple correction</th><th scope="col">Model shown</th><th scope="col">Another country</th></tr></thead>
+              <tbody>{FX.rules.map((x) => (<tr><th scope="row" class="l wrap">{x.label}</th><td>{n(x.rows)}</td><td>{n(x.thai_dropped)}</td><td>{x.ga1} ({x.ga1_lower})</td><td>{f(x.ga1_skill, 3)}</td><td>{x.m1} ({f(x.m1_skill, 3)})</td><td class="l">{x.chosen}</td><td>{x.ga3} ({f(x.ga3_ratio, 2)})</td></tr>))}</tbody>
+            </table></div>
+            <p class="tw-hint">Scroll the table sideways for more columns.</p>
+            <p>{FX.left_in}</p>
+            <div class="tw"><table class="vals fit"><caption>Each check's outcome before and after the fault-value fix</caption>
+              <thead><tr><th scope="col">Check</th><th scope="col" class="l">Before</th><th scope="col" class="l">After</th></tr></thead>
+              <tbody>{first.gates.map((g) => (<tr><th scope="row" class="l wrap">{g.id} {g.name}</th><td class="l">{g.words.label}</td><td class="l">{g.now_words.label}{g.changed ? " (changed)" : ""}</td></tr>))}</tbody>
+            </table></div>
+            <div class="tw"><table class="vals"><caption>Before the fix: RMSE per held-out city ({UG}), with the fault-value days still in</caption>
+              <thead><tr><th scope="col">City</th><th scope="col">n</th><th scope="col">Mean measured</th><th scope="col">{R.m0.code}</th><th scope="col">{R.m1.code}</th><th scope="col">{R.m2.code}</th></tr></thead>
+              <tbody>{first.cities.filter((c) => c.n).map((c) => (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{f(c.mean_ground, 1)}</td><td>{f(c.rmse_m0, 2)}</td><td>{f(c.rmse_m1, 2)}</td><td>{f(c.rmse_m2, 2)}</td></tr>))}</tbody>
+            </table></div>
           </section>
         )}
 
         <h2 id="results">Results, check by check</h2>
-        <p>The ladder in the held-out cities first, since several checks read it.</p>
-        <ul class="legend" aria-label="Key">{SERIES.map((s) => <li><i class={`s-${s.key}`}></i>{s.label}</li>)}</ul>
+        <p><b>{S.checks_intro}</b></p>
+        <p>The ladder in the held-out cities first, since several checks read it. {AN.level}</p>
+        <ul class="legend" aria-label="Key">{["m0", "m1", "m2"].map((k) => <li><i class={`s-${k}`}></i>{R[k].code} {R[k].name}</li>)}</ul>
         <div class="chartbox"><div class="cw"><Fragment set:html={ladW} /></div><div class="cn"><Fragment set:html={ladN} /></div></div>
         <div class="tw"><table class="vals">
-          <caption>RMSE ({UG}), mean error (bias) and skill against GEOS-CF, per held-out city</caption>
-          <thead><tr><th scope="col">City</th><th scope="col">n</th><th scope="col">{R.m0.code}</th><th scope="col">{R.m1.code}</th><th scope="col">{R.m2.code}</th><th scope="col">Bias {R.m0.code}</th><th scope="col">Bias {R.m2.code}</th><th scope="col">Skill {R.m1.code}</th><th scope="col">Skill {R.m2.code}</th></tr></thead>
-          <tbody>{L.cities.filter((c) => c.n).map((c) => (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{f(c.rmse_m0, 2)}</td><td>{f(c.rmse_m1, 2)}</td><td>{f(c.rmse_m2, 2)}</td><td>{sg(c.bias_m0, 2)}</td><td>{sg(c.bias_m2, 2)}</td><td>{sg(c.skill_m1, 3)}</td><td>{sg(c.skill_m2, 3)}</td></tr>))}</tbody>
+          <caption>RMSE ({UG}), mean error (bias), skill against GEOS-CF, and GEOS-CF's level against the measured mean, per held-out city</caption>
+          <thead><tr><th scope="col">City</th><th scope="col">n</th><th scope="col">{R.m0.code}</th><th scope="col">{R.m1.code}</th><th scope="col">{R.m2.code}</th><th scope="col">Bias {R.m1.code}</th><th scope="col">Skill {R.m1.code}</th><th scope="col">Skill {R.m2.code}</th><th scope="col">GEOS-CF ÷ measured</th></tr></thead>
+          <tbody>{L.cities.filter((c) => c.n).map((c) => { const lv = L.level.find((x) => x.city === c.city); return (<tr><th scope="row" class="l">{c.city}</th><td>{n(c.n)}</td><td>{f(c.rmse_m0, 2)}</td><td>{f(c.rmse_m1, 2)}</td><td>{f(c.rmse_m2, 2)}</td><td>{sg(c.bias_m1, 2)}</td><td>{sg(c.skill_m1, 3)}</td><td>{sg(c.skill_m2, 3)}</td><td>{f(lv?.ratio, 2)}</td></tr>); })}</tbody>
         </table></div>
+        <p class="tw-hint">Scroll the table sideways for more columns.</p>
 
         {C.map((c) => (
           <section class="check" id={c.id.toLowerCase()}>
             <h3>{c.id} · {c.name} <Pill status={c.status} words={c.words} /></h3>
+            <p class="small">Tests {c.tested}.</p>
             <blockquote class="rule"><p>{c.rule}</p></blockquote>
             <p class="finding">{c.finding}</p>
+            {c.m1_beside && <p class="small">{c.m1_beside} Added after the results; decides nothing.</p>}
             {c.not_testable_reason && <p class="small"><b>Not testable:</b> {c.not_testable_reason}.</p>}
             {c.id === "G-A1" && (
-              <>
-                <p class="small">Beside it, deciding nothing: the month-block bootstrap interval of the median skill is
-                  {" "}{f(boot?.lo, 3)} to {f(boot?.hi, 3)} ({pc(boot?.level)}, {n(boot?.reps)} resamples). January–April skill:
-                  {" "}{burn.map((b) => `${b.city} ${sg(b.skill_m2, 3)} (${n(b.n)} station-days)`).join("; ")}.</p>
-              </>
+              <p class="small">Beside it, deciding nothing: resampling months within the same eight cities gives an interval of
+                {" "}{f(boot?.lo, 3)} to {f(boot?.hi, 3)} for the median skill ({pc(boot?.level)}, {n(boot?.reps)} resamples). Resampling the
+                cities themselves, which is closer to "cities it has never seen", gives {f(cb.m2.lo, 2)} to {f(cb.m2.hi, 2)}; leaving out one
+                city at a time, the median runs from {f(cb.m2.leave_one_out_min, 3)} to {f(cb.m2.leave_one_out_max, 3)}. Without Vientiane,
+                the boosted trees are lower than GEOS-CF in {vt.without_vientiane.m2_lower} of {vt.without_vientiane.cities} cities with a
+                median skill of {f(vt.without_vientiane.m2_median_skill, 3)}. January–April skill:
+                {" "}{burn.map((b) => `${b.city} ${sg(b.skill_m2, 3)} (${n(b.n)} station-days)`).join("; ")}.</p>
             )}
             {c.id === "G-A2" && (
               <div class="tw"><table class="vals"><caption>{R.m1.code} against {R.m2.code}, per city</caption>
@@ -210,10 +243,11 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
                 </table></div>
               </details>
             )}
+            {c.id === "G-A3" && <p class="small">This outcome is fragile: it depends on how the fault value is removed (see the data fix above).</p>}
             {c.id === "G-A4" && (
               <>
                 <ul class="legend"><li><i class="k-measured"></i>coverage</li><li><i class="k-okband"></i>registered city band</li></ul>
-                <div class="chartbox cn-only"><div class="cn"><Fragment set:html={covChart} /></div></div>
+                <div class="chartbox"><div class="cw"><Fragment set:html={covW} /></div><div class="cn"><Fragment set:html={covN} /></div></div>
                 <div class="tw"><table class="vals"><caption>Coverage of the {pct}% range per city</caption>
                   <thead><tr><th scope="col">City</th><th scope="col">n</th><th scope="col">Inside</th><th scope="col">Below</th><th scope="col">Above</th><th scope="col">Median width ({UG})</th></tr></thead>
                   <tbody>{c.per_city.map((r) => (<tr><th scope="row" class="l">{r.city}</th><td>{n(r.n)}</td><td>{pc(r.coverage, 1)}</td><td>{pc(r.below, 1)}</td><td>{pc(r.above, 1)}</td><td>{f(r.median_width, 1)}</td></tr>))}</tbody>
@@ -222,12 +256,11 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
             )}
             {c.id === "G-A5" && (
               <>
-                <div class="chartbox cn-only"><div class="cn"><Fragment set:html={binChart} /></div></div>
+                <div class="chartbox"><div class="cw"><Fragment set:html={binW} /></div><div class="cn"><Fragment set:html={binN} /></div></div>
                 <div class="tw"><table class="vals"><caption>{Word(c.bins.length)} equal groups of held-out station-days by unlike-training score</caption>
                   <thead><tr><th scope="col">Group</th><th scope="col">n</th><th scope="col">Score range</th><th scope="col">Median |log error|</th><th scope="col">{R.m2.code} RMSE</th><th scope="col">Inside range</th></tr></thead>
                   <tbody>{c.bins.map((b) => (<tr><th scope="row" class="l">{b.bin}</th><td>{n(b.n)}</td><td>{f(b.score_min, 2)}–{f(b.score_max, 2)}</td><td>{f(b.median_abs_log_error, 3)}</td><td>{f(b.rmse_m2, 2)}</td><td>{pc(b.coverage, 1)}</td></tr>))}</tbody>
                 </table></div>
-                <p class="small">Median unlike-training score per city: {Object.entries(c.median_score_by_city || {}).map(([k, v]) => `${k} ${f(v as number, 2)}`).join("; ")}.</p>
               </>
             )}
             {c.id === "G-A6" && (
@@ -238,17 +271,18 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
             )}
             {c.id === "G-A7" && rawv && (
               <p class="small">Beside it, deciding nothing: GEOS-CF's own PM2.5 on the same station-days had an RMSE of {f(rawv.rmse_v1, 2)} {UG}
-                (v1) and {f(rawv.rmse_v2, 2)} (v2). The window is {A.v1v2_overlap[0]} to {A.v1v2_overlap[1]}; v2 has no coarse sea-salt
-                field, so that input is missing on the v2 side.</p>
+                (version 1) and {f(rawv.rmse_v2, 2)} (version 2). The window is {A.v1v2_overlap[0]} to {A.v1v2_overlap[1]}. What changed between
+                the versions, as harmonised here: {DF.geoscf_v2_changes.map((x) => `${x.feature} ${x.v1} → ${x.v2 ?? "absent"}`).join("; ")}.</p>
             )}
-            {c.id === "G-A8" && csiChart && (
+            {c.id === "G-A8" && csiW && (
               <>
-                <ul class="legend"><li><i class="s-m0"></i>{R.m0.code} {R.m0.name}</li><li><i class="s-m2"></i>{R.m2.code} {R.m2.name}</li></ul>
-                <div class="chartbox cn-only"><div class="cn"><Fragment set:html={csiChart} /></div></div>
-                <div class="tw"><table class="vals"><caption>Unhealthy days (above {f(A.exceed_ug, 1)} {UG}) per city: critical success index, hit rate and false-alarm ratio</caption>
-                  <thead><tr><th scope="col">City</th><th scope="col">Unhealthy days</th><th scope="col">CSI {R.m0.code}</th><th scope="col">CSI {R.m2.code}</th><th scope="col">Hit rate {R.m0.code}</th><th scope="col">Hit rate {R.m2.code}</th><th scope="col">False alarms {R.m0.code}</th><th scope="col">False alarms {R.m2.code}</th></tr></thead>
-                  <tbody>{c.per_city.map((r) => (<tr><th scope="row" class="l">{r.city}</th><td>{n(r.unhealthy_days)}</td>{r.m2 ? (<><td>{f(r.m0.csi, 3)}</td><td>{f(r.m2.csi, 3)}</td><td>{pc(r.m0.hit_rate, 1)}</td><td>{pc(r.m2.hit_rate, 1)}</td><td>{pc(r.m0.false_alarm_ratio, 1)}</td><td>{pc(r.m2.false_alarm_ratio, 1)}</td></>) : (<td colspan="6" class="l">too few unhealthy days to test</td>)}</tr>))}</tbody>
+                <ul class="legend">{["m0", "m1", "m2"].map((k) => <li><i class={`s-${k}`}></i>{R[k].code} {R[k].name}</li>)}</ul>
+                <div class="chartbox"><div class="cw"><Fragment set:html={csiW} /></div><div class="cn"><Fragment set:html={csiN} /></div></div>
+                <div class="tw"><table class="vals"><caption>Days above {f(A.exceed_ug, 1)} {UG} per city: critical success index, hit rate and false-alarm ratio (the simple correction's figures were added after the results)</caption>
+                  <thead><tr><th scope="col">City</th><th scope="col">Days above</th><th scope="col">CSI {R.m0.code}</th><th scope="col">CSI {R.m1.code}</th><th scope="col">CSI {R.m2.code}</th><th scope="col">Hit rate {R.m0.code}</th><th scope="col">Hit rate {R.m1.code}</th><th scope="col">Hit rate {R.m2.code}</th></tr></thead>
+                  <tbody>{c.per_city.map((r) => { const h = hdCity[r.city]; return (<tr><th scope="row" class="l">{r.city}</th><td>{n(r.unhealthy_days)}</td>{r.m2 ? (<><td>{f(r.m0.csi, 3)}</td><td>{f(h?.m1?.csi, 3)}</td><td>{f(r.m2.csi, 3)}</td><td>{pc(r.m0.hit_rate, 1)}</td><td>{pc(h?.m1?.hit_rate, 1)}</td><td>{pc(r.m2.hit_rate, 1)}</td></>) : (<td colspan="6" class="l">too few such days to test</td>)}</tr>); })}</tbody>
                 </table></div>
+                <p class="tw-hint">Scroll the table sideways for more columns.</p>
               </>
             )}
             {c.id === "G-A9" && (
@@ -258,8 +292,8 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
                   <tbody>{Object.entries(c.fits || {}).map(([k, v]: [string, any]) => (<tr><th scope="row" class="l">{k}</th><td>{f(v.a, 3)}</td><td>{f(v.b, 3)}</td><td>{f(v.c, 4)}</td><td>{n(v.pair_days)}</td><td>{v.sensors}</td></tr>))}</tbody>
                 </table></div>
                 <div class="tw"><table class="vals"><caption>Low-cost sensors outside Bangkok: RMSE against the partner reference, raw and corrected ({UG})</caption>
-                  <thead><tr><th scope="col">Sensor</th><th scope="col" class="l">Brand</th><th scope="col" class="l">City</th><th scope="col">Pair-days</th><th scope="col">Raw</th><th scope="col">Corrected</th></tr></thead>
-                  <tbody>{(c.sensors || []).map((s) => (<tr><th scope="row" class="l">{s.name}</th><td class="l">{s.brand}</td><td class="l">{s.city}</td><td>{n(s.pair_days)}</td><td>{s.transfer ? f(s.rmse_raw, 2) : "—"}</td><td>{s.transfer ? f(s.rmse_corrected, 2) : s.why_not}</td></tr>))}</tbody>
+                  <thead><tr><th scope="col">Sensor</th><th scope="col" class="l">OpenAQ location</th><th scope="col">Pair-days</th><th scope="col">Raw</th><th scope="col">Corrected</th></tr></thead>
+                  <tbody>{(c.sensors || []).map((s) => (<tr><th scope="row" class="l">{s.label}</th><td class="l"><a href={`https://explore.openaq.org/locations/${s.openaq_id.slice(1)}`}>{s.openaq_id}</a></td><td>{n(s.pair_days)}</td><td>{s.transfer ? f(s.rmse_raw, 2) : "—"}</td><td>{s.transfer ? f(s.rmse_corrected, 2) : s.why_not}</td></tr>))}</tbody>
                 </table></div>
                 {c.note && <p class="small">{c.note}</p>}
               </>
@@ -277,31 +311,33 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
 
         <h2 id="data">What the data showed before any model was fitted</h2>
         <ul class="findings">
-          <li><b>Thailand's PM2.5 record starts in {DF.air4thai_first_label?.slice(-4)}.</b> Air4Thai's first valid PM2.5 day in the
-            table is {DF.air4thai_first_label}, so every Thai training row is from then on, while the held-out cities' embassy monitors go
-            back further. The check on days before training data begins exists for that reason.</li>
-          <li><b>GEOS-CF's archive repeats some hours.</b> Version 1 holds {n(gv1.n_steps)} hourly records for {n(gv1.n_hours)}
-            distinct hours ({n(gv1.n_duplicate_hours)} hours stored more than once); version 2 holds {n(gv2.n_steps)} for {n(gv2.n_hours)}
-            ({n(gv2.n_duplicate_hours)} repeated). Some repeated copies are empty. Each hour uses its latest valid copy; where two valid
-            copies existed they were compared {n(gv1.dup_hours_compared + gv2.dup_hours_compared)} times and differed
-            {" "}{n(gv1.dup_hours_disagree + gv2.dup_hours_disagree)} times. v1 runs to {gv1.last_day_label}
-            and v2 to {gv2.last_day_label}; the two overlap from {A.v1v2_overlap[0]}.</li>
+          <li><b>Thailand's PM2.5 record starts in {DF.air4thai_first_label?.slice(-4)}.</b> Air4Thai's first valid PM2.5 day in the table is
+            {" "}{DF.air4thai_first_label}, so every Thai training row is from then on, while the held-out cities' embassy monitors go back
+            further. The check on days before training data begins exists for that reason. OpenAQ's Air4Thai record also has gaps of a week
+            or more: {DF.air4thai_gaps.map((g) => `${g.from_label} to ${g.to_label}`).join("; ")}.</li>
+          <li><b>GEOS-CF's archive repeats some hours.</b> Version 1 holds {n(gv1.n_steps)} hourly records for {n(gv1.n_hours)} distinct
+            hours ({n(gv1.n_duplicate_hours)} stored more than once); version 2 holds {n(gv2.n_steps)} for {n(gv2.n_hours)}
+            ({n(gv2.n_duplicate_hours)} repeated). Some repeated copies are empty. Each hour uses its latest valid copy; where two valid copies
+            existed they were compared {n(gv1.dup_hours_compared + gv2.dup_hours_compared)} times and differed
+            {" "}{n(gv1.dup_hours_disagree + gv2.dup_hours_disagree)} times. Version 1 runs to {gv1.last_day_label} and version 2 to
+            {" "}{gv2.last_day_label}.</li>
           <li><b>Days with no GEOS-CF at all:</b> {DF.geoscf_absent_runs.map((r) => r.days === 1 ? r.from_label : `${r.from_label} to ${r.to_label}`).join("; ")}.</li>
-          <li><b>Fire outages.</b> On {n(DF.fire_filters?.domain_days_with_zero_detections)} days no fire was detected anywhere in the
-            study area, which is a satellite or archive gap, not a clean day; fire counts are left missing then. The longest runs:
-            {" "}{[...DF.fire_outages].sort((a, b) => b.days - a.days).slice(0, 3).map((r) => `${r.from_label} to ${r.to_label} (${r.days} days)`).join("; ")}.
-            {" "}Of {n(DF.fire_filters?.detections_loaded)} detections loaded, {n(DF.fire_filters?.dropped_type_static)} were labelled
-            static sources (volcanoes, industrial heat, offshore), {n(DF.fire_filters?.dropped_low_conf)} low-confidence and {n(DF.fire_filters?.dropped_mask)} inside the
+          <li><b>Fire outages.</b> On {n(DF.fire_filters?.domain_days_with_zero_detections)} days no fire was detected anywhere in the study
+            area; fire counts are left missing then. The longest run, {snppGap.from_label} to {snppGap.to_label} ({snppGap.days} days), is a
+            gap in the S-NPP record: on dates checked inside it, S-NPP's products had {probeSnpp.every((x) => !x.detections) ? "no detections" : "few detections"},
+            while {join(probeOther.map((x) => `${x.product.replace(/_/g, " ")} had ${x.detections} on ${x.date}`))} in the same box. Fire counts
+            enter only the boosted trees and the range models, not the simple correction the dashboard shows; the opening map's season is
+            not affected. Of {n(DF.fire_filters?.detections_loaded)} detections loaded, {n(DF.fire_filters?.dropped_type_static)} were labelled
+            static sources, {n(DF.fire_filters?.dropped_low_conf)} were low-confidence and {n(DF.fire_filters?.dropped_mask)} fell inside the
             static-source mask; {n(DF.fire_filters?.kept)} were kept.</li>
-          <li><b>Station coordinates.</b> Monitors are placed by their coordinates, not by OpenAQ's country field, which differs for
-            {" "}{fx.openaq_country_differs.length} of them (for example {join(fx.openaq_country_differs.slice(0, 3).map((x) => `${x.name.trim()} (${x.openaq} in OpenAQ, placed in ${x.placed})`))}).
-            {" "}{fx.border.length} monitor{fx.border.length === 1 ? "" : "s"} within {fx.rules?.border_km} km of a border kept the
-            network's own country. {fx.dropped.length} Air4Thai record{fx.dropped.length === 1 ? " was" : "s were"} dropped because
-            {fx.dropped.length === 1 ? " its coordinates put it" : " their coordinates put them"} far outside Thailand
+          <li><b>Monitor coordinates.</b> Monitors are placed by their coordinates, not by OpenAQ's country field, which differs for
+            {" "}{fx.openaq_country_differs.length} of them. {fx.border.length} monitor{fx.border.length === 1 ? "" : "s"} within
+            {" "}{fx.rules?.border_km} km of a border kept the network's own country. {fx.dropped.length} record{fx.dropped.length === 1 ? " was" : "s were"}
+            {" "}dropped because the coordinates put {fx.dropped.length === 1 ? "it" : "them"} far outside Thailand
             ({join(fx.dropped.map((d) => `${d.label}, at ${f(d.lat, 2)}° N ${f(d.lon, 2)}° E`))}).</li>
-          <li><b>Ground data.</b> {n(DF.ground_audit?.pm25_days_out_of_range)} daily PM2.5 values outside the valid range were
-            dropped; {n(DF.ground_audit?.sensor_days_superseded)} duplicate sensor-days were superseded by the sensor with the most
-            hours. A day counts with at least {A.data_rules.min_hours} hours.</li>
+          <li><b>Ground data.</b> {n(DF.ground_audit?.pm25_days_out_of_range)} daily PM2.5 values outside the valid range were dropped;
+            {" "}{n(DF.ground_audit?.sensor_days_superseded)} duplicate sensor-days were superseded by the sensor with the most hours. A day
+            counts with at least {A.data_rules.min_hours} hours.</li>
           <li><b>Odd model values, seen and kept:</b> GEOS-CF precipitation above {f(DF.oddities?.gcf_tprec?.limit, 0)} mm a day on
             {" "}{n(DF.oddities?.gcf_tprec?.station_days_above)} station-days, and GEOS-CF PM2.5 above {f(DF.oddities?.gcf_pm25?.limit, 0)}
             {" "}{UG} on {n(DF.oddities?.gcf_pm25?.station_days_above)}.</li>
@@ -309,37 +345,51 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
 
         <h2 id="estimates">The dashboard's estimates</h2>
         <p>The dashboard shows the {R[S.chosen.rung].name} for the {S.freshness.window_days} days ending {S.freshness.last_estimate_label},
-          at each held-out city's reference monitor with the most station-days and at Phnom Penh's centre, where there is no monitor. They are
-          {" "}{S.freshness.lag_days} days behind this page's date because GEOS-CF's public replay ends there. Estimates after
-          {" "}{S.freshness.v1_last_label} use GEOS-CF v2 inputs. Live feeds are archived hourly and shown beside the estimates where a
-          day coincides; they are never scored and are not part of the fingerprinted data.</p>
+          at each held-out city's monitor with the most valid days in that window (or, where none has any, the one with the most scored
+          days), and at Phnom Penh's centre, where there is no monitor. They are {S.freshness.lag_days} days behind this page's date because
+          GEOS-CF's public replay ends there, and they use GEOS-CF version 2 inputs. Live feeds are archived hourly and shown beside the
+          estimates where a day coincides; they are never scored and are not part of the fingerprinted data.</p>
         <div class="tw"><table class="vals"><caption>Estimate points</caption>
-          <thead><tr><th scope="col">City</th><th scope="col" class="l">Point</th><th scope="col">Lat</th><th scope="col">Lon</th></tr></thead>
-          <tbody>{M.estimate_points.map((p) => (<tr><th scope="row" class="l">{p.city}</th><td class="l">{p.name}{p.network ? ` (${p.network})` : ""}</td><td>{f(p.lat, 3)}</td><td>{f(p.lon, 3)}</td></tr>))}</tbody>
+          <thead><tr><th scope="col">City</th><th scope="col" class="l">Point</th><th scope="col">Last valid day</th></tr></thead>
+          <tbody>{A.estimate_points.map((p) => (<tr><th scope="row" class="l">{p.city}</th><td class="l wrap">{p.label}</td><td>{p.last_valid_label ?? "—"}</td></tr>))}</tbody>
         </table></div>
 
         <h2 id="limits">Limits</h2>
         <ul>{A.does_not_show.map((t) => <li>{t}</li>)}
-          <li>Several held-out cities rest on a single monitor, usually a US embassy's, so a city's score is that site's score.</li>
-          <li>Fire detections were kept only within {A.fire_ring_km} km of a monitor when the data were assembled, so the fire features and the map's fire
-            points cover the land near monitors only.</li>
+          <li>{word(S.single_monitor.n)[0].toUpperCase() + word(S.single_monitor.n).slice(1)} of the {word(S.single_monitor.of)} held-out cities rest on a single monitor, so a city's score is that site's score.</li>
+          <li>Vientiane's monitor stands {f(vt.nearest_thai_monitor.find((x) => x.city === "Vientiane")?.km, 1)} km from a Thai training
+            monitor in {vt.nearest_thai_monitor.find((x) => x.city === "Vientiane")?.thai_unit}, in the same GEOS-CF grid cell: on
+            {" "}{pc(vt.vientiane_same_cell_share)} of its scored days a Thai training row had identical GEOS-CF inputs. The nearest Thai
+            training monitor to the other cities: {vt.nearest_thai_monitor.filter((x) => x.city !== "Vientiane").map((x) => `${x.city} ${f(x.km, 0)} km`).join("; ")}.</li>
+          <li>Fire detections were collected only within {A.fire_ring_km} km of a monitor, so the fire inputs and the map's fire points cover
+            the land near monitors only.</li>
+          <li>{FX.left_in}</li>
         </ul>
 
-        <h2 id="freeze">Code fingerprints and runs</h2>
-        <ul>{A.freezes.map((z) => <li>{z.frozen_label}, {z.reason}: <code class="digest">{z.digest.slice(0, 16)}</code> ({z.n_code} code files, {z.n_inputs} inputs)</li>)}</ul>
-        <p class="small">Each check keeps its outcome under every fingerprint, listed below.</p>
-        <div class="tw"><table class="vals"><caption>Each check's outcome under each fingerprint</caption>
-          <thead><tr><th scope="col">Check</th><th scope="col" class="l">Outcomes</th></tr></thead>
-          <tbody>{C.map((c) => (<tr><th scope="row" class="l">{c.id}</th><td class="l wrap">{(c.runs || []).map((h) => `${h.label}: ${h.outcome}${h.reason && h.reason !== "before any model was fitted" ? ` (${h.reason})` : ""}`).join(" · ")}</td></tr>))}</tbody>
-        </table></div>
+        <h2 id="freeze">Code fingerprints</h2>
+        <ul>{shownFps.map((z) => <li>{z.label}, {z.role}: <code class="digest">{z.digest.slice(0, 16)}</code> ({z.n_code} code files, {z.n_inputs} inputs)</li>)}</ul>
+        <p class="small">{S.wording_note} The checks refuse to run under an older fingerprint; the first run's outcomes are shown only because
+          the data fix changed {word(S.fault_changed_count)} of them.</p>
+        <p class="small">Reproduce: the case's code is in the openstudy repository under <code>{A.reproduce.dir}</code>. On a machine with it,
+          run <code>{A.reproduce.make}</code>, then <code>{A.reproduce.cmd}</code> for the figures added after the results, and
+          {" "}<code>{A.reproduce.commands}</code> for the opening map and the card tile. The inputs are public: the GEOS-CF zarr stores on
+          <code>s3://smce-geos-cf-public</code> (anonymous), the OpenAQ v3 API (free key), the NASA FIRMS area service (free map key), the
+          NASA POWER daily point API, and the WorldPop, GHSL, ESA WorldCover, Copernicus DEM and Natural Earth downloads listed below.</p>
 
         <h2 id="disclosed">Seen before the rules were written</h2>
         <ul>{A.disclosed.map((d) => <li>{d}</li>)}</ul>
 
         <h2 id="sources">Sources and licences</h2>
-        <ol class="refs">{A.sources.map((s) => (<li><b>{s.name}</b>. {s.what} <a href={s.url}>{s.url}</a>{s.doi ? <> · DOI <a href={`https://doi.org/${s.doi}`}>{s.doi}</a></> : null}. Licence: {s.licence}.</li>))}</ol>
+        <p><b>{openaq.name}</b>. {openaq.what} <a href={openaq.url}>{openaq.url}</a>. Licence: {openaq.licence}.</p>
+        <div class="tw"><table class="vals"><caption>Ground data used, by who operates the monitors and the licence OpenAQ records</caption>
+          <thead><tr><th scope="col" class="l">Operator</th><th scope="col" class="l">Licence</th><th scope="col">Monitors</th><th scope="col">Training days</th><th scope="col">Held-out days</th></tr></thead>
+          <tbody>{openaq.providers.map((p) => (<tr><th scope="row" class="l wrap">{p.agency}</th><td class="l wrap">{p.licence}</td><td>{p.stations}</td><td>{n(p.training_days)}</td><td>{n(p.held_out_days)}</td></tr>))}</tbody>
+        </table></div>
+        <p class="tw-hint">Scroll the table sideways for more columns.</p>
+        <ul>{openaq.providers.filter((p) => p.credit).map((p) => <li class="small">{p.credit}</li>)}<li class="small">{openaq.lowcost}</li></ul>
+        <ol class="refs">{others.map((s) => (<li><b>{s.name}</b>. {s.what} <a href={s.url}>{s.url}</a>{s.doi ? <> · DOI <a href={`https://doi.org/${s.doi}`}>{s.doi}</a></> : null}. Licence: {s.licence}.{s.credit ? ` ${s.credit}` : ""}</li>))}</ol>
         <h3>References</h3>
-        <ol class="refs">{A.references.map((r) => <li>{r.text} <a href={r.url}>{r.url}</a></li>)}</ol>
+        <ol class="refs">{A.references.map((r) => <li>{r.text}{r.url && <> <a href={r.url}>{r.url}</a></>}</li>)}</ol>
 
         <details class="glossary">
           <summary><span>Terms used in this article</span><span class="gcount">{__glossary.length} terms</span></summary>
@@ -359,7 +409,7 @@ const DESC = `${S.lead.opener} ${S.lead.sentences[0]}`;
       </article>
     </main>
 
-    <nav class="viewnav" aria-label="Views of this case, and all cases">
+        <nav class="viewnav" aria-label="Views of this case, and all cases">
       <a class="home" href="/work/">All cases</a>
       <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
       <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
