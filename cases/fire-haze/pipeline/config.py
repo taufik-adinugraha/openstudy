@@ -125,7 +125,7 @@ RECEPTORS = {
     "medan": dict(lat=3.560, lon=98.659, country="ID", source="openaq",
                   openaq_ids=(5586536,), provider="USU", tier=2),
     "pekanbaru": dict(lat=0.507, lon=101.448, country="ID", source="cams_eac4", tier=3,
-                      note="NO open ground sensor has ever existed here — surrogate only"),
+                      note="no open ground sensor has ever existed here; a model estimate stands in"),
     "palangkaraya": dict(lat=-2.209, lon=113.917, country="ID", source="cams_eac4", tier=3,
                          note="the worst-affected city in 2015 and 2019, and unmonitored"),
     "pontianak": dict(lat=-0.026, lon=109.343, country="ID", source="cams_eac4", tier=3),

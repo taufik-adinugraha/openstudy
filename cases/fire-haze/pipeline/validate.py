@@ -52,6 +52,12 @@ def _nan_safe(o):
     return o
 
 
+def _ordinal(n: int) -> str:
+    """83 -> '83rd', 90 -> '90th': percentiles are read aloud, so they are printed as ordinals."""
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
 def _read(name):
     import pandas as pd
     p = config.DATA_DIR / name
@@ -244,7 +250,7 @@ def gate_j4() -> dict:
             "tier": m["tier"], "n": int(len(j)), "rho": rho,
             "kind": "instrument" if m["tier"] in (1, 2) else "model (CAMS EAC4 reanalysis)",
             "comparison": ("model vs instrument" if m["tier"] in (1, 2)
-                           else "MODEL VS MODEL — labelled, never called an observation"),
+                           else "model vs model (no ground sensor here)"),
             "coverage": m.get("coverage"), "note": m.get("note"),
             "pass": rho >= config.GATE_RHO,
             "first": str(j["day"].min().date()), "last": str(j["day"].max().date()),
@@ -304,18 +310,20 @@ def gate_j5() -> dict:
             "observed_detections": int(observed.get(a, 0)),
             "observed_percentile": po,
             "pass": ok,
-            "reference": ("FIRMS detections + CAMS EAC4 — the NEA record begins 2016-03, so this "
-                          "anchor has NO Singapore instrument reference and the gate says so"
+            "reference": ("FIRMS detections + CAMS EAC4 — the NEA record begins in March 2016, so "
+                          "this anchor has no Singapore instrument reference"
                           if a == 2015 else "FIRMS detections + Singapore NEA"),
             "trained_on": False,
         }
         if not ok:
             rank = (int(modelled.rank(ascending=False)[a]) if a in modelled.index else None)
-            fails.append(f"{a}: modelled seasonal severity at percentile "
-                         + (f"{pm:.2f}" if pm is not None else "n/a")
-                         + f", below {config.GATE_ANCHOR_DECILE}"
-                         + (f" (ranked {rank} of {len(modelled)} modelled seasons; "
-                            f"observed it is {po:.2f})" if rank and po is not None else ""))
+            fails.append(f"{a} ranks at the "
+                         + (f"{_ordinal(round(pm * 100))}" if pm is not None else "n/a")
+                         + " percentile of modelled seasonal severity (needs the "
+                         + f"{_ordinal(round(config.GATE_ANCHOR_DECILE * 100))}"
+                         + (f"; ranked {rank} of {len(modelled)} modelled seasons; observed, it "
+                            f"sits at the {_ordinal(round(po * 100))})" if rank and po is not None
+                            else ")"))
 
     # THE SHAPE OF THE FAILURE MATTERS, AND IT IS ARITHMETIC BEFORE IT IS MODELLING.
     # A percentile rank over N seasons can only take N distinct values, so a >= 0.90 threshold
@@ -336,20 +344,19 @@ def gate_j5() -> dict:
         "seasons_admitted_by_threshold": admits,
         "structurally_unsatisfiable": structural,
         "structural_note": (
-            f"The modelled series is {n_seasons} seasons long — bounded by the Copernicus ERA5 "
-            f"queue, not by the method — and a {config.GATE_ANCHOR_DECILE:.0%} percentile "
-            f"threshold over {n_seasons} values admits {admits} season(s).  Two anchors cannot "
-            f"both occupy one slot, so this gate cannot be satisfied at this record length "
-            f"however well the model ranks them.  The threshold is not being moved; lengthening "
-            f"the ERA5 record is what makes it answerable."
+            f"The model record covers only {n_seasons} seasons so far; a "
+            f"{_ordinal(round(config.GATE_ANCHOR_DECILE * 100))}-percentile threshold over "
+            f"{n_seasons} seasons admits {admits}, so two anchor years cannot both pass however "
+            f"well they rank.  The threshold stays; more years of weather data will make it "
+            f"testable."
             if structural else None),
         "observed_reference": (
             f"Against the full {len(observed)}-season FIRMS record the two anchors sit at the "
             + " and ".join(
-                f"{(res[str(a)]['observed_percentile'] * 100):.0f}th"
+                _ordinal(round(res[str(a)]['observed_percentile'] * 100))
                 for a in config.ANCHOR_YEARS
                 if res.get(str(a), {}).get("observed_percentile") is not None)
-            + " percentile — which is the ordering the model is being asked to reproduce"),
+            + " percentiles — the ordering the model is being asked to reproduce"),
         "seasonal_series_modelled": {int(k): float(v) for k, v in modelled.items()},
         "seasonal_series_observed": {int(k): int(v) for k, v in observed.items()},
         "reason": "; ".join(fails) or None,

@@ -342,9 +342,10 @@ def main() -> None:
     meta = {"leads": {}, "folds": folds, "n_folds": len(folds),
             "anchors": list(config.ANCHOR_YEARS), "era5_years": yrs,
             "neg_sample_rate": NEG_RATE, "n_rounds": N_ROUNDS,
-            "fold_caveat": (f"{len(folds)} blocked-by-season folds — the ERA5 record is bounded "
-                            f"by the CDS queue, not by the method, so these metrics carry more "
-                            f"sampling variance than the same metrics on a full 15-year record")
+            "fold_caveat": (f"{len(folds)} blocked-by-season folds — the weather record is "
+                            f"limited by how many years have been downloaded so far, not by the "
+                            f"method, so these metrics carry more sampling variance than the "
+                            f"same metrics on a full 15-year record")
             if len(folds) < 5 else None}
     final = {}
     for lead in config.LEAD_DAYS:

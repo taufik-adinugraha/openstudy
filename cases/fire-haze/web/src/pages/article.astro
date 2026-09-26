@@ -29,6 +29,10 @@ const dlG = Object.fromEntries(GATES.gates.map((g) => [g.id, g]));
 // The run reports per lead now, so results.full.per_fold no longer exists — reading the
 // old shape is what 404'd this article after the second run landed.
 const dlF = DL.results.full;
+// §16 prints the registered outcome strings as written, with long decimals rounded to three
+// places for reading, and each gate named by its number rather than its code.
+const r3 = (t: string) => String(t).replace(/-?\d+\.\d{4,}/g, (m) => Number(m).toFixed(3));
+const gno = (id: string) => `Gate ${String(id).replace("G-F", "")}`;
 const dlA = DL.results.ablation;
 
 /* The case's validated chart palette, unchanged: model / climatology / persistence / CEMS FWI.
@@ -268,7 +272,7 @@ function fig5() {
   const folds = new Set(A.fwi.oof_folds);
   const anchors = new Set(A.published.anchors);
   const rows = [
-    { k: "CEMS FWI on disk", test: (y: number) => have.has(y), col: FWI, mark: true },
+    { k: "CEMS FWI available", test: (y: number) => have.has(y), col: FWI, mark: true },
     { k: "held-out model season", test: (y: number) => folds.has(y), col: MODEL, mark: true },
     { k: "anchor season (never trained)", test: (y: number) => anchors.has(y), col: CLEAN, mark: true },
   ];
@@ -582,8 +586,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="standfirst">A stress test of a 0.25° daily ignition-risk surface and a
         back-trajectory attribution engine. The model's skill survives the harder test its own
         design never ran — but the headline metric is the wrong one for a rare event, the
-        comparison that gives the case its title rested on a single season until we found the bug
-        that stranded the rest, and the attribution, replayed over every episode instead of one,
+        comparison that gives the case its title rested on a single season until we found and fixed
+        the download fault that had left the other seasons missing, and the attribution, replayed over every episode instead of one,
         points somewhere the page did not.</p>
         <div class="byline">
           <span>openstudy.id</span><span>Data through {A.vintage}</span>
@@ -632,12 +636,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         at one day and <b>{pct(L7.scores.model.p1, 0)}</b> at seven, catching
         {pct(L7.scores.model.r1, 1)} of the season's fires. AUC and average precision <b>disagree
         about which baseline is stronger</b>. The FWI comparison was thinner than it looked: the
-        reviewed build scored it on <b>one held-out season, {nf(RB.published_n)} cell-days</b>,
-        because three CEMS seasons — including the {RB.anchor_years_without_fwi.join(", ")} anchor —
-        had been stranded by a defect in the case's own Copernicus queue driver. We diagnosed and
-        fixed it, the record drained to {A.fwi.years_on_disk.length} of 15 years, and the
-        comparison now runs on <b>all {A.fwi.fold_years_with_fwi.length} held-out seasons at a
-        {pct(FW1.join_share, 0)} join</b>. The claim survives but had been flattered: the model's
+        version under review scored it on <b>one held-out season, {nf(RB.published_n)} cell-days</b>,
+        because a download fault had left three CEMS seasons missing, including the
+        {" "}{RB.anchor_years_without_fwi.join(", ")} anchor. We fixed it; all
+        {" "}{A.fwi.years_on_disk.length} of 15 years are now in hand, and our comparison uses
+        <b>all {A.fwi.fold_years_with_fwi.length} held-out seasons, row for row
+        ({pct(FW1.join_share, 0)} matched)</b>. The claim survives but had been flattered: the model's
         recomputed Brier skill against the index at one day falls from
         +{sig(RB.bss_vs_fwi["1"], 3)} to <b>+{sig(P1.fwi_bss, 3)}</b>. The index's own value,
         {sig(FW1.like_for_like.fwi_auc)}, sits inside the
@@ -658,7 +662,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p><b>Conclusion.</b> This is a <i>ranking</i> instrument for where to put a patrol, not a
         <i>probability</i> instrument for whether a given cell will burn, and not an attribution
         instrument at province level beyond about a day of travel. Read that way it is defensible
-        and unusually well built. Read the way the page currently sells it, it promises more than
+        and unusually well built. Read the way the page originally sold it, it promised more than
         the evidence carries.</p>
       </section>
 
@@ -670,13 +674,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <a href="#s9">9 · Not the best index</a><a href="#s10">10 · The trajectory</a>
         <a href="#s11">11 · Whose air</a><a href="#s12">12 · Contradicted by its own data</a>
         <a href="#s13">13 · The best result is published as a failure</a>
-        <a href="#s14">14 · What follows for decisions</a><a href="#s15">15 · What remains open</a><a href="#s16">16 · A neural network, and what it could not settle</a>
+        <a href="#s14">14 · What follows for decisions</a><a href="#s15">15 · What remains open</a><a href="#s16">16 · A neural network, and what it could not do</a>
         <a href="#refs">References</a>
       </nav>
 
       <section id="s1">
         <h2><span class="num">1</span> The claims under test</h2>
-        <p>The case makes two commercial promises, and they are different in kind. The first is
+        <p>The case makes two promises, and they are different in kind. The first is
         <b>anticipation</b>: an ignition probability per 0.25° cell per day, one to seven days
         ahead, that beats the index fire services already use. The second is
         <b>attribution</b>: that when the air over a city is bad, a back-trajectory can name the
@@ -787,7 +791,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         (d) The trajectory ensemble replayed across every receptor-day, with the attribution
         recomputed under 24-, 48- and 72-hour windows.</p>
         <p class="caveat"><b>Sample.</b> The re-scoring in §5 and §6 uses the
-        {nf(A.rescore.sample_rows)}-row out-of-fold sample the pipeline retains
+        {nf(A.rescore.sample_rows)}-row out-of-fold sample the case keeps
         ({nf(L1.n)} cell-days per lead, {nf(L1.positives)} positives at one day). The spatially
         blocked refit in §7 scores the complete out-of-fold set, {nf(S1.n)} cell-days, so it is
         directly comparable with the published number rather than with the sample.</p>
@@ -856,7 +860,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         could implement in an afternoon is {((L1.scores.model.p1 - L1.scores.persistence.p1) * 100).toFixed(1)}
         percentage points of precision at one day and
         {((L7.scores.model.p1 - L7.scores.persistence.p1) * 100).toFixed(1)} at seven. Still a real
-        gain — a fifth more true finds per patrol — but it is a different sales conversation.</p>
+        gain — a fifth more true finds per patrol — but it is a smaller claim.</p>
         <p class="caveat"><b>The counter-argument, stated fairly.</b> ECMWF's own fire-forecast
         verification (<a href="#ref-digiuseppe">Di Giuseppe et al. 2020</a>) deliberately declines
         false-alarm-sensitive metrics: "the identification of false alarms is not meaningful, and
@@ -945,37 +949,34 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         and a spatially blocked one on the same data; the two wildfire comparisons we located are
         unrefereed preprints. That absence is itself a finding about the field, and it makes this
         the strongest positive statement in this review — a statement the case could not make
-        about itself, because it never ran the test. The published page should carry it.</p>
+        about itself, because it never ran the test. The published page now carries it.</p>
       </section>
 
       <section id="s8">
         <h2><span class="num">8</span> Finding five — "beats the FWI" was scored on one season, because of a bug</h2>
         <p>The comparison that gives the case its chapter title is the Brier skill score against
         the CEMS Canadian Fire Weather Index. We audited the join that produces it, row by row, and
-        found the reviewed build had computed it on a single held-out season —
+        found the version under review had computed it on a single held-out season —
         <b>{nf(RB.published_n)} cell-days</b>, against the {nf(P1.n)} the model's own headline AUC
         is computed on. Two halves of the same table row, two different samples, no note on the
         page.</p>
         <p>The cause was not the archive. Of the {A.fwi.oof_folds.length} held-out seasons the
-        model is scored on, the CEMS record in that build covered
+        model is scored on, the data it had covered
         {RB.fold_years_with_fwi.join(" and ")}; {RB.fold_years_without_fwi.join(", ")} was absent,
         and so was {RB.anchor_years_without_fwi.join(", ")}, the anchor the case is most about. The
-        ingest metadata described them as "<span class="mono">{RB.ingest_status.status}</span> —
-        {RB.ingest_status.reason}", which implies a rerun would fetch them. It would not. The job
-        ledger recorded those seasons as <b>rejected</b> across roughly forty submissions and six
-        and a half hours, and the reason was a defect in the case's own Copernicus queue driver:
-        when a job came back rejected, <b>the poller re-stamped its cooling-off timestamp on every
-        pass</b>, so the submit loop's 180-second retry window never elapsed and the request could
-        never be resubmitted for the life of the ledger. The log said "cooling off" indefinitely and
-        nothing moved.</p>
-        <p class="pull">Dropping the dead job id on rejection is a four-line fix. With it in place
-        all three stranded seasons landed inside fifteen minutes, and the CEMS record went from
+        case's records listed those seasons as waiting to download, which suggests a re-run would
+        fetch them. It would not. Each request had been <b>refused</b> — roughly forty times over
+        six and a half hours — and a fault in the case's own download software kept restarting its
+        wait after each refusal, so the request was never resent. It reported that it was waiting,
+        indefinitely, and nothing moved.</p>
+        <p class="pull">The fix was small. With it in place all three missing seasons arrived
+        within fifteen minutes, and the CEMS record went from
         {RB.years_on_disk.length} years to <b>{A.fwi.years_on_disk.length}</b> —
-        {nf(A.fwi.ingest_status.rows)} cell-days, status <span class="mono">{A.fwi.ingest_status.status}</span>.</p>
+        {nf(A.fwi.ingest_status.rows)} cell-days, complete.</p>
         <figure>
           <Fragment set:html={F5} />
           <figcaption><b>Figure 5.</b> The CEMS record after the fix, against the seasons the model
-          is scored on. Amber outlines mark the three seasons that were stranded before it
+          is scored on. Amber outlines mark the three seasons that were missing before it
           ({RB.years_recovered.join(", ")}), two of which the comparison could not run
           without.</figcaption>
         </figure>
@@ -1089,9 +1090,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h2><span class="num">10</span> Finding seven — the trajectory ensemble is wider than the answer it gives</h2>
         <p>The attribution engine releases {Math.round(TR.parcel_rows / TR.receptor_days)} parcels
         per receptor-day and integrates them {TR.hours} hours backwards on ERA5 winds with a
-        {TR.scheme.toLowerCase()} scheme. A single trajectory is a line; the spread of the ensemble
+        second-order Petterssen scheme with two corrector passes. A single trajectory is a line; the spread of the ensemble
         is the only uncertainty statement available. So we measured it, across every stored
-        receptor-day rather than on the one the hero animates.</p>
+        receptor-day rather than on the one the dashboard's opening map animates.</p>
         <figure>
           <Fragment set:html={F7} />
           <figcaption><b>Figure 7.</b> Ensemble half-width (root-mean-square distance from the
@@ -1173,9 +1174,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         {pct(A.traj.attribution.median_top_agreement)}, and
         {pct(A.traj.attribution.no_attributable_source_share)} of receptor-days return the
         case's explicit "no attributable source" outcome — a genuinely good design decision that
-        the page under-advertises.</p>
+        the page under-advertised.</p>
         <p>Three things follow. The first is uncomfortable for the case, the second vindicates it,
-        and the third is the one that should change the page.</p>
+        and the third is the one that changed the page.</p>
         <p><b>First, a geometry artefact.</b> The weighting is residence time × fire radiative
         power with no correction for distance. But a back-trajectory spends its first hours near
         the receptor <i>whatever</i> its ultimate origin — the median ensemble is still within
@@ -1197,15 +1198,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         the mechanism: Sumatran fires dominate population-weighted smoke concentrations despite
         Kalimantan emitting more, "because fire sources were located closer to population centres".
         Distance is not only an artefact in this problem; it is also physics.</p>
-        <p><b>Third, a scope contradiction on the page.</b> The case states plainly that "the
+        <p><b>Third, a scope contradiction on the page.</b> The case stated plainly that "the
         transboundary claim here is Indonesia → Singapore only", because Malaysian air-quality data
         proved unusable. That is a statement about <i>ground truth</i>, and it is correct as such.
         But the model's own attribution names Malaysian provinces first on
         <b>{pct(sgMysShare)}</b> of Singapore episode days, and the published literature says that
         is not a mistake. The engine makes Indonesia-and-Malaysia → Singapore statements while the
-        page sold itself as an Indonesia → Singapore instrument. That framing should be corrected
-        — not softened, corrected — and the correction makes the case more interesting rather than
-        less.</p>
+        page sold itself as an Indonesia → Singapore instrument. That framing has since been
+        corrected — not softened, corrected — and the correction makes the case more interesting
+        rather than less.</p>
         <p class="caveat"><b>What the same literature says about the granularity.</b> Hansen et
         al.'s two Singapore monitoring stations sit about 25 km apart — less than one cell of this
         model's grid. During the same September–November 2015 episode they attribute
@@ -1223,56 +1224,53 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s12">
         <h2><span class="num">12</span> Finding nine — three claims the case's own data contradicts</h2>
-        <p>These are not interpretive disagreements. They are statements on the page that the
-        published JSON refutes.</p>
+        <p>These were not interpretive disagreements. They were statements on the page that the
+        case's own published figures refute; the page has since been corrected on all three.</p>
         <div class="stat-row">
           <div class="stat"><span class="sv alert">{pct(TR.gfas_height_share, 1)}</span><span class="sl">of parcels actually released at a CAMS GFAS injection height</span></div>
-          <div class="stat"><span class="sv alert">{TR.cams_comparison.status}</span><span class="sl">the CAMS chemistry comparison chapter 04 promises</span></div>
+          <div class="stat"><span class="sv alert">{TR.cams_comparison.status}</span><span class="sl">the CAMS chemistry comparison chapter 04 promised</span></div>
           <div class="stat"><span class="sv alert">{TR.shared_years_with_risk.length}</span><span class="sl">seasons shared between the risk model and the transport model</span></div>
         </div>
         <ol class="uses">
-          <li><b>"Released at CAMS GFAS injection heights."</b> Chapter 04 says the forward
-          trajectories are released at GFAS injection heights. The transport metadata says
+          <li><b>"Released at CAMS GFAS injection heights."</b> Chapter 04 said the forward
+          trajectories are released at GFAS injection heights. The case's own figures show only
           {pct(TR.gfas_height_share, 1)} of parcels were —
           <b>{pct(TR.plume_rise_fallback_share, 1)} used the parameterised plume-rise fallback</b>,
           because GFAS carries a usable injection height only over the later part of the archive.
-          The hero's smaller print does say heights come from GFAS "where GFAS exists"; the chapter
-          that draws the plume does not. Since release height decides whether smoke settles locally
+          The dashboard's opening section, in smaller print, did say heights come from GFAS "where
+          GFAS exists"; the chapter that draws the plume did not. Since release height decides whether smoke settles locally
           or joins the flow across the Strait — and since
           <a href="#ref-draxler">Draxler &amp; Hess (1998)</a> showed that starting a trajectory at
           10, 200 and 750 m produces "quite substantial" differences where a ±0.5° horizontal offset
-          produces almost none — this is the single most consequential unqualified sentence on the
-          page.</li>
-          <li><b>"Drawn beside the CAMS chemistry forecast."</b> Chapter 04 promises the trajectory
+          produces almost none — this was the single most consequential unqualified sentence on the
+          page. Chapter 04 now gives the share in its first paragraph.</li>
+          <li><b>"Drawn beside the CAMS chemistry forecast."</b> Chapter 04 promised the trajectory
           result next to a real chemistry-transport model, with divergence as the finding. The
-          published transport metadata records that comparison as
-          <span class="mono">{TR.cams_comparison.status}</span>. The forecast data itself has since
-          landed — the ingest reports {TR.cams_forecast.parts} years
-          ({TR.cams_forecast.years.join(", ")}), status
-          <span class="mono">{TR.cams_forecast.status}</span> — but it arrived <i>after</i> the
-          transport stage last ran, so nothing has yet been compared against it. The physics check
-          the specification calls the real validation is one transport re-run away, and until that
-          happens the chapter is describing a figure that does not exist.</li>
+          case's records list that comparison as not run. Forecast data for
+          {" "}{TR.cams_forecast.years.join(", ")} is now available but arrived <i>after</i> the
+          trajectories were last computed, so nothing has been compared; the physical check the
+          case planned as its real validation is outstanding. Until chapter 04 said so, it was
+          describing a figure that did not exist.</li>
           <li><b>The two halves of the case run on almost disjoint years.</b> The risk model is
           fitted on {A.published.era5_years.join(", ")}. The transport model is integrated on
           {TR.years_integrated.join(", ")}. They share
           <b>{TR.shared_years_with_risk.join(", ")}</b> — {TR.shared_years_with_risk.length} of
           {A.published.era5_years.length}. Nothing about that is wrong, and it is a straightforward
-          consequence of the Copernicus queue delivering single-level and pressure-level years in
-          different orders. But it means "where fire starts" and "where the smoke goes" are, at
-          present, statements about largely different periods, and the page reads as though they
-          were one system.</li>
+          consequence of the order in which the weather data could be downloaded. But it means
+          "where fire starts" and "where the smoke goes" are, at present, statements about largely
+          different periods, and the page read as though they were one system. Its list of known
+          holes now says so.</li>
         </ol>
       </section>
 
       <section id="s13">
         <h2><span class="num">13</span> Finding ten — the case's best result is published as a failure</h2>
         <p>The anchor-replay check asks whether {A.published.anchors.join(" and ")}, held out of
-        training entirely, land in the top decile of modelled seasonal severity. It ships red. The
-        case's own diagnosis is arithmetic: a 90th-percentile rule over
+        training entirely, land in the top decile of modelled seasonal severity. It is published as failed.
+        The case's own diagnosis is arithmetic: a 90th-percentile rule over
         {A.anchors.seasons_in_record} seasons admits {A.anchors.seasons_admitted}, and two anchors
         cannot occupy one slot. That is correct, and refusing to move the threshold is right.</p>
-        <p>What is missing beside it is what the model actually did.</p>
+        <p>What was missing beside it was what the model actually did. The dashboard now shows it.</p>
         <figure>
           <Fragment set:html={F10} />
           <figcaption><b>Figure 10.</b> Observed detections (left) against modelled seasonal mean
@@ -1285,7 +1283,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         blind at AUC {sig(A.anchors.auc_2015)} in 2015 and {sig(A.anchors.auc_2019)} in 2019,
         higher than its own cross-validated folds. A rank correlation of 1.00 over seven seasons
         would arise by chance about once in five thousand draws.</p>
-        <p class="caveat"><b>One qualification the case should also print.</b> The ordering is
+        <p class="caveat"><b>One qualification the case now also prints.</b> The ordering is
         exact but the top of the distribution is compressed. Observed, 2019 exceeds 2012 by
         {pct(A.anchors.gap_2019_2012_observed, 0)}; modelled, it exceeds it by
         {pct(A.anchors.gap_2019_2012_modelled, 1)}. The model gets the order right on a margin of
@@ -1321,8 +1319,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           model was never fitted on. The caution is that peat fires spread at roughly 135–190 m a
           day and smoulder for weeks, so the binding operational constraint may be detection
           latency and dispatch rather than forecast lead — and no published Indonesian dispatch
-          SOP states a target lead time either way. A buyer should be asked which of those two
-          problems they actually have.</li>
+          SOP states a target lead time either way. An agency should first ask which of those two
+          problems it actually has.</li>
           <li><b>Re-specifying the operational index.</b> §9 is directly actionable by
           <b>BMKG</b> and by the <b>ASEAN Specialised Meteorological Centre</b>, neither of whom
           needs to buy anything: over this domain the Build-Up Index outperforms the composite FWI
@@ -1386,18 +1384,17 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           was the dashboard, which printed the raw number with an "m" suffix and so told
           readers a cell held 263 metres of peat. Resolving it means asking the dataset's
           authors; until then the tilde stands.</li>
-          <li><b>Score the anchors against the index.</b> The CEMS backfill is now complete and
+          <li><b>Score the anchors against the index.</b> The CEMS fire-index record is now complete and
           both {A.published.anchors.join(" and ")} carry an FWI baseline for the first time. The
           model was already scored blind on those years; the index has not been. That comparison —
           how an operational fire-danger index and this model each behaved in the two crises the
           case is named for — is the most valuable single number still missing, and it needs no new
           data.</li>
-          <li><b>Re-run transport against the CAMS forecast.</b> The forecast years
-          ({TR.cams_forecast.years.join(", ")}) are on disk and the comparison code exists; it
-          simply has not been run since they landed. That closes the only outstanding physics check
-          in the case.</li>
-          <li><b>Score against the operational baseline that actually exists.</b> The comparison a
-          buyer will make is not against day-of-year climatology but against the ASEAN FDRS and
+          <li><b>Re-run transport against the CAMS forecast.</b> Forecast data for
+          {" "}{TR.cams_forecast.years.join(", ")} is available and the comparison is written; it
+          has not been run yet. That closes the only outstanding physics check in the case.</li>
+          <li><b>Score against the operational baseline that actually exists.</b> The comparison an
+          agency will make is not against day-of-year climatology but against the ASEAN FDRS and
           BMKG products already published daily over this domain at analysis plus one to seven
           days. Those are the same CEMS-family indices, so the machinery is in place — what is
           missing is the framing.</li>
@@ -1425,8 +1422,122 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </ol>
       </section>
 
+      <section id="s16">
+        <h2><span class="num">16</span> A neural network, and what it could not do</h2>
+
+        <p class="lede">
+          A deep model was trained on this case's own grid: a dilated CNN with
+          { DL.params.toLocaleString("en-US") } parameters and a
+          { DL.receptive_field_cells }-cell field of view, fitted on seasons
+          { DL.seasons.join(", ") }. Six gates were written down before it
+          ran. All six were measured, and all six failed.
+        </p>
+
+        <h3>The gate that carries the finding</h3>
+        <p>
+          <b>{ gno("G-F5") }</b>, the neighbourhood test, is the only comparison here that
+          controls everything.
+          Same architecture, same depth, same schedule, the same { DL.blocks } spatial
+          blocks and the same { nf(A.published.panel_rows / A.published.n_cells) } day-samples — the one difference is the kernel: 3×3
+          against 1×1, a field of view against none.
+        </p>
+        <p>
+          The model with a neighbourhood scored
+          <b>{ dlF.by_lead["1"].pooled_auc.toFixed(3) }</b> at one day. The model without one scored
+          <b>{ dlA.by_lead["1"].pooled_auc.toFixed(3) }</b>. The gate asked the full model to be ahead
+          by { dlG["G-F5"].threshold.full_model_auc_exceeds_1x1_ablation_by }; it is behind
+          by { (dlA.by_lead["1"].pooled_auc - dlF.by_lead["1"].pooled_auc).toFixed(3) }.
+          Giving the network sight of its neighbours cost it more than a tenth of an AUC.
+        </p>
+        <p>
+          That result also disposes of the obvious objection. The CNN reads { nf(A.published.panel_rows / A.published.n_cells) }
+          whole-domain days where the tabular model reads { nf(A.published.panel_rows) } cell-days — a
+          { nf(A.published.n_cells) }× asymmetry, declared in the registration precisely because it would
+          confound any comparison between them. But the 1×1 ablation carries that same
+          disadvantage and lands at { dlA.by_lead["1"].pooled_auc.toFixed(3) }, within a whisker of
+          the tabular model's { DL.baseline.spatially_blocked_auc["1"].toFixed(3) }. A network
+          starved of samples still matches LightGBM. What loses the accuracy is the
+          neighbourhood, not the sample count.
+        </p>
+
+        <table class="tbl">
+          <thead><tr><th>Lead</th><th>3×3 AUC</th><th>1×1 AUC</th><th>Tabular</th></tr></thead>
+          <tbody>
+            { ["1", "7"].filter((k) => dlF.by_lead[k] && dlA.by_lead[k]).map((k) => (
+              <tr>
+                <td>{ k } day{ k === "1" ? "" : "s" }</td>
+                <td class="num">{ dlF.by_lead[k].pooled_auc.toFixed(3) }</td>
+                <td class="num">{ dlA.by_lead[k].pooled_auc.toFixed(3) }</td>
+                <td class="num">{ DL.baseline.spatially_blocked_auc[k].toFixed(3) }</td>
+              </tr>
+            )) }
+          </tbody>
+        </table>
+
+        <h3>The hypothesis that was flattest</h3>
+        <p>
+          { gno("G-F2") } predicted that a spatial model's advantage would <em>grow</em>
+          with forecast lead: tomorrow's fire is mostly this cell's own dryness, next
+          week's depends on conditions moving across the map. The deficit is
+          { (dlF.by_lead["1"].pooled_auc - DL.baseline.spatially_blocked_auc["1"]).toFixed(3) }
+          at one day and
+          { (dlF.by_lead["7"].pooled_auc - DL.baseline.spatially_blocked_auc["7"]).toFixed(3) }
+          at seven. It did not grow, and it did not shrink — the gate failed by about
+          { Math.abs((dlF.by_lead["7"].pooled_auc - DL.baseline.spatially_blocked_auc["7"]) - (dlF.by_lead["1"].pooled_auc - DL.baseline.spatially_blocked_auc["1"])).toFixed(4) },
+          which is a more informative refusal than a large loss would have been.
+          Whatever this model fails to learn, it does not depend on the horizon.
+        </p>
+
+        <h3>The seasons the instrument exists for</h3>
+        <p>
+          2015 and 2019 were held out of every training set and every calibration fold.
+          On them the model scores { dlF.anchors["2015"].auc.toFixed(3) } and
+          { dlF.anchors["2019"].auc.toFixed(3) }, against a tabular baseline of
+          { DL.baseline.anchor_auc["2015"].toFixed(3) } and { DL.baseline.anchor_auc["2019"].toFixed(3) }
+          (the registered pass mark was each baseline less 0.02). The
+          2015 figure is below 0.5, which means the ranking is worse than arbitrary on
+          the catastrophic haze season this case was built to anticipate.
+        </p>
+        <p class="note">
+          One caveat that belongs with that number rather than under it: each anchor
+          cell-day is scored three times, once by each test-season model, so the pooled
+          anchor AUC mixes three models' predictions rather than reporting one.
+        </p>
+
+        <h3>Every gate, as registered</h3>
+        <p class="note">Each gate's name and outcome are as recorded when it was scored, with long
+        decimals rounded to three places.</p>
+        <ul class="gates">
+          { GATES.gates.map((g) => (
+            <li>
+              <b>{ gno(g.id) } · { g.name }</b>
+              <span class="mono">{ g.status }</span>
+              <span>{ r3(g.outcome) }</span>
+            </li>
+          )) }
+        </ul>
+
+        <h3>What this is worth</h3>
+        <p>
+          A negative result, measured rather than assumed. It does not show that spatial
+          structure is irrelevant to fire — it shows that <em>this</em> model, at this
+          size, on three seasons of a 0.25° grid, did worse with a neighbourhood than
+          without one, and worse on the extreme seasons than on the ordinary ones. The
+          case's published instrument is unchanged: the tabular model at
+          { DL.baseline.vs_fwi_at_lead1.model.toFixed(3) } against the Fire Weather Index's
+          { DL.baseline.vs_fwi_at_lead1.fwi.toFixed(3) }, on the rows where the index is defined,
+          still stands as what this case reports.
+        </p>
+        <p class="repro">
+          Registered { GATES.registered.slice(0, 10) } · ran { DL.ran.slice(0, 10) } ·
+          scored { GATES.scored.slice(0, 10) } · { DL.epochs } epochs, batch { DL.batch },
+          lr { DL.lr }, 24 fits, on a single cloud GPU ({ DL.host.gpu_name }).
+          { GATES.verdict.replace(/G-F(\d)/g, "$1") }
+        </p>
+      </section>
+
       <section id="refs">
-        <h2><span class="num">16</span> References</h2>
+        <h2><span class="num">17</span> References</h2>
         <ol class="refs">
           <li id="ref-mortelmans">Mortelmans, J., Apers, S., De Lannoy, G.J.M., Veraverbeke, S.,
           Field, R.D., Andela, N., Page, S.E. &amp; Bechtold, M. (2025). Using hydrological
@@ -1513,113 +1624,6 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </section>
 
 
-      <section id="s16">
-        <h2><span class="num">16</span> A neural network, and what it could not do</h2>
-
-        <p class="lede">
-          A deep model was trained on this case's own raster — { GATES.artefact }, a
-          { DL.params.toLocaleString("en-US") }-parameter dilated CNN with a
-          { DL.receptive_field_cells }-cell field of view, fitted on a { DL.host.gpu_name }
-          across seasons { DL.seasons.join(", ") }. Six gates were written down before it
-          ran. All six were measured, and all six failed.
-        </p>
-
-        <h3>The gate that carries the finding</h3>
-        <p>
-          <b>{ dlG["G-F5"].id }</b> is the only comparison here that controls everything.
-          Same architecture, same depth, same schedule, the same { DL.blocks } spatial
-          blocks and the same 2,429 day-samples — the one difference is the kernel: 3×3
-          against 1×1, a field of view against none.
-        </p>
-        <p>
-          The model with a neighbourhood scored
-          <b>{ dlF.by_lead["1"].pooled_auc }</b> at one day. The model without one scored
-          <b>{ dlA.by_lead["1"].pooled_auc }</b>. The gate asked the full model to be ahead
-          by { dlG["G-F5"].threshold.full_model_auc_exceeds_1x1_ablation_by }; it is behind
-          by { (dlA.by_lead["1"].pooled_auc - dlF.by_lead["1"].pooled_auc).toFixed(6) }.
-          Giving the network sight of its neighbours cost it more than a tenth of an AUC.
-        </p>
-        <p>
-          That result also disposes of the obvious objection. The CNN reads 2,429
-          whole-domain days where the tabular model reads 4,748,695 cell-days — a
-          1,955× asymmetry, declared in the registration precisely because it would
-          confound any comparison between them. But the 1×1 ablation carries that same
-          disadvantage and lands at { dlA.by_lead["1"].pooled_auc }, within a whisker of
-          the tabular model's { DL.baseline.spatially_blocked_auc["1"] }. A network
-          starved of samples still matches LightGBM. What loses the accuracy is the
-          neighbourhood, not the sample count.
-        </p>
-
-        <table class="tbl">
-          <thead><tr><th>Lead</th><th>3×3 AUC</th><th>1×1 AUC</th><th>Tabular</th></tr></thead>
-          <tbody>
-            { ["1", "7"].filter((k) => dlF.by_lead[k] && dlA.by_lead[k]).map((k) => (
-              <tr>
-                <td>{ k } day{ k === "1" ? "" : "s" }</td>
-                <td class="num">{ dlF.by_lead[k].pooled_auc }</td>
-                <td class="num">{ dlA.by_lead[k].pooled_auc }</td>
-                <td class="num">{ DL.baseline.spatially_blocked_auc[k] }</td>
-              </tr>
-            )) }
-          </tbody>
-        </table>
-
-        <h3>The hypothesis that was flattest</h3>
-        <p>
-          { dlG["G-F2"].id } predicted that a spatial model's advantage would <em>grow</em>
-          with forecast lead: tomorrow's fire is mostly this cell's own dryness, next
-          week's depends on conditions moving across the map. The deficit is
-          { (dlF.by_lead["1"].pooled_auc - DL.baseline.spatially_blocked_auc["1"]).toFixed(6) }
-          at one day and
-          { (dlF.by_lead["7"].pooled_auc - DL.baseline.spatially_blocked_auc["7"]).toFixed(6) }
-          at seven. It did not grow, and it did not shrink — the gate failed by
-          0.000126, which is a more informative refusal than a large loss would have been.
-          Whatever this model fails to learn, it does not depend on the horizon.
-        </p>
-
-        <h3>The seasons the instrument exists for</h3>
-        <p>
-          2015 and 2019 were held out of every training set and every calibration fold.
-          On them the model scores { dlF.anchors["2015"].auc } and
-          { dlF.anchors["2019"].auc }, against a tabular baseline of
-          { DL.baseline.anchor_auc["2015"] } and { DL.baseline.anchor_auc["2019"] }. The
-          2015 figure is below 0.5, which means the ranking is worse than arbitrary on
-          the catastrophic haze season this case was built to anticipate.
-        </p>
-        <p class="note">
-          One caveat that belongs with that number rather than under it: each anchor
-          cell-day is scored three times, once by each test-season model, so the pooled
-          anchor AUC mixes three models' predictions rather than reporting one.
-        </p>
-
-        <h3>Every gate, as registered</h3>
-        <ul class="gates">
-          { GATES.gates.map((g) => (
-            <li>
-              <b>{ g.id } · { g.name }</b>
-              <span class="mono">{ g.status }</span>
-              <span>{ g.outcome }</span>
-            </li>
-          )) }
-        </ul>
-
-        <h3>What this is worth</h3>
-        <p>
-          A negative result, measured rather than assumed. It does not show that spatial
-          structure is irrelevant to fire — it shows that <em>this</em> model, at this
-          size, on three seasons of a 0.25° grid, did worse with a neighbourhood than
-          without one, and worse on the extreme seasons than on the ordinary ones. The
-          case's published instrument is unchanged: the tabular model at
-          { DL.baseline.vs_fwi_at_lead1.model } against the Fire Weather Index's
-          { DL.baseline.vs_fwi_at_lead1.fwi } still stands as what this case reports.
-        </p>
-        <p class="repro">
-          Registered { GATES.registered.slice(0, 10) } · ran { DL.ran.slice(0, 10) } ·
-          scored { GATES.scored.slice(0, 10) } · { DL.epochs } epochs, batch { DL.batch },
-          lr { DL.lr }, 24 fits, peak RSS { DL.peak_rss_gb } GB on a
-          { DL.host.instance_type }. { GATES.verdict }
-        </p>
-      </section>
 
       <footer class="end">
         <p>Built end-to-end on public data — acquisition, pipeline, model,
@@ -1848,7 +1852,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

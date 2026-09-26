@@ -317,9 +317,9 @@ def main() -> None:
                    {"receptors": rec_out, "licences": gmeta.get("licences", {}),
                     "rejected": gmeta.get("rejected", {}),
                     "unmonitored_note": (
-                        "OpenAQ has zero PM2.5 locations in Riau and zero in all of Kalimantan. "
-                        "The cities this case is about have never had an open sensor, so tier 3 "
-                        "substitutes the CAMS EAC4 reanalysis and calls it a model.")})
+                        "No open air-quality sensor has ever existed in Riau or anywhere in "
+                        "Kalimantan, so for those cities this page uses a European model's "
+                        "estimate of past air quality (CAMS EAC4), and says so.")})
 
     # ── chapter 03: the skill table ───────────────────────────────────────────────────
     rmeta = _json("risk_meta.json") or {}

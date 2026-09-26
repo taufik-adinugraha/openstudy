@@ -26,6 +26,10 @@ import OPS from "../data/operational.json";
 // the article must not be able to disagree.
 import DLR from "../data/dl_results.json";
 import DLG from "../data/dl_gates.json";
+// Read at build time, as plain.astro already does for skill.json: the chapter 01 file
+// sizes and the served gate badges come from the records rather than being typed.
+import FY from "../../public/data/fires_year.json";
+import STATS from "../../public/data/stats.json";
 // Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
 // the issue template arrive with the operational block, so neither is copied per template.
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
@@ -66,9 +70,9 @@ const MYS_FIRST = A.traj.singapore.first_by_country.MYS;
 
 const GATES = [
   ["G-J1", "Hotspot hygiene", true,
-   "Zero retained detections inside the static volcano/flare mask, on every product including NRT — where the FIRMS type field does not exist, so a field-based filter passes while doing nothing. A removal share below 0.5 % also fails: that means the filter is broken, not that Indonesia has no volcanoes."],
+   "Zero retained detections inside the static volcano/flare mask, on every product, including the near-real-time feed — where NASA's source-type label does not exist, so a filter on that label passes while doing nothing. A removal share below 0.5 % also fails: that means the filter is broken, not that Indonesia has no volcanoes."],
   ["G-J2", "Ignition-risk skill", true,
-   "Held-out AUC ≥ 0.80 and a Brier skill score > 0 against both day-of-year climatology and the CEMS Canadian Fire Weather Index, at 1, 3 and 7 days' lead. Reanalysis and forecast paths scored separately. Two things the threshold does not capture, both measured in the review: on a 3.8% event average precision is the honest companion to AUC (0.292 at one day), and the FWI half of this check is scored on the two held-out seasons the CEMS record covers, not all three."],
+   "Held-out AUC ≥ 0.80 and a Brier skill score > 0 against both day-of-year climatology and the CEMS Canadian Fire Weather Index, at 1, 3 and 7 days' lead. Reanalysis and forecast paths scored separately. Two things the threshold does not capture, both measured in the technical article: on a 3.8% event average precision is the honest companion to AUC (0.292 at one day), and the FWI half of this check is scored on two of the three held-out seasons, because one season is used to calibrate the index."],
   ["G-J3", "Transport direction", false,
    "On episode days, the back-trajectory bearing agrees with the forward run's within ±30° on ≥ 70 % of days. This gates the integrator, not the physics — the physics check is the CAMS comparison, published as divergence rather than as a score we claim to win."],
   ["G-J4", "Receptor correlation", true,
@@ -76,6 +80,15 @@ const GATES = [
   ["G-J5", "Anchor-event replay", false,
    "2015 and 2019 held out of training entirely; both must land in the top decile of seasonal severity, scored blind. 2015 has no Singapore ground truth — the NEA record begins 2016-03 — so its reference is FIRMS plus CAMS EAC4, and the gate says so."],
 ];
+
+// The served HTML carries each gate's real outcome, so a reader without JavaScript (or a
+// link preview) does not see every check as pending; the script below re-renders the same.
+const GSTATE = (id) => {
+  const r = STATS?.gates?.[id];
+  if (r?.pass === true) return { cls: "ok", badge: "pass", text: "PASS" };
+  if (r?.pass === false) return { cls: "bad", badge: "fail", text: "FAIL" };
+  return { cls: "na", badge: "pending", text: String(r?.status ?? "PENDING").toUpperCase() };
+};
 
 const CHAPTERS = [
   ["01", "What is actually burning", "#ch01"],
@@ -119,8 +132,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
          for its slug, so the card shows the instrument itself. Absolute URL and a raster
          file, because a chat app will not rasterise SVG. -->
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="Ignition risk per 0.25° cell per day at 1–7 days' lead, scored against the operational Canadian Fire Weather Index; and a trajectory model on ERA5 winds that says which cities are downwind. Indonesia to Singapore." />
-    <meta name="twitter:description" content="Ignition risk per 0.25° cell per day at 1–7 days' lead, scored against the operational Canadian Fire Weather Index; and a trajectory model on ERA5 winds that says which cities are downwind. Indonesia to Singapore." />
+    <meta property="og:description" content="Ignition risk per 0.25° cell per day at 1–7 days' lead, scored against the operational Canadian Fire Weather Index; and a trajectory model on ERA5 winds that says which cities are downwind. Indonesia and Malaysia to Singapore." />
+    <meta name="twitter:description" content="Ignition risk per 0.25° cell per day at 1–7 days' lead, scored against the operational Canadian Fire Weather Index; and a trajectory model on ERA5 winds that says which cities are downwind. Indonesia and Malaysia to Singapore." />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -132,7 +145,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <title>Fire &amp; Haze Early Warning</title>
     <meta
       name="description"
-      content="Ignition risk per 0.25° cell per day at 1–7 days' lead, scored against the operational Canadian Fire Weather Index; and a trajectory model on ERA5 winds that says which cities are downwind. Indonesia to Singapore."
+      content="Ignition risk per 0.25° cell per day at 1–7 days' lead, scored against the operational Canadian Fire Weather Index; and a trajectory model on ERA5 winds that says which cities are downwind. Indonesia and Malaysia to Singapore."
     />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -446,7 +459,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <main id="content">
       {/* ══════════════════════════ HERO ══════════════════════════ */}
       <section class="hero wrap" id="top">
-        <span class="brandrow"><a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a><span class="stamp">Indonesia → Singapore · {pending ? "pipeline not yet run" : `data vintage ${A.vintage}`}</span></span>
+        <span class="brandrow"><a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a><span class="stamp">Indonesia &amp; Malaysia → Singapore · {pending ? "data did not load" : `data vintage ${A.vintage}`}</span></span>
         <h1>The smoke that closed Singapore's schools — where was that air three days earlier, and what was burning under it?</h1>
         <p class="lede">
           Indonesia's haze is not weather. It is a land-use decision plus a wind, and the two
@@ -476,8 +489,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           </div>
           <div class="tile warn">
             <div class="v">{pct(H.nrt_removed_share)}</div>
-            <div class="k">Removed from the live tail</div>
-            <div class="s">where a <code>type</code> filter removes exactly zero</div>
+            <div class="k">Removed from recent near-real-time data</div>
+            <div class="s">where the source-type filter removes nothing</div>
           </div>
           <div class="tile">
             <div class="v">{num(H.auc_lead1, 3)}</div>
@@ -513,7 +526,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         <div class="hero-grid">
           <div class="mapbox" id="hero-map" style="aspect-ratio: 16 / 10; min-height: 320px;">
-            <span class="maptag" id="hero-tag">2-D canvas · no WebGL</span>
+            <span class="maptag" id="hero-tag">72 h back-trajectories</span>
             <div class="maplegend">
               <span><i style="background: var(--accent)"></i>parcel path</span>
               <span><i style="background: var(--fire)"></i>hotspot</span>
@@ -529,9 +542,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           This is a <b>kinematic trajectory model</b>, not a chemistry-transport model. A single
           trajectory is a line, not a plume; the spread of the ensemble is a proxy for dispersion,
           not a simulation of it. Release heights come from CAMS GFAS where GFAS exists and from a
-          parameterised plume rise where it does not — and in this build the fallback carries
+          parameterised plume rise where it does not — and here the fallback carries
           <b>{pct(A.traj.plume_rise_fallback_share, 1)}</b> of parcels, because GFAS has no injection height before 2019. The share is
-          printed in the methodology and the review measures what it costs.
+          printed in the methodology and the technical article measures what it costs.
         </p>
         <p class="muted" style="margin-top: var(--space-2); font-size: 13px;">
           <b>How far back this can be read.</b> Across all {fmtN(A.traj.receptor_days)} receptor-days in the archive the
@@ -560,11 +573,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <div class="moment">
           <div class="big" id="m-nrt">—</div>
           <p>
-            of the near-real-time tail is removed by the static mask — the part of the record where
-            the FIRMS <code>type</code> field <b>does not exist at all</b>, so the obvious
-            <code>type == 0</code> filter removes exactly zero rows and the recent series silently
-            keeps the volcanoes the historical series drops. That step change at the SP/NRT seam
-            reads as a trend. It is the whole reason this stage exists.
+            of recent near-real-time detections are removed by the static mask. In recent data,
+            NASA's records carry <b>no source-type label at all</b>, so filtering by that label
+            removes nothing, and recent months would keep the volcanoes and gas flares the older
+            data drops. Where the two data streams join, that would look like a trend. This step
+            exists to prevent it.
           </p>
         </div>
 
@@ -578,10 +591,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           </div>
         </div>
 
-        <h3 style="margin-top: var(--space-5)">The file size tells the story before a model runs</h3>
+        <h3 style="margin-top: var(--space-5)">The download size tells the story before a model runs</h3>
         <p class="muted" style="font-size: 14px">
-          The per-country bulk CSV for Indonesia was 66.1 MB in 2015 and 8.8 MB in 2016. That is
-          El Niño and La Niña, in bytes, with no analysis at all.
+          NASA's yearly fire-detection download for Indonesia was {FY.bulk_mb["2015"]} MB in 2015
+          and {FY.bulk_mb["2016"]} MB in 2016. That is El Niño and La Niña, in bytes, with no
+          analysis at all.
         </p>
         <div class="chart" id="ch-year"></div>
       </section>
@@ -599,7 +613,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="muted" style="font-size: 14px">
           <b>The obvious objection, tested.</b> Blocking by season does not stop the model
           memorising <em>where</em> fire lives: every cell is in both train and test, and seven of
-          its features are that cell's own fire history. The review refits the whole model with the
+          its features are that cell's own fire history. The technical article refits the whole model with the
           split blocked in <b>space</b> as well as season — cells grouped into {A.spatial.n_blocks} blocks of {A.spatial.block_deg}°,
           assigned at random to four folds — so that no scored cell was ever seen in training. It
           costs <b>{num(-A.spatial.per_lead[1].delta_auc, 4)} AUC at one day</b> and {num(-A.spatial.per_lead[7].delta_auc, 4)} at seven. The skill is in the weather and
@@ -626,8 +640,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <div class="panel">
             <h3>Why this cell is red</h3>
             <p class="muted" style="font-size: 13px; margin-bottom: var(--space-2)">
-              Mean |SHAP| aggregated to feature families, so the answer is a sentence rather than
-              forty column names.
+              Each input's average contribution to the prediction (mean |SHAP|), grouped into
+              families, so the answer is a sentence rather than a list of forty inputs.
             </p>
             <div id="shap" class="loading skel" style="height: 210px"></div>
           </div>
@@ -658,21 +672,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           predictions score an <b>average precision of {num(A.rescore.per_lead[1].scores.model.ap, 3)}</b> at one day — {num(A.rescore.per_lead[1].scores.model.ap_lift, 1)}× the base rate,
           real skill, honestly sized — and at an alert budget of 1% of cell-days the model is right
           <b>{inHundred(A.rescore.per_lead[1].scores.model.p1)} times in 100</b> at one day and <b>{inHundred(A.rescore.per_lead[7].scores.model.p1)} in 100</b> at seven. AUC and average precision
-          also rank the two internal baselines in <em>opposite</em> orders, which is why the review
+          also rank the two internal baselines in <em>opposite</em> orders, which is why the technical
           article argues the gate metric should be the second one.
         </p>
         <div id="skill-block"><div class="loading skel" style="height: 260px"></div></div>
         <p class="muted" style="font-size: 14px; margin-top: var(--space-3)">
-          <b>What the FWI column was scored on, and what changed.</b> Until this review the CEMS
-          record on disk covered only <b>two of the three held-out seasons</b> — 2014, 2015 and 2017
-          had been recorded as rejected rather than queued — so the "BSS vs CEMS FWI" column was
-          computed on one held-out season and {fmtN(A.fwi.reviewed_build.published_n)} cell-days while the AUC column beside it was
-          computed on {fmtN(A.published.per_lead[1].n)} across three. The cause was a defect in this pipeline's own
-          Copernicus queue driver: a rejected job's cooling-off timestamp was refreshed on every
-          poll, so it could never be resubmitted. That is fixed, all fifteen CEMS years are now on
-          disk, and the comparison above is re-scored on <b>{fmtN(A.published.per_lead[1].fwi_n)} cell-days across two held-out
-          seasons</b>, with an even-handed re-scoring across all three at a 100% join. The claim
-          survives, and it was flattered: the index's best season had been the one it was tested on,
+          <b>What the FWI column was scored on, and what changed.</b> The fire-index data we first
+          had covered only <b>two of the three test seasons</b>: a fault in our download software
+          meant 2014, 2015 and 2017 were never retrieved. One season goes to calibrating the index,
+          so the "BSS vs CEMS FWI" column was scored on the single remaining test season,
+          {fmtN(A.fwi.reviewed_build.published_n)} cell-days, while the AUC column beside it used
+          {fmtN(A.published.per_lead[1].n)} across three. The fault is fixed and all fifteen years
+          are now in hand. The column above is re-scored on <b>{fmtN(A.published.per_lead[1].fwi_n)} cell-days across two test
+          seasons</b>, and the technical article scores model and index on all three, with every
+          row matched. The claim survives, and it was flattered: the index's best season had been the one it was tested on,
           so the model's skill against it at one day falls from +{num(A.fwi.reviewed_build.bss_vs_fwi[1], 3)} to <b>+{num(A.published.per_lead[1].fwi_bss, 3)}</b>. A second,
           sharper caveat: the composite FWI is <b>not the best member of its own family here</b> —
           the Build-Up Index beats it at every lead, which is exactly what de Groot et al. (2007)
@@ -700,17 +713,17 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           850 hPa flow across the Strait.
         </p>
         <p class="muted" style="font-size: 14px">
-          <b>In this build the fallback carries almost all of it.</b> GFAS publishes a usable
+          <b>Here the fallback carries almost all of it.</b> GFAS publishes a usable
           injection height only over the later part of the archive, so <b>{pct(1 - A.traj.plume_rise_fallback_share, 1)}</b> of parcels were
           released at a measured height and <b>{pct(A.traj.plume_rise_fallback_share, 1)}</b> at the parameterised one. That is the
           single most consequential number in this chapter and it belongs in the first paragraph
           rather than the methodology — Draxler and Hess showed that releasing at 10, 200 and 750 m
           changes a trajectory substantially where a half-degree horizontal offset barely does.
-          <b>The CAMS chemistry comparison has not run either</b>: the transport metadata records it
-          as unavailable, and although the forecast years have since landed on disk they arrived
-          after this stage last ran. The physics check the specification calls the real validation
-          is therefore <em>outstanding</em>, not passed, and the only direction check that did run
-          is the integrator's own self-consistency test below, which fails.
+          <b>The comparison with the CAMS chemistry forecast has not been run either.</b> The
+          forecast data is now available but arrived after the trajectories were last computed.
+          That comparison is the physical test the case planned as its real validation, so it is
+          <em>outstanding</em>, not passed, and the only direction check that did run is the
+          integrator's own self-consistency test below, which fails.
         </p>
         <div id="plume-block"><div class="loading skel" style="height: 220px"></div></div>
       </section>
@@ -721,8 +734,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h2>Who breathes it</h2>
         <p class="lede">
           The fire belt is unmonitored. OpenAQ has <b>zero PM2.5 locations in Riau and zero in all
-          of Kalimantan</b> — bbox and 25 km radius searches around Pekanbaru, Palangkaraya and
-          Banjarbaru all return nothing. So every receptor carries a tier, and tier 3 substitutes
+          of Kalimantan</b> — searching it by area, and within 25 km of Pekanbaru, Palangkaraya and
+          Banjarbaru, finds nothing. So every receptor carries a tier, and tier 3 substitutes
           a reanalysis and calls it a reanalysis on every row.
         </p>
         <div id="receptors"><div class="loading skel" style="height: 320px"></div></div>
@@ -734,13 +747,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h2>2015 and 2019</h2>
         <p class="lede">
           Both anchor years were excluded from training entirely — not held out at scoring time,
-          which is the kind of arrangement that survives one refactor and then quietly stops being
-          true. They are scored blind. If the model cannot rank the two crises everyone remembers,
+          which is the kind of arrangement that is easy to break by accident when the code
+          changes. They are scored blind. If the model cannot rank the two crises everyone remembers,
           nothing else here is worth reading.
         </p>
         <p class="muted" style="font-size: 14px">
-          <b>The replay check ships red, and the result underneath it is the strongest thing on
-          this page.</b> The gate fails on arithmetic — a 90th-percentile rule over seven modelled
+          <b>The replay check is published as failed, and the result underneath it is the
+          strongest thing on this page.</b> The gate fails on arithmetic — a 90th-percentile rule over seven modelled
           seasons admits one, and two anchors cannot occupy one slot — and the threshold is not
           moved. But the model reproduces the observed severity ordering of <b>all seven seasons
           exactly</b> (Spearman ρ = 1.00), having never been trained on two of them, and scores the
@@ -783,35 +796,30 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Validation gates</h3>
         <p class="muted" style="font-size: 14px">
           Thresholds were fixed before any result was seen and are never moved to fit an outcome.
-          A gate that fails ships red with a diagnosis; a gate whose input has not arrived ships
-          pending with the reason.
+          A check that fails is published as failed, with a diagnosis; a check whose input has not
+          arrived is published as pending, with the reason.
         </p>
         <div id="gates">
           {GATES.map(([id, title, hard, desc], gi) => (
-            <div class="gate na" data-gate={id}>
+            <div class={`gate ${GSTATE(id).cls}`} data-gate={id}>
               <span class="id">CHECK {gi + 1}</span>
               <div>
                 <b>{title}{hard ? " · hard" : ""}</b>
                 <p>{desc}</p>
                 <div class="why muted"></div>
               </div>
-              <span class="badge pending">PENDING</span>
+              <span class={`badge ${GSTATE(id).badge}`}>{GSTATE(id).text}</span>
             </div>
           ))}
         </div>
 
-        <h3 style="margin-top: var(--space-5)">Six premises that did not survive contact</h3>
+        <h3 style="margin-top: var(--space-5)">What we assumed and found wrong</h3>
         <ol class="muted" style="font-size: 14px; max-width: var(--prose-width); padding-left: 1.2em">
-          <li>The FIRMS <code>area</code> window caps at <b>five</b> days, not ten.</li>
           <li>VIIRS <em>does</em> cover 2015, so no MODIS splice is needed for the anchors — on
               2015-10-20 VIIRS returned 6,110 detections to MODIS's 1,354.</li>
-          <li><b>The <code>type</code> field is absent from every NRT product</b>, so a
-              <code>type == 0</code> filter silently no-ops on the live tail. The fix is to use
-              <code>type</code> only to <em>build</em> a static mask from the archive, then filter
-              everything with the mask.</li>
-          <li><code>cems-fire-historical-v1</code> is on EWDS, not CDS, which 404s.</li>
-          <li>ADS and EWDS need no new registration — one ECMWF token authenticates all three
-              Copernicus stores; only a one-time policy acceptance differs.</li>
+          <li><b>NASA's near-real-time fire data carries no source-type label</b>, so filtering out
+              volcanoes and flares by that label removes nothing from recent months. Instead, known
+              volcano and flare locations are mapped from the archive and removed everywhere.</li>
           <li>The ground-truth problem is not thin Jakarta coverage: <b>OpenAQ has zero PM2.5
               locations in Riau and zero in all of Kalimantan.</b></li>
         </ol>
@@ -831,16 +839,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           Attribution is published at <b>province level</b>, with the trajectory ensemble's spread
           shown beside every share and an explicit “no attributable source” outcome when the air
           passed over no fire at all. Island level was the conservative alternative and was
-          rejected: “Sumatra” is not an answer anyone can act on, and the commercial premise of
-          this case is that the answer is actionable. A province share is a statement about
+          rejected: “Sumatra” is not an answer anyone can act on, and the premise of this case
+          is that the answer is actionable. A province share is a statement about
           <em>where the air came from</em>, not about who lit the fire.
         </p>
 
         <h3 style="margin-top: var(--space-5)">Known holes, stated rather than papered over</h3>
         <ul class="muted" style="font-size: 14px; max-width: var(--prose-width); padding-left: 1.2em">
           <li><b>Malaysia has no ground truth, but it is not out of the model.</b>
-              <code>apims.doe.gov.my</code> 404s on every path including root, and the only
-              aggregator carrying it forbids commercial use verbatim, so there is no Malaysian
+              Malaysia's official air-quality site could not be reached, and the only
+              aggregator carrying its data forbids commercial use verbatim, so there is no Malaysian
               <em>receptor</em> to validate against. The trajectory engine still integrates over the
               whole box, and across {fmtN(A.traj.singapore.episode_days)} Singapore episode days it names a <b>Malaysian</b>
               province first on {pct(MYS_FIRST, 0)} of them — Johor alone on {pct(johor.share, 1)}, more often than any Indonesian
@@ -854,25 +862,22 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               accumulates residence time on almost every parcel and the ranking is biased toward
               proximity. Johor and Bangka-Belitung are the two nearest land masses to Singapore.
               Read the ranking as "where the air was", never as "the dominant source".</li>
-          <li><b>Three CEMS FWI years were stranded by a bug, and it is now fixed.</b> 2014, 2015
-              and 2017 were recorded as rejected across roughly forty submissions because the queue
-              driver refreshed each rejected job's cooling-off timestamp on every poll, so it could
-              never be resubmitted. Dropping the dead job id on rejection recovered all three inside
-              fifteen minutes and the CEMS record is now complete at fifteen years. The external
-              baseline is re-scored above.</li>
-          <li><b>The CAMS chemistry comparison has still not run.</b> The transport metadata records
-              it as unavailable. The forecast years (2015, 2019, 2025) have since landed on disk,
-              but they arrived after the transport stage last ran, so nothing has been compared
-              against them yet. The physics check is outstanding rather than passed, and it is one
-              re-run away.</li>
+          <li><b>Three years of fire-index data were missing because of a bug, now fixed.</b> For
+              2014, 2015 and 2017, our download software kept restarting its wait after each refused
+              request and never resent it. Once fixed, all three arrived within fifteen minutes and
+              the record is complete at fifteen years. The comparison above is re-scored.</li>
+          <li><b>The CAMS chemistry comparison has still not been run.</b> Forecast data for
+              {A.traj.cams_forecast.years.join(", ")} is now available but arrived after the
+              trajectories were last computed, so nothing has been compared yet. The physical check
+              is outstanding, not passed.</li>
           <li><b>Pooling three seasons hides a threshold crossing.</b> At seven days' lead the
               model scores {num(A.fwi.per_lead[7].by_fold[2016].model_auc, 3)} on the 2016 season alone — below the 0.80 the check asks for —
               against {num(A.fwi.per_lead[7].by_fold[2018].model_auc, 3)} on 2018. The pooled {num(A.published.per_lead[7].auc, 3)} is a mean over a range that straddles its own
               threshold, and the spread belongs beside the mean.</li>
           <li><b>The two halves of the case cover different years.</b> The risk model is fitted on
               2012 and 2015–2019 and 2026; the trajectory model is integrated on 2014, 2015, 2019,
-              2020 and 2024–2026. They share three seasons. That is the Copernicus queue delivering
-              single-level and pressure-level years in different orders, not a design choice, but
+              2020 and 2024–2026. They share three seasons. That follows from the order in which the weather data could be
+              downloaded, not from design, but
               "where fire starts" and "where the smoke goes" are currently statements about largely
               different periods.</li>
           <li><b>2015 has no Singapore ground truth.</b> The NEA record begins ~2016-03, so that
@@ -884,11 +889,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               against the FWI at analysis time. That flatters us, and the size of the flattery is
               the reanalysis-vs-forecast gap printed in chapter 03.</li>
           <li><b>The DLR Sentinel-5P aerosol product is held back.</b> Its collection metadata
-              says CC-BY-4.0 in one field while the URL in that same field and the
-              <code>rel:license</code> link both point at CC BY-<b>NC</b> 4.0. Not shipped until
-              DLR confirms in writing.</li>
+              says CC-BY-4.0 in one field while the URL in that same field and its
+              licence link both point at CC BY-<b>NC</b> 4.0. Not used until DLR confirms in
+              writing.</li>
           <li><b>KLHK land cover has no open licence</b>, so ESA WorldCover v200 (CC BY 4.0) is
-              the primary and KLHK is not stored.</li>
+              the primary and KLHK is not used.</li>
         </ul>
 
         <h3 style="margin-top: var(--space-5)">Vintages</h3>
@@ -919,12 +924,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <span class="chnum">09 · Technical article</span>
         <h2>Audited adversarially, by its own author.</h2>
         <p>
-          A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It refits the
+          A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument, and one person reviews everything here. No one outside has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case. It refits the
           whole model with the split blocked in space as well as season — and finds the skill
-          survives, which is the strongest result on this page and one this build never tested for.
+          survives, which is the strongest result on this page, from a test the dashboard had never run.
           It also shows that AUC is the wrong gate metric for a {pct(A.published.per_lead[1].base_rate, 1)} event; it traces "beats the
-          FWI" back to a single held-out season, finds the queue bug that caused it, fixes it,
-          drains the three missing CEMS years and re-scores; it shows the Build-Up Index beating the
+          FWI" back to a single held-out season, finds the download bug that caused it, fixes it,
+          retrieves the three missing years and re-scores; it shows the Build-Up Index beating the
           composite index the model is measured against; and it replays the attribution over all
           {fmtN(A.traj.singapore.episode_days)} Singapore episode days, where it points at Johor before South Sumatra — which the
           published dispersion-modelling literature independently supports. Every correction on this
@@ -938,26 +943,26 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h2>A neural network was tried, and it lost.</h2>
         <p>
           The obvious question about a model like this one is whether a deep network would
-          do better. So one was built — a { DLR.params.toLocaleString("en-US") }-parameter
-          dilated CNN reading the same grid with a { DLR.receptive_field_cells }-cell field
+          do better. So one was built — a dilated CNN with { DLR.params.toLocaleString("en-US") }
+          parameters, reading the same grid with a { DLR.receptive_field_cells }-cell field
           of view — and { DLG.gates.length } gates were written down before it ran, in
-          advance, so the result could not be chosen afterwards. It was trained on a
-          { DLR.host.gpu_name }, { DLR.epochs } epochs across 24 fits.
+          advance, so the result could not be chosen afterwards. It was trained 24 times,
+          { DLR.epochs } passes over the data each.
         </p>
         <p>
           <b>All six gates failed.</b> At one day it scores
-          { DLR.results.full.by_lead["1"].pooled_auc } where the model this page publishes
-          scores { DLR.baseline.spatially_blocked_auc["1"] }. On the two catastrophic haze
+          { num(DLR.results.full.by_lead["1"].pooled_auc, 3) } where the model this page publishes
+          scores { num(DLR.baseline.spatially_blocked_auc["1"], 3) }. On the two catastrophic haze
           seasons, held out of training entirely, it scores
-          { DLR.results.full.anchors["2015"].auc } for 2015 and
-          { DLR.results.full.anchors["2019"].auc } for 2019 — the first of those is below
+          { num(DLR.results.full.anchors["2015"].auc, 3) } for 2015 and
+          { num(DLR.results.full.anchors["2019"].auc, 3) } for 2019 — the first of those is below
           0.5, which is worse than arbitrary on the season this instrument exists for.
         </p>
         <p>
           The finding is not "deep learning does not work here". It is narrower and better
           evidenced than that. The same network with its field of view removed — 1×1
           kernels, everything else identical — scores
-          { DLR.results.ablation.by_lead["1"].pooled_auc }, within a whisker of the
+          { num(DLR.results.ablation.by_lead["1"].pooled_auc, 3) }, within a whisker of the
           published model. A neural network reading one cell at a time matches the
           instrument; the same network reading its neighbours loses
           { (DLR.results.ablation.by_lead["1"].pooled_auc - DLR.results.full.by_lead["1"].pooled_auc).toFixed(3) }.
@@ -1173,9 +1178,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         if (!grid) {
           // A designed pending state, not a hole.  The page still says what it WILL show and
           // what has to happen first, because a blank panel and a broken panel look identical.
-          const msg = "Pipeline output not exported yet — run <code>make rebuild</code> in " +
-                      "<code>cases/fire-haze/</code>. Thresholds on this page were fixed before " +
-                      "any result was seen and are not moved to fit an outcome.";
+          const msg = "This part of the page did not load — please reload.";
           document.querySelectorAll(".loading").forEach((el) => {
             el.className = "empty"; el.innerHTML = msg;
           });
@@ -1229,7 +1232,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const attr = document.getElementById("hero-attr");
           if (!eps.length) {
             el.insertAdjacentHTML("afterbegin",
-              '<div class="empty" style="margin:24px">No trajectory episodes exported yet — the transport stage has not run.</div>');
+              '<div class="empty" style="margin:24px">This part of the page did not load — please reload.</div>');
             return;
           }
           const map = CanvasMap(el, bbox,
@@ -1425,7 +1428,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             document.getElementById("dir-back").setAttribute("aria-pressed", String(d === "back"));
             document.getElementById("dir-fwd").setAttribute("aria-pressed", String(d === "fwd"));
             document.getElementById("hero-tag").textContent =
-              d === "back" ? "2-D canvas · 72 h back-trajectories" : "2-D canvas · 72 h forward";
+              d === "back" ? "72 h back-trajectories" : "72 h forward trajectories";
             draw();
           };
           document.getElementById("dir-back").onclick = () => setDir("back");
@@ -1452,7 +1455,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         /* ── 01 · the mask, drawn ───────────────────────────────────────────────── */
         function maskMap(mask, geo, bbox) {
           const el = document.getElementById("mask-map");
-          if (!mask) { el.insertAdjacentHTML("afterbegin", '<div class="empty" style="margin:24px">No mask exported.</div>'); return; }
+          if (!mask) { el.insertAdjacentHTML("afterbegin", '<div class="empty" style="margin:24px">This part of the page did not load — please reload.</div>'); return; }
           const map = CanvasMap(el, bbox,
             `The static exclusion mask: ${mask.n_core.toLocaleString()} persistent-source cells, `
             + "tracing Indonesia's volcanic arc plus the gas flares and landfills the hotspot "
@@ -1476,15 +1479,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         function removalComposition(fy) {
           const el = document.getElementById("removal-comp");
-          if (!fy?.removed_composition) { el.className = "empty"; el.textContent = "No filter audit."; return; }
+          if (!fy?.removed_composition) { el.className = "empty"; el.textContent = "This part of the page did not load — please reload."; return; }
           const rows = Object.entries(fy.removed_composition).sort((a, b) => b[1] - a[1]);
           const tot = rows.reduce((a, r) => a + r[1], 0);
           const LABEL = {
             low_confidence: "Low confidence",
-            static_mask: "Static mask (the NRT fix)",
-            type_static: "type 2 · static land source",
-            type_volcano: "type 1 · volcano",
-            type_offshore: "type 3 · offshore",
+            static_mask: "Known volcano and flare sites",
+            type_static: "Labelled static source",
+            type_volcano: "Labelled volcano",
+            type_offshore: "Labelled offshore flare",
           };
           el.className = "";
           el.innerHTML =
@@ -1505,7 +1508,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         function firesByYear(fy) {
           const host = document.getElementById("ch-year");
-          if (!fy?.detections) { host.innerHTML = '<div class="empty">No yearly counts.</div>'; return; }
+          if (!fy?.detections) { host.innerHTML = '<div class="empty">This part of the page did not load — please reload.</div>'; return; }
           const data = Object.entries(fy.detections)
             .map(([y, n]) => ({ y: +y, n, mb: fy.bulk_mb?.[y] ?? null }))
             .sort((a, b) => a.y - b.y);
@@ -1529,7 +1532,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             .attr("fill", (d) => ([2015, 2019].includes(d.y) ? C.accent : C.ramp[1]))
             .on("pointermove", (e, d) => tip.show(
               `<b>${d.y}</b><br>${d.n.toLocaleString()} detections${
-                d.mb ? `<br><span class="r">bulk CSV ${d.mb} MB</span>` : ""}`,
+                d.mb ? `<br><span class="r">yearly download ${d.mb} MB</span>` : ""}`,
               e.clientX, e.clientY))
             .on("pointerleave", tip.hide);
           // direct labels on the two anchors — never a number on every bar
@@ -1546,7 +1549,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const el = document.getElementById("risk-map");
           const list = (days?.risk_days ?? []).slice().sort((a, b) => a.day.localeCompare(b.day));
           if (!list.length) {
-            el.insertAdjacentHTML("afterbegin", '<div class="empty" style="margin:24px">No risk surfaces exported.</div>');
+            el.insertAdjacentHTML("afterbegin", '<div class="empty" style="margin:24px">This part of the page did not load — please reload.</div>');
             return;
           }
           const map = CanvasMap(el, bbox,
@@ -1663,16 +1666,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const el = document.getElementById("shap");
           const sh = skill?.shap?.share;
           if (!sh || !Object.keys(sh).length) {
-            el.className = "empty"; el.textContent = "SHAP not computed yet."; return;
+            el.className = "empty"; el.textContent = "This part of the page did not load — please reload."; return;
           }
           const rows = Object.entries(sh).sort((a, b) => b[1] - a[1]);
           const LAB = {
             dryness: "Dryness · rain deficit, SPI",
-            atmosphere: "Atmosphere · VPD, RH, wind, BLH",
+            atmosphere: "Atmosphere · humidity, vapour-pressure deficit, wind, boundary-layer height",
             soil: "Soil moisture",
             fuel: "Fuel · peat depth, land cover",
             fire_history: "Fire history · this cell + neighbours",
-            season: "Season · day-of-year as sin/cos",
+            season: "Season · time of year",
             ocean: "Ocean state · ENSO, SOI, IOD",
             foresight: "Lead-window weather (reanalysis path only)",
           };
@@ -1689,7 +1692,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         function reliability(skill) {
           const host = document.getElementById("ch-reliability");
           const bins = skill?.leads?.["1"]?.forecast?.reliability ?? [];
-          if (!bins.length) { host.innerHTML = '<div class="empty">Reliability not computed yet.</div>'; return; }
+          if (!bins.length) { host.innerHTML = '<div class="empty">This part of the page did not load — please reload.</div>'; return; }
           const W = 900, Hh = 300, m = { t: 26, r: 24, b: 46, l: 92 };
           const hi = Math.max(d3.max(bins, (d) => d.p_mean), d3.max(bins, (d) => d.observed)) * 1.1;
           const x = d3.scaleLinear().domain([0, hi]).range([m.l, W - m.r]);
@@ -1738,7 +1741,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const host = document.getElementById("skill-block");
           const leads = skill?.leads;
           if (!leads || !Object.keys(leads).length) {
-            host.innerHTML = '<div class="empty">The risk model has not been scored yet.</div>'; return;
+            host.innerHTML = '<div class="empty">This part of the page did not load — please reload.</div>'; return;
           }
           const fwi = skill.fwi ?? {};
           const fwiPer = fwi.per_lead ?? {};
@@ -1789,23 +1792,23 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                ${skill.panel.path_note}</p>` : ""}
             ${skill.fold_caveat || (skill.folds && skill.folds < 5)
               ? `<p class="muted" style="font-size:13px">
-                   <b>${skill.folds ?? "—"} blocked-by-season folds.</b> The ERA5 record is bounded
-                   by the Copernicus queue, not by the method, so these numbers carry more sampling
-                   variance than the same numbers on a full fifteen-year record would. Re-running
-                   the pipeline lengthens the record and this figure with it.</p>`
+                   <b>Scored on ${skill.folds ?? "—"} seasons, each held out in turn.</b> Only
+                   ${skill.era5_years?.length ?? "a few"} seasons of weather data are in hand so far,
+                   so these numbers are noisier than a fifteen-year record would give; they will
+                   firm up as more years are added.</p>`
               : ""}`;
         }
 
         function foresightGap(skill) {
           const host = document.getElementById("ch-gap");
           const leads = skill?.leads;
-          if (!leads) { host.innerHTML = '<div class="empty">Not scored yet.</div>'; return; }
+          if (!leads) { host.innerHTML = '<div class="empty">This part of the page did not load — please reload.</div>'; return; }
           const data = Object.keys(leads).sort((a, b) => +a - +b).map((L) => ({
             L: +L,
             f: leads[L].forecast?.auc ?? null,
             r: leads[L].reanalysis?.auc ?? null,
           })).filter((d) => d.f != null && d.r != null);
-          if (!data.length) { host.innerHTML = '<div class="empty">Not scored yet.</div>'; return; }
+          if (!data.length) { host.innerHTML = '<div class="empty">This part of the page did not load — please reload.</div>'; return; }
           const W = 900, Hh = 260, m = { t: 18, r: 120, b: 40, l: 58 };
           const x = d3.scalePoint().domain(data.map((d) => d.L)).range([m.l, W - m.r]).padding(0.6);
           const lo = Math.min(0.75, d3.min(data, (d) => Math.min(d.f, d.r)) - 0.03);
@@ -1884,7 +1887,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 agree on <b>${(gj3.share_within * 100).toFixed(1)} %</b> of episode days at a
                 median difference of <b>${gj3.median_diff_deg?.toFixed(1)}°</b> — inside the ±30°
                 tolerance, but below the 70 % share the gate demands, so <b style="color:${C.alert}">it
-                ships red</b>. Broken out, the failure has a shape: agreement is highest at
+                is published as failed</b>. Broken out, the failure has a shape: agreement is highest at
                 <b>${title(best[0])}</b> (${(best[1].share_within * 100).toFixed(0)} %,
                 median ${best[1].median_diff_deg.toFixed(1)}°) and lowest at
                 <b>${title(worst[0])}</b> (${(worst[1].share_within * 100).toFixed(0)} %,
@@ -1920,9 +1923,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               }</tbody></table></div>`;
           } else {
             html += `<div class="empty" style="margin-top:var(--space-3)">
-              The CAMS chemistry comparison is not available in this build${
-                cmp.status ? ` (${cmp.status})` : ""}. It is a pluggable stage: when the CAMS
-              forecast parts land, this table fills in without any other change.</div>`;
+              The comparison with the CAMS chemistry forecast has not been run yet.</div>`;
           }
           host.innerHTML = html;
         }
@@ -1931,7 +1932,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         function receptorPanels(receptors, stats) {
           const host = document.getElementById("receptors");
           const recs = receptors?.receptors;
-          if (!recs) { host.innerHTML = '<div class="empty">No receptor series exported.</div>'; return; }
+          if (!recs) { host.innerHTML = '<div class="empty">This part of the page did not load — please reload.</div>'; return; }
           const order = Object.entries(recs).sort((a, b) => a[1].tier - b[1].tier);
           host.innerHTML = `
             <div class="legend">
@@ -1939,9 +1940,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               <span style="color:${C.accent}"><i class="dash" style="color:${C.accent}"></i>modelled exposure (index)</span>
             </div>
             <p class="muted" style="font-size:12.5px;margin-top:-6px">
-              Two series, two mark styles and two direct labels — the observed/modelled pair sits
-              at ΔE 7.7 under deuteranopia, which is legal only with secondary encoding, so it has
-              some.
+              Observed and modelled lines differ in style as well as colour.
             </p>
             <div class="tscroll"><table><thead><tr>
               <th>Receptor</th><th>Tier</th><th>Comparison</th><th class="n">Spearman ρ</th>
@@ -2042,7 +2041,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         function anchorBlock(stats, national) {
           const host = document.getElementById("anchors");
           const g = stats?.gates?.["G-J5"];
-          if (!g?.anchors) { host.innerHTML = '<div class="empty">The anchor replay has not run.</div>'; return; }
+          if (!g?.anchors) { host.innerHTML = '<div class="empty">This part of the page did not load — please reload.</div>'; return; }
           const modelled = g.seasonal_series_modelled ?? {};
           const observed = g.seasonal_series_observed ?? {};
           const years = Object.keys(observed).map(Number).sort();
@@ -2054,7 +2053,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             </div>`).join("")}</div>
             <p class="muted" style="font-size:13px">${g.anchors["2015"]?.reference ?? ""}</p>
             ${g.structural_note ? `<p class="muted" style="font-size:13px">
-              <b style="color:${C.alert}">This gate ships red, and the shape of the failure is
+              <b style="color:${C.alert}">This check is published as failed, and the failure is
               arithmetic before it is modelling.</b> ${g.structural_note}</p>` : ""}
             ${g.observed_reference ? `<p class="muted" style="font-size:13px">
               ${g.observed_reference}.</p>` : ""}`;
@@ -2109,7 +2108,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const tb = document.querySelector("#episode-table tbody");
           const eps = days?.episodes ?? [];
           if (!eps.length) {
-            tb.innerHTML = '<tr><td class="muted">No episodes exported yet.</td></tr>'; return;
+            tb.innerHTML = '<tr><td class="muted">This part of the page did not load — please reload.</td></tr>'; return;
           }
           let sort = "exp";
           function render() {
@@ -2163,7 +2162,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             const r = g[id];
             const badge = el.querySelector(".badge");
             const why = el.querySelector(".why");
-            if (!r) { why.textContent = "Not evaluated in this build."; return; }
+            if (!r) { why.textContent = "This part of the page did not load — please reload."; return; }
             const state = r.pass === true ? "ok" : r.pass === false ? "bad" : "na";
             el.className = `gate ${state}`;
             badge.className = `badge ${r.pass === true ? "pass" : r.pass === false ? "fail" : "pending"}`;
@@ -2172,7 +2171,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             const bits = [];
             if (id === "G-J1" && r.removed_share != null)
               bits.push(`removed ${(r.removed_share * 100).toFixed(2)}% overall, ${
-                (r.nrt_removed_share * 100).toFixed(2)}% of the NRT tail; ${
+                (r.nrt_removed_share * 100).toFixed(2)}% of recent near-real-time data; ${
                 r.retained_inside_mask} retained inside the mask`);
             if (id === "G-J2" && r.per_lead?.["1"])
               bits.push(`lead 1 d forecast AUC ${r.per_lead["1"].forecast.auc?.toFixed(3) ?? "—"}, BSS vs climatology ${
@@ -2200,14 +2199,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const cm = stats?.cams_meta ?? {};
           const gm = stats?.ground_meta ?? {};
           const rows = [
-            ["FIRMS VIIRS SNPP", `SP ${audit.seam?.VIIRS_SNPP_SP?.join(" → ") ?? "—"}; NRT ${
+            ["FIRMS VIIRS SNPP", `standard archive ${audit.seam?.VIIRS_SNPP_SP?.join(" → ") ?? "—"}; near-real-time ${
               audit.seam?.VIIRS_SNPP_NRT?.join(" → ") ?? "—"}`],
             ["ERA5 single levels", (man.era5?.sl_years ?? []).join(", ") || "—"],
             ["ERA5 precipitation", (man.era5?.tp_years ?? []).join(", ") || "—"],
             ["ERA5 pressure levels", (man.era5?.pl_years ?? []).join(", ") || "—"],
             ["CHIRPS v3 monthly", `${im.chirps?.first ?? "—"} → ${im.chirps?.last ?? "—"} (${
               im.chirps?.base_period_years ?? "—"}-year SPI base)`],
-            ["CEMS fire indices (EWDS)", im.fwi?.status === "complete" || im.fwi?.rows
+            ["CEMS fire indices", im.fwi?.status === "complete" || im.fwi?.rows
               ? `${im.fwi.years ?? "—"} years, ${(im.fwi.rows ?? 0).toLocaleString()} cell-days`
               : `PENDING — ${im.fwi?.status ?? "not run"}`],
             ["CAMS GFAS injection heights", `ends ${cm.coverage_notes?.gfas_ends ?? "—"}`],
@@ -2236,8 +2235,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           licHost.innerHTML = Object.entries(L).map(([k, v]) =>
             `<div style="padding:5px 0;border-bottom:1px solid var(--hairline)"><b>${k}</b> — ${v}</div>`).join("") +
             `<p style="margin-top:12px">Excluded on licence grounds and named rather than quietly
-             dropped: AQICN (forbids commercial use — so Malaysia is a genuine hole and the
-             transboundary claim here is Indonesia → Singapore only), SPEIbase (ODbL share-alike),
+             dropped: AQICN (forbids commercial use, so there is no Malaysian station to validate
+             against), SPEIbase (ODbL share-alike),
              the DLR Sentinel-5P aerosol product (a CC-BY vs CC-BY-NC conflict inside its own
              metadata), and KLHK land cover (no open licence).</p>`;
         }
@@ -2297,7 +2296,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

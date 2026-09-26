@@ -331,11 +331,12 @@ def main() -> None:
         "forecast_path_drops": FORECAST_DROP,
         "feature_lag_days": config.FEATURE_LAG_DAYS,
         "anchor_years": list(config.ANCHOR_YEARS),
-        "path_note": "The forecast path is defined by INFORMATION SET (features from days <= t "
-                     "only), not by product: no open CHIRPS-GEFS reforecast archive covers "
-                     "2012-2024, so a forecast-product-trained model is not buildable from open "
-                     "data.  The reanalysis path adds the weather actually observed over the "
-                     "lead window and is an upper bound, not an operational system.",
+        "path_note": "The forecast path uses only information available on the day the "
+                     "forecast is made. It is not trained on real forecast products, because no "
+                     "open archive of past rainfall forecasts (CHIRPS-GEFS) covers 2012–2024, so "
+                     "such a model cannot be built from open data. The reanalysis path adds the "
+                     "weather actually observed over the lead window and is an upper bound, not "
+                     "an operational system.",
     }, indent=1))
     log(f"features: {stats['rows']:,} cell-days over {len(stats['years'])} years; "
         f"base rates {', '.join(f'{k} {v:.4f}' for k, v in base_rates.items())}")
