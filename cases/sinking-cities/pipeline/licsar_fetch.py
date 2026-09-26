@@ -44,7 +44,7 @@ def clip_to(url: str, out: str, win: tuple, pred: int) -> int:
     tmp = out + ".part"
     for attempt in range(4):
         try:
-            gdal.Translate(tmp, "/vsicurl/" + url, projWin=[w, n, e, s],
+            gdal.Translate(tmp, "/vsicurl/" + url, format="GTiff", projWin=[w, n, e, s],
                            creationOptions=["COMPRESS=DEFLATE", f"PREDICTOR={pred}"])
             os.replace(tmp, out)
             return os.path.getsize(out)
