@@ -23,6 +23,9 @@ import ELNINO from "../../../cases/el-nino-rice/web/src/data/checks.json";
 // Rice Season Watch: the question and the two-sentence answer are assembled by the case's pipeline from
 // its check records (wording.answer, exported to web/src/data/checks.json), so they cannot drift from its pages.
 import RICEASEAN from "../../../cases/rice-asean/web/src/data/checks.json";
+// Air across ASEAN: the registered question and the answer are exported by the case's pipeline from its records
+// (web/src/data/summary.json), so the counts and outcome words cannot drift from its pages.
+import AIRASEAN from "../../../cases/air-asean/web/src/data/summary.json";
 
 const n = (x) => x.toLocaleString("en-US");
 const pc = (x) => `${Math.round(x * 100)}%`;
@@ -256,6 +259,24 @@ export const CASES = [
       needs: "The early-date check scored at the end of Java's season, the agencies' own station records, and planting dates for districts or villages, not whole provinces.",
     },
     dash: "Rice Season Watch",
+  },
+  {
+    slug: "airasean", dir: "air-asean",
+    question: AIRASEAN.question,
+    audience: "If you work with air-quality data in Southeast Asia",
+    // Assembled by the case's exporter from its check records and the figures added after the results
+    // (summary.answer_card), so the counts and the outcome words cannot drift from the pages.
+    answer: AIRASEAN.answer_card,
+    methods: "/airasean/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "feasibility only",
+      scope: "Not as a live service. The dashboard shows past daily estimates up to the last day of GEOS-CF's public replay, which runs weeks behind the present.",
+      blocker: "Outside Thailand the uncertainty ranges held the measured value far less often than they promised, and both corrections caught fewer days above Thailand's 24-hour standard than GEOS-CF itself. Most of the cities it was scored in have a single monitor, and the estimates can be no newer than GEOS-CF's replay.",
+      needs: "Uncertainty ranges calibrated on places unlike Thailand, GEOS-CF's daily forecasts in place of the replay (checked the same way), and scoring against more reference monitors outside Thailand.",
+    },
+    dash: `Estimates to ${AIRASEAN.freshness.last_estimate_label}`,
   },
 ];
 
