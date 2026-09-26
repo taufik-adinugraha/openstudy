@@ -73,6 +73,25 @@ def of(k: int, n: int) -> str:
     return f"all {word(n)}" if k == n and n > 1 else f"none of the {word(n)}" if k == 0 else f"{word(k)} of {word(n)}"
 
 
+def cnt(k: int) -> str:
+    """A count as a word, with 'none' for zero ('none passed', not 'no passed')."""
+    return "none" if k == 0 else word(k)
+
+
+def cities(k: int, noun: str = "city", plural: str = "cities") -> str:
+    """'one city', 'five cities'."""
+    return f"{word(k)} {noun if k == 1 else plural}"
+
+
+def of_cities_were(k: int, n: int) -> str:
+    """'one of the eight cities was', 'three of the eight cities were', 'all eight cities were', 'none ... was'."""
+    if k == 0:
+        return f"none of the {word(n)} cities was"
+    if k == n and n > 1:
+        return f"all {word(n)} cities were"
+    return f"{word(k)} of the {word(n)} cities {'was' if k == 1 else 'were'}"
+
+
 def cap(s: str) -> str:
     return s[:1].upper() + s[1:]
 
@@ -100,13 +119,13 @@ def lead(C: dict, chosen: dict, stats: dict) -> dict:
     lo, hi = g4["threshold"]["city_band"]
     k4 = g4["cities_in_band"]
     s3 = (f"Its {RANGE_PCT}% ranges held the measured value on {pc(g4['pooled_coverage'])} of days, averaged over the cities; "
-          f"{of(k4, g4['cities'])} {'city was' if k4 == 1 else 'cities were'} within the registered band of {pc(lo)} to {pc(hi)}.")
+          f"{of_cities_were(k4, g4['cities'])} within the registered band of {pc(lo)} to {pc(hi)}.")
     rose = g5["top_over_bottom"] is not None and g5["top_over_bottom"] > 1
     s4 = (f"Its errors were {'larger' if rose else 'not larger'} on the days least like Thailand's: the least-alike "
           f"fifth of days had a typical error {g5['top_over_bottom']:.2f} times the most-alike fifth's.")
     c = stats["counts"]
-    s5 = (f"Of the {word(N_CHECKS)} registered checks, {word(c['pass'])} passed, {word(c['fail'])} failed and "
-          f"{word(c['disclosed'])} are disclosed as inconclusive or not testable.")
+    s5 = (f"Of the {word(N_CHECKS)} registered checks, {cnt(c['pass'])} passed, {cnt(c['fail'])} failed and "
+          f"{cnt(c['disclosed'])} {'is' if c['disclosed'] == 1 else 'are'} disclosed as inconclusive or not testable.")
     plain_open = opener.split(",")[0].rstrip(".") + "."
     return {"opener": opener, "plain_open": plain_open, "sentences": [s1, s2, s3, s4, s5],
             "answer": " ".join([opener, s1, s2])}
@@ -153,13 +172,13 @@ def finding(c: dict) -> str:
                 f"{_f(b[-1]['median_abs_log_error'], 3)} in the least-alike: {_f(c['top_over_bottom'])} times, with a "
                 f"rank correlation of {_f(c['rho'])}.")
     if g == "G-A6":
-        return (f"In {word(c['cities_qualifying'])} cities with enough days on both sides, skill before its training "
+        return (f"In {cities(c['cities_qualifying'])} with enough days on both sides, skill before its training "
                 f"data begins minus skill after had a median of {_f(c['median_drop'], sign=True)}.")
     if g == "G-A7":
         return (f"On {c['rows']:,} Thai station-days that both versions cover, the error was {_f(c['rmse_v1'], 1)} µg/m³ "
                 f"with the old version's inputs and {_f(c['rmse_v2'], 1)} with the new one's: a ratio of {_f(c['ratio'])}.")
     if g == "G-A8":
-        return (f"{cap(word(c['cities_qualifying']))} cities had enough unhealthy days to test. The trees' critical "
+        return (f"{cap(cities(c['cities_qualifying']))} had enough unhealthy days to test. The trees' critical "
                 f"success index was higher than GEOS-CF's in {of(c['cities_m2_better'], c['cities_qualifying'])}; pooled, it was "
                 f"{_f(c['pooled_m2']['csi'])} against {_f(c['pooled_m0']['csi'])}.")
     if g == "G-A9":

@@ -140,4 +140,9 @@ AMENDMENTS: list[dict] = [
      "change": "The answer's sentence on the ranges said 'one of eight cities were'; it now agrees in number and names the "
                "registered band. wording.py is part of the frozen code, so this is a new freeze and a re-run, with the "
                "same models and the same numbers."},
+    {"id": "A3", "date": "2026-09-26", "when": "2026-09-26T01:50Z", "kind": "wording (no computation)",
+     "found": "after the third run: the A2 sentence read 'one of eight city was'",
+     "change": "Every generated count now agrees in number in all cases (none, one, several, all), tested on each branch "
+               "before this freeze: the range sentence, the tally sentence and two check findings. A fourth freeze and a "
+               "re-run, with the same models and the same numbers."},
 ]
