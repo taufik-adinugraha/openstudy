@@ -27,6 +27,7 @@ run_frame() {   # $1 site $2 track $3 block(1)/try(0)
   if [ ! -e "$P/velocity.done" ]; then
     echo "$(date -u +%FT%TZ) velocity $1 $2"
     if nice -n 10 $PY -W ignore velocity.py licsbas "$1" "$2" > "$P/velocity.log" 2>&1; then touch "$P/velocity.done"; else echo "velocity failed $1 $2"; fi
+    nice -n 10 $PY -W ignore coverage.py > ../data/coverage.log 2>&1 || echo "coverage refresh failed"   # keep the record current
   fi
 }
 deferred=()
