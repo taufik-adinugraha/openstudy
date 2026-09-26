@@ -929,7 +929,13 @@ INTERNAL_NOTE_PATTERNS = (
     (r"\bTODO\b|\bFIXME\b|\bXXX\b|\bnot yet wired\b|\bplaceholder text\b", "note to self"),
     (r"\b[\w-]+\.(?:py|parquet|jsonl)\b", "file name in prose"),
     (r"\[object Object\]|\bundefined\b", "rendering leftover"),
+    (r"\b(?:grammar|wording) (?:correction|fix)\b|\bgenerated sentences\b",
+     "revision narrative"),
 )
+# Records keep their histories under these keys; pages show the current version only, so a template
+# that renders one of them is telling the reader the page's revision story.
+_HISTORY_KEYS = ("run_history", "runs", "revisions")
+_HISTORY_READ = re.compile(r"\.(?:" + "|".join(_HISTORY_KEYS) + r")\b|\[[\"'](?:" + "|".join(_HISTORY_KEYS) + r")[\"']\]")
 _NOTE_RE = [(re.compile(p, re.I if not p.startswith(r"\bTODO") else 0), why) for p, why in INTERNAL_NOTE_PATTERNS]
 _CODEISH_KEYS = {"reproduce", "command", "commands", "code", "path", "file", "files", "url", "href", "src",
                  "script", "endpoint", "cmd", "make", "digest", "sha", "commit", "id", "key", "slug", "dir"}
@@ -976,6 +982,11 @@ def internal_notes() -> list[str]:
         lines = src.splitlines()
         rel = str(f.relative_to(ROOT))
         hits += _note_hits(_reader_prose(src), rel, lines)
+        body_at = src.find("\n---", 3) + 4 if src.startswith("---") else 0
+        for m in _HISTORY_READ.finditer(src, body_at):
+            line = src.count("\n", 0, m.start()) + 1
+            if "internal-ok" not in " ".join(lines[max(0, line - 2):line]):
+                hits.append(f"{rel}:{line}: run history rendered on a page: …{m.group(0)}…")
         if src.startswith("---"):
             end = src.find("\n---", 3)
             front = src[:end] if end != -1 else ""
@@ -1000,7 +1011,7 @@ def internal_notes() -> list[str]:
                 continue
             # Records keep their run histories and revision notes; pages show the current
             # version only, so those fields are not reader text.
-            if ".run_history" in path or ".revisions" in path or ".freeze.previous" in path:
+            if any(f".{k}" in path for k in _HISTORY_KEYS) or ".freeze.previous" in path:
                 continue
             hits += [h.replace(f"{rel}:1:", f"{rel} {path}:", 1) for h in _note_hits(v, rel)]
     return hits

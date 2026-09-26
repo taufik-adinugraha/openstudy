@@ -411,6 +411,7 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
 
           {decs(g.id).length > 0 && (<details class="dec"><summary>Choices the rule left open ({decs(g.id).length})</summary>
             <ul>{decs(g.id).map((d: any) => (<li>{day(d.date, { year: true })}{d.added_after_results ? " (added after the results)" : ""}: {d.text}</li>))}</ul></details>)}
+          {/* internal-ok: re-runs after disclosed bug fixes (house rule) */}
           <p class="note">{runLine(g.detail?.run_history || [])}</p>
         </section>
       ))}
@@ -427,6 +428,7 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
       <h3 id="bug-fixes">Bug fixes</h3>
       <p>After each fix the code and inputs were fingerprinted again and every check was re-run; each check's record keeps its
       earlier results and the numbers that moved.</p>
+      {/* internal-ok: disclosed bug fixes (house rule) */}
       <ul>{C.revisions.map((v: any) => (<li><b>{v.title}</b> ({day(v.date, { year: true })}). {v.change} It affects {v.affects}; unaffected: {v.unaffected}.</li>))}</ul>
       <p class="note">The last fix also carried a wording change ({day(C.wording_revision.date, { year: true })}): {C.wording_revision.what.replace(/^wording only:\s*/, "")}.</p>
       <details class="tablebox"><summary>Every choice the rules left open, dated ({C.decisions.length})</summary><div class="tw"><table>
