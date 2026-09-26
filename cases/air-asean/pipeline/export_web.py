@@ -207,7 +207,7 @@ def reader_amendments() -> list[dict]:
                     "reason": r.get("reason"),
                     "change": reader(a["change"]).replace("run_history", "record").replace(
                         "The first run's outcomes are kept in each check's record and published beside the amended ones.",
-                        "The outcomes from before the correction are kept with each check and published beside the new ones.")
+                        "The outcomes from before the correction are kept with each check and published beside the new ones.").replace("under a new freeze", "under a new fingerprint")
                     if a["id"] == "A1" else None})
     return out
 
