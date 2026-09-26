@@ -101,6 +101,9 @@ def fetch_one(job, rec: dict) -> dict:
                     continue
                 if base.endswith(".txt") and not base.endswith("README.md.txt"):
                     (out / base).write_bytes(z.read(m))
+                    if need_stack:          # MintPy reads <product>.txt beside the geometry files too
+                        (stack / "geometry").mkdir(exist_ok=True)
+                        (stack / "geometry" / base).write_bytes(z.read(m))
                     continue
                 if not base.endswith(".tif"):
                     continue
