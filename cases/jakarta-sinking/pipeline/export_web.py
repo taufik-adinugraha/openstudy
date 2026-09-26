@@ -246,7 +246,7 @@ def main() -> int:
             "G-C1": {"pass": g.get("G-C1"), "label": "Literature agreement",
                      "detail": "NW-coast hotspots: fastest decile ≥ 2 cm/yr and neighbourhood median ≥ 1 cm/yr; central Jakarta within ±1 cm/yr"},
             "G-C2": {"pass": g.get("G-C2"), "label": "GNSS agreement", "detail": "InSAR vertical rate within ±5 mm/yr of Susilo et al. 2023 at CJKT, CTGR, CBTU"},
-            "G-C3": {"pass": None, "label": "Own LiCSBAS run vs the deposit", "detail": "Deferred — 13 GB LiCSAR download; pixelwise r ≥ 0.7, hotspot medians within 1 cm/yr"},
+            "G-C3": {"pass": None, "label": "Independent reprocessing of the radar data", "detail": "Not yet run. Pass mark set in advance: pixel-by-pixel r ≥ 0.7, hotspot medians within 1 cm/yr."},
             "G-C4": {"pass": g.get("G-C4"), "label": "Exposure sanity", "detail": g.get("exposure_sanity")},
             "G-C5": {"pass": g.get("G-C5"), "label": "Flood plausibility", "detail": g.get("flood_plausibility")},
         },

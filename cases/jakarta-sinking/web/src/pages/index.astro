@@ -26,7 +26,7 @@ const cm = (v) => (v == null ? "—" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFi
 const fastest = S?.fastest_p10?.[0];
 const soon = S?.soonest_0m?.[0];
 const b1 = S?.below?.["1m"], b0 = S?.below?.["0m"];
-const generated = S?.generated ?? "pending";
+const generated = S?.generated ?? "—";
 const gateRows = ["G-C1", "G-C2", "G-C3", "G-C4", "G-C5"].map((k) => ({ k, ...(S?.gates?.[k] ?? { label: "—", pass: null }) }));
 const gateDetail = (g) => {
   const d = g.detail;
@@ -38,7 +38,7 @@ const gateDetail = (g) => {
   return JSON.stringify(d);
 };
 // spec §C4 gate ranges (G-C1): NW-coast hotspots 2–6 cm/yr; central Jakarta within ±1
-const LIT = { "Muara Baru": "2–6 · gate", "Kamal Muara": "2–6 · gate", "Kosambi": "2–6 · gate", "PIK / Kapuk Muara": "2–6 · gate", "Ancol": "±1 · gate", "Monas (central)": "±1 · gate" };
+const LIT = { "Muara Baru": "2–6 (pass mark)", "Kamal Muara": "2–6 (pass mark)", "Kosambi": "2–6 (pass mark)", "PIK / Kapuk Muara": "2–6 (pass mark)", "Ancol": "±1 (pass mark)", "Monas (central)": "±1 (pass mark)" };
 const c5 = S?.gates?.["G-C5"]?.detail;
 const flooded = S?.most_flooded ?? [];
 // BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
@@ -97,7 +97,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <span class="stamp dim" id="hero-status">OHENHEN ET AL. 2026 · VERTICAL VELOCITY · 2017–2023 · NEGATIVE = SUBSIDENCE</span>
       </div>
       <div class="hero-hud" id="hero-hud" aria-live="off">
-        <span class="hud-num" id="hud-cm">−0 cm</span>
+        <span class="hud-num" id="hud-cm">{fastest?.v_p10 != null ? `−${Math.round(Math.abs(fastest.v_p10) * (2025 - 2017))} cm` : "—"}</span>
         <span class="stamp dim">LOST SINCE 2017 · {(fastest?.name ?? "NORTH COAST").toUpperCase()} · FASTEST DECILE</span>
       </div>
       <div class="hero-legend" aria-hidden="true">
@@ -266,7 +266,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       millimetre-level vertical rates), the published literature on Jakarta's hotspots, and the
       depositors' own published statistics for the same data. Then the exposure numbers are checked
       against the census and against floods that actually happened. Two of these checks were
-      misdescribed on this page before the review; the corrections are below the tables.</p>
+      described wrongly in an earlier version of this page; the corrections are below the tables.</p>
       <div class="table-scroll">
         <table class="data-table">
           <thead><tr><th>GNSS station</th><th>GNSS vertical mm/yr</th><th>InSAR mm/yr</th><th>Δ</th><th>Cells</th><th>±5 mm/yr</th></tr></thead>
@@ -321,20 +321,19 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         for this same field (Ohenhen et al. 2026, table S2). Regridding their point cloud independently —
         different resampling, different boundary file, different zonal method — reproduces that table
         across all five Jakarta municipalities, with a largest disagreement in the mean of
-        {" "}<b>{R.replication_max_err.toFixed(3)} cm/yr</b>. The ingest, filter, gridding and zonal
-        steps are faithful.</p>
+        {" "}<b>{R.replication_max_err.toFixed(3)} cm/yr</b>. The steps that read, filter, grid and
+        summarise the field are faithful.</p>
       )}
       <p class="footnote">The GNSS comparison is a consistency check rather than an independent one: the
       depositors used stations from this same archive to align their field to the global frame, so it
       cannot fail unless something is badly broken. Genuinely independent reprocessing — our own LiCSBAS
-      run over LiCSAR frame 098A (2017–2024) against this deposited field — is pending; it needs a 13 GB
-      download and runs after the flagships' bandwidth frees.</p>
+      run over LiCSAR frame 098A (2017–2024) against this deposited field — has not been run yet.</p>
     </section>
 
     <section class="chapter review-cta">
       <span class="eyebrow">05 · Technical article</span>
       <h2>Audited adversarially, by its own author.</h2>
-      <p>A second read of the same data against the published literature, and against the GNSS record — written to attack the first. It was done by the person who built the instrument; no external reviewer has checked it — if you would like to be the first, breaking a gate here is worth more than another instrument.</p>
+      <p>A second read of the same data against the published literature, and against the GNSS record — written to attack the first. It was done by the person who built the instrument. No one outside has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case.</p>
       <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
     </section>
 
@@ -359,8 +358,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <b>The clock:</b> ground(y) = ground(2025) + v·(y−2025), linear, no scenarios, cells without coverage
       held still, sea level held at its 2008 datum — an illustration of momentum, not a prediction; the
       assumption bracket is priced in chapter 02 and in the review. <b>Checks:</b> literature range, GNSS,
-      exposure sanity and flood plausibility evaluated above, plus the eight review tests in
-      <code>pipeline/review.py</code> (replication against the depositors' own district table; GNSS refits
+      exposure sanity and flood plausibility evaluated above, plus the eight tests in the
+      technical article (replication against the depositors' own district table; GNSS refits
       on matched windows; three ground estimators; elevation epoch; datum sweep; radar-off ranking; decaying
       rate). Independent interferometric reprocessing is deferred.</p>
       <span class="stamp dim">AN OPENSTUDY.ID INSTRUMENT · STATIC SNAPSHOT · GENERATED {generated} · ALL SOURCES OPEN</span>
@@ -404,7 +403,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       try {
         [X, geo, hot] = await Promise.all(["exposure.json", "kelurahan.geojson", "hotspots.json"].map(load));
       } catch (missing) {
-        heroStatus.textContent = `PIPELINE STILL RUNNING — ${missing} not yet exported. Refresh in a few minutes.`;
+        heroStatus.textContent = "This part of the page did not load — please reload.";
         throw missing;
       }
       const K = X.kel, YEARS = X.years, Y0 = X.base_year;
@@ -545,7 +544,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         canvas.style.cssText = "width:100%;height:100%;display:block;cursor:crosshair;";
         container.appendChild(canvas);
         const note = document.createElement("div"); note.className = "map-note";
-        note.textContent = "2-D MAP (BROWSER GPU OFF) · OHENHEN ET AL. 2026 CC BY 4.0 · JAKARTA SATU";
+        note.textContent = "SIMPLIFIED MAP · OHENHEN ET AL. 2026 CC BY 4.0 · JAKARTA SATU";
         container.appendChild(note);
         const ctx = canvas.getContext("2d");
         const hitCtx = document.createElement("canvas").getContext("2d");
@@ -1086,7 +1085,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

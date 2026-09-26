@@ -418,7 +418,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           across a region. This page reports the fastest tenth of a neighbourhood, because a
           neighbourhood is the thing a reader can find themselves in. Ask "how fast is
           Jakarta sinking" and the honest reply is another question — fastest where, and
-          averaged over what — and the four-fold spread above is what that question is
+          averaged over what — and the fourfold spread above is what that question is
           worth.
         </p>
 
@@ -506,9 +506,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <a class="lnk" data-jump="2">Show me that on the map</a>.
         </p>
         <p>
-          That result is not a defect in the measurement — the ground movement itself
-          agrees with the published literature to {f2(A.replication_max_err)} centimetres
-          a year, and with independent ground stations. It is a fact about flooding: what
+          That result is not a defect in the measurement. Our processing of the ground
+          movement reproduces the depositors' own published district table to within
+          {" "}{f2(A.replication_max_err)} centimetres a year, and the field agrees with
+          independent ground stations. It is a fact about flooding: what
           floods in Jakarta is decided by drainage, rivers, rainfall and sea walls, and
           subsidence is one slow input among them. <b>Sinking ground raises the long-run
           risk. It does not tell you which street floods next season.</b>
@@ -531,11 +532,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           </li>
           <li>
             <b>There is no evidence yet that it is working city-wide.</b> Ground stations
-            were split before and after {decel.split.toFixed(0)} and compared:
-            of {decel.n_paired} stations, only <b>{decel.n_slower}</b> slowed down. West
-            Jakarta's {decel.west.n} stations all slowed; the {decel.east.n} in the east
-            got faster on average. Whatever is being done is either not reaching the east
-            or has not reached it yet. That is the finding a regulator most needs and
+            were split before and after {decel.split.toFixed(0)} and compared: of the
+            {" "}{decel.n_subsiding_early} that were sinking beforehand, only <b>{decel.n_slower}</b>
+            {" "}slowed down. The {decel.west.n} stations in the Jakarta area all slowed; along
+            the rest of the north Java coast, {decel.east.n - decel.east.n_slower} of
+            {" "}{decel.east.n} got faster. Whatever is being done is either not reaching the
+            rest of the coast or has not reached it yet. That is the finding a regulator most needs and
             least wants.
           </li>
         </ol>

@@ -544,19 +544,19 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         turns it into a kelurahan exposure index and a clock to 2050. We ask three things separately: is
         the measurement right, is the exposure product informative beyond elevation, and does the clock
         mean what a reader will take it to mean?</p>
-        <p><b>Method.</b> We re-derived every headline statistic from the case's own published JSON, then
-        ran eight pre-specified tests on data already on its disk: reproducing the depositors' published
+        <p><b>Method.</b> We re-derived every headline statistic from the figures the case publishes, then
+        ran eight tests, specified in advance, on the data the case already uses: reproducing the depositors' published
         per-municipality table from our regrid; refitting all {D.n_stations} north-Java GNSS stations from
         the Susilo et al. (2023) archive over early and late sub-periods; recomputing the exposure counts
-        under three ground estimators; applying the elevation-epoch correction the pipeline declines;
+        under three ground estimators; applying the elevation-epoch correction the case does not apply;
         sweeping the sea-level datum the clock holds fixed; switching the radar off and re-ranking; and
         re-running the clock with a decaying rate.</p>
         <p><b>Findings.</b> <b>(1)</b> The regrid is faithful: across all five Jakarta municipalities our
         mean rate differs from <a href="#ref-ohenhen">Ohenhen et al.'s</a> published table by at most
         <b>{repMaxErr.toFixed(3)} cm/yr</b>. <b>(2)</b> The field is tied to an absolute datum far better
-        than the case claims. Against GNSS refitted on the <i>same years</i> the mean residual is
-        {mm(meanLate)} mm/yr, not the {mm(meanFull)} mm/yr the case's validation table reports and blames
-        on a reference frame. <b>(3)</b> That {mm(meanFull)} is a real signal read as an error: at CJKT the
+        than the case claimed. Against GNSS refitted on the <i>same years</i> the mean residual is
+        {mm(meanLate)} mm/yr, not the {mm(meanFull)} mm/yr the case's validation table reports, which the
+        case used to blame on a reference frame. <b>(3)</b> That {mm(meanFull)} is a real signal read as an error: at CJKT the
         rate fell from {mm(cjkt.early, 1)} to {mm(cjkt.late, 1)} mm/yr, a {pct(halved, 0)} reduction,
         while {D.east.n - D.east.n_slower} of {D.east.n} stations elsewhere on the north Java coast
         accelerated. <b>(4)</b> The fastest ground is not on the coast:
@@ -564,15 +564,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         correlation between sinking rate and low ground is ρ = {A.geography.rho_rate_vs_lowground}.
         <b>(5)</b> "{n0(minP)} people live on ground below +1 m" is an estimator choice: the same grid
         gives {n0(meanP)} on the cell mean. <b>(6)</b> The 2050 exposure ranking is ρ = {radarRho}
-        identical to the ranking with the radar switched off. <b>(7)</b> Two unpriced assumptions — an
+        identical to the ranking with the radar switched off. <b>(7)</b> Two assumptions the case left unpriced — an
         uncorrected {EP.dem_epoch} elevation epoch and a fixed sea-level datum — each move the count by
         more than a decade of the clock's own projected change.</p>
-        <p><b>Conclusion.</b> The instrument is sound and its validation is stronger than the case claims.
-        The <i>product</i> built on it is not: it publishes an elevation map as a subsidence map, an
+        <p><b>Conclusion.</b> The instrument is sound and its validation is stronger than the case claimed.
+        The <i>product</i> built on it was not: it published an elevation map as a subsidence map, an
         estimator artefact as a population count, and an extrapolation as a clock. The measurement's real
         news — that Jakarta's subsidence is decaying while its neighbours' is not, and that the remaining
         fast ground has moved inland to exactly the districts the current groundwater-free zone does not
-        cover — is not on the case page at all.</p>
+        cover — was missing from the case page. The page now reports the slowdown and the inland shift,
+        and labels the ranking and the clock for what they are.</p>
       </section>
 
       <nav class="toc">
@@ -618,9 +619,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           the range published for the 2000s — and close to the 2015–2019 GPS result.</figcaption>
         </figure>
         <p>Read down the figure and the story is not "the case disagrees with the literature". It is that
-        the rate has a <b>date</b> attached, and the dates are falling. The case's page explains its lower
-        numbers as a matter of scale — a ~75 m cell average cannot reproduce a persistent-scatterer point
-        peak. That is true and it is part of the answer. Sections 6 and 7 show it is not the larger part.</p>
+        the rate has a <b>date</b> attached, and the dates are falling. The case's page first explained its lower
+        numbers as a matter of scale alone — a ~75 m cell average cannot reproduce a persistent-scatterer
+        point peak. That is true and it is part of the answer. Sections 6 and 7 show it is not the larger
+        part; the page now gives both reasons.</p>
       </section>
 
       <section id="s3">
@@ -645,8 +647,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="pull">Four independent Sentinel-1-era analyses of one city over overlapping years span a
         factor of four. This case reports its rates to two decimal places and treats the deposit as truth.</p>
         <p>That spread is the honest error bar on any single-source subsidence product, and it dwarfs the
-        formal uncertainties any of the studies publish. It does not invalidate the case; it sets the
-        precision at which any of its numbers should be read.</p>
+        formal uncertainties any of the studies publish. It does not invalidate the case; it sets how
+        finely any of its numbers should be read.</p>
       </section>
 
       <section id="s4">
@@ -669,8 +671,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         the <i>lowest</i> of that cell's roughly nine 30 m pixels.</p>
         <p><b>The clock.</b> Ground height in year <i>y</i> is the 2025 height plus the measured
         {A.window} rate times the elapsed years. Cells without radar coverage are held still.</p>
-        <p class="caveat"><b>The tests.</b> Eight checks were specified before they were run, all on data
-        already on the case's disk: (A) refit every GNSS station on an early and a late sub-period;
+        <p class="caveat"><b>The tests.</b> Eight checks were specified before they were run, all using
+        the case's own data: (A) refit every GNSS station on an early and a late sub-period;
         (B) compare the radar to GNSS refitted on the radar's own years; (C) recompute the exposure counts
         on the cell minimum, the cell 25th percentile and the cell mean; (D) apply the elevation-epoch
         correction; (E) sweep the sea-level datum; (F) re-rank with the radar switched off; (G) re-run the
@@ -679,11 +681,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </section>
 
       <section id="s5">
-        <h2><span class="num">5</span> Finding one — the regrid is faithful, and this is the check the case is missing</h2>
+        <h2><span class="num">5</span> Finding one — the regrid is faithful, and this is the check the case was missing</h2>
         <p>Before criticising what the case built on the field, we should establish that it read the field
         correctly. Ohenhen et al. publish per-municipality statistics for the same data in their
-        supplementary table S2. That is a direct, like-for-like target: if the case's ingest, quality
-        filter, gridding and zonal aggregation are faithful, our numbers should land on theirs.</p>
+        supplementary table S2. That is a direct, like-for-like target: if the case read, filtered,
+        gridded and summarised the field correctly, our numbers should land on theirs.</p>
         <figure>
           <Fragment set:html={F3} />
           <figcaption><b>Figure 3.</b> Mean vertical rate per Jakarta municipality: the depositors'
@@ -706,15 +708,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>Every municipality lands on the line. The largest disagreement in the mean is
         <b>{repMaxErr.toFixed(3)} cm/yr</b>, and the ordering, the medians, the standard deviations and the
         share of each municipality subsiding faster than 1 cm/yr all reproduce. An independent
-        pipeline — different resampling, different boundary file, different zonal method — recovers the
+        regrid — different resampling, different boundary file, different zonal method — recovers the
         depositors' published table.</p>
-        <p>That is the strongest validation available to this case, and it is not on the case page. It
-        also matters for everything that follows: when we say below that the case's <i>product</i> is
+        <p>That is the strongest validation available to this case, and the case page did not originally
+        report it; it now does. It also matters for everything that follows: when we say below that the case's <i>product</i> is
         wrong, we are not saying its measurement is.</p>
       </section>
 
       <section id="s6">
-        <h2><span class="num">6</span> Finding two — the field is tied to the ground better than the case claims</h2>
+        <h2><span class="num">6</span> Finding two — the field is tied to the ground better than the case claimed</h2>
         <p>The case validates its field against three continuous GNSS stations and reports a pass inside
         its ±5 mm/yr tolerance: at CJKT the radar reads {A.gnss.published[0].insar_mm} mm/yr against a
         published GNSS rate of {A.gnss.published[0].gnss_mm}. Its methodology footer used to explain the
@@ -739,23 +741,23 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         across the three stations, with a largest single residual of {G.max_abs_d_late.toFixed(2)}.
         Compared as the case compares them, it is {mm(meanFull)} ± {G.sd_d_full.toFixed(2)}.</p>
         <p>Two things follow. The deposited field is tied to an absolute datum an order of magnitude better
-        than the case gives it credit for. And the {mm(meanFull)} mm/yr the case writes off as a frame
+        than the case gives it credit for. And the {mm(meanFull)} mm/yr the case wrote off as a frame
         offset is not noise: it is the same sign and roughly the same size at all three stations, and it is
         measuring something real.</p>
-        <p class="caveat"><b>This check is not fully independent, and the case does not say so.</b> Ohenhen
+        <p class="caveat"><b>This check is not fully independent, and the case did not say so.</b> Ohenhen
         et al. aligned their field to IGS14 using ten GNSS stations drawn partly from the Susilo et al.
         archive — the same archive the case's GNSS gate tests against. A check between a product and the
-        data used to align that product can only fail if something is badly broken. The case presents it
-        as external corroboration. The honest description is a consistency check, and the genuinely
-        external validation is Section 5's replication and the multi-study comparison in Section 3.</p>
+        data used to align that product can only fail if something is badly broken. The case presented it
+        as external corroboration. The honest description is a consistency check — which is what the case
+        page now calls it — and the genuinely external validation is Section 5's replication and the multi-study comparison in Section 3.</p>
       </section>
 
       <section id="s7">
         <h2><span class="num">7</span> Finding three — Jakarta's subsidence has roughly halved, and its neighbours' has not</h2>
         <p>If the radar's window disagrees with the GNSS record's window by a consistent amount, the ground
-        changed speed between them. The Susilo et al. archive on the case's disk holds daily vertical
-        solutions for {D.n_stations} continuous stations along north Java from 2010 to 2022 — a direct test
-        the case never runs.</p>
+        changed speed between them. The Susilo et al. archive, which the case already uses, holds daily
+        vertical solutions for {D.n_stations} continuous stations along north Java from 2010 to 2022 — a
+        direct test the case did not originally run.</p>
         <figure>
           <Fragment set:html={F5} />
           <figcaption><b>Figure 5.</b> The ground at CJKT, in central Jakarta. Every dot is a daily GNSS
@@ -785,10 +787,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         Ohenhen et al. report that 45% of subsiding Java shows statistically significant deceleration
         against 17% acceleration, and specifically that Jakarta has shifted "from rapid subsidence during
         2007–2010 to near stability or even uplift in 2017–2023 in 50% of the land areas," attributing it
-        to groundwater extraction bans, industrial relocation and piped-water expansion. The case uses the
-        dataset and not the finding. Our contribution is to confirm it from an entirely different
-        instrument — continuous GNSS rather than InSAR — and to show that the residual the case's own
-        validation table writes off is exactly this signal.</p>
+        to groundwater extraction bans, industrial relocation and piped-water expansion. The case originally
+        used the dataset and not the finding; its page now reports the slowdown. Our contribution is to
+        confirm it from an entirely different instrument — continuous GNSS rather than InSAR — and to show
+        that the residual the case's own validation table wrote off is exactly this signal.</p>
         <p class="caveat"><b>Robustness, and what this does not show.</b> The Susilo archive documents
         equipment changes that are not modelled as offsets. Refitting the late window from 2018, so that
         any step in late 2017 falls outside it, gives CJKT {mm(cjkt.late_post, 1)} rather than
@@ -801,7 +803,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s8">
         <h2><span class="num">8</span> Finding four — the fast ground has moved inland, away from the exposure</h2>
-        <p>The case's hero used to promise "millimetres a year in the centre, centimetres on the north
+        <p>The case's opening section used to promise "millimetres a year in the centre, centimetres on the north
         coast." Its own ranking says otherwise. Of the 20 fastest-subsiding kelurahan by median rate,
         {A.geography.top20_by_kota["Jakarta Barat"] ?? 0} are in West Jakarta,
         {A.geography.top20_by_kota["Jakarta Selatan"] ?? 0} in South Jakarta and only
@@ -908,18 +910,18 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         the radar is being asked the wrong question. A quantity that is 96% elevation should be presented
         as an elevation product with a subsidence adjustment, and the subsidence measurement should be
         published where it is the whole signal — Section 8's inland hotspots, Section 7's deceleration —
-        rather than buried inside a composite where it contributes four per cent.</p>
+        rather than buried inside a combined index where it contributes four per cent.</p>
       </section>
 
       <section id="s11">
-        <h2><span class="num">11</span> Finding seven — three assumptions, none of them priced</h2>
-        <p>The clock states its assumptions plainly, which is to its credit. What it does not state is how
-        much each one is worth. We priced three of them on the same grid.</p>
+        <h2><span class="num">11</span> Finding seven — three assumptions the case had not priced</h2>
+        <p>The clock states its assumptions plainly, which is to its credit. What it did not state was how
+        much each one is worth. We priced three of them on the same grid; the page now carries the result.</p>
         <figure>
           <Fragment set:html={F11} />
           <figcaption><b>Figure 11.</b> Residents on ground below +1 m under four treatments of the same
           measurement. Every line uses the identical radar field, population and elevation model; they
-          differ only in an assumption the case makes and does not price.</figcaption>
+          differ only in an assumption the case makes and did not originally price.</figcaption>
         </figure>
         <p><b>The elevation is twelve years old.</b> GLO-30 was acquired 2011–2015 and is used as the 2025
         surface. Applying the correction the case declines — dropping every cell by its own measured rate
@@ -941,9 +943,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         instead of {DEC.linear_years_2050}, and a 2050 count of <b>{n0(DEC.pop_1m_2050)}</b> against the
         published {n0(DEC.linear_1m[DEC.linear_1m.length - 1])} — {pct(decayShare, 0)} of the projected
         rise disappears.</p>
-        <p>Two of these make the clock optimistic and one makes it pessimistic, and the case's page claims
-        only the first direction: it argues the uncorrected elevation makes the clock "if anything,
+        <p>Two of these make the clock optimistic and one makes it pessimistic, and the case's page used to
+        claim only the first direction: it argued the uncorrected elevation makes the clock "if anything,
         optimistic" without mentioning that its constant-rate assumption pushes hard the other way. The
+        page now shows all three. The
         honest statement is that the 2050 number is bracketed by roughly {n0(DEC.pop_1m_2050)} to
         {n0(EP.counts["1m"]["2050"])} on assumptions alone, before any uncertainty in the measurement and
         before the factor of eleven in Section 9.</p>
@@ -967,8 +970,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         threshold of {A.flood.threshold}. Low ground correlates <i>negatively</i>
         (ρ = {A.flood.rho_low1_vs_flood_events}): Jakarta's frequent floods are riverine, along the
         Ciliwung and its tributaries, on higher ground in the east. The case publishes this failure in red
-        and diagnoses it correctly, which is more than most such products do — but it then treats it as a
-        limitation rather than as the finding. <b>Where Jakarta floods and where Jakarta sinks are
+        and diagnoses it correctly, which is more than most such products do — but it first treated it as
+        a limitation rather than as the finding. The page now calls it the finding. <b>Where Jakarta floods and where Jakarta sinks are
         different places</b>, and an agency that plans drainage from the subsidence map will defend the
         wrong neighbourhoods. The one place the two coincide is the January 2020 extreme, which covered
         {pct(A.flood.top20_exposure_2020_share, 0)} of the 20 most exposed kelurahan against
@@ -995,8 +998,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <div class="stat"><span class="sv">{cm(A.velocity.med_q.p50)} cm/yr</span><span class="sl">median kelurahan rate — the typical Jakarta neighbourhood is close to stable</span></div>
           <div class="stat"><span class="sv">{A.velocity.n_uplift} of {A.city.n_ranked}</span><span class="sl">kelurahan whose median ground is measured as rising</span></div>
         </div>
-        <p>Those three numbers are the honest summary of the field, and none of them appears on the case
-        page. {pct(A.velocity.share_fast2, 1)} of residents on fast ground is a serious, actionable
+        <p>Those three numbers are the honest summary of the field, and the case page did not originally
+        report any of them. {pct(A.velocity.share_fast2, 1)} of residents on fast ground is a serious, actionable
         finding. It is not the same claim as "Jakarta is sinking", and the difference between them is
         where the policy lives.</p>
       </section>
@@ -1017,7 +1020,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <li><b>Verifying that the policy worked.</b> Section 7 is a quantitative statement that Jakarta's
           subsidence responded to a decade of intervention, measured on an instrument independent of the
           one that produced the field. That is the highest-value output here — it tells a ministry which
-          lever moved the ground — and it is currently discarded as a calibration residual.</li>
+          lever moved the ground — and the case originally discarded it as a calibration residual. The
+          page now reports it.</li>
           <li><b>Asset-level engineering triage.</b> Subsidence on high inland ground threatens
           foundations, buried pipe and drainage gradients — PUPR, PAM Jaya, the toll and rail
           operators — long before it threatens anyone with seawater. The exposure map cannot see this
@@ -1031,7 +1035,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           {EP.clock_year_equivalent - 2025} years of clock on the elevation epoch, and by
           {pct(decayShare, 0)} on whether the rate keeps falling. Exactly {A.clock.within_horizon} of
           {A.city.n_ranked} kelurahan crosses mean sea level inside the window being animated. The clock
-          should be relabelled as a momentum illustration with its assumption bracket shown, or withdrawn.</li>
+          should be relabelled as a momentum illustration with its assumption bracket shown, or withdrawn;
+          the page now labels it that way and shows the bracket.</li>
         </ol>
         <p class="pull">The gap this case should close is not between Jakarta and data — Jakarta has four
         decades of subsidence data. It is between the measurement and the licence decision, the pipe
@@ -1052,7 +1057,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           and noise are known at building scale — DeltaDTM, Indonesia's DEMNAS, or municipal lidar — which
           replaces an estimator argument with a measurement.</li>
           <li><b>Relative sea level, not ground alone.</b> Combining the subsidence field with a published
-          local sea-level projection is a day's work on data already here, and it is the number every
+          local sea-level projection is a day's work and needs no new data, and it is the number every
           coastal-defence decision actually needs.</li>
           <li><b>Extend the GNSS test past 2022.</b> The archive ends where the interesting part begins.
           Whether the deceleration of Section 7 held through 2023–2026 — across the 1 August 2023 ban
@@ -1337,7 +1342,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>
