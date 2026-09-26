@@ -281,7 +281,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       for good in 2020. Ore exports collapsed; processed nickel — ferroalloys, mattes,
       stainless — surged. That part of the story is true, and here it is in the data.</p>
       <div id="nickel" class="chart"></div>
-      <p class="big-stat">But the same file records tonnes. Between {nk ? nk.base[0] : "—"}–{nk ? nk.base[nk.base.length - 1] : "—"}
+      <p class="big-stat">But the same trade data also records tonnes. Between {nk ? nk.base[0] : "—"}–{nk ? nk.base[nk.base.length - 1] : "—"}
       and {nk ? nk.peak[0] : "—"}–{nk ? nk.peak[nk.peak.length - 1] : "—"}, the dollars rose
       <b class="copper">{x1(nk?.value)}</b> — and the tonnage rose <b class="copper">{x1(nk?.tonnes)}</b>.</p>
       <p>The average price of a tonne of Indonesia's processed nickel
@@ -313,9 +313,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       Downstreaming multiplied the value of one chapter, but a single-commodity climb does
       not diversify a basket — so Indonesia held its place in the mid-seventies while its
       neighbours moved up: over the same decade {peerPhrase} places. Every line here is
-      computed from the same corpus.</p>
-      <p class="footnote"><b>Read the rank as a band, not a seat.</b> An independent review
-      of this chapter found that the index is densely packed where Indonesia sits: in {latest},
+      computed from the same data.</p>
+      <p class="footnote"><b>Read the rank as a band, not a seat.</b> Read closely, the index
+      is densely packed where Indonesia sits: in {latest},
       <b>{dens?.neighbours?.length ?? "—"} economies</b> lie inside
       {dens ? dens.eciTenPlaces.toFixed(3) : "—"} of the complexity score — about
       {dens ? Math.round(dens.tenPlacesInSd * 100) : "—"}% of one standard deviation — so ten places
@@ -328,13 +328,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       correlation across all economies, not a comparison of one country's seat. Re-running our
       complexity ordering against the Harvard Atlas's published HS92 index gives Spearman ρ
       between {gb1 ? gb1.min.toFixed(3) : "—"} and {gb1 ? gb1.max.toFixed(3) : "—"} in every
-      year from {rv?.firstYear ?? "—"} to {latest} — a check written into this repository before
-      any result was read and, until the review, never run. On Indonesia's own seat the two
-      pipelines differ by more: ranked over the Atlas's own country list we place Indonesia
+      year from {rv?.firstYear ?? "—"} to {latest} — a check set before any result was read, and
+      first run for the technical article. On Indonesia's own seat the two rankings differ by
+      more: ranked over the Atlas's own country list we place Indonesia
       #{at?.latest?.onAtlasSample ?? "—"} in {latest} against the Atlas's
       #{at?.latest?.atlas ?? "—"}, and a mean of
       {at ? at.meanGapOnSameSample.toFixed(1) : "—"} places lower across the thirty years. The
-      review section below has the full comparison.</p>
+      technical article has the full comparison.</p>
       <div id="trajectory" class="chart"></div>
     </section>
 
@@ -356,7 +356,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             <button id="alt-net" class="on">DEPTH: NETWORK</button><button id="alt-pci">ALTITUDE: PCI</button>
           </div>
           <div class="search-wrap">
-            <input id="ps-search" type="search" placeholder="Search a product — any language…" autocomplete="off" />
+            <input id="ps-search" type="search" placeholder="Search a product by name…" autocomplete="off" />
             <div id="ps-results" hidden></div>
             <span id="search-status" class="stamp dim"></span>
           </div>
@@ -419,7 +419,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       {pm?.latest ?? latest}{topImp1 ? ` — ${pct(topImp1.share)} of it from ${topImp1.name} alone` : ""}.
       Its supplier concentration is now <b class="copper">{conc ? Math.round(conc.hhiImpLast) : "—"}</b>
       against <b class="copper">{conc ? Math.round(conc.hhiLast) : "—"}</b> for its customers.</p>
-      <p>This is the finding chapter 07 sets up, and the review corrected its shape. Both sides
+      <p>This is the finding chapter 07 sets up. Both sides
       of the network are U-shaped — the supplier side simply turned earlier and went further.
       Import concentration <em>fell</em> from <b>{conc ? Math.round(conc.hhiImpFirst) : "—"}</b> in
       {conc?.firstYear ?? 1995} to <b>{cImp ? Math.round(cImp.trough) : "—"}</b> in
@@ -462,7 +462,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
     <section class="chapter wide needs-partners" id="ch-nickel-test">
       <span class="eyebrow">10 · The test</span>
-      <h2>The nickel question this case never asked</h2>
+      <h2>The nickel question on the import side</h2>
       <p>Chapter 03 showed processed-nickel exports growing roughly fifteen-fold while ore
       exports went to zero. That is an export-side fact. It implies an import-side one: you
       cannot build dozens of smelters without buying the furnaces, the electrodes and the
@@ -485,7 +485,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       to show up in a window comparison, or booked as investment flows the goods data never
       sees. On the capital-goods hypothesis, the answer is no.</p>
       <p>But look at what the test found on its way to failing. The feedstock did not grow —
-      it detonated. {bigInput ? `${bigInput.label} imports rose ` : ""}
+      it detonated. {bigInput ? `Imports of ${bigInput.label.toLowerCase()} rose ` : ""}
       <b class="copper">{bigInput ? timesX(bigInput.growth) : "—"}</b>
       {bigInput ? "between the same two windows" : ""}, and imported coal — in the country
       that exports more coal than any other on earth — rose
@@ -505,12 +505,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       receipts. Two things it does not count: the {rv ? bn(rv.nickel.oreForegone) : "—"} a year of
       ore exports given up, and the domestic coal burned in the smelters' captive power plants,
       which never appears in an import statistic. The figure is a floor.</p>
-      <p class="footnote"><b>Corrected after review.</b> This paragraph previously set the input
+      <p class="footnote"><b>Corrected.</b> This paragraph previously set the input
       bill against "US$28.5B a year of additional processed-nickel exports" and called the ratio
       "around an eighth". {rv ? bn(rv.nickel.vPeak) : "—"} is the peak-window <em>level</em>; the
       increment over the base window is {rv ? bn(rv.nickel.gain) : "—"}, which makes the ratio
-      nearer a seventh. The direction of the argument is unchanged; the arithmetic was wrong and
-      is now computed rather than typed.</p>
+      nearer a seventh. The direction of the argument is unchanged; the arithmetic was
+      wrong.</p>
       <div id="nickel-test" class="chart"></div>
       <div class="sub-head"><span class="eyebrow">The input basket</span>
         <span class="stamp dim">BASE 2013–15 → PEAK 2021–24 · THRESHOLD +100%</span></div>
@@ -533,20 +533,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       year we can check. <b>The export-reconciliation check fails</b>, and rather than quietly widening the tolerance we
       are printing the gap.</p>
       <div id="recon" class="gate-card"></div>
-      <p>The gap is not an artefact of this extension. It is systematic across years, it is
+      <p>The gap is not an artefact of our processing. It is systematic across years, it is
       spread across chapters rather than sitting in one product, and it is not caused by
-      aggregate or “nes” partner codes — every destination in the file is a real economy. The
+      aggregate or “nes” partner codes — every destination in the data is a real economy. The
       leading explanation is that BACI is a <em>mirror-reconciled reconstruction</em>: it
       harmonises what Indonesia says it shipped against what its {A.gap.nPartners} partners say they
       received, and for Indonesia the partners consistently report receiving more. That gap
-      is a well-documented feature of Indonesian commodity trade, not a bug in this pipeline
-      — and our totals reproduce the case’s existing export figures to nine significant
+      is a well-documented feature of Indonesian commodity trade, not an error in our processing
+      — these totals reproduce the export figures in chapters 01–06 to nine significant
       figures, so the discrepancy is between BACI and Jakarta, not between us and BACI.</p>
       <p class="footnote"><b>Does this undermine chapters 01–06?</b> Largely no, and for a
       structural reason: economic complexity is computed from revealed comparative advantage,
       which is a ratio of <em>shares</em>. A level difference that is roughly proportional
       across products cancels in the numerator and denominator. It does matter for any
-      statement about levels — which is why the hero quotes UN Comtrade’s {usdB(A.gap.comtrade)} for {gapYear}
+      statement about levels — which is why the figure at the top of the page is UN Comtrade’s {usdB(A.gap.comtrade)} for {gapYear}
       and not BACI’s figure, and why every dollar total in chapters 07–10 is labelled as
       BACI’s.</p>
     </section>
@@ -554,12 +554,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <section class="chapter review-cta">
       <span class="eyebrow">Technical article</span>
       <h2>Audited adversarially, by its own author.</h2>
-      <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It runs the rank
-      correlation against the Harvard Atlas that this repository registered and never computed —
+      <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case. It runs the rank
+      correlation against the Harvard Atlas that was set in advance but never computed —
       it passes at ρ {gb1 ? gb1.mean.toFixed(3) : "—"} — and then shows why the rank this page
       leads with still cannot bear the weight: {dens?.neighbours?.length ?? "—"} economies sit
       inside {dens ? Math.round(dens.tenPlacesInSd * 100) : "—"}% of one standard deviation of
-      Indonesia. It reads the tonnes the case never opened, and finds {x1(nk?.tonnes)} the
+      Indonesia. It reads the tonnes as well as the dollars, and finds {x1(nk?.tonnes)} the
       material for {x1(nk?.value)} the money. And it corrects three claims this page used to
       make — about the neighbours' decade, about the supplier side, and about the arithmetic of
       the nickel gain.</p>
@@ -574,22 +574,18 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       ECI/PCI via Harvard Growth Lab’s <code>py-ecomplexity</code> at HS4, PCI sign normalized
       to Atlas convention (no year required flipping). Product space: maximum-spanning-tree
       backbone + proximity ≥ 0.55, seeded 3-D force layout computed once; the “altitude”
-      view replaces layout depth with PCI. Product search is lexical over every HS6
-      description (prefix and one-edit fuzzy matching) plus semantic: each product’s
-      descriptions are embedded with a locally hosted multilingual-E5 model served by the
-      lab’s own embedding endpoint, so a query in Bahasa Indonesia finds English product
-      names — the same local-embedding capability that powers Provenance. (A fully static
-      alternative would run the encoder in-browser with transformers.js, at the cost of a
-      30–100 MB first-visit download.) <b>Caveats stated plainly:</b> goods only; the
+      view replaces layout depth with PCI. Product search matches words in every HS6
+      description (prefix and one-edit fuzzy matching), with a Bahasa Indonesia word list
+      for common trade terms. <b>Caveats stated plainly:</b> goods only; the
       log-supermodularity condition — Growth Lab’s structural-ranking check — holds for
       roughly a third of country-product pairs in early years, so ECI is a ranking, not a
       cardinal measure — see chapter 04 for how little ten places of it separate.
       <b>Rank check:</b> the registered test is a rank correlation against the Harvard Atlas's
       published HS92 complexity index in every overlapping year, threshold ρ ≥
-      {gb1 ? gb1.threshold.toFixed(2) : "—"}. Computed during the review, it returns
+      {gb1 ? gb1.threshold.toFixed(2) : "—"}. Computed for the technical article, it returns
       {gb1 ? gb1.min.toFixed(3) : "—"}–{gb1 ? gb1.max.toFixed(3) : "—"} (mean
       {gb1 ? gb1.mean.toFixed(3) : "—"}) over {rv?.nYears ?? 30} years and
-      <b>passes in every one</b>. On Indonesia's own seat the pipelines differ by more: ranked
+      <b>passes in every one</b>. On Indonesia's own seat the two rankings differ by more: ranked
       over the Atlas's own country list, #{at?.latest?.onAtlasSample ?? "—"} here against
       #{at?.latest?.atlas ?? "—"} there in {latest}. An earlier version of this page compared our
       {rv?.rank?.validationYear ?? 2023} rank to an Atlas figure that is the Atlas's {latest} one,
@@ -600,15 +596,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       no place in that ratio — an “import ECI” would rank countries by what they can afford,
       not by what they can make. Chapters 07–10 add the import and partner sides as their own
       analysis rather than folding them into the complexity math.</p>
-      <p><b>Partners &amp; imports (07–10).</b> Same BACI release, streamed year by year and
-      filtered to flows where Indonesia is exporter or importer; the 330M-row corpus is never
-      rebuilt for this. Values are FOB in both directions — BACI strips CIF margins out of
+      <p><b>Partners &amp; imports (07–10).</b> Same BACI release, filtered to flows where
+      Indonesia is exporter or importer. Values are FOB in both directions — BACI strips CIF margins out of
       importer declarations, which is why our import total sits a few per cent below the BPS
       headline (see the reconciliation card). Partners are BACI reporting territories:
       <b>Hong Kong, Macao and Taiwan (“Other Asia, nes”) are counted separately from
       China</b>; folding them in would raise the reported China share. Concentration is the
       Herfindahl–Hirschman index over partner shares, alongside the top-five share.
-      <b>The three partner-and-import checks</b> were given numeric thresholds in <code>pipeline/config.py</code>
+      <b>The three partner-and-import checks</b> were given numeric thresholds, committed to the public repository
       before any partner or import number was computed, and failures publish red above rather
       than being quietly dropped.</p>
       <span class="stamp dim">AN OPENSTUDY.ID INSTRUMENT · ANNUAL REBUILD · {exportsB ? `IDN GOODS EXPORTS ${latest}: US$${exportsB}B` : ""}</span>
@@ -655,7 +650,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
            "trajectory.json", "nickel.json", "adjacency.json"].map(load));
       } catch (missing) {
         document.getElementById("hero-status").textContent =
-          `PIPELINE STILL RUNNING — ${missing} not yet exported. Refresh in a few minutes.`;
+          `THIS PART OF THE PAGE DID NOT LOAD — PLEASE RELOAD`;
         throw missing;
       }
       const latest = String(space.year);
@@ -852,7 +847,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               progress = Math.min((t - t0) / ms, 1); reveal();
               if (progress < 1) requestAnimationFrame(step);
               else document.getElementById("hero-status").textContent =
-                `${space.nodes.length} PRODUCTS · ${space.edges.length} LINKS · ${lit.size} INDONESIAN STRENGTHS IN ${latest} · 3-D FORCE LAYOUT`;
+                `${space.nodes.length} PRODUCTS · ${space.edges.length} LINKS · ${lit.size} INDONESIAN STRENGTHS IN ${latest}`;
             };
             requestAnimationFrame(step);
           },
@@ -1009,7 +1004,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               progress = Math.min((t - t0) / ms, 1);
               if (progress < 1) requestAnimationFrame(step);
               else document.getElementById("hero-status").textContent =
-                `${space.nodes.length} PRODUCTS · ${space.edges.length} LINKS · ${lit.size} INDONESIAN STRENGTHS IN ${latest} · 3-D FORCE LAYOUT (SOFTWARE RENDER — BROWSER GPU OFF)`;
+                `${space.nodes.length} PRODUCTS · ${space.edges.length} LINKS · ${lit.size} INDONESIAN STRENGTHS IN ${latest}`;
             };
             requestAnimationFrame(step);
           },
@@ -1050,13 +1045,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         setPsYear(yr); psPlay.textContent = "❚❚";
         psTimer = setInterval(() => { yr += 1; setPsYear(yr); if (yr >= +psYear.max) psStop(); }, reduced ? 900 : 650);
       });
-      /* ---------- product search: lexical (all HS6 descriptions, prefix + fuzzy) first,
-         semantic (local multilingual-E5 via the lab's embedding service) layered on top.
-         Alternative for a fully static deploy: run the encoder in-browser with
-         transformers.js — same vectors, but a 30–100 MB model download on first visit. */
-      const EMBED_API = `http://${location.hostname}:4330/api/embed`; // TODO prod: /knowledge/api/embed
-      const [searchText, vectors] = await Promise.all([
-        load("search_text.json").catch(() => null), load("product_vectors.json").catch(() => null)]);
+      /* ---------- product search: word matching over every HS6 description
+         (prefix + one-edit fuzzy), with a Bahasa ↔ English word list. Fully static. */
+      const searchText = await load("search_text.json").catch(() => null);
       const tokenize = (s) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((t) => t.length > 1);
       const lex = space.nodes.map((nd) => {
         const text = ((searchText?.[nd.id] ?? label(nd.id)) + " " + label(nd.id)).toLowerCase();
@@ -1073,8 +1064,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         }
         return edits + (a.length - i) + (b.length - j) <= 1;
       };
-      // Bahasa ↔ English trade glossary: deterministic hits for the common terms,
-      // independent of embedding quality. Expand each query token with its synonyms.
+      // Bahasa ↔ English trade glossary: deterministic hits for the common terms.
+      // Expand each query token with its synonyms.
       const GLOSSARY = {
         sawit: ["palm"], "kelapa sawit": ["palm"], minyak: ["oil", "oils"], mobil: ["motor", "vehicles", "cars"],
         kendaraan: ["vehicles"], kopi: ["coffee"], nikel: ["nickel"], bijih: ["ores", "ore"], batubara: ["coal"],
@@ -1112,55 +1103,23 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             if (!best) { score = 0; break; } // every query token (or a synonym) must match
             score += best;
           }
-          if (score > 0) hits.push({ id: p.id, score, how: "lexical" });
+          if (score > 0) hits.push({ id: p.id, score });
         }
         return hits.sort((a, b) => b.score - a.score);
       }
-      let vecStore = null;
-      if (vectors) {
-        const raw = Uint8Array.from(atob(vectors.q), (c) => c.charCodeAt(0));
-        vecStore = { dims: vectors.dims, ids: vectors.ids, scale: vectors.scale, q: new Int8Array(raw.buffer) };
-      }
-      async function semanticMatch(q) {
-        if (!vecStore) return { hits: [], reason: "no vectors" };
-        const res = await fetch(EMBED_API, { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ texts: [q], kind: "query" }) }).then((r) => r.json());
-        const qv = res.vectors[0];
-        const { dims, ids, scale, q: qs } = vecStore;
-        const sims = ids.map((id, r) => {
-          let dot = 0; const off = r * dims, k = scale[r] / 127;
-          for (let d = 0; d < dims; d++) dot += qs[off + d] * qv[d];
-          return { id, sim: dot * k };
-        }).sort((a, b) => b.sim - a.sim);
-        const top = sims[0].sim;
-        return { hits: sims.slice(0, 40).filter((s) => s.sim >= top - 0.05).map((s) => ({ id: s.id, score: s.sim, how: "semantic" })) };
-      }
       const resultsEl = document.getElementById("ps-results"), statusEl = document.getElementById("search-status");
-      let searchSeq = 0;
-      async function runSearch(q) {
+      function runSearch(q) {
         q = q.trim();
         if (!q) { explore.setFilter(null); resultsEl.hidden = true; statusEl.textContent = ""; return; }
-        const seq = ++searchSeq;
-        const lexHits = lexicalMatch(q.toLowerCase());
-        const show = (hits, note) => {
-          if (seq !== searchSeq) return;
-          const seen = new Set(); const merged = hits.filter((h) => !seen.has(h.id) && seen.add(h.id));
-          explore.setFilter(new Set(merged.map((h) => h.id)));
-          resultsEl.hidden = merged.length === 0;
-          resultsEl.innerHTML = merged.slice(0, 8).map((h) =>
-            `<button type="button" data-id="${h.id}"><span>${label(h.id)}</span><i>HS ${h.id} · ${h.how}</i></button>`).join("");
-          resultsEl.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-            explore.focus(b.dataset.id); document.getElementById("ps-year").scrollIntoView({ block: "nearest" }); }));
-          statusEl.textContent = `${merged.length} MATCH${merged.length === 1 ? "" : "ES"} · ${note}`;
-        };
-        show(lexHits, vecStore ? "LEXICAL · SEMANTIC PENDING…" : "LEXICAL ONLY");
-        if (!vecStore) return;
-        try {
-          const sem = await semanticMatch(q);
-          show([...lexHits, ...sem.hits], "LEXICAL + SEMANTIC (MULTILINGUAL-E5, LOCAL)");
-        } catch {
-          show(lexHits, "LEXICAL ONLY — EMBEDDING SERVICE OFFLINE");
-        }
+        const seen = new Set();
+        const hits = lexicalMatch(q.toLowerCase()).filter((h) => !seen.has(h.id) && seen.add(h.id));
+        explore.setFilter(new Set(hits.map((h) => h.id)));
+        resultsEl.hidden = hits.length === 0;
+        resultsEl.innerHTML = hits.slice(0, 8).map((h) =>
+          `<button type="button" data-id="${h.id}"><span>${label(h.id)}</span><i>HS ${h.id}</i></button>`).join("");
+        resultsEl.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+          explore.focus(b.dataset.id); document.getElementById("ps-year").scrollIntoView({ block: "nearest" }); }));
+        statusEl.textContent = `${hits.length} MATCH${hits.length === 1 ? "" : "ES"}`;
       }
       let debounce;
       document.getElementById("ps-search").addEventListener("input", (e) => {
@@ -1459,14 +1418,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           ["partners.json", "balance.json", "imports.json",
            "nickel_inputs.json", "gates_partners.json"].map(load));
       } catch (missing) {
-        console.warn("partner data not built yet:", missing);
+        console.warn("partner data did not load:", missing);
         for (const host of document.querySelectorAll(
           ".needs-partners .chart, .needs-partners .gate-card, .needs-partners .spark-grid")) {
-          host.innerHTML = `<div class="pending-note">
-            <b>Partner &amp; import data pending</b>
-            <span>This half of the network is built by <code>make partners</code>, which
-            re-streams the 2.4 GB BACI archive year by year. The export chapters above are
-            unaffected.</span></div>`;
+          host.innerHTML = `<div class="pending-note"><span>This part of the page did not load — please reload.</span></div>`;
         }
         for (const s of document.querySelectorAll(".needs-partners .scrub")) s.hidden = true;
       }
@@ -2235,7 +2190,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

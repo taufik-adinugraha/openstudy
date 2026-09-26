@@ -51,6 +51,11 @@ const NIC = P.nickel;
 const BM = BMK as any;
 const bm2 = (x: number) => x.toFixed(2);
 const bm1 = (x: number) => x.toFixed(1);
+// 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st
+const ord = (n: number) => {
+  const t = n % 100;
+  return `${n}${t >= 11 && t <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as any)[n % 10] ?? "th"}`;
+};
 
 const VIEWS = [
   {
@@ -439,23 +444,25 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </p>
         <p>
           And Indonesia's overall standing barely moved. On this case's own reckoning it
-          sat <b>{F.rankDecadeAgo}th of {F.rankNThen}</b> countries a decade ago and
-          <b>{F.rankNow}th of {F.rankN}</b> now. Over the same decade Vietnam moved up
+          sat <b>{ord(F.rankDecadeAgo)} of {F.rankNThen}</b> countries a decade ago and
+          <b>{ord(F.rankNow)} of {F.rankN}</b> now. Over the same decade Vietnam moved up
           {F.peers[1].gain} places, India {F.peers[5].gain} and the Philippines
           {F.peers[4].gain}.
         </p>
 
-        {/* DOES THIS MATCH THE PUBLISHED RANKING, AND DOES THAT HELP. It matches closely,
-            and it does not help, and the second half is the one worth a reader's time. A
+        {/* DOES THIS MATCH THE PUBLISHED RANKING, AND DOES THAT HELP. It matches in order but
+            not in level, and it does not help, and the second half is the one worth a reader's time. A
             replication that agrees says the arithmetic is right; it says nothing about
             whether the quantity means anything where this country sits. Placed immediately
             before the limits, because it is the strongest of them. */}
         <h2>Does this match the official ranking?</h2>
         <p>
-          Closely. Rebuilt from the raw trade data, this case's ranking agrees with the
-          Growth Lab's published one at <b>{bm2(BM.corr_with_published)}</b> on a 0-to-1
-          scale, and lands on average <b>{BM.mean_abs_rank_diff} places</b> away from it.
-          For a reconstruction from scratch that is a clean replication, and it is the
+          Partly. Rebuilt from the raw trade data, this case's ranking puts the world's
+          economies in nearly the same order as the Growth Lab's published one — between
+          {" "}<b>{bm2(BM.spearman_min)}</b> and <b>{bm2(BM.spearman_max)}</b> on a 0-to-1 scale,
+          in every one of {BM.spearman_years} years — but on the same list of countries it
+          puts Indonesia <b>{bm1(BM.atlas_mean_gap)} places lower</b> on average. For a
+          reconstruction from scratch the ordering is a clean replication, and it is the
           weakest kind of good news available.
         </p>
         <p>
@@ -471,8 +478,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           And in this part of the table the ranking is packed tight: moving ten places is
           worth about <b>{bm2(BM.eci_per_ten_places)}</b> of an index point. The measure was
           designed to separate the top of the world from the bottom, not to order the
-          countries in the middle — and Indonesia is in the middle. So a rank that
-          replicates to two places is still a rank that should not be read as a score.
+          countries in the middle — and Indonesia is in the middle. So a ranking that
+          replicates the published order is still a ranking that should not be read as a score.
         </p>
 
 
@@ -511,7 +518,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           </li>
           <li>
             <b>The position in the table is a band, not a place.</b> Around Indonesia's
-            {F.rankNow}th place, {F.rankBandN} economies sit close enough together that
+            {ord(F.rankNow)} place, {F.rankBandN} economies sit close enough together that
             this method cannot order them. The published series jumps an average of
             {F.rankNoiseFmt} places a year on its own, and the whole decade's change is
             {F.rankMoveSdFmt}% of one standard deviation. Anyone quoting a single place is
@@ -520,7 +527,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <li>
             <b>It does not agree with the published benchmark on level.</b> Against
             Harvard's Growth Lab rankings, on an identical list of countries, this
-            pipeline puts Indonesia an average of {F.atlasGapFmt} places lower — in
+            case's ranking puts Indonesia an average of {F.atlasGapFmt} places lower — in
             {F.atlasYears} of {F.atlasYears} years, so it is a systematic offset and not
             noise. What does agree is the <em>order</em>: between {F.agreeLoFmt} and
             {F.agreeHiFmt} on a scale where 1 would mean the two rankings sort every
@@ -547,7 +554,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             still, so leaving them off cannot rescue the empty corner — but the horizontal
             axis is truncated, and it is not a wide axis: the closest of the
             {F.nCandidates} has only about <b>{F.densRatioFmt} times</b> as much of the
-            surrounding know-how already in place as the {F.nCandidates}th does. Read a
+            surrounding know-how already in place as the {ord(F.nCandidates)} does. Read a
             product's horizontal position as an ordering, not as a distance.
           </li>
         </ul>
@@ -565,8 +572,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             is not the same as worth doing.
           </li>
           <li>
-            <b>Use the distance, not the ranking.</b> The rank itself wanders about
-            {" "}±{P.facts.rankMoveSdFmt} places a year with nothing behind the movement,
+            <b>Use the distance, not the ranking.</b> The rank itself moves an average of
+            {" "}{P.facts.rankNoiseFmt} places a year with nothing behind the movement,
             so a place in a league table is mostly noise. The useful number is how far a
             desired product sits from existing capability, because that prices what has
             to be built to get there — training, suppliers, logistics, standards. A
@@ -626,8 +633,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           know-how a country already has to hand. The same page carries every check, the
           failed ones included, and the corrections made to this case's own earlier
           claims. You can turn the network in three dimensions yourself on
-          <a href={`${CASE_BASE}/`}>the dashboard</a>. Every figure above is read from one record, so
-          the two versions cannot drift apart.
+          <a href={`${CASE_BASE}/`}>the dashboard</a>. Every figure above comes from the same data as
+          those pages, so they cannot disagree.
         </p>
 
         {glossary.length > 0 && (
@@ -723,8 +730,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         badge.textContent = pile[0];
         badge.dataset.v = row[C.pile];
         $("c-note").textContent = pile[1];
-        $("c-close").textContent = `${row[C.dRank]}th closest of ${NCAND}`;
-        $("c-hard").textContent = `${row[C.pRank]}th hardest of ${NCAND}`;
+        const ord = (n) => { const t = n % 100; return `${n}${t >= 11 && t <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" })[n % 10] ?? "th"}`; };
+        $("c-close").textContent = `${ord(row[C.dRank])} closest of ${NCAND}`;
+        $("c-hard").textContent = `${ord(row[C.pRank])} hardest of ${NCAND}`;
         $("c-world").textContent = row[C.world];
         $("c-chap").textContent = `${row[C.chapVal]} · ${row[C.chapter]}`;
         $("c-desc").textContent = "";

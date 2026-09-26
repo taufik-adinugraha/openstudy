@@ -478,7 +478,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         The pipeline reproduces the <a href="#ref-atlas">Harvard Atlas</a>'s ordering of the world
         almost exactly — and that is precisely why the single number the case page leads with,
         Indonesia's rank, cannot bear the weight put on it. Meanwhile the nickel story turns out to
-        be larger than the page says in tonnes, and smaller in what a tonne is worth.</p>
+        be larger in tonnes than in dollars, and smaller in what a tonne is worth.</p>
         <div class="byline">
           <span>openstudy.id</span><span>BACI release {A.release}</span>
           <span>{A.nYears} years · goods only</span>
@@ -525,10 +525,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         packed that <b>{D.neighbours.length} economies sit inside {sig(D.eciTenPlaces, 3)} of the index —
         {pct(D.tenPlacesInSd, 1)} of one standard deviation</b>. The decade change the page reports
         ({signed(R.decadeChange)} places) is {pct(D.decadeMoveInSd, 1)} of a standard deviation, against a
-        year-to-year swing of up to {R.maxAbsYoY} places. The page's claim that Vietnam, the
-        Philippines and India "each climbed twenty or more places over the same decade" is
+        year-to-year swing of up to {R.maxAbsYoY} places. The dashboard used to claim that Vietnam,
+        the Philippines and India "each climbed twenty or more places over the same decade"; that was
         <b>false on the case's own data</b> — the largest is {A.peerClaim.maxGain} — and false on the Atlas's
-        too ({A.peerClaim.maxAtlasGain}). On nickel: exports grew <b>{sig(N.value)}× in dollars but
+        too ({A.peerClaim.maxAtlasGain}), and it has since been corrected. On nickel: exports grew <b>{sig(N.value)}× in dollars but
         {sig(N.tonnes)}× in tonnes</b>, because the average dollar-per-tonne <b>fell
         {pct(1 - N.unitValue, 0)}</b>, from US${Math.round(N.uvBase).toLocaleString()} to
         US${Math.round(N.uvPeak).toLocaleString()} a tonne. Two checks we expected to break held:
@@ -566,7 +566,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         plus an implicit fourth, that the fifteen-fold figure measures what a reader will assume it
         measures. We test each against the case's own published data, against an independently
         published benchmark, and against the physical quantities the trade file also records and
-        the case never opened.</p>
+        the case did not read at first.</p>
         <p class="pull">A pipeline can be correct and its headline still be unsupported. Those are
         different claims and they need different evidence.</p>
       </section>
@@ -607,8 +607,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         across all {A.nYears} years. That agreement is what licenses the disagreements that follow.</p>
         <p class="caveat"><b>Registered in advance, and what happened to it.</b> The repository fixed
         four thresholds before any result was read. The rank-correlation floor of
-        {sig(G.threshold, 2)} against the Atlas was <b>never computed</b> — the constant sits in
-        <code>config.py</code> unused. The acceptance window for Indonesia's own rank,
+        {sig(G.threshold, 2)} against the Atlas was set in advance but <b>never computed</b> before
+        this article. The acceptance window for Indonesia's own rank,
         #{R.gateWindow[0]}–#{R.gateWindow[1]}, was checked on {R.validationYear} (#{R.validationRank},
         inside) and not on {latest} (#{R.now}, <b>outside</b>). We run the first here and report the
         second. The export-reconciliation and nickel-import checks the case does publish are
@@ -617,9 +617,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s4">
         <h2><span class="num">4</span> Finding one — the gate that was written and never run, run</h2>
-        <p>The case's configuration file registers a rank-correlation floor: our complexity ordering
+        <p>The case registered a rank-correlation floor in advance: our complexity ordering
         must agree with the Harvard Atlas at Spearman ρ ≥ {sig(G.threshold, 2)} in every overlapping
-        year. No code ever evaluates it. Because the Growth Lab publishes an HS92 ECI for every
+        year. Nothing in the original build evaluated it. Because the Growth Lab publishes an HS92 ECI for every
         country and year, evaluating it is cheap, so we did.</p>
         <figure>
           <Fragment set:html={F1} />
@@ -680,9 +680,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         ({R.biggestSwingYears[0]}→{R.biggestSwingYears[1]}). Between {AT.rows[AT.rows.length - 2].year} and
         {latest} alone it moved from #{AT.rows[AT.rows.length - 2].published} to #{R.now}. Against that
         noise, a {Math.abs(R.decadeChange)}-place decade difference carries no information whatever.</p>
-        <p class="caveat"><b>The benchmark in the repository is misdated.</b> The case validates
+        <p class="caveat"><b>The original benchmark was misdated.</b> The case validated
         against "the Atlas, #{AT.configBenchmark[0]} of {AT.configBenchmark[1]}" for
-        {R.validationYear} and reports agreement "within three places". On the Atlas's own HS92
+        {R.validationYear} and reported agreement "within three places". On the Atlas's own HS92
         series, #{AT.configBenchmark[0]} is the {latest} figure; the {R.validationYear} figure is
         <b>#{AT.y2023.atlas} of {AT.y2023.atlasN}</b>. Re-ranked on the Atlas's roster for
         {R.validationYear} we get #{AT.y2023.onAtlasSample}, which is
@@ -690,20 +690,21 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         agreement claim compares one year to another and two sample sizes to each other; on our
         numbers the pipeline is closer to the Atlas in {latest}
         ({Math.abs(AT.latest.onAtlasSample - AT.latest.atlas)} places) than in the year the case
-        chose to validate on.</p>
+        chose to validate on. That comparison has since been withdrawn from the dashboard.</p>
       </section>
 
       <section id="s6">
-        <h2><span class="num">6</span> Finding three — the comparison the page draws is not in the data</h2>
+        <h2><span class="num">6</span> Finding three — the comparison the page drew was not in the data</h2>
         <p>The complexity chapter does not only report Indonesia's rank; it contrasts it with the
-        neighbours, stating that "Vietnam, the Philippines, and India each climbed twenty or more
-        places over the same decade." That is a specific, checkable claim, and it is the one claim
-        here that its own data contradicts outright.</p>
+        neighbours. It used to state that "Vietnam, the Philippines, and India each climbed twenty or
+        more places over the same decade." That was a specific, checkable claim, and it was the one
+        claim here that the case's own data contradicted outright. The dashboard has since been
+        corrected and now gives each neighbour's measured gain.</p>
         <figure>
           <Fragment set:html={F4} />
           <figcaption><b>Figure 4.</b> Complexity places gained between {decade} and {latest}, from the
           case's own published trajectory and from the Growth Lab's HS92 rankings. The dashed line is
-          the threshold the page's sentence asserts.</figcaption>
+          the threshold the page's sentence asserted.</figcaption>
         </figure>
         <ul class="facts">
           {named.map((p: any) => (
@@ -728,8 +729,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h2><span class="num">7</span> Finding four — fifteen times the money, thirty-five times the tonnage</h2>
         <p>The other half of the case is the nickel gambit: an export ban in {N.base[0] + 1}, tightened to a
         full prohibition in 2020, followed by a collapse in ore exports and a surge in processed
-        product. BACI records a quantity in metric tonnes alongside every value. The case never reads
-        it. Reading it changes what the fifteen-fold figure means.</p>
+        product. BACI records a quantity in metric tonnes alongside every value. The case did not read
+        it at first. Reading it changes what the fifteen-fold figure means.</p>
         <figure>
           <Fragment set:html={F5} />
           <figcaption><b>Figure 5.</b> Processed-nickel exports indexed to the {N.base[0]}–{N.base[N.base.length - 1]}
@@ -800,14 +801,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           averages. Ore exports given up are the {N.base[0]}–{N.base[N.base.length - 1]} average less the
           peak-window average.</figcaption>
         </figure>
-        <p class="caveat"><b>A number on the page is a level reported as an increment.</b> The page
-        states "the US$28.5B a year of additional processed-nickel exports". {bn(N.vPeak)} is the
+        <p class="caveat"><b>A number on the dashboard was a level reported as an increment.</b> It
+        used to state "the US$28.5B a year of additional processed-nickel exports". {bn(N.vPeak)} is the
         peak-window <i>level</i>; the increment over the base window is <b>{bn(N.gain)}</b>. Against
         {bn(IN.added)} of extra imported inputs, the correct ratio is
-        {pct(IN.shareOfGain, 1)} — nearer a seventh than the "eighth" the page states, and that is
+        {pct(IN.shareOfGain, 1)} — nearer a seventh than the "eighth" the dashboard stated, and that is
         before the {bn(N.oreForegone)} of ore exports given up. Corrected, the trade account still
-        clears {bn(A.ledger[3].v)} a year to the good; the direction of the page's argument is
-        unchanged, its arithmetic is not.</p>
+        clears {bn(A.ledger[3].v)} a year to the good; the direction of the dashboard's argument is
+        unchanged, its arithmetic is not. The dashboard has since been corrected.</p>
         <p>Two caveats bound this ledger in the other direction, and neither is measurable in trade
         data. Gross export value is not national income: the Morowali and Weda Bay complexes are
         substantially foreign-owned, so an unknown share of {bn(N.gain)} accrues to equity abroad.
@@ -858,10 +859,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </section>
 
       <section id="s10">
-        <h2><span class="num">10</span> Finding seven — both halves of the network are U-shaped, and one caption says otherwise</h2>
+        <h2><span class="num">10</span> Finding seven — both halves of the network are U-shaped, and one caption used to say otherwise</h2>
         <p>The partner chapters make a shape argument: Indonesia's customer base diversified for two
-        decades and re-concentrated for one — a U — while its supplier base "did the opposite and
-        never stopped". The first half is right. The second is not, on the case's own series.</p>
+        decades and re-concentrated for one — a U — while, the dashboard used to say, its supplier base
+        "did the opposite and never stopped". The first half is right. The second is not, on the case's own series.</p>
         <p>Before checking the shape we checked the measurement. A Herfindahl index computed over a
         partner roster that grows — BACI lists {C.rows[0].nExp} Indonesian export partners in
         {C.rows[0].year} and {C.rows[C.rows.length - 1].nExp} by {C.rows[C.rows.length - 1].year} — can
@@ -887,7 +888,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         network are U-shaped. The import U simply turned earlier and has gone further past its
         starting point ({pct(C.imp.last / C.imp.first - 1, 0)} above {A.firstYear}) than the export U
         has recovered towards its own ({pct(1 - C.exp.last / C.exp.first, 0)} still below).</p>
-        <p>The correct statement is sharper than the one the page makes, and it is a better argument
+        <p>The correct statement is sharper than the one the page used to make, and it is a better argument
         for the same conclusion: Indonesia spent two decades diversifying <i>both</i> sides of its
         network and one decade re-concentrating both, and the supplier side re-concentrated faster,
         further, and onto one country — China takes {pct(CX.chinaExpShare, 1)} of what Indonesia sells
@@ -900,8 +901,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         supports three uses and forbids a fourth.</p>
         <ol class="uses">
           <li><b>Structural monitoring of the downstreaming programme.</b> The tonnage-versus-value
-          decomposition in section 7 is the highest-value output here and it is currently not
-          published at all. A {sig(N.tonnes)}× rise in physical throughput for a {sig(N.value)}× rise in
+          decomposition in section 7 is the highest-value output here, and the dashboard now
+          leads chapter 03 with it. A {sig(N.tonnes)}× rise in physical throughput for a {sig(N.value)}× rise in
           receipts is a directly actionable fact for the Ministry of Energy and Mineral Resources and
           for Bappenas: it prices the electricity, the port capacity and the emissions the policy
           commits Indonesia to, none of which scale with revenue.</li>
@@ -916,10 +917,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <li class="no"><b>Not: ranking Indonesia against its neighbours by complexity.</b> On this
           evidence the rank cannot resolve differences smaller than roughly ten places, its own
           year-to-year noise is {sig(R.meanAbsYoY, 1)} places, and two pipelines that agree at
-          ρ = {sig(G.mean, 3)} disagree about Indonesia by {sig(AT.meanGapOnSameSample, 1)}. The
-          <i>level</i> of the rank should be withdrawn from the headline and the <i>direction</i> of
-          the index — which is stable, and which says downstreaming did not diversify the basket —
-          kept.</li>
+          ρ = {sig(G.mean, 3)} disagree about Indonesia by {sig(AT.meanGapOnSameSample, 1)}. Read
+          the <i>level</i> of the rank as a band, not a seat, and rely on the <i>direction</i> of the
+          index — which is stable, and which says downstreaming did not diversify the basket.</li>
         </ol>
         <p class="pull">The complexity index is a good instrument being asked a question it cannot
         answer. It reliably tells you what kind of economy Indonesia is. It cannot tell you which
@@ -928,7 +928,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s12">
         <h2><span class="num">12</span> What remains open</h2>
-        <p>Three of the checks this review opened were answered in sections 7, 9 and 10. Four remain,
+        <p>Three of the open checks are answered in sections 7, 9 and 10. Four remain,
         and we state them as work not done rather than as caveats.</p>
         <ol class="next">
           <li><b>Nickel content, not gross tonnage.</b> Section 7 shows the basket moving towards
@@ -982,12 +982,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         {sig(A.reproduction.meanAbsRankDiff, 1)} places over {A.nYears} years. Data vintage: BACI
         release {A.release}, trade through {A.vintage}. The rank-correlation threshold, the rank
         acceptance window, the export tolerance and the nickel-import hypotheses were all fixed and
-        recorded in advance of the results they judge; this review changed none of them.</p>
+        recorded in advance of the results they judge; this article changed none of them.</p>
       </section>
 
       <footer class="end">
         <p>Built end-to-end on public data — acquisition, pipeline, model,
-        validation, and this review.</p>
+        validation, and this article.</p>
         <a class="cta" href={`${BASE}/`}>← Dashboard</a>
       </footer>
       <p class="fixme">
@@ -1185,7 +1185,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

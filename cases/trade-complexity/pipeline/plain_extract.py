@@ -82,6 +82,7 @@ PUB = CASE / "web/public/data"
 SRC = CASE / "web/src/data"
 OUT = SRC / "plain.json"
 PAYLOAD = PUB / "plain-products.json"
+BENCH = SRC / "benchmark.json"
 
 # ── plot geometry, in the units the page's viewBox uses ──────────────────────────
 VW, VH = 1000, 620
@@ -249,6 +250,44 @@ def spark(series: list[tuple[float, float]], w: int, h: int,
         "x0": int(x0), "x1": int(x1),
         "baseY": round(NIC_MT + ih, 1),
     }
+
+
+BENCH_SOURCE = ("Growth Lab, Harvard University — Growth Projections and Complexity Rankings, "
+                "doi:10.7910/DVN/XTAQMC, column eci_rank_hs92")
+BENCH_NOTE = ("The replication succeeds and that is not the reassuring news it sounds like. Matching "
+              "the published ranking closely says the arithmetic is right; it says nothing about "
+              "whether the ranking means anything where Indonesia sits. Mealy, Farmer and Teytelboym "
+              "proved ECI is a spectral clustering — built to separate the ends of a distribution, "
+              "not to order the middle — and the density figure is what that costs here: ten places "
+              "of rank are worth about a tenth of an index point.")
+BENCH_SRC_NOTE = ("Growth Lab, Harvard University — published HS92-based ECI and rank for every "
+                  "country and year, the same product classification this case uses, which is what "
+                  "makes the replication like-for-like. Hidalgo & Hausmann (2009) for the index, "
+                  "Mealy, Farmer & Teytelboym (2019) for what it is equivalent to.")
+
+
+def write_benchmark(A: dict) -> None:
+    """The plain page's replication record, read from article.json so it cannot drift
+    from the technical article. It used to be written by hand and carried an older
+    comparison (one correlation and a 2.4-place gap) that no longer matched the page."""
+    rec = {
+        "spearman_min": A["gateB1"]["min"],
+        "spearman_max": A["gateB1"]["max"],
+        "spearman_years": len(A["gateB1"]["rows"]),
+        "atlas_mean_gap": A["atlas"]["meanGapOnSameSample"],
+        "atlas_years_lower": A["atlas"]["yearsWorseThanAtlas"],
+        "rank_now": A["rank"]["now"],
+        "rank_n_now": A["rank"]["nNow"],
+        "rank_decade_ago": A["rank"]["decadeAgo"],
+        "rank_decade_change": A["rank"]["decadeChange"],
+        "mean_abs_yoy": A["rank"]["meanAbsYoY"],
+        "max_abs_yoy": A["rank"]["maxAbsYoY"],
+        "eci_per_ten_places": A["density"]["eciTenPlaces"],
+        "atlas_source": BENCH_SOURCE,
+        "_note": BENCH_NOTE,
+        "_source": BENCH_SRC_NOTE,
+    }
+    BENCH.write_text(json.dumps(rec, indent=1, ensure_ascii=False) + "\n")
 
 
 def main() -> int:
@@ -541,6 +580,7 @@ def main() -> int:
         "payloadUrl": "data/plain-products.json",
     }
     OUT.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n")
+    write_benchmark(A)
     PAYLOAD.write_text(json.dumps(
         {r[0]: text.get(r[0], names.get(r[0], ""))[:340] for r in rows},
         separators=(",", ":"), ensure_ascii=False) + "\n")
