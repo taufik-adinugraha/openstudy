@@ -29,4 +29,13 @@ DECISIONS = [
      "why": ("Config fixes the failure conditions (decision 5) but not how a cell is classed or what makes a cell "
              "'stable'. Cell-majority classing is config's own FARMLAND_CLASSES rule. The height and slope "
              "conditions are the only use of elevation, and they are fixed here before any disc is read.")},
+    {"id": "B1a", "date": "2026-09-26", "before": "the reference-disc check's second run",
+     "choice": ("Bug fix, disclosed. B1 read GEDTM30 as 'stored x10' because the v1.2 30 m COG carries a 0.1 scale "
+                "tag. Its values are metres: raw values at four points agree with Copernicus GLO-30 within 1-9 m "
+                "(Dago 866.6 vs 864.4; Depok 75.2 vs 84.1; Banyumanik 216.6 vs 217.5; Nui Cam 471.2 vs 479.2). "
+                "The first run therefore reported heights and slope gradients one tenth of their true size. Land "
+                "cover, the farmland-majority rule and the >= 0 m condition were unaffected; the < 20 deg slope "
+                "condition and the high-ground flag were not. The scale is set to 1 and every disc is re-checked "
+                "under B1 unchanged. The first run's output is kept as data/discs_run1_scale_bug.json."),
+     "why": "A reading error in the terrain source, found from the first run's heights before any processing."},
 ]

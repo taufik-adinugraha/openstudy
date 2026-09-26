@@ -84,7 +84,7 @@ def io_tile(lon: float, lat: float, year: int) -> str:
 
 GEDTM30 = ("/vsicurl/https://s3.opengeohub.org/global/dtm/v1.2/"
            "gedtm_rf_m_30m_s_20060101_20151231_go_epsg.4326.3855_v1.2.tif")
-GEDTM30_SCALE = 0.1
+GEDTM30_SCALE = 1.0   # decision B1a: the v1.2 COG carries a 0.1 scale tag but its values are metres
 
 
 def write_json(path: Path, obj) -> None:
