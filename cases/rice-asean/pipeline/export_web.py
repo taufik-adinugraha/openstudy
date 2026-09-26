@@ -37,6 +37,72 @@ def block(start: str, stop: str) -> str:
     return " ".join(ln.lstrip("# ").strip() for ln in lines if ln.strip().startswith("#")).strip()
 
 
+def definitions(start: str, stop: str) -> dict:
+    """A two-column comment block of config.py (term, then its text from column 19), kept as written but split
+    into its terms, so the page can set it out as a list instead of one run-on paragraph."""
+    lines = [ln for ln in CFG[CFG.index(start):CFG.index(stop)].splitlines() if ln.startswith("#")]
+    title, items = lines[0].lstrip("# ").strip(), []
+    for ln in lines[1:]:
+        term, text = ln[4:19].strip(), ln[19:].strip()
+        if not (term or text):
+            continue
+        if term:
+            items.append({"term": term, "text": text})
+        else:
+            items[-1]["text"] += " " + text
+    assert " ".join([title] + [f"{d['term']} {d['text']}" for d in items]).split() == block(start, stop).split(), \
+        "the split definitions no longer read as the registered block"
+    return {"title": title, "items": items}
+
+
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December"]
+
+
+def long_day(iso: str) -> str:
+    y, m, d = str(iso)[:10].split("-")
+    return f"{int(d)} {MONTHS[int(m) - 1]} {y}"
+
+
+def bug_fix_line(rec: dict | None) -> str:
+    """wording.BUG_FIX_LINE with the day named instead of 'the day of the first run', when the record shows
+    that every change of outcome happened on the day of the check's first run."""
+    line, old = wording.BUG_FIX_LINE, "on the day of the first run, after two bugs were fixed"
+    hist = (rec or {}).get("run_history") or []
+    first = (rec or {}).get("first_run")
+    changed = {h["run"][:10] for p, h in zip(hist, hist[1:]) if h["outcome"] != p["outcome"]}
+    if old not in line or not first or changed != {first[:10]}:
+        print("  note: the bug-fix line was left as worded; its day could not be read from the G-R6 record")
+        return line
+    return line.replace(old, f"on {long_day(first)}, the day it was first computed, when two bugs were fixed")
+
+
+def sown_notes(notes: list | None, reports: list) -> list | None:
+    """The transcription notes, with the statistics office's internal document numbers (which the page never
+    shows) replaced by each report's month and report number, as the reports table lists them."""
+    if not notes:
+        return notes
+    by_id = {r["id"]: r for r in reports}
+    num = lambda r: re.sub(r"\s*/\s*", "/", r["number"]) if r.get("number") else None   # noqa: E731
+
+    def name(i: str) -> str:
+        r = by_id[i]
+        return f"the {long_day(r['month'] + '-01').split(' ', 1)[1]} report" + (f" ({num(r)})" if num(r) else "")
+
+    out = []
+    for t in notes:
+        m = re.fullmatch(r"(\d{4}) duplicates (\d{4}) \(same number ([^,]+), same figures\); \2 is used\.", t)
+        if m and m.group(2) in by_id:
+            t = f"T{name(m.group(2)).split(' (')[0][1:]} ({m.group(3)}) was posted twice with the same figures; " \
+                "it is used once."
+        else:
+            m = re.match(r"(\d{4})'s narrative ", t)
+            if m and m.group(1) in by_id:
+                t = f"In {name(m.group(1))}, the narrative " + t[m.end():]
+        out.append(t)
+    return out
+
+
 def short(d: str) -> str:
     return d[:12]
 
@@ -75,8 +141,8 @@ SOURCES = [
      "url2": "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt",
      "url3": "https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for", "licence": "US government work, public domain"},
     {"key": "oae", "what": "Thailand: Office of Agricultural Economics, monthly planted area of major rice by province",
-     "url": "https://catalog.oae.go.th/dataset/wet_rice_plant_month", "licence": "CC BY-NC (the catalogue's licence "
-     "field); this page shows derived statistics only"},
+     "url": "https://catalog.oae.go.th/dataset/wet_rice_plant_month", "licence": "CC BY-NC, as stated in OAE's data "
+     "catalogue; this page shows derived statistics only"},
     {"key": "psa", "what": "Philippines: PSA OpenSTAT, palay area harvested by province and quarter (table 0022E4EAHC0)",
      "url": "https://openstat.psa.gov.ph/PXWeb/pxweb/en/DB/DB__2E__CS/0022E4EAHC0.px/",
      "licence": NO_LICENCE + "; only what the check needs is shown"},
@@ -89,7 +155,8 @@ SOURCES = [
     {"key": "bps", "what": "Indonesia: BPS area sample survey (KSA), monthly harvested area by regency, West Java "
                            "(var 935, domain 3200)", "url": "https://jabar.bps.go.id",
      "licence": "BPS terms of use; cited"},
-    {"key": "camstat", "what": "Cambodia: CamStat paddy statistics by province (loaded; no check uses them)",
+    {"key": "camstat", "what": "Cambodia: CamStat paddy statistics by province (downloaded for reference; no check "
+                               "uses them)",
      "url": "https://nsiws-stable-camstat-live.officialstatistics.org", "licence": NO_LICENCE + "; not shown"},
     {"key": "pagasa", "what": "PAGASA: amended criteria for the onset of the rainy season, with its 1961-2018 onset "
                               "table (22 May 2019), and its yearly declarations",
@@ -121,8 +188,50 @@ SCOPE_TEXT = ("The Thai Central Plain here is the lower Chao Phraya plain, from 
 SANITISE = [
     (r"\s*\(also el-nino-rice config\.ONSET_RULE\)", ""),
     (r"el-nino-rice's data/onset\.parquet", "the El Niño case's Java onset table"),
-    (r"in coverage\.json", "in [the data-coverage record]"),
+    # registered texts (config.py): each edit in [brackets]
+    (r"\(a daily job on the research VM; the log is committed\)",
+     "([a program that runs every day; its log is kept under version control])"),
+    (r"\(the pilot's radar fetch is extended back to", "(the pilot's radar [record] is extended back to"),
+    (r"\(criterion None in onset\.parquet\)", "([recorded in the onset table without a criterion number])"),
+    (r"undetermined and not_yet are left out\. onset_provisional counts as onset\.",
+     "undetermined and [not yet started] are left out. [A provisional onset] counts as onset."),
+    (r"inconclusive or not testable -> disclosed,", "inconclusive or not testable -> disclosed [shown, not scored],"),
+    (r"\(int16 dB x 100 / 100\)", "(int16 dB x 100 / 100) [values kept to 0.01 dB]"),
+    (r"\(scipy\.signal\.find_peaks on -VH, prominence=4\.0\)",
+     "(scipy.signal.find_peaks on -VH, prominence=4.0) [SciPy's standard peak finder, run on the inverted series]"),
+    (r"in coverage\.json", "in [the case's count of images per orbit]"),
     (r"coverage\.json", "[the data-coverage record]"),
+    # the choices the rules left open (checks.DECISIONS)
+    (r"detector events on the primary orbit's full stored record \(all platforms\)",
+     "detector events on every image of the primary orbit, from all satellites"),
+    (r"\(SAR_START (\d{4}-\d\d-\d\d) to SAR_END (\d{4}-\d\d-\d\d), 6-day steps, steps 1-(\d+)\)",
+     r"(\1 to \2, in \3 six-day steps)"),
+    (r"\(the reason the fetch was extended to 2022\)", "(the reason the radar record was extended back to 2022)"),
+    (r"acquisitions whose platform is exactly sentinel-1a,", "acquisitions taken by Sentinel-1A,"),
+    (r"on any orbit, is sentinel-1d\.", "on any orbit, was taken by Sentinel-1D."),
+    (r"is first 'onset_provisional' \(", "is first provisional ("),
+    (r"Regencies already dated at the job's first run count, with that run's time and a flag\.",
+     "Regencies already dated when the daily record began count, with the time of that first day's check, and "
+     "are marked as such."),
+    # the checks' own record text, the bug fixes and the rules' notes
+    (r" \(CKAN licence field\)", ", as stated in OAE's data catalogue"),
+    (r"100 m cells read from the COG overview \(64-look\)",
+     "100 m cells taken from the image's reduced-resolution layer (64 looks averaged)"),
+    (r"read from the preliminary file instead of the final one", "read from the preliminary rain data instead of "
+                                                                  "the final data"),
+    (r"that the boundary file carries as if", "that the boundary data list as if"),
+    (r"\(vnmha\.mae\.gov\.vn returned 500\)",
+     "(the national weather administration's website, vnmha.mae.gov.vn, returned a server error)"),
+    (r"PRIMARY for TMD, the official wording:", "the main version for TMD, following the official wording:"),
+    (r"22 May; corrected 2026-09-26\)", "22 May; an earlier version of this page used 23 May)"),
+    (r"forecasts are not counted; corrected 2026-09-26\)",
+     "forecasts are not counted; an earlier version of this page counted it)"),
+    # what was seen before the checks were written (config.DISCLOSED)
+    (r"the el-nino-rice case's Java results", "the El Niño case's Java results"),
+    (r"\(rho (\d\.\d+), PSL ONI\)", r"(rank correlation \1, on NOAA PSL's ONI)"),
+    (r"the phase-A report: status counts of the onset tables",
+     "a summary of the data's coverage: how many area-seasons each rule dated"),
+    (r"\bNino 3\.4", "Niño 3.4"),
     (r"data/unit_summary\.parquet", "the case's list of units"),
     (r"\s*\(vn_sown\.py\)", ""),
     (r"vn_sown\.py", "the transcription"),
@@ -263,7 +372,7 @@ def main() -> None:
         "question": wording.QUESTION,
         "outcome_words": wording.OUTCOME_WORDS, "status_words": wording.STATUS_WORDS,
         "status_note": wording.STATUS_NOTE, "plain_outcome_note": wording.PLAIN_OUTCOME_NOTE,
-        "bug_fix_line": wording.BUG_FIX_LINE, "gates": gates,
+        "bug_fix_line": bug_fix_line(recs.get("G-R6")), "gates": gates,
         "enso_thresholds": {"warm": wording.ENSO_WARM, "cool": wording.ENSO_COOL},
         "wording_revision": WORDING_REVISION,
         "decisions": [{"date": d["date"], "applies": d["applies"], "text": d["text"],
@@ -286,7 +395,7 @@ def main() -> None:
                                                "cells", "confidence", "note", "timestep")} for k, v in RULES.items()},
         "country_rule": COUNTRY_RULE, "rule_basis": wording.RULE_BASIS, "agency_short": wording.AGENCY_SHORT,
         "unit_words": {k: list(v) for k, v in wording.UNIT_WORDS.items()},
-        "common_definitions": block("# Common definitions", "# Radar planting detector"),
+        "common_definitions": definitions("# Common definitions", "# Radar planting detector"),
         "detector_text": block("# Radar planting detector", "RADAR_DETECTOR = {"),
         "detector": RADAR_DETECTOR, "crop_lag_days": CROP_LAG_DAYS, "s1a_end": S1A_END,
         "pilots": {k: {"name": v["name"], "centre": v["centre"]} for k, v in PILOTS.items()},
@@ -300,7 +409,7 @@ def main() -> None:
                                   "daily_years": (v.get("daily_final") or {}).get("years")}
                               for r, v in cov["rain"].items()},
                      "radar": cov["radar"], "official": cov["official"], "gaps": cov["gaps"], "built": cov["built"]},
-        "sown_notes": (jl(DATA / "official" / "vnm_sown.json") or {}).get("notes"),
+        "sown_notes": sown_notes((jl(DATA / "official" / "vnm_sown.json") or {}).get("notes"), report_links()),
         "reports": report_links(),
         "agency": {**(jl(DATA / "agency" / "agency_dates.json") or {}), "rows": agency_rows()},
         "kind_labels": KIND_LABEL, "behaviour_bins": behaviour_bins(),
@@ -320,8 +429,8 @@ def main() -> None:
         shutil.copy(src, WEB / "first_calls.csv")
         PUB.mkdir(parents=True, exist_ok=True)
         shutil.copy(src, PUB / "first_calls.csv")
-    left = sorted(set(re.findall(r"[\w/-]+\.(?:py|parquet|pt|npz)\b|phase[- ]A|\bV[123]\b",
-                                 json.dumps([checks, summary], ensure_ascii=False))))
+    left = sorted(set(re.findall(r"[\w/-]+\.(?:py|parquet|pt|npz)\b|phase[- ]A|\bV[123]\b|research VM|"
+                                 r"\b4[0-9]{3}'s\b", json.dumps([checks, summary], ensure_ascii=False))))
     print(f"  exported checks ({len(gates)}), summary, monitor, {len(c)} first calls -> {WEB.relative_to(ROOT)}")
     if left:
         print(f"  note: internal names still in the records: {left}")
