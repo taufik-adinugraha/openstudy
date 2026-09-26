@@ -41,8 +41,10 @@ export function sector(rec, { title, officialName, evidenceName, size = "wide", 
   const xDomain = [W.train[0], q ? Math.ceil((lastT + 0.2) * 4) / 4 : Math.ceil(lastT)];
   const shown = pts.filter((p) => p.t >= xDomain[0]);
   const fl = plain ? "what the check expected" : fitName(rec);
-  const tip = (p) => [p.period, `official ${f(p.official, 2)}%`, `${evidenceName} ${f(p.indicator, 1)}%`,
-    `${fl} ${f(p.fitted, 2)}%`, `gap ${sg(p.gap, 2)} points`, ROLE[p.role]].join("\n");
+  // A year with no value reads "no data", not "—%".
+  const val = (v, d, unit) => (v == null ? "no data" : `${f(v, d)}${unit}`);
+  const tip = (p) => [p.period, `official ${val(p.official, 2, "%")}`, `${evidenceName} ${val(p.indicator, 1, "%")}`,
+    `${fl} ${val(p.fitted, 2, "%")}`, `gap ${p.gap == null ? "no data" : `${sg(p.gap, 2)} points`}`, ROLE[p.role]].join("\n");
   const aria = `${title}: official growth, ${evidenceName} and ${fl}, ${shown[0].period} to ${shown[shown.length - 1].period}.`;
   const lines = [
     { label: evidenceName, cls: "l-indicator", points: shown.map((p) => ({ t: p.t, v: p.indicator })) },

@@ -63,7 +63,24 @@ const RUNS = C.map((c) => ({ id: c.id, name: c.name, last: c.run_history[c.run_h
 const __glossary = caseGlossaryFor(__src.slice(__src.indexOf('\n---', 3)) + " " + M.prose,
   glossaryFor(__src.slice(__src.indexOf('\n---', 3)) + " " + M.prose));
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const DESC = `Eight pre-registered checks of BPS's official growth against evidence collected separately. ${L.sentences[0]} Data, method, every rule quoted, results, sensitivities and limits.`;
+const DESC = `${L.sentences[0]} The checks were fixed before any comparison ran. Data, method, every rule quoted, results, sensitivities and limits.`;
+// "25 Sep 2026" from the timeline's "2026-09-25 14:50:37": the day the pass marks were committed.
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = (s) => `${+s.slice(8, 10)} ${MON[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}`;
+// Pass marks in words, from the registered threshold record (config.py's GATES, as exported).
+const THR = {
+  margin_pp: (v) => (typeof v === "object"
+    ? `margin ${Object.entries(v).map(([k, x]) => `${f(x, 1)} points for ${k.replace("_", " ")}`).join(", ")}`
+    : `margin ${f(v, 1)} ${v === 1 ? "point" : "points"}`),
+  alpha: (v) => `significance ${f(v, 2)}`,
+  agree_rho: (v) => `agrees at ${f(v, 1)} or more`,
+  disagree_rho: (v) => `disagrees at ${f(v, 1)} or less`,
+  band_sd: (v) => `range: the ${S.band_years[0]}–${S.band_years[1]} mean ± ${f(v, 0)} standard deviations`,
+  agree_share: (v) => `agrees when ${pc(v)} or more of provinces are in range`,
+  disagree_share: (v) => `disagrees below ${pc(v)}`,
+  ratio_floor: (v) => `floor ${f(v, 1)} of the ${S.steady_base[0]}–${S.steady_base[1]} ratio`,
+};
+const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `${k} ${v}`)).join("; ");
 ---
 <html lang="en" data-case="gdp" data-theme="dark">
   <head>
@@ -102,7 +119,7 @@ const DESC = `Eight pre-registered checks of BPS's official growth against evide
           figure is wrong.</p>
         <div class="byline">
           <span>openstudy.id</span><span>Official figures to {X.official_latest_label}</span>
-          <span>Rules <span class="nocase">{S.prereg_commit}</span> · freeze <span class="nocase">{S.freeze.short}</span></span>
+          <span>Rules fixed {day(M.timeline.prereg)} (commit <span class="nocase">{S.prereg_commit}</span>)</span>
         </div>
       </div>
 
@@ -161,9 +178,8 @@ const DESC = `Eight pre-registered checks of BPS's official growth against evide
           collected separately from the national accounts, does the official figure move with it?</p>
         <p>A gap between two measurements has many possible causes, and most of them say nothing about which, if either, is
           wrong: a method change on either side, a part of the sector the evidence does not cover, a break in the evidence's
-          own series, or its noise. The reasons that could explain each gap were written down for each check before it ran
-          (<code>pipeline/caveats.py</code>, fingerprinted in the freeze) and are listed first with every result.</p>
-        <p>{M.shared_source.text}</p>
+          own series, or its noise. The reasons that could explain each gap were written down for each check before it ran,
+          fingerprinted so that any later change would show, and are listed first with every result.</p>
       </section>
 
       <section id="s2">
@@ -199,8 +215,8 @@ const DESC = `Eight pre-registered checks of BPS's official growth against evide
           <li><b>Test.</b> From {W.test_from}, every period both series have: the gaps official − (a + b × evidence), and their
             mean m.</li>
           <li><b>Outcome.</b> Agrees if |m| is within the margin and the gap is not significant (p ≥ {f(alpha, 2)}); disagrees if
-            |m| exceeds the margin and is significant; otherwise inconclusive. Status: agrees → pass, disagrees → fail,
-            inconclusive → disclosed. {M.status_note}</li>
+            |m| exceeds the margin and is significant; otherwise inconclusive. Where the site counts checks, a disagreement
+            is counted as failed; that describes the check, not BPS.</li>
         </ol>
         <p><b>Choices the registration left open, fixed in the code before the first run.</b> Significance: the gaps are
           regressed on a constant with Newey-West (Bartlett) standard errors (<a href="#ref-newey-west">Newey &amp; West, 1987</a>),
@@ -222,7 +238,7 @@ const DESC = `Eight pre-registered checks of BPS's official growth against evide
           {M.gates.map((g) => (
             <div>
               <dt><span class="gid">{g.id}</span> {g.name}</dt>
-              <dd><q>{g.rule}</q><span class="thr">Pass marks: <code>{JSON.stringify(g.threshold)}</code></span></dd>
+              <dd><q>{g.rule}</q><span class="thr">Pass marks: {thrText(g.threshold)}</span></dd>
             </div>
           ))}
         </dl>
@@ -244,8 +260,8 @@ const DESC = `Eight pre-registered checks of BPS's official growth against evide
         <div class="table-wrap">
           <table class="vals">
             <caption>All eight checks as registered, and what each sensitivity would say if it decided (it does not).</caption>
-            <thead><tr><th scope="col" class="l">Check</th><th scope="col" class="l">Outcome</th><th scope="col" class="l">Status</th><th scope="col" class="l">Sensitivities</th></tr></thead>
-            <tbody>{C.map((c) => <tr><th scope="row" class="l">{c.id} {c.name}</th><td class="l"><Pill outcome={c.outcome} words={c.words} /></td><td class="l">{c.status}</td><td class="l wrap">{(c.sensitivity_list || []).map((s) => `${s.what}: ${P.outcomeWord(s.outcome_if_it_decided)}`).join("; ") || "none"}</td></tr>)}</tbody>
+            <thead><tr><th scope="col" class="l">Check</th><th scope="col" class="l">Outcome</th><th scope="col" class="l">Sensitivities</th></tr></thead>
+            <tbody>{C.map((c) => <tr><th scope="row" class="l">{c.id} {c.name}</th><td class="l"><Pill outcome={c.outcome} words={c.words} /></td><td class="l wrap">{(c.sensitivity_list || []).map((s) => `${s.what}: ${P.outcomeWord(s.outcome_if_it_decided)}`).join("; ") || "none"}</td></tr>)}</tbody>
           </table>
         </div>
 
@@ -416,12 +432,12 @@ const DESC = `Eight pre-registered checks of BPS's official growth against evide
             <tbody>{RUNS.map((r) => <tr><th scope="row" class="l">{r.id} {r.name}</th><td class="l">{P.outcomeWord(r.last.outcome)}</td><td class="l">{(r.last.computed || "").replace("T", " ").slice(0, 16)}</td><td class="l"><code class="digest">{(r.last.freeze_digest || "").slice(0, 8)}</code></td></tr>)}</tbody>
           </table>
         </div>
-        <p><code>make validate</code> refuses to publish a record whose digest is not the latest freeze's. The page-layout script
-          (<code>export_web.py</code>) is outside the fingerprint because it computes nothing a verdict depends on; it refuses to
-          export if its tally differs from the validated record.</p>
+        <p>Publishing refuses any result computed under an older fingerprint. The script that lays the results out for these
+          pages decides nothing, so it is outside the fingerprint, and it refuses to run if its count of outcomes differs from
+          the checked results.</p>
         <p><b>Seen before the checks were written, and disclosed:</b></p>
         <ul class="small">{M.disclosed.map((d) => <li>{d}</li>)}</ul>
-        <p><b>Departures from the proposal:</b></p>
+        <p><b>Departures from the original plan:</b></p>
         <ul class="small">{M.departures.map((d) => <li>{d}</li>)}</ul>
         <p class="small">Reproduce: on a machine with the repository, <code>make official indicators portwatch extra comtrade-partners coverage freeze checks validate timeline export</code>
           {" "}in <code>cases/gdp-crosscheck</code>. The dashboard's opening map is drawn by <code>make hero</code>, which reads the
@@ -471,7 +487,7 @@ const DESC = `Eight pre-registered checks of BPS's official growth against evide
         <h3>Instrument</h3>
         <p>Method, checks, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Pairing of sectors with evidence, pass marks, validation design. Implementation was AI-assisted
-        (Claude), under the builder's direction. Pass marks were fixed before any comparison ran, and every check is
+        (Claude), under the author's direction. Pass marks were fixed before any comparison ran, and every check is
         published with its outcome, including the ones that disagree.</p>
       </div>
       <div>

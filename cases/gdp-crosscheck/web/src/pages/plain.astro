@@ -47,7 +47,7 @@ function plainText(c) {
     if (c.outcome === "inconclusive") s.push(Math.abs(t.m) <= c.margin_pp ? "That is inside the margin, but the gap was the same quarter after quarter, so it is not chance either. The rule cannot decide." : "That is beyond the margin, but it could be chance. The rule cannot decide.");
     if (c.descriptors?.weak) s.push(`${c.plain.evidence[0].toUpperCase() + c.plain.evidence.slice(1)} barely followed official growth even before ${before}, so this check could not have found much.`);
     const fu = c.sensitivities?.fit_uncertainty_ols;
-    if (fu && fu.outcome_if_it_decided !== c.outcome) s.push(`Counting how uncertain the check's own expectation is, a check that decides nothing, it would ${P.says(fu.outcome_if_it_decided)}.`);
+    if (fu && fu.outcome_if_it_decided !== c.outcome) s.push(`If we also allow for the uncertainty in the expected value (a test that does not count), it would ${P.says(fu.outcome_if_it_decided)}.`);
     if (c.id === "G-G2") s.push(`BPS also changed which ports the cargo series covers from ${W.test_from}.`);
     if (c.id === "G-G3") s.push(`It rests on ${V.word(c.fit.n_train)} fitted years and ${V.word(t.n)} tested years, ${t.first} to ${t.last}.`);
     return s.join(" ");
@@ -143,7 +143,7 @@ const DESC = `${L.plain_open} ${L.sentences[0]} ${L.sentences[3]}`;
 
         <h2>Where the evidence and the official figure differ</h2>
         <p>{V.Word(byOutcome("disagrees").length)} {byOutcome("disagrees").length === 1 ? "check differs" : "checks differ"} by
-          more than the pass mark allows: {V.join(byOutcome("disagrees").map((c) => c.name.toLowerCase()))}.{softAll ? (byOutcome("disagrees").length > 1 ? " In each, a check that decides nothing points the other way." : " A check that decides nothing points the other way.") : ""}</p>
+          more than the pass mark allows: {V.join(byOutcome("disagrees").map((c) => c.name.toLowerCase()))}.{softAll ? (byOutcome("disagrees").length > 1 ? " In each, a test that does not count points the other way." : " A test that does not count points the other way.") : ""}</p>
 
         <h3>Mining: metal ores</h3>
         <div class="first">
@@ -159,8 +159,8 @@ const DESC = `${L.plain_open} ${L.sentences[0]} ${L.sentences[3]}`;
           metal-ore growth whatever happened to the ore, and official growth has been far
           {" "}{V.dir(ore.test.m, "above", "below")} that.</p>
         <p>The check stands as registered: it disagrees. It shows that nickel ore tonnes and official metal-ore growth have not
-          moved together. It does not show which, if either, is wrong. Counting how uncertain the check's own expectation is,
-          a check that decides nothing, the mining check would {P.says(g4.sensitivities.fit_uncertainty_ols.outcome_if_it_decided)}.</p>
+          moved together. It does not show which, if either, is wrong. If we also allow for the uncertainty in the expected value
+          (a test that does not count), the mining check would {P.says(g4.sensitivities.fit_uncertainty_ols.outcome_if_it_decided)}.</p>
         <div class="after"><span class="when">Written after the result was known ({M.post_result_date})</span>{oreFit.map((t) => <p>{t}</p>)}</div>
         <figure class="fig">
           <figcaption>Metal-ore mining: official growth, nickel ore output, and what the check expected, % a year</figcaption>
@@ -207,10 +207,10 @@ const DESC = `${L.plain_open} ${L.sentences[0]} ${L.sentences[3]}`;
         <ul>{M.cannot_tell.map((t) => <li>{t}</li>)}</ul>
 
         <h2 id="operations">Could this run in daily operations?</h2>
+        <p>{OPS.preamble}</p>
         <p><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>. {OPS.scope[0].toUpperCase() + OPS.scope.slice(1)}.</p>
         <p><b>What stops it.</b> {OPS.blocker}</p>
         <p><b>What it would need.</b> {OPS.needs}</p>
-        <p>{OPS.preamble}</p>
 
         <h2>If you want the detail</h2>
         <p>The technical article has every rule as it was fixed, the data, the method and the full results:

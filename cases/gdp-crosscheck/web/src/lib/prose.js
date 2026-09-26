@@ -34,7 +34,7 @@ export function sensSentence(list, registered) {
   if (!list || !list.length) return "";
   const parts = list.map((s) => `${s.what}: ${outcomeWord(s.outcome_if_it_decided)}`);
   const same = list.every((s) => s.outcome_if_it_decided === registered);
-  return `What the rule would say under checks that decide nothing — ${parts.join("; ")}.`
+  return `Extra tests that do not count toward the result: ${parts.join("; ")}.`
     + (same ? " The outcome is the same under all of them." : "");
 }
 

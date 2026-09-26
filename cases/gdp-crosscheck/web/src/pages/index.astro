@@ -63,7 +63,10 @@ const coalReason = g4.caveats.explanations.filter((e) => /^Coal /.test(e));
 const oreReasons = g4.caveats.explanations.filter((e) => !/^Coal /.test(e));
 const fixedYrs = (c) => (c.windows?.fitted ? `${c.windows.fitted[0]}–${c.windows.fitted[1]}` : "");
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const DESC = `Eight checks of BPS's official GDP growth against evidence collected separately, fixed before any comparison ran. ${L.sentences[0]} ${L.sentences[1]}`;
+const DESC = `${L.sentences[0]} ${L.sentences[1]} The checks were fixed before any comparison ran.`;
+// "25 SEP 2026" from the timeline's "2026-09-25 14:50:37": the day the pass marks were committed.
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = (s) => `${+s.slice(8, 10)} ${MON[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}`;
 ---
 <html lang="en" data-case="gdp" data-theme="dark">
   <head>
@@ -91,7 +94,7 @@ const DESC = `Eight checks of BPS's official GDP growth against evidence collect
     <header class="stamp-bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
       <span class="stamp">GDP CROSS-CHECK</span>
-      <span class="stamp dim">OFFICIAL FIGURES TO {X.official_latest_label}<span class="hash"> · FROZEN <span class="nb">{S.freeze.short}</span></span></span>
+      <span class="stamp dim">OFFICIAL FIGURES TO {X.official_latest_label}<span class="hash"> · CHECKS FIXED <span class="nb">{day(M.timeline.prereg).toUpperCase()}</span></span></span>
     </header>
 
     <main id="content">
@@ -140,7 +143,7 @@ const DESC = `Eight checks of BPS's official GDP growth against evidence collect
           <b>{WORDS.agrees.label.toLowerCase()}</b> when the gap is within a margin fixed in advance and could be chance
           (p ≥ {f(alpha, 2)}), <b>{WORDS.disagrees.label.toLowerCase()}</b> when it is beyond the margin and too steady to be
           chance, and is <b>{WORDS.inconclusive.label.toLowerCase()}</b> otherwise. The other four checks have their own pass
-          marks, quoted with each. {M.status_note}</p>
+          marks, quoted with each.</p>
       </section>
 
       <section class="wrap" id="so-far" aria-labelledby="h-sofar">
@@ -314,16 +317,16 @@ const DESC = `Eight checks of BPS's official GDP growth against evidence collect
         <p class="finding">{M.timeline_text}</p>
         <div class="fixed-grid">
           <div>
-            <h3>Freezes</h3>
+            <h3>Freezes: fingerprints of the code and data</h3>
             <ul class="small">{M.timeline.freezes.map((z) => <li>{z.frozen.replace("T", " ").replace("Z", " UTC")}: <code class="digest">{z.digest.slice(0, 16)}</code></li>)}</ul>
-            <p class="small">Every published record carries the digest of the latest freeze, and publishing refuses any other.</p>
+            <p class="small">Each result names the fingerprint it was computed under, and a result computed under any other cannot be published.</p>
           </div>
           <div>
             <h3>Seen before the rules were written</h3>
             <ul class="small">{M.disclosed.map((d) => <li>{d}</li>)}</ul>
           </div>
           <div>
-            <h3>Departures from the proposal</h3>
+            <h3>Departures from the original plan</h3>
             <ul class="small">{M.departures.map((d) => <li>{d}</li>)}</ul>
           </div>
         </div>
@@ -349,7 +352,7 @@ const DESC = `Eight checks of BPS's official GDP growth against evidence collect
           <h3>Instrument</h3>
           <p>Method, checks, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
           <p class="sm">Pairing of sectors with evidence, pass marks, validation design. Implementation was AI-assisted
-          (Claude), under the builder's direction. Pass marks were fixed before any comparison ran, and every check is
+          (Claude), under the author's direction. Pass marks were fixed before any comparison ran, and every check is
           published with its outcome, including the ones that disagree.</p>
         </div>
         <div>
