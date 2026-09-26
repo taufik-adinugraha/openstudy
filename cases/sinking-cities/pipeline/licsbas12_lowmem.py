@@ -51,6 +51,9 @@ def main() -> None:
     cube_root = sys.argv[1]
     assert sys.argv[2] == "--"
     os.makedirs(cube_root, exist_ok=True)
+    for old in os.listdir(cube_root):                 # arrays left by an interrupted run
+        if old.startswith("lb12_"):
+            shutil.rmtree(os.path.join(cube_root, old), True)
     _dir = tempfile.mkdtemp(dir=cube_root, prefix="lb12_")
     atexit.register(shutil.rmtree, _dir, True)
     np.zeros, np.full = zeros, full
