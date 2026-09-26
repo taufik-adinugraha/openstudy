@@ -22,10 +22,10 @@ OUT = config.DATA / "disc_proposals.json"
 SEARCH = {
     ("mekong", "R1"): ((105.00, 10.05, 105.45, 10.45), 8.0),
     ("mekong", "R3"): ((104.60, 10.00, 105.05, 10.40), 8.0),
-    ("pekalongan", "R1"): ((109.45, -7.20, 109.80, -6.95), 40.0),
-    ("pekalongan", "R3"): ((109.45, -7.20, 109.80, -6.95), 40.0),
+    ("pekalongan", "R1"): ((109.45, -7.15, 109.80, -6.95), 40.0),
+    ("pekalongan", "R3"): ((109.45, -7.15, 109.80, -6.95), 40.0),
     ("hanoi", "R3"): ((105.50, 20.75, 105.85, 21.00), 10.0),
-    ("phnom_penh", "new"): ((104.55, 11.20, 105.30, 11.95), 6.0),
+    ("phnom_penh", "new"): ((104.55, 11.20, 105.30, 11.95), 10.0),
 }
 
 
@@ -44,7 +44,8 @@ def name_of(lon: float, lat: float) -> str:
 
 
 def pick(cands: list[dict], keep_away: list[tuple[float, float]], n: int = 5) -> list[dict]:
-    cands = sorted(cands, key=lambda d: (-d["height_mean_m"], -d["stable_cells_est"]))
+    # nearest high ground first (5 km bins from the site bbox), then the most stable cells
+    cands = sorted(cands, key=lambda d: (int(d["dist_bbox_km"] // 5), -d["stable_cells_est"]))
     out: list[dict] = []
     for c in cands:
         p = (c["lon"], c["lat"])
@@ -70,7 +71,7 @@ def main() -> None:
                     passing.append((lon, lat))
         print(f"[propose] {site} {rid}: scanning {region} (mean height >= {min_h} m)", flush=True)
         cands = scan(site, region, min_h=min_h)
-        best = pick(cands, passing, n=6)
+        best = pick(cands, passing, n=8)
         rows = []
         for c in best:
             r = check_disc(c["lon"], c["lat"], "candidate")

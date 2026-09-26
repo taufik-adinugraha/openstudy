@@ -38,4 +38,33 @@ DECISIONS = [
                 "condition and the high-ground flag were not. The scale is set to 1 and every disc is re-checked "
                 "under B1 unchanged. The first run's output is kept as data/discs_run1_scale_bug.json."),
      "why": "A reading error in the terrain source, found from the first run's heights before any processing."},
+    {"id": "B2", "date": "2026-09-26", "before": "chain confirmation, the LiCSAR fetch and the first HyP3 submission",
+     "choice": (
+         "Chain rule (PROCESSING comment), as carried out: (1) 'one LiCSAR frame covers the site's bbox' = the bbox "
+         "rectangle lies inside the frame's metadata/<frame>-poly.txt polygon; (2) 'last interferogram' = the latest "
+         "second date in the frame's interferograms/ listing; (3) 'GACOS for >= 90% of its epochs in HISTORY' = of the "
+         "epochs that the stack would invert (dates of pairs with both dates in HISTORY and a temporal baseline >= 12 "
+         "days), the share whose epochs/<date> stub lists <date>.sltd.geo.tif; the share over every HISTORY epoch in "
+         "epochs/ is recorded beside. The result is written to data/chains.json per site and track; a difference from "
+         "SITES[...]['chain'] is recorded there, not changed in config. "
+         "LiCSAR fetch: a pair is fetched only if both dates lie in HISTORY and it is >= 12 days long (PROCESSING's "
+         "pair rule, applied before download rather than in step 11; step 11 still runs with minbtemp 11). The window "
+         "is the CLIP_PAD_DEG processing clip (common.clip_box), read by HTTP range requests from CEDA "
+         "(geo.unw.tif, geo.cc.tif; GACOS epochs/<date>.sltd.geo.tif; metadata E, N, U, hgt, baselines, metadata.txt) "
+         "on LiCSAR's own pixel grid, not resampled; LiCSBAS step 02 runs with -n 1 (no further multilooking). A pair "
+         "whose unw or cc cannot be read after retries is listed in fetch_missing.txt and not replaced. "
+         "HyP3 stacks: bursts = every IW VV burst whose footprint intersects the processing clip on the track "
+         "(ASF burst search), fixed per track from the dates in the window; a date enters the stack only if every one "
+         "of those bursts exists on it (dates missing a burst are listed, not patched). Network as PROCESSING: each "
+         "date with its 3 nearest earlier dates on the track >= 12 days before it, inside the stack's window. Each "
+         "HyP3 job is one pair, named 'sinking-<site>-<track>'. A HyP3-HISTORY track's monitor stack is the same "
+         "network continued past 2025-12-31 (pairs with both dates >= 2024-01-01 are shared, not re-run); a LiCSAR "
+         "track's monitor stack is the network over 2024-01-01..today. When credits cannot cover every stack in a "
+         "month, whole stacks are submitted in this order: phase-1 HISTORY stacks (Bangkok 62D, 172A; HCMC 18D, 128A; "
+         "Manila 142A), then phase-1 monitor stacks (Jakarta 98A, 47D; Semarang-Demak 127A, 76D; Manila 32D), then "
+         "phase 2; a stack is never split across months unless it alone exceeds a month's credits, in which case it "
+         "is submitted date-ordered from its start and the rest follows next month."),
+     "why": ("Config states the chain rule, pair rule, bursts and network in words; these are the operational readings, "
+             "fixed before any listing is used for processing. The submission order follows the brief's priorities "
+             "(phase 1 first) and keeps each stack whole so no inversion runs on half a network.")},
 ]
