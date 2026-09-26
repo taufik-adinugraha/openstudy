@@ -135,4 +135,9 @@ AMENDMENTS: list[dict] = [
                "scores, and every check that reads them, are recomputed under a new freeze. No threshold, feature or "
                "parameter changes. The first run's outcomes are kept in each check's run_history and published "
                "beside the amended ones."},
+    {"id": "A2", "date": "2026-09-26", "when": "2026-09-26T00:25Z", "kind": "wording (no computation)",
+     "found": "after the second run, reading the generated answer",
+     "change": "The answer's sentence on the ranges said 'one of eight cities were'; it now agrees in number and names the "
+               "registered band. wording.py is part of the frozen code, so this is a new freeze and a re-run, with the "
+               "same models and the same numbers."},
 ]

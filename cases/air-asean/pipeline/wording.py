@@ -97,8 +97,10 @@ def lead(C: dict, chosen: dict, stats: dict) -> dict:
     else:
         s2 = (f"The dashboard shows the {RUNGS[r]['name']} ({RUNGS[r]['code']}), the simplest model that passed the "
               f"same test.")
-    s3 = (f"Its {RANGE_PCT}% ranges held the measured value on {pc(g4['pooled_coverage'])} of days, averaged over the cities "
-          f"({of(g4['cities_in_band'], g4['cities'])} cities were within the registered band).")
+    lo, hi = g4["threshold"]["city_band"]
+    k4 = g4["cities_in_band"]
+    s3 = (f"Its {RANGE_PCT}% ranges held the measured value on {pc(g4['pooled_coverage'])} of days, averaged over the cities; "
+          f"{of(k4, g4['cities'])} {'city was' if k4 == 1 else 'cities were'} within the registered band of {pc(lo)} to {pc(hi)}.")
     rose = g5["top_over_bottom"] is not None and g5["top_over_bottom"] > 1
     s4 = (f"Its errors were {'larger' if rose else 'not larger'} on the days least like Thailand's: the least-alike "
           f"fifth of days had a typical error {g5['top_over_bottom']:.2f} times the most-alike fifth's.")

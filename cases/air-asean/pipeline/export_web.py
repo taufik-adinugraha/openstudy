@@ -213,7 +213,9 @@ def main() -> None:
     lead = W.lead(checks, chosen, stats)
     rung = chosen["rung"]
     win = dash["window"]
-    first_run = min((h["computed"] for c in checks.values() for h in c.get("run_history") or []), default=None)
+    run1_fit = load(D / "run1", "fit.json") if not a.dev else None
+    first_run = (run1_fit or fit).get("started")
+    this_run = fit.get("started")
 
     # ── checks, one entry per registered check ──────────────────────────────────────────────
     decisions = {d["id"]: d for d in DF.DECISIONS}
@@ -282,6 +284,25 @@ def main() -> None:
          "live_polled_label": dlabel(f"{live['polled_from'][:4]}-{live['polled_from'][4:6]}-{live['polled_from'][6:8]}") if live.get("polled_from") else None, "live_archived_not_read": live.get("archived_not_read")}
     (OUT / "estimates.json").write_text(json.dumps(E, indent=1, ensure_ascii=False))
 
+    # ── the first run, before amendment A1, kept beside the amended one ─────────────────────
+    first = None
+    r1 = D / "run1"
+    if not a.dev and (r1 / "stats.json").exists():
+        s1, ch1, l1 = load(r1, "stats.json"), load(r1, "chosen.json"), load(r1, "ladder.json")
+        g1 = {g["id"]: load(r1, f"check_{g['id']}.json") for g in config.GATES}
+        now = {c["id"]: c for c in C}
+        first = {"freeze": s1["freeze"], "counts": s1["counts"], "chosen": ch1["rung"],
+                 "chosen_code": W.RUNGS[ch1["rung"]]["code"], "chosen_name": W.RUNGS[ch1["rung"]]["name"],
+                 "scored": l1["scored_station_days"],
+                 "gates": [{"id": i, "name": x["name"], "outcome": x["outcome"], "status": x["status"],
+                            "words": W.OUTCOME_WORDS[x["outcome"]], "finding": W.finding(x),
+                            "now_outcome": now[i]["outcome"], "now_status": now[i]["status"],
+                            "now_words": now[i]["words"], "changed": x["outcome"] != now[i]["outcome"]}
+                           for i, x in g1.items()],
+                 "cities": [{k: c.get(k) for k in ("city", "n", "rmse_m0", "rmse_m1", "rmse_m2", "mean_ground")}
+                            for c in l1["cities"]]}
+        first["n_changed"] = sum(g["changed"] for g in first["gates"])
+
     # ── summary: the answer, freshness, freeze ─────────────────────────────────────────────
     v1_last = df["geoscf"]["v1"]["last_day"]
     v2_last = df["geoscf"]["v2"]["last_day"]
@@ -293,6 +314,9 @@ def main() -> None:
          "freeze": {"digest": fr["digest"], "short": fr["digest"][:12], "frozen": fr.get("frozen"),
                     "frozen_label": (fr.get("frozen") or "").replace("T", " ").replace("Z", " UTC"), "freezes": len(freezes)},
          "first_run": first_run, "first_run_label": (first_run or "").replace("T", " ").replace("Z", " UTC"),
+         "this_run": this_run, "this_run_label": (this_run or "").replace("T", " ").replace("Z", " UTC"),
+         "first_freeze": {"digest": freezes[0]["digest"], "frozen_label": freezes[0]["frozen"].replace("T", " ").replace("Z", " UTC")}
+         if freezes else None,
          "prereg_commit": DF.PREREG_COMMIT, "phase_a_commit": DF.PHASE_A_COMMIT,
          "chosen": {**chosen, **W.RUNGS[rung], "m1_words": W.OUTCOME_WORDS[chosen["m1_outcome"]],
                     "m2_words": W.OUTCOME_WORDS[chosen["m2_outcome"]]},
@@ -304,6 +328,7 @@ def main() -> None:
          "pooled": ladder["pooled_station_days"], "air4thai_first_label": df["air4thai_first_label"],
          "before_training_label": dlabel(config.BEFORE_TRAINING), "start_label": dlabel(config.START),
          "end_label": dlabel(config.END), "does_not_show": W.DOES_NOT_SHOW,
+         "amendments": DF.AMENDMENTS, "first_run_record": first, "airnow_fault_ug": DF.AIRNOW_FAULT_UG,
          "check_names": {c["id"]: {"name": c["name"], **W.CHECK_PLAIN[c["id"]]} for c in C}}
     (OUT / "summary.json").write_text(json.dumps(S, indent=1, ensure_ascii=False))
 
