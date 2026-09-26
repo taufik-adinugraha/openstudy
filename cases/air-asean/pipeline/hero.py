@@ -33,19 +33,55 @@ import geoscf
 import util
 from util import log
 
-SEASON = ("2025-01-01", "2025-04-30")
-WHY = ("The season shown is January to April 2025, the most recent one with all three layers on every day: GEOS-CF "
-       "has no data from 3 January to 1 February 2026.")
+SEASON = ("2025-01-01", "2025-04-30")          # searched; the map ends on the last day any monitor reported
 BOX = (92.0, 5.0, 110.0, 25.0)            # west, south, east, north
 OFFSET_H = 7.0
 FIRE_D = 0.1
-BREAKS = [0, 12, 25, 37.5, 55, 75, 100, 150]
+BREAKS = [0, 12, 25, 37.5, 55, 75, 100]          # seven classes; the last is 100 and above
 WEB = config.CASE_DIR / "web"
 CACHE = config.DATA_DIR / "hero"
 
 
 def b64(a: np.ndarray) -> str:
     return base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
+
+
+def classes(v: np.ndarray) -> np.ndarray:
+    """µg/m³ -> colour class 0..6 (255 = no value). The page draws classes only, so only classes are published."""
+    out = np.full(v.shape, 255, np.uint8)
+    ok = np.isfinite(v)
+    out[ok] = np.clip(np.searchsorted(np.array(BREAKS[1:]), v[ok], side="right"), 0, len(BREAKS) - 1)
+    return out
+
+
+def rle(a: np.ndarray) -> str:
+    """Run-length pairs (class, run <= 255), base64."""
+    out = bytearray()
+    a = a.ravel()
+    i = 0
+    while i < len(a):
+        j = i
+        while j + 1 < len(a) and a[j + 1] == a[i] and j + 1 - i < 255:
+            j += 1
+        out += bytes([int(a[i]), j - i + 1])
+        i = j + 1
+    return base64.b64encode(bytes(out)).decode()
+
+
+def varint_deltas(cells: np.ndarray) -> str:
+    """Sorted cell indices as delta-coded 7-bit varints, base64."""
+    out = bytearray()
+    prev = 0
+    for c in np.sort(cells.astype(np.int64)):
+        d = int(c - prev)
+        prev = int(c)
+        while True:
+            b = d & 0x7F
+            d >>= 7
+            out.append(b | (0x80 if d else 0))
+            if not d:
+                break
+    return base64.b64encode(bytes(out)).decode()
 
 
 def field(first: pd.Timestamp, last: pd.Timestamp) -> tuple[np.ndarray, dict]:
@@ -180,10 +216,11 @@ def main() -> None:
             & sd["lon"].between(BOX[0], BOX[2]) & sd["lat"].between(BOX[1], BOX[3])]
     st = sd.groupby("station_id").agg(lat=("lat", "first"), lon=("lon", "first"), city=("city", "first")).reset_index()
     idx = {s: k for k, s in enumerate(st["station_id"])}
-    mon = np.full((ndays, len(st)), 255, np.uint8)
+    monv = np.full((ndays, len(st)), np.nan)
     for r in sd.itertuples():
-        mon[(r.date - first).days, idx[r.station_id]] = min(254, int(round(r.pm25)))
-    grid = np.where(np.isfinite(fld), np.clip(np.round(fld), 0, 254), 255).astype(np.uint8)
+        monv[(r.date - first).days, idx[r.station_id]] = r.pm25
+    mon = classes(monv)
+    grid = classes(fld.astype(float))
     # optional: the chosen model's estimate at each monitor, never fitted on that monitor's own unit (Thai
     # out-of-fold, or held-out city), shown by a toggle beside the measured value. Only when a trained rung
     # was chosen by the registered rule; GEOS-CF raw is already the field.
@@ -197,28 +234,43 @@ def main() -> None:
             e = pd.concat([pd.read_parquet(mdir / "thai_oof.parquet", columns=cols),
                            pd.read_parquet(mdir / "heldout.parquet", columns=cols)], ignore_index=True)
             e = e[(e["date"] >= first) & (e["date"] <= last) & e["station_id"].isin(idx) & e[rung].notna()]
-            est = np.full((ndays, len(st)), 255, np.uint8)
+            estv = np.full((ndays, len(st)), np.nan)
             for r in e.itertuples():
-                est[(r.date - first).days, idx[r.station_id]] = min(254, int(round(max(0.0, getattr(r, rung)))))
+                estv[(r.date - first).days, idx[r.station_id]] = max(0.0, getattr(r, rung))
+            est = classes(estv)
             toggle = {"rung": rung, "code": {"m1": "M1", "m2": "M2"}[rung], "freeze_digest": ch.get("freeze_digest")}
     stats = []
     for d in range(ndays):
         v = mon[d][mon[d] != 255].astype(float)
         vals = sd.loc[sd["date"] == first + pd.Timedelta(days=d), "pm25"]
         day = (first + pd.Timedelta(days=d)).date().isoformat()
-        ea = int(((est[d] != 255) & (est[d] > config.EXCEED_UG)).sum()) if est is not None else None
+        ea = int((estv[d][np.isfinite(estv[d])] > config.EXCEED_UG).sum()) if est is not None else None
         er = int((est[d] != 255).sum()) if est is not None else None
         stats.append({"date": day, "label": util_label(day), "reporting": int(len(vals)), "est_above": ea, "est_reporting": er,
                       "above": int((vals > config.EXCEED_UG).sum()), "median": float(vals.median()) if len(vals) else None,
                       "gcf_mean": float(np.nanmean(fld[d])) if np.isfinite(fld[d]).any() else None, "fires": fcount[d]})
+    # the map ends on the last day any monitor reported (OpenAQ's Thai record has a gap after it)
+    last_rep = max(d for d in range(ndays) if stats[d]["reporting"] > 0)
+    ndays = last_rep + 1
+    stats, grid, mon, fr, fcount = stats[:ndays], grid[:ndays], mon[:ndays], fr[:ndays], fcount[:ndays]
+    if est is not None:
+        est = est[:ndays]
+    med = float(np.median([s["reporting"] for s in stats]))
+    for s in stats:
+        s["sparse"] = s["reporting"] < 0.5 * med
+    last = (first + pd.Timedelta(days=ndays - 1)).date().isoformat()
+    cov = json.loads((config.DATA_DIR / "coverage.json").read_text())
+    gap = next((r for r in cov["predictors"]["gcf_absent_runs"] if r["from"] > SEASON[1]), None)
     pk = max(range(ndays), key=lambda d: (stats[d]["above"], stats[d]["median"] or 0))
     fg = {"lat0": BOX[1], "lon0": BOX[0], "d": FIRE_D, "nlat": int(round((BOX[3] - BOX[1]) / FIRE_D)),
           "nlon": int(round((BOX[2] - BOX[0]) / FIRE_D))}
-    big = {"box": BOX, "days": ndays, "offset_h": OFFSET_H, "scale": {"breaks": BREAKS, "encoding": "uint8 µg/m³, 255 = none"},
-           "grid": {**{k: ginfo[k] for k in ("lat0", "lon0", "d", "nlat", "nlon")}, "days": [b64(grid[d]) for d in range(ndays)]},
-           "fire_grid": fg, "fires": [b64(x) for x in fr], "stations": [[round(a, 3), round(b, 3)] for a, b in zip(st["lat"], st["lon"])],
-           "monitors": [b64(mon[d]) for d in range(ndays)], "stats": [{"label": s["label"], "above": s["above"],
-                                                                       "reporting": s["reporting"]} for s in stats],
+    big = {"box": BOX, "days": ndays, "offset_h": OFFSET_H,
+           "scale": {"breaks": BREAKS, "encoding": "colour class 0-6, 255 = none; grid run-length coded; fires delta varints"},
+           "grid": {**{k: ginfo[k] for k in ("lat0", "lon0", "d", "nlat", "nlon")}, "days": [rle(grid[d]) for d in range(ndays)]},
+           "fire_grid": fg, "fires": [varint_deltas(x) for x in fr],
+           "stations": [[round(a, 2), round(b, 2)] for a, b in zip(st["lat"], st["lon"])],
+           "monitors": [b64(mon[d]) for d in range(ndays)],
+           "stats": [{"label": s["label"], "above": s["above"], "reporting": s["reporting"], "sparse": s["sparse"]} for s in stats],
            "peak": {"index": pk}, "outline": outline()}
     if est is not None:
         big["estimates"] = [b64(est[d]) for d in range(ndays)]
@@ -228,13 +280,17 @@ def main() -> None:
             x["est_reporting"] = stats[k]["est_reporting"]
     (WEB / "public" / "data").mkdir(parents=True, exist_ok=True)
     (WEB / "public" / "data" / "hero.json").write_text(json.dumps(big, separators=(",", ":")))
-    small = {"season": {"first": SEASON[0], "last": SEASON[1], "first_label": util_label(SEASON[0]),
-                        "last_label": util_label(SEASON[1]), "why": WHY, "version": "v1"},
+    small = {"season": {"first": SEASON[0], "last": last, "first_label": util_label(SEASON[0]),
+                        "last_label": util_label(last), "searched_to_label": util_label(SEASON[1]), "version": "v1",
+                        "next_gcf_gap": {"from_label": util_label(gap["from"]), "to_label": util_label(gap["to"])} if gap else None,
+                        "median_reporting": med, "sparse_days": int(sum(s["sparse"] for s in stats))},
              "days": ndays, "exceed_ug": config.EXCEED_UG, "fire_ring_km": max(config.FIRE_RINGS_KM),
              "scale": {"breaks": BREAKS}, "monitors": int(len(st)),
              "peak": {"index": pk, **stats[pk]}, "fires_total": int(sum(fcount)), "stats": stats,
              "grid": {k: ginfo[k] for k in ("d", "nlat", "nlon", "hours", "cell_days_short")}, "box": BOX,
              "toggle": toggle}
+    small["stats"] = [{**s, "median": (None if s["median"] is None else round(s["median"], 1)),
+                       "gcf_mean": (None if s["gcf_mean"] is None else round(s["gcf_mean"], 1))} for s in small["stats"]]
     (WEB / "src" / "data" / "hero.json").write_text(json.dumps(small, indent=1))
     size = (WEB / "public" / "data" / "hero.json").stat().st_size
     log(f"hero: {ndays} days, {len(st)} monitors, {sum(fcount):,} fire detections; peak {stats[pk]['date']} "
