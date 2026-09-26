@@ -108,6 +108,10 @@ def short(d: str) -> str:
 
 
 NO_LICENCE = "no licence stated; cited"
+# The owner stopped the research server on 2026-09-26 for weeks or longer, so live.py's daily Java check last ran
+# that morning and no new first calls are logged. The pages say so while this is set; set it to None when the
+# daily check runs again.
+LIVE_PAUSED_SINCE = "2026-09-26"
 SOURCES = [
     {"key": "chirps", "what": "Rainfall: CHIRPS v3, 5-day and daily, final and preliminary; the daily fields split each "
                               "5-day total by ERA5's daily ratios (final) or IMERG Late's (preliminary)",
@@ -422,7 +426,8 @@ def main() -> None:
     c = calls()
     jv = mon.get("java") or {}
     (WEB / "first_calls.json").write_text(json.dumps({"calls": c, "n": len(c), "log_commit": jv.get("log_commit"),
-                                                      "log_sha256": jv.get("log_sha256"), "as_of": jv.get("run")},
+                                                      "log_sha256": jv.get("log_sha256"), "as_of": jv.get("run"),
+                                                      "paused_since": LIVE_PAUSED_SINCE},
                                                      indent=1, ensure_ascii=False))
     src = DATA / "live" / "first_calls.csv"
     if src.exists():

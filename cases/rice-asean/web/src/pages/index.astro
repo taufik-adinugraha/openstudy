@@ -85,7 +85,7 @@ const RESULT: Record<string, string> = {
   "G-R7": Object.entries(R7).map(([k, c]: any) => `${S.pilots[k].name.split(",")[0]}: r ${f2(c.r)} over ${c.n_months} months`).join("; ") + ".",
   "G-R8": `The model counts ${f2(D("G-R8").model_mean_crops)} crops a year on the area's rice fields; the official figure for the province is ${f2(D("G-R8").official_intensity)}; the gap is ${f2(D("G-R8").gap, 3)}.`,
   "G-R9": Object.entries(D("G-R9").clauses || {}).map(([k, c]: any) => `${S.pilots[k].name.split(",")[0]}: ${c.matched_share == null ? "no events" : pct(c.matched_share)} matched, median ${c.median_abs_days == null ? "none" : days(Math.round(c.median_abs_days))}`).join("; ") + ".",
-  "G-R10": `${D("G-R10").calls === 0 ? "No early start date has been recorded yet, so none can be scored" : `${cap(word(D("G-R10").calls))} early start date${D("G-R10").calls === 1 ? "" : "s"} recorded so far; ${word(D("G-R10").scorable)} can be scored`}; ${T("G-R10").min_regencies} are needed.`,
+  "G-R10": `${D("G-R10").calls === 0 ? "No early start date has been recorded yet, so none can be scored" : `${cap(word(D("G-R10").calls))} early start date${D("G-R10").calls === 1 ? "" : "s"} recorded so far; ${word(D("G-R10").scorable)} can be scored`}; ${T("G-R10").min_regencies} are needed.${FC.paused_since ? " The daily check is paused, so no new dates are being recorded." : ""}`,
 };
 const published = S.published;
 const tiles = {
@@ -129,7 +129,9 @@ const STATUS_WORD: Record<string, string> = { onset: "started", onset_provisiona
         <h1>Rice Season Watch</h1>
         <p class="lede">{C.answer}</p>
         <p class="snap">As published on {day(published, { year: true })}. The dates north of the equator are a snapshot on rain
-        to {day(lastRain, { year: true })}; Java's come from the daily check of {day(J.run, { year: true })}.</p>
+        to {day(lastRain, { year: true })}; Java's come from the daily check of {day(J.run, { year: true })}.{FC.paused_since
+        ? ` The daily check of Java's rain last ran on ${day(FC.paused_since, { year: true })} and is paused, so no new start dates are being recorded.`
+        : ""}</p>
         <section class="hero-vis" aria-labelledby="hv-a">
           <h2 id="hv-a" class="hv-h">The rains arriving</h2>
           <HeroRains H={HR} idp="hero-rains" thaiNote={thaiNote} />

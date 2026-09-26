@@ -204,10 +204,12 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
         also use winds, which rain data cannot show. Compare our dates with each other, not with the agency's calendar.</p>
 
         <h2>Can the early start dates be trusted?</h2>
-        <p>We do not know yet. Each day a program checks Java's rain and saves the first date it gives for the start of the rains
-        in each regency or city. {FC.n === 0 ? "No date has been saved yet this season." : `It has saved ${FC.n} so far.`} Each date
+        <p>We do not know yet. {FC.paused_since
+          ? `A program checked Java's rain every day, saving the first date it gave for the start of the rains in each regency or city, until ${day(FC.paused_since, { year: true })}. It is paused, so no new dates are being saved.`
+          : "Each day a program checks Java's rain and saves the first date it gives for the start of the rains in each regency or city."}
+        {" "}{FC.n === 0 ? (FC.paused_since ? "No date was saved before the pause." : "No date has been saved yet this season.") : `It has saved ${FC.n} so far.`} Each date
         will be compared with the final rain data when they arrive. The check needs {r10.min_regencies} of them, at the latest by
-        {" "}{day(r10.deadline, { year: true })}.</p>
+        {" "}{day(r10.deadline, { year: true })}{FC.paused_since ? ", so it can be scored only if the daily check resumes in time" : ""}.</p>
 
         <section class="limits">
           <h2>What this does not show</h2>
