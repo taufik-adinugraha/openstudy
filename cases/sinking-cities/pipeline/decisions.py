@@ -159,4 +159,15 @@ DECISIONS = [
      "internal": ("licsbas_run.run_0203_batched (GEOC_batch symlinks, run_stats batched_0203.pairs_done); "
                   "hyp3_mintpy deletes inputs/ifgramStack.h5 after invert_network; queue waits for disk "
                   "reserved for pending HyP3 downloads (disk_guard.py).")},
+
+    {"id": "B4a", "date": "2026-09-26", "amends": "B4", "before": "any HyP3 order was placed again",
+     "choice": (
+         "Some HyP3 orders fail for reasons outside the case: on 26 September, 38 of the first Bangkok orders failed "
+         "because ASF's burst service answered 'service unavailable', and HyP3 did not return their credits. A failed "
+         "order is placed once more, unchanged, at the head of the next month's orders. A pair that fails twice is "
+         "listed and left out, as an unreadable LiCSAR pair is. A stack is inverted once every pair has either been "
+         "processed or failed twice."),
+     "why": ("Without a rule for failed orders a stack could never count as complete; one retry recovers passing "
+             "service errors without letting failures crowd out the next month's stacks."),
+     "internal": "hyp3_submit.py --retry-failed; hyp3_mintpy completeness = planned pairs minus pairs with >= 2 failed jobs."},
 ]

@@ -40,6 +40,18 @@ def main() -> None:
         if d.is_dir() and (d / "done").exists():
             parts = d.name.split("_")
             have[f"{parts[4]}_{parts[5]}"] = d
+    # B4a: a pair whose orders failed twice is left out and listed
+    jobs = [json.loads(ln) for ln in (config.DATA / "hyp3_jobs.jsonl").read_text().splitlines()]
+    fet = config.DATA / "hyp3" / "fetched.jsonl"
+    failed_ids = {json.loads(ln)["job_id"] for ln in fet.read_text().splitlines()
+                  if json.loads(ln).get("status") == "failed"} if fet.exists() else set()
+    fails: dict = {}
+    for j in jobs:
+        if j["site"] == a.site and j["track"] == a.track and j["job_id"] in failed_ids:
+            k = f"{j['ref_date'].replace('-', '')}_{j['sec_date'].replace('-', '')}"
+            fails[k] = fails.get(k, 0) + 1
+    failed_twice = sorted(k for k, n in fails.items() if n >= 2 and k in want)
+    want -= set(failed_twice)
     missing = sorted(want - set(have))
     if missing:
         raise SystemExit(f"{a.site} {a.track} {a.window}: {len(missing)} of {len(want)} pairs not fetched yet")
@@ -91,6 +103,7 @@ mintpy.compute.numWorker    = 1
     write_json(work / "run_stats.json", {"site": a.site, "track": a.track, "window": a.window, "started": t0,
                                           "finished": utcnow(), "pairs": len(want), "excluded_loop": len(bad),
                                           "excluded_out_of_window": len(out_of_window), "ifgram_stack_bytes_deleted": ifg_bytes,
+                                          "left_out_failed_twice": failed_twice,
                                           "gacos_share": share, "gacos": "applied after inversion" if share >= 0.90
                                           else "not applied: share below 90%, stack flagged"})
     print(f"[mintpy] {a.site} {a.track} {a.window} done", flush=True)
