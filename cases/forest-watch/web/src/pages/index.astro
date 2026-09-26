@@ -76,7 +76,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </div>
 
       <div class="hero-copy">
-        <span class="brandrow"><a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a><span class="stamp">CASE H · FOREST &amp; COMMODITY WATCH</span></span>
+        <span class="brandrow"><a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a><span class="stamp">FOREST &amp; COMMODITY WATCH</span></span>
         <h1>The forest moved last&nbsp;week.<br /><em>How close did it come to a supply chain?</em></h1>
         <p class="lede">Radar sees through the monsoon. Every week, Sentinel-1 flags forest that
         has just been cleared somewhere across the archipelago. Global Forest Watch shows you
@@ -143,7 +143,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         <p class="sowhat reveal"><b>So what.</b> A single headline hectare figure is unusable for
         compliance. The rest of this page therefore never reports a number without the definition,
-        the sensor and the version string attached to it. We have since put a number on the gap:
+        the sensor and the version string attached to it. The gap has a number:
         <b id="plantshare">—</b> of Indonesia's tree-cover loss since 2001 falls inside land already
         mapped as plantation, which is loss but not deforestation. The
         <a href="./article#s4">technical article</a> shows the year-by-year split.</p>
@@ -156,7 +156,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <h2>What the radar saw</h2>
           <p class="ch-lede">RADD reads Sentinel-1 backscatter, so cloud is irrelevant — the
           reason a radar-first alert layer is the only credible weekly monitor in the wet tropics.
-          We decode the raw <code>date_conf</code> tiles ourselves, group touching alert pixels into
+          We decode RADD's raw alert tiles ourselves, group touching alert pixels into
           disturbance <em>events</em>, and stitch events that straddle a processing seam so nothing
           is counted twice.</p>
         </div>
@@ -293,7 +293,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <div class="mapwrap">
             <div id="map"></div>
             <canvas id="mapcanvas"></canvas>
-            <span class="maptag" id="maptag" hidden>2-D canvas renderer</span>
+            <span class="maptag" id="maptag" hidden></span>
             <div class="mapkey" id="mapkey"></div>
           </div>
 
@@ -320,7 +320,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <div class="panel reveal">
           <div class="panel-head"><h3>Validation gates</h3>
           <p>Our hectares against Global Forest Watch's own server-side aggregation of the same
-          tiles over the same geometry — so the comparison isolates our plumbing.</p></div>
+          tiles over the same geometry — so the comparison tests only our own processing.</p></div>
           <div id="gates" class="gates"></div>
         </div>
 
@@ -329,8 +329,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <ol class="method-steps">
             <li><b>Decode.</b> RADD publishes <code>date_conf</code> as
             <code>confidence × 10000 + days since 2014-12-31</code>; 2&nbsp;= low, 3&nbsp;= high
-            confidence. We read the 10&nbsp;m tiles in 10,000&nbsp;px blocks so a 10-degree tile
-            (20&nbsp;GB uncompressed) never enters memory whole.</li>
+            confidence. The 10&nbsp;m tiles are processed in blocks; events that cross a block edge
+            are re-joined in the next step.</li>
             <li><b>Cluster.</b> 8-connected components over alert pixels; events smaller than
             0.5&nbsp;ha are dropped. Events crossing a block seam are re-joined with a union-find
             over the block edges, so a single clearing is one event, not two.</li>
@@ -348,8 +348,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         <div class="panel reveal">
           <div class="panel-head"><h3>Sources and licences</h3>
-          <p>Every stored layer is CC&nbsp;BY&nbsp;4.0 with no country carve-out. Licence strings are
-          read live from the API's own dataset metadata, not assumed.</p></div>
+          <p>Every stored layer is CC&nbsp;BY&nbsp;4.0 with no country carve-out. Each licence is
+          taken from the provider's own dataset record.</p></div>
           <div id="licences" class="lic"></div>
         </div>
 
@@ -374,8 +374,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <div class="ch-head reveal">
           <span class="ch-num">07</span>
           <h2>Audited adversarially, by its own author.</h2>
-          <p class="ch-lede">A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument.
-          It computes the base rate this page never had — half of Indonesia's alertable forest is
+          <p class="ch-lede">A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument, and one person reviews everything here. No one outside has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case.
+          It computes the base rate this page used to lack — half of Indonesia's alertable forest is
           already inside a mill catchment, so the linked share is a lift of {num(A.catchment.national["50"].lift_vs_domain, 2)}×, not a finding of
           near-universal palm linkage. It shows the mill-catchment flag is worth {num(prov("North Kalimantan").lift_50, 1)}× on the
           Kalimantan frontier and nothing at all in Riau, measures how much of Indonesia's
@@ -398,7 +398,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
     <footer class="foot">
       <p id="attrib"></p>
-      <span class="stamp dim" id="footstamp">AN OPENSTUDY.ID INSTRUMENT · PUBLIC DATA ONLY · NO CLIENT DATA</span>
+      <span class="stamp dim" id="footstamp">AN OPENSTUDY.ID INSTRUMENT · PUBLIC DATA ONLY</span>
     </footer>
 
     <div id="tip" class="tip" role="tooltip" hidden></div>
@@ -806,6 +806,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       const pendingBox = (el, title, why) => {
         el.innerHTML = `<div class="pending-box"><b>${title}</b>${why}</div>`;
       };
+      // The Universal Mill List writes UNKNOWN where no group is recorded.
+      const groupOf = (v) => (v == null ? "—" : String(v).toUpperCase() === "UNKNOWN" ? "not recorded" : v);
+      // Dataset ids carry their versions ("wur_radd_alerts v20260823"); readers get the name.
+      const DS_NAME = { radd: "RADD alerts", glad: "GLAD-L alerts", tcl30: "Hansen/UMD tree-cover loss",
+        palm: "SDPT planted trees", peat: "peatland extent", primary: "primary forest 2001",
+        mills: "Universal Mill List" };
+      const verOf = (v) => String(v ?? "").split(" ")[1] ?? "";
+      const named = (k, v) => `${DS_NAME[k] ?? String(v).split(" ")[0]}${verOf(v) ? " " + verOf(v) : ""}`;
 
       const grab = async (name) => {
         const r = await fetch(`${base}/data/${name}`, { cache: "no-cache" });
@@ -1001,7 +1009,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         document.getElementById("s-loss24").textContent = fmt(our24);
         if (dv?.gfw_tree_cover_loss_ha?.["2024"] != null)
           document.getElementById("s-loss24-src").textContent =
-            `our count · ${stats?.vintages?.tcl30 ?? "Hansen / UMD"} · ≥30% canopy`;
+            `our count · ${stats?.vintages?.tcl30 ? named("tcl30", stats.vintages.tcl30) : "Hansen/UMD tree-cover loss"} · ≥30% canopy`;
         document.getElementById("s-klhk24").textContent = fmt(dv?.klhk_ha?.["2024"]?.net ?? 175400);
         document.getElementById("divergence-note").textContent = dv?.explanation ?? "";
 
@@ -1013,7 +1021,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           gfw: dv?.gfw_tree_cover_loss_ha?.[y] ?? gfw[y] ?? null,
           klhkGross: klhk[y]?.gross ?? null, klhkNet: klhk[y]?.net ?? null,
         }));
-        if (!data.some((d) => d.gfw)) { pendingBox(host, "Divergence panel pending", "Loss totals are not exported yet."); return; }
+        if (!data.some((d) => d.gfw)) { pendingBox(host, "Divergence panel", "This part of the page did not load — please reload."); return; }
 
         // r must hold the value label drawn beyond each bar ('1,405,151 ha'), or the
         // longest bar's label runs past the viewBox and out of the card.
@@ -1109,20 +1117,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         const keepNat = review?.event_floor_keeps_national;
         const keep = keepNat ?? stats?.gates?.["G-H2"]?.event_floor_keeps_share_of_ha;
         const tiles = [
-          ["events detected", c ? fmt(c.n) : "—", c ? `≥ ${c.min_cluster_ha} ha · ${c.first_date} → ${c.last_date}` : "pipeline pending"],
+          ["events detected", c ? fmt(c.n) : "—", c ? `≥ ${c.min_cluster_ha} ha · ${c.first_date} → ${c.last_date}` : "—"],
           ["hectares in those events", c ? fmt(c.ha) : "—",
            keep != null ? `${pct(keep, 0)} of every alerted hectare nationally — the rest are detections below the ${c?.min_cluster_ha} ha event floor, and they sit further from mills than the ones we keep` : "geodetic pixel area, cos-latitude weighted"],
           ["inside a mill catchment or mapped palm", stats?.linkage ? pct(stats.linkage.linked_share, 1) : "—",
            review?.domain_base != null
              ? `of alerted hectares — against ${pct(review.domain_base, 1)} of all alertable forest, a lift of ${review.lift.toFixed(2)}×. Without the size floor it is ${pct(review.unfiltered_share, 1)}.`
              : "of alerted hectares — a floor, see below"],
-          ["on peat", stats?.linkage ? pct(stats.linkage.peat_share, 1) : "—", "Miettinen et al. via gfw_peatlands"],
+          ["on peat", stats?.linkage ? pct(stats.linkage.peat_share, 1) : "—", "Miettinen et al., via Global Forest Watch"],
         ];
         host.innerHTML = tiles.map(([lab, v, sub]) =>
           `<div class="tile"><b>${v}</b><span>${lab}<br><em style="opacity:.7">${sub}</em></span></div>`).join("");
 
         const chart = document.getElementById("ledger"), tabs = document.getElementById("ledger-tabs");
-        if (!ledger?.rows?.length) { pendingBox(chart, "Weekly ledger pending", "Run the alerts and export stages."); return; }
+        if (!ledger?.rows?.length) { pendingBox(chart, "Weekly ledger", "This part of the page did not load — please reload."); return; }
         const provs = Array.from(new Set(ledger.rows.map((r) => r.province)))
           .filter((p) => p !== "Offshore / unattributed");
         const totals = new Map();
@@ -1251,7 +1259,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           `<div class="flag"><b>${v != null ? pct(v, 1) : "—"}</b><span>of alerted hectares ${lab}<br><em style="opacity:.85">${note}</em></span></div>`).join("");
 
         const chart = document.getElementById("linkchart"), tabs = document.getElementById("link-tabs");
-        if (!linkage?.rows?.length) { pendingBox(chart, "Linkage composition pending", "Run the link and export stages."); return; }
+        if (!linkage?.rows?.length) { pendingBox(chart, "Linkage composition", "This part of the page did not load — please reload."); return; }
         const tot = d3.rollup(linkage.rows, (v) => d3.sum(v, (r) => d3.sum(CLS_ORDER, (k) => r[k] ?? 0)), (r) => r.province);
         const provs = Array.from(tot.keys()).filter((p) => p !== "Offshore / unattributed")
           .sort((a, b) => tot.get(b) - tot.get(a));
@@ -1343,7 +1351,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             seven times the hectares that exist. Read the column as a screening order, not as a
             quantity of clearing attributable to each mill.`;
         if (!mills?.rows?.length) {
-          pendingBox(tbl, "Mill pressure pending", "Run the link and export stages.");
+          pendingBox(tbl, "Mill pressure", "This part of the page did not load — please reload.");
           return;
         }
         const rowsD = mills.rows.filter((m) => m.latitude != null && m.longitude != null);
@@ -1401,7 +1409,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           if (best >= 0) {
             const m = rowsD[best];
             showTip(ev, `<b>${m.mill_name ?? "Unnamed mill"}</b>` + rows([
-              ["group", m.parent_com ?? "—"],
+              ["group", groupOf(m.parent_com)],
               ["province", m.province ?? "—"],
               ["alert pressure", fmt(m.alert_ha_12m, 1) + " ha / 12 m"],
               ["events", fmt(m.alert_clusters_12m)],
@@ -1415,7 +1423,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         const top = rowsD.slice().sort((a, b) => (b.alert_ha_12m ?? 0) - (a.alert_ha_12m ?? 0)).slice(0, 40);
         tbl.innerHTML = `<table><thead><tr><th>Mill</th><th>Group</th><th>Province</th>
           <th style="text-align:right">Alert ha</th></tr></thead><tbody>${top.map((m, i) =>
-          `<tr class="${i < 5 ? "hot" : ""}"><td>${m.mill_name ?? "—"}</td><td>${m.parent_com ?? "—"}</td>
+          `<tr class="${i < 5 ? "hot" : ""}"><td>${m.mill_name ?? "—"}</td><td>${groupOf(m.parent_com)}</td>
            <td>${m.province ?? "—"}</td><td class="n">${fmt(m.alert_ha_12m, 0)}</td></tr>`).join("")}</tbody></table>`;
       }
 
@@ -1503,7 +1511,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               <dt>high conf.</dt><dd>${pct(r.hi_share, 0)} of pixels</dd>
               <dt>inside palm</dt><dd>${pct(r.palm_share, 0)} of pixels</dd>
               <dt>nearest mill</dt><dd>${r.nearest_mill ?? "—"}</dd>
-              <dt>mill group</dt><dd>${r.nearest_mill_group ?? "—"}</dd>
+              <dt>mill group</dt><dd>${groupOf(r.nearest_mill_group)}</dd>
               <dt>distance</dt><dd>${fmt(r.mill_dist_km, 1)} km</dd>
               <dt>RSPO status</dt><dd>${r.nearest_mill_rspo ?? "—"}</dd>
               <dt>centroid</dt><dd>${r.lat.toFixed(3)}, ${r.lon.toFixed(3)}</dd>
@@ -1631,8 +1639,6 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           cv.style.display = "none"; mapDiv.style.display = "block";
         } else {
           cv.style.display = "block"; mapDiv.style.display = "none";
-          document.getElementById("maptag").hidden = false;
-          document.getElementById("maptag").textContent = "2-D canvas renderer · full function";
         }
         layout();
         addEventListener("resize", () => { layout(); render(); }, { passive: true });
@@ -1709,8 +1715,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 num += ` Every province-year above ${fmt(r.materiality_floor_ha)} ha of loss
                   (${fmt(r.n_material)} of ${fmt(r.n_comparisons)}) is inside tolerance, worst
                   ${r.max_abs_pct_diff_material?.toFixed(2)} % — so the exceedance is a rounding
-                  artefact at the floor of the measurement, not a plumbing error. The gate is
-                  reported as it computed, not re-cut to pass.`;
+                  artefact at the floor of the measurement, not a processing error. The check is
+                  reported as computed, not loosened to pass.`;
             }
           }
           if (id === "G-H2" && r?.max_abs_pct_diff != null)
@@ -1736,7 +1742,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                    ${pct(review.riau_base, 0)} could have failed.`
                 : "most of Riau's alertable forest is inside a mill catchment already."}
               Nationally the lift is ${review?.lift != null ? review.lift.toFixed(2) + "×" : "—"}.
-              The check is retained as a plumbing sanity test, not as evidence about palm.`;
+              The check is kept as a test of the processing, not as evidence about palm.`;
           }
           if (!num) num = r?.reason ? `Not evaluated: ${r.reason}` : "Not evaluated yet.";
           return `<div class="gate"><span class="id">CHECK ${Object.keys(DESC).indexOf(id) + 1}</span>
@@ -1753,7 +1759,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const cite = m ? (C[m.key] ?? "") : (ds.includes("mill") ? (C.mills ?? "") : "");
           return `<div class="lic-row"><code>${ds}${m?.ver ? " " + m.ver : ""}</code>
             <span class="lc">${l}</span><span class="cite">${cite}</span></div>`;
-        }).join("") || `<div class="pending-box">Licence ledger not exported yet.</div>`;
+        }).join("") || `<div class="pending-box">This part of the page did not load — please reload.</div>`;
 
         const rj = document.getElementById("rejected");
         rj.innerHTML = Object.entries(stats?.rejected_sources ?? {})
@@ -1765,7 +1771,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           "Concession outlines are not stored or redistributed; see the concession statement above.",
         ].join(" · ");
         const stamp = document.getElementById("footstamp");
-        stamp.textContent = `AN OPENSTUDY.ID INSTRUMENT · PUBLIC DATA ONLY · ${Object.values(V).join(" · ")}` +
+        stamp.textContent = `AN OPENSTUDY.ID INSTRUMENT · PUBLIC DATA ONLY · ${Object.entries(V).map(([k, v]) => named(k, v)).join(" · ")}` +
           (stats?.generated ? ` · GENERATED ${stats.generated}` : "");
       }
     </script>
@@ -1802,7 +1808,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

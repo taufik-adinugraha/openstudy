@@ -207,8 +207,8 @@ def gate_h2(prov: gpd.GeoDataFrame, linked: pd.DataFrame) -> dict:
             "event_floor_keeps_share_of_ha": keep,
             "note": "compared on unfiltered alert hectares, because GFW's aggregation counts "
                     f"every alert pixel. The >= 0.5 ha event floor keeps {keep:.0%} of those "
-                    "hectares in these three provinces (the national figure is computed in "
-                    "pipeline/baserate.py and published on the page) — stated, not netted out",
+                    "hectares in these three provinces (the national figure is computed separately "
+                    "and published on the page) — stated, not netted out",
             "comparator": f"{spec['dataset']} {spec['version']} raster analysis over the same "
                           "province geometry",
             "errors": fails, "rows": _nan_safe(df.to_dict("records"))}
@@ -223,7 +223,8 @@ def gate_h3(linked: pd.DataFrame) -> dict:
             "threshold": config.GATE_GLAD_AGREEMENT, "agreement_share": share,
             "n_clusters": int(len(big)), "window_days": config.GLAD_AGREEMENT_DAYS,
             "note": "GLAD-L is optical and 30 m; under persistent cloud it legitimately misses "
-                    "what radar sees, so a shortfall is evidence about sensors, not a bug"}
+                    "what radar sees, so a shortfall is evidence about sensors, not an error in "
+                    "this case's processing"}
 
 
 def gate_h4(linked: pd.DataFrame) -> dict:

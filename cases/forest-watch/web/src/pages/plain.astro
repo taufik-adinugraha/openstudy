@@ -74,6 +74,13 @@ const S = P.say;
 const BM = BMK as any;
 const share = (x: number) => `${Math.round(x * 100)}%`;
 const n = (x: number) => Math.round(x).toLocaleString("en-US");
+// A dataset version ("wur_radd_alerts v20260823", "... v202508") read as a date.
+const verDate = (s: string) => {
+  const m = String(s).match(/v(\d{4})(\d{2})(\d{2})?$/);
+  if (!m) return String(s);
+  return new Date(Date.UTC(+m[1], +m[2] - 1, m[3] ? +m[3] : 1)).toLocaleDateString("en-GB",
+    { ...(m[3] ? { day: "numeric" as const } : {}), month: "long", year: "numeric", timeZone: "UTC" });
+};
 const f1 = (x: number) => x.toFixed(1);
 // Two decimals in the ratio columns, because the same ratio is quoted in the prose to
 // two decimals and one page must not print one number two ways.
@@ -842,8 +849,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           {" "}{S.n_rejected_sources} data sources that were rejected on their licence
           terms are on <a href={`${CASE_BASE}/article/`}>the technical article</a>, and the
           {" "}<a href={`${CASE_BASE}/`}>technical dashboard</a> carries the full event table and the
-          statistics behind it. Every figure here is read from the same record as those,
-          so they cannot drift apart.
+          statistics behind it. Every figure here comes from the same results as those pages,
+          so they cannot disagree.
         </p>
 
         {__glossary.length > 0 && (
@@ -865,14 +872,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <a href="/">openstudy.id</a>
         </p>
         <p class="foot">
-          Clearing alerts from {S.vintage_radd}; mills from {S.vintage_mills}.
+          Clearing alerts from RADD (the {verDate(S.vintage_radd)} version); mills from the
+          Universal Mill List ({verDate(S.vintage_mills)}).
           {" "}{n(S.n_events)} separate clearings totalling {n(S.total_ha)} hectares
           between {S.first_date} and {S.last_date}, clipped to Indonesian province
           polygons — {n(S.dropped_ha)} hectares fell in neighbouring countries and were
           dropped rather than counted as Indonesian. The base rate is a systematic sample
-          of the watched forest at {P.lattice_m} m spacing. Province outlines simplified
-          to {n(P.tolerance_m)} m for the web from the same geometry the analysis used:
-          {" "}{n(P.points_before)} points to {n(P.points_after)}. Written to be read
+          of the watched forest at {P.lattice_m} m spacing. Province outlines are simplified
+          for display (to {n(P.tolerance_m)} m) from the same boundaries the analysis used.
+          Written to be read
           without a background in radar or statistics; nothing was rounded to make a
           point.
         </p>

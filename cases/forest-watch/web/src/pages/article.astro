@@ -23,6 +23,8 @@ const TEAL = "#4BB8A9", SLATE = "#7C93B8", RUBBER = "#8F6FB0";
 const INK = "#E7ECE6", MUTED = "#93A394", GRID = "#243025";
 
 const pct = (x: number | null, d = 1) => (x == null ? "—" : `${(x * 100).toFixed(d)}%`);
+// Dataset ids carry their versions ("wur_radd_alerts v20260823"); prose names the dataset.
+const ver = (v: string) => String(v ?? "").split(" ")[1] ?? "";
 const num = (x: number | null, d = 0) =>
   x == null ? "—" : x.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d });
 const mha = (x: number | null, d = 2) => (x == null ? "—" : `${(x / 1e6).toFixed(d)} Mha`);
@@ -388,7 +390,7 @@ function fig10() {
       <text x="${W - Rm + 10}" y="${y + 19}" fill="${MUTED}" font-size="11" font-family="var(--font-data)">${d >= 0 ? "+" : ""}${d.toFixed(2)}%</text>`;
   }).join("");
   return `<svg viewBox="0 0 ${W} ${Hh}" class="fig" role="img" aria-label="Our independently recomputed hectares against Global Forest Watch's own published totals, agreeing to under one percent in all four comparisons">
-    <rect x="${Lm}" y="14" width="10" height="10" rx="2" fill="${LOSS}"/><text x="${Lm + 15}" y="23" fill="${MUTED}" font-size="10.5">this pipeline, recomputed from the tiles</text>
+    <rect x="${Lm}" y="14" width="10" height="10" rx="2" fill="${LOSS}"/><text x="${Lm + 15}" y="23" fill="${MUTED}" font-size="10.5">this case, recomputed from the tiles</text>
     <rect x="${Lm + 250}" y="14" width="10" height="10" rx="2" fill="${TEAL}"/><text x="${Lm + 265}" y="23" fill="${MUTED}" font-size="10.5">GFW published</text>
     ${body}
   </svg>`;
@@ -455,7 +457,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">TECHNICAL ARTICLE · <span class="nb">{A.vintages.radd}</span></span>
+      <span class="stamp dim">TECHNICAL ARTICLE · <span class="nb">RADD ALERTS {ver(A.vintages.radd)}</span></span>
     </header>
 
     <main id="content">
@@ -469,7 +471,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         every other number on the page.</p>
         <div class="byline">
           <span>openstudy.id</span>
-          <span>{A.vintages.radd}</span>
+          <span>RADD alerts {ver(A.vintages.radd)}</span>
           <span>{num(R.events)} events · {num(R.ha)} ha</span>
         </div>
       </div>
@@ -520,12 +522,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         hectare, and the per-mill pressure the page ranks sums to <b>{ID.double_count}×</b> the
         hectares that exist. Separately, <b>{pct(L.grand_plantation_share, 1)}</b> of Indonesia's
         {mha(L.grand_total_ha)} of {lossYears} tree-cover loss falls inside land already mapped as
-        plantation — the loss-is-not-deforestation gap, measured rather than asserted. The pipeline
+        plantation — the loss-is-not-deforestation gap, measured rather than asserted. The processing
         itself reconciles: our recomputed primary-forest loss lands within
         {L.primary_reconciliation_pct["2024"]}% of GFW's published Indonesian figure.</p>
         <p><b>Conclusion.</b> This is a <i>triage</i> instrument, not an <i>attribution</i>
         instrument. Read as "which weeks and which frontiers deserve a look", it is strong and
-        unusually well plumbed. Read as "three-quarters of this clearing belongs to the palm supply
+        carefully built. Read as "three-quarters of this clearing belongs to the palm supply
         chain", it says less than it appears to, and in the palm heartland it says nothing at all.</p>
       </section>
 
@@ -547,7 +549,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         of every mill on the Universal Mill List, and against peat and primary forest. The headline
         that falls out — {pct(R.linked_share_ha, 1)} of alerted hectares linked to palm or a mill — is
         the number a compliance desk would quote.</p>
-        <p>Three separate questions hide inside it, and the page answers only the first.
+        <p>Three separate questions hide inside it, and the page answered only the first.
         <b>Where</b> was forest disturbed? <b>How unusual</b> is it that the disturbance sits inside a
         catchment? And <b>who</b>, if anyone, caused it? The first is measurement. The second needs a
         denominator. The third needs a chain of custody that no proximity test can supply. This
@@ -577,7 +579,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s3">
         <h2><span class="num">3</span> Data, and what the instrument actually is</h2>
-        <p><b>Alerts.</b> {A.vintages.radd} — Sentinel-1 C-band radar, {LIT.radd.revisitLo}–{LIT.radd.revisitHi}
+        <p><b>Alerts.</b> RADD alerts {ver(A.vintages.radd)} — Sentinel-1 C-band radar, {LIT.radd.revisitLo}–{LIT.radd.revisitHi}
         day revisit, {LIT.radd.mmuHa} ha minimum mapping unit, unaffected by cloud
         (<a href="#ref-reiche">Reiche et al. 2021</a>, who validate confirmed alerts at
         {pct(LIT.radd.falsePos, 0)} false positives and {pct(LIT.radd.falseNeg, 0)} false negatives).
@@ -589,8 +591,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         away as Malaysian, Bruneian, Papua New Guinean or Timorese — the 10-degree radar tiles are not
         country-clipped, and without that clip a quarter of the "national" total belongs to somebody
         else.</p>
-        <p><b>Linkage.</b> Mapped plantation is {A.vintages.palm} (SDPT v2), peat is
-        {A.vintages.peat}, primary forest is {A.vintages.primary}. Mill catchments are computed from
+        <p><b>Linkage.</b> Mapped plantation is the Spatial Database of Planted Trees (SDPT v2,
+        version {ver(A.vintages.palm)}), peat is Global Forest Watch's peatland extent (version
+        {ver(A.vintages.peat)}), primary forest is the 2001 regional primary-forest map (version
+        {ver(A.vintages.primary)}). Mill catchments are computed from
         {num(R.n_mills)} Universal Mill List points with a KD-tree on the unit sphere. The
         {R.mill_radius_km} km radius is the industry convention: fresh fruit bunches must reach a mill
         within roughly a day of cutting, which historically bounded sourcing at about that distance.</p>
@@ -598,7 +602,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         lattice over the instrument's entire detection domain with the
         mill distance at every sample; (b) {lossYears} Hansen loss crossed with plantation extent and
         the primary-forest mask at native 30 m; (c) the catchment share recomputed on unfiltered alert
-        hectares. Nothing here uses data the case did not already have on disk.</p>
+        hectares. All three tests use only data the case already uses; nothing new was brought in.</p>
       </section>
 
       <section id="s4">
@@ -607,7 +611,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         deforestation. It is not: <a href="#ref-hansen">Hansen et al. (2013)</a> define it as
         stand-replacement disturbance, and it counts an oil-palm block being replanted or an acacia
         stand being harvested exactly as it counts primary forest being cleared. The case states that
-        caveat in prose and publishes the KLHK divergence panel. It never measured it. We did.</p>
+        caveat in prose and publishes the KLHK divergence panel. It had never measured it. We did.</p>
         <figure>
           <Fragment set:html={F1} />
           <figcaption><b>Figure 1.</b> Indonesian tree-cover loss {lossYears} at ≥30% canopy,
@@ -624,8 +628,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>That fall is itself the most interesting number in the figure, and it agrees with
         <a href="#ref-austin">Austin et al.</a>'s finding that palm's share of deforestation collapsed
         after 2012 and with <a href="#ref-gaveau">Gaveau et al.</a>'s finding that expansion had
-        returned to pre-2004 levels by 2019. Three independent methods — theirs, theirs, and a raster
-        crossing on this box — see the same turn.</p>
+        returned to pre-2004 levels by 2019. Three independent methods — Austin et al.'s, Gaveau et al.'s,
+        and this review's own map crossing — see the same turn.</p>
         <p class="caveat"><b>What this measurement cannot do.</b> SDPT is a single 2023-vintage
         extent, so loss inside today's plantation in 2004 is the <i>conversion</i> that created the
         estate, while the same pixel class in 2024 is far more likely to be a rotation. The number
@@ -637,7 +641,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <section id="s5">
         <h2><span class="num">5</span> Finding two — half the country is already inside a catchment</h2>
         <p>A {R.mill_radius_km} km circle drawn around each of {num(R.n_mills)} mills is a large object.
-        The question the page never asks is how much of Indonesia those circles already cover. We
+        The question the page never asked is how much of Indonesia those circles already cover. We
         answered it by sampling the instrument's own detection domain — the 2001 primary humid-tropical
         forest mask, which is exactly where RADD is permitted to raise an alert — on a
         {C.lattice_m} m lattice, and measuring the great-circle distance to the nearest mill at every
@@ -706,7 +710,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s7">
         <h2><span class="num">7</span> Finding four — the headline is partly a product of the size floor</h2>
-        <p>The event table keeps only clusters of at least {R.min_cluster_ha} ha. The page states the
+        <p>The event table keeps only clusters of at least {R.min_cluster_ha} ha. The page stated the
         consequence for the reconciliation provinces — the floor keeps
         {pct(F.gate_keeps_focus_provinces, 0)} of alerted hectares there. Nationally it keeps
         <b>{pct(F.keeps, 1)}</b>: {num(F.event_table_ha)} ha survive out of {num(F.unfiltered_ha)} ha
@@ -727,8 +731,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         {pct(F.filtered_within_50, 1)} — a gap of <b>{F.gap_pp} percentage points</b>, and a lift over
         the base rate of {H.unfiltered_lift}× rather than {H.lift}×. Roughly a third of the headline's
         distance above chance is the size floor, not the landscape.</p>
-        <p class="caveat">The unfiltered comparator is coarse: the raw grid the pipeline writes for
-        its own alert-reconciliation check is {F.grid_deg ?? 0.05}° (about 5.5 km), so each cell's
+        <p class="caveat">The unfiltered comparator is coarse: the unfiltered alert grid used by the
+        alert-reconciliation check is {F.grid_deg ?? 0.05}° (about 5.5 km), so each cell's
         mill distance is its centre's. Against a {R.mill_radius_km} km radius that blurs the boundary
         symmetrically rather than shifting it, so the direction of the finding is safe even though the
         second decimal is not.</p>
@@ -775,20 +779,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>Only <b>{pct(D.palm_in_domain_share, 1)}</b> of the oil palm this case maps —
         {mha(D.palm_in_domain_ha)} of {mha(D.sdpt_palm_ha)} — sits inside the domain. An estate that
         was already plantation in 2001 cannot raise a RADD alert at all, so the
-        PALM-INTERNAL class ({pct(R.by_class_share["PALM-INTERNAL"], 1)} of hectares) is not a measure
+        "palm — internal" class ({pct(R.by_class_share["PALM-INTERNAL"], 1)} of hectares) is not a measure
         of replanting; it is a measure of the small part of the estate that used to be primary forest
         and still carries the mask.</p>
-        <p class="caveat"><b>A claim in the case's own notes that its data contradicts.</b> The
-        repository records a decision that SDPT v2 "under-maps smallholder palm relative to Descals'
-        10 m remote-sensed extent", and concludes the published palm-linked share is therefore
+        <p class="caveat"><b>An assumption the case relied on that its data contradicts.</b> The
+        case assumed that SDPT v2 "under-maps smallholder palm relative to Descals' 10 m
+        remote-sensed extent", and concluded that the published palm-linked share is therefore
         conservative. Measured on the same lattice, SDPT maps <b>{mha(D.sdpt_palm_ha)}</b> of
         Indonesian oil palm against <a href="#ref-descals">Descals et al. (2021)</a>'s
         {D.descals_mapped_mha} Mha mapped / {D.descals_estimate_mha} Mha estimated and
         <a href="#ref-gaveau">Gaveau et al. (2022)</a>'s {D.gaveau_mapped_mha} Mha mapped /
         {D.gaveau_adjusted_mha} Mha adjusted. It is <b>{D.sdpt_vs_descals}× Descals</b>, not a
-        fraction of it. Whatever else is true, the conservatism argument does not hold, and the note
-        has been corrected.</p>
-        <p class="caveat"><b>A claim on the page itself that its data contradicts.</b> The page states
+        fraction of it. Whatever else is true, the conservatism argument does not hold, and that
+        assumption has been dropped.</p>
+        <p class="caveat"><b>A claim on the page itself that its data contradicts.</b> The page stated
         that Java and Nusa Tenggara "return no alerts at all". They return
         {num(DI.java_ha, 1)} ha and {num(DI.nusa_ha, 1)} ha respectively —
         {pct(DI.java_share, 2)} and {pct(DI.nusa_share, 2)} of the national total, from
@@ -838,11 +842,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s11">
         <h2><span class="num">11</span> Finding eight — what does reconcile, and what the checks are worth</h2>
-        <p>Adversarial review is only credible if it also reports what survives. The plumbing here
-        does.</p>
+        <p>Adversarial review is only credible if it also reports what survives. The data processing
+        here does.</p>
         <figure>
           <Fragment set:html={F10} />
-          <figcaption><b>Figure 10.</b> Hectares recomputed from the raw tiles on this machine against
+          <figcaption><b>Figure 10.</b> Hectares recomputed by this case from the raw tiles, against
           Global Forest Watch's own published Indonesian totals. The primary-forest rows are computed
           here for the first time — the Hansen loss year crossed with the 2001 primary mask at 30 m —
           so they are an independent test of the geometry, the masking and the pixel-area
@@ -857,9 +861,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         independent check on the geometry, the pixel-area weighting and the masking, and it passes.</p>
         <p>The four published checks are a mixed set once the base rate is in hand. The alert
         reconciliation (worst deviation {g2.max_abs_pct_diff.toFixed(2)}% against a ±{g2.tolerance_pct}%
-        tolerance) is a real test of the raster plumbing and it earned its keep — the repository
-        records that it is what caught a clustering bug that had back-dated most of the archive into
-        2020. The tree-cover-loss reconciliation is reported <b>failed</b>, on a single province-year
+        tolerance) is a real test of the processing and it earned its keep: it caught a clustering
+        bug, since fixed, that had back-dated most of the archive into 2020. The tree-cover-loss reconciliation is reported <b>failed</b>, on a single province-year
         of {g1.worst.ours_ha.toFixed(2)} ha against {g1.worst.gfw_ha.toFixed(2)} ha in Jakarta;
         {pct(g1.within_tolerance_share, 1)} of {num(g1.n_comparisons)} comparisons pass and every one
         of the {num(g1.n_material)} above {num(g1.materiality_floor_ha)} ha does. Publishing that as a
@@ -908,7 +911,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="pull">The honest reframing is small and it makes the case stronger: this is not
         "deforestation as a supply-chain question", it is <i>a weekly triage instrument whose value is
         highest exactly where the supply chain is least mapped</i>. That is the gap between having
-        data and acting on it — which is the axis the work is meant to sit on.</p>
+        data and acting on it.</p>
       </section>
 
       <section id="s13">
@@ -933,7 +936,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           now stated next to the filtered one.</li>
           <li><b>The mill ranking is relabelled a screening order</b> and carries the number of mills
           sharing each hectare, so the column is not read as additive hectares.</li>
-          <li><b>The SDPT extent note is corrected</b> in the repository: SDPT maps
+          <li><b>The SDPT extent assumption is dropped:</b> SDPT maps
           {D.sdpt_vs_descals}× Descals' Indonesian oil-palm extent, so the palm-linked share is not
           conservative for the reason previously given.</li>
         </ol>
@@ -1185,7 +1188,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

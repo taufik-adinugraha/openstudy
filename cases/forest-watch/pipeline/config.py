@@ -178,17 +178,21 @@ LICENCES = {
     "gfw_universal_mill_list": "CC BY 4.0",
     "hdx_cod_ab_idn": "CC BY-IGO (BPS via OCHA COD-AB)",
 }
+# Rejected sources, named for a reader (the page prints "name — reason"); the licence words
+# in quotes are the API's own. Dataset ids: gfw_oil_palm, rspo_oil_palm, idn_wood_fiber,
+# gfw_wood_fiber, gfw_mining_concessions, gfw_plantations / gfw_logging /
+# gfw_pre_2000_plantations.
 REJECTED = {
-    "gfw_oil_palm": "API licence field: 'CC BY 4.0 (excluding Indonesia)' -> "
-                    "not usable as a stored Indonesian layer; reference overlay only",
-    "rspo_oil_palm": "API licence field: RSPO 'Disclaimer for Map Publication' "
-                     "(not an open licence) -> excluded",
-    "idn_wood_fiber": "API licence field: 'View Only, Not Downloadable.' -> excluded",
-    "gfw_wood_fiber": "'CC BY 4.0 (excluding Indonesia)' -> excluded",
-    "gfw_mining_concessions": "'CC BY 4.0 (excluding Indonesia)' -> excluded",
-    "gfw_plantations / gfw_logging / gfw_pre_2000_plantations": "no licence field -> excluded",
-    "Nusantara Atlas / TheTreeMap": "terms: non-commercial -> excluded",
-    "Planetary Computer Sentinel-1 RTC": "account required -> out of scope",
+    "GFW oil-palm concessions": "licensed 'CC BY 4.0 (excluding Indonesia)', so not stored as "
+                                "an Indonesian layer; shown only as a live reference overlay",
+    "RSPO oil-palm concessions": "carries RSPO's 'Disclaimer for Map Publication', which is not "
+                                 "an open licence; not used",
+    "Indonesian ministry wood-fibre concessions": "marked 'View Only, Not Downloadable.'; not used",
+    "GFW wood-fibre concessions": "licensed 'CC BY 4.0 (excluding Indonesia)'; not used",
+    "GFW mining concessions": "licensed 'CC BY 4.0 (excluding Indonesia)'; not used",
+    "GFW plantations, logging and pre-2000 plantations": "no licence stated; not used",
+    "Nusantara Atlas / TheTreeMap": "terms are non-commercial; not used",
+    "Planetary Computer Sentinel-1 RTC": "needs an account; out of scope",
 }
 CONCESSION_OVERLAYS = {
     "kemenhut_pbph": ("https://geoportal.planologi.kehutanan.go.id/server/rest/services/"
