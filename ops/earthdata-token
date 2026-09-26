@@ -17,6 +17,7 @@ mode 600, and checks it against ASF HyP3. It never prints a token or the passwor
 dates and outcomes only.
 
     ops/earthdata-token check              days left on the token in the .env (exit 1 if <= DAYS)
+    ops/earthdata-token test               log in with ~/.netrc and list token expiries; changes nothing
     ops/earthdata-token refresh            renew if <= DAYS left (the daily cron runs this)
     ops/earthdata-token refresh --force    renew now
 
@@ -161,6 +162,14 @@ def main() -> int:
         left = days_left(tok)
         say(f"{ENV}: token valid to {when(tok)} ({left:.1f} days left)" if tok else f"{ENV}: no {KEY}")
         return 0 if left > DAYS else 1
+    if cmd == "test":
+        user, pw = login()
+        listed = edl("GET", "/api/users/tokens", user, pw) or []
+        tok = current()
+        dates = ", ".join(when(t.get("access_token")) + (" (in .env)" if t.get("access_token") == tok else "")
+                          for t in listed) or "none"
+        say(f"login OK for {user}; {len(listed)} token(s) listed, expiring {dates}")
+        return 0
     if cmd == "refresh":
         return refresh("--force" in sys.argv)
     print(__doc__)
