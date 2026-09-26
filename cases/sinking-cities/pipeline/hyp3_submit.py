@@ -1,4 +1,4 @@
-"""Submit HyP3 INSAR_ISCE_MULTI_BURST jobs from data/hyp3_plan.json under decision B4 (strict priority,
+"""Submit HyP3 INSAR_ISCE_MULTI_BURST jobs from data/hyp3_plan_v2.json under decision B4 (strict priority,
 split by secondary date, never above the credits HyP3 reports). Dry run by default.
 
     python hyp3_submit.py            # print the schedule this month's credits allow
@@ -54,7 +54,12 @@ def retry(hyp3, do_submit: bool) -> None:
             status[j.job_id] = (j, j.status_code)
     plan = json.loads(PLAN.read_text())
     pairs = {(st["site"], st["track"], p["ref_date"], p["sec_date"]): (st, p) for st in plan["stacks"] for p in st["pairs"]}
-    todo = [k for k, rs in by_pair.items() if all(status.get(r["job_id"], (None, "?"))[1] == "FAILED" for r in rs)]
+    failed = [k for k, rs in by_pair.items() if all(status.get(r["job_id"], (None, "?"))[1] == "FAILED" for r in rs)]
+    todo = [k for k in failed if k in pairs and len(by_pair[k]) < 2]      # B4a: one more order only
+    gone = [k for k in failed if k not in pairs]
+    if gone:
+        print(f"{len(gone)} failed pairs are not in the current plan (a date lacks a burst of the valid group): "
+              f"listed, not ordered: {gone[:10]}")
     credits = int(hyp3.check_credits())
     need = sum(pairs[k][0]["credits_per_pair"] for k in todo)
     print(f"failed pairs {len(todo)} need {need} credits; {credits} available")
