@@ -37,9 +37,23 @@ JAS = "https://gws-access.jasmin.ac.uk/public/nceo_geohazards/LiCSAR_products"
 
 
 def clip_to(url: str, out: str, win: tuple, pred: int) -> int:
-    """Range-read the window (w, s, e, n) of a remote GeoTIFF into a local deflated GeoTIFF; returns bytes."""
+    """Range-read the window (w, s, e, n) of a remote GeoTIFF into a local deflated GeoTIFF; returns bytes.
+    Recent LiCSAR interferograms are not yet in the CEDA archive: on a 404 from CEDA the JASMIN public copy
+    (the address the frame's own listing gives for them) is read instead."""
     if os.path.exists(out) and os.path.getsize(out) > 0:
         return 0
+    if url.startswith(CEDA):
+        try:
+            return _clip(url, out, win, pred)
+        except RuntimeError as ex:
+            if "404" not in str(ex):
+                raise
+            rest = url[len(CEDA) + 1:].split("/")           # track/frame/pair/file
+            url = f"{PUB}/{rest[0]}/{rest[1]}/interferograms/{rest[2]}/{rest[3]}"
+    return _clip(url, out, win, pred)
+
+
+def _clip(url: str, out: str, win: tuple, pred: int) -> int:
     w, s, e, n = win
     tmp = out + ".part"
     for attempt in range(4):
