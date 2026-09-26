@@ -45,7 +45,7 @@ KEY = "EARTHDATA_TOKEN"
 
 
 def say(msg: str) -> None:
-    print(f"{datetime.datetime.utcnow():%Y-%m-%d %H:%M}Z  {msg}", flush=True)
+    print(f"{datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d %H:%M}Z  {msg}", flush=True)
 
 
 def exp_of(token: str | None) -> float | None:
@@ -65,7 +65,7 @@ def days_left(token: str | None) -> float:
 
 def when(token: str | None) -> str:
     e = exp_of(token)
-    return datetime.datetime.utcfromtimestamp(e).strftime("%Y-%m-%d %H:%M UTC") if e else "unknown"
+    return datetime.datetime.fromtimestamp(e, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC") if e else "unknown"
 
 
 def current() -> str | None:
