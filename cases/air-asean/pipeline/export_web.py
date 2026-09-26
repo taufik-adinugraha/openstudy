@@ -91,39 +91,104 @@ REFERENCES = [
 # Reader terms for text the pages show. The frozen records keep their own words (and their codes); what a
 # reader sees names the steps by what they did, not by our process labels, and names no internal file.
 READER_SUBS = [
-    (r"by the orchestrator under the owner's standing instruction\s*\(.*?\)\s*and the owner's design choice\s*\((.*?)\)\.",
-     "under a standing rule that pass marks are committed before any comparison, and a design choice to test several "
-     "models and report the result (CPU first, GPU later)."),
-    (r"\bthe phase-A agent's descriptive statistics\b", "descriptive statistics (written while the data were assembled)"),
-    (r"\bphase A's coverage report\b", "the coverage report written before the checks"),
-    (r"\bafter phase A built the station-day table\b", "after the station-day table was built"),
+    # the registration's own preamble: who wrote it and under which instruction, in plain words, marked as edited
+    (r"Written (\d{4}-\d{2}-\d{2}) \(about (\d\d:\d\d) UTC\) by the orchestrator.*?compared with any predictor\.",
+     lambda m: (f"[Written on {dlabel(m.group(1))}, about {m.group(2)} UTC, after the station-day table was built and only its "
+                f"coverage report, data dictionary and audit counts had been read; before any model was fitted or any ground "
+                f"value compared with any predictor.]")),
+    (r"\(CPU round; image and sequence models are a later, GPU round, and are not claimed here\)",
+     "[image and sequence models were not tried and are not claimed here]"),
+    (r"^the phase-A agent's (descriptive statistics.*)$", r"\1 [written while the data were assembled]"),
+    (r"\bphase A's coverage report\b", "[the coverage report written before the checks]"),
     (r"\bas phase A built the stations'", "as the monitors' inputs were built"),
-    (r"\bin phase A\b", "when the data were assembled"),
-    (r"\bphase[- ]A\b", "the data assembly"),
-    (r"\bphase[- ]B\b", "the modelling"),
+    (r"\bin phase A\b", "[when the data were assembled]"),
+    (r"\bphase[- ]A\b", "[the data assembly]"),
+    (r"\bphase[- ]B\b", "[the modelling]"),
     (r"\s*\(poll_live\.py\)", ""),
-    (r"\bby points\.py\b", "by the same steps"),
-    (r"\bwording\.py is part of the frozen code\b", "The code that writes the sentences is part of the fingerprinted code"),
-    (r"\b[\w-]+\.(?:py|parquet|jsonl)\b", "the pipeline"),
     (r"\bconfig\.METROS\b", "the registered list of city centres"),
-    (r"\brun_history\b", "record"),
-    (r"\bThe first run's outcomes are kept in each check's record and published beside the amended ones\.",
-     "The outcomes from before the fix are kept in each check's record and published beside the new ones."),
+    (r"\bby points\.py\b", "by the same steps"),
+    (r"\b[\w-]+\.(?:py|parquet|jsonl)\b", "the pipeline"),
 ]
+# Our own decision texts (not registered text), rewritten for readers where they used code names.
+DECISION_READER = {
+    "D1": "Thai hold-out units are the provinces with Thai reference readings in the table (the six provinces of greater "
+          "Bangkok count as one unit), sorted alphabetically; each unit's fold is its position in that list, counted in "
+          "tens. The same folds serve PM2.5, the range models and NO2.",
+    "D3": "The number of trees is the median of the ten folds' best iterations, rounded half up to a whole number.",
+    "D6": "The two range models are quantile models at the 10th and 90th percentiles; every other setting of the "
+          "boosted-tree model is unchanged, and they have the same number of trees.",
+    "D9": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven "
+          "terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The "
+          "same station-days serve every check and every model; the number left out is recorded.",
+    "D11": "A missing input stays missing and the boosted trees handle it themselves. GEOS-CF's coarse sea-salt input is "
+           "missing on every day from its newer version, which folds the two sea-salt sizes into one; fire counts are "
+           "missing on satellite outage days.",
+    "D12": "The unlike-training score puts each non-date input on a common scale using the Thai training mean and "
+           "population standard deviation, sets a missing value to the Thai mean, and averages the straight-line distances "
+           "to the 20 nearest training rows.",
+    "D17": "The five equal-count groups are cut over the scored held-out station-days of all eight cities together. The "
+           "error is the absolute difference on the log1p scale; rho is Spearman's between group number (1 to 5) and the "
+           "group's median error.",
+    "D19": "The version-switch check uses Thai station-days from 5 August to 30 November 2025 that have GEOS-CF PM2.5 from "
+           "both versions and a day of newer-version inputs. The newer-version run replaces every GEOS-CF input with that "
+           "day's newer-version value. Each row is predicted by its own fold's model; RMSE is pooled over the rows.",
+    "D21": "A brand is the sensor maker named by OpenAQ (AirGradient, Clarity). The correction is an unweighted "
+           "least-squares fit over all of the brand's Bangkok pair-days. A pair-day needs the low-cost sensor's day (at "
+           "least 18 hours), the partner reference monitor's valid day and NASA POWER humidity; GEOS-CF is not needed. "
+           "Transfer sensors are the brand's sensors outside Bangkok with at least 60 pair-days. Jakarta Marunda is the "
+           "transfer sensor in Jakarta. The shares count every transfer sensor, Jakarta included.",
+    "D22": "The NO2 rows are Thai reference station-days with measured NO2 and GEOS-CF NO2; their weights count NO2 "
+           "station-days per unit; the number of trees is chosen for NO2 by the same early-stopping rule.",
+    "D26": "The live feeds are read for display only: never scored and not part of the fingerprinted data, because new "
+           "readings arrive every hour. Only feeds that report PM2.5 as a concentration are shown (Singapore's regional "
+           "readings, Hanoi's network); a local day counts with at least 18 hours holding a value.",
+    "D27": "Before the code was fingerprinted it ran only on made-up data of the same shape; no model was fitted on real "
+           "data and no city was scored.",
+}
 FEED_NAMES = {"malaysia_apims": "Malaysia's air-pollutant index feed", "ispu_stations": "Indonesia's ISPU station feed",
               "jakarta_udara": "Jakarta's air-quality web page", "singapore_pm25": "Singapore's PM2.5 feed",
               "hanoi": "Hanoi's monitoring network"}
-AMEND_FOUND = {"A1": "after the checks first ran, from the distribution of the held-out ground readings",
-               "A2": "after the fix above, reading the generated answer",
-               "A3": "after the correction above produced 'one of eight city was'"}
-AMEND_KIND = {"bug fix (input validity)": "fix to the input data", "wording (no computation)": "wording only; nothing recomputed"}
+AMEND_READER = {
+    "A1": {"short": "days when an embassy monitor reported the fault code {fault} µg/m³ no longer count as readings",
+           "reason": "after the fault-code correction"},
+    "A2": {"short": "a grammar correction to the generated sentences; no number changed",
+           "reason": "after a correction to the generated sentences"},
+    "A3": {"short": "a second grammar correction to the generated sentences; no number changed",
+           "reason": "after a second correction to the generated sentences"},
+}
+AMEND_KIND = {"bug fix (input validity)": "input data", "wording (no computation)": "wording only; nothing recomputed"}
+# Display versions of frozen sentences that used our own shorthand
+DOES_NOT_SHOW_READER = {
+    0: "No satellite measurements of aerosol or NO2 were used; the model sees aerosols only through GEOS-CF.",
+    3: "Image and sequence models were not tried; nothing here claims what they would do.",
+}
+LEAD_SUBS = [
+    (r"within the registered band of ([^ ]+) to ([^ .]+)\.", r"inside the band set in advance (\1 to \2)."),
+    (r"Of the (\w+) registered checks", r"Of the \1 checks set in advance"),
+    (r"(\bone) is disclosed as inconclusive or not testable\.", r"\1 was inconclusive or not testable."),
+    (r"(\w+) are disclosed as inconclusive or not testable\.", r"\1 were inconclusive or not testable."),
+]
+
+
+def status_note() -> str:
+    o = W.OUTCOME_WORDS
+    return (f"Each check is marked {o['agrees']['label']} (it {o['agrees']['gloss']}), {o['disagrees']['label']} (it "
+            f"{o['disagrees']['gloss']}), {o['inconclusive']['label']} (in between) or {o['not_testable']['label']}. The mark "
+            f"describes the check, not the model's worth anywhere else.")
+
+
+def when_label(iso: str | None) -> str | None:
+    """'2026-09-25T20:05Z' -> '25 September 2026, 20:05 UTC'."""
+    if not iso:
+        return None
+    return f"{dlabel(iso[:10])}, {iso[11:16]} UTC"
 
 
 def reader(t):
     import re
     if isinstance(t, str):
         for a, b in READER_SUBS:
-            t = re.sub(a, b, t, flags=re.S)
+            t = re.sub(a, b, t, flags=re.S | re.M)
         return t
     if isinstance(t, list):
         return [reader(x) for x in t]
@@ -133,8 +198,18 @@ def reader(t):
 
 
 def reader_amendments() -> list[dict]:
-    return [{"id": a["id"], "date": a["date"], "when": a["when"], "kind": AMEND_KIND.get(a["kind"], a["kind"]),
-             "found": AMEND_FOUND.get(a["id"], reader(a["found"])), "change": reader(a["change"])} for a in DF.AMENDMENTS]
+    out = []
+    for a in DF.AMENDMENTS:
+        r = AMEND_READER.get(a["id"], {})
+        out.append({"id": a["id"], "date": a["date"], "date_label": dlabel(a["date"]), "when_label": when_label(a["when"]),
+                    "kind": AMEND_KIND.get(a["kind"], a["kind"]),
+                    "short": r.get("short", "").format(fault=f"{DF.AIRNOW_FAULT_UG:.0f}"),
+                    "reason": r.get("reason"),
+                    "change": reader(a["change"]).replace("run_history", "record").replace(
+                        "The first run's outcomes are kept in each check's record and published beside the amended ones.",
+                        "The outcomes from before the correction are kept with each check and published beside the new ones.")
+                    if a["id"] == "A1" else None})
+    return out
 
 
 def clean(x):
@@ -239,7 +314,8 @@ def data_findings(D) -> dict:
              "admin1": s.get("admin1")} for s in stations if s.get("country_openaq") and s.get("country_openaq") != s["country"]]
     border = [{"name": s["name"], "network": s.get("network"), "placed": s["country"], "admin1": s.get("admin1")}
               for s in stations if s.get("coord_flag") == "border"]
-    out["station_fixes"] = {"dropped": [{"name": d["name"].strip(), "network": d["network"], "lat": d["lat"], "lon": d["lon"],
+    out["station_fixes"] = {"dropped": [{"label": f"an {d['network'].split(' ')[0]} monitor listed in {d.get('locality')}",
+                                         "network": d["network"], "lat": d["lat"], "lon": d["lon"],
                                          "locality": d.get("locality")} for d in st.get("dropped_implausible_coordinates") or []],
                             "border": border, "openaq_country_differs": mism,
                             "rules": st.get("rules")}
@@ -280,6 +356,13 @@ def main() -> None:
     win = dash["window"]
     run1_fit = load(D / "run1", "fit.json") if not a.dev else None
     first_run = (run1_fit or fit).get("started")
+    amends = reader_amendments()
+    reasons = ["before any model was fitted"] + [a["reason"] for a in amends]
+    freeze_reason = {z["digest"]: (reasons[k] if k < len(reasons) else None) for k, z in enumerate(freezes)}
+    lead = {**lead, "opener": lead["opener"]}
+    import re as _re
+    for pat, sub in LEAD_SUBS:
+        lead["sentences"] = [_re.sub(pat, sub, x) for x in lead["sentences"]]
     this_run = fit.get("started")
 
     # ── checks, one entry per registered check ──────────────────────────────────────────────
@@ -289,9 +372,12 @@ def main() -> None:
         c = checks[g["id"]]
         e = {k: c.get(k) for k in ("id", "name", "rule", "threshold", "outcome", "status", "not_testable_reason",
                                   "run_history", "computed")}
+        e["runs"] = [{"label": f"{dlabel(h['computed'][:10])[:-5]}, {h['computed'][11:16]} UTC",
+                      "outcome": W.OUTCOME_WORDS[h["outcome"]]["label"], "reason": freeze_reason.get(h["freeze_digest"])}
+                     for h in c.get("run_history") or []]
         e.update(words=W.OUTCOME_WORDS[c["outcome"]], plain=W.CHECK_PLAIN[g["id"]], finding=W.finding(c),
-                 decisions=[{"id": i, "text": reader(decisions[i]["text"]), "when": decisions[i]["when"]} for i in c["decisions"]
-                            if i in decisions and i != "D27"],
+                 decisions=[{"id": i, "text": DECISION_READER.get(i) or reader(decisions[i]["text"]),
+                             "when": decisions[i]["when"]} for i in c["decisions"] if i in decisions and i != "D27"],
                  sensitivities=c.get("sensitivities") or [])
         for k in ("cities_lower", "cities", "median_skill", "m1_judged_by_this_rule", "cities_m2_lower",
                   "cities_m1_lower", "median_gain", "ratio", "heldout_median_skill", "thai_median_skill",
@@ -393,8 +479,9 @@ def main() -> None:
          "rows": fit["rows"], "scored": ladder["scored_station_days"], "removed": ladder["removed_without_m1_terms"],
          "pooled": ladder["pooled_station_days"], "air4thai_first_label": df["air4thai_first_label"],
          "before_training_label": dlabel(config.BEFORE_TRAINING), "start_label": dlabel(config.START),
-         "end_label": dlabel(config.END), "does_not_show": W.DOES_NOT_SHOW,
-         "amendments": reader_amendments(), "first_run_record": first, "airnow_fault_ug": DF.AIRNOW_FAULT_UG,
+         "end_label": dlabel(config.END),
+         "does_not_show": [DOES_NOT_SHOW_READER.get(k, t) for k, t in enumerate(W.DOES_NOT_SHOW)],
+         "amendments": amends, "first_run_record": first, "status_note_reader": status_note(), "airnow_fault_ug": DF.AIRNOW_FAULT_UG,
          "check_names": {c["id"]: {"name": c["name"], **W.CHECK_PLAIN[c["id"]]} for c in C}}
     dump(OUT / "summary.json", S)
 
@@ -415,11 +502,14 @@ def main() -> None:
                    "v1v2": fit["v1v2"], "timings": fit["timings"], "rows": fit["rows"], "flag_percentile": DF.FLAG_PERCENTILE,
                    "estimate_points": [{k: p.get(k) for k in ("point", "city", "name", "network", "lat", "lon", "monitor")}
                                        for p in fit["estimates"]["points"]]},
-         "decisions": [{**d, "text": reader(d["text"])} for d in DF.DECISIONS], "amendments": reader_amendments(),
+         "decisions": [{**d, "text": DECISION_READER.get(d["id"]) or reader(d["text"]), "when_label": when_label(d["when"])}
+                       for d in DF.DECISIONS], "amendments": amends,
          "disclosed": reader(list(config.DISCLOSED)),
-         "freezes": [{"frozen": z["frozen"], "digest": z["digest"], "n_code": z.get("n_code"), "n_inputs": z.get("n_inputs")}
+         "freezes": [{"frozen": z["frozen"], "frozen_label": when_label(z["frozen"][:16] + "Z"), "digest": z["digest"],
+                      "n_code": z.get("n_code"), "n_inputs": z.get("n_inputs"), "reason": freeze_reason.get(z["digest"])}
                      for z in freezes],
-         "prereg_text": reader(prereg_text()), "does_not_show": W.DOES_NOT_SHOW,
+         "prereg_text": reader(prereg_text()),
+         "does_not_show": [DOES_NOT_SHOW_READER.get(k, t) for k, t in enumerate(W.DOES_NOT_SHOW)],
          "data": df, "sources": SOURCES, "references": REFERENCES, "v1v2_overlap": config.V1V2_OVERLAP,
          "exceed_ug": config.EXCEED_UG, "fire_ring_km": max(config.FIRE_RINGS_KM)}
     dump(OUT / "article.json", A)
