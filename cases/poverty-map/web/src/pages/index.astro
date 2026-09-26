@@ -193,7 +193,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             <figcaption>
               <h3>{NREG} regencies, one year</h3>
               <p class="cap">Every regency in the latest release, sorted. Hover for the name and
-              rate; the spread is the reason a national average tells a client almost nothing.</p>
+              rate; the spread is the reason a national average tells a reader almost nothing.</p>
             </figcaption>
             <div class="chart" id="dist-chart"></div>
           </figure>
@@ -218,11 +218,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </div>
 
         <div class="correction reveal">
-          <span class="stamp">Corrected after review · updated 1 September 2026</span>
+          <span class="stamp">Corrected 1 September 2026</span>
           <p class="prose" style="margin-top:10px">
             This page used to explain the province offsets with a single sentence — <b>"No
-            satellite can see a price level."</b> The review tested it on this case's own data
-            and it is false: the same features predict a held-out province's poverty line, and
+            satellite can see a price level."</b> Re-tested on this case's own data in the
+            technical article, it is false: the same features predict a held-out province's poverty line, and
             handing the model the true line closes only a small part of the shortfall. The
             claim is <b>withdrawn</b> and replaced by the tail-statistic explanation, which the
             evidence does support. The full accounting, including four other claims that did
@@ -260,7 +260,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 <h3>What a random fold buys you</h3>
                 <p class="cap">The same model and the same rows, scored under four fold
                 designs. The gap between the top bar and the bottom one is the cost of
-                honesty — and the size of the error a client would inherit.</p>
+                honesty — and the size of the error anyone using it would inherit.</p>
               </figcaption>
               <div class="chart short" id="scheme-chart"></div>
             </figure>
@@ -500,7 +500,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             <p>For every regency and year, kecamatan predictions are multiplied by one factor
             so that the population-weighted mean equals the published rate. Units pinned at 0
             or 100 % hand their residual back to the units still free, so the identity holds
-            exactly. The reproducibility check recomputes it from the shipped file.</p>
+            exactly. The reproducibility check recomputes it from the published estimates file.</p>
             <h3>Cross-validation</h3>
             <p>Leave-one-province-out, 38 folds. A held-out province leaves the training set
             in <em>every</em> year, so no temporal copy of a test regency can leak back in.
@@ -537,17 +537,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             <p class="cap">© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel
             data (2021) processed by the ESA WorldCover consortium.</p>
             <h3>Scouted and rejected</h3>
-            <p class="cap">The SMERU 2015 kecamatan poverty map is <b>CC BY-NC</b> and sits behind
-            a free registration that has not yet been made; it is not used. BPS Podes microdata is
+            <p class="cap">The SMERU 2015 kecamatan poverty map is <b>CC BY-NC</b> and needs a
+            free registration, which this case has not done, so it is not used. BPS Podes microdata is
             behind registration and a fee. Satellite embedding sets (Tessera, Major TOM) and Open
-            Buildings 2.5D Temporal are deferred on licence or size grounds. Meta's Relative
+            Buildings 2.5D Temporal are not used, for licence or size reasons. Meta's Relative
             Wealth Index is also CC BY-NC; openstudy.id is non-commercial, so it is used, for
             checks 5 and 6 only.</p>
-            <h3>Not in this build</h3>
+            <h3>Not used</h3>
             <p class="cap" id="not-in-build">GHSL built-up surface, OSM road density and
-            Sentinel-2 spectral indices are specified but not ingested in this pass; each is
-            additive and none of them blocks the roof / lights / population / land-cover
-            families the model runs on.</p>
+            Sentinel-2 spectral indices are not used. The model runs on roofs, night lights,
+            population and land cover.</p>
           </article>
           <article class="card prose">
             <h3>Reproduce it</h3>
@@ -557,10 +556,9 @@ make rebuild        # ingest → features → train → downscale → validate �
 make rwi            # the comparison with Meta's Relative Wealth Index → data/rwi_check.json
 make validate       # every published check → data/stats.json
 SCOPE=java make rebuild   # the ~11 GB fast path</pre>
-            <p class="cap">Every raw input is deleted as soon as it has been reduced to
-            per-kecamatan aggregates, so about 16 GB flows through a 48 GB disk that never
-            holds more than a couple of gigabytes of it. The run is resumable: each completed
-            unit is appended to a ledger and a rerun skips it.</p>
+            <p class="cap">Each raw input is deleted once it has been reduced to per-kecamatan
+            figures, so the 16 GB never needs more than a few GB free at once. An interrupted
+            run resumes where it stopped.</p>
             <h3>Files this case publishes</h3>
             <ul class="cap" id="manifest-list"></ul>
           </article>
@@ -573,7 +571,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
           <span class="chno">07</span>
           <div>
             <h2 id="rv-h">Audited adversarially, by its own author.</h2>
-            <p class="lede">A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument.
+            <p class="lede">A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument, and one person reviews everything here. No one outside has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case.
             It tests the defence this page used to give for its failing skill check — that the
             target is a nominal poverty line no satellite can see — by handing the model that line
             and by re-targeting it onto the line itself. Neither test supports the defence, and the
@@ -666,14 +664,10 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       function plate(el, kind, title, body) {
         if (!el) return;
         el.innerHTML =
-          `<div class="plate ${kind}"><span class="plate-tag">${kind === "pending" ? "PENDING" : "UNAVAILABLE"}</span>` +
+          `<div class="plate ${kind}"><span class="plate-tag">UNAVAILABLE</span>` +
           `<b>${title}</b><p>${body}</p></div>`;
       }
-      const PENDING_BODY =
-        "The acquisition job is still streaming this layer onto the dev server. This panel " +
-        "fills in on the next pipeline run — nothing here is estimated from partial data, " +
-        "because the partitions arrive in geographic order and a model fitted on half of " +
-        "them would be biased, not merely noisy.";
+      const PENDING_BODY = "This part of the page did not load — please reload.";
 
       /* ── geometry codec (mirror of pipeline/export_web.py::_polyline) ──────────── */
       function decodePolyline(str) {
@@ -962,7 +956,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       const estIdx = estimates ? new Map(estimates.pcodes.map((p, i) => [p, i])) : null;
 
       if (!ledger || !adm2raw) {
-        failBanner("Core view-models missing — run `make export` in cases/poverty-map.");
+        failBanner("This part of the page did not load — please reload.");
         throw new Error("no data");
       }
       const ADM2 = buildLayer(adm2raw);
@@ -1023,9 +1017,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         if (!statsJson) {
           el.hidden = false;
           el.className = "verdict pending";
-          el.innerHTML = "<b>Result pending.</b> The dashboard is built; the model has not been " +
-            "fitted, because the last data partitions are still landing and they land in " +
-            "geographic order. No number on this page is estimated from a partial pull.";
+          el.innerHTML = "This part of the page did not load — please reload.";
           return;
         }
         const dec = statsJson.decomposition || {};
@@ -1050,12 +1042,12 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
             `explaining R² ${dec.within_province_r2 == null ? "—" : fmt2(dec.within_province_r2)} ` +
             `of the within-province variation, across ${dec.provinces_scored ?? "—"} provinces. ` +
             (dis.benchmarked_model
-              ? `Run one level up, where truth exists, the benchmarking rule this case ships beats ` +
+              ? `Run one level up, where truth exists, the benchmarking rule this case uses beats ` +
                 `giving every regency its province's rate on ` +
                 `${d3.format(".0%")(dis.win_rate)} of ${fmtI(dis.n)} regencies, cutting mean error ` +
                 `from ${fmt2(dis.flat_parent_rate.mae)} to ${fmt2(dis.benchmarked_model.mae)} pp. `
               : "") +
-            `What ships is therefore a benchmarked <em>disaggregator</em> for exploration and ` +
+            `What this case offers is therefore a benchmarked <em>disaggregator</em> for exploration and ` +
             `prioritisation — not a substitute for the survey, and not a targeting instrument.`;
       });
 
@@ -1186,18 +1178,13 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
           current = ADM2;
           offVals = officialColours(ADM2);
           map.setColours(offVals);
-          note.textContent = `OFFICIAL BPS ${LATEST} · ${codes.length} REGENCIES · MODEL SURFACE PENDING`;
+          note.textContent = `OFFICIAL BPS ${LATEST} · ${codes.length} REGENCIES`;
           const el = document.createElement("div");
           el.className = "hero-pending";
           // appended to the section, not the canvas frame, so it can drop below the map
           // on a narrow screen instead of covering it
           document.getElementById("hero").insertBefore(el, wrap.nextSibling);
-          el.innerHTML =
-            `<span class="plate-tag">PENDING</span><b>The reveal turns on when the last partition lands.</b>` +
-            `<p>The satellite layers and the inferred poverty surface are computed from ` +
-            `Open Buildings, Black Marble, WorldPop and WorldCover, which are still streaming ` +
-            `onto the dev server. Until then this map shows the official BPS regency rate only — ` +
-            `the ground truth the model will be judged against.</p>`;
+          el.innerHTML = `<p>This part of the page did not load — please reload.</p>`;
           return;
         }
 
@@ -1434,13 +1421,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
           ];
           const why = document.createElement("p");
           why.className = "sowhat pending-note";
-          why.innerHTML =
-            "<b>No numbers yet, on purpose.</b> The gates below carry their published " +
-            "thresholds; their values arrive with the last data partition. Open Buildings " +
-            "streams in geographic order, so a model fitted on a partial pull would be " +
-            "<em>spatially biased</em>, not merely noisy — a half-loaded Indonesia is mostly " +
-            "one half of Indonesia. Whatever the numbers turn out to be, they will be published " +
-            "as measured: a failing gate goes up red.";
+          why.innerHTML = "This part of the page did not load — please reload.";
           el.parentElement.insertBefore(why, el);
           el.innerHTML = specs.map(([id, t, thr, hard]) => `
             <div class="gate pending">
@@ -1488,8 +1469,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       sect("scatter", () => {
         const el = document.getElementById("scatter-chart");
         if (!ledger.scatter) {
-          plate(el, "pending", "The validation scatter needs the fitted model.",
-            PENDING_BODY);
+          plate(el, "pending", "Validation scatter", PENDING_BODY);
           document.getElementById("cv-seg").classList.add("disabled");
           document.getElementById("reg-seg").classList.add("disabled");
           return;
@@ -1547,7 +1527,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
 
       sect("scheme chart", () => {
         const el = document.getElementById("scheme-chart");
-        if (!statsJson) { plate(el, "pending", "Fold comparison pending.", PENDING_BODY); return; }
+        if (!statsJson) { plate(el, "pending", "Fold comparison", PENDING_BODY); return; }
         const s = statsJson.skill;
         const rows = [
           { k: "Random k-fold", v: s.random?.r2, note: "leaks neighbours — shown for contrast only", bad: true },
@@ -1568,7 +1548,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
           .attr("stroke", OCHRE).attr("stroke-opacity", 0.5).attr("stroke-dasharray", "3 3");
         svg.append("text").attr("x", x(0.5)).attr("y", H - 7).attr("text-anchor", "middle")
           .attr("font-size", 12).attr("fill", OCHRE).attr("font-family", "IBM Plex Mono, monospace")
-          .text("gate 0.50");
+          .text("pass mark 0.50");
         const g = svg.selectAll("g.r").data(rows).join("g").attr("class", "r");
         g.append("rect").attr("x", x(0)).attr("y", (d) => yb(d.k)).attr("height", yb.bandwidth())
           .attr("rx", 2).attr("fill", (d) => (d.head ? OCHRE : d.bad ? "#6B7CA6" : "#8A5A22"))
@@ -1584,7 +1564,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       sect("temporal chart", () => {
         const el = document.getElementById("temporal-chart");
         if (!ledger.scatter?.temporal?.length || !statsJson) {
-          plate(el, "pending", "Temporal hold-out pending.", PENDING_BODY); return;
+          plate(el, "pending", "Temporal hold-out", PENDING_BODY); return;
         }
         // plotted against the STRICT hold-out (province held out as well as the year); the
         // same-province variant is in the tooltip, because on its own it mostly measures
@@ -1631,9 +1611,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       sect("ch2 so-what", () => {
         const el = document.getElementById("ch2-sowhat");
         if (!statsJson) {
-          el.innerHTML = "The gates above carry their thresholds now and their numbers as soon " +
-            "as the last data partition lands. A failing gate will be published red, with its " +
-            "value — the lab does not tune the data to the story.";
+          el.innerHTML = "This part of the page did not load — please reload.";
           return;
         }
         const s = statsJson.skill;
@@ -1643,7 +1621,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         el.innerHTML =
           (g1.status === "pass"
             ? `The model reproduces the official ranking of ${s.lopo.n} regencies it was never trained on (Spearman ρ ${fmt2(s.lopo.spearman)}, RMSE ${fmt1(s.lopo.rmse)} pp). `
-            : `<b class="bad-inline">The held-out skill check fails on this run and goes up red</b> — R² ${fmt2(s.lopo.r2)}, ρ ${fmt2(s.lopo.spearman)}, RMSE ${fmt1(s.lopo.rmse)} pp against thresholds of 0.50, 0.70 and 4.0 pp. Those thresholds came from studies that correlated an index with official rates on the units they already covered — none of them held space out, and this number does. `) +
+            : `<b class="bad-inline">The held-out skill check fails and goes up red</b> — R² ${fmt2(s.lopo.r2)}, ρ ${fmt2(s.lopo.spearman)}, RMSE ${fmt1(s.lopo.rmse)} pp against thresholds of 0.50, 0.70 and 4.0 pp. Those thresholds came from studies that correlated an index with official rates on the units they already covered — none of them held space out, and this number does. `) +
           (inflate != null
             ? `A random k-fold on the same rows would have reported R² ${fmt2(s.random.r2)} instead of ${fmt2(s.lopo.r2)} — ${fmt2(inflate)} of pure fold design, and the reason the honest number is the published one. `
             : "") +
@@ -1662,7 +1640,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       /* ══════════════════════════ CH3 — signals ═══════════════════════════════════ */
       sect("family chart", () => {
         const el = document.getElementById("family-chart");
-        if (!ledger.families) { plate(el, "pending", "Feature attribution pending.", PENDING_BODY); return; }
+        if (!ledger.families) { plate(el, "pending", "Feature attribution", PENDING_BODY); return; }
         document.getElementById("shap-unit").textContent = ledger.families.unit;
         const rows = ledger.families.rows.map(([k, v, share]) => ({ k, v, share }));
         const W = Math.max(el.clientWidth, 280), H = 250, M = { t: 8, r: 66, b: 20, l: 150 };
@@ -1686,7 +1664,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
           .attr("font-size", 12).attr("fill", MUTED).attr("font-family", "IBM Plex Mono, monospace")
           .text((d) => d3.format(".0%")(d.share));
         g.on("mousemove", (e, d) => showTip(`<b>${d.k}</b>` +
-          `<div class="t-row"><span>${ledger.families.unit}</span><b>${fmt2(d.v)}</b></div>` +
+          `<div class="t-row"><span>${/percentage points/.test(ledger.families.unit) ? "Average push (pp)" : ledger.families.unit}</span><b>${fmt2(d.v)}</b></div>` +
           `<div class="t-row"><span>Share of all attribution</span><b>${d3.format(".1%")(d.share)}</b></div>`, e))
           .on("mouseleave", hideTip);
       });
@@ -1697,7 +1675,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         const pick = document.getElementById("shap-pick");
         const withShap = codes.filter((c) => REG[c]?.shap?.length);
         if (!withShap.length) {
-          plate(el, "pending", "Per-regency attribution pending.", PENDING_BODY);
+          plate(el, "pending", "Per-regency attribution", PENDING_BODY);
           pick.disabled = true;
           pick.innerHTML = "<option>—</option>";
           return;
@@ -1741,7 +1719,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
             .attr("text-anchor", (d) => (d.v >= 0 ? "end" : "start"))
             .attr("x", (d) => (d.v >= 0 ? x(0) - 10 : x(0) + 10))
             .text((d) => `${d.phrase} (${d.v > 0 ? "+" : ""}${fmt2(d.v)} pp)`);
-          all.on("mousemove", (e, d) => showTip(`<b>${d.phrase}</b><span class="t-sub">${d.f}</span>` +
+          all.on("mousemove", (e, d) => showTip(`<b>${d.phrase}</b>` +
             `<div class="t-row"><span>Contribution</span><b class="${d.v >= 0 ? "ochre" : ""}">${d.v > 0 ? "+" : ""}${fmt2(d.v)} pp</b></div>`, e))
             .on("mouseleave", hideTip);
           const up = rows.filter((r) => r.v > 0).slice(0, 2).map((r) => r.phrase);
@@ -1760,8 +1738,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       sect("ch3 so-what", () => {
         const el = document.getElementById("ch3-sowhat");
         if (!ledger.families) {
-          el.innerHTML = "The attribution chart names the signal families and, once fitted, " +
-            "ranks them — so a client can argue with the model rather than accept it.";
+          el.innerHTML = "This part of the page did not load — please reload.";
           return;
         }
         const top = ledger.families.rows[0];
@@ -1778,7 +1755,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         const el = document.getElementById("interval-chart");
         const pick = document.getElementById("reg-pick");
         if (!estimates) {
-          plate(el, "pending", "Kecamatan estimates pending.", PENDING_BODY);
+          plate(el, "pending", "Kecamatan estimates", PENDING_BODY);
           pick.disabled = true; pick.innerHTML = "<option>—</option>";
           return;
         }
@@ -1846,7 +1823,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
 
       sect("contrasts", () => {
         const el = document.getElementById("contrast-list");
-        if (!contrasts) { plate(el, "pending", "Confident contrasts pending.", PENDING_BODY); return; }
+        if (!contrasts) { plate(el, "pending", "Confident contrasts", PENDING_BODY); return; }
         el.innerHTML = `<ol class="contrasts">` + contrasts.pairs.map((p) => `
           <li>
             <div class="cpair">
@@ -1866,9 +1843,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
       sect("ch4 so-what", () => {
         const el = document.getElementById("ch4-sowhat");
         if (!contrasts || !estimates) {
-          el.innerHTML = "Once the estimates land, this chapter reports how many kecamatan pairs " +
-            "inside a single regency are separable at the published interval — the honest measure " +
-            "of how much resolution the model really adds.";
+          el.innerHTML = "This part of the page did not load — please reload.";
           return;
         }
         const dis = statsJson?.disaggregation;
@@ -2040,7 +2015,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
           cmap.setLayer(currentLayer);
           const tag = document.createElement("span");
           tag.className = "map-tag stamp";
-          tag.textContent = "2-D MAP · NO GPU REQUIRED · DRAG TO PAN · SCROLL TO ZOOM · COD-AB CC BY-IGO";
+          tag.textContent = "DRAG TO PAN · SCROLL TO ZOOM · BOUNDARIES COD-AB CC BY-IGO";
           mapEl.appendChild(tag);
         }
 
@@ -2096,9 +2071,9 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
 
         async function setLevel(lvl) {
           if (lvl === "adm3") {
-            if (!estimates) { failBanner("Kecamatan estimates are not built yet — the regency view stays selected."); return; }
+            if (!estimates) { failBanner("This part of the page did not load — please reload."); return; }
             await loadAdm3();
-            if (!ADM3) { failBanner("Kecamatan geometry unavailable."); return; }
+            if (!ADM3) { failBanner("This part of the page did not load — please reload."); return; }
             currentLayer = ADM3; state.metric = "p0";
             document.querySelectorAll("#metric-seg button").forEach((x) => x.classList.toggle("on", x.dataset.metric === "p0"));
             document.getElementById("metric-seg").classList.add("disabled");
@@ -2118,8 +2093,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         if (!estimates) {
           const b = document.querySelector('#lvl-seg [data-lvl="adm3"]');
           b.disabled = true;
-          b.title = "Kecamatan estimates are produced by the model run, which is still pending";
-          b.textContent = "Kecamatan · pending";
+          b.title = "This part of the page did not load — please reload.";
         }
 
         /* ---- table view + CSV ---- */
@@ -2145,8 +2119,13 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
           tableStale = false;
           const rows = buildRows(vals);
           const cols = Object.keys(rows[0] || { code: "", name: "" });
+          // readers get headings; the CSV below keeps the column keys
+          const adm2 = state.level === "adm2";
+          const HEAD = { code: adm2 ? "BPS code" : "Kecamatan code", name: adm2 ? "Regency" : "Kecamatan",
+            regency: "Regency", province: "Province", value: "Value", official_p0: "Official P0 (%)",
+            model_p0: "Model P0 (%)", estimate_p0: "Estimate P0 (%)", official_regency_p0: "Official regency P0 (%)" };
           table.querySelector("thead").innerHTML =
-            `<tr>${cols.map((c) => `<th>${c.replace(/_/g, " ")}</th>`).join("")}</tr>`;
+            `<tr>${cols.map((c) => `<th>${HEAD[c] ?? c.replace(/_/g, " ")}</th>`).join("")}</tr>`;
           table.querySelector("tbody").innerHTML = rows.slice(0, 300).map((r) =>
             `<tr>${cols.map((c) => `<td>${typeof r[c] === "number" ? fmt2(r[c]) : (r[c] ?? "—")}</td>`).join("")}</tr>`).join("");
         }
@@ -2231,9 +2210,23 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
               <td>${r.bps_code || "—"}</td><td>${r.resolution}</td></tr>`).join("");
         }
 
+        // named downloads, not the export's internal keys
+        const FILES = {
+          ledger: ["ledger.json", "Regency rates and model predictions"],
+          estimates: ["estimates.json", "Kecamatan estimates with intervals"],
+          contrasts: ["contrasts.json", "Confident kecamatan contrasts"],
+          stats: ["stats.json", "Check results and summary statistics"],
+          adm2_geo: ["adm2.geo.json", "Regency boundaries"],
+          adm3_geo: ["adm3.geo.json", "Kecamatan boundaries"],
+          reconciliation: ["reconciliation.json", "Administrative-code reconciliation"],
+        };
         const ml = document.getElementById("manifest-list");
-        ml.innerHTML = Object.entries(manifest).filter(([, v]) => v && typeof v === "object" && v.status)
-          .map(([k, v]) => `<li><code>${k}</code> — ${v.status}${v.bytes ? ` · ${(v.bytes / 1024).toFixed(0)} kB` : ""}${v.units ? ` · ${fmtI(v.units)} units` : ""}${v.res_m ? ` · ${v.res_m} m lattice` : ""}${v.waiting_on ? ` · waiting on ${v.waiting_on.join(", ")}` : ""}</li>`).join("");
+        ml.innerHTML = Object.entries(FILES).filter(([k]) => ready(k))
+          .map(([k, [file, label]]) => {
+            const v = manifest[k];
+            return `<li><a href="${base}/data/${file}" download>${label}</a> (JSON${v.bytes ? `, ${(v.bytes / 1024).toFixed(0)} kB` : ""})` +
+              `${v.units ? ` · ${fmtI(v.units)} units` : ""}</li>`;
+          }).join("");
       });
     </script>
 
@@ -2735,7 +2728,7 @@ SCOPE=java make rebuild   # the ~11 GB fast path</pre>
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

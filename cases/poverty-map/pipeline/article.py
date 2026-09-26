@@ -197,6 +197,24 @@ def rwi_rules() -> tuple[list[str], bool | None]:
         return here, None
 
 
+# The record carries only the part of the block the article quotes, from the aggregation rule
+# on (the lines above it are provenance the article states in its own words). One file name in
+# it is replaced by a description in [brackets], the usual mark of an edit inside a quotation;
+# the text word for word is config.py at commit 639646e. The commit check above compares the
+# whole block exactly as committed, before any of this.
+READER_SUBS = (("cv_predictions.parquet", "[the file of held-out predictions]"),)
+
+
+def reader_rules(lines: list[str]) -> list[str]:
+    i = next((k for k, ln in enumerate(lines) if ln.startswith("Aggregation")), 0)
+    out = []
+    for ln in lines[i:]:
+        for a, b in READER_SUBS:
+            ln = ln.replace(a, b)
+        out.append(ln)
+    return out
+
+
 def rwi_block() -> dict | None:
     """What the pages need from data/rwi_check.json (pipeline/rwi.py) beyond the two gate
     entries stats.json already carries: provenance, decisions, counts and the distribution."""
@@ -215,7 +233,7 @@ def rwi_block() -> dict | None:
         | {"committed_date": rc["preregistration"]["committed_at"][:10],
            "committed_hm": rc["preregistration"]["committed_at"][11:16],
            "matches_commit": rc["preregistration"]["thresholds"].get("matches_commit")},
-        "rules": rules, "rules_match_commit": same,
+        "rules": reader_rules(rules), "rules_match_commit": same,
         # What RWI is, as the amendment's source line states it (config.py, 639646e):
         # "2.4 km tiles, released April 2021, inputs mainly 2018", trained on DHS surveys.
         "about": {"tile_km": 2.4, "zoom": 14, "released": "April 2021", "inputs_year": 2018,

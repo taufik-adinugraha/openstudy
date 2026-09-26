@@ -42,7 +42,7 @@
    "title": "Java / off-Java and urban / rural skill disclosed separately",
    "hard": false,
    "status": "disclosed",
-   "detail": "A disclosure gate: it is satisfied by measuring and publishing both sides, and a red value below is a finding, not a gate failure. kota skill sits under 0.35, so every kota estimate is labelled indicative. Urban R\u00b2 of -0.5993 is below zero \u2014 for kota the model does worse than predicting the national mean, and city estimates should be read as indicative only.",
+   "detail": "This check passes by measuring and publishing both sides; a red value below is a finding, not a failed check. kota skill sits under 0.35, so every kota estimate is labelled indicative. Urban R\u00b2 of -0.5993 is below zero \u2014 for kota the model does worse than predicting the national mean, and city estimates should be read as indicative only.",
    "checks": [
     {
      "label": "Java R\u00b2",
@@ -83,7 +83,7 @@
    "title": "Temporal hold-out \u2014 train \u2264 2023, predict 2024 and 2025",
    "hard": false,
    "status": "pass",
-   "detail": "Fitted on 2016\u20132023 only, then asked for the two releases it has never seen. Read the first two rows with care: the same regencies appear in training in earlier years and the roof and land-cover layers are single-vintage, so what they mostly measure is how persistent a regency's rate is. The last two rows are the strict version \u2014 the province is held out as well as the year \u2014 and that is the number to quote to a client.",
+   "detail": "Fitted on 2016\u20132023 only, then asked for the two releases it has never seen. Read the first two rows with care: the same regencies appear in training in earlier years and the roof and land-cover layers are single-vintage, so what they mostly measure is how persistent a regency's rate is. The last two rows are the strict version \u2014 the province is held out as well as the year \u2014 and that is the number to quote.",
    "checks": [
     {
      "label": "Spearman \u03c1 2024",
@@ -124,7 +124,7 @@
    "title": "Benchmark integrity \u2014 kecamatan estimates reproduce every official regency rate",
    "hard": true,
    "status": "pass",
-   "detail": "Population-weighted mean of the kecamatan estimates recomputed from the shipped file for all 5,140 regency-years.",
+   "detail": "Population-weighted mean of the kecamatan estimates recomputed from the published estimates file for all 5,140 regency-years.",
    "checks": [
     {
      "label": "max |recovered \u2212 official|",
@@ -5842,23 +5842,13 @@
    "matches_commit": true
   },
   "rules": [
-   "Pre-registered by the orchestrator under the owner's standing instruction (\"you set pass marks and",
-   "commit them before comparisons\"), BEFORE any RWI value was compared with BPS or with this case's",
-   "estimates. Seen before writing: RWI's licence, format, vintage and tile coverage per kecamatan",
-   "(6,953 of 7,069 kecamatan hold at least one tile centre); Sartirano et al. 2023 (RWI vs a SUSENAS",
-   "asset index, rho 0.75 across regencies) is literature, not this comparison.",
-   "Source: Chi, Fang, Chatterjee & Blumenstock (2022), PNAS 119(3) e2113658119; HDX \"relative-wealth-",
-   "index\", Indonesia file (2.4 km tiles, released April 2021, inputs mainly 2018), CC BY-NC 4.0.",
-   "RWI is an asset-based index, relative within the country; higher = wealthier, so -RWI is compared",
-   "with poverty. It is not fully independent of this case (it also uses satellite imagery), but it",
-   "was trained on DHS surveys, not on BPS poverty rates, and adds connectivity data.",
    "Aggregation (fixed): a tile belongs to the regency / kecamatan (COD-AB, as this case uses) that",
    "contains its centre. Unit value = unweighted mean of -RWI over its tiles (RWI tiles are already",
    "limited to populated places). A population-weighted version is shown beside it and decides nothing.",
    "",
    "G-F5 \u00b7 Head to head at regency level. Year = the latest cross-section G-F1 scores",
    "(model_stats.latest_year). rho_ours = Spearman between this case's held-out leave-one-province-out",
-   "predictions (cv_predictions.parquet, the rows G-F1 scores) and BPS P0; rho_rwi = Spearman between",
+   "predictions ([the file of held-out predictions], the rows G-F1 scores) and BPS P0; rho_rwi = Spearman between",
    "regency -RWI and the same BPS P0, over the same regencies (those with both).",
    "  agrees (pass)       rho_ours - rho_rwi >= -0.05   (the model ranks regencies at least about as well)",
    "  disagrees (fail)    rho_ours - rho_rwi <= -0.10   (RWI ranks them clearly better)",

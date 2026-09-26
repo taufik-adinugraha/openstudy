@@ -252,8 +252,8 @@ def run() -> dict:
     flagged = [n for n, f in (("off-Java", indicative), ("kota", kota_ind)) if f]
     g2 = gate("G-F2", "Java / off-Java and urban / rural skill disclosed separately",
               None if oj["r2"] is None else True,
-              ("A disclosure gate: it is satisfied by measuring and publishing both sides, "
-               "and a red value below is a finding, not a gate failure. " +
+              ("This check passes by measuring and publishing both sides; a red value below is "
+               "a finding, not a failed check. " +
                (f"{' and '.join(flagged)} skill sits under {config.GATE_R2_OFFJAVA_MIN}, so "
                 f"every {' and '.join(flagged)} estimate is labelled indicative. "
                 if flagged else "Both splits clear the indicative-labelling threshold. ") +
@@ -274,7 +274,7 @@ def run() -> dict:
               "earlier years and the roof and land-cover layers are single-vintage, so what "
               "they mostly measure is how persistent a regency's rate is. The last two rows "
               "are the strict version — the province is held out as well as the year — and "
-              "that is the number to quote to a client.", g3c)
+              "that is the number to quote.", g3c)
 
     # ---- G-F4: recompute the benchmark identity from the shipped estimates
     worst = None
@@ -296,8 +296,8 @@ def run() -> dict:
                       "regency rate",
               None if worst is None else worst <= config.GATE_BENCHMARK_TOL_PP,
               f"Population-weighted mean of the kecamatan estimates recomputed from the "
-              f"shipped file for all {n_units:,} regency-years." if n_units else
-              "Pending — estimates_adm3.parquet not built yet.", g4c, hard=True)
+              f"published estimates file for all {n_units:,} regency-years." if n_units else
+              "Not computed: the kecamatan estimates are missing.", g4c, hard=True)
 
     gates = [g1, g2, g3, g4, *rwi_gates()]
     hard_fail = [g["id"] for g in gates if g["hard"] and g["status"] == "fail"]
@@ -337,7 +337,7 @@ def run() -> dict:
             "reconciliation": recon, "inputs": cover,
         },
         "caveats": [
-            "The out-of-sample skill check fails on this run and is published as measured. The "
+            "The out-of-sample skill check fails and is published as measured. The "
             "thresholds were taken from studies that did not hold space out — an index correlated "
             "with the official rates on the same units — while this number holds an entire "
             "province out. On these same rows a random fold reports R² 0.65, which is where those "

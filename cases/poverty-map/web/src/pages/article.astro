@@ -339,7 +339,7 @@ function fig6() {
     <text x="${L - 12}" y="${H - 30}" fill="${OCHRE}" font-size="11.5" text-anchor="end" font-family="var(--font-data)">total movement</text>
     <text x="${L}" y="${H - 30}" fill="${OCHRE}" font-size="11.5" font-family="var(--font-data)">${gain >= 0 ? "+" : "−"}${f3(Math.abs(gain))} R², against the ${f3(TH.r2 - S.lopo.r2)} needed to clear the bar</text>
     <text x="${L - 12}" y="${H - 12}" fill="${MUTED}" font-size="10.5" text-anchor="end">diagnostic only</text>
-    <text x="${L}" y="${H - 12}" fill="${MUTED}" font-size="10.5">the line comes from the survey being predicted, so it could never ship as a feature</text>
+    <text x="${L}" y="${H - 12}" fill="${MUTED}" font-size="10.5">the line comes from the survey being predicted, so it could never be used as an input</text>
   </svg>`;
 }
 
@@ -435,7 +435,7 @@ function fig10() {
   const bw = W - L - R;
   const rows = [
     { k: "Give every regency its province's rate", sub: "the null this product must beat", s: tD.flat_null, col: SLATE },
-    { k: "Model, benchmarked to the province", sub: "the shipped procedure, one level up", s: tD.benchmarked_model, col: OCHRE },
+    { k: "Model, benchmarked to the province", sub: "the published procedure, one level up", s: tD.benchmarked_model, col: OCHRE },
     { k: "Model, unbenchmarked", sub: "for reference", s: tD.unbenchmarked_model, col: CORAL },
   ];
   const maxm = Math.max(...rows.map((r) => r.s.mae));
@@ -561,9 +561,45 @@ const verb = (s: string) => (s === "pass" ? "passes" : s === "fail" ? "fails" : 
 const hm = (iso: string) => iso.slice(11, 16);
 // The rules are quoted from the amendment's own comment block, from the aggregation rule to
 // the end. Hard line wraps are undone; the indented outcome lines stay rows of their own.
+// The quote stays word for word (one file name aside, replaced upstream in [brackets]); the
+// code names in it get a plain gloss in [brackets] after their first use, and each rule a
+// one-line reading underneath, from the same thresholds the record holds.
+const RULE_GLOSS: [RegExp, string][] = [
+  [/\bG-F5\b/, "check 5"], [/\bG-F6\b/, "check 6"], [/\bG-F1\b/, "check 1"],
+  [/\(model_stats\.latest_year\)/, "the name that year has in the code"],
+  [/\bBPS P0\b/, "the official poverty rate"],
+  [/\bestimates_adm3\b/, "the published kecamatan estimates"],
+];
+const glossed = new Set<number>();
+const gloss = (t: string) => RULE_GLOSS.reduce((s, [rx, g], i) => {
+  if (glossed.has(i)) return s;
+  const m = s.match(rx);
+  if (!m || m.index == null) return s;
+  glossed.add(i);
+  const at = m.index + m[0].length;
+  return `${s.slice(0, at)} [${g}]${s.slice(at)}`;
+}, t);
+const RULE_READING: Record<string, string> = {
+  "G-F5": `In plain words: this model and RWI each rank the regencies against the official rate. ` +
+    `The check passes if the model's rank correlation is no more than ${Math.abs(R5.thresholds.agree).toFixed(2)} below RWI's, ` +
+    `fails if it is ${Math.abs(R5.thresholds.disagree).toFixed(2)} or more below, and is inconclusive in between.`,
+  "G-F6": `In plain words: inside each regency, do this case's kecamatan estimates and RWI rank the ` +
+    `sub-districts the same way? The check passes if the median correlation is at least ` +
+    `${R6.thresholds.agree.toFixed(2)} and fails at ${R6.thresholds.disagree.toFixed(2)} or below.`,
+};
+// The dated decisions are quoted too; their code names are replaced in [brackets].
+const DECISION_SUBS: [RegExp, string][] = [
+  [/^G-F5\b/, "[Check 5]"], [/^G-F6\b/, "[Check 6]"],
+  [/\bG-F1\b/g, "[check 1]"], [/\bG-F5\b/g, "[check 5]"], [/\bG-F6\b/g, "[check 6]"],
+  [/\bestimates_adm3\b/g, "[the published kecamatan estimates]"],
+  [/\(scipy\.stats\.spearmanr\)/g, "([SciPy's standard routine])"],
+  [/\bnumpy default_rng\(seed\)/g, "[NumPy's random generator with the fixed seed]"],
+  [/\brho_rwi against\b/g, "[RWI's rank correlation] against"],
+];
+const plainDecision = (t: string) => DECISION_SUBS.reduce((s, [rx, r]) => s.replace(rx, r), t);
 const RULES = (() => {
   const lines: string[] = RW.rules.slice(RW.rules.findIndex((l: string) => l.startsWith("Aggregation")));
-  const blocks: { kind: "p" | "rule"; text?: string; cells?: string[] }[][] = [[]];
+  const blocks: { kind: "p" | "rule" | "gloss"; text?: string; cells?: string[] }[][] = [[]];
   for (const l of lines) {
     const cur = blocks[blocks.length - 1];
     if (l === "") { if (cur.length) blocks.push([]); continue; }
@@ -572,7 +608,15 @@ const RULES = (() => {
     if (last && last.kind === "p") last.text = last.text!.endsWith("-") && /^[a-z]/.test(l) ? last.text + l : `${last.text} ${l}`;
     else cur.push({ kind: "p", text: l });
   }
-  return blocks.filter((b) => b.length);
+  return blocks.filter((b) => b.length).map((b) => {
+    const first = b[0].kind === "p" ? b[0].text! : "";
+    const reading = Object.entries(RULE_READING).find(([k]) => first.startsWith(k))?.[1];
+    const out = b.map((it) => (it.kind === "p" ? { ...it, text: gloss(it.text!) } : it));
+    // the reading goes straight under the outcome rows it explains
+    const lastRule = out.map((it) => it.kind).lastIndexOf("rule");
+    if (reading) out.splice(lastRule + 1, 0, { kind: "gloss", text: reading });
+    return out;
+  });
 })();
 // Figure 16 · every rank correlation of the comparison on one scale
 const RDOM = [Math.min(0, R5.rho_ours, R5.rho_rwi, R5.within.median_rho_ours, R5.within.median_rho_rwi,
@@ -696,7 +740,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p><b>Method.</b> We recompute every published skill statistic from the case's own
         cross-validated predictions, then run five pre-specified tests on the identical folds: a
         feature-family horse race; the official poverty line added as a diagnostic oracle; the same
-        features re-targeted onto the poverty line itself; the shipped disaggregation procedure
+        features re-targeted onto the poverty line itself; the published disaggregation procedure
         re-run one administrative level up where ground truth exists; and the operational baseline of
         simply reusing an older published rate.</p>
         <p><b>Findings.</b> Every published number reproduces exactly: the largest discrepancy across
@@ -709,7 +753,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         spot. <b>Three:</b> the province-level offsets the case attributes to the line are explained
         by the line at R² {f3(oe.by_poverty_line.r2)}, and by ordinary regression-to-the-mean
         compression at R² {f3(oe.by_official_level.r2)}. <b>Four:</b> the thresholds said to come from
-        an asset-wealth literature come, on the case's own configuration file, from
+        an asset-wealth literature come, on the case's own pre-registered settings, from
         <a href="#ref-putri">Putri et al. (2022)</a>, a study of the BPS poverty rate in one
         Indonesian province — where there is only one poverty line. Held out on that same province,
         this model reaches ρ {EJ?.rho == null ? "—" : f2(EJ.rho)} against their {f2(PUTRI.spearman)},
@@ -720,8 +764,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         (ρ {f2(aPLB.spearman)} against {f2(aPL.spearman)}) while costing level skill.
         Against an independent wealth map, Meta's Relative Wealth Index (§13), the held-out model
         ranks the {R5.n_regencies} regencies at ρ {f2(R5.rho_ours)} and RWI at
-        ρ {f2(R5.rho_rwi)}, so G-F5 {verb(G5.status)}; inside regencies the kecamatan estimates
-        and RWI agree at a median ρ of {f2(R6.median_rho)}, so G-F6 {verb(G6.status)}. G-F6
+        ρ {f2(R5.rho_rwi)}, so check 5 {verb(G5.status)}; inside regencies the kecamatan estimates
+        and RWI agree at a median ρ of {f2(R6.median_rho)}, so check 6 {verb(G6.status)}. Check 6
         measures consistency, not accuracy.</p>
         <p><b>Conclusion.</b> The case's <i>conclusion</i> — that a monetary headcount is harder than
         an asset index — is right and well supported: every study that has measured both on one
@@ -795,7 +839,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         that has measured both agrees, and the penalty runs from a tenth to two thirds of the
         explained variance.</p>
         <p>The rest of the literature is consistent, and worth stating precisely because the page
-        invokes it loosely. <a href="#ref-yeh">Yeh et al. (2020)</a> reach r² {f2(YEH.r2)} for asset
+        used to invoke it loosely. <a href="#ref-yeh">Yeh et al. (2020)</a> reach r² {f2(YEH.r2)} for asset
         wealth over {YEH.n.toLocaleString("en-US")} African villages under held-out-<i>country</i>
         validation — but fitted separately within urban and rural strata that becomes
         {f2(YEH.urban_r2)} and {f2(YEH.rural_r2)}, so much of the headline is telling town from
@@ -810,8 +854,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           predicted and labelled by validation design — the variable that decides whether a number is
           comparable to this case's. The dashed lines are this case's own two results.</figcaption>
         </figure>
-        <p>Now the thresholds. They did not come from any of that. The case's configuration file
-        records their provenance and names three studies:
+        <p>Now the thresholds. They did not come from any of that. The case's own pre-registered
+        settings record their provenance and name three studies:
         <a href="#ref-putri">Putri, Wijayanto &amp; Sakti (2022)</a> — Pearson {f2(PUTRI.pearson)},
         Spearman {f2(PUTRI.spearman)}, RMSE {PUTRI.rmse_pp} pp — <a href="#ref-sart">Sartirano et al.
         (2023)</a> at ρ {f2(SART.spearman)} across {SART.n} regencies, and Chi et al. (2022).</p>
@@ -822,7 +866,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         numbers imported by mistake. They are Indonesian monetary-poverty numbers, chosen for exactly
         the right target. Sartirano et al. supplies the ρ ≥ {f2(TH.spearman)} bar and is an asset
         index — but the case's stated defence, that its thresholds belong to a different <i>kind</i>
-        of outcome, is contradicted by the file that sets them.</p>
+        of outcome, is contradicted by the settings that fix them.</p>
         <p>There <i>is</i> a real mismatch between this case and its three benchmarks, and it is
         specific: <b>none of them held space out.</b> Putri et al. correlated a constructed index
         with official rates across the {PUTRI.n} regencies of a single province. Sartirano et al.
@@ -844,7 +888,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         and unit identifiers are excluded by design.</p>
         <p><b>Folds.</b> Leave-one-province-out over {A.folds.lopo} provinces. A held-out province
         leaves the training set in <i>every</i> year, so no earlier copy of a test regency can leak
-        back through the panel. We verified this against the fold code, and it holds. A 200 km block
+        back through the panel. We checked how the folds are built, and it holds. A 200 km block
         scheme and a random 10-fold are computed on the identical rows.</p>
         <p class="caveat"><b>What the design cannot fix.</b> Two of the four feature families are
         single-vintage — Open Buildings is dated 2023, WorldCover 2021 — and the model carries no year
@@ -935,8 +979,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>So the honest statement is not that the thresholds came from the wrong <i>target</i>. It is
         that they came from the wrong <i>validation design</i> — and that the case then chose,
         correctly, to be scored under a harder one than any of its benchmarks used. That decision is
-        the most defensible thing on the page, and it is currently being explained away as somebody
-        else's measurement error.</p>
+        the most defensible thing on the page, and the page used to explain it away as somebody
+        else's measurement error; that has since been corrected (§15).</p>
       </section>
 
       <section id="s6">
@@ -963,7 +1007,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         adding buildings to lights and population <i>lowers</i> R² from {f3(aPL.r2)} to
         {f3(aPLB.r2)}.</p>
         <p class="pull">In level accuracy, the entire Open Buildings layer — 110 million footprints,
-        315 partitions, 14 GB streamed through the box — is worth nothing at all.</p>
+        about 14 GB of data — is worth nothing at all.</p>
         <p>The right-hand column rescues it. In <i>rank</i> terms roofs are the strongest single
         family: ρ {f2(aBld.spearman)} alone against night lights' {f2(aLights.spearman)}, and adding
         them to lights and population lifts ρ from {f2(aPL.spearman)} to {f2(aPLB.spearman)}, with
@@ -972,19 +1016,19 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         points.</p>
         <p>That distinction happens to be exactly the right one for this product. A benchmarked
         disaggregator takes the level from BPS and needs only the ordering (§10). So the buildings
-        layer earns its place — but not for the reason the page gives, and not in the currency the
+        layer earns its place — but not for the reason the page gave, and not in the currency the
         failing check is measured in. The attribution chart, read as evidence of predictive
-        contribution, is misleading and should say what it is.</p>
+        contribution, was misleading; it now says what it measures (§15).</p>
       </section>
 
       <section id="s7">
         <h2><span class="num">7</span> Finding four — hand the model the line it says it is missing</h2>
-        <p>The case's defence makes a sharp, falsifiable prediction. If the missing information is the
+        <p>The case's defence, as the page used to state it, makes a sharp, falsifiable prediction. If the missing information is the
         nominal poverty line, then supplying that line should restore the missing skill. BPS publishes
         it per regency. We added it — as <code>log</code> rupiah, at province level and at regency
         level — under the identical folds.</p>
-        <p>This is circular as a shipped feature: the line is computed from the same Susenas the
-        headcount comes from, and the case is right to refuse it in production. As a
+        <p>This is circular as a model input: the line is computed from the same Susenas the
+        headcount comes from, and the case is right to leave it out. As a
         <i>diagnostic</i> it is not circular at all. It is the experiment that separates "the model
         is missing the price level" from "the model is missing the poor."</p>
         <figure>
@@ -1041,7 +1085,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s8">
         <h2><span class="num">8</span> Finding five — a satellite can see the price level</h2>
-        <p>The strongest form of the case's claim is a physical one: "no satellite can see a price
+        <p>The strongest form of the case's former claim was a physical one: "no satellite can see a price
         level." It is cheap to check. We kept the {A.nFeatures} features and the {A.folds.lopo}
         province folds and changed only the target, to the official poverty line itself.</p>
         <figure>
@@ -1077,7 +1121,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         a perfect asset model is capped near there against anything monetary.</p>
         <p class="pull">A tail statistic, not a price index. That limit is real, specific, citable,
         and it survives every test in this article — which is more than can be said for the one
-        currently published.</p>
+        the page used to give (§15).</p>
       </section>
 
       <section id="s9">
@@ -1085,11 +1129,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>There is one setting where the nominal-line problem simply does not exist: inside a single
         province, where the line is essentially constant. The case computes this as its own defence:
         strip the province offsets and regencies are ordered at ρ
-        {f2(A.decomposition.within_province_spearman)}. It reports that number as "real signal."</p>
+        {f2(A.decomposition.within_province_spearman)}. It reported that number as "real signal."</p>
         <p>It is real. It is also, on the case's own decomposition, worth
         <b>R² {f3(A.decomposition.within_province_r2)}</b>: once each province's level is removed, the
-        model explains {pct(A.decomposition.within_province_r2, 1)} of what remains. The page quotes
-        the rank correlation and not the R², and the two tell very different stories about how much
+        model explains {pct(A.decomposition.within_province_r2, 1)} of what remains. The page used to
+        quote the rank correlation and not the R² (it now shows both; §15), and the two tell very different stories about how much
         resolution is being added.</p>
         <p>The comparison that settles it is direct, because <a href="#ref-putri">Putri et al.
         (2022)</a> worked in exactly this setting: one Indonesian province, East Java, {PUTRI.n}
@@ -1099,7 +1143,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <figcaption><b>Figure {N.ej}.</b> This case's held-out performance on East Java against Putri
           et al. (2022) on the same province and the same target. Their design is more favourable —
           no hold-out, and they add point-of-interest density and SO₂ that this case does not
-          ingest — so this is an upper bound on them and a lower bound on us.</figcaption>
+          use — so this is an upper bound on them and a lower bound on us.</figcaption>
         </figure>
         <p>Held out entirely, this model orders East Java's {EJ?.n ?? PUTRI.n} regencies at
         ρ {EJ?.rho == null ? "—" : f2(EJ.rho)} and r {f2(ejR)}, against their {f2(PUTRI.spearman)}
@@ -1108,16 +1152,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>That is the fair summary. This model is a little behind an in-sample Indonesian benchmark
         on ordering and level with it on error, in the one province where the nominal poverty line
         cannot possibly be the explanation for anything. Part of the ordering gap is the hold-out.
-        Part of it is that Putri et al. use features this case chose not to ingest: the case's own
-        documentation lists OSM road density, GHSL built-up surface and Sentinel-2 indices as
-        specified but not implemented. Neither part is the price level, because inside one province
+        Part of it is that Putri et al. use features this case does not; this case also leaves out
+        OSM road density, GHSL built-up surface and Sentinel-2 indices. Neither part is the price level, because inside one province
         there is only one price level.</p>
       </section>
 
       <section id="s10">
         <h2><span class="num">10</span> Finding seven — the product, tested where it can be tested</h2>
-        <p>None of the above is quite the question a client asks. The case does not ship a regency
-        model; it ships a <i>disaggregator</i>. The official regency rate is taken as given and the
+        <p>None of the above is quite the question someone using the map asks. The case does not
+        publish a regency model; it publishes a <i>disaggregator</i>. The official regency rate is taken as given and the
         model decides only how it is distributed among that regency's kecamatan. There is no ground
         truth below the regency, which is exactly why the product exists — and exactly why it cannot
         be validated where it operates.</p>
@@ -1127,7 +1170,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         alternative any agency already has: give every regency its province's rate.</p>
         <figure>
           <div class="figbox"><Fragment set:html={F10} /></div>
-          <figcaption><b>Figure {N.product}.</b> The shipped procedure, run one administrative level up.
+          <figcaption><b>Figure {N.product}.</b> The published procedure, run one administrative level up.
           Mean absolute error against the official {A.latest_year} regency rates for
           {tD.n} regencies, and the share the benchmarked model places closer than the flat
           provincial rate does.</figcaption>
@@ -1137,7 +1180,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         places {pct(tD.win_rate, 1)} of regencies closer to the truth than the flat rate does.
         Benchmarking matters: unbenchmarked, the same predictions give MAE
         {f2(tD.unbenchmarked_model.mae)} pp.</p>
-        <p class="pull">This is the case's strongest result and it is not currently on the page. The
+        <p class="pull">This is the case's strongest result. It was not on the page when this review
+        was written; it now leads the verdict (§15). The
         disaggregator beats the alternative an agency actually has, by a measurable margin, in the
         only setting where the claim can be checked.</p>
         <p class="caveat"><b>Read the margin honestly.</b> Winning {pct(tD.win_rate, 1)} of the time
@@ -1189,8 +1233,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         {f1(S.lopo_java.rmse)} — <b>{f1(S.lopo_offjava.rmse / S.lopo_java.rmse)} times larger</b> —
         with a bias of +{f2(S.lopo_offjava.bias)} pp against Java's {f2(S.lopo_java.bias)}. The
         model systematically under-calls poverty outside Java, which is where Indonesia's poverty
-        actually concentrates. Reporting the split in R² alone understates that, and the page should
-        carry the percentage points beside it.</p>
+        actually concentrates. Reporting the split in R² alone understates that; the page used to do so, and now carries
+        the percentage points beside it.</p>
         <p>Cities are worse and the case says so: kota R² is {f2(S.lopo_kota.r2)}, below zero, so the
         model does worse than the national mean, and every kota estimate is labelled indicative. That
         disclosure is correct and unusually candid. It is also a structural result rather than a
@@ -1215,16 +1259,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="rwi" class="rwi">
         <h2><span class="num">13</span> An independent comparison — Meta's Relative Wealth Index</h2>
-        <p class="added"><span class="stamp">G-F5 and G-F6 · {G5.added_note}</span></p>
+        <p class="added"><span class="stamp">Checks 5 and 6 · {G5.added_note}</span></p>
         <p>The held-out model ranks regencies {R5.rho_ours >= R5.rho_rwi ? "closer to" : "less close to"}
         the official order than Meta's Relative Wealth Index (RWI) does, and inside regencies its
         kecamatan estimates rank sub-districts in the same direction as RWI in
         {pct(R6.share_positive)} of regencies. Against the official {R5.year} poverty rate for the
         same {R5.n_regencies} regencies, the model reaches Spearman ρ <b>{f2(R5.rho_ours)}</b> and
         the regency mean of −RWI reaches ρ <b>{f2(R5.rho_rwi)}</b>. The difference is
-        {sgn2(R5.diff)}, so G-F5 {verb(G5.status)}. Inside {R6.n_regencies} regencies, the median
+        {sgn2(R5.diff)}, so check 5 {verb(G5.status)}. Inside {R6.n_regencies} regencies, the median
         rank correlation between the kecamatan estimates and −RWI is <b>{f2(R6.median_rho)}</b>, so
-        G-F6 {verb(G6.status)}.</p>
+        check 6 {verb(G6.status)}.</p>
         <p><b>What RWI is.</b> An asset-based wealth index (<a href="#ref-chi">Chi et al. 2022</a>),
         estimated for zoom-{RW.about.zoom} map tiles of about {RW.about.tile_km} km. It is relative
         within the country: it ranks a place against the rest of Indonesia, not against a poverty
@@ -1234,8 +1278,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         poverty.</p>
         <p class="caveat"><b>Not fully independent.</b> RWI also uses satellite imagery, as this
         model does, so agreement between the two is not fully independent confirmation.</p>
-        <p class="caveat"><b>G-F6 tests consistency, not accuracy.</b> No official poverty rate
-        exists for kecamatan. A high G-F6 says the two maps rank sub-districts alike; it does not
+        <p class="caveat"><b>Check 6 tests consistency, not accuracy.</b> No official poverty rate
+        exists for kecamatan. A high value on check 6 says the two maps rank sub-districts alike; it does not
         say either ranks them correctly.</p>
 
         <h3>The rules, as committed</h3>
@@ -1246,12 +1290,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         {RW.preregistration.matches_commit ? "At run time the code checked that the thresholds in force are the committed ones." : ""}
         Seen before the rules were written: RWI's licence, format, vintage and tile coverage per
         kecamatan, and the published Sartirano et al. (2023) result, which is literature, not this
-        comparison. The rules, quoted:</p>
+        comparison. The rules exactly as committed, code names included; our plain glosses are
+        in [square brackets], and a reading of each rule sits under it:</p>
         <blockquote class="rules">
           {RULES.map((b) => (
             <div class="rblock">
               {b.map((it) => it.kind === "p"
                 ? <p>{it.text}</p>
+                : it.kind === "gloss"
+                ? <p class="rgloss">[{it.text}]</p>
                 : <p class="rrule"><b>{it.cells![0]}</b> <code>{it.cells![1]}</code>{it.cells![2] ? ` ${it.cells![2]}` : ""}</p>)}
             </div>
           ))}
@@ -1267,7 +1314,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         {RW.population.year} population; {pct(RW.population.share_in_rwi_tiles)} of that population
         lives inside an RWI tile.</p>
 
-        <h3>G-F5 · ranking regencies</h3>
+        <h3>Check 5 · ranking regencies</h3>
         <figure>
           <div class="rdots" role="img" aria-label={`Rank correlations with the official poverty rate: the held-out model ${f2(R5.rho_ours)}, RWI ${f2(R5.rho_rwi)} across all regencies; the same values are in the table below`}>
             <div class="rd-legend" aria-hidden="true">
@@ -1293,16 +1340,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             </div>
           </div>
           <figcaption><b>Figure {N.rwi5}.</b> Spearman ρ against the official BPS poverty rate. The
-          first row decides G-F5; the other three are shown beside it and decide nothing. The
+          first row decides check 5; the other three are shown beside it and decide nothing. The
           within-province row takes the median over the {R5.within.provinces} provinces with at least
           {R5.within.min_regencies} regencies.</figcaption>
         </figure>
         <div class="tw">
           <table>
-            <caption>G-F5, with the numbers shown beside it</caption>
+            <caption>Check 5, with the numbers shown beside it</caption>
             <thead><tr><th scope="col">Measure</th><th scope="col" class="n">Value</th><th scope="col">Role</th></tr></thead>
             <tbody>
-              <tr><td>ρ, held-out model against BPS {R5.year} ({R5.n_regencies} regencies)</td><td class="n">{f2(R5.rho_ours)}</td><td rowspan="3">decides G-F5</td></tr>
+              <tr><td>ρ, held-out model against BPS {R5.year} ({R5.n_regencies} regencies)</td><td class="n">{f2(R5.rho_ours)}</td><td rowspan="3">decides check 5</td></tr>
               <tr><td>ρ, −RWI against BPS {R5.year} (same regencies)</td><td class="n">{f2(R5.rho_rwi)}</td></tr>
               <tr class="key"><td>Difference, model − RWI (pass ≥ {mn2(R5.thresholds.agree)}, fail ≤ {mn2(R5.thresholds.disagree)})</td><td class="n">{sgn2(R5.diff)}</td></tr>
               <tr><td>{Math.round(R5.bootstrap.level * 100)}% bootstrap interval of the difference ({n0(R5.bootstrap.resamples)} resamples)</td><td class="n">{sgn2(R5.bootstrap.lo)} to {sgn2(R5.bootstrap.hi)}</td><td rowspan="6" class="dim">shown, decides nothing</td></tr>
@@ -1314,14 +1361,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             </tbody>
           </table>
         </div>
-        <p>The first row reproduces G-F1's rank correlation exactly: the G-F5 regencies are the
-        {R5.g1_rows.n} rows G-F1 scores, and every one of them holds at least one RWI tile. The whole
+        <p>The first row reproduces check 1's rank correlation exactly: the check 5 regencies are the
+        {R5.g1_rows.n} rows check 1 scores, and every one of them holds at least one RWI tile. The whole
         bootstrap interval lies {R5.bootstrap.lo > 0 ? "above zero" : R5.bootstrap.hi < 0 ? "below zero" : "on both sides of zero"}.
         Inside provinces the model's median ρ is {f2(R5.within.median_rho_ours)} and RWI's is
         {f2(R5.within.median_rho_rwi)}. Against the {R5.rho2019.year} rate, the year nearest RWI's
         inputs, RWI reaches ρ {f2(R5.rho2019.rho)}.</p>
 
-        <h3>G-F6 · the kecamatan pattern</h3>
+        <h3>Check 6 · the kecamatan pattern</h3>
         <figure>
           <div class="rhist" role="img" aria-label={`Histogram of the rank correlation inside each of ${R6.n_regencies} regencies; median ${f2(R6.median_rho)}; counts per bin are in the table below`}>
             <div class="rh-plot">
@@ -1344,7 +1391,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <figcaption><b>Figure {N.rwi6}.</b> Spearman ρ between this case's kecamatan estimates
           ({R6.year}) and kecamatan −RWI, one value per regency, for {R6.n_regencies} regencies with
           at least {R6.thresholds.min_per_regency} kecamatan holding {R6.thresholds.min_tiles} or more
-          RWI tiles ({n0(R6.n_kecamatan)} kecamatan). The median decides G-F6.</figcaption>
+          RWI tiles ({n0(R6.n_kecamatan)} kecamatan). The median decides check 6.</figcaption>
         </figure>
         <details class="tdetails">
           <summary>The counts behind Figure {N.rwi6}</summary>
@@ -1361,10 +1408,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </details>
         <div class="tw">
           <table>
-            <caption>G-F6, with the numbers shown beside it</caption>
+            <caption>Check 6, with the numbers shown beside it</caption>
             <thead><tr><th scope="col">Measure</th><th scope="col" class="n">Value</th><th scope="col">Role</th></tr></thead>
             <tbody>
-              <tr class="key"><td>Median ρ inside a regency (pass ≥ {f2(R6.thresholds.agree)}, fail ≤ {f2(R6.thresholds.disagree)})</td><td class="n">{f2(R6.median_rho)}</td><td>decides G-F6</td></tr>
+              <tr class="key"><td>Median ρ inside a regency (pass ≥ {f2(R6.thresholds.agree)}, fail ≤ {f2(R6.thresholds.disagree)})</td><td class="n">{f2(R6.median_rho)}</td><td>decides check 6</td></tr>
               <tr><td>Regencies · kecamatan</td><td class="n">{R6.n_regencies} · {n0(R6.n_kecamatan)}</td><td class="dim">counts</td></tr>
               <tr><td>Middle half of the regency values</td><td class="n">{f2(R6.q25)} to {f2(R6.q75)}</td><td rowspan="3" class="dim">shown, decides nothing</td></tr>
               <tr><td>Share of regencies with ρ above zero</td><td class="n">{pct(R6.share_positive)}</td></tr>
@@ -1374,16 +1421,17 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </div>
 
         <h3>Choices the rules left open</h3>
-        <p>Each was decided in code and committed before the first run.</p>
+        <p>Each was written down and committed before the first run. They are quoted as committed;
+        [square brackets] mark code names replaced by plain words.</p>
         <ol class="decisions">
-          {RW.decisions.map((d: any) => <li><span class="stamp dim">{d.date}</span> {d.decision}</li>)}
+          {RW.decisions.map((d: any) => <li><span class="stamp dim">{d.date}</span> {plainDecision(d.decision)}</li>)}
         </ol>
 
         <p class="caveat"><b>What this does not show.</b> RWI ranks household assets relative to the
         rest of the country; the BPS rate counts people below a regional poverty line. They measure
         different things, and RWI's inputs are about {R5.year - RW.about.inputs_year} years older than
-        the {R5.year} rate. A pass on G-F5 means the model ranks regencies at least about as well as
-        RWI does against this target. It does not change G-F1, which {verb(A.gates["G-F1"].status)}.</p>
+        the {R5.year} rate. A pass on check 5 means the model ranks regencies at least about as well as
+        RWI does against this target. It does not change check 1, which {verb(A.gates["G-F1"].status)}.</p>
         <p class="src"><b>Source.</b> Chi, G., Fang, H., Chatterjee, S. &amp; Blumenstock, J.E. (2022).
         Microestimates of wealth for all low- and middle-income countries. <i>PNAS</i> 119(3),
         e2113658119. doi:{RW.source.doi}. Data: HDX “relative-wealth-index”, Indonesia file
@@ -1400,7 +1448,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <li><b>Exploration and prioritisation, inside a benchmarked regency.</b> A provincial
           planning agency choosing which kecamatan to visit first, or where to commission a survey,
           is making a reversible decision under a flat-rate alternative that is demonstrably worse
-          (§10). This is the defensible use and it should be the headline.</li>
+          (§10). This is the defensible use, and the dashboard now leads with it.</li>
           <li><b>Survey design.</b> The highest-value output of a model this compressed is not the
           estimate but the <i>disagreement</i>. The regencies where the satellite and the official
           rate diverge most — the {pct(1 - tD.win_rate, 0)} of {tD.n} where the model loses to the
@@ -1429,7 +1477,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           auxiliary, reaching a mean relative standard error of {pct(SAE.mean_rse, 1)} against BPS's
           own {pct(SAE.bps_good, 0)} acceptability threshold. That is the right instrument for this
           job and it is far more precise than this one. It also requires microdata this case does not
-          have — which is the honest reason this case exists, and should be stated as such.</li>
+          have — which is the honest reason this case exists.</li>
         </ol>
       </section>
 
@@ -1438,7 +1486,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>Five things the case page said did not survive this review, and have been changed.</p>
         <ol class="uses">
           <li><b>The threshold provenance.</b> The page said the thresholds "were set from an
-          asset-wealth literature." The case's own configuration file cites Putri et al. (2022), a
+          asset-wealth literature." The case's own pre-registered settings cite Putri et al. (2022), a
           study of the BPS poverty rate in East Java, for the R² and RMSE bars. Corrected to name the
           real mismatch: none of the three source studies held space out, and this one does.</li>
           <li><b>"No satellite can see a price level."</b> False on the case's own data. The same
@@ -1461,22 +1509,22 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         than as caveats.</p>
         <ol class="next">
           <li><b>The missing feature families.</b> Putri et al.'s advantage over this model in East
-          Java is most plausibly point-of-interest density and road access. OSM road density, GHSL
-          built-up surface and Sentinel-2 indices are specified in this case and not implemented.
+          Java is most plausibly point-of-interest density and road access. This case does not use OSM
+          road density, GHSL built-up surface or Sentinel-2 indices.
           Figure {N.coverage} says where they would pay: the sparsely-built quintile, at
           {f2(cq[0].mae)} pp of error.</li>
           <li><b>Predict the distribution, not the crossing.</b> If §8 is right that headcounts fail
           because they are a tail statistic, the fix is to predict a location parameter — the poverty
           gap P1, or median consumption — and derive the headcount from a fitted distribution. P1 and
-          P2 are already ingested by this pipeline and unused by the model.</li>
+          P2 are already in the data this case downloads; the model does not use them.</li>
           <li><b>Drop the dead weight, or explain it.</b> Nine features (lights and population) score
           R² {f3(aPL.r2)} against thirty-one features' {f3(aFull.r2)}. Either the extra twenty-two
           are kept for the rank skill they demonstrably add, and the page says so, or the model is
-          simplified. Both are defensible; the current silence is not.</li>
+          simplified. Both are defensible; the choice has not been made yet.</li>
           <li><b>A poverty benchmark for the kecamatan layer.</b> §13 compares the kecamatan
           pattern with RWI, a wealth map, which tests consistency, not accuracy. The SMERU 2015
-          kecamatan poverty map would be a poverty benchmark; its data sit behind a free
-          registration that has not yet been made. Until then, §10 is the only accuracy evidence
+          kecamatan poverty map would be a poverty benchmark; its data need a free
+          registration, which this case has not done. Until then, §10 is the only accuracy evidence
           for the disaggregation, and it is evidence from one level up.</li>
         </ol>
       </section>
@@ -1684,6 +1732,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       .rules p { margin: 0 0 6px; overflow-wrap: anywhere; }
       .rules p.rrule { padding-left: 16px; }
       .rules code { color: var(--official); }
+      .rules p.rgloss { color: var(--ink-muted); font-style: italic; }
       .rdots { display: grid; gap: 10px; }
       .rd-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.82rem; color: var(--ink-muted); }
       .rd-legend span { display: inline-flex; align-items: center; gap: 8px; }
@@ -1822,7 +1871,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

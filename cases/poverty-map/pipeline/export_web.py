@@ -304,11 +304,12 @@ def export_ledger(manifest: dict) -> None:
             mean_abs = shap[cols].abs().mean()
             for c in cols:
                 acc[family_of(c)] = acc.get(family_of(c), 0.0) + float(mean_abs[c])
-            unit = "mean |SHAP| (pp of poverty rate)"
+            unit = ("Average size of each family's push on a regency's predicted rate, "
+                    "in percentage points.")
         else:
             for c, g in ms["gain_importance"].items():
                 acc[family_of(c)] = acc.get(family_of(c), 0.0) + float(g)
-            unit = "split gain (relative)"
+            unit = "Relative weight of each family in the model's decision splits."
         tot = sum(acc.values()) or 1.0
         fam = {"unit": unit, "rows": [[k, jnum(acc.get(k, 0.0), 4), jnum(acc.get(k, 0.0) / tot, 4)]
                                       for k in FAMILY_ORDER if k in acc]}
