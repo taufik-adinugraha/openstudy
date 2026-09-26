@@ -423,6 +423,57 @@ SITES = {
     },
 }
 
+# ══ DATED AMENDMENTS (each replaces an entry above; the original stays in `was`) ═══════════════════
+# Applied to SITES at import, so every script sees the amended value. Each was made before the step in
+# `before`, under orchestrator decision 5: discs that failed the land-cover check (decisions.B1/B1a) are
+# replaced by candidates chosen from land cover and terrain only. No velocity, coherence or interferogram
+# of this case was seen for any of these sites. Candidates and their cell counts: data/disc_proposals.json.
+AMENDMENTS = [
+    {"date": "2026-09-26", "site": "mekong", "field": "reference",
+     "before": "any Mekong Delta interferogram was processed",
+     "was": SITES["mekong"]["reference"],
+     "now": (("stable", "Ba The hill, Oc Eo", 105.150, 10.250),
+             ("stable", "Nui Cam, That Son hills", 104.990, 10.500),
+             ("stable", "Hon Me hill, Hon Dat", 104.890, 10.110)),
+     "why": ("Two reference areas failed the land-cover check: the first was 80% cropland with a median height of 2 m "
+             "(its coordinates missed the hill it was named for), the third 69% cropland. Each is replaced by the "
+             "nearest named granite hill that passes: Ba The at Oc Eo (190 stable cells, 2% cropland, 118 m of "
+             "relief) and Hon Me at Hon Dat (175 stable cells, 16% cropland, 117 m). Nui Cam passed and stays.")},
+    {"date": "2026-09-26", "site": "pekalongan", "field": "reference",
+     "before": "any Pekalongan interferogram was processed",
+     "was": SITES["pekalongan"]["reference"],
+     "now": (("stable", "southern foothills, Rogoselo", 109.640, -7.040),
+             ("stable", "southern foothills, Karanganyar", 109.690, -7.050),
+             ("stable", "southern foothills, Kesesi", 109.505, -7.040)),
+     "why": ("Two reference areas failed the land-cover check (71% and 82% cropland). They are replaced by foothill "
+             "areas on the same southern slope that pass: Rogoselo (238 stable cells, 7% cropland; 5.6 km from the "
+             "Karanganyar area, above the 5 km floor) and Kesesi (256 stable cells, no cropland). Karanganyar "
+             "passed and stays.")},
+    {"date": "2026-09-26", "site": "hanoi", "field": "reference",
+     "before": "any Hanoi interferogram was processed",
+     "was": SITES["hanoi"]["reference"],
+     "now": (("tie", "JNAV"),
+             ("stable", "Soc Son hills", 105.850, 21.260),
+             ("stable", "Luong Son foothills, Lien Son", 105.620, 20.830)),
+     "why": ("The Chuong My area failed the land-cover check (90% cropland or water). It is replaced by the foothills "
+             "at Lien Son, 3.8 km outside the site's box at the edge of the Luong Son hills (238 of 272 cells stable, "
+             "12% cropland, 23 m of relief). Candidates inside the city were passed over: flat built-up ground in "
+             "Hanoi is what the case measures, not a stable reference.")},
+    {"date": "2026-09-26", "site": "phnom_penh", "field": "reference",
+     "before": "any Phnom Penh interferogram was processed (a phase-2 site; it decides no check)",
+     "was": SITES["phnom_penh"]["reference"],
+     "now": (("stable", "Ponsang upland, Prek Pnov", 104.760, 11.650),
+             ("stable", "Chaom Chau terrace, Pou Senchey", 104.825, 11.535),
+             ("stable", "Phnom Tamao hills, Bati", 104.790, 11.315)),
+     "why": ("The site had no reference areas. These three pass the land-cover check (249, 256 and 256 of 256 cells "
+             "stable; checked with decisions.B1 on 2026-09-26, results not in data/disc_proposals.json). "
+             "The Phnom Tamao hills are bedrock 9.5 km south of the site's box. The Chaom Chau area is built-up "
+             "terrace ground, the weakest of the three: if it moves, the check that compares reference areas with "
+             "each other (G-S2) shows it.")},
+]
+for _a in AMENDMENTS:
+    SITES[_a["site"]][_a["field"]] = _a["now"]
+
 # Station positions (lon, lat): NGL DataHoldings.txt (server copy of 25 Sep 2026) and the Susilo 2023
 # files. Positions, spans and solution counts only; no position series was read.
 GNSS_COORDS = {
