@@ -77,6 +77,53 @@ BPS_TABLES = [
 ]
 
 
+# Reader wording (owner, 2026-09-26): the pages speak to a reader, not to whoever built the case. The frozen
+# definitions, config and check files keep their sentences; these change only how the pages word them, never a
+# number, a date or an outcome. Each rewrite refuses to run if its source sentence has changed shape.
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
+
+
+def reader_source(s):
+    """'NOAA PSL oni.data, cached 2026-08-30 by <path>' -> "NOAA PSL's ONI table (oni.data), downloaded 30 August 2026"."""
+    if not isinstance(s, str) or "cached" not in s:
+        return s
+    m = re.fullmatch(r"NOAA PSL oni\.data, cached (\d{4})-(\d{2})-(\d{2}) by \S+", s)
+    if not m:
+        raise SystemExit(f"reader wording: unexpected ONI source {s!r}")
+    y, mo, d = m.groups()
+    return f"NOAA PSL's ONI table (oni.data), downloaded {int(d)} {MONTHS[int(mo) - 1]} {y}"
+
+
+def reword(text, old: str, new: str):
+    if text is None:
+        return text
+    if old not in text:
+        raise SystemExit(f"reader wording: {old[:60]!r} not found; the source sentence changed")
+    return text.replace(old, new)
+
+
+def reader_revision(s):
+    """The review round is not narrated: 'revised after review, 2026-09-26: ...' -> 'revised 2026-09-26: ...'."""
+    if not s:
+        return s
+    s = re.sub(r"^revision after review \((\d{4}-\d{2}-\d{2})\)", r"revision of \1", s)
+    s = re.sub(r"^revised after review, ", "revised ", s)
+    return s.replace(" (definitions, Revision after review)", "")
+
+
+def k6_first_run(history: list) -> str:
+    """G-K6's first-run entry (farmers.py) as a reader sentence; the record keeps the entry as written."""
+    m = re.search(r"dropped (.+?) on a name mismatch with the irrigation workbook \(rain-fed-dominant median then "
+                  r"([+\-−]?[\d.]+%), same verdict: (\w+)\)", history[0] if history else "")
+    if not m:
+        raise SystemExit("reader wording: G-K6's first-run entry changed shape")
+    prov, med, verdict = m.groups()
+    done = {"fail": "failed", "pass": "passed"}.get(verdict, verdict)
+    return (f"A first run left out {prov} because its name was spelled differently in the irrigation workbook; "
+            f"the check {done} either way (rain-fed-dominant median {med} without it). The result above includes it.")
+
+
 def r(x, nd=4):
     """Round a number for the page; None and NaN stay None."""
     if x is None:
@@ -115,7 +162,7 @@ def verified_freeze(stats: dict) -> dict:
     history = load("freeze.json")
     last = history[-1]
     return {"digest": frozen, "short": frozen[:8], "frozen": stats["freeze"]["frozen"], "records": len(history),
-            "note": last.get("note"), "revisions": last.get("revisions", []), "verified": True,
+            "note": reader_revision(last.get("note")), "revisions": last.get("revisions", []), "verified": True,
             "previous": [{"short": h["digest"][:8], "frozen": h["frozen"]} for h in history[:-1]]}
 
 
@@ -158,7 +205,7 @@ def check_detail(gid: str, rec: dict, names: dict) -> dict:
                 "sensitivity_40mm": {"pass": s["pass"], "clauses": clauses_of(s), "censored": s["censored_regency_seasons"]},
                 "sensitivity_basis": {b: {"pass": v["pass"], "clauses": clauses_of(v), "source": v["source"]}
                                       for b, v in rec.get("sensitivity_basis", {}).items()},
-                "nino_source": rec.get("nino_source"),
+                "nino_source": reader_source(rec.get("nino_source")),
                 "first_run": {"status": first["status"], "clauses": clauses_of(first["primary"]),
                               "regency_rho_nan": int(sum(1 for v in first["primary"]["regency_rho"].values()
                                                          if v is None or (isinstance(v, float) and not np.isfinite(v))))}}
@@ -204,7 +251,9 @@ def check_detail(gid: str, rec: dict, names: dict) -> dict:
         ae_f = [abs(b["forecast_t"] - b["actual_t"]) for b in bt]
         ae_c = [abs(b["climatology_t"] - b["actual_t"]) for b in bt]
         return {"skill_by_issue_day": {k: r(v, 3) for k, v in rec["skill_by_issue_day"].items()},
-                "java_share": r(rec["java_share"], 3), "scored_against": rec["scored_against"],
+                "java_share": r(rec["java_share"], 3),
+                "scored_against": reword(rec["scored_against"], "current BPS figures on disk, not first releases",
+                                         "BPS's current figures, not its first releases"),
                 "mae_forecast_t": round(float(np.mean(ae_f))), "mae_climatology_t": round(float(np.mean(ae_c))),
                 "mae_ratio": r(float(np.mean(ae_f) / np.mean(ae_c)), 3),
                 "issues": len(bt), "targets": sorted({b["target"] for b in bt}), "backtest": bt,
@@ -225,6 +274,7 @@ def check_detail(gid: str, rec: dict, names: dict) -> dict:
     if gid == "G-K6":
         ps = rec["provinces"]
         return {"groups": rec["groups"], "event_year": FARMERS["event_year"], "normal_years": list(FARMERS["normal_years"]),
+                "first_run_note": k6_first_run(as_list(rec.get("run_history"))),
                 "rose": sum(1 for p in ps if p["revenue_change"] > 0), "measured": len(ps),
                 "fell": [{"province": p["province"], "revenue": r(p["revenue_change"], 4)} for p in ps if p["revenue_change"] <= 0],
                 "price_outweighed": sum(1 for p in ps if p["price_change"] > 0 and p["production_change"] < 0 and p["revenue_change"] > 0),
@@ -243,8 +293,11 @@ def checks(stats: dict, names: dict) -> dict:
     for g in stats["gates"]:
         f = DATA / f"check_{g['id']}.json"
         rec = load(f.name) if f.exists() else {}
+        added = pre[g["id"]].get("added")
+        if added and "after the review" in added:          # the review round is not narrated
+            added = reword(added, "after the review and ", "")
         out.append({"id": g["id"], "name": g["name"], "kind": g["kind"], "rule": g["rule"],
-                    "threshold": pre[g["id"]]["threshold"], "added": pre[g["id"]].get("added"),
+                    "threshold": pre[g["id"]]["threshold"], "added": added,
                     "status": g["status"], "outcome": g.get("outcome"), "decision": g.get("decision"),
                     "evaluated": f.exists(), "clauses": clauses_of(rec) if rec else [],
                     "run_history": as_list(rec.get("run_history")) if rec else [],
@@ -316,11 +369,11 @@ def outlook_summary() -> tuple[dict, dict]:
                     "weekly_mean_so_far": r(v["weekly_mean_so_far"], 3),
                     "record_max": v["record_max"], "record_second": v["record_second"],
                     "excess_over_max": r(v["estimate"] - v["record_max"]["value"], 2),
-                    "median_days_later_central": r(v["median_days_later_central"], 1), "source": v["source"]}
+                    "median_days_later_central": r(v["median_days_later_central"], 1), "source": reader_source(v["source"])}
     bey = last["beyond"]
     summary = {"issued": last["issued"], "issued_date": last["issued"][:10], "season": last["season"],
                "range": last["range"], "range_label": last["range_label"], "regencies": len(regs),
-               "revision": last["revision"], "cap": last["cap"],
+               "revision": reader_revision(last["revision"]), "cap": last["cap"],
                "median_days_later": r(np.median(later), 1), "p10_days_later": r(np.percentile(later, 10), 1),
                "p90_days_later": r(np.percentile(later, 90), 1), "min_days_later": r(later.min(), 1),
                "max_days_later": r(later.max(), 1),
@@ -330,7 +383,8 @@ def outlook_summary() -> tuple[dict, dict]:
                "begun": sum(1 for v in regs.values() if "begun_provisional" in v),
                "prelim_pentads": prelim.get("preliminary", []),
                "freeze_digest": (last.get("freeze_digest") or "")[:8], "issues": len(issues),
-               "scored_by": last.get("scored_by"), "scored_against": last["scored_against"],
+               "scored_by": (last.get("scored_by") or "").replace("(config amendment ", "(amendment of ") or None,
+               "scored_against": last["scored_against"],
                "first_issue": {"issued": first["issued"], "issued_date": first["issued"][:10],
                                "regencies": len(first["regencies"]), "freeze_digest": first["freeze_digest"][:8],
                                "median_days_later": r(np.median([v["days_later_than_normal"]
@@ -510,7 +564,7 @@ def main() -> None:
         "first_run_freeze": "de6958d7", "first_run_diff": freeze_diff("de6958d7", "553c3904"),
         "counts": ch["counts"], "total_checks": ch["total"],
         "outlook": out_sum, "bmkg_outlook": bmkg_outlook(),
-        "nino_source": NINO_SOURCE,
+        "nino_source": {k: reader_source(v) for k, v in NINO_SOURCE.items()},
         "onset": {"seasons": onj["seasons"], "regencies": onj["regencies"], "status": onj["status"],
                   "java_regencies_in_check": p["regencies"]},
         "paddy": {"map": "NESEA-Rice10 2019 (10 m)", "doi": paddy["doi"],
