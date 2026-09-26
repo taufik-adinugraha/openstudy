@@ -136,8 +136,8 @@ const DESC = A.desc;
               <details class="data"><summary>Every day, as a table</summary>
                 <div class="tw"><table class="vals">
                   <caption>{p.city}: daily values, {UG}</caption>
-                  <thead><tr><th scope="col">Day</th><th scope="col">Estimate</th><th scope="col">Measured</th><th scope="col">Live</th></tr></thead>
-                  <tbody>{p.days.map((d) => (<tr><th scope="row" class="l">{d.date}</th><td>{f(d.est, 1)}</td><td>{d.ground != null ? f(d.ground, 1) : ""}</td><td>{d.live != null ? f(d.live, 1) : ""}</td></tr>))}</tbody>
+                  <thead><tr><th scope="col">Day</th><th scope="col">Estimate</th><th scope="col">Measured</th>{anyLive && <th scope="col">Live</th>}</tr></thead>
+                  <tbody>{p.days.map((d) => (<tr><th scope="row" class="l">{d.date}</th><td>{f(d.est, 1)}</td><td>{d.ground != null ? f(d.ground, 1) : ""}</td>{anyLive && <td>{d.live != null ? f(d.live, 1) : ""}</td>}</tr>))}</tbody>
                 </table></div>
               </details>
             </figure>

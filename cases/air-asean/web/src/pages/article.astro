@@ -13,6 +13,7 @@ import S from "../data/summary.json";
 import C from "../data/checks.json";
 import L from "../data/ladder.json";
 import A from "../data/article.json";
+import E from "../data/estimates.json";
 import Pill from "../components/Pill.astro";
 import { dotplot, bins } from "../lib/charts.js";
 import { f, sg, pc, n, word, Word, join, UG } from "../lib/fmt.js";
@@ -347,8 +348,7 @@ const DESC = AN.desc;
         <p>The dashboard shows the {R[S.chosen.rung].name} for the {S.freshness.window_days} days ending {S.freshness.last_estimate_label},
           at each held-out city's monitor with the most valid days in that window (or, where none has any, the one with the most scored
           days), and at Phnom Penh's centre, where there is no monitor. They are {S.freshness.lag_days} days behind this page's date because
-          GEOS-CF's public replay ends there, and they use GEOS-CF version 2 inputs. Live feeds are archived hourly and shown beside the
-          estimates where a day coincides; they are never scored and are not part of the fingerprinted data.</p>
+          GEOS-CF's public replay ends there, and they use GEOS-CF version 2 inputs.{E.live.length > 0 ? " Live feeds are archived hourly and shown beside the estimates where a day coincides; they are never scored and are not part of the fingerprinted data." : ""}</p>
         <div class="tw"><table class="vals"><caption>Estimate points</caption>
           <thead><tr><th scope="col">City</th><th scope="col" class="l">Point</th><th scope="col">Last valid day</th></tr></thead>
           <tbody>{A.estimate_points.map((p) => (<tr><th scope="row" class="l">{p.city}</th><td class="l wrap">{p.label}</td><td>{p.last_valid_label ?? "—"}</td></tr>))}</tbody>

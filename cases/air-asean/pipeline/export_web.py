@@ -117,6 +117,7 @@ DECISION_READER = {
 }
 FEED_NAMES = {"malaysia_apims": "Malaysia's air-pollutant index feed", "ispu_stations": "Indonesia's ISPU station feed",
               "jakarta_udara": "Jakarta's air-quality web page"}
+LIVE_SHOWN = False
 LIVE_SOURCE = {"Singapore": ("Singapore National Environment Agency, via data.gov.sg",
                              "Singapore Open Data Licence version 1.0 (https://data.gov.sg/open-data-licence)"),
                "Hanoi": ("Hanoi Department of Agriculture and Environment (moitruongthudo.vn)",
@@ -560,7 +561,7 @@ def sources_block(AR: dict, live: dict) -> list:
                "licence": "; ".join(f"{f['city']}: {LIVE_SOURCE[f['city']][1]}" for f in feeds if f["city"] in LIVE_SOURCE) or "none shown",
                "what": "; ".join(f"{f['city']}: {LIVE_SOURCE[f['city']][0]}" for f in feeds if f["city"] in LIVE_SOURCE)
                        or "No live feed has a complete day yet."}
-    return [openaq, *SOURCES_STATIC, livesrc]
+    return [openaq, *SOURCES_STATIC, *([livesrc] if feeds else [])]
 
 
 def public_label(sid: str) -> str:
@@ -594,7 +595,9 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     df = data_findings(D)
-    live = load(D, "live_days.json", {"feeds": []})
+    # The hourly live-feed recording was paused on 2026-09-26 (no live pipeline runs yet), so no live feed is
+    # shown: a page must not describe a recording that has stopped. Set LIVE_SHOWN when a live pipeline runs.
+    live = load(D, "live_days.json", {"feeds": []}) if LIVE_SHOWN else {"feeds": [], "archived_not_read": []}
     pct = W.RANGE_PCT
     rung = chosen["rung"]
     prov = AR["provenance"]["stations"]
