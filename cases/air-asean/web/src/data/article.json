@@ -1,0 +1,1553 @@
+{
+ "rules_registered": [
+  {
+   "id": "G-A1",
+   "name": "Beats the physics model in cities it has never seen",
+   "rule": "M2 against M0 in the eight held-out cities: agrees if M2's RMSE is lower in at least 6 of 8 cities AND the median skill across cities is >= 0.15; disagrees if it is lower in 4 or fewer cities OR the median skill is <= 0; else inconclusive. M1 is judged by the same rule and reported beside it (it decides the chosen model, not this check). Beside it, deciding nothing: a month-block bootstrap interval of the median skill, and January-April skill in Hanoi, Vientiane and Yangon (the burning season).",
+   "threshold": {
+    "agree_cities": 6,
+    "agree_median_skill": 0.15,
+    "disagree_cities_max": 4,
+    "disagree_median_skill": 0.0
+   }
+  },
+  {
+   "id": "G-A2",
+   "name": "The trees earn their place over a simple correction",
+   "rule": "M2 against M1 in the eight held-out cities: agrees if M2's RMSE is lower in at least 5 of 8 cities AND the median of 1 - RMSE_M2/RMSE_M1 is >= 0.05; disagrees if M1's RMSE is lower in at least 5 of 8; else inconclusive.",
+   "threshold": {
+    "agree_cities": 5,
+    "agree_median_gain": 0.05,
+    "disagree_cities": 5
+   }
+  },
+  {
+   "id": "G-A3",
+   "name": "Another country is not much harder than another Thai province",
+   "rule": "the median skill of M2 against M0 over the eight held-out cities, divided by the median skill over Thai hold-out units scored out of fold (the ten Thai folds; units with >= 365 eligible station-days): agrees if the ratio is >= 0.7; disagrees if < 0.4; else inconclusive; not testable if the Thai median skill is <= 0.",
+   "threshold": {
+    "agree_ratio": 0.7,
+    "disagree_ratio": 0.4
+   }
+  },
+  {
+   "id": "G-A4",
+   "name": "Its 80% ranges hold about 80% of days",
+   "rule": "coverage = the share of a city's station-days whose ground value falls inside M2's 80% range. Agrees if at least 6 of 8 held-out cities have coverage in 0.70-0.90 AND pooled coverage (all held-out station-days, each city weighted equally) is in 0.75-0.85; disagrees if 3 or fewer cities are in 0.70-0.90 OR pooled coverage is below 0.65 or above 0.95; else inconclusive.",
+   "threshold": {
+    "city_band": [
+     0.7,
+     0.9
+    ],
+    "agree_cities": 6,
+    "pooled_band": [
+     0.75,
+     0.85
+    ],
+    "disagree_cities_max": 3,
+    "disagree_pooled": [
+     0.65,
+     0.95
+    ]
+   }
+  },
+  {
+   "id": "G-A5",
+   "name": "It is worse where the place is unlike Thailand, and says so",
+   "rule": "held-out station-days in five equal bins (quintiles) of the unlike-training score; in each bin the median absolute error in log1p space. Agrees if the Spearman rho between bin order and that error is >= 0.9 AND the top bin's error is >= 1.25 times the bottom bin's; disagrees if the top bin's error is <= the bottom bin's; else inconclusive. Coverage of the 80% range per bin is shown beside it.",
+   "threshold": {
+    "agree_rank_rho": 0.9,
+    "agree_top_over_bottom": 1.25
+   }
+  },
+  {
+   "id": "G-A6",
+   "name": "It works on days before its training data begins",
+   "rule": "in held-out cities with at least 180 eligible station-days both before and from 2021-05-01: skill of M2 against M0 before, minus skill from; agrees if the median across those cities is >= -0.10; disagrees if <= -0.25; else inconclusive; not testable with fewer than 3 such cities.",
+   "threshold": {
+    "agree_median_drop": -0.1,
+    "disagree_median_drop": -0.25,
+    "min_days_each": 180
+   }
+  },
+  {
+   "id": "G-A7",
+   "name": "The switch to GEOS-CF's new version does not break it",
+   "rule": "station-days of the v1/v2 overlap (2025-08-05 to 2025-11-30) with both versions present: M2's Thai out-of-fold estimates computed once with every gcf_* input from v1 and once from v2 (the model is fitted on the default columns, which are v1 on those days); RMSE against the ground. Agrees if RMSE_v2 <= 1.10 x RMSE_v1; disagrees if > 1.25 x; else inconclusive. The live estimates after 2026-01-02 use v2.",
+   "threshold": {
+    "agree_ratio": 1.1,
+    "disagree_ratio": 1.25
+   }
+  },
+  {
+   "id": "G-A8",
+   "name": "It catches unhealthy days better than the physics model",
+   "rule": "a day is unhealthy when ground PM2.5 > 37.5 ug/m3; an estimate flags it when it is > 37.5. Critical success index CSI = hits / (hits + misses + false alarms). Over held-out cities with at least 30 unhealthy station-days: agrees if M2's CSI is higher than M0's in a majority of them AND pooled M2 CSI - M0 CSI is >= 0.05; disagrees if pooled M2 CSI < M0 CSI; else inconclusive. Hit rate and false-alarm ratio shown.",
+   "threshold": {
+    "exceed_ug": 37.5,
+    "min_exceed_days": 30,
+    "agree_pooled_gain": 0.05
+   }
+  },
+  {
+   "id": "G-A9",
+   "name": "A low-cost sensor correction learned in Bangkok works elsewhere",
+   "rule": "per brand, OLS on Bangkok low-cost/reference pairs: log1p(partner_pm25) = a + b log1p(pm25) + c pw_rh2m. Applied unchanged to the same brand's sensors elsewhere with >= 60 paired days (Chiang Mai, Pai, Yala, Chiang Rai; Jakarta Marunda's Clarity, another country); for each, RMSE against its partner reference, corrected vs raw. Agrees if the correction lowers RMSE for at least 80% of the transfer sensors AND at Jakarta Marunda; disagrees if for fewer than 50% OR it raises RMSE at Jakarta Marunda; else inconclusive. Jakarta's partner is tagged reference by OpenAQ, not verified; stated beside it.",
+   "threshold": {
+    "min_pair_days": 60,
+    "agree_share": 0.8,
+    "disagree_share": 0.5
+   }
+  },
+  {
+   "id": "G-A10",
+   "name": "NO2 in Thai provinces the model has not seen",
+   "rule": "NO2 exists only in Thailand, so this is a within-Thailand test: LightGBM with M2's features and parameters on log1p(no2_ppb), scored out of fold over the ten Thai folds, against raw gcf_no2; skill per Thai hold-out unit with >= 365 NO2 station-days. Agrees if the median skill is >= 0.2; disagrees if <= 0.0; else inconclusive; not testable with fewer than 10 units.",
+   "threshold": {
+    "agree_median_skill": 0.2,
+    "disagree_median_skill": 0.0,
+    "min_units": 10
+   }
+  }
+ ],
+ "prereg_commit": "1003fb1",
+ "data_rules": {
+  "min_hours": 18,
+  "pm25_valid": [
+   0.0,
+   1000.0
+  ],
+  "gcf_min_hours": 20,
+  "seed": 20260925,
+  "folds": 10,
+  "window": [
+   "2018-01-01",
+   "2026-09-24"
+  ],
+  "window_labels": [
+   "1 January 2018",
+   "24 September 2026"
+  ],
+  "colocate_m": 1000,
+  "dedup_m": 300
+ },
+ "model": {
+  "m1_terms": [
+   "intercept",
+   "log1p(gcf_pm25)",
+   "log(gcf_zpbl)",
+   "gcf_rh",
+   "pw_ws10m",
+   "log1p(pw_precip_mm)",
+   "sin_doy",
+   "cos_doy"
+  ],
+  "m1_beta": [
+   4.256699623248721,
+   0.301717497648784,
+   -0.09901783919282388,
+   -0.021374129180459153,
+   -0.01152242637073494,
+   -0.04448459295120636,
+   0.16821539461660714,
+   0.09938579610483192
+  ],
+  "m1_rows": {
+   "terms": [
+    "intercept",
+    "log1p(gcf_pm25)",
+    "log(gcf_zpbl)",
+    "gcf_rh",
+    "pw_ws10m",
+    "log1p(pw_precip_mm)",
+    "sin_doy",
+    "cos_doy"
+   ],
+   "beta": [
+    4.256699623248721,
+    0.301717497648784,
+    -0.09901783919282388,
+    -0.021374129180459153,
+    -0.01152242637073494,
+    -0.04448459295120636,
+    0.16821539461660714,
+    0.09938579610483192
+   ],
+   "thai_rows_used": 184583,
+   "thai_rows_without_terms": 0,
+   "heldout_rows_without_terms": 0
+  },
+  "features": {
+   "geoscf": [
+    "gcf_aod_bc",
+    "gcf_aod_dust",
+    "gcf_aod_oc",
+    "gcf_aod_ssa",
+    "gcf_aod_ssc",
+    "gcf_aod_sulf",
+    "gcf_aod_total",
+    "gcf_cldtt",
+    "gcf_co",
+    "gcf_no2",
+    "gcf_o3",
+    "gcf_pm25",
+    "gcf_rh",
+    "gcf_temp",
+    "gcf_tprec",
+    "gcf_tropcol_no2",
+    "gcf_u",
+    "gcf_v",
+    "gcf_wspd",
+    "gcf_zpbl",
+    "gcf_zpbl_max"
+   ],
+   "power": [
+    "pw_precip_mm",
+    "pw_ws10m",
+    "pw_wd10m",
+    "pw_ws2m",
+    "pw_t2m",
+    "pw_rh2m",
+    "pw_ps_kpa",
+    "pw_swdown"
+   ],
+   "fires": [
+    "fire_n_25km",
+    "fire_n_100km",
+    "fire_n_300km",
+    "fire_frp_100km",
+    "fire_frp_300km"
+   ],
+   "static": [
+    "coast_km",
+    "elev_m",
+    "elev_std_5km",
+    "elev_relief_25km",
+    "lc_built_1km",
+    "lc_tree_1km",
+    "lc_crop_1km",
+    "lc_grass_shrub_1km",
+    "lc_water_1km",
+    "lc_wetland_1km",
+    "lc_bare_1km",
+    "lc_built_5km",
+    "lc_tree_5km",
+    "lc_crop_5km",
+    "lc_grass_shrub_5km",
+    "lc_water_5km",
+    "lc_wetland_5km",
+    "lc_bare_5km",
+    "pop_1km",
+    "popdens_1km",
+    "pop_5km",
+    "popdens_5km",
+    "built_frac_1km",
+    "built_frac_5km"
+   ],
+   "date": [
+    "sin_doy",
+    "cos_doy",
+    "dow"
+   ]
+  },
+  "n_features": 61,
+  "params": {
+   "objective": "regression",
+   "learning_rate": 0.05,
+   "num_leaves": 31,
+   "min_data_in_leaf": 100,
+   "feature_fraction": 0.8,
+   "bagging_fraction": 0.8,
+   "bagging_freq": 1,
+   "lambda_l2": 1.0,
+   "seed": 20260925,
+   "deterministic": true,
+   "num_threads": 2,
+   "verbose": -1
+  },
+  "early_stop": {
+   "patience": 100,
+   "max_rounds": 3000
+  },
+  "n_estimators": 2517,
+  "best_iterations": [
+   2992,
+   1896,
+   1589,
+   1739,
+   964,
+   2958,
+   2965,
+   2295,
+   2738,
+   3000
+  ],
+  "gain_top": [
+   {
+    "feature": "fire_n_300km",
+    "share": 0.427
+   },
+   {
+    "feature": "gcf_aod_oc",
+    "share": 0.0967
+   },
+   {
+    "feature": "fire_frp_300km",
+    "share": 0.0469
+   },
+   {
+    "feature": "fire_n_100km",
+    "share": 0.0349
+   },
+   {
+    "feature": "gcf_aod_bc",
+    "share": 0.0341
+   },
+   {
+    "feature": "gcf_o3",
+    "share": 0.0268
+   },
+   {
+    "feature": "cos_doy",
+    "share": 0.0248
+   },
+   {
+    "feature": "pw_rh2m",
+    "share": 0.0191
+   },
+   {
+    "feature": "sin_doy",
+    "share": 0.0183
+   },
+   {
+    "feature": "gcf_rh",
+    "share": 0.0178
+   },
+   {
+    "feature": "gcf_pm25",
+    "share": 0.0138
+   },
+   {
+    "feature": "gcf_aod_total",
+    "share": 0.0109
+   }
+  ],
+  "range": {
+   "adjustment_log1p": 0.12073238109229179,
+   "n_scores": 184583,
+   "rank_used": 147668,
+   "thai_oof_coverage_after_adjustment": 0.8000086681872112,
+   "thai_oof_coverage_before_adjustment": 0.624467041926938,
+   "crossed_quantiles_heldout": 0
+  },
+  "unlike": {
+   "reference_rows": 184583,
+   "k": 20,
+   "flag_threshold": 7.487052326202392,
+   "flag_percentile": 95,
+   "flag_sample": 20000,
+   "thai_oof_score_quantiles": {
+    "5": 3.03130059838295,
+    "25": 3.902479195594788,
+    "50": 4.817330521345138,
+    "75": 5.815050786733628,
+    "95": 7.487052326202392
+   }
+  },
+  "no2": {
+   "n_estimators": 95,
+   "best_iterations": [
+    275,
+    66,
+    170,
+    104,
+    72,
+    86,
+    1,
+    277,
+    3,
+    288
+   ]
+  },
+  "ood": {
+   "k": 20,
+   "reference_rows": 200000
+  },
+  "v1v2": {
+   "rows": 8533,
+   "stations": 171
+  },
+  "timings": {
+   "m2_early_stopping_s": 779,
+   "m2_oof_s": 925,
+   "m2_final_s": 98,
+   "range_s": 15964,
+   "no2_s": 682,
+   "knn_s": 81,
+   "total_s": 18563
+  },
+  "rows": {
+   "thai_pm25": 184583,
+   "heldout_pm25": 20742,
+   "thai_no2": 55124,
+   "thai_units": 71,
+   "thai_units_no2": 65,
+   "heldout_by_city": {
+    "Hanoi": 7635,
+    "Ho Chi Minh City": 1480,
+    "Jakarta": 3725,
+    "Kuala Lumpur": 443,
+    "Metro Manila": 722,
+    "Singapore": 3538,
+    "Vientiane": 1538,
+    "Yangon": 1661
+   },
+   "folds": {
+    "0": [
+     "Amnat Charoen",
+     "Chiang Rai",
+     "Lop Buri",
+     "Narathiwat",
+     "Phitsanulok",
+     "Sa Kaeo",
+     "Surat Thani",
+     "Yasothon"
+    ],
+    "1": [
+     "Ang Thong",
+     "Chon Buri",
+     "Mae Hong Son",
+     "Nong Bua Lam Phu",
+     "Phra Nakhon Si Ayutthaya",
+     "Sakon Nakhon",
+     "Surin"
+    ],
+    "2": [
+     "Bangkok",
+     "Chumphon",
+     "Maha Sarakham",
+     "Nong Khai",
+     "Phrae",
+     "Samut Songkhram",
+     "Tak"
+    ],
+    "3": [
+     "Bueng Kan",
+     "Kalasin",
+     "Mukdahan",
+     "Pattani",
+     "Phuket",
+     "Saraburi",
+     "Trang"
+    ],
+    "4": [
+     "Buri Ram",
+     "Kamphaeng Phet",
+     "Nakhon Nayok",
+     "Phangnga",
+     "Prachin Buri",
+     "Satun",
+     "Trat"
+    ],
+    "5": [
+     "Chachoengsao",
+     "Kanchanaburi",
+     "Nakhon Phanom",
+     "Phatthalung",
+     "Prachuap Khiri Khan",
+     "Si Sa Ket",
+     "Ubon Ratchathani"
+    ],
+    "6": [
+     "Chai Nat",
+     "Khon Kaen",
+     "Nakhon Ratchasima",
+     "Phayao",
+     "Ranong",
+     "Sing Buri",
+     "Udon Thani"
+    ],
+    "7": [
+     "Chaiyaphum",
+     "Lampang",
+     "Nakhon Sawan",
+     "Phetchabun",
+     "Ratchaburi",
+     "Songkhla",
+     "Uthai Thani"
+    ],
+    "8": [
+     "Chanthaburi",
+     "Lamphun",
+     "Nakhon Si Thammarat",
+     "Phetchaburi",
+     "Rayong",
+     "Sukhothai",
+     "Uttaradit"
+    ],
+    "9": [
+     "Chiang Mai",
+     "Loei",
+     "Nan",
+     "Phichit",
+     "Roi Et",
+     "Suphan Buri",
+     "Yala"
+    ]
+   }
+  },
+  "flag_percentile": 95,
+  "estimate_points": [
+   {
+    "point": "L7441",
+    "city": "Hanoi",
+    "name": "Hanoi",
+    "network": "AirNow",
+    "lat": 21.021939,
+    "lon": 105.818806,
+    "monitor": true
+   },
+   {
+    "point": "L8637",
+    "city": "Jakarta",
+    "name": "Jakarta Central",
+    "network": "AirNow",
+    "lat": -6.182536,
+    "lon": 106.834235,
+    "monitor": true
+   },
+   {
+    "point": "L367925",
+    "city": "Singapore",
+    "name": "Central",
+    "network": "AirNow",
+    "lat": 1.35735,
+    "lon": 103.82,
+    "monitor": true
+   },
+   {
+    "point": "L7440",
+    "city": "Ho Chi Minh City",
+    "name": "US Diplomatic Post: Ho Chi Minh City",
+    "network": "AirNow",
+    "lat": 10.782773,
+    "lon": 106.700035,
+    "monitor": true
+   },
+   {
+    "point": "L7153",
+    "city": "Yangon",
+    "name": "Rangoon",
+    "network": "AirNow",
+    "lat": 16.8256,
+    "lon": 96.1445,
+    "monitor": true
+   },
+   {
+    "point": "L8893",
+    "city": "Vientiane",
+    "name": "Vientiane",
+    "network": "AirNow",
+    "lat": 17.896122,
+    "lon": 102.64,
+    "monitor": true
+   },
+   {
+    "point": "L1543132",
+    "city": "Metro Manila",
+    "name": "Manila",
+    "network": "AirNow",
+    "lat": 14.57711,
+    "lon": 120.9778,
+    "monitor": true
+   },
+   {
+    "point": "L370218",
+    "city": "Kuala Lumpur",
+    "name": "Kuala Lumpur",
+    "network": "AirNow",
+    "lat": 3.15675,
+    "lon": 101.72145,
+    "monitor": true
+   },
+   {
+    "point": "KH-PHNOM-PENH",
+    "city": "Phnom Penh",
+    "name": "Phnom Penh metro centre (no monitor)",
+    "network": null,
+    "lat": 11.56,
+    "lon": 104.92,
+    "monitor": false
+   }
+  ]
+ },
+ "decisions": [
+  {
+   "id": "D1",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "M1",
+    "M2",
+    "80% range",
+    "G-A3",
+    "G-A7",
+    "G-A10"
+   ],
+   "text": "Thai hold-out units are the provinces with Thai reference readings in the table (the six provinces of greater Bangkok count as one unit), sorted alphabetically; each unit's fold is its position in that list, counted in tens. The same folds serve PM2.5, the range models and NO2.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D2",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "unlike-training score",
+    "G-A5"
+   ],
+   "text": "The reference set for the unlike-training score is 'a fixed 200,000-row sample of the Thai training rows'. When the Thai training table has fewer rows than that, the reference set is every Thai training row; otherwise a sample drawn once with the registered seed.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D3",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "M2",
+    "80% range",
+    "G-A10"
+   ],
+   "text": "The number of trees is the median of the ten folds' best iterations, rounded half up to a whole number.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D4",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A3",
+    "G-A4",
+    "G-A7",
+    "G-A10",
+    "80% range"
+   ],
+   "text": "Out-of-fold predictions (M2, the two quantile models, NO2) come from models refitted on the other nine folds with the fixed n_estimators, not from the early-stopped models, whose stopping point saw the fold being predicted. M1's out-of-fold predictions come from the same folds.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D5",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "M2",
+    "G-A10"
+   ],
+   "text": "Early stopping validates on the left-out Thai fold, carrying the same weights as training, with LightGBM's default l2 metric on the log1p scale.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D6",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "80% range",
+    "G-A4",
+    "G-A5"
+   ],
+   "text": "The two range models are quantile models at the 10th and 90th percentiles; every other setting of the boosted-tree model is unchanged, and they have the same number of trees.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D7",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "80% range",
+    "G-A4"
+   ],
+   "text": "The conformal adjustment is the finite-sample conformal quantile of the Thai out-of-fold scores max(lo - y, y - hi): the ceil((n+1) x 0.8)-th smallest, unweighted.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D8",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "M1",
+    "M2",
+    "80% range",
+    "G-A10"
+   ],
+   "text": "The weights 1/sqrt(station-days of the unit) apply to fitting: M1's least squares, every LightGBM fit and its early-stopping loss. Every score (RMSE, skill, coverage, CSI, the conformal quantile) is unweighted over station-days, as the rules are written.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D9",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A1",
+    "G-A2",
+    "G-A3",
+    "G-A4",
+    "G-A5",
+    "G-A6",
+    "G-A8"
+   ],
+   "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D10",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "M1"
+   ],
+   "text": "M1's estimate is expm1 of the fitted value with no retransformation correction, as written; the fit has an intercept.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D11",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "M2"
+   ],
+   "text": "A missing input stays missing and the boosted trees handle it themselves. GEOS-CF's coarse sea-salt input is missing on every day from its newer version, which folds the two sea-salt sizes into one; fire counts are missing on satellite outage days.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D12",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "unlike-training score",
+    "G-A5"
+   ],
+   "text": "The unlike-training score puts each non-date input on a common scale using the Thai training mean and population standard deviation, sets a missing value to the Thai mean, and averages the straight-line distances to the 20 nearest training rows.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D13",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "dashboard flag (decides no check)"
+   ],
+   "text": "The dashboard flags a day 'unlike training' when its score is above the 95th percentile of the scores of a seeded 20,000-row sample of Thai station-days, each scored against the reference rows outside its own fold, which is how a held-out city stands to Thailand. The flag decides no check.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D14",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A1 (sensitivity)"
+   ],
+   "text": "G-A1's bootstrap resamples calendar-month blocks (year and month) with replacement within each city, 1,000 times with the registered seed, and reports the 95% percentile interval of the median skill.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D15",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A1 (sensitivity)"
+   ],
+   "text": "The burning-season skill is M2 against M0 over station-days in January to April of any year, per city.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D16",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A4",
+    "G-A5"
+   ],
+   "text": "A ground value is inside the 80% range when lo <= y <= hi (both ends included).",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D17",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A5"
+   ],
+   "text": "The five equal-count groups are cut over the scored held-out station-days of all eight cities together. The error is the absolute difference on the log1p scale; rho is Spearman's between group number (1 to 5) and the group's median error.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D18",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A6"
+   ],
+   "text": "'Before' is a date earlier than 2021-05-01; 'from' is that date or later.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D19",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A7"
+   ],
+   "text": "The version-switch check uses Thai station-days from 5 August to 30 November 2025 that have GEOS-CF PM2.5 from both versions and a day of newer-version inputs. The newer-version run replaces every GEOS-CF input with that day's newer-version value. Each row is predicted by its own fold's model; RMSE is pooled over the rows.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D20",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A8"
+   ],
+   "text": "Pooled CSI sums hits, misses and false alarms over the qualifying cities; 'a majority' is more than half of them. With no qualifying city the check is not testable. The M2 flag uses its point estimate.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D21",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A9"
+   ],
+   "text": "A brand is the sensor maker named by OpenAQ (AirGradient, Clarity). The correction is an unweighted least-squares fit over all of the brand's Bangkok pair-days. A pair-day needs the low-cost sensor's day (at least 18 hours), the partner reference monitor's valid day and NASA POWER humidity; GEOS-CF is not needed. Transfer sensors are the brand's sensors outside Bangkok with at least 60 pair-days. Jakarta Marunda is the transfer sensor in Jakarta. The shares count every transfer sensor, Jakarta included.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D22",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A10"
+   ],
+   "text": "The NO2 rows are Thai reference station-days with measured NO2 and GEOS-CF NO2; their weights count NO2 station-days per unit; the number of trees is chosen for NO2 by the same early-stopping rule.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D23",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "G-A3"
+   ],
+   "text": "The Thai reference score uses units with >= 365 eligible station-days; a unit's skill compares M2's out-of-fold estimates with M0 on the unit's station-days.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D24",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "chosen model"
+   ],
+   "text": "M1's G-A1-style outcome applies G-A1's thresholds to M1 against M0. The dashboard's central estimate is the chosen rung's; the 80% range and the unlike-training flag are shown whichever rung is chosen, since each is defined once (the quantile models, M2's features).",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D25",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "dashboard estimates (decide no check)"
+   ],
+   "text": "The dashboard shows the 92 days ending on GEOS-CF's last day. Each held-out city is shown at its reference station with the most eligible station-days. Phnom Penh, which has no monitor, is shown at the metro centre in the registered list of city centres, with its inputs built by the same steps as the monitors' inputs were built.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D26",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "dashboard (decides no check)"
+   ],
+   "text": "The live feeds are read for display only: never scored and not part of the fingerprinted data, because new readings arrive every hour. Only feeds that report PM2.5 as a concentration are shown (Singapore's regional readings, Hanoi's network); a local day counts with at least 18 hours holding a value.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  },
+  {
+   "id": "D27",
+   "when": "2026-09-25T20:05Z",
+   "affects": [
+    "all"
+   ],
+   "text": "Before the code was fingerprinted it ran only on made-up data of the same shape; no model was fitted on real data and no city was scored.",
+   "when_label": "25 September 2026, 20:05 UTC"
+  }
+ ],
+ "amendments": [
+  {
+   "id": "A1",
+   "date": "2026-09-25",
+   "date_label": "25 September 2026",
+   "when_label": "25 September 2026, 22:35 UTC",
+   "kind": "input data",
+   "short": "days when an embassy monitor reported the fault code 985 µg/m³ no longer count as readings",
+   "reason": "after the fault-code correction",
+   "change": "A station-day whose hourly values include 985 µg/m³ is not a valid PM2.5 day. 985 is a fault code in the AirNow feeds (US embassy and consulate monitors): 349 station-days carry it, all in the held-out cities (Viet Nam 240, Indonesia 77, Lao PDR 32), 148 of them in every hour, so their daily means were 985 µg/m³ or a blend of it with real readings. The registered validity range (0 to 1,000 µg/m³ for the daily mean) did not catch it. No Thai training row carries it, so no model changes; the held-out scores, and every check that reads them, are recomputed under a new fingerprint. No threshold, feature or parameter changes. The outcomes from before the correction are kept with each check and published beside the new ones."
+  },
+  {
+   "id": "A2",
+   "date": "2026-09-26",
+   "date_label": "26 September 2026",
+   "when_label": "26 September 2026, 00:25 UTC",
+   "kind": "wording only; nothing recomputed",
+   "short": "a grammar correction to the generated sentences; no number changed",
+   "reason": "after a correction to the generated sentences",
+   "change": null
+  },
+  {
+   "id": "A3",
+   "date": "2026-09-26",
+   "date_label": "26 September 2026",
+   "when_label": "26 September 2026, 01:50 UTC",
+   "kind": "wording only; nothing recomputed",
+   "short": "a second grammar correction to the generated sentences; no number changed",
+   "reason": "after a second correction to the generated sentences",
+   "change": null
+  }
+ ],
+ "disclosed": [
+  "[the coverage report written before the checks]: station and station-day counts per country and year, the eight cities that meet the hold-out rule and their spans, missing-predictor shares and outage runs, low-cost pair counts",
+  "descriptive statistics of GEOS-CF v1 cell-days (e.g. PM2.5 mean 35.5 ug/m3) and counts of physically odd values (GEOS-CF precipitation > 300 mm/day on 162 station-days; PM2.5 > 1000 on 2) [written while the data were assembled]",
+  "that Air4Thai PM2.5 in OpenAQ starts on 2021-04-29, so Thai training data begins in 2021",
+  "the hourly live feeds polled since 2026-09-25 and the site's earlier air-quality case",
+  "the literature's general finding that machine-learning corrections of chemical-transport models lower error near their training monitors and less far from them"
+ ],
+ "freezes": [
+  {
+   "frozen": "2026-09-25T20:28:07Z",
+   "frozen_label": "25 September 2026, 20:28 UTC",
+   "digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+   "n_code": 21,
+   "n_inputs": 19,
+   "reason": "before any model was fitted"
+  },
+  {
+   "frozen": "2026-09-25T22:33:27Z",
+   "frozen_label": "25 September 2026, 22:33 UTC",
+   "digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+   "n_code": 21,
+   "n_inputs": 19,
+   "reason": "after the fault-code correction"
+  },
+  {
+   "frozen": "2026-09-26T00:19:16Z",
+   "frozen_label": "26 September 2026, 00:19 UTC",
+   "digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+   "n_code": 21,
+   "n_inputs": 19,
+   "reason": "after a correction to the generated sentences"
+  },
+  {
+   "frozen": "2026-09-26T01:47:28Z",
+   "frozen_label": "26 September 2026, 01:47 UTC",
+   "digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+   "n_code": 21,
+   "n_inputs": 19,
+   "reason": "after a second correction to the generated sentences"
+  }
+ ],
+ "prereg_text": [
+  "[Written on 25 September 2026, about 20:00 UTC, after the station-day table was built and only its coverage report, data dictionary and audit counts had been read; before any model was fitted or any ground value compared with any predictor.] Nothing below may change after a\nresult; a change is a dated amendment recorded in the check's record and on the pages.",
+  "The question: can a model trained ONLY on Thailand's reference monitors estimate daily PM2.5 in\nSoutheast Asian cities it has never seen, better than the physics model it starts from, and say\nhonestly how unsure it is?",
+  "Data rules (every model and check)\n  target        reference-grade station-days (grade == \"reference\") with a valid PM2.5 day (>= 18\n                hours) and GEOS-CF present (gcf_version != \"none\"); low-cost sensors are used only\n                by G-A9. Units: ug/m3.\n  training      Thai reference station-days (in_train_country), every day available. No station\n                outside Thailand is used to fit, tune or choose anything.\n  held-out      the eight cities that met the coverage rule [when the data were assembled] (HOLDOUT_CITIES), every\n                eligible station-day 2018-01-01 .. END. Cambodia has no reference monitor: Phnom\n                Penh gets estimates only, never a score.\n  Thai folds    for anything estimated inside Thailand (the n_estimators choice, the conformal\n                adjustment, the within-Thailand reference score): Thai hold-out units (a province;\n                Bangkok's six BMR provinces are one unit) sorted by name, fold = rank mod 10.\n  weights       each Thai station-day weighs 1/sqrt(station-days of its hold-out unit), so Bangkok's\n                99 stations do not decide the fit alone.\n  error         RMSE on the ug/m3 scale over a city's station-days; skill = 1 - RMSE_model / RMSE_M0.\n  seed          20260925 everywhere.",
+  "The ladder [image and sequence models were not tried and are not claimed here]\n  M0  GEOS-CF raw: gcf_pm25 as the estimate. No learning.\n  M1  simple correction: OLS of log1p(pm25) on log1p(gcf_pm25), log(gcf_zpbl), gcf_rh, pw_ws10m,\n      log1p(pw_precip_mm), sin and cos of 2*pi*doy/365.25; estimate = expm1(fit).\n  M2  gradient-boosted trees (LightGBM) on log1p(pm25) with M2_FEATURES; M2_PARAMS fixed here;\n      n_estimators = the median best iteration over the ten Thai folds (early stopping, patience\n      100, at most 3000). Location identifiers are NOT features (no lat/lon, station, city,\n      country or network), and no year (no trend is carried into other places).\n  80% range  conformalised quantile regression: LightGBM at q = 0.10 and 0.90 with the same\n      features and parameters; the adjustment is the 80% quantile of max(lo - y, y - hi) in log1p\n      space over the Thai out-of-fold predictions; range = expm1([lo - adj, hi + adj]).\n  Unlike-training score  for each station-day, the mean distance to its 20 nearest neighbours in a\n      standardised copy of M2's non-date features, against a fixed 200,000-row sample of the Thai\n      training rows (standardised with the Thai means and SDs).\n  Chosen model  the dashboard shows the SIMPLEST rung whose G-A1-style outcome against M0 agrees\n      (M1 is judged by G-A1's rule too, and reported); if neither agrees, it shows GEOS-CF raw with\n      its measured error. If the fancier model loses, that is published."
+ ],
+ "does_not_show": [
+  "No satellite measurements of aerosol or NO2 were used; the model sees aerosols only through GEOS-CF.",
+  "Cambodia and Brunei get no score. Neither has a reference monitor in the data. Phnom Penh gets estimates only.",
+  "NO2 is measured only by Thailand's network in these data, so the NO2 test stays inside Thailand.",
+  "Image and sequence models were not tried; nothing here claims what they would do.",
+  "A score is an average over station-days at monitors. It does not say how accurate an estimate is between monitors, or on a single day.",
+  "The estimates are not a forecast and not a real-time feed. They run as far behind as GEOS-CF's public replay.",
+  "Nothing here says what anyone should do about the air."
+ ],
+ "data": {
+  "totals": {
+   "stations_listed": 349,
+   "stations_with_pm25": 326,
+   "pm25_station_days": 227711,
+   "pm25_station_days_reference": 214383,
+   "pm25_station_days_lowcost": 13328,
+   "no2_station_days": 57059
+  },
+  "ground_audit": {
+   "no2_units_seen": {
+    "ppm": 86606
+   },
+   "pm25_days_out_of_range": 47,
+   "no2_days_out_of_range": 0,
+   "sensor_days_superseded": 623,
+   "station_days_returned": 326943,
+   "pm25_days_ge_min_hours": 227711,
+   "no2_days_ge_min_hours": 57059
+  },
+  "air4thai_first": "2021-04-30",
+  "air4thai_first_label": "30 April 2021",
+  "geoscf": {
+   "v1": {
+    "store": "geos-cf-rpl.zarr",
+    "n_steps": 85668,
+    "n_hours": 70164,
+    "n_duplicate_hours": 5136,
+    "first_hour": "2018-01-01 00:30:00",
+    "last_hour": "2026-01-02 11:30:00",
+    "dup_hours_compared": 439200,
+    "dup_hours_disagree": 0,
+    "chunk_objects_absent": 0,
+    "first_day": "2018-01-02",
+    "last_day": "2026-01-02",
+    "last_day_label": "2 January 2026"
+   },
+   "v2": {
+    "store": "geos-cf-v2-rpl.zarr",
+    "n_steps": 10143,
+    "n_hours": 9423,
+    "n_duplicate_hours": 720,
+    "first_hour": "2025-08-04 09:30:00",
+    "last_hour": "2026-08-31 23:30:00",
+    "dup_hours_compared": 285,
+    "dup_hours_disagree": 0,
+    "chunk_objects_absent": 75,
+    "first_day": "2025-08-05",
+    "last_day": "2026-08-31",
+    "last_day_label": "31 August 2026"
+   }
+  },
+  "geoscf_overlap": {
+   "cell_days_with_both": 16166,
+   "first_day": "2025-08-05",
+   "last_day": "2025-11-30",
+   "pm25_station_days_with_both": 10846,
+   "stations_with_both": 197,
+   "v1": {
+    "first_hour": "2018-01-01 00:30:00",
+    "last_hour": "2026-01-02 11:30:00",
+    "n_steps": 85668,
+    "n_hours": 70164,
+    "n_duplicate_hours": 5136
+   },
+   "v2": {
+    "first_hour": "2025-08-04 09:30:00",
+    "last_hour": "2026-08-31 23:30:00",
+    "n_steps": 10143,
+    "n_hours": 9423,
+    "n_duplicate_hours": 720
+   }
+  },
+  "geoscf_absent_runs": [
+   {
+    "from": "2018-01-01",
+    "to": "2018-01-01",
+    "days": 1,
+    "from_label": "1 January 2018",
+    "to_label": "1 January 2018"
+   },
+   {
+    "from": "2026-01-03",
+    "to": "2026-02-01",
+    "days": 30,
+    "from_label": "3 January 2026",
+    "to_label": "1 February 2026"
+   },
+   {
+    "from": "2026-09-01",
+    "to": "2026-09-24",
+    "days": 24,
+    "from_label": "1 September 2026",
+    "to_label": "24 September 2026"
+   }
+  ],
+  "fire_outages": [
+   {
+    "from": "2022-07-28",
+    "to": "2022-08-10",
+    "days": 14,
+    "from_label": "28 July 2022",
+    "to_label": "10 August 2022"
+   },
+   {
+    "from": "2023-07-26",
+    "to": "2023-07-27",
+    "days": 2,
+    "from_label": "26 July 2023",
+    "to_label": "27 July 2023"
+   },
+   {
+    "from": "2024-05-30",
+    "to": "2024-06-03",
+    "days": 5,
+    "from_label": "30 May 2024",
+    "to_label": "3 June 2024"
+   },
+   {
+    "from": "2024-07-10",
+    "to": "2024-07-15",
+    "days": 6,
+    "from_label": "10 July 2024",
+    "to_label": "15 July 2024"
+   },
+   {
+    "from": "2024-07-24",
+    "to": "2024-07-28",
+    "days": 5,
+    "from_label": "24 July 2024",
+    "to_label": "28 July 2024"
+   },
+   {
+    "from": "2024-09-26",
+    "to": "2024-09-26",
+    "days": 1,
+    "from_label": "26 September 2024",
+    "to_label": "26 September 2024"
+   },
+   {
+    "from": "2024-11-03",
+    "to": "2024-11-05",
+    "days": 3,
+    "from_label": "3 November 2024",
+    "to_label": "5 November 2024"
+   },
+   {
+    "from": "2025-11-12",
+    "to": "2025-11-12",
+    "days": 1,
+    "from_label": "12 November 2025",
+    "to_label": "12 November 2025"
+   },
+   {
+    "from": "2026-03-10",
+    "to": "2026-03-12",
+    "days": 3,
+    "from_label": "10 March 2026",
+    "to_label": "12 March 2026"
+   },
+   {
+    "from": "2026-04-28",
+    "to": "2026-06-02",
+    "days": 36,
+    "from_label": "28 April 2026",
+    "to_label": "2 June 2026"
+   },
+   {
+    "from": "2026-07-11",
+    "to": "2026-07-16",
+    "days": 6,
+    "from_label": "11 July 2026",
+    "to_label": "16 July 2026"
+   },
+   {
+    "from": "2026-08-03",
+    "to": "2026-08-03",
+    "days": 1,
+    "from_label": "3 August 2026",
+    "to_label": "3 August 2026"
+   }
+  ],
+  "fire_filters": {
+   "detections_loaded": 6354509,
+   "by_piece": {
+    "country_file": 5183602,
+    "api_sp": 1153717,
+    "api_nrt": 17190
+   },
+   "dropped_type_static": 80754,
+   "dropped_low_conf": 683848,
+   "dropped_mask": 43531,
+   "kept": 5546376,
+   "kept_by_piece": {
+    "country_file": 4529813,
+    "api_sp": 1003120,
+    "api_nrt": 13443
+   },
+   "domain_days_with_zero_detections": 84
+  },
+  "oddities": {
+   "gcf_tprec": {
+    "limit": 300.0,
+    "station_days_above": 162,
+    "max": 776.0,
+    "p99": 113.4
+   },
+   "pw_precip_mm": {
+    "limit": 300.0,
+    "station_days_above": 0,
+    "max": 241.5,
+    "p99": 35.5
+   },
+   "gcf_pm25": {
+    "limit": 1000.0,
+    "station_days_above": 2,
+    "max": 1368.9,
+    "p99": 184.1
+   },
+   "gcf_zpbl": {
+    "limit": 5000.0,
+    "station_days_above": 0,
+    "max": 1585.5,
+    "p99": 1118.9
+   }
+  },
+  "missing_shares": {
+   "gcf_pm25": 0.0416,
+   "gcf_met(zpbl,rh,temp,u,v)": 0.0416,
+   "gcf_aod_total": 0.0416,
+   "gcf_no2": 0.0416,
+   "power(precip,wind,t2m,rh2m)": 0.0014,
+   "fires (NaN on outage days)": 0.0521,
+   "static": 0.0
+  },
+  "station_fixes": {
+   "dropped": [
+    {
+     "label": "an Air4Thai monitor listed in Nakhon Nayok",
+     "network": "Air4Thai (PCD)",
+     "lat": 4.278781,
+     "lon": 101.160938,
+     "locality": "Nakhon Nayok"
+    }
+   ],
+   "border": [
+    {
+     "name": "Chalermprakiet Hospital",
+     "network": "Air4Thai (PCD)",
+     "placed": "TH",
+     "admin1": "Nan"
+    },
+    {
+     "name": "Ban Padang Community School",
+     "network": "Air4Thai (PCD)",
+     "placed": "TH",
+     "admin1": "Satun"
+    }
+   ],
+   "openaq_country_differs": [
+    {
+     "name": "Chalermprakiet Hospital",
+     "network": "Air4Thai (PCD)",
+     "openaq": "LA",
+     "placed": "TH",
+     "admin1": "Nan"
+    },
+    {
+     "name": "Ban Padang Community School",
+     "network": "Air4Thai (PCD)",
+     "openaq": "MY",
+     "placed": "TH",
+     "admin1": "Satun"
+    }
+   ],
+   "rules": {
+    "colocate_m": 1000,
+    "dedup_m": 300,
+    "border_km": 10
+   }
+  },
+  "holdout_units": [
+   {
+    "country": "VN",
+    "city": "Hanoi",
+    "in_train_country": false,
+    "reference_stations": 31,
+    "networks": [
+     "AirNow",
+     "Hanoi network",
+     "SPARTAN"
+    ],
+    "pm25_days": 7779,
+    "pm25_days_with_gcf": 7635,
+    "distinct_dates_with_gcf": 2564,
+    "first": "2018-01-01",
+    "last": "2026-09-24",
+    "years": [
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025,
+     2026
+    ],
+    "calendar_months_with_gcf": 12,
+    "clears_volume_rule": true
+   },
+   {
+    "country": "ID",
+    "city": "Jakarta",
+    "in_train_country": false,
+    "reference_stations": 5,
+    "networks": [
+     "AirNow",
+     "Clean Air Catalyst"
+    ],
+    "pm25_days": 3803,
+    "pm25_days_with_gcf": 3802,
+    "distinct_dates_with_gcf": 2384,
+    "first": "2018-01-01",
+    "last": "2025-11-04",
+    "years": [
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025
+    ],
+    "calendar_months_with_gcf": 12,
+    "clears_volume_rule": true
+   },
+   {
+    "country": "SG",
+    "city": "Singapore",
+    "in_train_country": false,
+    "reference_stations": 6,
+    "networks": [
+     "AirNow",
+     "SPARTAN"
+    ],
+    "pm25_days": 3538,
+    "pm25_days_with_gcf": 3538,
+    "distinct_dates_with_gcf": 796,
+    "first": "2019-08-03",
+    "last": "2025-01-06",
+    "years": [
+     2019,
+     2020,
+     2022,
+     2023,
+     2024,
+     2025
+    ],
+    "calendar_months_with_gcf": 12,
+    "clears_volume_rule": true
+   },
+   {
+    "country": "VN",
+    "city": "Ho Chi Minh City",
+    "in_train_country": false,
+    "reference_stations": 1,
+    "networks": [
+     "AirNow"
+    ],
+    "pm25_days": 1721,
+    "pm25_days_with_gcf": 1720,
+    "distinct_dates_with_gcf": 1720,
+    "first": "2018-01-01",
+    "last": "2023-11-02",
+    "years": [
+     2018,
+     2019,
+     2020,
+     2021,
+     2022,
+     2023
+    ],
+    "calendar_months_with_gcf": 12,
+    "clears_volume_rule": true
+   },
+   {
+    "country": "MM",
+    "city": "Yangon",
+    "in_train_country": false,
+    "reference_stations": 1,
+    "networks": [
+     "AirNow"
+    ],
+    "pm25_days": 1661,
+    "pm25_days_with_gcf": 1661,
+    "distinct_dates_with_gcf": 1661,
+    "first": "2019-06-17",
+    "last": "2025-03-24",
+    "years": [
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025
+    ],
+    "calendar_months_with_gcf": 12,
+    "clears_volume_rule": true
+   },
+   {
+    "country": "LA",
+    "city": "Vientiane",
+    "in_train_country": false,
+    "reference_stations": 1,
+    "networks": [
+     "AirNow"
+    ],
+    "pm25_days": 1570,
+    "pm25_days_with_gcf": 1570,
+    "distinct_dates_with_gcf": 1570,
+    "first": "2019-06-17",
+    "last": "2025-03-04",
+    "years": [
+     2019,
+     2020,
+     2021,
+     2022,
+     2023,
+     2024,
+     2025
+    ],
+    "calendar_months_with_gcf": 12,
+    "clears_volume_rule": true
+   },
+   {
+    "country": "PH",
+    "city": "Metro Manila",
+    "in_train_country": false,
+    "reference_stations": 1,
+    "networks": [
+     "AirNow"
+    ],
+    "pm25_days": 752,
+    "pm25_days_with_gcf": 722,
+    "distinct_dates_with_gcf": 722,
+    "first": "2023-09-07",
+    "last": "2026-02-05",
+    "years": [
+     2023,
+     2024,
+     2025,
+     2026
+    ],
+    "calendar_months_with_gcf": 12,
+    "clears_volume_rule": true
+   },
+   {
+    "country": "MY",
+    "city": "Kuala Lumpur",
+    "in_train_country": false,
+    "reference_stations": 1,
+    "networks": [
+     "AirNow"
+    ],
+    "pm25_days": 443,
+    "pm25_days_with_gcf": 443,
+    "distinct_dates_with_gcf": 443,
+    "first": "2022-11-04",
+    "last": "2024-10-24",
+    "years": [
+     2022,
+     2023,
+     2024
+    ],
+    "calendar_months_with_gcf": 12,
+    "clears_volume_rule": true
+   }
+  ]
+ },
+ "sources": [
+  {
+   "id": "openaq",
+   "name": "OpenAQ v3 (ground PM2.5 and NO2)",
+   "url": "https://docs.openaq.org/",
+   "licence": "CC BY 4.0 for the platform, and each provider's own terms: Thailand's Pollution Control Department (Air4Thai), the US Department of State (AirNow), Hanoi's environment department, SPARTAN, Clean Air Catalyst, AirGradient and Clarity",
+   "what": "Daily means of the hourly values at every monitor in the ten ASEAN members."
+  },
+  {
+   "id": "geoscf",
+   "name": "NASA GEOS-CF v1 and v2 replay (NASA GMAO)",
+   "url": "https://gmao.gsfc.nasa.gov/weather_prediction/GEOS-CF/",
+   "doi": "10.1029/2020MS002413",
+   "licence": "NASA open data, no restriction on use",
+   "what": "Hourly surface PM2.5, gases, aerosol optical depth by species, boundary-layer height and weather on a 0.25° grid, read from the public zarr stores at each monitor's cell."
+  },
+  {
+   "id": "power",
+   "name": "NASA POWER daily point API",
+   "url": "https://power.larc.nasa.gov/",
+   "licence": "NASA open data, no restriction on use",
+   "what": "Daily rain, wind, temperature, humidity, pressure and sunlight at each monitor."
+  },
+  {
+   "id": "firms",
+   "name": "NASA FIRMS, VIIRS S-NPP 375 m active fires",
+   "url": "https://firms.modaps.eosdis.nasa.gov/",
+   "doi": "10.1016/j.rse.2013.12.008",
+   "licence": "NASA open data, no restriction on use",
+   "what": "Fire detections within 25, 100 and 300 km of each monitor, and their radiative power."
+  },
+  {
+   "id": "worldpop",
+   "name": "WorldPop R2025A, 100 m constrained population (2020)",
+   "url": "https://www.worldpop.org/",
+   "licence": "CC BY 4.0",
+   "what": "People within 1 and 5 km of each monitor."
+  },
+  {
+   "id": "ghsl",
+   "name": "GHSL GHS-BUILT-S R2023A (European Commission JRC)",
+   "url": "https://ghsl.jrc.ec.europa.eu/",
+   "licence": "CC BY 4.0",
+   "what": "Built-up surface within 1 and 5 km."
+  },
+  {
+   "id": "worldcover",
+   "name": "ESA WorldCover 10 m v200 (2021)",
+   "url": "https://esa-worldcover.org/",
+   "doi": "10.5281/zenodo.7254221",
+   "licence": "CC BY 4.0",
+   "what": "Land-cover shares within 1 and 5 km."
+  },
+  {
+   "id": "copdem",
+   "name": "Copernicus DEM GLO-30 and GLO-90",
+   "url": "https://doi.org/10.5270/ESA-c5d3d65",
+   "doi": "10.5270/ESA-c5d3d65",
+   "licence": "free licence with attribution: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA",
+   "what": "Elevation, its spread within 5 km and the relief within 25 km."
+  },
+  {
+   "id": "ne",
+   "name": "Natural Earth 10 m admin-1 and coastline",
+   "url": "https://www.naturalearthdata.com/",
+   "licence": "public domain",
+   "what": "Where each monitor stands, and its distance to the coast."
+  },
+  {
+   "id": "gb",
+   "name": "geoBoundaries ADM0",
+   "url": "https://www.geoboundaries.org/",
+   "doi": "10.1371/journal.pone.0231866",
+   "licence": "CC BY 4.0",
+   "what": "Country borders, used only to re-test monitors near a border."
+  },
+  {
+   "id": "live",
+   "name": "Live feeds: data.gov.sg PM2.5 and Hanoi's monitoring network",
+   "url": "https://data.gov.sg/",
+   "licence": "Singapore Open Data Licence; moitruongthudo.vn public display",
+   "what": "Hourly readings archived since polling began, shown beside the estimates and never scored."
+  }
+ ],
+ "references": [
+  {
+   "id": "keller2021",
+   "text": "Keller, C. A. et al. (2021). Description of the NASA GEOS Composition Forecast Modeling System GEOS-CF v1.0. Journal of Advances in Modeling Earth Systems 13, e2020MS002413.",
+   "url": "https://doi.org/10.1029/2020MS002413"
+  },
+  {
+   "id": "schroeder2014",
+   "text": "Schroeder, W. et al. (2014). The New VIIRS 375 m active fire detection data product: Algorithm description and initial assessment. Remote Sensing of Environment 143, 85–96.",
+   "url": "https://doi.org/10.1016/j.rse.2013.12.008"
+  },
+  {
+   "id": "ke2017",
+   "text": "Ke, G. et al. (2017). LightGBM: A highly efficient gradient boosting decision tree. Advances in Neural Information Processing Systems 30.",
+   "url": "https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html"
+  },
+  {
+   "id": "romano2019",
+   "text": "Romano, Y., Patterson, E. & Candès, E. J. (2019). Conformalized quantile regression. Advances in Neural Information Processing Systems 32.",
+   "url": "https://arxiv.org/abs/1905.03222"
+  },
+  {
+   "id": "meyer2021",
+   "text": "Meyer, H. & Pebesma, E. (2021). Predicting into unknown space? Estimating the area of applicability of spatial prediction models. Methods in Ecology and Evolution 12, 1620–1633.",
+   "url": "https://doi.org/10.1111/2041-210X.13650"
+  },
+  {
+   "id": "schaefer1990",
+   "text": "Schaefer, J. T. (1990). The critical success index as an indicator of warning skill. Weather and Forecasting 5, 570–575.",
+   "url": "https://doi.org/10.1175/1520-0434(1990)005<0570:TCSIAA>2.0.CO;2"
+  },
+  {
+   "id": "who2021",
+   "text": "World Health Organization (2021). WHO global air quality guidelines: particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon monoxide.",
+   "url": "https://www.who.int/publications/i/item/9789240034228"
+  }
+ ],
+ "v1v2_overlap": [
+  "2025-08-05",
+  "2025-11-30"
+ ],
+ "exceed_ug": 37.5,
+ "fire_ring_km": 300
+}

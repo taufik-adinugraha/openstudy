@@ -1,0 +1,233 @@
+---
+// air-ASEAN in plain language. Straight sentences, answer first. Every figure, outcome word and direction
+// comes from the records the pipeline wrote (web/src/data/*.json); nothing here is typed. Measurement only.
+import "../styles/tokens.css";
+import "../styles/case.css";
+import OPS from "../data/operational.json";
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./plain.astro?raw";
+import S from "../data/summary.json";
+import C from "../data/checks.json";
+import L from "../data/ladder.json";
+import E from "../data/estimates.json";
+import Pill from "../components/Pill.astro";
+import HeroMap from "../components/HeroMap.astro";
+import { f, sg, pc, n, word, Word, of, join, UG } from "../lib/fmt.js";
+
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const R = S.rungs;
+const rung = S.chosen.rung;
+const FR = S.freshness;
+const BY = Object.fromEntries(C.map((c) => [c.id, c]));
+const unscored = E.points.filter((p) => !p.monitor).map((p) => p.city);
+const rungKeys = Object.keys(R);
+const g1first = S.first_run_record?.gates.find((g) => g.id === "G-A1");
+const __glossary = glossaryFor(__src.slice(__src.indexOf("\n---", 3)), S.lead, S.rungs, S.does_not_show,
+  C.map((c) => [c.name, c.plain, c.finding]), [OPS.scope, OPS.blocker, OPS.needs]);
+const DESC = `${S.lead.plain_open} ${S.lead.sentences[0]}`;
+---
+<html lang="en" data-case="airasean" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content={DESC} />
+    <meta name="twitter:description" content={DESC} />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content={`${S.question} — in plain language`} />
+    <title>{S.question} — in plain language</title>
+    <meta name="description" content={DESC} />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp">PLAIN LANGUAGE</span>
+    </header>
+
+    <main id="content">
+      <section class="hero">
+        <p class="eyebrow">Air pollution in Southeast Asian cities · written for anyone</p>
+        <h1>{S.question}</h1>
+        <p class="standfirst"><b>{S.lead.plain_open}</b> {S.lead.sentences[0]}</p>
+        <p class="standfirst sub">{S.lead.sentences[1]} {S.lead.sentences[2]}</p>
+        {g1first && g1first.changed && (
+          <p class="standfirst sub">This answer follows a correction to the input data, explained below. Before it, the same test
+            {" "}{g1first.words.plain}.</p>
+        )}
+        <HeroMap still />
+      </section>
+
+      <article class="col">
+        <h2>What was tested</h2>
+        <p>Thailand runs many government air monitors, and they report every hour. Most other cities in Southeast Asia have
+          only one or two reference monitors, often at a US embassy. The question is whether a model that learns only from
+          Thailand's monitors can estimate each day's fine-particle pollution, PM2.5, in cities it has never seen.</p>
+        <p>{Word(rungKeys.length)} models were tried, from the simplest to the most complex:</p>
+        <ul>{rungKeys.map((k) => <li><b>{R[k].name[0].toUpperCase() + R[k].name.slice(1)} ({R[k].code}).</b> {R[k].what}</li>)}</ul>
+        <p>The models learned from {n(S.rows.thai_pm25)} days of readings at Thai monitors (counting each monitor's day once),
+          across {S.rows.thai_units} areas (provinces, with greater Bangkok counted as one). They were then scored on {n(S.scored)} monitor-days in {word(S.n_cities)} cities
+          outside Thailand: {join(S.cities)}. No reading from those cities was used to build or tune any model.</p>
+        <p>Each check, and the result that would count as passing or failing, was written down and committed before any
+          model was fitted (commit {S.prereg_commit}).</p>
+
+        <h2>How accurate it is</h2>
+        <p>{BY["G-A1"].finding}</p>
+        <p>The table gives each model's typical daily error in each city, in {UG}: smaller is better.</p>
+        <div class="tw"><table class="vals">
+          <caption>Typical daily error (RMSE) in each city the models never saw, {UG}</caption>
+          <thead><tr><th scope="col">City</th>{rungKeys.map((k) => <th scope="col">{R[k].name}</th>)}</tr></thead>
+          <tbody>{L.cities.filter((c) => c.n).map((c) => (<tr><th scope="row" class="l">{c.city}</th>{rungKeys.map((k) => <td>{f(c[`rmse_${k}`], 1)}</td>)}</tr>))}</tbody>
+        </table></div>
+        <p>The dashboard shows the {R[rung].name}. The rule, fixed in advance, picks the simplest model that passes the first
+          check. {S.chosen.m1_outcome === S.chosen.m2_outcome ? `The simple correction and the boosted trees both ${S.chosen.m1_words.plain} it, so the simpler one is shown.` : `On that check, the simple correction ${S.chosen.m1_words.gloss}, and the boosted trees ${S.chosen.m2_words.gloss}.`}</p>
+
+        <h2>How sure it is</h2>
+        <p>Every estimate comes with a range meant to hold the true value on {S.range_pct}% of days. {BY["G-A4"].finding}</p>
+
+        <h2>Where it holds up, and where it does not</h2>
+        <p>{BY["G-A5"].finding}</p>
+        <p>{BY["G-A6"].finding}</p>
+        <p>On unhealthy days, when PM2.5 is above {f(S.exceed_ug, 1)} {UG}: {BY["G-A8"].finding}</p>
+        <p>When GEOS-CF's newer version feeds the model: {BY["G-A7"].finding}</p>
+
+        <h2>The {word(S.n_checks)} checks</h2>
+        <ol class="checks">
+          {C.map((c) => (
+            <li>
+              <span class="cname">{c.name}</span>
+              <Pill status={c.status} words={c.words} />
+              <span class="cwhat">{c.plain.q} {c.finding}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="small">{S.status_note_reader}</p>
+        {S.first_run_record && (
+          <p>One fault in the input data was found after the first results, and corrected: some embassy monitors report the value
+            {" "}{f(S.airnow_fault_ug, 0)} {UG} as a fault code, and days carrying it had been counted as real readings. The results
+            from before the correction are on the technical page.
+            {" "}{S.first_run_record.n_changed ? `${Word(S.first_run_record.n_changed)} of the ${word(S.n_checks)} outcomes changed.` : `None of the ${word(S.n_checks)} outcomes changed.`}</p>
+        )}
+
+        <h2>How current the estimates are</h2>
+        <p>The latest estimate is for {FR.last_estimate_label}, {FR.lag_days} days before this page was last updated on
+          {" "}{FR.built_label}. The estimates cannot be more recent than GEOS-CF's public replay, the model's main input,
+          which ends on {FR.v2_last_label}. {unscored.length ? `${join(unscored)} has no reference monitor, so its estimates are shown and never scored.` : ""}</p>
+
+        <h2>What this does not show</h2>
+        <ul>{S.does_not_show.map((t) => <li>{t}</li>)}</ul>
+
+        <h2>Could it run every day?</h2>
+        <p><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>. {OPS.scope[0].toUpperCase() + OPS.scope.slice(1)}{/[.!?]$/.test(OPS.scope) ? "" : "."}</p>
+        <p><b>What stops it.</b> {OPS.blocker}</p>
+        <p><b>What it would need.</b> {OPS.needs}</p>
+
+        <details class="glossary">
+          <summary>
+            <span>Words on this page, in plain language</span>
+            <span class="gcount">{__glossary.length} terms</span>
+          </summary>
+          <dl>
+            {__glossary.map((g) => (
+              <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+            ))}
+          </dl>
+        </details>
+
+        <p class="onward">
+          <a href={`${CASE_BASE}/`}>The dashboard</a> ·
+          <a href={`${CASE_BASE}/article/`}>The technical article</a> ·
+          <a href="/work/">All questions</a>
+        </p>
+        <p class="foot">{S.author}. Ground readings through OpenAQ; model input from NASA GEOS-CF, NASA POWER and NASA FIRMS.
+          The checks were fixed in commit {S.prereg_commit}, and the code and data were fingerprinted before any model was
+          fitted, and again after each correction. Figures are rounded for reading; every result was decided on unrounded numbers.</p>
+        <p class="fixme">
+          <b>Found something wrong on this page?</b>
+          <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+          {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+          credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+          a finding says so on the page.
+        </p>
+      </article>
+    </main>
+
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
+    <script>
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+      }
+    </script>
+    <script src="/assistant.js" defer></script>
+
+    <style is:global>
+      body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Newsreader", Georgia, serif; }
+      *, *::before, *::after { box-sizing: border-box; }
+      .bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px);
+        display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--hairline);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem;
+        padding-left: max(1.4rem, calc((100% - 44rem) / 2)); padding-right: max(1.4rem, calc((100% - 44rem) / 2)); }
+      .bar a { color: var(--accent); text-decoration: none; }
+      .bar .home { font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; margin-right: auto; padding-right: 1rem;
+        display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .stamp { color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; line-height: 1; }
+      main { padding: 1.7rem 1rem 5rem; }
+      .hero { max-width: 44rem; margin: 0 auto; padding-top: clamp(12px, 3vh, 32px); }
+      .col { max-width: 40rem; margin: 0 auto; }
+      .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+      h1, h2, h3 { font-family: var(--font-display); }
+      h1 { font-size: clamp(1.85rem, 4.2vw, 2.6rem); line-height: 1.14; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 1rem; text-wrap: balance; }
+      h2 { font-size: 1.45rem; line-height: 1.22; font-weight: 700; margin: 2.7rem 0 0.7rem; text-wrap: balance; }
+      .standfirst { font-size: 1.2rem; line-height: 1.6; margin: 0 0 1rem; }
+      .standfirst.sub { font-size: 1.06rem; color: var(--ink-muted); margin-bottom: 1.2rem; }
+      p, li { font-size: 1.08rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
+      p b, li b { color: var(--ink); font-weight: 600; }
+      p.small { font-size: 0.9rem; color: var(--ink-muted); }
+      a { color: var(--accent); }
+      table.vals { font-size: 0.8rem; }
+      ol.checks { list-style: none; padding: 0; margin: 1.4rem 0; display: grid; gap: 0.7rem; }
+      ol.checks li { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.8rem; align-items: center; padding: 0.8rem 1rem;
+        border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      ol.checks .cname { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.98rem; }
+      ol.checks .cwhat { grid-column: 1 / -1; font-size: 0.96rem; color: var(--ink-muted); line-height: 1.55; }
+      .hero-map .caption, .hero-map .readout { font-family: "IBM Plex Sans", sans-serif; }
+      .glossary { border: 1px solid var(--hairline); margin: 2.4rem 0 0; }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.95rem; font-weight: 600; list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.96rem; line-height: 1.6; color: var(--ink-muted); }
+      .onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; margin: 2.4rem 0 0; }
+      .foot { margin-top: 2.6rem; padding-top: 1.1rem; border-top: 1px solid var(--hairline); font-family: "IBM Plex Sans", sans-serif; font-size: 0.84rem; color: var(--ink-muted); }
+      @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+    </style>
+  </body>
+</html>

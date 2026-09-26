@@ -1,0 +1,3022 @@
+[
+ {
+  "id": "G-A1",
+  "name": "Beats the physics model in cities it has never seen",
+  "rule": "M2 against M0 in the eight held-out cities: agrees if M2's RMSE is lower in at least 6 of 8 cities AND the median skill across cities is >= 0.15; disagrees if it is lower in 4 or fewer cities OR the median skill is <= 0; else inconclusive. M1 is judged by the same rule and reported beside it (it decides the chosen model, not this check). Beside it, deciding nothing: a month-block bootstrap interval of the median skill, and January-April skill in Hanoi, Vientiane and Yangon (the burning season).",
+  "threshold": {
+   "agree_cities": 6,
+   "agree_median_skill": 0.15,
+   "disagree_cities_max": 4,
+   "disagree_median_skill": 0.0
+  },
+  "outcome": "agrees",
+  "status": "pass",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:44Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:43Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:24Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:45Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:45Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Inconclusive",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Agrees",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Agrees",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Agrees",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Agrees",
+   "gloss": "met the pass mark fixed in advance",
+   "plain": "passed"
+  },
+  "plain": {
+   "short": "beats the physics model",
+   "q": "Is the boosted-tree model more accurate than GEOS-CF in the cities it never saw?"
+  },
+  "finding": "In seven of eight held-out cities the boosted trees' error (RMSE) was below GEOS-CF's; the median skill was +0.31. The simple correction, judged by the same rule, passed: lower in seven cities, median skill +0.38.",
+  "decisions": [
+   {
+    "id": "D9",
+    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D14",
+    "text": "G-A1's bootstrap resamples calendar-month blocks (year and month) with replacement within each city, 1,000 times with the registered seed, and reports the 95% percentile interval of the median skill.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D15",
+    "text": "The burning-season skill is M2 against M0 over station-days in January to April of any year, per city.",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [
+   {
+    "key": "bootstrap_interval",
+    "what": "month-block bootstrap interval of the median skill (decides nothing)",
+    "value": {
+     "reps": 1000,
+     "level": 0.95,
+     "lo": 0.2646594893469023,
+     "hi": 0.4891967457006007,
+     "blocks_per_city": [
+      100,
+      93,
+      34,
+      67,
+      69,
+      67,
+      27,
+      21
+     ]
+    }
+   },
+   {
+    "key": "burning_season",
+    "what": "January-April skill in Hanoi, Vientiane and Yangon (decides nothing)",
+    "value": [
+     {
+      "city": "Hanoi",
+      "n": 2628,
+      "rmse_m0": 129.2757372585871,
+      "rmse_m2": 28.821315652508726,
+      "skill_m2": 0.7770554918990085
+     },
+     {
+      "city": "Vientiane",
+      "n": 438,
+      "rmse_m0": 54.351242292445455,
+      "rmse_m2": 19.373740591602974,
+      "skill_m2": 0.6435455791910054
+     },
+     {
+      "city": "Yangon",
+      "n": 540,
+      "rmse_m0": 19.717162852120662,
+      "rmse_m2": 20.22667236356488,
+      "skill_m2": -0.025840914094261702
+     }
+    ]
+   }
+  ],
+  "cities_lower": 7,
+  "cities": 8,
+  "median_skill": 0.3084027587096122,
+  "m1_judged_by_this_rule": {
+   "outcome": "agrees",
+   "cities_lower": 7,
+   "cities": 8,
+   "median_skill": 0.3847989441149257
+  },
+  "per_city": [
+   {
+    "city": "Hanoi",
+    "n": 7635,
+    "stations": 31,
+    "first": "2018-01-02",
+    "last": "2026-08-31",
+    "mean_ground": 37.49491421087099,
+    "rmse_m0": 108.44216926278094,
+    "bias_m0": 91.22251442058992,
+    "rmse_m1": 21.647990033264588,
+    "bias_m1": -7.124114978645091,
+    "rmse_m2": 24.41093010945852,
+    "bias_m2": -11.269985829766213,
+    "skill_m1": 0.8003729528795537,
+    "skill_m2": 0.7748944873068235,
+    "gain_m2_over_m1": -0.12763032835604426
+   },
+   {
+    "city": "Jakarta",
+    "n": 3725,
+    "stations": 5,
+    "first": "2018-01-04",
+    "last": "2025-11-04",
+    "mean_ground": 36.762493959731536,
+    "rmse_m0": 39.085144731578744,
+    "bias_m0": 28.3635090616623,
+    "rmse_m1": 20.131939287745737,
+    "bias_m1": -14.354871073940174,
+    "rmse_m2": 22.544425555597282,
+    "bias_m2": -17.653162450855906,
+    "skill_m1": 0.4849209482015763,
+    "skill_m2": 0.42319708138671497,
+    "gain_m2_over_m1": -0.11983377425144637
+   },
+   {
+    "city": "Singapore",
+    "n": 3538,
+    "stations": 6,
+    "first": "2019-08-03",
+    "last": "2025-01-06",
+    "mean_ground": 11.977097230073488,
+    "rmse_m0": 7.570171916563848,
+    "bias_m0": 2.7180297204314683,
+    "rmse_m1": 6.130381982256815,
+    "bias_m1": 1.320585664337905,
+    "rmse_m2": 6.878040162142444,
+    "bias_m2": 3.1893344653014952,
+    "skill_m1": 0.19019250159388235,
+    "skill_m2": 0.09142880268108466,
+    "gain_m2_over_m1": -0.1219594769215977
+   },
+   {
+    "city": "Ho Chi Minh City",
+    "n": 1480,
+    "stations": 1,
+    "first": "2018-01-02",
+    "last": "2023-07-15",
+    "mean_ground": 25.042344594594592,
+    "rmse_m0": 27.84521366439219,
+    "bias_m0": 9.579749767251919,
+    "rmse_m1": 22.67693427882231,
+    "bias_m1": -5.559744838425421,
+    "rmse_m2": 22.454145395838157,
+    "bias_m2": -5.086789508150475,
+    "skill_m1": 0.18560746014956808,
+    "skill_m2": 0.19360843603250943,
+    "gain_m2_over_m1": 0.009824470990869805
+   },
+   {
+    "city": "Yangon",
+    "n": 1661,
+    "stations": 1,
+    "first": "2019-06-17",
+    "last": "2025-03-24",
+    "mean_ground": 24.30253449729079,
+    "rmse_m0": 16.432526672715355,
+    "bias_m0": 5.535520095816699,
+    "rmse_m1": 11.754565262593735,
+    "bias_m1": 0.07344978882762344,
+    "rmse_m2": 13.29220972272751,
+    "bias_m2": -0.729609729924519,
+    "skill_m1": 0.28467694002827515,
+    "skill_m2": 0.19110371840759233,
+    "gain_m2_over_m1": -0.13081253332498677
+   },
+   {
+    "city": "Vientiane",
+    "n": 1538,
+    "stations": 1,
+    "first": "2019-06-17",
+    "last": "2025-03-04",
+    "mean_ground": 28.93701690507152,
+    "rmse_m0": 36.07540573225616,
+    "bias_m0": 12.692875620582788,
+    "rmse_m1": 18.419439434993276,
+    "bias_m1": -7.3843339434642274,
+    "rmse_m2": 16.034027038324762,
+    "bias_m2": -7.035032082870246,
+    "skill_m1": 0.4894183707399339,
+    "skill_m2": 0.55554132482041,
+    "gain_m2_over_m1": 0.12950515704276555
+   },
+   {
+    "city": "Metro Manila",
+    "n": 722,
+    "stations": 1,
+    "first": "2023-09-07",
+    "last": "2026-02-05",
+    "mean_ground": 20.829893351800553,
+    "rmse_m0": 11.042781001278382,
+    "bias_m0": -6.564216638084264,
+    "rmse_m1": 11.599935921187164,
+    "bias_m1": -5.776300834654516,
+    "rmse_m2": 11.603395436885432,
+    "bias_m2": -5.478677236950568,
+    "skill_m1": -0.05045422161720703,
+    "skill_m2": -0.05076750462968982,
+    "gain_m2_over_m1": -0.0002982357593845908
+   },
+   {
+    "city": "Kuala Lumpur",
+    "n": 443,
+    "stations": 1,
+    "first": "2022-11-04",
+    "last": "2024-10-24",
+    "mean_ground": 11.288645598194128,
+    "rmse_m0": 30.88303751190616,
+    "bias_m0": 24.761777636439753,
+    "rmse_m1": 11.159562858428682,
+    "bias_m1": 6.102876156868536,
+    "rmse_m2": 9.849256387363138,
+    "bias_m2": 3.7411100351767503,
+    "skill_m1": 0.6386507365369614,
+    "skill_m2": 0.681078767476612,
+    "gain_m2_over_m1": 0.11741557332381403
+   }
+  ]
+ },
+ {
+  "id": "G-A2",
+  "name": "The trees earn their place over a simple correction",
+  "rule": "M2 against M1 in the eight held-out cities: agrees if M2's RMSE is lower in at least 5 of 8 cities AND the median of 1 - RMSE_M2/RMSE_M1 is >= 0.05; disagrees if M1's RMSE is lower in at least 5 of 8; else inconclusive.",
+  "threshold": {
+   "agree_cities": 5,
+   "agree_median_gain": 0.05,
+   "disagree_cities": 5
+  },
+  "outcome": "disagrees",
+  "status": "fail",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:44Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:43Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:24Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:45Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:45Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Disagrees",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Disagrees",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Disagrees",
+   "gloss": "met the fail mark fixed in advance",
+   "plain": "failed"
+  },
+  "plain": {
+   "short": "trees beat the simple correction",
+   "q": "Is the boosted-tree model more accurate than the simple correction?"
+  },
+  "finding": "The boosted trees had lower error than the simple correction in three of eight cities, and the simple correction in five. The median gain was −0.06.",
+  "decisions": [
+   {
+    "id": "D9",
+    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [],
+  "cities": 8,
+  "cities_m2_lower": 3,
+  "cities_m1_lower": 5,
+  "median_gain": -0.06006600500541548,
+  "per_city": [
+   {
+    "city": "Hanoi",
+    "n": 7635,
+    "rmse_m1": 21.647990033264588,
+    "rmse_m2": 24.41093010945852,
+    "gain_m2_over_m1": -0.12763032835604426
+   },
+   {
+    "city": "Jakarta",
+    "n": 3725,
+    "rmse_m1": 20.131939287745737,
+    "rmse_m2": 22.544425555597282,
+    "gain_m2_over_m1": -0.11983377425144637
+   },
+   {
+    "city": "Singapore",
+    "n": 3538,
+    "rmse_m1": 6.130381982256815,
+    "rmse_m2": 6.878040162142444,
+    "gain_m2_over_m1": -0.1219594769215977
+   },
+   {
+    "city": "Ho Chi Minh City",
+    "n": 1480,
+    "rmse_m1": 22.67693427882231,
+    "rmse_m2": 22.454145395838157,
+    "gain_m2_over_m1": 0.009824470990869805
+   },
+   {
+    "city": "Yangon",
+    "n": 1661,
+    "rmse_m1": 11.754565262593735,
+    "rmse_m2": 13.29220972272751,
+    "gain_m2_over_m1": -0.13081253332498677
+   },
+   {
+    "city": "Vientiane",
+    "n": 1538,
+    "rmse_m1": 18.419439434993276,
+    "rmse_m2": 16.034027038324762,
+    "gain_m2_over_m1": 0.12950515704276555
+   },
+   {
+    "city": "Metro Manila",
+    "n": 722,
+    "rmse_m1": 11.599935921187164,
+    "rmse_m2": 11.603395436885432,
+    "gain_m2_over_m1": -0.0002982357593845908
+   },
+   {
+    "city": "Kuala Lumpur",
+    "n": 443,
+    "rmse_m1": 11.159562858428682,
+    "rmse_m2": 9.849256387363138,
+    "gain_m2_over_m1": 0.11741557332381403
+   }
+  ]
+ },
+ {
+  "id": "G-A3",
+  "name": "Another country is not much harder than another Thai province",
+  "rule": "the median skill of M2 against M0 over the eight held-out cities, divided by the median skill over Thai hold-out units scored out of fold (the ten Thai folds; units with >= 365 eligible station-days): agrees if the ratio is >= 0.7; disagrees if < 0.4; else inconclusive; not testable if the Thai median skill is <= 0.",
+  "threshold": {
+   "agree_ratio": 0.7,
+   "disagree_ratio": 0.4
+  },
+  "outcome": "inconclusive",
+  "status": "disclosed",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:44Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:43Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:25Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:45Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:45Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Disagrees",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Inconclusive",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Inconclusive",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Inconclusive",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Inconclusive",
+   "gloss": "landed between the pass and fail marks fixed in advance",
+   "plain": "could not decide"
+  },
+  "plain": {
+   "short": "another country vs another province",
+   "q": "Does it keep most of its gain in other countries, compared with Thai provinces it did not see?"
+  },
+  "finding": "The median skill was +0.31 in the held-out cities and +0.62 in 70 Thai units scored out of fold: a ratio of 0.49.",
+  "decisions": [
+   {
+    "id": "D1",
+    "text": "Thai hold-out units are the provinces with Thai reference readings in the table (the six provinces of greater Bangkok count as one unit), sorted alphabetically; each unit's fold is its position in that list, counted in tens. The same folds serve PM2.5, the range models and NO2.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D4",
+    "text": "Out-of-fold predictions (M2, the two quantile models, NO2) come from models refitted on the other nine folds with the fixed n_estimators, not from the early-stopped models, whose stopping point saw the fold being predicted. M1's out-of-fold predictions come from the same folds.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D9",
+    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D23",
+    "text": "The Thai reference score uses units with >= 365 eligible station-days; a unit's skill compares M2's out-of-fold estimates with M0 on the unit's station-days.",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [],
+  "ratio": 0.4940533213209482,
+  "heldout_median_skill": 0.3084027587096122,
+  "thai_median_skill": 0.6242297043668021,
+  "thai_units_scored": 70,
+  "thai_units_total": 71,
+  "units": [
+   {
+    "unit": "Bangkok",
+    "fold": 2,
+    "n": 99997,
+    "stations": 99,
+    "rmse_m0": 39.210719894480114,
+    "rmse_m1": 8.560536702347129,
+    "rmse_m2": 7.376474833539538,
+    "skill_m1": 0.7816786652888708,
+    "skill_m2": 0.8118760672236992
+   },
+   {
+    "unit": "Rayong",
+    "fold": 8,
+    "n": 6389,
+    "stations": 7,
+    "rmse_m0": 13.90062364457229,
+    "rmse_m1": 7.950282775424687,
+    "rmse_m2": 6.313352694846022,
+    "skill_m1": 0.42806287122743625,
+    "skill_m2": 0.5458223417687331
+   },
+   {
+    "unit": "Chiang Mai",
+    "fold": 9,
+    "n": 4631,
+    "stations": 10,
+    "rmse_m0": 34.634784466016484,
+    "rmse_m1": 27.838109366445124,
+    "rmse_m2": 15.627870869466582,
+    "skill_m1": 0.1962384118844519,
+    "skill_m2": 0.5487810560853761
+   },
+   {
+    "unit": "Lampang",
+    "fold": 7,
+    "n": 3846,
+    "stations": 4,
+    "rmse_m0": 25.403882954065413,
+    "rmse_m1": 14.379992752697062,
+    "rmse_m2": 7.934183204707769,
+    "skill_m1": 0.43394508710740953,
+    "skill_m2": 0.6876783277952376
+   },
+   {
+    "unit": "Chon Buri",
+    "fold": 1,
+    "n": 3043,
+    "stations": 3,
+    "rmse_m0": 16.966658816459386,
+    "rmse_m1": 11.177164878115535,
+    "rmse_m2": 10.215799417823535,
+    "skill_m1": 0.34122769845100276,
+    "skill_m2": 0.3978897360797301
+   },
+   {
+    "unit": "Chiang Rai",
+    "fold": 0,
+    "n": 2722,
+    "stations": 5,
+    "rmse_m0": 50.92508142557381,
+    "rmse_m1": 33.51323000872991,
+    "rmse_m2": 23.263085011110228,
+    "skill_m1": 0.3419111158867961,
+    "skill_m2": 0.5431900281768061
+   },
+   {
+    "unit": "Saraburi",
+    "fold": 3,
+    "n": 2226,
+    "stations": 3,
+    "rmse_m0": 19.43669930732177,
+    "rmse_m1": 11.081397557847911,
+    "rmse_m2": 10.253622505973789,
+    "skill_m1": 0.429872460203489,
+    "skill_m2": 0.4724607123951716
+   },
+   {
+    "unit": "Nan",
+    "fold": 9,
+    "n": 2220,
+    "stations": 2,
+    "rmse_m0": 29.574858740797037,
+    "rmse_m1": 25.94325153942749,
+    "rmse_m2": 13.577378914469051,
+    "skill_m1": 0.12279372940368194,
+    "skill_m2": 0.540914834675449
+   },
+   {
+    "unit": "Mae Hong Son",
+    "fold": 1,
+    "n": 2137,
+    "stations": 5,
+    "rmse_m0": 37.794792635249884,
+    "rmse_m1": 42.728647257355476,
+    "rmse_m2": 24.793407108715176,
+    "skill_m1": -0.13054323831648595,
+    "skill_m2": 0.3439993877465747
+   },
+   {
+    "unit": "Yala",
+    "fold": 9,
+    "n": 1700,
+    "stations": 2,
+    "rmse_m0": 9.374119577799256,
+    "rmse_m1": 4.365191495692422,
+    "rmse_m2": 4.2687130046696895,
+    "skill_m1": 0.5343358424794886,
+    "skill_m2": 0.5446278480616686
+   },
+   {
+    "unit": "Lamphun",
+    "fold": 8,
+    "n": 1509,
+    "stations": 2,
+    "rmse_m0": 30.393954245905395,
+    "rmse_m1": 22.14387351840132,
+    "rmse_m2": 12.644463333287124,
+    "skill_m1": 0.2714382163227579,
+    "skill_m2": 0.5839809709856836
+   },
+   {
+    "unit": "Phra Nakhon Si Ayutthaya",
+    "fold": 1,
+    "n": 1307,
+    "stations": 3,
+    "rmse_m0": 25.91250810618276,
+    "rmse_m1": 8.019200593893515,
+    "rmse_m2": 5.19989212261716,
+    "skill_m1": 0.6905278114710893,
+    "skill_m2": 0.7993288761817519
+   },
+   {
+    "unit": "Nakhon Phanom",
+    "fold": 5,
+    "n": 1283,
+    "stations": 1,
+    "rmse_m0": 32.226919826886466,
+    "rmse_m1": 18.943743564662498,
+    "rmse_m2": 14.097756968205763,
+    "skill_m1": 0.41217641442549535,
+    "skill_m2": 0.5625471796890684
+   },
+   {
+    "unit": "Phitsanulok",
+    "fold": 0,
+    "n": 1282,
+    "stations": 1,
+    "rmse_m0": 23.62680070748836,
+    "rmse_m1": 14.144283423388075,
+    "rmse_m2": 11.372182149648422,
+    "skill_m1": 0.40134580223105976,
+    "skill_m2": 0.5186744794421496
+   },
+   {
+    "unit": "Uthai Thani",
+    "fold": 7,
+    "n": 1194,
+    "stations": 3,
+    "rmse_m0": 21.530027570503076,
+    "rmse_m1": 10.322111544642325,
+    "rmse_m2": 6.394749435654564,
+    "skill_m1": 0.52057137359248,
+    "skill_m2": 0.7029846146404566
+   },
+   {
+    "unit": "Kanchanaburi",
+    "fold": 5,
+    "n": 1191,
+    "stations": 5,
+    "rmse_m0": 22.57526167122663,
+    "rmse_m1": 9.125433726030694,
+    "rmse_m2": 8.190264206107225,
+    "skill_m1": 0.5957772778482766,
+    "skill_m2": 0.6372018041081601
+   },
+   {
+    "unit": "Prachin Buri",
+    "fold": 4,
+    "n": 1173,
+    "stations": 2,
+    "rmse_m0": 15.980860556533711,
+    "rmse_m1": 9.552070487201696,
+    "rmse_m2": 7.635322390320188,
+    "skill_m1": 0.40228059350055645,
+    "skill_m2": 0.5222208238843236
+   },
+   {
+    "unit": "Suphan Buri",
+    "fold": 9,
+    "n": 1162,
+    "stations": 1,
+    "rmse_m0": 23.370646991037408,
+    "rmse_m1": 8.76977968730717,
+    "rmse_m2": 6.600842216070861,
+    "skill_m1": 0.6247523788849165,
+    "skill_m2": 0.7175584305131874
+   },
+   {
+    "unit": "Nong Khai",
+    "fold": 2,
+    "n": 1147,
+    "stations": 1,
+    "rmse_m0": 40.38096234494901,
+    "rmse_m1": 17.685235017183558,
+    "rmse_m2": 14.596121765602701,
+    "skill_m1": 0.5620402786315546,
+    "skill_m2": 0.6385395265987653
+   },
+   {
+    "unit": "Sakon Nakhon",
+    "fold": 1,
+    "n": 1145,
+    "stations": 1,
+    "rmse_m0": 32.74070827724526,
+    "rmse_m1": 9.89299035425073,
+    "rmse_m2": 6.586898097576896,
+    "skill_m1": 0.6978382303010121,
+    "skill_m2": 0.7988162613404799
+   },
+   {
+    "unit": "Ratchaburi",
+    "fold": 7,
+    "n": 1140,
+    "stations": 1,
+    "rmse_m0": 23.404803677703303,
+    "rmse_m1": 9.566662240490642,
+    "rmse_m2": 6.703270917317391,
+    "skill_m1": 0.5912521902670618,
+    "skill_m2": 0.7135942257997535
+   },
+   {
+    "unit": "Ubon Ratchathani",
+    "fold": 5,
+    "n": 1139,
+    "stations": 1,
+    "rmse_m0": 22.691483137942424,
+    "rmse_m1": 17.385291236963806,
+    "rmse_m2": 13.58560511164,
+    "skill_m1": 0.2338406823706528,
+    "skill_m2": 0.4012905622319807
+   },
+   {
+    "unit": "Samut Songkhram",
+    "fold": 2,
+    "n": 1136,
+    "stations": 1,
+    "rmse_m0": 28.850526887452972,
+    "rmse_m1": 10.378917125646602,
+    "rmse_m2": 9.2520254740628,
+    "skill_m1": 0.6402520769851046,
+    "skill_m2": 0.6793117328444187
+   },
+   {
+    "unit": "Sa Kaeo",
+    "fold": 0,
+    "n": 1134,
+    "stations": 1,
+    "rmse_m0": 15.388313962466732,
+    "rmse_m1": 6.81821104172322,
+    "rmse_m2": 5.8727190909112315,
+    "skill_m1": 0.5569228013963482,
+    "skill_m2": 0.6183650070283697
+   },
+   {
+    "unit": "Trat",
+    "fold": 4,
+    "n": 1131,
+    "stations": 1,
+    "rmse_m0": 12.126868877006604,
+    "rmse_m1": 7.317116981886955,
+    "rmse_m2": 6.270670850187525,
+    "skill_m1": 0.3966194360556893,
+    "skill_m2": 0.48291097118423065
+   },
+   {
+    "unit": "Songkhla",
+    "fold": 7,
+    "n": 1130,
+    "stations": 4,
+    "rmse_m0": 8.224999156408211,
+    "rmse_m1": 5.429909429591516,
+    "rmse_m2": 4.1254972002275805,
+    "skill_m1": 0.339828573069093,
+    "skill_m2": 0.4984197418411468
+   },
+   {
+    "unit": "Tak",
+    "fold": 2,
+    "n": 1128,
+    "stations": 5,
+    "rmse_m0": 21.534889093241805,
+    "rmse_m1": 12.679099828455154,
+    "rmse_m2": 9.000622500937489,
+    "skill_m1": 0.4112298524706971,
+    "skill_m2": 0.5820446317616694
+   },
+   {
+    "unit": "Trang",
+    "fold": 3,
+    "n": 1127,
+    "stations": 1,
+    "rmse_m0": 8.297731118566064,
+    "rmse_m1": 4.83378817826384,
+    "rmse_m2": 3.4882693740351285,
+    "skill_m1": 0.4174566385444447,
+    "skill_m2": 0.5796116644187022
+   },
+   {
+    "unit": "Udon Thani",
+    "fold": 6,
+    "n": 1120,
+    "stations": 1,
+    "rmse_m0": 33.032514253327776,
+    "rmse_m1": 10.491655949429056,
+    "rmse_m2": 6.900590356573819,
+    "skill_m1": 0.6823839726831541,
+    "skill_m2": 0.7910970293192673
+   },
+   {
+    "unit": "Phayao",
+    "fold": 6,
+    "n": 1115,
+    "stations": 2,
+    "rmse_m0": 26.98481617632389,
+    "rmse_m1": 19.846835794848584,
+    "rmse_m2": 8.946963279178684,
+    "skill_m1": 0.26451839934111065,
+    "skill_m2": 0.6684445348555449
+   },
+   {
+    "unit": "Uttaradit",
+    "fold": 8,
+    "n": 1106,
+    "stations": 2,
+    "rmse_m0": 19.91862439521787,
+    "rmse_m1": 9.977684549883888,
+    "rmse_m2": 7.347940250056978,
+    "skill_m1": 0.4990776294632392,
+    "skill_m2": 0.6311020226968537
+   },
+   {
+    "unit": "Nakhon Ratchasima",
+    "fold": 6,
+    "n": 1093,
+    "stations": 1,
+    "rmse_m0": 20.413292102010562,
+    "rmse_m1": 8.780481435512632,
+    "rmse_m2": 5.9162435577981505,
+    "skill_m1": 0.569864508300069,
+    "skill_m2": 0.7101769019796937
+   },
+   {
+    "unit": "Phrae",
+    "fold": 2,
+    "n": 1093,
+    "stations": 1,
+    "rmse_m0": 20.377393075014016,
+    "rmse_m1": 13.376368003076722,
+    "rmse_m2": 6.715574086763154,
+    "skill_m1": 0.34356823987076557,
+    "skill_m2": 0.6704399791454416
+   },
+   {
+    "unit": "Sukhothai",
+    "fold": 8,
+    "n": 1093,
+    "stations": 2,
+    "rmse_m0": 22.632742759156983,
+    "rmse_m1": 14.134983830412349,
+    "rmse_m2": 11.20377282691845,
+    "skill_m1": 0.3754630633667466,
+    "skill_m2": 0.5049750290478818
+   },
+   {
+    "unit": "Chachoengsao",
+    "fold": 5,
+    "n": 1075,
+    "stations": 1,
+    "rmse_m0": 16.382639279212796,
+    "rmse_m1": 7.9915653407540885,
+    "rmse_m2": 4.963175129510383,
+    "skill_m1": 0.5121930474966734,
+    "skill_m2": 0.6970466696530433
+   },
+   {
+    "unit": "Phetchabun",
+    "fold": 7,
+    "n": 1062,
+    "stations": 2,
+    "rmse_m0": 23.409604739816757,
+    "rmse_m1": 8.66323548143561,
+    "rmse_m2": 6.131016777295669,
+    "skill_m1": 0.6299281607817773,
+    "skill_m2": 0.7380982359404133
+   },
+   {
+    "unit": "Loei",
+    "fold": 9,
+    "n": 1043,
+    "stations": 2,
+    "rmse_m0": 29.070711589394683,
+    "rmse_m1": 14.740739154750061,
+    "rmse_m2": 8.638262639455027,
+    "skill_m1": 0.4929350418746665,
+    "skill_m2": 0.7028534161301245
+   },
+   {
+    "unit": "Lop Buri",
+    "fold": 0,
+    "n": 1040,
+    "stations": 1,
+    "rmse_m0": 23.444622284697928,
+    "rmse_m1": 9.397210353306269,
+    "rmse_m2": 6.192824730208233,
+    "skill_m1": 0.5991741628765871,
+    "skill_m2": 0.735853081572134
+   },
+   {
+    "unit": "Buri Ram",
+    "fold": 4,
+    "n": 1030,
+    "stations": 1,
+    "rmse_m0": 20.653044292514554,
+    "rmse_m1": 8.084381551599172,
+    "rmse_m2": 6.732611907215936,
+    "skill_m1": 0.6085622324196894,
+    "skill_m2": 0.6740135830892451
+   },
+   {
+    "unit": "Kamphaeng Phet",
+    "fold": 4,
+    "n": 1025,
+    "stations": 2,
+    "rmse_m0": 22.966588273575923,
+    "rmse_m1": 9.517461123930543,
+    "rmse_m2": 7.113909054437363,
+    "skill_m1": 0.5855953435242793,
+    "skill_m2": 0.6902496370075903
+   },
+   {
+    "unit": "Phichit",
+    "fold": 9,
+    "n": 1024,
+    "stations": 2,
+    "rmse_m0": 20.84540121975268,
+    "rmse_m1": 10.112188727661772,
+    "rmse_m2": 5.793067355166394,
+    "skill_m1": 0.5148959417447112,
+    "skill_m2": 0.722093746524917
+   },
+   {
+    "unit": "Mukdahan",
+    "fold": 3,
+    "n": 1023,
+    "stations": 2,
+    "rmse_m0": 26.164394780663585,
+    "rmse_m1": 12.575306738911381,
+    "rmse_m2": 8.162733394412221,
+    "skill_m1": 0.5193732993126606,
+    "skill_m2": 0.6880213181753101
+   },
+   {
+    "unit": "Sing Buri",
+    "fold": 6,
+    "n": 922,
+    "stations": 3,
+    "rmse_m0": 18.979773456511147,
+    "rmse_m1": 10.043830312540418,
+    "rmse_m2": 6.336478442137907,
+    "skill_m1": 0.4708140044161164,
+    "skill_m2": 0.6661457284167882
+   },
+   {
+    "unit": "Nakhon Sawan",
+    "fold": 7,
+    "n": 915,
+    "stations": 1,
+    "rmse_m0": 24.278710817590216,
+    "rmse_m1": 9.05346910594633,
+    "rmse_m2": 5.850521325328109,
+    "skill_m1": 0.6271025601826031,
+    "skill_m2": 0.7590266892964788
+   },
+   {
+    "unit": "Si Sa Ket",
+    "fold": 5,
+    "n": 914,
+    "stations": 2,
+    "rmse_m0": 17.63027226728434,
+    "rmse_m1": 9.68280880429762,
+    "rmse_m2": 7.254278020937886,
+    "skill_m1": 0.4507850668724187,
+    "skill_m2": 0.5885328422069065
+   },
+   {
+    "unit": "Kalasin",
+    "fold": 3,
+    "n": 863,
+    "stations": 2,
+    "rmse_m0": 25.808395951302348,
+    "rmse_m1": 13.243710843831021,
+    "rmse_m2": 8.674176753146769,
+    "skill_m1": 0.48684486750666445,
+    "skill_m2": 0.6639009735624793
+   },
+   {
+    "unit": "Bueng Kan",
+    "fold": 3,
+    "n": 848,
+    "stations": 2,
+    "rmse_m0": 44.110931349020554,
+    "rmse_m1": 19.21001115789357,
+    "rmse_m2": 12.337534717542127,
+    "skill_m1": 0.5645067884443997,
+    "skill_m2": 0.7203066373746817
+   },
+   {
+    "unit": "Prachuap Khiri Khan",
+    "fold": 5,
+    "n": 839,
+    "stations": 1,
+    "rmse_m0": 15.536410312095041,
+    "rmse_m1": 6.9752573156274496,
+    "rmse_m2": 6.604445715414022,
+    "skill_m1": 0.5510380341720741,
+    "skill_m2": 0.5749052977654379
+   },
+   {
+    "unit": "Chaiyaphum",
+    "fold": 7,
+    "n": 825,
+    "stations": 2,
+    "rmse_m0": 24.04055881343492,
+    "rmse_m1": 9.56083955881421,
+    "rmse_m2": 6.500000578467079,
+    "skill_m1": 0.602303772012521,
+    "skill_m2": 0.7296235653709267
+   },
+   {
+    "unit": "Roi Et",
+    "fold": 9,
+    "n": 808,
+    "stations": 2,
+    "rmse_m0": 23.57306842744487,
+    "rmse_m1": 11.495400413468019,
+    "rmse_m2": 6.247479286457273,
+    "skill_m1": 0.5123502717158138,
+    "skill_m2": 0.7349738619863477
+   },
+   {
+    "unit": "Chanthaburi",
+    "fold": 8,
+    "n": 783,
+    "stations": 1,
+    "rmse_m0": 12.184692742208583,
+    "rmse_m1": 5.6811725625976734,
+    "rmse_m2": 4.825104151411364,
+    "skill_m1": 0.5337451109523907,
+    "skill_m2": 0.6040028047078377
+   },
+   {
+    "unit": "Nakhon Si Thammarat",
+    "fold": 8,
+    "n": 738,
+    "stations": 1,
+    "rmse_m0": 8.71706202911266,
+    "rmse_m1": 4.345499765838876,
+    "rmse_m2": 4.000447515448431,
+    "skill_m1": 0.501494912927536,
+    "skill_m2": 0.5410784617468587
+   },
+   {
+    "unit": "Satun",
+    "fold": 4,
+    "n": 714,
+    "stations": 1,
+    "rmse_m0": 8.810160647534097,
+    "rmse_m1": 5.032795620836779,
+    "rmse_m2": 5.0279348915244135,
+    "skill_m1": 0.42875098171502435,
+    "skill_m2": 0.42930270029392736
+   },
+   {
+    "unit": "Surat Thani",
+    "fold": 0,
+    "n": 709,
+    "stations": 1,
+    "rmse_m0": 9.876784245270127,
+    "rmse_m1": 4.786980619725418,
+    "rmse_m2": 3.8335589328077115,
+    "skill_m1": 0.515330040542513,
+    "skill_m2": 0.6118616305055407
+   },
+   {
+    "unit": "Phuket",
+    "fold": 3,
+    "n": 700,
+    "stations": 1,
+    "rmse_m0": 9.063168263359012,
+    "rmse_m1": 5.426209133650104,
+    "rmse_m2": 4.97506264476727,
+    "skill_m1": 0.4012900372171806,
+    "skill_m2": 0.4510680481481648
+   },
+   {
+    "unit": "Narathiwat",
+    "fold": 0,
+    "n": 699,
+    "stations": 1,
+    "rmse_m0": 7.889621874203548,
+    "rmse_m1": 4.586104755988241,
+    "rmse_m2": 4.0410837930737165,
+    "skill_m1": 0.4187167865441961,
+    "skill_m2": 0.48779753231435297
+   },
+   {
+    "unit": "Ang Thong",
+    "fold": 1,
+    "n": 693,
+    "stations": 1,
+    "rmse_m0": 22.483660369921136,
+    "rmse_m1": 11.183449478032646,
+    "rmse_m2": 8.52230464577614,
+    "skill_m1": 0.5025965837398089,
+    "skill_m2": 0.6209556404268869
+   },
+   {
+    "unit": "Amnat Charoen",
+    "fold": 0,
+    "n": 675,
+    "stations": 2,
+    "rmse_m0": 18.038675491814352,
+    "rmse_m1": 10.639199436693412,
+    "rmse_m2": 6.296688672369998,
+    "skill_m1": 0.4102006302224739,
+    "skill_m2": 0.6509339793142057
+   },
+   {
+    "unit": "Nong Bua Lam Phu",
+    "fold": 1,
+    "n": 661,
+    "stations": 2,
+    "rmse_m0": 27.826125825183478,
+    "rmse_m1": 11.179893139753904,
+    "rmse_m2": 7.4946785299692396,
+    "skill_m1": 0.5982231515090841,
+    "skill_m2": 0.7306603665542858
+   },
+   {
+    "unit": "Nakhon Nayok",
+    "fold": 4,
+    "n": 606,
+    "stations": 3,
+    "rmse_m0": 17.763372252300705,
+    "rmse_m1": 7.23013754769368,
+    "rmse_m2": 7.250156584059698,
+    "skill_m1": 0.5929749461419278,
+    "skill_m2": 0.5918479621390211
+   },
+   {
+    "unit": "Yasothon",
+    "fold": 0,
+    "n": 596,
+    "stations": 1,
+    "rmse_m0": 15.846175859027756,
+    "rmse_m1": 13.090047014644574,
+    "rmse_m2": 9.611639620921306,
+    "skill_m1": 0.17393021943606557,
+    "skill_m2": 0.39344106070579554
+   },
+   {
+    "unit": "Surin",
+    "fold": 1,
+    "n": 583,
+    "stations": 1,
+    "rmse_m0": 13.742725315347766,
+    "rmse_m1": 8.265775845260418,
+    "rmse_m2": 5.262444267695164,
+    "skill_m1": 0.39853444963865603,
+    "skill_m2": 0.6170741867467795
+   },
+   {
+    "unit": "Phetchaburi",
+    "fold": 8,
+    "n": 562,
+    "stations": 3,
+    "rmse_m0": 22.796709188852837,
+    "rmse_m1": 9.29922433648813,
+    "rmse_m2": 8.07842947664134,
+    "skill_m1": 0.5920804068933214,
+    "skill_m2": 0.645631770370105
+   },
+   {
+    "unit": "Pattani",
+    "fold": 3,
+    "n": 560,
+    "stations": 1,
+    "rmse_m0": 7.862286197502125,
+    "rmse_m1": 4.667078632351871,
+    "rmse_m2": 3.8693403727711235,
+    "skill_m1": 0.4063967508795828,
+    "skill_m2": 0.507860655848368
+   },
+   {
+    "unit": "Chai Nat",
+    "fold": 6,
+    "n": 536,
+    "stations": 2,
+    "rmse_m0": 18.29360400315388,
+    "rmse_m1": 12.421369340745574,
+    "rmse_m2": 6.3164817277372025,
+    "skill_m1": 0.3209993318646185,
+    "skill_m2": 0.6547163846638301
+   },
+   {
+    "unit": "Khon Kaen",
+    "fold": 6,
+    "n": 496,
+    "stations": 1,
+    "rmse_m0": 17.469502673915052,
+    "rmse_m1": 10.133277929832035,
+    "rmse_m2": 6.5073239155890805,
+    "skill_m1": 0.41994468194204815,
+    "skill_m2": 0.6275037683067175
+   },
+   {
+    "unit": "Phatthalung",
+    "fold": 5,
+    "n": 474,
+    "stations": 2,
+    "rmse_m0": 6.799055393582352,
+    "rmse_m1": 4.076491332786696,
+    "rmse_m2": 3.121232762513456,
+    "skill_m1": 0.4004326929540083,
+    "skill_m2": 0.5409314115223128
+   },
+   {
+    "unit": "Ranong",
+    "fold": 6,
+    "n": 452,
+    "stations": 1,
+    "rmse_m0": 9.067015013873304,
+    "rmse_m1": 4.676392241654709,
+    "rmse_m2": 4.169363442674381,
+    "skill_m1": 0.48424125972004783,
+    "skill_m2": 0.5401614052370156
+   },
+   {
+    "unit": "Chumphon",
+    "fold": 2,
+    "n": 407,
+    "stations": 1,
+    "rmse_m0": 7.407989002102559,
+    "rmse_m1": 5.683570976295314,
+    "rmse_m2": 5.545225614881957,
+    "skill_m1": 0.23277815684092062,
+    "skill_m2": 0.2514533143464315
+   },
+   {
+    "unit": "Maha Sarakham",
+    "fold": 2,
+    "n": 402,
+    "stations": 1,
+    "rmse_m0": 16.58187653390922,
+    "rmse_m1": 8.507688240916623,
+    "rmse_m2": 5.333552200126704,
+    "skill_m1": 0.48692850151677536,
+    "skill_m2": 0.6783505057934897
+   }
+  ]
+ },
+ {
+  "id": "G-A4",
+  "name": "Its 80% ranges hold about 80% of days",
+  "rule": "coverage = the share of a city's station-days whose ground value falls inside M2's 80% range. Agrees if at least 6 of 8 held-out cities have coverage in 0.70-0.90 AND pooled coverage (all held-out station-days, each city weighted equally) is in 0.75-0.85; disagrees if 3 or fewer cities are in 0.70-0.90 OR pooled coverage is below 0.65 or above 0.95; else inconclusive.",
+  "threshold": {
+   "city_band": [
+    0.7,
+    0.9
+   ],
+   "agree_cities": 6,
+   "pooled_band": [
+    0.75,
+    0.85
+   ],
+   "disagree_cities_max": 3,
+   "disagree_pooled": [
+    0.65,
+    0.95
+   ]
+  },
+  "outcome": "disagrees",
+  "status": "fail",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:44Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:43Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:25Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:45Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:45Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Disagrees",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Disagrees",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Disagrees",
+   "gloss": "met the fail mark fixed in advance",
+   "plain": "failed"
+  },
+  "plain": {
+   "short": "80% ranges",
+   "q": "Do its 80% ranges hold the measured value on about 80% of days?"
+  },
+  "finding": "One of eight cities had coverage between 70% and 90%. Averaged over the cities, the ranges held the measured value on 50% of days.",
+  "decisions": [
+   {
+    "id": "D4",
+    "text": "Out-of-fold predictions (M2, the two quantile models, NO2) come from models refitted on the other nine folds with the fixed n_estimators, not from the early-stopped models, whose stopping point saw the fold being predicted. M1's out-of-fold predictions come from the same folds.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D6",
+    "text": "The two range models are quantile models at the 10th and 90th percentiles; every other setting of the boosted-tree model is unchanged, and they have the same number of trees.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D7",
+    "text": "The conformal adjustment is the finite-sample conformal quantile of the Thai out-of-fold scores max(lo - y, y - hi): the ceil((n+1) x 0.8)-th smallest, unweighted.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D9",
+    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D16",
+    "text": "A ground value is inside the 80% range when lo <= y <= hi (both ends included).",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [],
+  "cities": 8,
+  "cities_in_band": 1,
+  "pooled_coverage": 0.4958382581068377,
+  "pooled_station_days": 0.5002410567929805,
+  "per_city": [
+   {
+    "city": "Hanoi",
+    "n": 7635,
+    "coverage": 0.5709233791748527,
+    "below": 0.09351669941060904,
+    "above": 0.33555992141453833,
+    "median_width": 22.167092806413926
+   },
+   {
+    "city": "Jakarta",
+    "n": 3725,
+    "coverage": 0.2421476510067114,
+    "below": 0.036241610738255034,
+    "above": 0.7216107382550335,
+    "median_width": 15.360744389036068
+   },
+   {
+    "city": "Singapore",
+    "n": 3538,
+    "coverage": 0.5090446579988694,
+    "below": 0.4270774448841153,
+    "above": 0.06387789711701526,
+    "median_width": 11.642965469742661
+   },
+   {
+    "city": "Ho Chi Minh City",
+    "n": 1480,
+    "coverage": 0.7128378378378378,
+    "below": 0.06756756756756757,
+    "above": 0.2195945945945946,
+    "median_width": 16.089564343088284
+   },
+   {
+    "city": "Yangon",
+    "n": 1661,
+    "coverage": 0.4942805538832029,
+    "below": 0.3612281757977122,
+    "above": 0.1444912703190849,
+    "median_width": 16.696508977398985
+   },
+   {
+    "city": "Vientiane",
+    "n": 1538,
+    "coverage": 0.6092327698309493,
+    "below": 0.11248374512353707,
+    "above": 0.27828348504551365,
+    "median_width": 17.78137117116259
+   },
+   {
+    "city": "Metro Manila",
+    "n": 722,
+    "coverage": 0.4806094182825485,
+    "below": 0.0443213296398892,
+    "above": 0.47506925207756234,
+    "median_width": 11.056831613930042
+   },
+   {
+    "city": "Kuala Lumpur",
+    "n": 443,
+    "coverage": 0.3476297968397291,
+    "below": 0.6049661399548533,
+    "above": 0.04740406320541761,
+    "median_width": 11.102272675240902
+   }
+  ]
+ },
+ {
+  "id": "G-A5",
+  "name": "It is worse where the place is unlike Thailand, and says so",
+  "rule": "held-out station-days in five equal bins (quintiles) of the unlike-training score; in each bin the median absolute error in log1p space. Agrees if the Spearman rho between bin order and that error is >= 0.9 AND the top bin's error is >= 1.25 times the bottom bin's; disagrees if the top bin's error is <= the bottom bin's; else inconclusive. Coverage of the 80% range per bin is shown beside it.",
+  "threshold": {
+   "agree_rank_rho": 0.9,
+   "agree_top_over_bottom": 1.25
+  },
+  "outcome": "disagrees",
+  "status": "fail",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:45Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:44Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:48Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:48Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Disagrees",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Disagrees",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Disagrees",
+   "gloss": "met the fail mark fixed in advance",
+   "plain": "failed"
+  },
+  "plain": {
+   "short": "worse where unlike Thailand",
+   "q": "Is it less accurate on days whose conditions are unlike anything in its Thai training data?"
+  },
+  "finding": "Split into five equal groups by how unlike Thailand's training days they were, the typical error (log scale) went from 0.480 in the most-alike group to 0.443 in the least-alike: 0.92 times, with a rank correlation of −0.30.",
+  "decisions": [
+   {
+    "id": "D2",
+    "text": "The reference set for the unlike-training score is 'a fixed 200,000-row sample of the Thai training rows'. When the Thai training table has fewer rows than that, the reference set is every Thai training row; otherwise a sample drawn once with the registered seed.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D6",
+    "text": "The two range models are quantile models at the 10th and 90th percentiles; every other setting of the boosted-tree model is unchanged, and they have the same number of trees.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D9",
+    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D12",
+    "text": "The unlike-training score puts each non-date input on a common scale using the Thai training mean and population standard deviation, sets a missing value to the Thai mean, and averages the straight-line distances to the 20 nearest training rows.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D16",
+    "text": "A ground value is inside the 80% range when lo <= y <= hi (both ends included).",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D17",
+    "text": "The five equal-count groups are cut over the scored held-out station-days of all eight cities together. The error is the absolute difference on the log1p scale; rho is Spearman's between group number (1 to 5) and the group's median error.",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [],
+  "rho": -0.3,
+  "top_over_bottom": 0.9231027989573679,
+  "bins": [
+   {
+    "bin": 1,
+    "n": 4149,
+    "score_min": 1.9215356767177583,
+    "score_max": 3.7609449148178102,
+    "median_abs_log_error": 0.48009467747397094,
+    "coverage": 0.4244396240057845,
+    "rmse_m2": 20.089756424031474,
+    "by_city": {
+     "Jakarta": 2101,
+     "Vientiane": 1082,
+     "Hanoi": 365,
+     "Ho Chi Minh City": 315,
+     "Singapore": 253,
+     "Kuala Lumpur": 33
+    }
+   },
+   {
+    "bin": 2,
+    "n": 4148,
+    "score_min": 3.7612338066101074,
+    "score_max": 4.6116303443908695,
+    "median_abs_log_error": 0.3740177929122679,
+    "coverage": 0.5214561234329798,
+    "rmse_m2": 17.815623748544773,
+    "by_city": {
+     "Hanoi": 1645,
+     "Jakarta": 812,
+     "Ho Chi Minh City": 781,
+     "Kuala Lumpur": 344,
+     "Vientiane": 285,
+     "Singapore": 268,
+     "Yangon": 13
+    }
+   },
+   {
+    "bin": 3,
+    "n": 4148,
+    "score_min": 4.611757493019104,
+    "score_max": 5.552369523048401,
+    "median_abs_log_error": 0.3551505235454584,
+    "coverage": 0.553519768563163,
+    "rmse_m2": 14.940961214900588,
+    "by_city": {
+     "Hanoi": 1784,
+     "Singapore": 877,
+     "Yangon": 796,
+     "Ho Chi Minh City": 328,
+     "Jakarta": 208,
+     "Vientiane": 98,
+     "Kuala Lumpur": 57
+    }
+   },
+   {
+    "bin": 4,
+    "n": 4148,
+    "score_min": 5.55244255065918,
+    "score_max": 6.759029197692871,
+    "median_abs_log_error": 0.3620812738191468,
+    "coverage": 0.5188042430086789,
+    "rmse_m2": 18.32319611098846,
+    "by_city": {
+     "Hanoi": 1499,
+     "Singapore": 1434,
+     "Yangon": 677,
+     "Jakarta": 389,
+     "Metro Manila": 52,
+     "Ho Chi Minh City": 47,
+     "Vientiane": 45,
+     "Kuala Lumpur": 5
+    }
+   },
+   {
+    "bin": 5,
+    "n": 4149,
+    "score_min": 6.759266781806946,
+    "score_max": 31.765926456451417,
+    "median_abs_log_error": 0.4431767405407574,
+    "coverage": 0.48300795372378885,
+    "rmse_m2": 26.32741797564263,
+    "by_city": {
+     "Hanoi": 2342,
+     "Singapore": 706,
+     "Metro Manila": 670,
+     "Jakarta": 215,
+     "Yangon": 175,
+     "Vientiane": 28,
+     "Ho Chi Minh City": 9,
+     "Kuala Lumpur": 4
+    }
+   }
+  ],
+  "median_score_by_city": {
+   "Hanoi": 5.565221524238586,
+   "Jakarta": 3.6219568729400633,
+   "Singapore": 5.822018253803253,
+   "Ho Chi Minh City": 4.195987451076508,
+   "Yangon": 5.576218700408935,
+   "Vientiane": 3.397056150436401,
+   "Metro Manila": 7.597282254695893,
+   "Kuala Lumpur": 4.153115200996399
+  }
+ },
+ {
+  "id": "G-A6",
+  "name": "It works on days before its training data begins",
+  "rule": "in held-out cities with at least 180 eligible station-days both before and from 2021-05-01: skill of M2 against M0 before, minus skill from; agrees if the median across those cities is >= -0.10; disagrees if <= -0.25; else inconclusive; not testable with fewer than 3 such cities.",
+  "threshold": {
+   "agree_median_drop": -0.1,
+   "disagree_median_drop": -0.25,
+   "min_days_each": 180
+  },
+  "outcome": "agrees",
+  "status": "pass",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:45Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:44Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:48Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:48Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Agrees",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Agrees",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Agrees",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Agrees",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Agrees",
+   "gloss": "met the pass mark fixed in advance",
+   "plain": "passed"
+  },
+  "plain": {
+   "short": "days before its training data",
+   "q": "Does it work as well on days before its Thai training data begins?"
+  },
+  "finding": "In five cities with enough days on both sides, skill before its training data begins minus skill after had a median of +0.03.",
+  "decisions": [
+   {
+    "id": "D9",
+    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D18",
+    "text": "'Before' is a date earlier than 2021-05-01; 'from' is that date or later.",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [],
+  "median_drop": 0.030321996047283473,
+  "cities_qualifying": 5,
+  "per_city": [
+   {
+    "city": "Hanoi",
+    "n_before": 918,
+    "n_from": 6717,
+    "skill_before": 0.6924446428350091,
+    "skill_from": 0.7891127469872823,
+    "drop": -0.09666810415227323
+   },
+   {
+    "city": "Jakarta",
+    "n_before": 949,
+    "n_from": 2776,
+    "skill_before": 0.4507728825980786,
+    "skill_from": 0.4138654652075785,
+    "drop": 0.036907417390500075
+   },
+   {
+    "city": "Singapore",
+    "n_before": 110,
+    "n_from": 3428
+   },
+   {
+    "city": "Ho Chi Minh City",
+    "n_before": 920,
+    "n_from": 560,
+    "skill_before": 0.39052996851569166,
+    "skill_from": 0.13642543058136658,
+    "drop": 0.2541045379343251
+   },
+   {
+    "city": "Yangon",
+    "n_before": 531,
+    "n_from": 1130,
+    "skill_before": 0.2124518367015048,
+    "skill_from": 0.18212984065422133,
+    "drop": 0.030321996047283473
+   },
+   {
+    "city": "Vientiane",
+    "n_before": 549,
+    "n_from": 989,
+    "skill_before": 0.41948483710522233,
+    "skill_from": 0.609149148396734,
+    "drop": -0.18966431129151162
+   },
+   {
+    "city": "Metro Manila",
+    "n_before": 0,
+    "n_from": 722
+   },
+   {
+    "city": "Kuala Lumpur",
+    "n_before": 0,
+    "n_from": 443
+   }
+  ]
+ },
+ {
+  "id": "G-A7",
+  "name": "The switch to GEOS-CF's new version does not break it",
+  "rule": "station-days of the v1/v2 overlap (2025-08-05 to 2025-11-30) with both versions present: M2's Thai out-of-fold estimates computed once with every gcf_* input from v1 and once from v2 (the model is fitted on the default columns, which are v1 on those days); RMSE against the ground. Agrees if RMSE_v2 <= 1.10 x RMSE_v1; disagrees if > 1.25 x; else inconclusive. The live estimates after 2026-01-02 use v2.",
+  "threshold": {
+   "agree_ratio": 1.1,
+   "disagree_ratio": 1.25
+  },
+  "outcome": "inconclusive",
+  "status": "disclosed",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:45Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:44Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:48Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:48Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Inconclusive",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Inconclusive",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Inconclusive",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Inconclusive",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Inconclusive",
+   "gloss": "landed between the pass and fail marks fixed in advance",
+   "plain": "could not decide"
+  },
+  "plain": {
+   "short": "GEOS-CF version switch",
+   "q": "Does it keep its accuracy when GEOS-CF's newer version feeds it?"
+  },
+  "finding": "On 8,533 Thai station-days that both versions cover, the error was 5.2 µg/m³ with the old version's inputs and 6.0 with the new one's: a ratio of 1.15.",
+  "decisions": [
+   {
+    "id": "D1",
+    "text": "Thai hold-out units are the provinces with Thai reference readings in the table (the six provinces of greater Bangkok count as one unit), sorted alphabetically; each unit's fold is its position in that list, counted in tens. The same folds serve PM2.5, the range models and NO2.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D4",
+    "text": "Out-of-fold predictions (M2, the two quantile models, NO2) come from models refitted on the other nine folds with the fixed n_estimators, not from the early-stopped models, whose stopping point saw the fold being predicted. M1's out-of-fold predictions come from the same folds.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D19",
+    "text": "The version-switch check uses Thai station-days from 5 August to 30 November 2025 that have GEOS-CF PM2.5 from both versions and a day of newer-version inputs. The newer-version run replaces every GEOS-CF input with that day's newer-version value. Each row is predicted by its own fold's model; RMSE is pooled over the rows.",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [
+   {
+    "key": "raw_geoscf",
+    "what": "GEOS-CF's own PM2.5 against the ground on the same station-days, v1 and v2 (decides nothing)",
+    "value": {
+     "rmse_v1": 27.73661513408125,
+     "rmse_v2": 19.849472545582945
+    }
+   }
+  ],
+  "ratio": 1.1480771955985347,
+  "rows": 8533,
+  "stations": 171,
+  "rmse_v1": 5.200661012848273,
+  "rmse_v2": 5.970760310889481,
+  "first": "2025-08-26",
+  "last": "2025-11-30"
+ },
+ {
+  "id": "G-A8",
+  "name": "It catches unhealthy days better than the physics model",
+  "rule": "a day is unhealthy when ground PM2.5 > 37.5 ug/m3; an estimate flags it when it is > 37.5. Critical success index CSI = hits / (hits + misses + false alarms). Over held-out cities with at least 30 unhealthy station-days: agrees if M2's CSI is higher than M0's in a majority of them AND pooled M2 CSI - M0 CSI is >= 0.05; disagrees if pooled M2 CSI < M0 CSI; else inconclusive. Hit rate and false-alarm ratio shown.",
+  "threshold": {
+   "exceed_ug": 37.5,
+   "min_exceed_days": 30,
+   "agree_pooled_gain": 0.05
+  },
+  "outcome": "disagrees",
+  "status": "fail",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:45Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:44Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:48Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:48Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Disagrees",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Disagrees",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Disagrees",
+   "gloss": "met the fail mark fixed in advance",
+   "plain": "failed"
+  },
+  "plain": {
+   "short": "unhealthy days",
+   "q": "Does it catch unhealthy days better than GEOS-CF?"
+  },
+  "finding": "Six cities had enough unhealthy days to test. The trees' critical success index was higher than GEOS-CF's in none of the six; pooled, it was 0.19 against 0.43.",
+  "decisions": [
+   {
+    "id": "D9",
+    "text": "A station-day is scored only where all three models give an estimate: the simple correction needs its seven terms (GEOS-CF PM2.5 not negative, boundary-layer height above zero, NASA POWER wind and rain present). The same station-days serve every check and every model; the number left out is recorded.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D20",
+    "text": "Pooled CSI sums hits, misses and false alarms over the qualifying cities; 'a majority' is more than half of them. With no qualifying city the check is not testable. The M2 flag uses its point estimate.",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [],
+  "cities_qualifying": 6,
+  "cities_m2_better": 0,
+  "pooled_m0": {
+   "hits": 5363,
+   "misses": 494,
+   "false_alarms": 6535,
+   "csi": 0.4327792123950936,
+   "hit_rate": 0.9156564794263274,
+   "false_alarm_ratio": 0.5492519751218692
+  },
+  "pooled_m2": {
+   "hits": 1226,
+   "misses": 4631,
+   "false_alarms": 481,
+   "csi": 0.19343641527295677,
+   "hit_rate": 0.2093221785897217,
+   "false_alarm_ratio": 0.2817809021675454
+  },
+  "pooled_gain": -0.23934279712213682,
+  "per_city": [
+   {
+    "city": "Hanoi",
+    "n": 7635,
+    "unhealthy_days": 2925,
+    "m0": {
+     "hits": 2889,
+     "misses": 36,
+     "false_alarms": 4402,
+     "csi": 0.39429507301760613,
+     "hit_rate": 0.9876923076923076,
+     "false_alarm_ratio": 0.6037580578795776
+    },
+    "m2": {
+     "hits": 777,
+     "misses": 2148,
+     "false_alarms": 351,
+     "csi": 0.23717948717948717,
+     "hit_rate": 0.26564102564102565,
+     "false_alarm_ratio": 0.31117021276595747
+    }
+   },
+   {
+    "city": "Jakarta",
+    "n": 3725,
+    "unhealthy_days": 1826,
+    "m0": {
+     "hits": 1688,
+     "misses": 138,
+     "false_alarms": 1173,
+     "csi": 0.5628542847615872,
+     "hit_rate": 0.9244249726177437,
+     "false_alarm_ratio": 0.40999650471862986
+    },
+    "m2": {
+     "hits": 24,
+     "misses": 1802,
+     "false_alarms": 3,
+     "csi": 0.013121924548933843,
+     "hit_rate": 0.013143483023001095,
+     "false_alarm_ratio": 0.1111111111111111
+    }
+   },
+   {
+    "city": "Singapore",
+    "n": 3538,
+    "unhealthy_days": 23
+   },
+   {
+    "city": "Ho Chi Minh City",
+    "n": 1480,
+    "unhealthy_days": 176,
+    "m0": {
+     "hits": 126,
+     "misses": 50,
+     "false_alarms": 438,
+     "csi": 0.20521172638436483,
+     "hit_rate": 0.7159090909090909,
+     "false_alarm_ratio": 0.776595744680851
+    },
+    "m2": {
+     "hits": 14,
+     "misses": 162,
+     "false_alarms": 10,
+     "csi": 0.07526881720430108,
+     "hit_rate": 0.07954545454545454,
+     "false_alarm_ratio": 0.4166666666666667
+    }
+   },
+   {
+    "city": "Yangon",
+    "n": 1661,
+    "unhealthy_days": 432,
+    "m0": {
+     "hits": 316,
+     "misses": 116,
+     "false_alarms": 207,
+     "csi": 0.4945226917057903,
+     "hit_rate": 0.7314814814814815,
+     "false_alarm_ratio": 0.39579349904397704
+    },
+    "m2": {
+     "hits": 204,
+     "misses": 228,
+     "false_alarms": 88,
+     "csi": 0.3923076923076923,
+     "hit_rate": 0.4722222222222222,
+     "false_alarm_ratio": 0.3013698630136986
+    }
+   },
+   {
+    "city": "Vientiane",
+    "n": 1538,
+    "unhealthy_days": 452,
+    "m0": {
+     "hits": 342,
+     "misses": 110,
+     "false_alarms": 315,
+     "csi": 0.44589308996088656,
+     "hit_rate": 0.7566371681415929,
+     "false_alarm_ratio": 0.4794520547945205
+    },
+    "m2": {
+     "hits": 207,
+     "misses": 245,
+     "false_alarms": 29,
+     "csi": 0.4303534303534304,
+     "hit_rate": 0.4579646017699115,
+     "false_alarm_ratio": 0.1228813559322034
+    }
+   },
+   {
+    "city": "Metro Manila",
+    "n": 722,
+    "unhealthy_days": 46,
+    "m0": {
+     "hits": 2,
+     "misses": 44,
+     "false_alarms": 0,
+     "csi": 0.043478260869565216,
+     "hit_rate": 0.043478260869565216,
+     "false_alarm_ratio": 0.0
+    },
+    "m2": {
+     "hits": 0,
+     "misses": 46,
+     "false_alarms": 0,
+     "csi": 0.0,
+     "hit_rate": 0.0,
+     "false_alarm_ratio": null
+    }
+   },
+   {
+    "city": "Kuala Lumpur",
+    "n": 443,
+    "unhealthy_days": 5
+   }
+  ]
+ },
+ {
+  "id": "G-A9",
+  "name": "A low-cost sensor correction learned in Bangkok works elsewhere",
+  "rule": "per brand, OLS on Bangkok low-cost/reference pairs: log1p(partner_pm25) = a + b log1p(pm25) + c pw_rh2m. Applied unchanged to the same brand's sensors elsewhere with >= 60 paired days (Chiang Mai, Pai, Yala, Chiang Rai; Jakarta Marunda's Clarity, another country); for each, RMSE against its partner reference, corrected vs raw. Agrees if the correction lowers RMSE for at least 80% of the transfer sensors AND at Jakarta Marunda; disagrees if for fewer than 50% OR it raises RMSE at Jakarta Marunda; else inconclusive. Jakarta's partner is tagged reference by OpenAQ, not verified; stated beside it.",
+  "threshold": {
+   "min_pair_days": 60,
+   "agree_share": 0.8,
+   "disagree_share": 0.5
+  },
+  "outcome": "disagrees",
+  "status": "fail",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:45Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:44Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:49Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "disagrees",
+    "status": "fail",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:49Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Disagrees",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Disagrees",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Disagrees",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Disagrees",
+   "gloss": "met the fail mark fixed in advance",
+   "plain": "failed"
+  },
+  "plain": {
+   "short": "low-cost sensor correction",
+   "q": "Does a correction for low-cost sensors learned in Bangkok work in other places?"
+  },
+  "finding": "The Bangkok correction lowered the error at three of ten sensors elsewhere. At Jakarta Marunda it raised it, from 4.9 to 14.5 µg/m³.",
+  "decisions": [
+   {
+    "id": "D21",
+    "text": "A brand is the sensor maker named by OpenAQ (AirGradient, Clarity). The correction is an unweighted least-squares fit over all of the brand's Bangkok pair-days. A pair-day needs the low-cost sensor's day (at least 18 hours), the partner reference monitor's valid day and NASA POWER humidity; GEOS-CF is not needed. Transfer sensors are the brand's sensors outside Bangkok with at least 60 pair-days. Jakarta Marunda is the transfer sensor in Jakarta. The shares count every transfer sensor, Jakarta included.",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [],
+  "share_lowered": 0.3,
+  "transfer_sensors": 10,
+  "lowered": 3,
+  "jakarta": [
+   {
+    "station_id": "L1894639",
+    "brand": "Clarity",
+    "name": "Jakarta",
+    "city": "Jakarta",
+    "country": "ID",
+    "pair_days": 292,
+    "rmse_raw": 4.949509834593697,
+    "rmse_corrected": 14.487055288406726,
+    "lowered": false,
+    "transfer": true
+   }
+  ],
+  "fits": {
+   "AirGradient": {
+    "a": 2.4323149679204303,
+    "b": 0.39788041417092396,
+    "c": -0.008290153739619516,
+    "pair_days": 4765,
+    "sensors": 19
+   },
+   "Clarity": {
+    "a": 1.4410131155393382,
+    "b": 0.6819417431471742,
+    "c": -0.007695451335452234,
+    "pair_days": 474,
+    "sensors": 1
+   }
+  },
+  "note": "Jakarta's partner is tagged reference by OpenAQ, not verified.",
+  "sensors": [
+   {
+    "station_id": "L1236069",
+    "brand": "AirGradient",
+    "name": "Rajaphat Yala University",
+    "city": "Yala",
+    "country": "TH",
+    "pair_days": 166,
+    "rmse_raw": 8.04004791539999,
+    "rmse_corrected": 3.8346264352498056,
+    "lowered": true,
+    "transfer": true
+   },
+   {
+    "station_id": "L2136949",
+    "brand": "AirGradient",
+    "name": "Pai: Wednesday Market",
+    "city": "Mae Hong Son",
+    "country": "TH",
+    "pair_days": 144,
+    "rmse_raw": 15.173791893151385,
+    "rmse_corrected": 23.309991283680326,
+    "lowered": false,
+    "transfer": true
+   },
+   {
+    "station_id": "L2146217",
+    "brand": "AirGradient",
+    "name": "Pai: Seng Tong Market",
+    "city": "Mae Hong Son",
+    "country": "TH",
+    "pair_days": 105,
+    "rmse_raw": 13.822344057289822,
+    "rmse_corrected": 26.523209218644897,
+    "lowered": false,
+    "transfer": true
+   },
+   {
+    "station_id": "L2158149",
+    "brand": "AirGradient",
+    "name": "Pai: Dr. Neung Clinic near PTT gas station",
+    "city": "Mae Hong Son",
+    "country": "TH",
+    "pair_days": 62,
+    "rmse_raw": 19.396758043050525,
+    "rmse_corrected": 26.163478582976257,
+    "lowered": false,
+    "transfer": true
+   },
+   {
+    "station_id": "L2174592",
+    "brand": "AirGradient",
+    "name": "Chiang moi",
+    "city": "Chiang Mai",
+    "country": "TH",
+    "pair_days": 567,
+    "rmse_raw": 19.725502548570233,
+    "rmse_corrected": 12.241025597957458,
+    "lowered": true,
+    "transfer": true
+   },
+   {
+    "station_id": "L2393909",
+    "brand": "AirGradient",
+    "name": "Pai: NT/TOT office near Pai Hospital",
+    "city": "Mae Hong Son",
+    "country": "TH",
+    "pair_days": 109,
+    "rmse_raw": 8.161451851862832,
+    "rmse_corrected": 21.89403448342399,
+    "lowered": false,
+    "transfer": true
+   },
+   {
+    "station_id": "L2523394",
+    "brand": "AirGradient",
+    "name": "Pai Immigration ",
+    "city": "Mae Hong Son",
+    "country": "TH",
+    "pair_days": 65,
+    "rmse_raw": 30.088684302855835,
+    "rmse_corrected": 7.356117657945244,
+    "lowered": true,
+    "transfer": true
+   },
+   {
+    "station_id": "L2926254",
+    "brand": "AirGradient",
+    "name": "โรงเรียนบ้านวังลุง",
+    "city": "Chiang Mai",
+    "country": "TH",
+    "pair_days": 241,
+    "rmse_raw": 16.087809384387352,
+    "rmse_corrected": 17.92537113474438,
+    "lowered": false,
+    "transfer": true
+   },
+   {
+    "station_id": "L6225366",
+    "brand": "AirGradient",
+    "name": "Sriphum",
+    "city": "Chiang Mai",
+    "country": "TH",
+    "pair_days": 20,
+    "transfer": false,
+    "why_not": "fewer than 60 pair-days"
+   },
+   {
+    "station_id": "L6244503",
+    "brand": "AirGradient",
+    "name": "Thairoj Pharmacy",
+    "city": "Chiang Rai",
+    "country": "TH",
+    "pair_days": 77,
+    "rmse_raw": 13.193448098479514,
+    "rmse_corrected": 64.80924290025322,
+    "lowered": false,
+    "transfer": true
+   },
+   {
+    "station_id": "L1894639",
+    "brand": "Clarity",
+    "name": "Jakarta",
+    "city": "Jakarta",
+    "country": "ID",
+    "pair_days": 292,
+    "rmse_raw": 4.949509834593697,
+    "rmse_corrected": 14.487055288406726,
+    "lowered": false,
+    "transfer": true
+   }
+  ]
+ },
+ {
+  "id": "G-A10",
+  "name": "NO2 in Thai provinces the model has not seen",
+  "rule": "NO2 exists only in Thailand, so this is a within-Thailand test: LightGBM with M2's features and parameters on log1p(no2_ppb), scored out of fold over the ten Thai folds, against raw gcf_no2; skill per Thai hold-out unit with >= 365 NO2 station-days. Agrees if the median skill is >= 0.2; disagrees if <= 0.0; else inconclusive; not testable with fewer than 10 units.",
+  "threshold": {
+   "agree_median_skill": 0.2,
+   "disagree_median_skill": 0.0,
+   "min_units": 10
+  },
+  "outcome": "agrees",
+  "status": "pass",
+  "not_testable_reason": null,
+  "run_history": [
+   {
+    "computed": "2026-09-25T22:30:45Z",
+    "freeze_digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": null
+   },
+   {
+    "computed": "2026-09-26T00:16:44Z",
+    "freeze_digest": "bc9fa7759cba51d03c8d73b4d4c23d97987c8b6163c828fa48000f668422f11f",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": "amendment A1 (after the first run): station-days with an hour at the AirNow fault code 985 are invalid; second freeze"
+   },
+   {
+    "computed": "2026-09-26T01:46:26Z",
+    "freeze_digest": "414f5561d2c6a2c00b9f26bcc4f91da00b4a98430a7c3a631ee609250ede32da",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": "amendment A2 (wording only, after the second run); third freeze; same models"
+   },
+   {
+    "computed": "2026-09-26T06:57:49Z",
+    "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+    "outcome": "agrees",
+    "status": "pass",
+    "note": "amendment A3 (wording only, after the third run); fourth freeze; same models"
+   }
+  ],
+  "computed": "2026-09-26T06:57:49Z",
+  "runs": [
+   {
+    "label": "25 September, 22:30 UTC",
+    "outcome": "Agrees",
+    "reason": "before any model was fitted"
+   },
+   {
+    "label": "26 September, 00:16 UTC",
+    "outcome": "Agrees",
+    "reason": "after the fault-code correction"
+   },
+   {
+    "label": "26 September, 01:46 UTC",
+    "outcome": "Agrees",
+    "reason": "after a correction to the generated sentences"
+   },
+   {
+    "label": "26 September, 06:57 UTC",
+    "outcome": "Agrees",
+    "reason": "after a second correction to the generated sentences"
+   }
+  ],
+  "words": {
+   "label": "Agrees",
+   "gloss": "met the pass mark fixed in advance",
+   "plain": "passed"
+  },
+  "plain": {
+   "short": "NO2 in unseen Thai provinces",
+   "q": "Does the same approach estimate NO2 in Thai provinces it did not see?"
+  },
+  "finding": "In 55 Thai units with enough NO2 days, the median skill against GEOS-CF's own NO2 was +0.34.",
+  "decisions": [
+   {
+    "id": "D1",
+    "text": "Thai hold-out units are the provinces with Thai reference readings in the table (the six provinces of greater Bangkok count as one unit), sorted alphabetically; each unit's fold is its position in that list, counted in tens. The same folds serve PM2.5, the range models and NO2.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D3",
+    "text": "The number of trees is the median of the ten folds' best iterations, rounded half up to a whole number.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D4",
+    "text": "Out-of-fold predictions (M2, the two quantile models, NO2) come from models refitted on the other nine folds with the fixed n_estimators, not from the early-stopped models, whose stopping point saw the fold being predicted. M1's out-of-fold predictions come from the same folds.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D5",
+    "text": "Early stopping validates on the left-out Thai fold, carrying the same weights as training, with LightGBM's default l2 metric on the log1p scale.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D8",
+    "text": "The weights 1/sqrt(station-days of the unit) apply to fitting: M1's least squares, every LightGBM fit and its early-stopping loss. Every score (RMSE, skill, coverage, CSI, the conformal quantile) is unweighted over station-days, as the rules are written.",
+    "when": "2026-09-25T20:05Z"
+   },
+   {
+    "id": "D22",
+    "text": "The NO2 rows are Thai reference station-days with measured NO2 and GEOS-CF NO2; their weights count NO2 station-days per unit; the number of trees is chosen for NO2 by the same early-stopping rule.",
+    "when": "2026-09-25T20:05Z"
+   }
+  ],
+  "sensitivities": [],
+  "median_skill": 0.3409982102618083,
+  "units_scored": 55,
+  "units_total": 65,
+  "pooled": {
+   "rmse_m0": 8.40400162950465,
+   "rmse_m2": 7.20080002030127
+  },
+  "units": [
+   {
+    "unit": "Bangkok",
+    "n": 10022,
+    "stations": 18,
+    "rmse_m0": 12.862371470416102,
+    "rmse_m2": 12.45653354961609,
+    "skill": 0.03155234023006204
+   },
+   {
+    "unit": "Rayong",
+    "n": 3402,
+    "stations": 7,
+    "rmse_m0": 6.205745084516418,
+    "rmse_m2": 4.617856439381304,
+    "skill": 0.2558739721837687
+   },
+   {
+    "unit": "Chiang Rai",
+    "n": 1794,
+    "stations": 2,
+    "rmse_m0": 6.585897450641769,
+    "rmse_m2": 5.29553318338825,
+    "skill": 0.19592838742543406
+   },
+   {
+    "unit": "Nan",
+    "n": 1490,
+    "stations": 2,
+    "rmse_m0": 3.4380826545633325,
+    "rmse_m2": 2.915292516012404,
+    "skill": 0.15205863007890008
+   },
+   {
+    "unit": "Nakhon Phanom",
+    "n": 1261,
+    "stations": 1,
+    "rmse_m0": 12.520543550324083,
+    "rmse_m2": 8.96536035508215,
+    "skill": 0.2839479916309152
+   },
+   {
+    "unit": "Phitsanulok",
+    "n": 1230,
+    "stations": 1,
+    "rmse_m0": 7.489769181840187,
+    "rmse_m2": 5.06618395449899,
+    "skill": 0.32358610372365826
+   },
+   {
+    "unit": "Nong Khai",
+    "n": 1098,
+    "stations": 1,
+    "rmse_m0": 4.55783350505465,
+    "rmse_m2": 2.0824942037375616,
+    "skill": 0.5430955954340874
+   },
+   {
+    "unit": "Trang",
+    "n": 1092,
+    "stations": 1,
+    "rmse_m0": 2.9076691884658596,
+    "rmse_m2": 1.6939642196081464,
+    "skill": 0.41741508066744226
+   },
+   {
+    "unit": "Saraburi",
+    "n": 1079,
+    "stations": 2,
+    "rmse_m0": 20.84952577370911,
+    "rmse_m2": 17.28000357135411,
+    "skill": 0.17120399960636534
+   },
+   {
+    "unit": "Trat",
+    "n": 1055,
+    "stations": 1,
+    "rmse_m0": 1.3384127927445972,
+    "rmse_m2": 2.6639408840841847,
+    "skill": -0.9903731483479115
+   },
+   {
+    "unit": "Sa Kaeo",
+    "n": 983,
+    "stations": 1,
+    "rmse_m0": 3.988064681289211,
+    "rmse_m2": 2.1000345150859068,
+    "skill": 0.4734201466343735
+   },
+   {
+    "unit": "Uttaradit",
+    "n": 971,
+    "stations": 1,
+    "rmse_m0": 7.8956723412390355,
+    "rmse_m2": 4.791901856723973,
+    "skill": 0.393097680650208
+   },
+   {
+    "unit": "Nakhon Ratchasima",
+    "n": 922,
+    "stations": 1,
+    "rmse_m0": 12.987550903230177,
+    "rmse_m2": 14.80493717960239,
+    "skill": -0.13993294732113082
+   },
+   {
+    "unit": "Loei",
+    "n": 858,
+    "stations": 1,
+    "rmse_m0": 2.0880193155336086,
+    "rmse_m2": 4.6172767358718625,
+    "skill": -1.211318976564105
+   },
+   {
+    "unit": "Sing Buri",
+    "n": 836,
+    "stations": 3,
+    "rmse_m0": 6.823825775187122,
+    "rmse_m2": 3.7856161727861855,
+    "skill": 0.44523551780124737
+   },
+   {
+    "unit": "Lampang",
+    "n": 824,
+    "stations": 2,
+    "rmse_m0": 7.919457960071992,
+    "rmse_m2": 4.352913347259861,
+    "skill": 0.4503521113179455
+   },
+   {
+    "unit": "Chon Buri",
+    "n": 812,
+    "stations": 2,
+    "rmse_m0": 12.675831288413228,
+    "rmse_m2": 6.967382662425771,
+    "skill": 0.4503411647017942
+   },
+   {
+    "unit": "Ubon Ratchathani",
+    "n": 809,
+    "stations": 1,
+    "rmse_m0": 5.258088355540043,
+    "rmse_m2": 2.836416105877447,
+    "skill": 0.46056134585701014
+   },
+   {
+    "unit": "Phetchabun",
+    "n": 808,
+    "stations": 1,
+    "rmse_m0": 4.997885882648146,
+    "rmse_m2": 1.890188522570022,
+    "skill": 0.6218023846577907
+   },
+   {
+    "unit": "Prachuap Khiri Khan",
+    "n": 798,
+    "stations": 1,
+    "rmse_m0": 9.940565027723638,
+    "rmse_m2": 5.2633791171489515,
+    "skill": 0.4705150962274576
+   },
+   {
+    "unit": "Lop Buri",
+    "n": 794,
+    "stations": 1,
+    "rmse_m0": 11.153463777999317,
+    "rmse_m2": 7.0001638299359366,
+    "skill": 0.3723775887680688
+   },
+   {
+    "unit": "Buri Ram",
+    "n": 790,
+    "stations": 1,
+    "rmse_m0": 1.6629206534081094,
+    "rmse_m2": 1.7747229489350655,
+    "skill": -0.06723248959463013
+   },
+   {
+    "unit": "Chachoengsao",
+    "n": 772,
+    "stations": 1,
+    "rmse_m0": 7.500908887127609,
+    "rmse_m2": 5.1021371304591465,
+    "skill": 0.3197974795807773
+   },
+   {
+    "unit": "Samut Songkhram",
+    "n": 762,
+    "stations": 1,
+    "rmse_m0": 4.085359038510697,
+    "rmse_m2": 3.970268802390726,
+    "skill": 0.028171388373719686
+   },
+   {
+    "unit": "Phichit",
+    "n": 741,
+    "stations": 1,
+    "rmse_m0": 2.7950371805232352,
+    "rmse_m2": 1.4840820162650565,
+    "skill": 0.4690295976716724
+   },
+   {
+    "unit": "Udon Thani",
+    "n": 741,
+    "stations": 1,
+    "rmse_m0": 4.942304697135639,
+    "rmse_m2": 4.670487342920218,
+    "skill": 0.05499809721827864
+   },
+   {
+    "unit": "Lamphun",
+    "n": 733,
+    "stations": 1,
+    "rmse_m0": 5.0871749433767235,
+    "rmse_m2": 5.037418941682561,
+    "skill": 0.009780674391578148
+   },
+   {
+    "unit": "Nakhon Si Thammarat",
+    "n": 710,
+    "stations": 1,
+    "rmse_m0": 5.462320605866096,
+    "rmse_m2": 3.7577355976762683,
+    "skill": 0.3120624238641796
+   },
+   {
+    "unit": "Sukhothai",
+    "n": 708,
+    "stations": 1,
+    "rmse_m0": 1.5509486547603843,
+    "rmse_m2": 3.249464362391647,
+    "skill": -1.0951463173316185
+   },
+   {
+    "unit": "Suphan Buri",
+    "n": 705,
+    "stations": 1,
+    "rmse_m0": 5.41196617890555,
+    "rmse_m2": 2.8659395792356395,
+    "skill": 0.4704439228747709
+   },
+   {
+    "unit": "Sakon Nakhon",
+    "n": 701,
+    "stations": 1,
+    "rmse_m0": 3.8902520050324574,
+    "rmse_m2": 2.1682791515705517,
+    "skill": 0.4426378679927031
+   },
+   {
+    "unit": "Chanthaburi",
+    "n": 697,
+    "stations": 1,
+    "rmse_m0": 8.833105999165468,
+    "rmse_m2": 6.996934973162562,
+    "skill": 0.2078737678656165
+   },
+   {
+    "unit": "Mukdahan",
+    "n": 696,
+    "stations": 1,
+    "rmse_m0": 5.165676414386524,
+    "rmse_m2": 2.8439447120368833,
+    "skill": 0.44945356931060687
+   },
+   {
+    "unit": "Khon Kaen",
+    "n": 695,
+    "stations": 1,
+    "rmse_m0": 7.697810046024551,
+    "rmse_m2": 6.807840311012468,
+    "skill": 0.11561336661869148
+   },
+   {
+    "unit": "Uthai Thani",
+    "n": 663,
+    "stations": 2,
+    "rmse_m0": 7.401251937325278,
+    "rmse_m2": 3.9273534967331045,
+    "skill": 0.46936632748210405
+   },
+   {
+    "unit": "Si Sa Ket",
+    "n": 646,
+    "stations": 2,
+    "rmse_m0": 5.224375023343717,
+    "rmse_m2": 3.4517289062664034,
+    "skill": 0.33930299971895594
+   },
+   {
+    "unit": "Phuket",
+    "n": 602,
+    "stations": 1,
+    "rmse_m0": 5.4432214689735545,
+    "rmse_m2": 3.2712868587277892,
+    "skill": 0.39901639546100154
+   },
+   {
+    "unit": "Phrae",
+    "n": 592,
+    "stations": 1,
+    "rmse_m0": 6.540461573405327,
+    "rmse_m2": 3.7311044683109773,
+    "skill": 0.4295349913097407
+   },
+   {
+    "unit": "Nakhon Nayok",
+    "n": 584,
+    "stations": 2,
+    "rmse_m0": 5.656687429552929,
+    "rmse_m2": 4.56373046220382,
+    "skill": 0.19321501867666213
+   },
+   {
+    "unit": "Amnat Charoen",
+    "n": 575,
+    "stations": 1,
+    "rmse_m0": 4.672888815781407,
+    "rmse_m2": 3.0794420928475263,
+    "skill": 0.3409982102618083
+   },
+   {
+    "unit": "Kalasin",
+    "n": 571,
+    "stations": 1,
+    "rmse_m0": 4.678495399402084,
+    "rmse_m2": 2.928191700407182,
+    "skill": 0.3741167938774915
+   },
+   {
+    "unit": "Yasothon",
+    "n": 566,
+    "stations": 1,
+    "rmse_m0": 3.574087024672233,
+    "rmse_m2": 1.8556058025055304,
+    "skill": 0.4808168380635047
+   },
+   {
+    "unit": "Chaiyaphum",
+    "n": 555,
+    "stations": 1,
+    "rmse_m0": 3.2847338930136214,
+    "rmse_m2": 1.7333074055984183,
+    "skill": 0.47231420807480595
+   },
+   {
+    "unit": "Chiang Mai",
+    "n": 553,
+    "stations": 2,
+    "rmse_m0": 2.6114838923012216,
+    "rmse_m2": 7.14033788000415,
+    "skill": -1.7342071306869649
+   },
+   {
+    "unit": "Surin",
+    "n": 544,
+    "stations": 1,
+    "rmse_m0": 4.515554522625669,
+    "rmse_m2": 2.6810922295791086,
+    "skill": 0.4062540456227005
+   },
+   {
+    "unit": "Kamphaeng Phet",
+    "n": 543,
+    "stations": 1,
+    "rmse_m0": 6.442978475559616,
+    "rmse_m2": 2.1368249048802195,
+    "skill": 0.6683482782092296
+   },
+   {
+    "unit": "Bueng Kan",
+    "n": 540,
+    "stations": 1,
+    "rmse_m0": 2.484550985412892,
+    "rmse_m2": 2.410762817593517,
+    "skill": 0.02969879396824404
+   },
+   {
+    "unit": "Songkhla",
+    "n": 456,
+    "stations": 1,
+    "rmse_m0": 5.715066299176415,
+    "rmse_m2": 3.906118055317358,
+    "skill": 0.3165227049281547
+   },
+   {
+    "unit": "Phayao",
+    "n": 438,
+    "stations": 2,
+    "rmse_m0": 2.4605980127611033,
+    "rmse_m2": 1.7007614963827307,
+    "skill": 0.30880156467562925
+   },
+   {
+    "unit": "Satun",
+    "n": 408,
+    "stations": 1,
+    "rmse_m0": 2.4264352248227654,
+    "rmse_m2": 1.537865985960953,
+    "skill": 0.3662035688287193
+   },
+   {
+    "unit": "Ang Thong",
+    "n": 399,
+    "stations": 1,
+    "rmse_m0": 5.638066010130053,
+    "rmse_m2": 2.847283206245759,
+    "skill": 0.49498938091005407
+   },
+   {
+    "unit": "Nong Bua Lam Phu",
+    "n": 399,
+    "stations": 1,
+    "rmse_m0": 1.5725619808081956,
+    "rmse_m2": 1.2113133036819215,
+    "skill": 0.2297198339620392
+   },
+   {
+    "unit": "Maha Sarakham",
+    "n": 394,
+    "stations": 1,
+    "rmse_m0": 4.35082034815255,
+    "rmse_m2": 2.116998652775037,
+    "skill": 0.5134254040909874
+   },
+   {
+    "unit": "Roi Et",
+    "n": 390,
+    "stations": 1,
+    "rmse_m0": 3.163227000260301,
+    "rmse_m2": 5.534177826827664,
+    "skill": -0.7495354669052388
+   },
+   {
+    "unit": "Narathiwat",
+    "n": 365,
+    "stations": 1,
+    "rmse_m0": 3.809658720566976,
+    "rmse_m2": 1.5886370162093708,
+    "skill": 0.5829975510318309
+   }
+  ]
+ }
+]

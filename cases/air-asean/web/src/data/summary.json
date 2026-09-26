@@ -1,0 +1,640 @@
+{
+ "question": "Can a model trained on Thailand's monitors estimate daily PM2.5 in Southeast Asian cities it has never seen?",
+ "author": "Analysis: Taufik Adi Nugraha (openstudy.id)",
+ "lead": {
+  "opener": "Yes, better than the physics model it starts from.",
+  "plain_open": "Yes.",
+  "sentences": [
+   "In seven of eight cities it had never seen, the boosted-tree model's daily PM2.5 error was lower than GEOS-CF's. In the median city, its error was 31% lower.",
+   "The dashboard shows the simple correction (M1), the simplest model that passed the same test.",
+   "Its 80% ranges held the measured value on 50% of days, averaged over the cities; one of the eight cities was inside the band set in advance (70% to 90%).",
+   "Its errors were not larger on the days least like Thailand's: the least-alike fifth of days had a typical error 0.92 times the most-alike fifth's.",
+   "Of the ten checks set in advance, three passed, five failed and two were inconclusive or not testable."
+  ],
+  "answer": "Yes, better than the physics model it starts from. In seven of eight cities it had never seen, the boosted-tree model's daily PM2.5 error was lower than GEOS-CF's. In the median city, its error was 31% lower. The dashboard shows the simple correction (M1), the simplest model that passed the same test."
+ },
+ "counts": {
+  "pass": 3,
+  "fail": 5,
+  "disclosed": 2,
+  "pending": 0
+ },
+ "n_checks": 10,
+ "n_cities": 8,
+ "cities": [
+  "Hanoi",
+  "Jakarta",
+  "Singapore",
+  "Ho Chi Minh City",
+  "Yangon",
+  "Vientiane",
+  "Metro Manila",
+  "Kuala Lumpur"
+ ],
+ "unscored": [
+  "Phnom Penh"
+ ],
+ "range_pct": 80,
+ "exceed_ug": 37.5,
+ "freeze": {
+  "digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+  "short": "0f36f51e028a",
+  "frozen": "2026-09-26T01:47:28Z",
+  "frozen_label": "2026-09-26 01:47:28 UTC",
+  "freezes": 4
+ },
+ "first_run": "2026-09-25T20:28:09Z",
+ "first_run_label": "2026-09-25 20:28:09 UTC",
+ "this_run": "2026-09-26T01:47:29Z",
+ "this_run_label": "2026-09-26 01:47:29 UTC",
+ "first_freeze": {
+  "digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+  "frozen_label": "2026-09-25 20:28:07 UTC"
+ },
+ "prereg_commit": "1003fb1",
+ "phase_a_commit": "4225e4d",
+ "chosen": {
+  "rung": "m1",
+  "label": "M1",
+  "m1_outcome": "agrees",
+  "m2_outcome": "agrees",
+  "freeze_digest": "0f36f51e028aec3bcecfa1d196951c09dcc858c337d126dead77dd6edd08b86a",
+  "rule": "the simplest rung whose G-A1-style outcome against M0 agrees; if neither agrees, GEOS-CF raw with its measured error",
+  "code": "M1",
+  "name": "simple correction",
+  "plain": "a simple correction of the physics model",
+  "what": "One straight-line correction of GEOS-CF on the log scale, using boundary-layer height, humidity, wind, rain and the time of year, fitted on Thailand's monitors.",
+  "m1_words": {
+   "label": "Agrees",
+   "gloss": "met the pass mark fixed in advance",
+   "plain": "passed"
+  },
+  "m2_words": {
+   "label": "Agrees",
+   "gloss": "met the pass mark fixed in advance",
+   "plain": "passed"
+  }
+ },
+ "rungs": {
+  "m0": {
+   "code": "M0",
+   "name": "GEOS-CF raw",
+   "plain": "the physics model's own number",
+   "what": "NASA's GEOS-CF chemistry model, read at the station's grid cell, with no learning."
+  },
+  "m1": {
+   "code": "M1",
+   "name": "simple correction",
+   "plain": "a simple correction of the physics model",
+   "what": "One straight-line correction of GEOS-CF on the log scale, using boundary-layer height, humidity, wind, rain and the time of year, fitted on Thailand's monitors."
+  },
+  "m2": {
+   "code": "M2",
+   "name": "boosted trees",
+   "plain": "a machine-learning model (boosted trees)",
+   "what": "Gradient-boosted decision trees (LightGBM) on GEOS-CF, NASA POWER weather, satellite fire counts, land cover, population and terrain, fitted on Thailand's monitors."
+  }
+ },
+ "outcome_words": {
+  "agrees": {
+   "label": "Agrees",
+   "gloss": "met the pass mark fixed in advance",
+   "plain": "passed"
+  },
+  "disagrees": {
+   "label": "Disagrees",
+   "gloss": "met the fail mark fixed in advance",
+   "plain": "failed"
+  },
+  "inconclusive": {
+   "label": "Inconclusive",
+   "gloss": "landed between the pass and fail marks fixed in advance",
+   "plain": "could not decide"
+  },
+  "not_testable": {
+   "label": "Not testable",
+   "gloss": "the registered rule could not be applied as written",
+   "plain": "could not be run as written"
+  },
+  "pending": {
+   "label": "Pending",
+   "gloss": "not run yet",
+   "plain": "has not run"
+  }
+ },
+ "status_note": "A check's status follows from its outcome: agrees is pass, disagrees is fail, and inconclusive or not testable is disclosed. The status describes the check, not the model's worth anywhere else.",
+ "freshness": {
+  "last_estimate": "2026-08-31",
+  "last_estimate_label": "31 August 2026",
+  "built": "2026-09-26T06:57:52Z",
+  "built_label": "26 September 2026",
+  "lag_days": 26,
+  "v1_last": "2026-01-02",
+  "v1_last_label": "2 January 2026",
+  "v2_last": "2026-08-31",
+  "v2_last_label": "31 August 2026",
+  "window_days": 92
+ },
+ "rows": {
+  "thai_pm25": 184583,
+  "heldout_pm25": 20742,
+  "thai_no2": 55124,
+  "thai_units": 71,
+  "thai_units_no2": 65,
+  "heldout_by_city": {
+   "Hanoi": 7635,
+   "Ho Chi Minh City": 1480,
+   "Jakarta": 3725,
+   "Kuala Lumpur": 443,
+   "Metro Manila": 722,
+   "Singapore": 3538,
+   "Vientiane": 1538,
+   "Yangon": 1661
+  },
+  "folds": {
+   "0": [
+    "Amnat Charoen",
+    "Chiang Rai",
+    "Lop Buri",
+    "Narathiwat",
+    "Phitsanulok",
+    "Sa Kaeo",
+    "Surat Thani",
+    "Yasothon"
+   ],
+   "1": [
+    "Ang Thong",
+    "Chon Buri",
+    "Mae Hong Son",
+    "Nong Bua Lam Phu",
+    "Phra Nakhon Si Ayutthaya",
+    "Sakon Nakhon",
+    "Surin"
+   ],
+   "2": [
+    "Bangkok",
+    "Chumphon",
+    "Maha Sarakham",
+    "Nong Khai",
+    "Phrae",
+    "Samut Songkhram",
+    "Tak"
+   ],
+   "3": [
+    "Bueng Kan",
+    "Kalasin",
+    "Mukdahan",
+    "Pattani",
+    "Phuket",
+    "Saraburi",
+    "Trang"
+   ],
+   "4": [
+    "Buri Ram",
+    "Kamphaeng Phet",
+    "Nakhon Nayok",
+    "Phangnga",
+    "Prachin Buri",
+    "Satun",
+    "Trat"
+   ],
+   "5": [
+    "Chachoengsao",
+    "Kanchanaburi",
+    "Nakhon Phanom",
+    "Phatthalung",
+    "Prachuap Khiri Khan",
+    "Si Sa Ket",
+    "Ubon Ratchathani"
+   ],
+   "6": [
+    "Chai Nat",
+    "Khon Kaen",
+    "Nakhon Ratchasima",
+    "Phayao",
+    "Ranong",
+    "Sing Buri",
+    "Udon Thani"
+   ],
+   "7": [
+    "Chaiyaphum",
+    "Lampang",
+    "Nakhon Sawan",
+    "Phetchabun",
+    "Ratchaburi",
+    "Songkhla",
+    "Uthai Thani"
+   ],
+   "8": [
+    "Chanthaburi",
+    "Lamphun",
+    "Nakhon Si Thammarat",
+    "Phetchaburi",
+    "Rayong",
+    "Sukhothai",
+    "Uttaradit"
+   ],
+   "9": [
+    "Chiang Mai",
+    "Loei",
+    "Nan",
+    "Phichit",
+    "Roi Et",
+    "Suphan Buri",
+    "Yala"
+   ]
+  }
+ },
+ "scored": 20742,
+ "removed": 0,
+ "pooled": {
+  "m0": 69.36034132196305,
+  "m1": 18.21965289577333,
+  "m2": 19.86541547834828
+ },
+ "air4thai_first_label": "30 April 2021",
+ "before_training_label": "1 May 2021",
+ "start_label": "1 January 2018",
+ "end_label": "24 September 2026",
+ "does_not_show": [
+  "No satellite measurements of aerosol or NO2 were used; the model sees aerosols only through GEOS-CF.",
+  "Cambodia and Brunei get no score. Neither has a reference monitor in the data. Phnom Penh gets estimates only.",
+  "NO2 is measured only by Thailand's network in these data, so the NO2 test stays inside Thailand.",
+  "Image and sequence models were not tried; nothing here claims what they would do.",
+  "A score is an average over station-days at monitors. It does not say how accurate an estimate is between monitors, or on a single day.",
+  "The estimates are not a forecast and not a real-time feed. They run as far behind as GEOS-CF's public replay.",
+  "Nothing here says what anyone should do about the air."
+ ],
+ "amendments": [
+  {
+   "id": "A1",
+   "date": "2026-09-25",
+   "date_label": "25 September 2026",
+   "when_label": "25 September 2026, 22:35 UTC",
+   "kind": "input data",
+   "short": "days when an embassy monitor reported the fault code 985 µg/m³ no longer count as readings",
+   "reason": "after the fault-code correction",
+   "change": "A station-day whose hourly values include 985 µg/m³ is not a valid PM2.5 day. 985 is a fault code in the AirNow feeds (US embassy and consulate monitors): 349 station-days carry it, all in the held-out cities (Viet Nam 240, Indonesia 77, Lao PDR 32), 148 of them in every hour, so their daily means were 985 µg/m³ or a blend of it with real readings. The registered validity range (0 to 1,000 µg/m³ for the daily mean) did not catch it. No Thai training row carries it, so no model changes; the held-out scores, and every check that reads them, are recomputed under a new fingerprint. No threshold, feature or parameter changes. The outcomes from before the correction are kept with each check and published beside the new ones."
+  },
+  {
+   "id": "A2",
+   "date": "2026-09-26",
+   "date_label": "26 September 2026",
+   "when_label": "26 September 2026, 00:25 UTC",
+   "kind": "wording only; nothing recomputed",
+   "short": "a grammar correction to the generated sentences; no number changed",
+   "reason": "after a correction to the generated sentences",
+   "change": null
+  },
+  {
+   "id": "A3",
+   "date": "2026-09-26",
+   "date_label": "26 September 2026",
+   "when_label": "26 September 2026, 01:50 UTC",
+   "kind": "wording only; nothing recomputed",
+   "short": "a second grammar correction to the generated sentences; no number changed",
+   "reason": "after a second correction to the generated sentences",
+   "change": null
+  }
+ ],
+ "first_run_record": {
+  "freeze": {
+   "digest": "1c5cbbfc343608a08eebb30719d431d1347bdc5a7db4569461ead274ab8a8f36",
+   "frozen": "2026-09-25T20:28:07Z",
+   "freezes": 1
+  },
+  "counts": {
+   "pass": 2,
+   "fail": 6,
+   "disclosed": 2,
+   "pending": 0
+  },
+  "chosen": "m0",
+  "chosen_code": "M0",
+  "chosen_name": "GEOS-CF raw",
+  "scored": 21091,
+  "gates": [
+   {
+    "id": "G-A1",
+    "name": "Beats the physics model in cities it has never seen",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "words": {
+     "label": "Inconclusive",
+     "gloss": "landed between the pass and fail marks fixed in advance",
+     "plain": "could not decide"
+    },
+    "finding": "In six of eight held-out cities the boosted trees' error (RMSE) was below GEOS-CF's; the median skill was +0.08. The simple correction, judged by the same rule, could not decide: lower in six cities, median skill +0.14.",
+    "now_outcome": "agrees",
+    "now_status": "pass",
+    "now_words": {
+     "label": "Agrees",
+     "gloss": "met the pass mark fixed in advance",
+     "plain": "passed"
+    },
+    "changed": true
+   },
+   {
+    "id": "G-A2",
+    "name": "The trees earn their place over a simple correction",
+    "outcome": "disagrees",
+    "status": "fail",
+    "words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "finding": "The boosted trees had lower error than the simple correction in three of eight cities, and the simple correction in five. The median gain was −0.01.",
+    "now_outcome": "disagrees",
+    "now_status": "fail",
+    "now_words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "changed": false
+   },
+   {
+    "id": "G-A3",
+    "name": "Another country is not much harder than another Thai province",
+    "outcome": "disagrees",
+    "status": "fail",
+    "words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "finding": "The median skill was +0.08 in the held-out cities and +0.62 in 70 Thai units scored out of fold: a ratio of 0.13.",
+    "now_outcome": "inconclusive",
+    "now_status": "disclosed",
+    "now_words": {
+     "label": "Inconclusive",
+     "gloss": "landed between the pass and fail marks fixed in advance",
+     "plain": "could not decide"
+    },
+    "changed": true
+   },
+   {
+    "id": "G-A4",
+    "name": "Its 80% ranges hold about 80% of days",
+    "outcome": "disagrees",
+    "status": "fail",
+    "words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "finding": "None of the eight cities had coverage between 70% and 90%. Averaged over the cities, the ranges held the measured value on 48% of days.",
+    "now_outcome": "disagrees",
+    "now_status": "fail",
+    "now_words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "changed": false
+   },
+   {
+    "id": "G-A5",
+    "name": "It is worse where the place is unlike Thailand, and says so",
+    "outcome": "disagrees",
+    "status": "fail",
+    "words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "finding": "Split into five equal groups by how unlike Thailand's training days they were, the typical error (log scale) went from 0.496 in the most-alike group to 0.444 in the least-alike: 0.89 times, with a rank correlation of −0.30.",
+    "now_outcome": "disagrees",
+    "now_status": "fail",
+    "now_words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "changed": false
+   },
+   {
+    "id": "G-A6",
+    "name": "It works on days before its training data begins",
+    "outcome": "agrees",
+    "status": "pass",
+    "words": {
+     "label": "Agrees",
+     "gloss": "met the pass mark fixed in advance",
+     "plain": "passed"
+    },
+    "finding": "In five cities with enough days on both sides, skill before its training data begins minus skill after had a median of 0.00.",
+    "now_outcome": "agrees",
+    "now_status": "pass",
+    "now_words": {
+     "label": "Agrees",
+     "gloss": "met the pass mark fixed in advance",
+     "plain": "passed"
+    },
+    "changed": false
+   },
+   {
+    "id": "G-A7",
+    "name": "The switch to GEOS-CF's new version does not break it",
+    "outcome": "inconclusive",
+    "status": "disclosed",
+    "words": {
+     "label": "Inconclusive",
+     "gloss": "landed between the pass and fail marks fixed in advance",
+     "plain": "could not decide"
+    },
+    "finding": "On 8,533 Thai station-days that both versions cover, the error was 5.2 µg/m³ with the old version's inputs and 6.0 with the new one's: a ratio of 1.15.",
+    "now_outcome": "inconclusive",
+    "now_status": "disclosed",
+    "now_words": {
+     "label": "Inconclusive",
+     "gloss": "landed between the pass and fail marks fixed in advance",
+     "plain": "could not decide"
+    },
+    "changed": false
+   },
+   {
+    "id": "G-A8",
+    "name": "It catches unhealthy days better than the physics model",
+    "outcome": "disagrees",
+    "status": "fail",
+    "words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "finding": "Six cities had enough unhealthy days to test. The trees' critical success index was higher than GEOS-CF's in none of the six; pooled, it was 0.18 against 0.44.",
+    "now_outcome": "disagrees",
+    "now_status": "fail",
+    "now_words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "changed": false
+   },
+   {
+    "id": "G-A9",
+    "name": "A low-cost sensor correction learned in Bangkok works elsewhere",
+    "outcome": "disagrees",
+    "status": "fail",
+    "words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "finding": "The Bangkok correction lowered the error at three of ten sensors elsewhere. At Jakarta Marunda it raised it, from 4.9 to 14.5 µg/m³.",
+    "now_outcome": "disagrees",
+    "now_status": "fail",
+    "now_words": {
+     "label": "Disagrees",
+     "gloss": "met the fail mark fixed in advance",
+     "plain": "failed"
+    },
+    "changed": false
+   },
+   {
+    "id": "G-A10",
+    "name": "NO2 in Thai provinces the model has not seen",
+    "outcome": "agrees",
+    "status": "pass",
+    "words": {
+     "label": "Agrees",
+     "gloss": "met the pass mark fixed in advance",
+     "plain": "passed"
+    },
+    "finding": "In 55 Thai units with enough NO2 days, the median skill against GEOS-CF's own NO2 was +0.34.",
+    "now_outcome": "agrees",
+    "now_status": "pass",
+    "now_words": {
+     "label": "Agrees",
+     "gloss": "met the pass mark fixed in advance",
+     "plain": "passed"
+    },
+    "changed": false
+   }
+  ],
+  "cities": [
+   {
+    "city": "Hanoi",
+    "n": 7635,
+    "rmse_m0": 108.44216926278094,
+    "rmse_m1": 21.647990033264588,
+    "rmse_m2": 24.41093010945852,
+    "mean_ground": 37.49491421087099
+   },
+   {
+    "city": "Jakarta",
+    "n": 3802,
+    "rmse_m0": 61.56890318043612,
+    "rmse_m1": 56.14626049611095,
+    "rmse_m2": 57.51082918050218,
+    "mean_ground": 41.687056812204105
+   },
+   {
+    "city": "Singapore",
+    "n": 3538,
+    "rmse_m0": 7.570171916563848,
+    "rmse_m1": 6.130381982256815,
+    "rmse_m2": 6.878040162142444,
+    "mean_ground": 11.977097230073488
+   },
+   {
+    "city": "Ho Chi Minh City",
+    "n": 1720,
+    "rmse_m0": 269.7539843327145,
+    "rmse_m1": 276.7187447631564,
+    "rmse_m2": 276.2864646785428,
+    "mean_ground": 107.93027325581396
+   },
+   {
+    "city": "Yangon",
+    "n": 1661,
+    "rmse_m0": 16.432526672715355,
+    "rmse_m1": 11.754565262593735,
+    "rmse_m2": 13.29220972272751,
+    "mean_ground": 24.30253449729079
+   },
+   {
+    "city": "Vientiane",
+    "n": 1570,
+    "rmse_m0": 103.22668961590418,
+    "rmse_m1": 100.33848038612477,
+    "rmse_m2": 99.93251124554841,
+    "mean_ground": 40.124478980891716
+   },
+   {
+    "city": "Metro Manila",
+    "n": 722,
+    "rmse_m0": 11.042781001278382,
+    "rmse_m1": 11.599935921187164,
+    "rmse_m2": 11.603395436885432,
+    "mean_ground": 20.829893351800553
+   },
+   {
+    "city": "Kuala Lumpur",
+    "n": 443,
+    "rmse_m0": 30.88303751190616,
+    "rmse_m1": 11.159562858428682,
+    "rmse_m2": 9.849256387363138,
+    "mean_ground": 11.288645598194128
+   }
+  ],
+  "n_changed": 2
+ },
+ "status_note_reader": "Each check is marked Agrees (it met the pass mark fixed in advance), Disagrees (it met the fail mark fixed in advance), Inconclusive (in between) or Not testable. The mark describes the check, not the model's worth anywhere else.",
+ "airnow_fault_ug": 985.0,
+ "check_names": {
+  "G-A1": {
+   "name": "Beats the physics model in cities it has never seen",
+   "short": "beats the physics model",
+   "q": "Is the boosted-tree model more accurate than GEOS-CF in the cities it never saw?"
+  },
+  "G-A2": {
+   "name": "The trees earn their place over a simple correction",
+   "short": "trees beat the simple correction",
+   "q": "Is the boosted-tree model more accurate than the simple correction?"
+  },
+  "G-A3": {
+   "name": "Another country is not much harder than another Thai province",
+   "short": "another country vs another province",
+   "q": "Does it keep most of its gain in other countries, compared with Thai provinces it did not see?"
+  },
+  "G-A4": {
+   "name": "Its 80% ranges hold about 80% of days",
+   "short": "80% ranges",
+   "q": "Do its 80% ranges hold the measured value on about 80% of days?"
+  },
+  "G-A5": {
+   "name": "It is worse where the place is unlike Thailand, and says so",
+   "short": "worse where unlike Thailand",
+   "q": "Is it less accurate on days whose conditions are unlike anything in its Thai training data?"
+  },
+  "G-A6": {
+   "name": "It works on days before its training data begins",
+   "short": "days before its training data",
+   "q": "Does it work as well on days before its Thai training data begins?"
+  },
+  "G-A7": {
+   "name": "The switch to GEOS-CF's new version does not break it",
+   "short": "GEOS-CF version switch",
+   "q": "Does it keep its accuracy when GEOS-CF's newer version feeds it?"
+  },
+  "G-A8": {
+   "name": "It catches unhealthy days better than the physics model",
+   "short": "unhealthy days",
+   "q": "Does it catch unhealthy days better than GEOS-CF?"
+  },
+  "G-A9": {
+   "name": "A low-cost sensor correction learned in Bangkok works elsewhere",
+   "short": "low-cost sensor correction",
+   "q": "Does a correction for low-cost sensors learned in Bangkok work in other places?"
+  },
+  "G-A10": {
+   "name": "NO2 in Thai provinces the model has not seen",
+   "short": "NO2 in unseen Thai provinces",
+   "q": "Does the same approach estimate NO2 in Thai provinces it did not see?"
+  }
+ }
+}
