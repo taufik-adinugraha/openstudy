@@ -469,6 +469,12 @@ def answer(C: dict, AR: dict, ladder: dict, chosen: dict, first: dict | None, st
             "lead_text": " ".join(x for x in (opener, part1, part2) if x), "desc": f"{opener} {part1} {qualifier}".strip()}
 
 
+EXCEPT = {"all_hours_985": "dropping only the days at 985 in every hour",
+          "mean_le_500": "capping the daily mean at 500", "mean_le_300": "capping the daily mean at 300",
+          "mean_le_200": "capping the daily mean at 200", "hour_gt_500": "dropping days with any hour above 500",
+          "hour_ge_900": "dropping days with any hour at or above 900"}
+
+
 def name_count(k: str, v: int) -> str:
     return f"{k.split(' (')[0]} {v}"
 
@@ -499,7 +505,7 @@ def fix_disclosure(C: dict, AR: dict, first: dict | None, chosen: dict) -> dict:
                  f"Before the fix, the rule would have shown GEOS-CF's own number on the dashboard."
                  if first and first.get("chosen") == "m0" else "No model, check or pass mark changed; only which days were scored."),
         "robust": (f"Other ways of removing the value give the same outcome for the first check and the same model"
-                   + (f", except {join([x['label'] for x in diff])}" if diff else "")
+                   + (f", except {join([EXCEPT.get(x['key'], x['label']) for x in diff])}" if diff else "")
                    + f". The result for another country against a Thai province depends on the choice (share of gain kept "
                      f"{pc(min(x['ga3_ratio'] for x in alt + [pub]))} to {pc(max(x['ga3_ratio'] for x in alt + [pub]))})."),
         "left_in": (f"Other questionable values were left in: {li['heldout_same_value_all_day']:,} held-out days where every hour "
