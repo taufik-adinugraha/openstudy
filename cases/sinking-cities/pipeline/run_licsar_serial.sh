@@ -11,7 +11,7 @@ while pgrep -f "[l]icsar_fetch.py|[l]icsbas_run.py" > /dev/null; do sleep 60; do
 for s in "${Q[@]}"; do
   set -- $s; P="$D/$1_$2"; mkdir -p "$P"
   grep -q '"completed"' "$P/run_stats.json" 2>/dev/null && touch "$P/licsbas.done"
-  if [ ! -e "$P/licsbas.done" ]; then
+  if [ ! -e "$P/licsbas.done" ] && [ ! -e "$P/run_stats.json" ]; then     # a frame already under way has its space
     while g=$($PY disk_guard.py "$1" "$2"); [ "$g" != "OK" ]; do echo "$(date -u +%FT%TZ) $1 $2 $g"; sleep 900; done
   fi
   if [ ! -e "$P/fetch.done" ]; then

@@ -9,7 +9,7 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q python3-gdal gdal-bin 
   python3-psutil python3-bs4 python3-requests python3-pyproj python3-venv
 export PATH=$HOME/.local/bin:$PATH
 [ -d .venv ] || uv venv -q --system-site-packages --python /usr/bin/python3.14 .venv
-VIRTUAL_ENV=.venv uv pip install -q cmcrameri colorcet hyp3_sdk asf_search mintpy rasterio
+VIRTUAL_ENV=.venv uv pip install -q cmcrameri colorcet hyp3_sdk asf_search mintpy rasterio xarray   # xarray: LiCSBAS step 12
 LB=../jakarta-sinking/tools/LiCSBAS
 [ -d "$LB" ] || { git clone -q https://github.com/comet-licsar/LiCSBAS "$LB"; git -C "$LB" checkout -q a145e6c; }
 test "$(git -C "$LB" rev-parse --short=7 HEAD)" = a145e6c
