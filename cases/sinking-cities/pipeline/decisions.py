@@ -80,7 +80,8 @@ DECISIONS = [
      "why": ("Every setting that can change a result is fixed by the pre-registration; the open ones only keep the "
              "run within the memory available."),
      "internal": ("licsbas_run.py: 02 -n 1 --n_para 2; 03 -g GACOS --n_para 2 (no --fillhole); 11 -c 0.05 -u 0.3 "
-                  "--minbtemp 11; 12 -l 1.5 --n_para 2 --nopngs (no --nullify, no --ref_approx); 13 --inv_alg LS "
+                  "--minbtemp 11; 12 -l 1.5 --n_para 2 --nopngs [2026-09-26, before any step finished: --n_para 1 in "
+                  "02, 03 and 12 after step 02 measured 1.1 GB with two workers; 13 keeps config's n_para 2] (no --nullify, no --ref_approx); 13 --inv_alg LS "
                   "--gamma 1e-4 --mem_size 400 --n_para 2 --nopngs; 14 --mem_size 400; 15 -c 0.05 -u 1.5 -v 100 -T 1 "
                   "-g 10 -s 5 -i 50 -l 5 -r 2 --noautoadjust; no 16; OMP/BLAS 1 thread; nice 10. Storage: after 03 "
                   "delete GEOCml1/*.unw (cc kept); after 15 delete per-pair files in GEOC, GEOCml1, GEOCml1GACOS; keep "

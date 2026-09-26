@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -26,12 +27,12 @@ def steps(ts: str) -> list[tuple[str, list[str]]]:
     s11, s12, s13, s15 = P["step11"], P["step12"], P["step13"], P["step15"]
     assert s12["nullify"] is False and P["step16"] is None
     return [
-        ("02", ["LiCSBAS02_ml_prep.py", "-i", "GEOC", "-o", "GEOCml1", "-n", "1", "--n_para", "2"]),
-        ("03", ["LiCSBAS03op_GACOS.py", "-i", "GEOCml1", "-o", "GEOCml1GACOS", "-g", "GACOS", "--n_para", "2"]),
+        ("02", ["LiCSBAS02_ml_prep.py", "-i", "GEOC", "-o", "GEOCml1", "-n", "1", "--n_para", "1"]),
+        ("03", ["LiCSBAS03op_GACOS.py", "-i", "GEOCml1", "-o", "GEOCml1GACOS", "-g", "GACOS", "--n_para", "1"]),
         ("11", ["LiCSBAS11_check_unw.py", "-d", "GEOCml1GACOS", "-t", ts, "-c", str(s11["c"]), "-u", str(s11["u"]),
                 "--minbtemp", str(s11["minbtemp_days"])]),
         ("12", ["LiCSBAS12_loop_closure.py", "-d", "GEOCml1GACOS", "-t", ts, "-l", str(s12["loop_thre_rad"]),
-                "--n_para", "2", "--nopngs"]),
+                "--n_para", "1", "--nopngs"]),
         ("13", ["LiCSBAS13_sb_inv.py", "-d", "GEOCml1GACOS", "-t", ts, "--inv_alg", s13["inv_alg"],
                 "--gamma", str(s13["gamma"]), "--mem_size", str(s13["mem_size_mb"]), "--n_para", str(s13["n_para"]),
                 "--nopngs"]),
@@ -64,6 +65,11 @@ def main() -> None:
     for sid, cmd in steps(ts):
         if stats["steps"].get(sid, {}).get("status") == "ok":
             continue
+        if sid in ("02", "03"):
+            # an interrupted earlier run may have left a half-written file: rebuild the step's output whole
+            outdir = root / ("GEOCml1" if sid == "02" else "GEOCml1GACOS")
+            if outdir.exists():
+                shutil.rmtree(outdir)
         t0 = time.time()
         print(f"[licsbas] {site} {track} step {sid}: {' '.join(cmd)}", flush=True)
         with open(logs / f"step{sid}.log", "w") as lf:
