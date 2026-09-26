@@ -131,6 +131,47 @@ def mining_note(g4: dict) -> list:
 
 TOTAL_ITEM = "C. PRODUK DOMESTIK BRUTO"      # BPS var 104, the whole economy
 
+# Reader wording (owner, 2026-09-26): the pages speak to a reader, not to whoever built the case. The frozen
+# wording (review_notes.py, config.py, checks.py) keeps its sentences; these replacements change only how
+# the pages word them, never a number, a year or an outcome. Each is applied to one known string and the
+# export refuses to run if that string is not found, so a change in the frozen text cannot slip past.
+READER_TIMELINE = (
+    ("both loaders needed fixes first (the survey table arrived entity-escaped; the trade service stopped at "
+     "500 rows, about 28 reporters)",
+     "both downloads had to be repaired first (the survey table's markup arrived garbled; the trade service "
+     "returned only its first 500 rows, about 28 reporting countries)"),
+    # the review round is not narrated (see main())
+    ("After review, Indonesia's exports", "Later, Indonesia's exports"),
+)
+READER_DISCLOSED = {
+    "one sample value from each indicator source, taken to confirm access (proposal, section 3)":
+        "one sample value from each indicator source, read only to confirm the download worked",
+}
+# The proposal is not public; the pages call it the original plan.
+READER_DEPARTURES = (
+    ("The proposal planned one national index", "The original plan had one national index"),
+    ("The registration replaced it with sector pairs", "The registered rules replaced it with sector pairs"),
+    ("The proposal said household spending", "The original plan said household spending"),
+    ("The proposal's first check said", "The original plan's first check said"),
+    ("was not carried into the registration;", "was not carried into the registered rules;"),
+    ("A sensitivity leaving out 2022 was added on review; it decides nothing.",
+     "A sensitivity leaving out 2022 was added after the results; it decides nothing."),
+)
+# UN Comtrade's label for Taiwan's trade.
+READER_PARTNERS = {"Other Asia, nes": "Taiwan (the UN records it as “Other Asia”)"}
+PANEL_NOTE = ("the reading the first published build used as the status (reverted)",
+              "the reading first published as this check's result, a departure from the registered rule since "
+              "reverted")
+PORTWATCH_WHAT = ("too late for the pre-registered train/test split", "too late for the years the lines were fitted on")
+
+
+def reword(text: str, subs) -> str:
+    for old, new in subs:
+        if old not in text:
+            raise SystemExit(f"reader wording: {old[:60]!r} not found; the frozen text changed")
+        text = text.replace(old, new)
+    return text
+
 
 def so_far(raw: dict, ctx: dict, pw: dict) -> dict:
     """The latest year so far: BPS's own total beside the evidence that already reaches that year. It adds
@@ -177,6 +218,7 @@ def main() -> None:
     digest = stats["freeze"]["digest"]
     ctx = load("context.json")
     pw = load("portwatch_panel.json")
+    pw["what"] = reword(pw["what"], [PORTWATCH_WHAT])
     tl = load("timeline.json")
     raw = {g["id"]: load(f"check_{g['id']}.json") for g in GATES}
     checks = []
@@ -212,7 +254,12 @@ def main() -> None:
             if k in r:
                 rec[k] = r[k]
         if r["id"] == "G-G7":
-            rec["series"] = r["series"]
+            rec["series"] = [{**row, "regular_missing": [{**m, "name": READER_PARTNERS.get(m["name"], m["name"])}
+                                                         for m in row.get("regular_missing") or []]}
+                             for row in r["series"]]
+            sens = {k: dict(v) for k, v in r["sensitivities"].items()}
+            sens["panel_over_world"]["note"] = reword(sens["panel_over_world"]["note"], [PANEL_NOTE])
+            rec["sensitivities"] = sens
         rec["weak_text"] = rec.get("weak_text") or weak_text(r)
         if r["outcome"] == "disagrees":
             rec["holds"] = holds(r)
@@ -235,7 +282,11 @@ def main() -> None:
     elec_last = raw["G-G3"]["indicator_info"]["years"][1]
     disclosed = [DISCLOSED[i].replace("->", "→") for i in RN.DISCLOSED_KEEP[:2]] \
         + [RN.DISCLOSED_REPLACE.format(elec_last=elec_last)] \
-        + [DISCLOSED[i] for i in RN.DISCLOSED_KEEP[2:]]
+        + [READER_DISCLOSED.get(DISCLOSED[i], DISCLOSED[i]) for i in RN.DISCLOSED_KEEP[2:]]
+    departures = [reword(d, [x for x in READER_DEPARTURES if x[0] in d]) for d in RN.DEPARTURES]
+    unused = [old for old, _ in READER_DEPARTURES if not any(old in d for d in RN.DEPARTURES)]
+    if unused:
+        raise SystemExit(f"reader wording: {unused[0][:60]!r} not found; the frozen text changed")
     fr = stats["freeze"]
     fmt_t = lambda s: s[11:16] if s else None      # HH:MM of "YYYY-MM-DD HH:MM:SS"
     timeline = RN.TIMELINE_TEXT.format(
@@ -246,7 +297,7 @@ def main() -> None:
         freeze2=fmt_t(tl["freeze2"]) if tl["freeze2"] else "—")
     # Pages show the current version only (owner, 2026-09-26): the review round is not narrated. The
     # frozen wording keeps its sentence; the page text drops the phrase. Records keep run_history.
-    timeline = timeline.replace("After review, Indonesia's exports", "Later, Indonesia's exports")
+    timeline = reword(timeline, READER_TIMELINE)
     first_day = tl["freeze1"][:10]
     summary = {
         "question": QUESTION, "n_checks": len(checks), "counts": stats["counts"], "lead": L,
@@ -262,10 +313,10 @@ def main() -> None:
                      + [c["plain"]["sector"] + " " + c["plain"]["evidence"] for c in checks]
                      + [x for c in checks for x in c["caveats"]["explanations"]]
                      + [c["caveats"]["not_covered"] for c in checks] + list(CANNOT_TELL) + add + disclosed
-                     + RN.DEPARTURES + (by["G-G4"]["post_result"] or []))
+                     + departures + (by["G-G4"]["post_result"] or []))
     meta = {"outcome_words": OUTCOME_WORDS, "outcome_status": OUTCOME_STATUS, "status_note": STATUS_NOTE,
             "role_word": ROLE_WORD, "cannot_tell": list(CANNOT_TELL) + add, "disclosed": disclosed,
-            "disclosed_registered": list(DISCLOSED), "departures": RN.DEPARTURES, "shared_source": RN.SHARED_SOURCE,
+            "disclosed_registered": list(DISCLOSED), "departures": departures, "shared_source": RN.SHARED_SOURCE,
             "timeline_text": timeline, "timeline": tl, "first_result": tl["run1"][:10],
             "post_result_date": (tl.get("freeze2") or tl["run1"])[:10], "plain_mining": {
                 "metal_ores": [p.format(n_fitted=raw["G-G4"]["clauses"]["metal_ores"]["fit"]["n_train"])
