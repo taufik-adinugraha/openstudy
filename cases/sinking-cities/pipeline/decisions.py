@@ -119,4 +119,29 @@ DECISIONS = [
      "internal": ("velocity.py; LiCSBAS inputs TS_GEOCml1GACOS/cum.h5 (cum mm, positive towards the satellite; "
                   "imdates; corner/post lat lon) and results/mask; LOS unit vectors from GEOCml1GACOS/{E,N,U}.geo; "
                   "outputs data/velocity/<site>_<track>_*.tif and data/velocity_coverage.json.")},
+
+    {"id": "B6", "date": "2026-09-26", "before": "any MintPy inversion",
+     "choice": (
+         "HyP3 stacks are inverted with MintPy using the settings the pre-registration fixes: no unwrapping-error "
+         "correction, no ramp removal, no topographic-residual correction, a temporal-coherence threshold of 0.70. "
+         "Pairs that fail LiCSBAS's loop-closure rule (a loop misclosure of 1.5 rad or more, in no good loop) are left "
+         "out. The 2017-2025 inversion uses only pairs with both dates inside 2017-2025. MintPy's remaining settings stay "
+         "at their defaults: inverse-variance weights from coherence, and its own automatic reference point, which only "
+         "serves the inversion; every series is re-referenced to the case's reference areas afterwards. The GACOS rule "
+         "is counted over the stack's 2017-2025 dates: a date has GACOS if a LiCSAR frame on the same track that covers "
+         "the whole site has a GACOS delay map for it. On 26 September the shares were: Ho Chi Minh City 18D 96% (399 "
+         "of 416 dates), Bangkok 62D 86% (316 of 366), Yangon 143A 82%, Yangon 33D 78%, and none for Bangkok 172A, Ho "
+         "Chi Minh City 128A and Manila 142A, whose tracks have no LiCSAR frame covering the site. Only Ho Chi Minh City "
+         "18D is therefore corrected, with its 17 dates without GACOS dropped; the other stacks are not corrected and are "
+         "flagged. Where it applies, the correction is LiCSAR's slant delay for each date, resampled bilinearly onto the "
+         "HyP3 grid and subtracted from the inverted series relative to its first date. This equals LiCSBAS's "
+         "correction of each pair before inversion, because a delay that belongs to single dates passes through the "
+         "inversion unchanged."),
+     "why": ("The pre-registration fixes the MintPy corrections, the threshold and the 90% GACOS rule, but not how the "
+             "share is counted, the settings it leaves at MintPy defaults, or how a LiCSAR delay map is applied to a "
+             "HyP3 stack."),
+     "internal": ("hyp3_mintpy.py (to come): smallbaselineApp with mintpy.load.processor hyp3, compression lzf, "
+                  "network.excludeDate12 from 12bad_ifg.txt (hyp3_loops.py) and out-of-window pairs, "
+                  "unwrapError.method no, troposphericDelay.method no, deramp no, topographicResidual no, "
+                  "networkInversion.minTempCoh 0.7; shares in data/hyp3_gacos_share.json.")},
 ]
