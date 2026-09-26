@@ -43,13 +43,14 @@ def hyp3_pending_gb() -> float:
 
 
 def under_way_gb() -> float:
-    """Working space still owed to phase-1 frames that have started LiCSBAS but not finished it."""
+    """Working space still owed to phase-1 frames that have been fetched (wholly or in part) but not inverted."""
     gb = 0.0
     for site, track in PHASE1_FRAMES:
         p = config.DATA / "licsbas" / f"{site}_{track}"
         rs = p / "run_stats.json"
-        if rs.exists() and '"completed"' not in rs.read_text():
-            gb += max(0.0, frame_gb(site, track) - 1.0)
+        started = rs.exists() or any((p / "GEOC").glob("2*_2*/*.tif")) if (p / "GEOC").exists() else rs.exists()
+        if started and not (rs.exists() and '"completed"' in rs.read_text()):
+            gb += frame_gb(site, track)
     return gb
 
 
