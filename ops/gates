@@ -902,6 +902,110 @@ def view_labels() -> list[str]:
     return bad
 
 
+# THE INTERNAL-NOTE CHECK · no page speaks to ourselves
+#
+# On 2026-09-26 a reader found "...checked against the published record and against the GNSS
+# archive sitting unused on the same disk" in the standfirst of /jakarta/article/: a note the
+# builder wrote to itself, rendered to the public. A sweep of every page then found more of the
+# same kind: files "on disk", build and review narrative, amendment codes, file names in prose.
+# Nothing looked for it. The typed-figure gate reads numbers and the glossary gate reads terms;
+# neither reads a sentence for who it is addressed to. This one does, over three places a
+# reader's words come from: template prose, strings a page builds in its frontmatter (which
+# prose_of() blanks), and every text value a page imports from a record.
+#
+# It reports rather than rewrites: the replacement needs judgement. A genuine use (a quoted
+# command in a Reproduce block, say) is allowed with an inline marker on the same or previous
+# line:  <!-- internal-ok: why -->  or  // internal-ok: why
+INTERNAL_NOTE_PATTERNS = (
+    (r"\bon (?:the same |our |this )?disk\b", "machinery (files on disk)"),
+    (r"\bsitting unused\b", "machinery"),
+    (r"\b(?:landed|sits|sitting|stored|saved|lives?) on (?:the )?(?:VM|server|laptop)\b", "machinery"),
+    (r"\bresearch (?:VM|server|machine)\b|\bthe VM\b|\bscratch ?pad\b", "machinery"),
+    (r"\borchestrator\b|\bsub-?agents?\b|\bthe builder\b|\bbuilder agent\b|\bthe agent\b", "build process"),
+    (r"\bphase[- ][AB]\b", "build process"),
+    (r"\bafter (?:the )?review\b|\breview round\b|\bfirst (?:published )?build\b|\bthe reviewers?\b", "review process"),
+    (r"\b(?:amendment|decision|decisions) [A-Z]{1,2}\d+[a-z]?\b|\bV[1-9] fix\b", "process code"),
+    (r"\bthe (?:owner|user) (?:asked|wanted|said|decided|requested)\b", "process"),
+    (r"\bTODO\b|\bFIXME\b|\bXXX\b|\bnot yet wired\b|\bplaceholder text\b", "note to self"),
+    (r"\b[\w-]+\.(?:py|parquet|jsonl)\b", "file name in prose"),
+    (r"\[object Object\]|\bundefined\b", "rendering leftover"),
+)
+_NOTE_RE = [(re.compile(p, re.I if not p.startswith(r"\bTODO") else 0), why) for p, why in INTERNAL_NOTE_PATTERNS]
+_CODEISH_KEYS = {"reproduce", "command", "commands", "code", "path", "file", "files", "url", "href", "src",
+                 "script", "endpoint", "cmd", "make", "digest", "sha", "commit", "id", "key", "slug", "dir"}
+_FRONT_STR = re.compile(r'"((?:[^"\\\n]|\\.){24,})"|`([^`]{24,})`|\'((?:[^\'\\\n]|\\.){24,})\'')
+
+
+def _note_hits(text: str, where: str, lines_src: list[str] | None = None, line0: int = 1) -> list[str]:
+    out = []
+    for rx, why in _NOTE_RE:
+        for m in rx.finditer(text):
+            line = line0 + text.count("\n", 0, m.start())
+            if lines_src is not None:
+                ctx = " ".join(lines_src[max(0, line - 2):line])
+                if "internal-ok" in ctx:
+                    continue
+            a, b = max(0, m.start() - 50), min(len(text), m.end() + 50)
+            snippet = " ".join(text[a:b].split())
+            out.append(f"{where}:{line}: {why}: …{snippet}…")
+    return out
+
+
+def _reader_prose(src: str) -> str:
+    """prose_of(), minus <code>, <pre> and <kbd> contents: a command in a Reproduce block is meant."""
+    s = src
+    if s.startswith("---"):
+        end = s.find("\n---", 3)
+        if end != -1:
+            s = "".join("\n" if c == "\n" else " " for c in s[:end + 4]) + s[end + 4:]
+    for tag in ("style", "script", "code", "pre", "kbd"):
+        s = _blank(s, rf"<{tag}\b[^>]*>.*?</{tag}>", re.S | re.I)
+    s = _blank(s, r"<!--.*?-->", re.S)
+    s = _blank_braces(s)
+    return _blank(s, r"<[^>]*>", re.S)
+
+
+def internal_notes() -> list[str]:
+    """Sentences addressed to ourselves rather than to a reader, on any page or record."""
+    hits: list[str] = []
+    templates = sorted((ROOT / "cases").glob("*/web/src/pages/*.astro")) + \
+        sorted((ROOT / "cases").glob("*/web/src/components/*.astro")) + \
+        sorted((ROOT / "openstudy" / "src").rglob("*.astro"))
+    for f in templates:
+        src = f.read_text()
+        lines = src.splitlines()
+        rel = str(f.relative_to(ROOT))
+        hits += _note_hits(_reader_prose(src), rel, lines)
+        if src.startswith("---"):
+            end = src.find("\n---", 3)
+            front = src[:end] if end != -1 else ""
+            # Comments are notes to the next maintainer, not reader text: blank them first.
+            front = _blank(front, r"/\*.*?\*/", re.S)
+            front = _blank(front, r"(?<![:\\\w])//[^\n]*")
+            for m in _FRONT_STR.finditer(front):
+                t = next(g for g in m.groups() if g)
+                if len(t.split()) < 4 or t.lstrip().startswith(("/", "http", ".", "#")):
+                    continue
+                hits += _note_hits(t, rel, lines, front.count("\n", 0, m.start()) + 1)
+    for f in sorted((ROOT / "cases").glob("*/web/src/data/*.json")):
+        try:
+            doc = json.loads(f.read_text())
+        except Exception:
+            continue
+        rel = str(f.relative_to(ROOT))
+        for path, v in _leaves(doc):
+            if not isinstance(v, str) or len(v.split()) < 4:
+                continue
+            if path.rsplit(".", 1)[-1].split("[")[0].lower() in _CODEISH_KEYS:
+                continue
+            # Records keep their run histories and revision notes; pages show the current
+            # version only, so those fields are not reader text.
+            if ".run_history" in path or ".revisions" in path or ".freeze.previous" in path:
+                continue
+            hits += [h.replace(f"{rel}:1:", f"{rel} {path}:", 1) for h in _note_hits(v, rel)]
+    return hits
+
+
 def main() -> int:
     arg = sys.argv[1] if len(sys.argv) > 1 else ""
     if arg == "write":
@@ -922,6 +1026,7 @@ def main() -> int:
         for label, fn, ok in (
             ("doubled wrapper", doubled_wrappers, "no element repeats its parent's class"),
             ("misplaced element", stray_furniture, "every correction line shares its page's measure"),
+            ("internal note", internal_notes, "no page or record speaks to ourselves"),
         ):
             found = fn()
             for x in found:
@@ -945,6 +1050,13 @@ def main() -> int:
         elif tail:
             print(f"  undefined terms — {tail[-1].strip()}")
         return rc
+    if arg == "notes":
+        found = internal_notes()
+        for x in found:
+            print(f"  {x}")
+        print(f"\n  {len(found)} internal note(s) on pages or in records"
+              + ("" if found else "   — no page or record speaks to ourselves"))
+        return 1 if found else 0
     if arg == "mail":
         problems = mail_route()
         for x in problems:

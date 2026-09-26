@@ -161,6 +161,16 @@ cmd_build() {
   printf '\n%d built' "$built"
   (( ${#failed[@]} )) && printf ', %d failed: %s' "${#failed[@]}" "${failed[*]}"
   echo
+  # INTERNAL NOTES, SHOWN AT EVERY BUILD. On 2026-09-26 a reader found "the GNSS archive sitting
+  # unused on the same disk" on /jakarta/article/, a note written to ourselves. ops/gates notes
+  # reads every template and record for text like it; builders must run it, and this prints its
+  # findings here too, so a deploy cannot pass them unseen. It warns rather than blocks, because
+  # the fix needs judgement and a false positive must not stop an urgent correction going out.
+  if [[ -x "$ROOT/ops/gates" ]]; then
+    local notes
+    notes=$("$ROOT/ops/gates" notes 2>/dev/null | tail -n 1)
+    [[ "$notes" == *"0 internal note"* ]] || echo "  WARNING: ${notes# } (run ops/gates notes)" >&2
+  fi
   (( ${#failed[@]} )) && return 1
   return 0
 }
