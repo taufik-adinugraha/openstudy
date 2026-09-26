@@ -42,14 +42,54 @@ def schedule(plan: dict, credits: int, done: set) -> tuple[list, dict]:
     return todo, per_stack
 
 
+def retry(hyp3, do_submit: bool) -> None:
+    """Resubmit, unchanged, every recorded pair none of whose jobs succeeded or is still queued or running."""
+    recs = [json.loads(ln) for ln in JOBS.read_text().splitlines()]
+    by_pair: dict = {}
+    for r in recs:
+        by_pair.setdefault((r["site"], r["track"], r["ref_date"], r["sec_date"]), []).append(r)
+    status = {}
+    for nm in sorted({r["name"] for r in recs}):
+        for j in hyp3.find_jobs(name=nm):
+            status[j.job_id] = (j, j.status_code)
+    plan = json.loads(PLAN.read_text())
+    pairs = {(st["site"], st["track"], p["ref_date"], p["sec_date"]): (st, p) for st in plan["stacks"] for p in st["pairs"]}
+    todo = [k for k, rs in by_pair.items() if all(status.get(r["job_id"], (None, "?"))[1] == "FAILED" for r in rs)]
+    credits = int(hyp3.check_credits())
+    need = sum(pairs[k][0]["credits_per_pair"] for k in todo)
+    print(f"failed pairs {len(todo)} need {need} credits; {credits} available")
+    if not do_submit:
+        return
+    with open(JOBS, "a") as log:
+        for k in todo:
+            st, p = pairs[k]
+            if st["credits_per_pair"] > int(hyp3.check_credits()):
+                print("stop: credits exhausted")
+                break
+            job = hyp3.prepare_insar_isce_multi_burst_job(reference=p["reference"], secondary=p["secondary"],
+                                                          name=f"sinking-{st['site'].replace('_', '-')}-{st['track']}",
+                                                          apply_water_mask=False, looks="20x4")
+            b = hyp3.submit_prepared_jobs([job])
+            log.write(json.dumps({"job_id": b.jobs[0].job_id, "name": b.jobs[0].name, "site": st["site"],
+                                  "track": st["track"], "ref_date": p["ref_date"], "sec_date": p["sec_date"],
+                                  "credits": st["credits_per_pair"], "submitted": utcnow(), "retry_of_failed": True}) + "\n")
+            log.flush()
+    print(f"credits after: {hyp3.check_credits()}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--submit", action="store_true")
     ap.add_argument("--limit", type=int, default=None, help="submit at most this many jobs (a first test)")
+    ap.add_argument("--retry-failed", action="store_true",
+                    help="resubmit pairs whose every job failed (e.g. ASF burst service errors), within credits")
     a = ap.parse_args()
     load_env()
     from hyp3_sdk import HyP3
     hyp3 = HyP3(token=os.environ["EARTHDATA_TOKEN"])
+    if a.retry_failed:
+        retry(hyp3, a.submit)
+        return
     credits = int(hyp3.check_credits())
     plan = json.loads(PLAN.read_text())
     done = submitted()
