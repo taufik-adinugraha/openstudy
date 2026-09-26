@@ -50,6 +50,15 @@ def clip_to(url: str, out: str, win: tuple, pred: int) -> int:
                 raise
             rest = url[len(CEDA) + 1:].split("/")           # track/frame/pair/file
             url = f"{PUB}/{rest[0]}/{rest[1]}/interferograms/{rest[2]}/{rest[3]}"
+    elif url.startswith(PUB) and "/epochs/" in url:
+        # GACOS: recent epochs sit in the JASMIN public copy, older ones only in the CEDA archive (the epoch
+        # listing links each to one of the two); the public copy answers 403 for the older ones
+        try:
+            return _clip(url, out, win, pred)
+        except RuntimeError as ex:
+            if "403" not in str(ex) and "404" not in str(ex):
+                raise
+            url = CEDA + url[len(PUB):]
     return _clip(url, out, win, pred)
 
 
