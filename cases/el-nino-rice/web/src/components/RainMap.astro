@@ -32,9 +32,9 @@ const DEFAULT = outlookRows.reduce((a: any, b: any) => (b.pm > a.pm ? b : a), ou
 const provinces = [...new Set(pickable.map((r: any) => r.p))] as string[];
 const REASON: Record<string, string> = {
   city_little_paddy: "Not in the outlook: a city with too little paddy for the mechanism check, which the outlook follows.",
-  map_undercount: `Not in the outlook: BPS's harvested area was not in the inputs for this province, so the paddy map sized it, and the map shows less than ${mark.toLocaleString("en-US")} ha here. The map under-counts paddy land, so this is the map's gap, not the regency's.`,
+  map_undercount: `Not in the outlook: this study has no BPS harvested area for this province, so the satellite paddy map was used to size it, and the map shows less than ${mark.toLocaleString("en-US")} ha here. The map under-counts paddy land, so this is the map's gap, not the regency's.`,
   bali: "Not in the outlook: Bali's rain is measured, but the outlook covers the Java regencies the mechanism check tested.",
-  not_regency: "Not a regency: a reservoir or forest polygon in the boundary file.",
+  not_regency: "Not a regency: a reservoir or forest area on the boundary map.",
 };
 const CAVEAT = `A research test, beyond the record: a straight line extended past every season since ${since}. Not BMKG's forecast.`;
 const CAPTXT = `no onset by ${day(O.cap)}`;

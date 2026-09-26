@@ -57,7 +57,12 @@ const finalEnd = O.final_through;
 const prelimFrom = new Date(Date.parse(finalEnd + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
 const rangePct = Math.round(O.range * 100);
 const skills = C.issue_dates.map((d: string) => `${day(d)}: ${fix(g4.skill_by_issue_day[d.slice(5)], 2)}`);
-const g4note = String(cl("G-K4", 1).note || "").replace(/^not evaluable:\s*/, "");
+// The record's note, in a sentence: "there is no earlier El Niño season in BPS's national series, whose method
+// starts in 2018, so it counts as not passed". The year comes from the note itself.
+const g4note = String(cl("G-K4", 1).note || "").replace(/^not evaluable:\s*/, "")
+  .replace(/^no earlier El Nino season in the national series \(BPS's method starts in (\d{4})\); counts as not passed$/,
+    "there is no earlier El Niño season in BPS's national series, whose method starts in $1, so it counts as not passed")
+  .replace(/El Nino/g, "El Niño");
 const fr = g1.first_run;
 const frClauses = fr.clauses.map((c: any) => `${c.clause}: ${c.value == null ? "no value (NaN)" : fix(c.value, 3)}`);
 const pvs = g5.models.primary;
@@ -78,7 +83,9 @@ const MAR = 3, APR = 4;
 const sameYear = Object.entries(ds.aggregate_centre_month).filter(([k]) => Number(k) !== EV)
   .sort((a: any, b: any) => Math.abs(a[1] - ds.aggregate_centre_month[String(EV)]) - Math.abs(b[1] - ds.aggregate_centre_month[String(EV)]))[0];
 const el = g4.notes.elasticity_range_pct_per_10d;
-const BN: Record<string, string> = { psl: "PSL oni.data", cpc_v6: "CPC, ERSST v6", roni: "CPC, RONI" };
+const BN: Record<string, string> = { psl: "NOAA PSL ONI", cpc_v6: "CPC, ERSST v6", roni: "CPC, RONI" };
+// "19:44 UTC on 25 September 2026" from an ISO timestamp.
+const utc = (iso: string) => `${iso.slice(11, 16)} UTC on ${day(iso.slice(0, 10), { year: true })}`;
 const G10 = G["G-K10"];
 const near = BY.nearest_seasons_loyo;
 const nearSeasons = Object.keys(near).map(Number).sort((a, b) => b - a);
@@ -125,7 +132,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">TECHNICAL ARTICLE · FREEZE <span class="nb">{S.freeze.short}</span></span>
+      <span class="stamp dim">TECHNICAL ARTICLE · CHECKS FIXED <span class="nb">{day(S.preregistration.when.slice(0, 10), { year: true }).toUpperCase()}</span></span>
     </header>
 
     <main id="content">
@@ -142,7 +149,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         highest value since {first} in the index the lines were fitted on, so its dates are untested.</p>
         <div class="byline">
           <span>Analysis: Taufik Adi Nugraha (openstudy.id)</span>
-          <span>Freeze {S.freeze.short}, {day(S.freeze.frozen.slice(0, 10), { year: true })} (UTC)</span>
+          <span>Fingerprint {S.freeze.short}, {day(S.freeze.frozen.slice(0, 10), { year: true })} (UTC)</span>
         </div>
       </div>
 
@@ -172,7 +179,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         used here. Does it make Indonesia's rice harvest smaller, or only later?</p>
         <p><b>Design.</b> {Word(C.total - 1)} checks with fixed pass marks were committed before any was evaluated
         (commit {S.preregistration.commit}); one more, G-K10, which scores the onset outlook, was added later,
-        before any onset. A fingerprint of the analysis code and inputs (freeze {S.freeze.short}) is stamped on every
+        before any onset. A fingerprint of the analysis code and inputs ({S.freeze.short}) is stamped on every
         verdict. Rain onset per Java and Bali regency from five-day CHIRPS rainfall under BMKG's rule, {lab(first)} to
         {lab(last)}; a regency panel of BPS harvested area for West and East Java; national BPS production; a
         pseudo-real-time backtest of a January–April outlook.</p>
@@ -221,7 +228,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         <h2><span class="num">2</span> Data</h2>
         <div class="tw">
           <table>
-            <caption>Inputs. Every file is fingerprinted in the freeze; links and licences in section 12.</caption>
+            <caption>Inputs. Every file is fingerprinted; links and licences in section 11.</caption>
             <thead><tr><th scope="col">What</th><th scope="col">Source</th><th scope="col">Use</th></tr></thead>
             <tbody>
               <tr><th scope="row">Rainfall, five-day</th><td>CHIRPS v3 pentads (UCSB Climate Hazards Center, CC BY 4.0), Java–Bali window; preliminary pentads after the last final one</td><td>onset per regency and season; the season so far (final to {day(finalEnd, { year: true })}, preliminary from {day(prelimFrom)} to {day(O.rain_through)})</td></tr>
@@ -231,7 +238,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
               <tr><th scope="row">Season zones</th><td>BMKG's official zones and normal onsets (normals {Z.zom342.normal_years[0]}–{Z.zom342.normal_years[1]}); for the {Z.zom699.normal_years[0]}–{Z.zom699.normal_years[1]} update, {S.zom699_polygons}</td><td>beside G-K0, not counted</td></tr>
               <tr><th scope="row">Official outlook</th><td>BMKG press release, {day(BM.date, { year: true })}</td><td>beside the onset outlook, for comparison only</td></tr>
               <tr><th scope="row">Irrigation</th><td>{P.official_source}; {P.official_apparent_basis}</td><td>rain-fed share (G-K3b), provincial groups (G-K6)</td></tr>
-              <tr><th scope="row">Prices</th><td>Bank Indonesia PIHPS (retail; all rights reserved; used, not republished); World Bank Pink Sheet, Thai 5% (CC BY 4.0); ECB euro reference rates for USD/IDR; BPS: {S.bps_tables.slice(5).map((t: any) => `${t.what} (${t.table})`).join("; ")}</td><td>G-K5, R-K1, G-K6</td></tr>
+              <tr><th scope="row">Prices</th><td>Bank Indonesia PIHPS (retail; all rights reserved; used, not republished); World Bank Pink Sheet, Thai 5% (CC BY 4.0); ECB euro reference rates for USD/IDR; BPS: {S.bps_tables.slice(5).map((t: any) => `${t.what} (${t.table})`).join("; ")}</td><td>G-K5 and the price split beside it, G-K6</td></tr>
               <tr><th scope="row">Boundaries</th><td>{S.boundaries.name}, {S.boundaries.licence}, boundaries dated {day(S.boundaries.dated, { year: true })}, {S.boundaries.note}</td><td>regency cells; the map ({n(M.points)} points)</td></tr>
             </tbody>
           </table>
@@ -258,9 +265,9 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         {S.nino_source.psl}. That is not CPC's current table, which since August 2026 is computed on ERSST v6, nor
         NOAA's relative index; both are used as sensitivities that decide nothing. The Java index is the
         paddy-weighted mean of the anomalies of Java regencies with a distinct onset and at least
-        {n(T.min_city_paddy_ha)} ha of paddy: BPS harvested area where the inputs hold it, using only the rows the rice
-        case's audit marks usable, and mapped paddy elsewhere. That leaves {g1.regencies}; {excluded.length} are excluded:
-        {cities} cities, {notReg.length} polygons in the boundary file that are a reservoir or forest rather than a
+        {n(T.min_city_paddy_ha)} ha of paddy: BPS harvested area where BPS publishes a usable figure (as checked for the
+        rice case), and mapped paddy elsewhere. That leaves {g1.regencies}; {excluded.length} are excluded:
+        {cities} cities, {notReg.length} shapes on the boundary map that are a reservoir or forest rather than a
         regency{others.length ? `, ${others.map((x: any) => x.name).join(" and ")}` : ""}{mapUnder.length ? `, and ${mapUnder.map((x: any) => x.name).join(" and ")}, where only mapped paddy was available and the map's under-count put it below the mark` : ""}.</p>
         <h3>Harvest timing and amount</h3>
         <p>The main-season harvest centre is the area-weighted mean month over January–June. Its ENSO-neutral
@@ -285,15 +292,14 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
 
       <section id="s4">
         <h2><span class="num">4</span> Pre-registration, and what was seen before</h2>
-        <p>The checks and their pass marks are in <code>pipeline/config.py</code>, written down and committed before
-        any result was seen (commit {S.preregistration.commit}, {day(S.preregistration.when.slice(0, 10), { year: true })});
-        the choices they left open are in <code>pipeline/definitions.py</code>, committed before each check's script first
-        ran. No pass mark has moved. G-K10, which scores the onset outlook, was added to <code>config.py</code> as a dated
-        amendment on {day(G10.added.slice(0, 10), { year: true })}, before any onset: the proposal
+        <p>The checks and their pass marks were written down and committed before any result was seen (commit
+        {S.preregistration.commit}, {day(S.preregistration.when.slice(0, 10), { year: true })}); the choices they left open
+        were committed before each check first ran. No pass mark has moved. G-K10, which scores the onset outlook, was
+        added as a dated amendment on {day(G10.added.slice(0, 10), { year: true })}, before any onset: the study plan
         promised an onset range before the rains, but no committed check said how it would be judged. Each run is
-        fingerprinted; the freeze record holds {S.freeze.records} entries, and every verdict here carries
-        <code>{S.freeze.short}</code>. The export recomputes the fingerprint and refuses to write if it differs.</p>
-        <p>Already seen when the checks were written, as <code>config.py</code> records it:</p>
+        fingerprinted ({S.freeze.records} fingerprints so far). Every result here carries fingerprint
+        <code>{S.freeze.short}</code>, and the step that writes these pages' data refuses to run if the fingerprint differs.</p>
+        <p>Already seen when the checks were written, as the pre-registration records it:</p>
         <ul>{S.disclosed.map((d: string) => <li>{d}</li>)}</ul>
         <p>The national January–April falls were therefore known in advance. They motivated the question and are
         shown as context (section 8), never as evidence for a check.</p>
@@ -301,8 +307,8 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
 
       <section id="checks">
         <h2><span class="num">5</span> The checks, one by one</h2>
-        <p>{counts.pass} passed, {counts.fail} failed, {counts.pending} pending, {counts.disclosed} inconclusive and
-        disclosed. Each rule is quoted as committed.</p>
+        <p>{counts.pass} passed, {counts.fail} failed, {counts.pending} pending and {counts.disclosed} inconclusive.
+        Each rule is quoted as committed.</p>
 
         {C.gates.map((g: any) => (
           <div class={`check ${STATUS[g.status].cls}`} id={g.id}>
@@ -312,6 +318,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
             </h3>
             {g.added && <p class="added">Added {day(g.added.slice(0, 10), { year: true })}{g.added.slice(10).replace("after the review and ", "")}.</p>}
             <blockquote>{g.rule}</blockquote>
+            {g.id === "G-K10" && <p class="gloss">[The issue log is the published file of every outlook issue; “its freeze” is the fingerprint of the code and data the issue was made under.]</p>}
             {g.clauses.length > 0 && (
               <div class="tw">
                 <table class="clauses">
@@ -429,8 +436,8 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         January–April elasticities are close to zero ({sgn(el[0], 2)}% to {sgn(el[1], 2)}% per ten days), so every forecast is
         close to last year's figure. The second clause, no worse than an El Niño composite, could not be evaluated:
         {g4note}. So the check could not have passed on this data, as was declared in advance. No harvest forecast is
-        issued. The registered fallback is to publish harvest scenarios; none is published yet.</p>
-        <p>Two notes on the backtest. The look-ahead: {g4.notes.look_ahead}; that favours the forecast. And the backtest is scored against {g4.scored_against}.{g4.stale_annual.equal ? ` The rice case's audit of the national table found that ${g4.notes.last_target}'s annual cell equals its January–April sum, so the ${g4.notes.last_target} figures may still be provisional.` : ""}</p>
+        issued. The rule fixed in advance says harvest scenarios should be published instead; they have not been.</p>
+        <p>Two notes on the backtest. The look-ahead: {g4.notes.look_ahead}; that favours the forecast. And the backtest is scored against {g4.scored_against}.{g4.stale_annual.equal ? ` In BPS's national table the ${g4.notes.last_target} annual total equals its January–April total, so the ${g4.notes.last_target} figures may still be provisional.` : ""}</p>
         <figure><CheckFigure kind="backtest" C={C} /><figcaption>Each target year: what BPS recorded, the benchmark, and the
         forecasts issued before it. The table has the values.</figcaption></figure>
 
@@ -442,11 +449,11 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         The fit window had almost no price movement (a standard deviation of the log price of {fix(g5.price_variation.fit_window_log_sd, 3)},
         against {fix(g5.price_variation.test_window_log_sd, 3)} in the test years), so the test mostly measures the {g5.test[0][0]}
         level break. The retail series is PIHPS, whose terms do not allow republication. Its monthly errors, with
-        the model's coefficient, would give the series back, so only summary statistics are shown. Reporting rule
-        R-K1 still applies: the world and domestic parts of the fitted change are shown side by side. The parts
+        the model's coefficient, would give the series back, so only summary statistics are shown. The reporting rule
+        fixed in advance still applies: the world and domestic parts of the fitted change are shown side by side. The parts
         multiply rather than add, and the part neither explains is the largest.</p>
-        <figure><CheckFigure kind="prices" C={C} /><figcaption>The R-K1 split of the change, and the out-of-sample summary in
-        the table.</figcaption></figure>
+        <figure><CheckFigure kind="prices" C={C} /><figcaption>The world and domestic split of the change, and the out-of-sample
+        summary in the table.</figcaption></figure>
 
         <h3 class="rh">G-K6 · {G["G-K6"].name} · {st("G-K6")}</h3>
         <p>The measure is the value of the rice crop: the farm-gate price times production, deflated, with no costs
@@ -454,7 +461,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         provinces measured, and fell in {fellList}. The median rose {spct(cl("G-K6", 0).value, 1)} in the {irrigatedN}
         irrigated-dominant provinces and {spct(cl("G-K6", 1).value, 1)} in the {rainfedN} rain-fed-dominant ones; the check needed
         the second to fall. In {g6.price_outweighed} provinces a higher price outweighed a smaller harvest.
-        {G["G-K6"].run_history.filter((h) => !/after review/.test(h)).map(cap).join(" ")}</p>
+        {g6.first_run_note}</p>
         <figure><CheckFigure kind="farmers" C={C} /><figcaption>One dot per province; point at a dot for its price and
         production change, or open the table. A provincial measure cannot show whether some households lost.</figcaption></figure>
 
@@ -468,12 +475,9 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
       <section id="first-run">
         <h2><span class="num">6</span> The first run of G-K1, and why it was re-run</h2>
         <p>The first run returned {fr.status === "fail" ? "a failure" : fr.status}. Its sub-clauses read:
-        {frClauses.join("; ")}. Every one of the {fr.regency_rho_nan} regency correlations was missing. The record of what
-        happened, as the check file carries it:</p>
-        <blockquote>{G["G-K1"].run_history[0]}</blockquote>
-        <p>Between the first run's freeze (<code>{S.first_run_diff.from}</code>, {S.first_run_diff.from_frozen}) and the re-run's
-        (<code>{S.first_run_diff.to}</code>, {S.first_run_diff.to_frozen}) the freeze records show one changed file,
-        {S.first_run_diff.code.join(", ")}, and {S.first_run_diff.inputs.length === 0 && S.first_run_diff.downloads.length === 0 ? "no changed input" : "changed inputs"}.
+        {frClauses.join("; ")}. Every one of the {fr.regency_rho_nan} regency correlations was missing.</p>
+        <p>Between the two runs {S.first_run_diff.code.length === 1 && /mechanism/.test(S.first_run_diff.code[0]) ? "only the file that computes this check changed" : `${word(S.first_run_diff.code.length)} code files changed`};
+        {S.first_run_diff.inputs.length === 0 && S.first_run_diff.downloads.length === 0 ? "no input changed" : "some inputs changed"}.
         The pass marks and definitions did not move. A failure that turns into a pass after a fix deserves suspicion,
         so the fix is small and checkable: the correlation function compared a series indexed by season with an array
         indexed from zero, found no overlap, and returned no value; it now compares plain arrays. The one sub-clause
@@ -482,14 +486,14 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
 
       <section id="outlook">
         <h2><span class="num">7</span> The {O.season} onset outlook</h2>
-        <p>The proposal promised the season's onset range before the rains. For each of the {O.regencies} G-K1 regencies,
+        <p>The study plan promised the season's onset range before the rains. For each of the {O.regencies} G-K1 regencies,
         the detrended onset anomaly is regressed on season Niño 3.4 over {lab(first)}–{lab(last)}; the season's onset is that
         line at this season's Niño 3.4, put back on the regency's normal and trend. Earlier issues stay in the issue log.
         The current issue draws the line's
         coefficients from their sampling distribution, adds one of the regency's leave-one-year-out errors and this
         season's Niño 3.4 with its error, and does so on each of three ONI bases, pooling the draws. Any date after
         31 March is shown as "no onset by 31 March", where BMKG's rule censors ({BY.hi_capped} upper ends are capped).
-        It is labelled "{O.range_label}". It was issued at {O.issued} ({ISSUED} in Western Indonesian Time) under freeze <code>{O.freeze_digest}</code>, appended
+        It is labelled "{O.range_label}". It was issued at {utc(O.issued)} ({ISSUED} in Western Indonesian Time) under fingerprint <code>{O.freeze_digest}</code>, appended
         to a log that is never edited (<a href={`${CASE_BASE}/data/outlook_onset_issues.json`}>the issue log</a>;
         <a href={`${CASE_BASE}/data/outlook_2026_27.csv`}>as a table</a>), and will be scored by G-K10 against
         {O.scored_against}.</p>
@@ -528,13 +532,13 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         {day(O.rain_through, { year: true })}, final CHIRPS to {day(finalEnd)} and preliminary from {day(prelimFrom)}, no regency's
         rains had begun ({O.begun} of {O.regencies}; the wettest dasarian so far had {fix(BY.wettest_dasarian_mm, 0)} mm, against
         the rule's {n(T.onset_dasarian_mm)}).</p>
-        <p><b>How it will be scored (G-K10).</b> {cap(G10.rule)}. The rule was added on {day(G10.added.slice(0, 10), { year: true })},
+        <p><b>How it will be scored (G-K10).</b> {cap(G10.rule)}. [The issue log is the published file of every outlook issue; “its freeze” is the fingerprint of the code and data the issue was made under.] The rule was added on {day(G10.added.slice(0, 10), { year: true })},
         before any onset.</p>
       </section>
 
       <section id="s8">
         <h2><span class="num">8</span> National context: January–April fell; May–December rose</h2>
-        <p>BPS's national monthly production (the {NAT.unit}; {NAT.table}) is descriptive here and was seen before the
+        <p>BPS's national monthly production, in {NAT.unit.replace(/\s*\(BPS var \d+\)/, "")}, is descriptive here and was seen before the
         checks. In {f24.year} January–April fell {pct(-f24.jan_apr_change, 1)} and May–December rose {pct(f24.may_dec_change, 1)},
         making up about {pct(f24.may_dec_recovered_share)} of the early loss; the whole year was {pct(-f24.whole_year_change, 1)}
         lower. January–April {f20.year} fell by as much, {pct(-f20.jan_apr_change, 1)}, after a season whose July–September Niño 3.4
@@ -585,7 +589,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
         <h2><span class="num">11</span> Sources</h2>
         <ul class="refs">
           <li>Funk, C., Peterson, P., Harrison, L. et al. (2026). The Climate Hazards Center Infrared Precipitation with Stations, Version 3. <i>Scientific Data</i> 13, 718, <a href="https://doi.org/10.1038/s41597-026-07096-4">doi:10.1038/s41597-026-07096-4</a>. Data: Climate Hazards Center, UCSB, <a href="https://doi.org/10.15780/G2JQ0P">doi:10.15780/G2JQ0P</a>, CC BY 4.0; final and preliminary pentads from <a href="https://data.chc.ucsb.edu/products/CHIRPS/v3.0/">data.chc.ucsb.edu/products/CHIRPS/v3.0</a>.</li>
-          <li>NOAA Physical Sciences Laboratory, <a href="https://psl.noaa.gov/data/correlation/oni.data">ONI (oni.data)</a>, cached 2026-08-30; NOAA CPC, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">ONI on ERSST v6</a>, <a href="https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt">RONI</a> and <a href="https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for">weekly Niño indices</a>. US Government work.</li>
+          <li>NOAA Physical Sciences Laboratory, <a href="https://psl.noaa.gov/data/correlation/oni.data">ONI (oni.data)</a>, retrieved 30 August 2026; NOAA CPC, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">ONI on ERSST v6</a>, <a href="https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt">RONI</a> and <a href="https://www.cpc.ncep.noaa.gov/data/indices/wksst9120.for">weekly Niño indices</a>. US Government work.</li>
           <li>Huang, B., Liu, C., Banzon, V. et al. (2021). Improvements of the Daily Optimum Interpolation Sea Surface Temperature (DOISST) Version 2.1. <i>Journal of Climate</i> 34, 2923–2939, <a href={`https://doi.org/${HERO.sources[0].cite_doi}`}>doi:{HERO.sources[0].cite_doi}</a>. Data: NOAA NCEI, OISST v2.1 daily files, <a href={`https://doi.org/${HERO.sources[0].doi}`}>doi:{HERO.sources[0].doi}</a>, from <a href={HERO.sources[0].url}>ncei.noaa.gov</a>; the {HERO.sst.normal.years[0]}–{HERO.sst.normal.years[1]} daily normal from <a href={HERO.sources[1].url}>NOAA PSL</a>. Public domain (US Government work). Used for the dashboard's opening map and its weekly Niño 3.4 box means, which are not an input to any check.</li>
           <li>Natural Earth, 1:110m coastline and land, <a href={HERO.sources[3].url}>naturalearthdata.com</a>. Public domain.</li>
           <li>Han, J. et al. (2021). NESEA-Rice10: high-resolution annual paddy rice maps for Northeast and Southeast Asia from 2017 to 2019. <i>Earth System Science Data</i> 13, 5969–5986, <a href="https://doi.org/10.5194/essd-13-5969-2021">doi:10.5194/essd-13-5969-2021</a>. Data: Zenodo, <a href={`https://doi.org/${P.doi}`}>doi:{P.doi}</a>, CC BY 4.0.</li>
@@ -599,7 +603,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
           <li id="ref-naylor07">Naylor, R. L. et al. (2007). Assessing risks of climate variability and climate change for Indonesian rice agriculture. <i>PNAS</i>. <a href="https://doi.org/10.1073/pnas.0701825104">doi:10.1073/pnas.0701825104</a>.</li>
           <li>Conley, T. G. (1999). GMM estimation with cross sectional dependence. <i>Journal of Econometrics</i>. <a href="https://doi.org/10.1016/S0304-4076(98)00084-0">doi:10.1016/S0304-4076(98)00084-0</a>.</li>
           <li>Wagner, H. H. and Dray, S. (2015). Generating spatially constrained null models for irregularly spaced data using Moran spectral randomization. <i>Methods in Ecology and Evolution</i>. <a href="https://doi.org/10.1111/2041-210X.12407">doi:10.1111/2041-210X.12407</a>.</li>
-          <li>The pre-registration (<code>pipeline/config.py</code>, commit {S.preregistration.commit}) and the definitions (<code>pipeline/definitions.py</code>) are in the case's repository, which will be made public with the case.</li>
+          <li>The pre-registration (<code>pipeline/config.py</code>, commit {S.preregistration.commit}) and the definitions (<code>pipeline/definitions.py</code>) are in the case's repository (not yet public).</li>
         </ul>
       </section>
 
@@ -621,7 +625,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
       <div>
         <h3>Analysis</h3>
         <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b> (openstudy.id): data pipelines, the checks, the outlook, the visualizations.</p>
-        <p class="sm">Implementation was AI-assisted (Claude), under the builder's direction. The checks and their
+        <p class="sm">Implementation was AI-assisted (Claude), under the author's direction. The checks and their
         pass marks were committed before any was evaluated, and every check is published with its outcome,
         including the failures. Any interpretation is published separately and does not change the findings here.</p>
       </div>
@@ -689,6 +693,7 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
       .badge.pass { color: var(--pass); } .badge.fail { color: var(--fail); } .badge.pending { color: var(--pending); } .badge.disclosed { color: var(--disclosed); }
       .rh { font-size: 1.05rem; margin-top: 34px; }
       .added { font-size: 0.84rem; color: var(--disclosed); margin: 2px 0 4px; }
+      .gloss { font-size: 0.84rem; color: var(--ink-muted); margin: 4px 0 8px; }
       .tw { overflow-x: auto; }
       table { border-collapse: collapse; width: 100%; font-size: 0.86rem; margin: 6px 0 12px; }
       caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding-bottom: 6px; }

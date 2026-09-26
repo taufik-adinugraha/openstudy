@@ -70,7 +70,7 @@ const RESULT: Record<string, string> = {
   "G-K2": `The typical regency's harvest came about a week later (${fix(g2.median_shift_weeks, 2)} weeks; later in ${g2.later_count} of ${g2.regencies}). The check needed ${th("G-K2").weeks_late} weeks in ${pct(th("G-K2").regency_share)}; ${pct(cl("G-K2", 0).value, 1)} reached it. The delay did not follow the rain's delay (ρ ${fix(cl("G-K2", 1).value, 2)}).`,
   "G-K3a": `Within each year, regencies whose rains came later did not lose harvested area (${spct(g3.primary.pct_per_10d / 100, 2)} per ten days late). That rules out a within-year loss of ${th("G-K3a").min_effect_pct_per_10d}% or more; the test cannot see the Java-wide change from year to year.`,
   "G-K3b": `From all-irrigated to all-rain-fed the slope changes by ${fix(g3b.gamma_pct_per_10d_per_rainfed_share, 2)} points, well within chance. This data could detect only ${fix(g3b.minimum_detectable_effect_pct, 1)} points or more, and "no difference" could not be reached.`,
-  "G-K4": `Skill ${fix(cl("G-K4", 0).value, 2)} against the average of the last ${word(g4.climatology_years)} years (needs ${th("G-K4").skill}). No harvest forecast is issued. The registered fallback is to publish harvest scenarios; none is published yet.`,
+  "G-K4": `Skill ${fix(cl("G-K4", 0).value, 2)} against the average of the last ${word(g4.climatology_years)} years (needs ${th("G-K4").skill}). No harvest forecast is issued. The rule fixed in advance says harvest scenarios should be published instead; they have not been.`,
   "G-K5": `The price model stayed within ${pct(th("G-K5").band)} in ${g5.models.primary.months_within_band} of ${g5.models.primary.test_months} test months (needs every month). World and domestic parts not identified.`,
   "G-K6": `The rice crop was worth more in ${g6.event_year} than normal in ${g6.rose} of ${g6.measured} provinces: irrigated-dominant median ${spct(cl("G-K6", 0).value)}, rain-fed-dominant ${spct(cl("G-K6", 1).value)}. The check needed the second to fall.`,
   "G-K7": "Not yet run. It needs pre-season fertilizer quotas by regency, which are on request, and the Gernas target list.",
@@ -166,8 +166,8 @@ const RESULT: Record<string, string> = {
         {day(S.preregistration.when.slice(0, 10), { year: true })}); G-K10 was added on
         {day(G10.added.slice(0, 10), { year: true })}, before any onset. A failed check is shown as failed.
         Each check's full rule, as committed, is quoted on the <a href={`${CASE_BASE}/article/#checks`}>technical page</a>.
-        Every verdict carries the freeze <code>{S.freeze.short}</code>, the fingerprint of the code and data it
-        was computed from.</p>
+        Every result carries fingerprint <code>{S.freeze.short}</code> of the code and data it was computed
+        from.</p>
         <ul class="checks">
           {C.gates.map((g: any) => (
             <li class={`chk ${STATUS[g.status].cls}`}>
@@ -229,8 +229,8 @@ const RESULT: Record<string, string> = {
         month's sea temperature, not a three-month mean. At Java level a curved line gives +{fix(BY.java_line_vs_quadratic_days.quadratic, 1)}
         days where the straight line gives +{fix(BY.java_line_vs_quadratic_days.line, 1)}. The {O.regencies} regencies include
         {M.counts.cities_in_outlook} cities with enough rice fields to test. Rain on each regency's paddy is CHIRPS:
-        final to {day(finalEnd)}, preliminary from {day(prelimFrom)} to {day(O.rain_through)}. The first issue
-        ({day(O.first_issue.issued_date, { year: true })}) stays in the <a href={`${CASE_BASE}/data/outlook_onset_issues.json`}>issue log</a> as issued.</p>
+        final to {day(finalEnd)}, preliminary from {day(prelimFrom)} to {day(O.rain_through)}. The first version,
+        issued {day(O.first_issue.issued_date, { year: true })}, is kept unchanged in the <a href={`${CASE_BASE}/data/outlook_onset_issues.json`}>published log of every version</a> (JSON).</p>
       </section>
 
       <section class="wrap" id="record">
@@ -267,7 +267,7 @@ const RESULT: Record<string, string> = {
         <div>
           <h3>Analysis</h3>
           <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b> (openstudy.id): the data, the checks, the outlook, this dashboard.</p>
-          <p class="sm">Implementation was AI-assisted (Claude), under the builder's direction. The checks
+          <p class="sm">Implementation was AI-assisted (Claude), under the author's direction. The checks
           and their pass marks were committed before any was evaluated. Any interpretation is published
           separately and does not change the findings here.</p>
         </div>

@@ -36,7 +36,7 @@ export const STATUS = {
   pass: { word: "Passed", glyph: "✓", cls: "pass" },
   fail: { word: "Failed", glyph: "✕", cls: "fail" },
   pending: { word: "Pending", glyph: "○", cls: "pending" },
-  disclosed: { word: "Inconclusive, disclosed", glyph: "◐", cls: "disclosed" },
+  disclosed: { word: "Inconclusive", glyph: "◐", cls: "disclosed" },
 };
 
 /** Nice ticks for a numeric domain. */
