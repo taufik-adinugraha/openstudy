@@ -879,7 +879,15 @@ def case_of(path: str | None) -> str | None:
     if not path:
         return None
     first = path.strip("/").split("/")[0].lower()
-    return SLUG_TO_CASE.get(first)
+    if first in SLUG_TO_CASE:
+        return SLUG_TO_CASE[first]
+    # A CASE ADDED AFTER THIS MAP WAS WRITTEN. gdp, elnino and riceasean went live with no entry,
+    # so a reader on their own pages got no article and the router filled the prompt from other
+    # cases by word search. Any slug the corpus holds (ops/assistant builds it from the site's
+    # register) is a case page. Question-word routing still uses SLUG_TO_CASE only, on purpose:
+    # "gdp" is a topic on the night-lights page, not a request for the GDP case.
+    arts = articles()
+    return first if first and not first.startswith("@") and first in arts else None
 
 
 READER = """You are explaining ONE published case on openstudy.id to a reader who is \

@@ -43,8 +43,18 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEST = ROOT / "platform" / "assistant" / "api" / "site_index.json"
 SITE = "https://openstudy.id"
 
-CASES = ["jakarta", "transit", "haze", "poverty", "rice", "forest",
-         "nightlights", "airquality", "trade", "narrative"]
+# THE CASES COME FROM THE REGISTER, NOT FROM A LIST HERE. A hand-kept list went stale: gdp,
+# elnino and riceasean were live with no entry, so the assistant had no article for their pages
+# and answered a GDP question from other cases' text (71 s, about four times the usual prompt).
+# openstudy/src/data/cases.js is what the site itself publishes, so it cannot fall behind.
+def _register() -> list[tuple[str, str]]:
+    src = (ROOT / "openstudy" / "src" / "data" / "cases.js").read_text()
+    return re.findall(r'slug:\s*"([a-z0-9]+)",\s*dir:\s*"([a-z0-9-]+)"', src)
+
+
+REGISTER = dict(_register())
+CASES = list(REGISTER) or ["jakarta", "transit", "haze", "poverty", "rice", "forest",
+                           "nightlights", "airquality", "trade", "narrative"]
 # THE LEARN PAGES WERE NEVER HERE. Asked from /learn/orbits/ what "light and heat" means, the
 # assistant had no word of the lesson: not in the map, not in the corpus, and the router,
 # finding nothing for the page itself, filled the prompt with the night-lights article
@@ -171,6 +181,8 @@ def page_record(path: str, h: str) -> dict:
 # the one where a reader asked and was told to go and search instead.
 def _case_dir(case: str) -> str:
     """The directory name for a case slug — they differ (jakarta -> jakarta-sinking)."""
+    if case in REGISTER:                      # the register says it outright (elnino -> el-nino-rice)
+        return REGISTER[case]
     import glob as _g
     for d in sorted(_g.glob(str(ROOT / "cases" / "*"))):
         n = d.rsplit("/", 1)[-1]
