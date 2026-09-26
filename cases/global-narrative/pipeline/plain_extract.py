@@ -557,14 +557,16 @@ def main() -> int:
                    f"{gd1['crawl_size_drift_max_over_min']} times over the record, "
                    "so every attention figure on this page is a share and never "
                    "a count."),
-         "why": gd1["rule"]},
+         # The rule string (validate.py) restates the plain sentence in lower case; the
+         # page shows the plain sentence only.
+         "why": ""},
         {"id": "G-D2", "name": "Events written down in advance", "verdict": g2["verdict"],
          "plain": f"Of {g2['pass'] + g2['fail'] + g2['pending']} events written down "
                   f"before the data was looked at, {g2['pass']} show up unprompted, "
                   f"{g2['fail']} contradict the record and "
                   f"{g2['pending']} cannot be decided.",
-         "why": ("undecided: " + pending[0] + " — the word series it needs was never "
-                 "fetched") if pending else ""},
+         "why": ("Undecided: the " + pending[0] + ", because GDELT's API never returned "
+                 "the cyber-theme series it needs") if pending else ""},
         {"id": "G-D3", "name": "Two sources agree", "verdict": g3["verdict"],
          "plain": "Two independent measurements of the same thing agree at "
                   f"{g3['share_all']['spearman_rho']}, where 1.0 would be perfect "
@@ -576,10 +578,9 @@ def main() -> int:
         {"id": "G-D4", "name": "Indonesia's press against the world's",
              "verdict": stats["gates"]["G-D4"]["verdict"],
          "plain": "The split between what Indonesia's own press writes and what the "
-                  "rest of the world's press writes was never computed on this route, "
-                  "so this check reports and decides nothing.",
-         "why": "its own condition is a foreign-share figure that is absent from the "
-                "record; the two daily series meant to carry it are 3,529 blanks each"},
+                  "rest of the world's press writes was never computed, because GDELT's "
+                  "API never returned it, so this check reports and decides nothing.",
+         "why": "The two daily series it needs are empty on all 3,529 days"},
     ]
 
     out = {

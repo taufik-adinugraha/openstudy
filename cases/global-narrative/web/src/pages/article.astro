@@ -506,10 +506,10 @@ function fig11() {
       <text x="${(L + bw + 8).toFixed(1)}" y="${y + 14}" fill="${MUTED}" font-size="10" font-family="var(--font-data)">${r.months} mo · ${(r.share_mean * 100).toFixed(2)}%</text>`;
   }).join("");
   const y9 = T + rows.length * rh;
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="Eleven of the twenty theme curves landed, and one of them holds only thirteen months">
+  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="GDELT returned eleven of the twenty theme curves, and one of them holds only thirteen months">
     <text x="${L}" y="18" fill="${MUTED}" font-size="11">months of data out of ${full} in the window</text>
     ${body}
-    <text x="${L - 10}" y="${y9 + 14}" fill="${MUTED}" font-size="11" text-anchor="end">${missing} never landed</text>
+    <text x="${L - 10}" y="${y9 + 14}" fill="${MUTED}" font-size="11" text-anchor="end">${missing} never returned</text>
     <rect x="${L}" y="${y9 + 4}" width="${bw.toFixed(1)}" height="13" fill="${GRID}" rx="1.5" opacity="0.6"/>
     <text x="${(L + bw + 8).toFixed(1)}" y="${y9 + 14}" fill="${MUTED}" font-size="10" font-family="var(--font-data)">0 mo</text>
     <text x="${L}" y="${H - 6}" fill="${MUTED}" font-size="10">coral = window too short to compare against the others</text>
@@ -657,17 +657,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         The first is a claim about the sample, the second about the measure, the third about what the
         measure means.</p>
         <p>Each is testable, and they fail in different ways. This review takes them one at a time and
-        then rebuilds the headline test with the correction applied — because the archive needed to do
-        that is already on disk.</p>
+        then rebuilds the headline test with the correction applied — because the event archive already
+        holds what that needs.</p>
         <p class="pull">A share has a numerator and a denominator. When a series is presented as
         attention, the reader assumes the numerator moved. Over this decade, mostly, the denominator did.</p>
-        <p class="caveat"><b>A note on tense.</b> This review was written against the case page as it
-        stood on {A.vintage}, and it quotes that page throughout. The corrections it asks for have since
-        been applied, so a reader following the link back will find the page already changed — the hero
-        rewritten, chapter 01 renamed and carrying both halves of its ratio, chapter 02's headline
-        negative result corrected, every theme panel labelled with its window, and the normalization
-        claim in the methodology withdrawn. The quotations are left as they were: a review that edits the
-        thing it is reviewing is not a review.</p>
+        <p class="caveat"><b>A note on quotations.</b> This article quotes the dashboard as it stood on
+        {A.vintage}. The dashboard has since been corrected where this article asks — its hero, chapter
+        01's title and ratio, chapter 02's negative result, the theme panels' windows and the
+        normalization claim in the methodology — so a reader following a quotation back will find
+        different words there.</p>
       </section>
 
       <section id="s2">
@@ -742,7 +740,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s3">
         <h2><span class="num">3</span> Data and method</h2>
-        <p><b>Curves.</b> GDELT DOC 2.0 API, {A.api_timelines} cached timelines: <code>TimelineVol</code>
+        <p><b>Curves.</b> GDELT DOC 2.0 API, {A.api_timelines} timelines: <code>TimelineVol</code>
         (pre-normalized share of monitored articles), <code>TimelineVolRaw</code> (raw counts plus the
         monitored total), <code>TimelineTone</code>, <code>TimelineSourceCountry</code>,
         <code>TimelineLang</code>. Daily resolution, {A.window.first} → {A.window.last}. The window's
@@ -763,13 +761,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         list covers {pc(pub.curated_covers, 0)} of all rows on its own; everything not on it and not
         <code>.id</code> is counted as foreign, which biases the foreign share <i>up</i> and therefore
         makes §6's finding conservative.</p>
-        <p class="caveat"><b>Published state of the pipeline.</b> The case's own gates stand at
+        <p class="caveat"><b>The case's checks as published.</b> The case's own gates stand at
         {A.gates["G-D1"].verdict} on normalization, {A.gates["G-D2"].verdict} on the anchor events
         ({A.gates["G-D2"].pass} pass, {A.gates["G-D2"].fail} fail, {A.gates["G-D2"].pending} pending of
         {A.gates["G-D2"].n}), {A.gates["G-D3"].verdict} on two-source coherence, and
-        {A.gates["G-D4"].verdict} on language honesty — the foreign/domestic curves the API keeps
-        refusing have not landed. {A.themes.n_landed} of {A.themes.n_requested} theme curves are in
-        hand. This review is written against that state, not a hoped-for one.</p>
+        {A.gates["G-D4"].verdict} on language honesty — GDELT's API has not returned the
+        foreign/domestic curves. It returned {A.themes.n_landed} of the {A.themes.n_requested} theme
+        curves. This review is written against that state, not a hoped-for one.</p>
       </section>
 
       <section id="s4">
@@ -913,7 +911,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="caveat"><b>Why this is understated, not overstated.</b> Any site not on the curated
         Indonesian list and not under <code>.id</code> is counted as foreign, so the foreign share here
         is an upper bound and the domestic share a lower bound. Note also that a domestic-heavy sample
-        is not a defect of the pipeline — GDELT indexes Indonesian media heavily and that is a real
+        is not a defect of the method — GDELT indexes Indonesian media heavily and that is a real
         feature of the source. It is a defect of the <i>label</i>.</p>
       </section>
 
@@ -922,7 +920,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>Findings one to three converge on a single experiment. If the published attention measure is
         contaminated by a drifting denominator and dominated by domestic publishers, then rebuilding it
         from foreign publishers only, against the feed's own denominator, should change what it says
-        about specific events. The archive needed for that is already on disk, so we ran it: for each
+        about specific events. The event archive already holds what that needs, so we ran it: for each
         pre-registered anchor, the peak of foreign-published Indonesia coverage in the anchor window
         against its own trailing {28}-day median — the identical test statistic the case uses, computed
         on a cleaner sample.</p>
@@ -1036,7 +1034,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         needed to cope with increases in volume". {pc(A.layers.translated_share, 0)} of these rows are
         machine-translated, so if that pipeline improved as ingest volume fell — and volume fell
         {pc(Math.abs(A.crawl.monitored_change), 0)} — part of the {sg(dec.within, 2)} within-publisher
-        warming could be the translator rather than the copy. Nothing on disk separates the two. This is
+        warming could be the translator rather than the copy. Nothing in this archive separates the two. This is
         the single largest unresolved threat in this review, and we flag it rather than net it out.</p>
       </section>
 
@@ -1111,22 +1109,21 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           {coal.months} months and is nonetheless ranked and averaged against curves holding
           {A.themes.full_months}.</figcaption>
         </figure>
-        <p>{A.themes.n_landed} of {A.themes.n_requested} theme queries have landed, and one of those —
+        <p>GDELT returned {A.themes.n_landed} of {A.themes.n_requested} theme queries, and one of those —
         <b>{coal.label}, {coal.months} months from {coal.first} to {coal.last}</b> — is presented in the
         theme grid with a decade-mean stamp and ranked against series holding
         {A.themes.full_months} months. Its apparent {pc(coal.share_mean, 2)} mean is a
-        {coal.months}-month figure. <b>Acted on:</b> every panel on the case page now prints its month
-        count, short windows are flagged in the alert colour, and a theme no longer enters an era's
-        ranking unless it covers at least 60% of that era — which removed a one-year curve from a
-        ten-year league table.</p>
+        {coal.months}-month figure. The dashboard now prints each panel's month count, flags short
+        windows in the alert colour, and ranks a theme in an era only if it covers at least 60% of that
+        era, which keeps a one-year curve out of a ten-year league table.</p>
         <p class="caveat"><b>One more presentation defect.</b> The "who's talking" heat map ranks
         publishing countries by the share of their own output that mentions Indonesia. That statistic is
         not size-controlled, so countries with a tiny GDELT footprint float to the top: the published
         ranking places {A.layers.top_countries[6].name} seventh and {A.layers.top_countries[9].name}
         tenth, above {A.layers.top_countries[10].name}. The ordering among the large neighbours
         ({A.layers.top_countries.slice(1, 4).map((c: any) => c.name).join(", ")}) is informative; the tail
-        is small-sample noise and should be cut or given a minimum-volume floor. <b>Acted on in part:</b>
-        the case page now carries the caveat; the floor itself is still to be implemented.</p>
+        is small-sample noise and should be cut or given a minimum-volume floor. The dashboard carries
+        this caveat; it does not yet apply a minimum-volume floor.</p>
       </section>
 
       <section id="s11">
@@ -1147,11 +1144,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           unambiguously well is <i>who is publishing</i>. That {pc(pub.top10_share, 0)} of Indonesia
           coverage comes from ten sites and {pc(pub.state_share, 1)} from the state wire is a
           structural fact about the Indonesian information environment, computed from a decade of
-          primary data. Following this review the case page now says so; the table itself still lives
-          only here, and it deserves a chapter of its own.</li>
+          primary data. The dashboard now says so; the table appears only in this article.</li>
           <li class="no"><b>Not: a global attention index.</b> On this evidence the level series should
           be withdrawn as a measure of the world's interest. It should be republished as a
-          foreign-publisher series with the feed's own denominator — which §7 shows the pipeline can
+          foreign-publisher series with the feed's own denominator — which §7 shows the archive can
           already produce and which disagrees with the current one on {word(flipped.length)} of {word(af.length)} anchors.</li>
         </ol>
         <p class="pull">The case's most marketable claim — that this measures the world's attention —
@@ -1173,10 +1169,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <li><b>Tone validity on translated text.</b> {pc(A.layers.translated_share, 0)} of kept rows
           come from GDELT's machine-translated feed, and §8's headline quantity is a dictionary tone
           score computed downstream of that translation. Whether the {sg(dec.within, 2)} within-publisher
-          warming partly reflects an improving translation pipeline rather than warmer copy is not
-          separable with what is on disk, and it is the largest unresolved threat to §8.</li>
+          warming partly reflects an improving translation pipeline rather than warmer copy cannot be
+          separated with this data, and it is the largest unresolved threat to §8.</li>
           <li><b>The nine missing themes.</b> {A.themes.n_requested - A.themes.n_landed} theme curves
-          have never landed, including the one gating the {A.anchors[7].label} anchor, which is why the
+          were never returned, including the one gating the {A.anchors[7].label} anchor, which is why the
           anchor gate stands {A.gates["G-D2"].verdict} rather than resolved.</li>
         </ol>
       </section>
@@ -1244,7 +1240,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="repro">Data vintage {A.vintage}. Window {A.window.first} → {A.window.last},
         {A.days.toLocaleString()} days, {nf(A.coverage.event_rows)} coded events from
         {nf(A.streamed.files)} feed files ({A.streamed.gb} GB). The Indonesian-publisher list used in
-        §6 is a fixed, published list of 100 sites plus the <code>.id</code> domain; anything
+        §6 is a fixed, published list of {pub.curated_list_size} sites plus the <code>.id</code> domain; anything
         unclassified counts as foreign, so the domestic share is a lower bound. Every threshold was
         fixed in advance of the result it judges and is unchanged by this review.</p>
       </section>
@@ -1461,13 +1457,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>
       <div>
         <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone who studies Indonesian media and communications. The ledger counts what GDELT reported about Indonesia since 2017, against its own share-of-everything denominator. What is missing is what GDELT's Anglophone and online bias does to that picture, whether machine-coded tone survives translation, and what a claim about national narrative can legitimately rest on.</p>
+        <p>This instrument has no domain author yet. Someone who studies Indonesian media and communications. This record counts what GDELT reported about Indonesia since 2017, against its own share-of-everything denominator. What is missing is what GDELT's Anglophone and online bias does to that picture, whether machine-coded tone survives translation, and what a claim about national narrative can legitimately rest on.</p>
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>

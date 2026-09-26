@@ -62,6 +62,13 @@ const MS = P.map_say;
 const OS = P.origin_say;
 const N = F.named as Record<string, { mean: number; rank: number; blank: number; chg: number }>;
 const nf = (x: number) => x.toLocaleString("en-US");
+// English ordinal for a rank: 1st, 2nd, 3rd, 11th, 102nd.
+const ord = (n: number) => {
+  const t = n % 100, u = n % 10;
+  return `${n}${t >= 11 && t <= 13 ? "th" : u === 1 ? "st" : u === 2 ? "nd" : u === 3 ? "rd" : "th"}`;
+};
+// The search box offers the foreign countries only, so the description counts those.
+const DESC = `Its neighbours, and almost nobody else. Singapore gives Indonesia nearly five per cent of its own news; the Netherlands ranks ${ord(N.Netherlands.rank)}. Find any of ${P.n_foreign} countries.`;
 
 // ── the field ─────────────────────────────────────────────────────────────────
 // A ranked grid rather than a map, and four columns rather than one, so 169 rows fit
@@ -224,8 +231,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
          for its slug, so the card shows the instrument itself. Absolute URL and a raster
          file, because a chat app will not rasterise SVG. -->
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="Its neighbours, and almost nobody else. Singapore gives Indonesia nearly five per cent of its own news; the Netherlands ranks 79th. Find any of 169 countries." />
-    <meta name="twitter:description" content="Its neighbours, and almost nobody else. Singapore gives Indonesia nearly five per cent of its own news; the Netherlands ranks 79th. Find any of 169 countries." />
+    <meta property="og:description" content={DESC} />
+    <meta name="twitter:description" content={DESC} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -237,7 +244,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <title>Who in the world is actually paying attention to Indonesia? — in plain language</title>
     <meta
       name="description"
-      content="Its neighbours, and almost nobody else. Singapore gives Indonesia nearly five per cent of its own news; the Netherlands ranks 79th. Find any of 169 countries."
+      content={DESC}
     />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" />
   </head>
@@ -425,13 +432,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             most of the world, Indonesia is a rounding error in the day's news.
           </li>
           <li>
-            The former colonial power is <b>{N.Netherlands.rank}th</b>, at
+            The former colonial power is <b>{ord(N.Netherlands.rank)}</b>, at
             {" "}{N.Netherlands.mean}% — behind the United States
-            ({N["United States"].mean}%, {N["United States"].rank}th) and the United
-            Kingdom ({N["United Kingdom"].mean}%, {N["United Kingdom"].rank}th), and
-            barely ahead of France ({N.France.mean}%, {N.France.rank}th). China, at
+            ({N["United States"].mean}%, {ord(N["United States"].rank)}) and the United
+            Kingdom ({N["United Kingdom"].mean}%, {ord(N["United Kingdom"].rank)}), and
+            barely ahead of France ({N.France.mean}%, {ord(N.France.rank)}). China, at
             {" "}{N.China.mean}%, is the highest of any large distant economy at
-            {" "}{N.China.rank}th.
+            {" "}{ord(N.China.rank)}.
           </li>
         </ul>
         <p>
@@ -679,7 +686,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                   </td>
                   <td>
                     {d.indep
-                      ? <span>The {DS.aug17_day}th of August — Indonesia's Independence Day.</span>
+                      ? <span>The {ord(DS.aug17_day)} of August — Indonesia's Independence Day.</span>
                       : d.theme
                         ? <span>No label. The <b>{d.theme}</b> query took {d.theme_share}% of that day's coverage.</span>
                         : <span>No label anywhere in this work.</span>}
@@ -696,7 +703,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>
           Two things stand out and both are honest. <b>{DS.n_aug17} of the
           {" "}{DS.n_bright} brightest days in the archive fall on the same calendar
-          date</b> — the {DS.aug17_day}th of August, in {DS.aug17_years.join(", ")} — which
+          date</b> — the {ord(DS.aug17_day)} of August, in {DS.aug17_years.join(", ")} — which
           is Indonesia's Independence Day. Three separate years landing on one date is the
           kind of pattern that argues the measurement is picking up something real.
         </p>
@@ -704,29 +711,28 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           And the bleakest day of the entire record, <b>{DS.worst}</b> at
           {" "}<b>{DS.worst_tone}</b>, has <b>no label anywhere in this work</b>. Only
           {" "}{DS.n_dark_labelled} of the {DS.n_dark} bleakest days do, and they have one
-          only because the pipeline named that event in advance and its own tone low
-          landed on that date. For the rest, all the record carries is which words
+          only because that event was named in advance and its lowest-tone day fell on
+          that date. For the rest, all the record carries is which words
           spiked: on {DS.worst} the {DS.worst_theme?.toLowerCase()} query took
           {" "}{DS.worst_theme_share}% of the day's coverage, the highest it ever reaches.
           <b> The archive does not record what happened. It records how it was written
-          about</b>, and there is a real difference. Not one headline or link survives
-          anywhere in this case's output — {DS.n_articles_on_record} of them across every
-          extreme day — so naming the event behind that date would have meant inventing
-          it, and it is not named.
+          about</b>, and there is a real difference. No headline or link was kept for
+          any of these extreme days ({DS.n_articles_on_record} in all), so naming the event
+          behind that date would have meant inventing it, and it is not named.
         </p>
 
         <h2 class="nomap" id="nomap">Why there is no map on this page</h2>
         <p>
           A world map shaded by each country's attention is the obvious way to draw all
           this, and it was checked before it was drawn. It cannot be built from this work:
-          the country curves carry {P.n_countries} country <em>names</em> and no code,
-          no centre point and no outline. Borrowing outlines from somewhere else and
+          the country series come with {P.n_countries} country <em>names</em> only: no
+          country codes, centre points or outlines. Borrowing outlines from somewhere else and
           presenting them as part of the finding is a different kind of dishonesty from
           getting a number wrong, and it is the more persuasive kind.
         </p>
         <p>
-          There is one geographic file — a grid of places inside Indonesia that the news
-          mentioned, {nf(MS.n_cells)} cells of it — and that was checked as a figure in
+          The only geographic data here is a grid of places inside Indonesia that the news
+          mentioned, {nf(MS.n_cells)} cells of it, and that was checked as a figure in
           its own right and abandoned as well. Of its {MS.top_n} most-mentioned cells,
           {" "}<b>{MS.n_bad}</b> are not what they are labelled, and between them they
           carry <b>{nf(MS.bad_mentions)}</b> mentions:
@@ -812,7 +818,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             genuinely ignored Indonesia from one whose outlets were barely monitored.
             East Timor, which shares a land border, is blank in
             {" "}{N["East Timor"].blank} of {P.n_months} months and ranks
-            {" "}{N["East Timor"].rank}th. That is not a finding about East Timor.
+            {" "}{ord(N["East Timor"].rank)}. That is not a finding about East Timor.
           </li>
           <li>
             <b>Tone is about the writing.</b> It is an average sentiment score of the
@@ -825,7 +831,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             case publishes arrived with a blank name — real data, {P.n_months} months of
             it, averaging {P.unnamed_mean}% — with nothing to say whose press it is. A bar
             that cannot be labelled, searched for or explained is worse than no bar, so it
-            was dropped and this sentence exists instead of it.
+            is left out and this note replaces it.
           </li>
           <li>
             <b>The two halves of the record only partly agree.</b> Two independent
@@ -875,8 +881,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>
           The last of them matters for this page in particular. The check that was
           supposed to separate what Indonesia's own press writes from what everyone
-          else's does was never computed on that route — the two daily series meant to
-          carry it are empty from end to end. The split this page does use comes from a
+          else's does was never computed: GDELT's API never returned the two daily series
+          it needs. The split this page does use comes from a
           different direction, classifying publishers by origin, and it says that the
           Indonesian-published share of the material rose from
           {" "}<b>{OS.idn_pct_first}%</b> in {OS.first_year} to
@@ -934,10 +940,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </div>
 
         <h2 id="operations">Could this run in daily operations?</h2>
+        <p>{OPS.preamble}</p>
         <p>
           <span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span> — {OPS.scope}
         </p>
-        <p>{OPS.preamble}</p>
         <p><b>What stops it.</b> {OPS.blocker}</p>
         <p><b>What it would need.</b> {OPS.needs}</p>
 

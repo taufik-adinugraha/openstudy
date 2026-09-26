@@ -14,7 +14,7 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
 const summary = (await import("../data/summary.json").catch(() => null))?.default ?? {};
 const fmtPct = (v) => (v == null ? "—" : (v * 1).toFixed(2) + "%");
 const apiLast = summary.apiLast ?? "—";
-const eventsLast = summary.eventsLast ?? "pending";
+const eventsLast = summary.eventsLast ?? "—";
 // The share has two halves. After the review of this case, the page states both
 // wherever it would otherwise invite a reader to hear "attention" and think "the world".
 const chg = (v) => (v == null ? "—" : `${v > 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(0)}%`);
@@ -130,8 +130,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <p>Each panel is a keyword theme’s share of all Indonesia coverage, month by month, on its own
       scale. Because both halves of that ratio share the same denominator, this is the one layer on the
       page the crawl’s size cannot move. Hover to read one month across every theme.</p>
-      <p class="footnote">Twenty theme queries were registered; the ones below are those the rate-limited
-      API has returned so far, and each panel states how many months it holds. A panel with a short window
+      <p class="footnote">{rv ? rv.themes.n_requested : "Twenty"} theme queries were fixed in advance; GDELT’s
+      API returned {rv ? rv.themes.n_landed : "only some"} of them, and each panel states how many months it holds. A panel with a short window
       is <b>not</b> comparable with a full one — its mean is a mean of those months only.</p>
       <div id="themes" class="theme-grid"></div>
       <div id="era-rank" class="rank-wrap"></div>
@@ -152,7 +152,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       here is published in Indonesia. This is substantially Indonesia’s own press, not the world’s.</p>
       <div id="sources-heat" class="chart"></div>
       <div class="two-up">
-        <div><h3>Foreign vs domestic press</h3><p class="footnote">Share of Indonesia coverage published outside Indonesia (<code>-sourcecountry:ID</code>). This is the query the API refuses most often, so the curve is still pending; the technical article builds the same split from the event layer instead, and finds foreign-published coverage of Indonesia <em>falling</em> across the decade while the share above rises.</p><div id="press-chart" class="chart"></div></div>
+        <div><h3>Foreign vs domestic press</h3><p class="footnote">The share of Indonesia coverage published outside Indonesia. GDELT’s API never returned this split, so there is no curve here. The technical article builds the same split from the event layer instead, and finds foreign-published coverage of Indonesia <em>falling</em> across the decade while the share above rises.</p><div id="press-chart" class="chart"></div></div>
         <div><h3>Languages</h3><p class="footnote">Intensity of Indonesia coverage by language — the world’s narrative is not only the English one.</p><div id="lang-bars" class="chart"></div></div>
       </div>
       <div id="outlets" class="two-up"></div>
@@ -168,8 +168,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <h3>Cooperation and conflict, month by month</h3>
       <div id="quad-chart" class="chart"></div>
       <h3>Protest events</h3>
-      <p class="footnote">CAMEO root code 14. The 2019 post-election riots and the 2025 protests are the two
-      spikes the pipeline must reproduce unprompted — the anchor-event check.</p>
+      <p class="footnote">CAMEO root code 14. The 2019 post-election riots and the 2025 protests were named in
+      advance as spikes the method had to find without being told where to look (the anchor-event check).</p>
       <div id="protest-chart" class="chart"></div>
       <h3>Where the news happened</h3>
       <p class="footnote">Event locations on a 0.25° grid; the archipelago draws itself from the data — no
@@ -182,7 +182,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </div>
       <div class="map-wrap"><canvas id="map-canvas"></canvas><div id="map-tip" hidden></div><span class="stamp dim map-note" id="map-note"></span></div>
       <div class="two-up">
-        <div><h3>Who Indonesia is in the news with</h3><p class="footnote">Counter-party actors in Indonesia events — CAMEO codes: ISO3 countries plus regions (SEA = Southeast Asia). All years streamed so far.</p><div id="actors" class="chart"></div></div>
+        <div><h3>Who Indonesia is in the news with</h3><p class="footnote">Counter-party actors in Indonesia events — CAMEO codes: ISO3 countries plus regions (SEA = Southeast Asia). All years in the record.</p><div id="actors" class="chart"></div></div>
         <div><h3>Event types</h3><p class="footnote">CAMEO root codes across all kept events.</p><div id="roots" class="chart"></div></div>
       </div>
     </section>
@@ -190,15 +190,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <section class="chapter review-cta">
       <span class="eyebrow">06 · Technical article</span>
       <h2>Audited adversarially, by its own author.</h2>
-      <p>A second read of the same archive against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It finds that
+      <p>A second read of the same archive against the published literature, written to attack the first. It was done by the person who built the instrument, and one person reviews everything here. No one outside has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case. It finds that
       {rv ? `${Math.round(rv.crawl.elasticity.attributable * 100)}%` : "most"} of the decade’s apparent
       rise in attention is predicted by GDELT’s shrinking crawl; that {rv ? rv.spikes.weekend_mon : "24"}
       of the {rv ? rv.spikes.n_top : "30"} loudest days fall on a Saturday, Sunday or Monday, when the
       world’s newsroom is quiet; that {rv ? rv.attr.publishers.indonesian_in_top25 : "23"} of the
       {rv ? rv.attr.publishers.top.length : "25"} largest publishers here are based in Indonesia; and it
       rebuilds the anchor test on foreign publishers only, which changes {flipped ?? "five"} of
-      {rv ? rv.attr.anchor_foreign.length : "nine"} verdicts. The corrections it asked for have been
-      applied to this page.</p>
+      {rv ? rv.attr.anchor_foreign.length : "nine"} verdicts.</p>
       <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
     </section>
 
@@ -210,7 +209,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       {summary.firstYear ?? 2017}. Every attention chart on this page is therefore a <b>share</b> of
       everything monitored, never a raw count, which is what the API's own documentation recommends and
       what keeps one day comparable with the next.</p>
-      <p><b>It does not make one decade comparable with another, and this page used to imply it did.</b>
+      <p><b>It does not make one decade comparable with another.</b>
       Over the window the raw count fell {chg(summary.idnChange)} and the crawl fell
       {chg(summary.monitoredChange)}, so the share rose {chg(summary.shareChange)}. Our review estimates
       that {rv ? `${Math.round(rv.crawl.elasticity.attributable * 100)}%` : "most"} of that rise is
@@ -224,18 +223,17 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <a href="https://www.gdeltproject.org/">The GDELT
       Project</a> — the DOC 2.0 API and the raw 15-minute <code>export</code> feed — used
       under GDELT's own published terms of use, which permit unrestricted use with
-      attribution. Nothing here redistributes GDELT's data: the pipeline fetches it, and only
+      attribution. Nothing here redistributes GDELT's data: this case fetches it, and only
       derived counts are published. Base maps and administrative boundaries carry their own
       licences, stated with each layer.</p>
       <p id="method-text">Curves: GDELT DOC 2.0 API (<code>TimelineVol</code>, pre-normalized;
       <code>TimelineVolRaw</code> with its <code>norm</code>; <code>TimelineTone</code>;
-      <code>TimelineSourceCountry</code>; <code>TimelineLang</code>), keyless, one request per ~12 s, every
-      response cached. Events: the raw 15-minute <code>export</code> feed (English + translated), 2017 → now,
+      <code>TimelineSourceCountry</code>; <code>TimelineLang</code>), keyless, one request per ~12 s. Events: the raw 15-minute <code>export</code> feed (English + translated), 2017 → now,
       ~50 GB streamed through a filter that keeps rows where <code>ActionGeo_CountryCode = 'ID'</code> — that is
       the <b>FIPS</b> code — or <code>Actor1/2CountryCode = 'IDN'</code> — the <b>ISO3</b> code. The two column
       families use different standards; matching only one silently drops a third of Indonesia’s events.
       Events are counted once each (GDELT’s export is one row per unique event; mentions are kept only as
-      weights). The ledger keys on <code>DATEADDED</code>, the day the news carried the event, because GDELT’s
+      weights). Events are dated by <code>DATEADDED</code>, the day the news carried the event, because GDELT’s
       guessed event date mis-years undated references. <code>sourcecountry:</code> is the publisher’s country,
       not the story’s. Tone and event types are machine-coded; counts are indicative. Media coverage is
       itself biased — toward disaster, toward the Anglophone press, toward what is online — and this page
@@ -275,16 +273,17 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       const [pulse, tone, themes, sources, events, map, status] = await Promise.all(
         ["pulse.json", "tone.json", "themes.json", "sources.json", "events.json", "map.json", "status.json"].map(get));
 
+      const NOLOAD = "This part of the page did not load — please reload.";
       const pending = (id, msg) => { const el = document.getElementById(id); if (el) el.innerHTML = `<div class="pending">${msg}</div>`; };
       if (!pulse) {
         document.getElementById("hero-status").innerHTML =
-          `<span class="stamp dim">PIPELINE STILL RUNNING — the API curves have not been exported yet. Refresh in a few minutes.</span>`;
+          `<span class="stamp dim">${NOLOAD}</span>`;
       }
       if (status) {
         const v = document.getElementById("vintage");
-        v.textContent = `GDELT · API THROUGH ${status.api_last ?? "—"} · EVENTS ${status.events_complete ? "THROUGH" : "PARTIAL, THROUGH"} ${status.events_last ?? "PENDING"}`;
+        v.textContent = `GDELT · API THROUGH ${status.api_last ?? "—"} · EVENTS ${status.events_complete ? "THROUGH" : "PARTIAL, THROUGH"} ${status.events_last ?? "—"}`;
         document.getElementById("foot-stamp").textContent =
-          `AN OPENSTUDY.ID INSTRUMENT · GENERATED ${status.generated ?? ""} · ${status.api_timelines ?? 0} API TIMELINES · ${status.streamed?.files?.toLocaleString() ?? 0} FEED FILES / ${status.streamed?.gb ?? 0} GB STREAMED · ${status.streamed?.rows_kept?.toLocaleString() ?? 0} INDONESIA EVENTS KEPT`;
+          `${status.generated ? `DATA AS OF ${d3.timeFormat("%-d %b %Y")(d3.timeParse("%Y-%m-%d")(status.generated.slice(0, 10))).toUpperCase()} · ` : ""}${status.api_timelines ?? 0} GDELT SERIES · ${status.streamed?.rows_kept?.toLocaleString() ?? 0} INDONESIA EVENTS FROM ${status.streamed?.files?.toLocaleString() ?? 0} FEED FILES`;
       }
 
       /* shared helpers */
@@ -424,7 +423,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       /* ---------- chapter 1: eras ---------- */
       sect("eras", () => {
         const el = document.getElementById("eras");
-        if (!pulse?.eras?.length) { pending("eras", "Pipeline still running — era summaries appear once the API curves are exported."); return; }
+        if (!pulse?.eras?.length) { pending("eras", NOLOAD); return; }
         const maxVol = d3.max(pulse.eras, (e) => e.vol_mean);
         el.innerHTML = pulse.eras.map((e, i) => `
           <article class="era" style="--c:${ERA_COLORS[i % ERA_COLORS.length]}">
@@ -436,14 +435,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             <div class="era-row"><div><span class="stamp dim">TONE</span><b style="color:${e.tone_mean < (pulse.eras.reduce((s, x) => s + x.tone_mean, 0) / pulse.eras.length) ? NEG : POS}">${sgn(e.tone_mean)}</b></div>
               <div><span class="stamp dim">PEAK DAY</span><b>${fDay(P(e.peak_day))}</b></div></div>
             <div class="chips">${e.top_themes.map((t) => `<span class="chip">${t.label} <i>${pct(100 * t.share, 0)}</i></span>`).join("")}</div>
-            ${e.events != null ? `<span class="stamp dim">${e.events.toLocaleString()} EVENTS · ${e.protests?.toLocaleString() ?? 0} PROTEST</span>` : `<span class="stamp dim">EVENT LAYER PENDING</span>`}
+            ${e.events != null ? `<span class="stamp dim">${e.events.toLocaleString()} EVENTS · ${e.protests?.toLocaleString() ?? 0} PROTEST</span>` : ""}
           </article>`).join("");
       });
 
       /* ---------- chapter 2: tone ---------- */
       sect("tone chart", () => {
         const el = document.getElementById("tone-chart");
-        if (!tone?.tone?.some((v) => v != null)) { pending("tone-chart", "Pipeline still running — the tone curve is not cached yet."); pending("darkest", "Darkest-day briefs follow the tone curve."); return; }
+        if (!tone?.tone?.some((v) => v != null)) { pending("tone-chart", NOLOAD); return; }
         const dates = tone.dates.map(P), t28 = tone.tone28, t1 = tone.tone, mean = tone.mean;
         const M = { t: 18, r: 20, b: 30, l: 40 }, { svg, W, H } = mkSvg(el, 300);
         const x = d3.scaleTime(d3.extent(dates), [M.l, W - M.r]);
@@ -476,20 +475,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         list.innerHTML = `<h3>The ten darkest days</h3>` + (tone.darkest ?? []).map((d, i) => `
           <article class="day">
             <div class="day-head"><b>${i + 1} · ${fDay(P(d.day))}</b><span class="stamp" style="color:${NEG}">TONE ${sgn(d.tone)} · ${sgn(d.delta)} VS TRAILING MONTH</span><span class="stamp dim">${pct(d.vol)} OF WORLD NEWS${d.protests != null ? ` · ${d.protests} PROTEST EVENTS` : ""}</span></div>
-            ${d.articles?.length ? `<ul>${d.articles.slice(0, 4).map((a) => `<li><a href="${a.url}" rel="noopener">${a.title}</a> <i>${a.domain}${a.country ? " · " + a.country : ""}</i></li>`).join("")}</ul>` : `<span class="stamp dim">HEADLINE SAMPLE PENDING (API CACHE)</span>`}
+            ${d.articles?.length ? `<ul>${d.articles.slice(0, 4).map((a) => `<li><a href="${a.url}" rel="noopener">${a.title}</a> <i>${a.domain}${a.country ? " · " + a.country : ""}</i></li>`).join("")}</ul>` : `<span class="stamp dim">NO HEADLINES WERE KEPT FOR THIS DAY</span>`}
           </article>`).join("");
         const g20 = tone.g20;
         if (g20) {
           const rise = g20.report_only?.tone_rise, att = g20.signatures?.attention;
-          document.getElementById("g20-note").innerHTML = `<b>An honest negative result.</b> The G20 summit in Bali (15 Nov 2022) ${att?.verdict === "PASS" ? `did lift attention (${num(att.ratio, 1)}× its trailing baseline)` : "did not lift attention above 1.5× baseline"}, but the world did <em>not</em> speak more warmly: the best tone day in the window was ${sgn(rise?.delta)} against the trailing mean${rise ? "" : " (not yet computed)"} — Ukraine and the missile strike in Poland ran through the same coverage. We report the number rather than the story we expected.`;
+          document.getElementById("g20-note").innerHTML = `<b>An honest negative result.</b> The G20 summit in Bali (15 Nov 2022) ${att?.verdict === "PASS" ? `did lift attention (${num(att.ratio, 1)}× its trailing baseline)` : "did not lift attention above 1.5× baseline"}, but the world did <em>not</em> speak more warmly: the best tone day in the window was ${sgn(rise?.delta)} against the trailing mean${rise ? "" : " (not measured)"} — Ukraine and the missile strike in Poland ran through the same coverage. We report the number rather than the story we expected.`;
         }
       });
 
       sect("scatter", () => {
         const el = document.getElementById("scatter");
-        const m = tone?.monthly; if (!m) { pending("scatter", "Pending API curves."); return; }
+        const m = tone?.monthly; if (!m) { pending("scatter", NOLOAD); return; }
         const pts = m.months.map((mo, i) => ({ mo, d: PM(mo), vol: m.vol?.[i], tone: m.tone?.[i] })).filter((p) => p.vol != null && p.tone != null);
-        if (pts.length < 6) { pending("scatter", "Pending API curves (monthly tone)."); return; }
+        if (pts.length < 6) { pending("scatter", NOLOAD); return; }
         const M = { t: 16, r: 20, b: 36, l: 44 }, { svg, W, H } = mkSvg(el, 300);
         const x = d3.scaleLinear(d3.extent(pts, (p) => p.vol), [M.l, W - M.r]).nice();
         const y = d3.scaleLinear(d3.extent(pts, (p) => p.tone), [H - M.b, M.t]).nice();
@@ -514,7 +513,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       sect("themes", () => {
         const el = document.getElementById("themes");
         const keys = (themes?.order ?? []).filter((k) => themes.themes[k]?.share?.some((v) => v != null));
-        if (!keys.length) { pending("themes", "Pipeline still running — theme timelines are being fetched (one API call per theme, ~15 s apart)."); return; }
+        if (!keys.length) { pending("themes", NOLOAD); return; }
         const months = themes.months.map(PM);
         const panels = [];
         el.innerHTML = "";
@@ -557,7 +556,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       /* ---------- chapter 4: who's talking ---------- */
       sect("sources heatmap", () => {
         const el = document.getElementById("sources-heat");
-        if (!sources?.countries?.length) { pending("sources-heat", "Pipeline still running — the source-country timeline is not cached yet."); return; }
+        if (!sources?.countries?.length) { pending("sources-heat", NOLOAD); return; }
         const rows = sources.countries.filter((c) => c.name !== "Indonesia").slice(0, 14);
         const months = sources.months.map(PM);
         const M = { t: 26, r: 60, b: 28, l: 118 }, RH = 20, { svg, W, H } = mkSvg(el, M.t + rows.length * RH + M.b);
@@ -581,7 +580,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       sect("press split", () => {
         const el = document.getElementById("press-chart");
-        const p = sources?.press; if (!p) { pending("press-chart", "Pending API curves (foreign / domestic)."); return; }
+        const p = sources?.press; if (!p) { el.remove(); return; }   // the API never returned this split; the footnote says so
         const months = p.months.map(PM);
         const M = { t: 18, r: 16, b: 28, l: 40 }, { svg, W, H } = mkSvg(el, 220);
         const x = d3.scaleTime(d3.extent(months), [M.l, W - M.r]);
@@ -600,7 +599,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       sect("languages", () => {
         const el = document.getElementById("lang-bars");
-        const L = sources?.languages; if (!L?.length) { pending("lang-bars", "Pending API curves (TimelineLang)."); return; }
+        const L = sources?.languages; if (!L?.length) { pending("lang-bars", NOLOAD); return; }
         const M = { t: 8, r: 60, b: 8, l: 96 }, BH = 22, { svg, W, H } = mkSvg(el, M.t + L.length * BH + M.b);
         const x = d3.scaleLinear([0, d3.max(L, (l) => l.mean)], [M.l, W - M.r]);
         const g = svg.selectAll("g").data(L).join("g").attr("transform", (d, i) => `translate(0,${M.t + i * BH})`);
@@ -612,7 +611,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       sect("outlets", () => {
         const el = document.getElementById("outlets");
-        const o = sources?.outlets; if (!o?.en?.length) { el.innerHTML = `<div class="pending">Outlet league tables appear once the event layer has streamed.</div>`; return; }
+        const o = sources?.outlets; if (!o?.en?.length) { el.innerHTML = `<div class="pending">${NOLOAD}</div>`; return; }
         const table = (rows, title) => `<div><h3>${title}</h3><div class="table-scroll"><table class="rank small"><thead><tr><th>Outlet</th><th>Events</th><th>Tone</th></tr></thead><tbody>${rows.slice(0, 12).map((r) => `<tr><td>${r.domain}</td><td class="num">${r.n.toLocaleString()}</td><td class="num" style="color:${r.tone < -2 ? NEG : INK}">${sgn(r.tone, 1)}</td></tr>`).join("")}</tbody></table></div></div>`;
         el.innerHTML = table(o.en, "Most Indonesia events · English feed") + table(o.trans, "Most Indonesia events · translated feed");
       });
@@ -621,15 +620,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       const cov = events?.coverage;
       if (cov) {
         const st = document.getElementById("events-status");
-        st.textContent = cov.days ? `${cov.rows?.toLocaleString()} INDONESIA EVENTS · ${cov.first} → ${cov.last} · ${cov.months_done.length}/${cov.months_total} MONTHS STREAMED${cov.complete ? "" : " · BACKFILL RUNNING (NEWEST FIRST)"} · TRANSLATED FEED ${d3.format(".0%")(cov.translated_share ?? 0)}`
-          : "EVENT LAYER PENDING — the 15-minute feed is being streamed on the server.";
+        st.textContent = cov.days ? `${cov.rows?.toLocaleString()} INDONESIA EVENTS · ${cov.first} → ${cov.last} · ${cov.months_done.length} OF ${cov.months_total} MONTHS${cov.complete ? "" : " · SOME MONTHS MISSING"} · TRANSLATED FEED ${d3.format(".0%")(cov.translated_share ?? 0)}`
+          : NOLOAD;
       }
       const monthsDone = new Set(cov?.months_done ?? []);
       const allMonths = d3.timeMonths(new Date(2017, 0, 1), new Date());
       const gapBands = (svg, x, M, H) => {
         const gaps = allMonths.filter((m) => !monthsDone.has(d3.timeFormat("%Y%m")(m)));
         svg.selectAll("rect.gap").data(gaps).join("rect").attr("class", "gap").attr("x", (m) => x(m)).attr("y", M.t).attr("width", (m) => Math.max(0, x(d3.timeMonth.offset(m, 1)) - x(m))).attr("height", H - M.t - M.b).attr("fill", "url(#hatch)").attr("opacity", 0.5);
-        if (gaps.length) svg.append("text").attr("class", "annot").attr("x", x(gaps[Math.floor(gaps.length / 2)])).attr("y", M.t + 12).attr("text-anchor", "middle").text("not yet streamed");
+        if (gaps.length) svg.append("text").attr("class", "annot").attr("x", x(gaps[Math.floor(gaps.length / 2)])).attr("y", M.t + 12).attr("text-anchor", "middle").text("no data");
       };
       const hatch = defs.append("pattern").attr("id", "hatch").attr("width", 6).attr("height", 6).attr("patternUnits", "userSpaceOnUse").attr("patternTransform", "rotate(45)");
       hatch.append("rect").attr("width", 6).attr("height", 6).attr("fill", SURFACE);
@@ -637,7 +636,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       sect("quad chart", () => {
         const el = document.getElementById("quad-chart");
-        const m = events?.monthly; if (!m?.n_events) { pending("quad-chart", "Event layer pending — QuadClass mix appears as months stream in."); return; }
+        const m = events?.monthly; if (!m?.n_events) { pending("quad-chart", NOLOAD); return; }
         const months = events.months.map(PM);
         const keys = ["quad_verbal_coop", "quad_material_coop", "quad_verbal_conflict", "quad_material_conflict"];
         const labels = { quad_verbal_coop: "verbal cooperation", quad_material_coop: "material cooperation", quad_verbal_conflict: "verbal conflict", quad_material_conflict: "material conflict" };
@@ -660,7 +659,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       sect("protest chart", () => {
         const el = document.getElementById("protest-chart");
-        const m = events?.monthly; if (!m?.protest_n) { pending("protest-chart", "Event layer pending."); return; }
+        const m = events?.monthly; if (!m?.protest_n) { pending("protest-chart", NOLOAD); return; }
         const months = events.months.map(PM);
         const dim = events.days_in_month;
         const vals = m.protest_n.map((v, i) => (v == null ? null : v / Math.max(1, dim[i]) * 30));   // per-30-days, so partial months compare
@@ -682,7 +681,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       sect("event map", () => {
         const canvas = document.getElementById("map-canvas"), note = document.getElementById("map-note"), tip = document.getElementById("map-tip");
-        if (!map?.all?.length) { canvas.parentElement.insertAdjacentHTML("afterbegin", `<div class="pending">Event map pending — appears once the event layer has streamed.</div>`); canvas.style.display = "none"; return; }
+        if (!map?.all?.length) { canvas.parentElement.insertAdjacentHTML("afterbegin", `<div class="pending">${NOLOAD}</div>`); canvas.style.display = "none"; return; }
         const ctx = canvas.getContext("2d"), dpr = devicePixelRatio || 1;
         const LAT = [-11.5, 6.5], LON = [94.5, 141.5];
         let mode = "n", year = "all", W, H, sx, sy, cellW, cellH, cells = map.all, index = new Map();
@@ -732,7 +731,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       sect("actors", () => {
         const el = document.getElementById("actors");
-        const A = events?.actors?.rows; if (!A?.length) { pending("actors", "Event layer pending."); return; }
+        const A = events?.actors?.rows; if (!A?.length) { pending("actors", NOLOAD); return; }
         const rows = A.slice(0, 16);
         const M = { t: 6, r: 70, b: 6, l: 48 }, BH = 20, { svg, W, H } = mkSvg(el, M.t + rows.length * BH + M.b);
         const x = d3.scaleLinear([0, d3.max(rows, (r) => r.n)], [M.l, W - M.r]);
@@ -745,7 +744,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       sect("root mix", () => {
         const el = document.getElementById("roots");
-        const R = events?.root_mix; if (!R?.length) { pending("roots", "Event layer pending."); return; }
+        const R = events?.root_mix; if (!R?.length) { pending("roots", NOLOAD); return; }
         const rows = [...R].sort((a, b) => b.n - a.n).slice(0, 16);
         const tot = d3.sum(R, (r) => r.n);
         const M = { t: 6, r: 60, b: 6, l: 178 }, BH = 20, { svg, W, H } = mkSvg(el, M.t + rows.length * BH + M.b);
@@ -761,7 +760,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       /* ---------- methodology: raw vs normalized (G-D1) ---------- */
       sect("norm chart", () => {
         const el = document.getElementById("norm-chart");
-        if (!pulse?.raw?.some((v) => v != null)) { pending("norm-chart", "Pending API curve TimelineVolRaw."); return; }
+        if (!pulse?.raw?.some((v) => v != null)) { pending("norm-chart", NOLOAD); return; }
         const dates = pulse.dates.map(P);
         const sm = (arr, w = 28) => arr.map((v, i) => { const s = arr.slice(Math.max(0, i - w), i + 1).filter((q) => q != null); return s.length ? d3.mean(s) : null; });
         const raw = sm(pulse.raw), norm = sm(pulse.norm), vol = sm(pulse.vol);
@@ -784,7 +783,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       sect("gates", () => {
         const el = document.getElementById("gates");
         const stats = status?.gates ? status : null;
-        if (!stats) { el.innerHTML = `<div class="pending">Gate results appear after <code>make validate</code>.</div>`; return; }
+        if (!stats) { el.innerHTML = `<div class="pending">${NOLOAD}</div>`; return; }
         load("stats.json").then((s) => {
           const g = s.gates ?? {};
           const V = (v) => `<span class="verdict ${v}">${v}</span>`;
@@ -794,9 +793,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             <div class="gate">${V(d2.verdict)}<div><b>Anchor events.</b> ${d2.pass ?? 0} pass · ${d2.fail ?? 0} fail · ${d2.pending ?? 0} pending of ${d2.anchors?.length ?? 0}, each against a trailing ${d2.baseline_days}-day baseline.
               <br><span class="caution">Read the attention column with care: it is a share, so a quiet world news day inflates it. Our review recomputes every one of these on foreign publishers only and ${el.dataset.flipped || "several"} of them change verdict.</span>
               <div class="table-scroll"><table class="rank small anchors"><thead><tr><th>Anchor</th><th>Attention ×</th><th>Δ tone</th><th>Protest ×</th><th>Verdict</th></tr></thead><tbody>${(d2.anchors ?? []).map((a) => { const s = a.signatures; const mark = (k) => (a.gated?.includes(k) ? (s[k].verdict === "PASS" ? "✓" : s[k].verdict === "FAIL" ? "✗" : "…") : "<i>info</i>"); const th = a.gated?.find((k) => k.startsWith("theme_")); return `<tr><td>${a.day} · ${a.label}</td><td class="num">${s.attention ? `${num(s.attention.ratio, 1)} ${mark("attention")}` : "—"}${th && s[th] ? `<br><i>${th.replace("theme_", "")} ${s[th].ratio != null ? num(s[th].ratio, 1) + "×" : "…"} ${mark(th)}</i>` : ""}</td><td class="num">${s.tone_drop ? `${sgn(-s.tone_drop.delta)} ${s.tone_drop.verdict === "PASS" ? "✓" : s.tone_drop.verdict === "FAIL" ? "✗" : "…"}` : a.report_only?.tone_rise ? `<i>${sgn(a.report_only.tone_rise.delta)} (report only)</i>` : "—"}</td><td class="num">${s.protest ? `${num(s.protest.ratio, 1)} ${s.protest.verdict === "PASS" ? "✓" : s.protest.verdict === "FAIL" ? "✗" : "…"}` : "—"}</td><td>${V(a.verdict)}</td></tr>`; }).join("")}</tbody></table></div></div></div>
-            <div class="gate">${V(d3g.verdict)}<div><b>Two-source coherence.</b> Event-layer Indonesia share (own denominator) vs the API’s normalized volume: Spearman ρ = <b>${d3g.share_all?.spearman_rho ?? "pending"}</b> over ${d3g.share_all?.n_days ?? 0} shared days (threshold ${d3g.threshold}).${d3g.share_en ? ` English feed ρ ${d3g.share_en.spearman_rho ?? "—"}, translated ρ ${d3g.share_trans?.spearman_rho ?? "—"}.` : ""}</div></div>
-            <div class="gate">${V(d4.verdict)}<div><b>Language honesty.</b> Foreign press carries <b>${d4.api_foreign_share_mean != null ? d3.format(".0%")(d4.api_foreign_share_mean) : "—"}</b> of Indonesia coverage; the translated (non-English) feed supplies <b>${d4.event_layer_translated_share != null ? d3.format(".0%")(d4.event_layer_translated_share) : "—"}</b> of kept events. Both are charted in chapter 04.</div></div>`;
-        }).catch(() => { el.innerHTML = `<div class="pending">stats.json not exported yet.</div>`; });
+            <div class="gate">${V(d3g.verdict)}<div><b>Two-source coherence.</b> Event-layer Indonesia share (own denominator) vs the API’s normalized volume: Spearman ρ = <b>${d3g.share_all?.spearman_rho ?? "—"}</b> over ${d3g.share_all?.n_days ?? 0} shared days (threshold ${d3g.threshold}).${d3g.share_en ? ` English feed ρ ${d3g.share_en.spearman_rho ?? "—"}, translated ρ ${d3g.share_trans?.spearman_rho ?? "—"}.` : ""}</div></div>
+            <div class="gate">${V(d4.verdict)}<div><b>Language honesty.</b> ${d4.api_foreign_share_mean != null ? `Foreign press carries <b>${d3.format(".0%")(d4.api_foreign_share_mean)}</b> of Indonesia coverage` : "GDELT’s API never returned the foreign-press share, so it is not measured"}; the translated (non-English) feed supplies <b>${d4.event_layer_translated_share != null ? d3.format(".0%")(d4.event_layer_translated_share) : "—"}</b> of kept events.</div></div>`;
+        }).catch(() => { el.innerHTML = `<div class="pending">${NOLOAD}</div>`; });
       });
 
       // theme query list for the methodology
@@ -1007,13 +1006,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>
       <div>
         <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone who studies Indonesian media and communications. The ledger counts what GDELT reported about Indonesia since 2017, against its own share-of-everything denominator. What is missing is what GDELT's Anglophone and online bias does to that picture, whether machine-coded tone survives translation, and what a claim about national narrative can legitimately rest on.</p>
+        <p>This instrument has no domain author yet. Someone who studies Indonesian media and communications. This record counts what GDELT reported about Indonesia since 2017, against its own share-of-everything denominator. What is missing is what GDELT's Anglophone and online bias does to that picture, whether machine-coded tone survives translation, and what a claim about national narrative can legitimately rest on.</p>
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>
