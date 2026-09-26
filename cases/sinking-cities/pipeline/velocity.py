@@ -202,6 +202,110 @@ def licsbas(site: str, track: str) -> None:
     print(json.dumps({k: rec[k] for k in ("dates", "span_years", "built_valid_share", "land_valid_share", "unreferenced")}), flush=True)
 
 
+def mintpy(site: str, track: str, window: str = "history") -> None:
+    """HISTORY velocity from a MintPy inversion of a HyP3 stack; 80 m cells averaged into analysis cells."""
+    from pyproj import Transformer
+    config.require_site(site)
+    work = config.DATA / "mintpy" / f"{site}_{track}_{window}"
+    with h5py.File(work / "timeseries.h5", "r") as h:
+        at = dict(h.attrs)
+        dates = [dt.date(int(d[:4]), int(d[4:6]), int(d[6:])) for d in (x.decode() for x in h["date"][()])]
+        L, W = h["timeseries"].shape[1:]
+        h0, h1 = dt.date.fromisoformat(config.HISTORY[0]), dt.date.fromisoformat(config.HISTORY[1])
+        keep = np.array([h0 <= d <= h1 for d in dates])
+        idx = np.where(keep)[0]
+        t = np.array([decyear(d) for d, k in zip(dates, keep) if k])
+        x0, y0, dx, dy = (float(at[k]) for k in ("X_FIRST", "Y_FIRST", "X_STEP", "Y_STEP"))
+        epsg = int(at.get("EPSG", 0)) or (32600 + int(str(at["UTM_ZONE"])[:-1]) if str(at["UTM_ZONE"]).endswith("N")
+                                           else 32700 + int(str(at["UTM_ZONE"])[:-1]))
+        xs = x0 + dx * (np.arange(W) + 0.5)
+        ys = y0 + dy * (np.arange(L) + 0.5)
+        X, Y = np.meshgrid(xs, ys)
+        lon, lat = Transformer.from_crs(epsg, 4326, always_xy=True).transform(X, Y)
+        with h5py.File(work / "maskTempCoh.h5", "r") as m:
+            mask = m["mask"][()].astype(bool)
+        with h5py.File(work / "inputs" / "geometryGeo.h5", "r") as g:
+            U = np.cos(np.radians(g["incidenceAngle"][()]))
+        # land test on the analysis grid, looked up per native pixel
+        w, s, e, n = clip_box(site)
+        nx, ny = int(round((e - w) / G)), int(round((n - s) / G))
+        lon_c = w + (np.arange(nx) + 0.5) * G
+        lat_c = n - (np.arange(ny) + 0.5) * G
+        land_g = land_mask(lon_c, lat_c)
+        ix = np.floor((lon - w) / G + 1e-9).astype(int)
+        iy = np.floor((n - lat) / G + 1e-9).astype(int)
+        inside = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny)
+        land = np.zeros((L, W), bool)
+        land[inside] = land_g[iy[inside], ix[inside]]
+        valid = mask & land
+        span = t[-1] - t[0]
+        min_dates = config.VELOCITY_MIN["3y"] if span >= 3 else (config.VELOCITY_MIN["2y"] if span >= 2 else config.VELOCITY_MIN["1y"])
+        # reference areas on the native grid (lon/lat are 2-D here)
+        tried, primary, target, cells = [], None, None, None
+        for i, (kind, name, clon, clat) in enumerate(disc_centres(site)):
+            la0, lo0 = math.radians(clat), math.radians(clon)
+            a = (np.sin((np.radians(lat) - la0) / 2) ** 2 + math.cos(la0) * np.cos(np.radians(lat))
+                 * np.sin((np.radians(lon) - lo0) / 2) ** 2)
+            c = (2 * 6371.0 * np.arcsin(np.sqrt(a)) <= config.REF_DISC_KM) & valid
+            rec = {"id": f"R{i + 1}", "kind": kind, "name": name, "valid_pixels_80m": int(c.sum())}
+            tried.append(rec)
+            if c.sum() < config.REF_MIN_CELLS:
+                continue
+            A_los = 0.0
+            if kind == "tie":
+                import gnss_rate
+                gr = gnss_rate.rate(name, *config.HISTORY)
+                rec["gnss"] = gr
+                if not gr["usable"]:
+                    rec["dropped"] = "tie station does not cover the window"
+                    continue
+                rec["u_median"] = float(np.nanmedian(U[c]))
+                A_los = gr["vu_mm"] * rec["u_median"]
+            rec["A_los_mm_per_yr"] = A_los
+            primary, cells, target = rec, c, A_los * (t - t[0])
+            break
+        rr, cc = np.where(cells) if cells is not None else (None, None)
+        ref_series = None
+        if cells is not None:
+            ref_series = np.array([np.nanmedian(h["timeseries"][i][rr, cc]) * 1000 for i in idx]) - target
+        vel = np.full((L, W), np.nan, np.float32)
+        nd = np.zeros((L, W), np.int32)
+        step = max(1, int(2e7 // (t.size * W * 4)))
+        for r0 in range(0, L, step):
+            r1 = min(L, r0 + step)
+            Y_ = h["timeseries"][:, r0:r1, :][idx].reshape(t.size, -1).astype(np.float64) * 1000.0
+            if ref_series is not None:
+                Y_ -= ref_series[:, None]
+            v, n_ = fit_rates(t, Y_, min_dates)
+            vel[r0:r1] = v.reshape(r1 - r0, W)
+            nd[r0:r1] = n_.reshape(r1 - r0, W)
+    ok = valid & (nd >= min_dates) & np.isfinite(vel) & inside
+    grids = {}
+    for k, arr in (("los", vel), ("vert1", vel / U)):
+        ssum = np.zeros((ny, nx))
+        cnt = np.zeros((ny, nx))
+        np.add.at(ssum, (iy[ok], ix[ok]), arr[ok])
+        np.add.at(cnt, (iy[ok], ix[ok]), 1)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            grids[k] = np.where(cnt > 0, ssum / cnt, np.nan).astype(np.float32)
+        grids["n80m"] = cnt.astype(np.float32)
+    grids["valid"] = (grids["n80m"] > 0).astype(np.float32)
+    gt = (w, G, 0.0, n, 0.0, -G)
+    VEL.mkdir(parents=True, exist_ok=True)
+    for k, a in grids.items():
+        write_tif(VEL / f"{site}_{track}_history_{k}.tif", a, gt)
+    cov = json.loads(COV.read_text()) if COV.exists() else {}
+    rec = {"chain": "hyp3+mintpy", "window": config.HISTORY, "dates": int(t.size), "span_years": round(float(span), 2),
+           "min_dates": min_dates, "reference": {"primary": primary, "tried": tried}, "unreferenced": primary is None,
+           "native_valid_pixels_80m": int(ok.sum()), "written": utcnow()}
+    rec.update(built_share(site, grids["valid"], gt))
+    cov[f"{site}/{track}"] = rec
+    write_json(COV, cov)
+    print(json.dumps({k: rec[k] for k in ("dates", "span_years", "built_valid_share", "land_valid_share", "unreferenced")}), flush=True)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "licsbas":
         licsbas(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == "mintpy":
+        mintpy(sys.argv[2], sys.argv[3])
