@@ -145,4 +145,18 @@ DECISIONS = [
                   "network.excludeDate12 from 12bad_ifg.txt (hyp3_loops.py) and out-of-window pairs, "
                   "unwrapError.method no, troposphericDelay.method no, deramp no, topographicResidual no, "
                   "networkInversion.minTempCoh 0.7; shares in data/hyp3_gacos_share.json.")},
+
+    {"id": "B3a", "date": "2026-09-26", "amends": "B3", "before": "the second LiCSBAS inversion",
+     "choice": (
+         "Storage only; no number changes. LiCSBAS's preparation and weather-correction steps now run over batches of "
+         "250 pairs. After each batch its preview images, its downloaded LiCSAR files and its uncorrected copies are "
+         "deleted, so only the corrected phase and the coherence of every pair are kept until the inversion is done. "
+         "Both steps treat each pair on its own and skip pairs already done, so the result equals one run over all "
+         "pairs. After a MintPy inversion the interferogram stack file is deleted; the clipped HyP3 products it was "
+         "built from are kept."),
+     "why": ("The first frame needed about 5 MB per pair while it was processed; the largest frame would not have fit, "
+             "and the HyP3 products, which expire after 14 days, need the space first."),
+     "internal": ("licsbas_run.run_0203_batched (GEOC_batch symlinks, run_stats batched_0203.pairs_done); "
+                  "hyp3_mintpy deletes inputs/ifgramStack.h5 after invert_network; queue waits for disk "
+                  "reserved for pending HyP3 downloads (disk_guard.py).")},
 ]

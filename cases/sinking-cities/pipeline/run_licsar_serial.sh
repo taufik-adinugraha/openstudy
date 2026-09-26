@@ -10,7 +10,10 @@ free_gb() { df --output=avail -BG / | tail -1 | tr -dc 0-9; }
 while pgrep -f "[l]icsar_fetch.py|[l]icsbas_run.py" > /dev/null; do sleep 60; done
 for s in "${Q[@]}"; do
   set -- $s; P="$D/$1_$2"; mkdir -p "$P"
-  while [ "$(free_gb)" -lt 6 ]; do echo "$(date -u +%FT%TZ) waiting: disk $(free_gb) GB"; sleep 600; done
+  grep -q '"completed"' "$P/run_stats.json" 2>/dev/null && touch "$P/licsbas.done"
+  if [ ! -e "$P/licsbas.done" ]; then
+    while g=$($PY disk_guard.py "$1" "$2"); [ "$g" != "OK" ]; do echo "$(date -u +%FT%TZ) $1 $2 $g"; sleep 900; done
+  fi
   if [ ! -e "$P/fetch.done" ]; then
     echo "$(date -u +%FT%TZ) fetch $1 $2"
     if nice -n 10 $PY -W ignore licsar_fetch.py "$1" "$2" --workers 6 > "$P/fetch.log" 2>&1; then touch "$P/fetch.done"; else echo "fetch failed $1 $2"; continue; fi

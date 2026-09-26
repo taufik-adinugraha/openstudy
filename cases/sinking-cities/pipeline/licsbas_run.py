@@ -43,6 +43,63 @@ def steps(ts: str) -> list[tuple[str, list[str]]]:
     ]
 
 
+def run_0203_batched(root, env, logs, stats, stats_path, cmd02, cmd03, batch: int = 250) -> None:
+    """Steps 02 and 03 over batches of pairs (B3a): each batch is converted and GACOS-corrected, then its
+    previews, its fetched GeoTIFFs and its uncorrected float copies are deleted, so only the corrected phase
+    and the coherence of every pair accumulate. Both steps work pair by pair and skip pairs already done, so
+    the batches give the same files as one run."""
+    geoc = root / "GEOC"
+    rec = stats.setdefault("batched_0203", {"batch": batch, "pairs_done": []})
+    done = set(rec["pairs_done"])
+    pairs = sorted(d.name for d in geoc.iterdir() if d.is_dir() and len(d.name) == 17 and d.name[8] == "_"
+                   and (d / f"{d.name}.geo.unw.tif").exists())
+    todo = [p for p in pairs if p not in done]
+    c02 = list(cmd02)
+    c02[c02.index("-i") + 1] = "GEOC_batch"
+    t0 = time.time()
+    bdir = root / "GEOC_batch"
+    for i in range(0, len(todo), batch):
+        chunk = todo[i:i + batch]
+        for p in chunk:                          # a batch interrupted earlier is redone from its inputs
+            for sub in ("GEOCml1", "GEOCml1GACOS"):
+                if (root / sub / p).exists():
+                    shutil.rmtree(root / sub / p)
+        if bdir.exists():
+            shutil.rmtree(bdir)
+        bdir.mkdir()
+        for f in geoc.iterdir():
+            if f.is_file():
+                (bdir / f.name).symlink_to(f.resolve())
+        for p in chunk:
+            (bdir / p).symlink_to((geoc / p).resolve())
+        print(f"[licsbas] steps 02-03, pairs {i + 1}-{i + len(chunk)} of {len(todo)}", flush=True)
+        for sid, c in (("02", c02), ("03", cmd03)):
+            with open(logs / f"step{sid}.log", "a") as lf:
+                rc = subprocess.run(["nice", "-n", "10"] + c, cwd=root, env=env, stdout=lf,
+                                    stderr=subprocess.STDOUT).returncode
+            if rc:
+                stats["steps"][sid] = {"cmd": " ".join(c), "rc": rc, "finished": utcnow(), "status": "failed"}
+                write_json(stats_path, stats)
+                raise SystemExit(f"step {sid} failed (rc {rc}) in batch {i // batch + 1}")
+        for p in chunk:
+            for f in (geoc / p).glob("*.tif"):
+                f.unlink()
+            for f in (root / "GEOCml1" / p).glob("*.unw*"):
+                f.unlink()
+            if (root / "GEOCml1GACOS" / p).exists():
+                for f in (root / "GEOCml1GACOS" / p).glob("*.png"):
+                    f.unlink()
+        done |= set(chunk)
+        rec["pairs_done"] = sorted(done)
+        write_json(stats_path, stats)
+    if bdir.exists():
+        shutil.rmtree(bdir)
+    for sid, c in (("02", cmd02), ("03", cmd03)):
+        stats["steps"][sid] = {"cmd": " ".join(c) + f" (in batches of {batch} pairs)", "rc": 0,
+                               "seconds": round(time.time() - t0), "finished": utcnow(), "status": "ok"}
+    write_json(stats_path, stats)
+
+
 def main() -> None:
     site, track = sys.argv[1], sys.argv[2]
     config.require_gates()
@@ -62,14 +119,13 @@ def main() -> None:
     stats["licsbas_commit"] = subprocess.run(["git", "-C", str(LB), "rev-parse", "--short=7", "HEAD"],
                                              capture_output=True, text=True).stdout.strip()
     assert stats["licsbas_commit"] == P["commit"], stats["licsbas_commit"]
-    for sid, cmd in steps(ts):
-        if stats["steps"].get(sid, {}).get("status") == "ok":
+    steplist = steps(ts)
+    st = stats["steps"]
+    if not (st.get("02", {}).get("status") == "ok" and st.get("03", {}).get("status") == "ok"):
+        run_0203_batched(root, env, logs, stats, stats_path, dict(steplist)["02"], dict(steplist)["03"])
+    for sid, cmd in steplist:
+        if sid in ("02", "03") or stats["steps"].get(sid, {}).get("status") == "ok":
             continue
-        if sid in ("02", "03"):
-            # an interrupted earlier run may have left a half-written file: rebuild the step's output whole
-            outdir = root / ("GEOCml1" if sid == "02" else "GEOCml1GACOS")
-            if outdir.exists():
-                shutil.rmtree(outdir)
         t0 = time.time()
         print(f"[licsbas] {site} {track} step {sid}: {' '.join(cmd)}", flush=True)
         with open(logs / f"step{sid}.log", "w") as lf:
@@ -79,13 +135,6 @@ def main() -> None:
         write_json(stats_path, stats)
         if rc != 0:
             raise SystemExit(f"step {sid} failed (rc {rc}); see {logs / f'step{sid}.log'}")
-        if sid == "03":
-            # B3 storage: the uncorrected float copies are not needed downstream; coherence (.cc) stays because
-            # GEOCml1GACOS links to it
-            for d in (root / "GEOCml1").iterdir():
-                if d.is_dir():
-                    for f in d.glob("*.unw*"):
-                        f.unlink()
     # B3 storage: per-pair files go once the stack is inverted and masked; TS dir and geometry stay
     freed = 0
     for sub in ("GEOC", "GEOCml1", "GEOCml1GACOS"):

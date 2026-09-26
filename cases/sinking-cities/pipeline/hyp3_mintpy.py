@@ -58,7 +58,7 @@ mintpy.load.corFile         = {stack}/*/*_corr.tif
 mintpy.load.demFile         = {g}/*_dem.tif
 mintpy.load.incAngleFile    = {g}/*_lv_theta.tif
 mintpy.load.azAngleFile     = {g}/*_lv_phi.tif
-mintpy.load.waterMaskFile   = {g}/*_water_mask.tif
+mintpy.load.waterMaskFile   = {(str(g) + '/*_water_mask.tif') if any(g.glob('*_water_mask.tif')) else 'no'}
 mintpy.load.compression     = lzf
 mintpy.network.excludeDate12 = {','.join(exclude) if exclude else 'no'}
 mintpy.unwrapError.method   = no
@@ -83,9 +83,14 @@ mintpy.compute.numWorker    = 1
                                 stderr=subprocess.STDOUT).returncode
             if rc:
                 raise SystemExit(f"MintPy {step} failed; see {log}")
+    # storage: the interferogram stack is rebuilt from the kept clipped products whenever needed
+    stack_h5 = work / "inputs" / "ifgramStack.h5"
+    ifg_bytes = stack_h5.stat().st_size if stack_h5.exists() else 0
+    if stack_h5.exists():
+        stack_h5.unlink()
     write_json(work / "run_stats.json", {"site": a.site, "track": a.track, "window": a.window, "started": t0,
                                           "finished": utcnow(), "pairs": len(want), "excluded_loop": len(bad),
-                                          "excluded_out_of_window": len(out_of_window),
+                                          "excluded_out_of_window": len(out_of_window), "ifgram_stack_bytes_deleted": ifg_bytes,
                                           "gacos_share": share, "gacos": "applied after inversion" if share >= 0.90
                                           else "not applied: share below 90%, stack flagged"})
     print(f"[mintpy] {a.site} {a.track} {a.window} done", flush=True)
