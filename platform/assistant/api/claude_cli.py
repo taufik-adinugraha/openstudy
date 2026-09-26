@@ -33,6 +33,11 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent.parent
 
+# CLAUDE_CLI_MODEL, if set, chooses the CLI's model on its own. CLAUDE_MODEL is shared with the API
+# route (claude_api.py), and the two routes are different money: the CLI runs on the author's
+# subscription, the API bills credit. Moving the author to Opus must not silently move paid
+# reader answers to Opus rates too. Set 2026-09-26 to claude-opus-5-5 (needs CLI >= 2.1.28x;
+# 2.1.261 answered "unrecognized_model").
 # Aliases the CLI accepts, cheapest first. Held here so ops/assistant and the endpoint
 # cannot disagree about what is offerable.
 MODELS = ("haiku", "sonnet", "opus")
@@ -129,7 +134,7 @@ def run(prompt: str, model: str | None = None, timeout: int | None = None,
     exe = binary()
     if not exe:
         return {"error": "claude CLI not found on this machine"}
-    model = (model or os.environ.get("CLAUDE_MODEL") or "sonnet").strip()
+    model = (model or os.environ.get("CLAUDE_CLI_MODEL") or os.environ.get("CLAUDE_MODEL") or "sonnet").strip()
     CWD.mkdir(parents=True, exist_ok=True)
 
     env = dict(os.environ)
@@ -283,7 +288,7 @@ def stream(prompt: str, model: str | None = None, timeout: int | None = None,
     if not exe:
         yield ("error", "claude CLI not found on this machine")
         return
-    model = (model or os.environ.get("CLAUDE_MODEL") or "sonnet").strip()
+    model = (model or os.environ.get("CLAUDE_CLI_MODEL") or os.environ.get("CLAUDE_MODEL") or "sonnet").strip()
     CWD.mkdir(parents=True, exist_ok=True)
 
     env = dict(os.environ)
