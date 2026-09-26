@@ -184,4 +184,16 @@ DECISIONS = [
              "valid group is the closest set to the pre-registered one that the service can process."),
      "internal": ("hyp3_plan.valid_group (burst2safe 2.0.3 Safe.check_group_validity); plan v2 in data/hyp3_plan_v2.json; "
                   "hyp3_submit reads v2; retries of 172A use v2 granule lists.")},
+
+    {"id": "B3b", "date": "2026-09-26", "amends": "B3", "before": "LiCSBAS's loop-closure step was run on a whole frame",
+     "choice": (
+         "Memory only; no number changes. LiCSBAS's loop-closure step, at the pinned version, builds three arrays of "
+         "pixels by pixels by interferograms, 1.65 GB for the Jakarta ascending frame, more than the memory the "
+         "research computer can spare. The step now runs unchanged, with those three arrays kept in files on disk "
+         "rather than in memory. On a 150-pair part of the Jakarta ascending frame, all 27 result files of the step "
+         "were byte-for-byte identical with and without this change."),
+     "why": "Without it the step cannot run on this computer; the check shows it changes nothing but memory.",
+     "internal": ("licsbas12_lowmem.py (numpy.zeros/full for 3-D arrays over 5e7 cells -> Fortran-order np.memmap in "
+                  "<frame>/cubes, removed at exit); equivalence test in data/licsbas/_s12test (TSa plain vs TSb wrapped: "
+                  "0 of 27 non-png files differ; peaks 614 MB and 581 MB on the subset).")},
 ]
