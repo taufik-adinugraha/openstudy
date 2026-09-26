@@ -152,7 +152,9 @@ def check_all() -> dict:
                    " (CC BY 4.0)"},
         "sites": {}}
     for key, site in config.SITES.items():
-        rec = {"phase": site["phase"], "discs": [], "require_site": "ok"}
+        rec = {"phase": site["phase"], "discs": [], "require_site": "ok",
+               "amended": [a["date"] for a in getattr(config, "AMENDMENTS", []) if a["site"] == key
+                           and a["field"] == "reference"] or None}
         try:
             config.require_site(key)
         except SystemExit as e:

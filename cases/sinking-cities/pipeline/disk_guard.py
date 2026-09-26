@@ -1,6 +1,6 @@
 """Prints OK when a LiCSAR frame may start processing. Free disk must cover the frame's own working space
-(every pair's corrected phase and coherence, 5 bytes a pixel, plus the displacement cube, plus 1 GB) and
-room for every HyP3 product still to download (6 MB a clipped pair), because HyP3 products expire and
+(every pair's corrected phase and coherence, 5 bytes a pixel, plus the displacement cube, plus 1 GB), 3 GB that
+always stay free, and room for every HyP3 product still to download (6 MB a clipped pair), because HyP3 products expire and
 LiCSAR files do not.
 
     python disk_guard.py SITE TRACK
@@ -22,6 +22,6 @@ jobs = config.DATA / "hyp3_jobs.jsonl"
 fet = config.DATA / "hyp3" / "fetched.jsonl"
 n_jobs = sum(1 for _ in open(jobs)) if jobs.exists() else 0
 n_done = sum(1 for ln in open(fet) if json.loads(ln).get("status") in ("fetched", "had", "failed")) if fet.exists() else 0
-need = frame_gb + 0.006 * max(0, n_jobs - n_done) + 1.0
+need = frame_gb + 0.006 * max(0, n_jobs - n_done) + 3.0     # at least 3 GB stays free after the frame
 free = shutil.disk_usage("/").free / 1e9
 print("OK" if free >= need else f"WAIT free {free:.1f} GB < need {need:.1f} GB (frame {frame_gb:.1f})")

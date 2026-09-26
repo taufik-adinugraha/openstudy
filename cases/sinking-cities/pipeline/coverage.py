@@ -18,10 +18,7 @@ import config
 from common import utcnow, write_json
 
 D = config.DATA
-STOPPED = {"mekong": "a reference area failed the land-cover check (R1, R3); replacements proposed",
-           "pekalongan": "a reference area failed the land-cover check (R1, R3); replacements proposed",
-           "hanoi": "a reference area failed the land-cover check (R3); replacement proposed",
-           "phnom_penh": "no reference areas named yet; proposals made"}
+STOPPED: dict = {}          # the four stopped sites resumed after the dated amendment of 2026-09-26 (config.AMENDMENTS)
 TODAY = dt.date.today()
 
 
@@ -112,7 +109,9 @@ def main() -> None:
            "sites": {}}
     for key, site in config.SITES.items():
         srec = {"name": site["name"], "phase": site["phase"], "status": "stopped" if key in STOPPED else "active",
-                "stopped_because": STOPPED.get(key), "discs": [], "tracks": {}}
+                "stopped_because": STOPPED.get(key), "discs": [], "tracks": {},
+                "reference_amended": [a["date"] for a in getattr(config, "AMENDMENTS", []) if a["site"] == key
+                                      and a["field"] == "reference"] or None}
         for d in discs.get(key, {}).get("discs", []):
             srec["discs"].append({k: d.get(k) for k in ("id", "kind", "name", "lon", "lat", "status", "stable_cells",
                                                          "n_cells", "farmland_share", "height_median_m",

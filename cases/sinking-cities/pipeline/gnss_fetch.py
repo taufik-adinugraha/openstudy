@@ -19,7 +19,7 @@ OUT = config.DATA / "gnss"
 TENV3 = "https://geodesy.unr.edu/gps_timeseries/IGS20/tenv3/IGS20/{}.tenv3"
 STEPS = "https://geodesy.unr.edu/NGLStationPages/steps.txt"
 SUSILO_SRC = config.REPO / "cases" / "jakarta-sinking" / "data" / "raw" / "gnss"
-STOPPED = ("mekong", "pekalongan", "hanoi", "phnom_penh")
+SKIP_ROLES = ("outside",)     # records that end before 2017 are not fetched
 
 
 def sha(b: bytes) -> str:
@@ -27,19 +27,34 @@ def sha(b: bytes) -> str:
 
 
 def main() -> None:
+    import json
+    import sys
+    only = sys.argv[1:]                      # site keys; default every site
     (OUT / "ngl").mkdir(parents=True, exist_ok=True)
     (OUT / "susilo").mkdir(parents=True, exist_ok=True)
-    man = {"written": utcnow(), "stopped_sites_not_fetched": list(STOPPED), "steps": {}, "stations": {}}
+    mf = OUT / "manifest.json"
+    man = json.loads(mf.read_text()) if mf.exists() else {"steps": {}, "stations": {}}
+    man.pop("stopped_sites_not_fetched", None)
+    man["written"] = utcnow()
+    man["skipped_roles"] = list(SKIP_ROLES)
     r = requests.get(STEPS, timeout=120)
     r.raise_for_status()
     (OUT / "ngl" / "steps.txt").write_bytes(r.content)
+    man.setdefault("steps_history", [])
+    if man.get("steps"):
+        man["steps_history"].append(man["steps"])
     man["steps"] = {"url": STEPS, "downloaded": utcnow(), "bytes": len(r.content), "sha256": sha(r.content)}
     steps_lines = r.text.splitlines()
     for key, site in config.SITES.items():
-        if key in STOPPED:
+        if only and key not in only:
             continue
         for st, g in site["gnss"].items():
             rec = {"site": key, "src": g["src"], "role": g["role"]}
+            if g["role"] in SKIP_ROLES:
+                rec["skipped"] = f"role {g['role']}: record ends before 2017"
+                man["stations"][st] = rec
+                print(st, rec["skipped"], flush=True)
+                continue
             if g["src"] == "ngl":
                 u = TENV3.format(st)
                 resp = requests.get(u, timeout=120)

@@ -6,7 +6,7 @@
 cd "$(dirname "$0")"
 PY=../.venv/bin/python
 Q=("jakarta 98A" "jakarta 47D" "semarang_demak 127A" "semarang_demak 76D" "manila 32D"
-   "surabaya 54A" "surabaya 3D" "bandung 98A" "bandung 149D")
+   "surabaya 54A" "surabaya 3D" "bandung 98A" "bandung 149D" "pekalongan 25A")
 D=../data/licsbas
 while pgrep -f "[l]icsar_fetch.py|[l]icsbas_run.py" > /dev/null; do sleep 60; done
 run_frame() {   # $1 site $2 track $3 block(1)/try(0)
