@@ -67,4 +67,21 @@ DECISIONS = [
      "why": ("Config states the chain rule, pair rule, bursts and network in words; these are the operational readings, "
              "fixed before any listing is used for processing. The submission order follows the brief's priorities "
              "(phase 1 first) and keeps each stack whole so no inversion runs on half a network.")},
+    {"id": "B3", "date": "2026-09-26", "before": "the first LiCSBAS run",
+     "choice": (
+         "LiCSBAS invocation at a145e6c (licsbas_run.py): step 02 -n 1 --n_para 2; step 03 -g GACOS --n_para 2 (no "
+         "--fillhole); step 11 -c 0.05 -u 0.3 --minbtemp 11; step 12 -l 1.5 --n_para 2, no --nullify, no --ref_approx; "
+         "step 13 --inv_alg LS --gamma 1e-4 --mem_size 400 --n_para 2; step 14 --mem_size 400; step 15 -c 0.05 -u 1.5 "
+         "-v 100 -T 1 -g 10 -s 5 -i 50 -l 5 -r 2 --noautoadjust; no step 16. Settings config does not fix and that do "
+         "not change any number: step 14's patch size (400 MB instead of its 4,000 MB default, for the VM's memory), "
+         "--nopngs in steps 12 and 13 (preview images only), one BLAS thread per process, nice 10. Step 13's "
+         "--n_unw_r_thre stays at its default (1 for C-band). LiCSBAS's own reference (12ref.txt, chosen by step 12) "
+         "is used only as the inversion's intermediate reference, as the software requires; no product of this case is "
+         "published or scored against it: every series is re-referenced by REFERENCE_RULE afterwards (config: 'never "
+         "used'). Storage, no effect on results: after step 03 the uncorrected GEOCml1/*.unw copies are deleted "
+         "(coherence kept); after step 15 every per-pair file (GEOC/<pair>/*.tif, GEOCml1*/<pair>/*) is deleted and "
+         "TS_GEOCml1GACOS/ plus the geometry files (E, N, U, hgt, EQA.dem_par, slc.mli.par, baselines) are kept. "
+         "Everything deleted can be fetched again from LiCSAR (no expiry) and rebuilt by steps 02-03; HyP3 products, "
+         "which expire, are kept clipped."),
+     "why": "The VM has about 1.2 GB for this case; everything that changes a result is config's, unchanged."},
 ]

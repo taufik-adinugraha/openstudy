@@ -1,0 +1,107 @@
+"""LiCSBAS steps 02, 03, 11-15 on a fetched clip, with the parameters PROCESSING['licsbas'] fixes (commit a145e6c).
+
+    python licsbas_run.py SITE TRACK
+
+Runs in data/licsbas/<site>_<track>/, one step after another, logs per step, stops at the first failure.
+Writes run_stats.json. No reference is chosen here: LiCSBAS's internal reference (12ref) only serves the
+inversion's intermediate referencing; REFERENCE_RULE re-references the product afterwards (decision B3).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+
+import config
+from common import utcnow, write_json
+
+LB = config.REPO / "cases" / "jakarta-sinking" / "tools" / "LiCSBAS"
+P = config.PROCESSING["licsbas"]
+
+
+def steps(ts: str) -> list[tuple[str, list[str]]]:
+    s11, s12, s13, s15 = P["step11"], P["step12"], P["step13"], P["step15"]
+    assert s12["nullify"] is False and P["step16"] is None
+    return [
+        ("02", ["LiCSBAS02_ml_prep.py", "-i", "GEOC", "-o", "GEOCml1", "-n", "1", "--n_para", "2"]),
+        ("03", ["LiCSBAS03op_GACOS.py", "-i", "GEOCml1", "-o", "GEOCml1GACOS", "-g", "GACOS", "--n_para", "2"]),
+        ("11", ["LiCSBAS11_check_unw.py", "-d", "GEOCml1GACOS", "-t", ts, "-c", str(s11["c"]), "-u", str(s11["u"]),
+                "--minbtemp", str(s11["minbtemp_days"])]),
+        ("12", ["LiCSBAS12_loop_closure.py", "-d", "GEOCml1GACOS", "-t", ts, "-l", str(s12["loop_thre_rad"]),
+                "--n_para", "2", "--nopngs"]),
+        ("13", ["LiCSBAS13_sb_inv.py", "-d", "GEOCml1GACOS", "-t", ts, "--inv_alg", s13["inv_alg"],
+                "--gamma", str(s13["gamma"]), "--mem_size", str(s13["mem_size_mb"]), "--n_para", str(s13["n_para"]),
+                "--nopngs"]),
+        ("14", ["LiCSBAS14_vel_std.py", "-t", ts, "--mem_size", str(s13["mem_size_mb"])]),
+        ("15", ["LiCSBAS15_mask_ts.py", "-t", ts, "-c", str(s15["c"]), "-u", str(s15["u"]), "-v", str(s15["v"]),
+                "-T", str(s15["T"]), "-g", str(s15["g"]), "-s", str(s15["s"]), "-i", str(s15["i"]),
+                "-l", str(s15["l"]), "-r", str(s15["r"])] + (["--noautoadjust"] if s15["noautoadjust"] else [])),
+    ]
+
+
+def main() -> None:
+    site, track = sys.argv[1], sys.argv[2]
+    config.require_gates()
+    config.require_site(site)
+    root = config.DATA / "licsbas" / f"{site}_{track}"
+    ts = "TS_GEOCml1GACOS"
+    logs = root / "logs"
+    logs.mkdir(exist_ok=True)
+    env = dict(os.environ)
+    venv_bin = str(config.ROOT / ".venv" / "bin")
+    env["PATH"] = f"{venv_bin}:{LB / 'bin'}:{env['PATH']}"
+    env["PYTHONPATH"] = str(LB / "LiCSBAS_lib")
+    env.update({"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
+                "MPLBACKEND": "Agg", "PYTHONWARNINGS": "ignore"})
+    stats_path = root / "run_stats.json"
+    stats = json.loads(stats_path.read_text()) if stats_path.exists() else {"site": site, "track": track, "steps": {}}
+    stats["licsbas_commit"] = subprocess.run(["git", "-C", str(LB), "rev-parse", "--short=7", "HEAD"],
+                                             capture_output=True, text=True).stdout.strip()
+    assert stats["licsbas_commit"] == P["commit"], stats["licsbas_commit"]
+    for sid, cmd in steps(ts):
+        if stats["steps"].get(sid, {}).get("status") == "ok":
+            continue
+        t0 = time.time()
+        print(f"[licsbas] {site} {track} step {sid}: {' '.join(cmd)}", flush=True)
+        with open(logs / f"step{sid}.log", "w") as lf:
+            rc = subprocess.run(["nice", "-n", "10"] + cmd, cwd=root, env=env, stdout=lf, stderr=subprocess.STDOUT).returncode
+        stats["steps"][sid] = {"cmd": " ".join(cmd), "rc": rc, "seconds": round(time.time() - t0),
+                               "finished": utcnow(), "status": "ok" if rc == 0 else "failed"}
+        write_json(stats_path, stats)
+        if rc != 0:
+            raise SystemExit(f"step {sid} failed (rc {rc}); see {logs / f'step{sid}.log'}")
+        if sid == "03":
+            # B3 storage: the uncorrected float copies are not needed downstream; coherence (.cc) stays because
+            # GEOCml1GACOS links to it
+            for d in (root / "GEOCml1").iterdir():
+                if d.is_dir():
+                    for f in d.glob("*.unw*"):
+                        f.unlink()
+    # B3 storage: per-pair files go once the stack is inverted and masked; TS dir and geometry stay
+    freed = 0
+    for sub in ("GEOC", "GEOCml1", "GEOCml1GACOS"):
+        base = root / sub
+        if not base.exists():
+            continue
+        for d in base.iterdir():
+            if d.is_dir() and len(d.name) == 17 and d.name[8] == "_":
+                for f in d.iterdir():
+                    freed += f.lstat().st_size
+                    f.unlink()
+                d.rmdir()
+    stats["bytes_freed_after_step15"] = freed
+    info = root / ts / "info"
+    stats["completed"] = utcnow()
+    for fn in ("11bad_ifg.txt", "12bad_ifg.txt", "13used_image.txt", "11ifg_stats.txt"):
+        f = info / fn
+        if f.exists():
+            stats[fn] = sum(1 for ln in f.read_text().splitlines() if ln.strip() and not ln.startswith("#"))
+    write_json(stats_path, stats)
+    print(f"[licsbas] {site} {track} done", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,132 @@
+"""HyP3 plan: bursts, dates, pairs and credits per stack (config PROCESSING['hyp3'], decision B2).
+
+Uses the ASF burst search (anonymous) and HyP3's public cost table. Submits nothing. Writes
+data/hyp3_plan.json with every pair's reference and secondary burst granules, so the submitter only reads it.
+
+    python hyp3_plan.py
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+from collections import defaultdict
+
+import asf_search as asf
+import requests
+from shapely.geometry import box
+
+import config
+from common import clip_box, utcnow, write_json
+
+OUT = config.DATA / "hyp3_plan.json"
+TODAY = dt.date(2026, 9, 26)
+STOPPED = {"mekong": "disc check failed (R1, R3)", "pekalongan": "disc check failed (R1, R3)",
+           "hanoi": "disc check failed (R3)", "phnom_penh": "no reference discs named"}
+
+
+def stacks() -> list[dict]:
+    """Every HyP3 stack the chain rule and the monitor call for, in B2's submission order."""
+    chains = json.loads((config.DATA / "chains.json").read_text())["sites"]
+    hist, mon1, p2 = [], [], []
+    for key, site in config.SITES.items():
+        if key in STOPPED:
+            continue
+        for trk in site["tracks"]:
+            ch = chains.get(key, {}).get(trk, {}).get("chain")
+            if ch is None:
+                ch = "hyp3" if str(site["chain"].get(trk, "")).startswith("hyp3") else "licsar"
+            if ch == "hyp3":
+                (hist if site["phase"] == 1 else p2).append(
+                    {"site": key, "track": trk, "kind": "history+monitor", "start": config.HISTORY[0],
+                     "end": TODAY.isoformat()})
+            else:
+                (mon1 if site["phase"] == 1 else p2).append(
+                    {"site": key, "track": trk, "kind": "monitor", "start": config.MONITOR_STACK_START,
+                     "end": TODAY.isoformat()})
+    order = {("bangkok", "62D"): 0, ("bangkok", "172A"): 1, ("hcmc", "18D"): 2, ("hcmc", "128A"): 3,
+             ("manila", "142A"): 4, ("jakarta", "98A"): 5, ("jakarta", "47D"): 6,
+             ("semarang_demak", "127A"): 7, ("semarang_demak", "76D"): 8, ("manila", "32D"): 9}
+    allst = hist + mon1 + p2
+    allst.sort(key=lambda s: (order.get((s["site"], s["track"]), 100), s["site"], s["track"]))
+    return allst
+
+
+def burst_search(clip, track: str, start: str, end: str) -> list:
+    rel = int(track[:-1])
+    fd = asf.FLIGHT_DIRECTION.ASCENDING if track.endswith("A") else asf.FLIGHT_DIRECTION.DESCENDING
+    res = asf.search(dataset=asf.DATASET.SLC_BURST, intersectsWith=box(*clip).wkt, relativeOrbit=rel,
+                     flightDirection=fd, polarization=asf.POLARIZATION.VV, beamMode=asf.BEAMMODE.IW,
+                     start=f"{start}T00:00:00Z", end=f"{end}T23:59:59Z")
+    return [r.properties for r in res]
+
+
+def network(dates: list[str], n: int = 3, min_days: int = 12) -> list[tuple[str, str]]:
+    ds = sorted(dates)
+    dd = [dt.date.fromisoformat(d) for d in ds]
+    pairs = []
+    for j, d in enumerate(dd):
+        earlier = [i for i in range(j) if (d - dd[i]).days >= min_days]
+        for i in sorted(earlier, key=lambda i: (d - dd[i]).days)[:n]:
+            pairs.append((ds[i], ds[j]))
+    return pairs
+
+
+def contiguous(ids: list[str]) -> bool:
+    """fullBurstID 'TTT_NNNNNN_IWk': per swath the burst numbers must run without a hole; swaths adjacent."""
+    by_sw = defaultdict(list)
+    for b in ids:
+        _, num, sw = b.split("_")
+        by_sw[sw].append(int(num))
+    ok = all(sorted(v) == list(range(min(v), max(v) + 1)) for v in by_sw.values())
+    sws = sorted(int(s[-1]) for s in by_sw)
+    return ok and sws == list(range(sws[0], sws[-1] + 1))
+
+
+def main() -> None:
+    cost = requests.get("https://hyp3-api.asf.alaska.edu/costs", timeout=60).json()["INSAR_ISCE_MULTI_BURST"]
+    table = cost["cost_table"]["20x4"]
+    out = {"written": utcnow(), "rule": "config PROCESSING['hyp3'] via decisions.B2", "job": "INSAR_ISCE_MULTI_BURST",
+           "looks": "20x4", "apply_water_mask": False, "cost_table_20x4": table, "stopped_sites": STOPPED,
+           "stacks": []}
+    for st in stacks():
+        clip = clip_box(st["site"])
+        print(f"[plan] {st['site']} {st['track']} {st['kind']} {st['start']}..{st['end']} clip={clip}", flush=True)
+        props = burst_search(clip, st["track"], st["start"], st["end"])
+        by_date: dict = defaultdict(dict)
+        for p in props:
+            d = p["startTime"][:10]
+            fb = p["burst"]["fullBurstID"]
+            by_date[d][fb] = p["sceneName"]
+        ids = sorted({fb for v in by_date.values() for fb in v})
+        full = sorted(d for d, v in by_date.items() if set(v) == set(ids))
+        partial = {d: sorted(set(ids) - set(v)) for d, v in by_date.items() if set(v) != set(ids)}
+        pairs = network(full)
+        nb = len(ids)
+        cpp = table.get(str(nb)) if nb <= 15 else None
+        hist_end = config.HISTORY[1]
+        rec = dict(st, clip=clip, burst_ids=ids, n_bursts=nb, contiguous=contiguous(ids) if ids else False,
+                   credits_per_pair=cpp, dates_all=len(by_date), dates_full=len(full),
+                   dates_partial=partial, dates_per_year={},
+                   n_pairs=len(pairs), credits=None if cpp is None else cpp * len(pairs))
+        for d in full:
+            rec["dates_per_year"][d[:4]] = rec["dates_per_year"].get(d[:4], 0) + 1
+        if st["kind"] == "history+monitor":
+            rec["n_pairs_history"] = sum(1 for a, b in pairs if b <= hist_end)
+            rec["n_pairs_monitor_extension"] = sum(1 for a, b in pairs if b > hist_end)
+        rec["pairs"] = [{"ref_date": a, "sec_date": b,
+                         "reference": [by_date[a][fb] for fb in ids], "secondary": [by_date[b][fb] for fb in ids]}
+                        for a, b in pairs]
+        out["stacks"].append(rec)
+        print(f"   bursts={nb} contiguous={rec['contiguous']} dates={len(by_date)} full={len(full)} "
+              f"pairs={len(pairs)} credits/pair={cpp} credits={rec['credits']} per_year={rec['dates_per_year']}",
+              flush=True)
+        write_json(OUT, out)
+    tot = sum(s["credits"] or 0 for s in out["stacks"])
+    out["total_credits"] = tot
+    write_json(OUT, out)
+    print(f"[plan] total credits {tot}")
+
+
+if __name__ == "__main__":
+    main()
