@@ -19,7 +19,7 @@ from shapely.geometry import box
 import config
 from common import clip_box, utcnow, write_json
 
-OUT = config.DATA / "hyp3_plan.json"
+OUT = config.DATA / "hyp3_plan_v2.json"   # v1 (26 Sep, before the burst-group rule) is data/hyp3_plan.json
 TODAY = dt.date(2026, 9, 26)
 STOPPED = {"mekong": "disc check failed (R1, R3)", "pekalongan": "disc check failed (R1, R3)",
            "hanoi": "disc check failed (R3)", "phnom_penh": "no reference discs named"}
@@ -83,6 +83,41 @@ def contiguous(ids: list[str]) -> bool:
     return ok and sws == list(range(sws[0], sws[-1] + 1))
 
 
+def valid_group(ids: list[str]) -> list[str]:
+    """Smallest burst group containing ids that HyP3's burst2safe accepts: per swath a contiguous run, and for
+    adjacent swaths first and last burst numbers within 1 of each other (burst2safe 2.0.3 check_group_validity).
+    Ranges are only widened, to a fixed point."""
+    trk = ids[0].split("_")[0]
+    rng = {}
+    for b in ids:
+        _, num, sw = b.split("_")
+        lo, hi = rng.get(sw, (int(num), int(num)))
+        rng[sw] = (min(lo, int(num)), max(hi, int(num)))
+    sws = sorted(rng)
+    sws = [f"IW{k}" for k in range(int(sws[0][-1]), int(sws[-1][-1]) + 1)]
+    for sw in sws:                                  # a swath between two used swaths joins the group
+        if sw not in rng:
+            nb = [rng[x] for x in rng]
+            rng[sw] = (min(a for a, _ in nb), max(b for _, b in nb))
+    changed = True
+    while changed:
+        changed = False
+        for a, b in zip(sws, sws[1:]):
+            (sa, ea), (sb, eb) = rng[a], rng[b]
+            if sa - sb > 1:
+                sa = sb + 1
+            elif sb - sa > 1:
+                sb = sa + 1
+            if ea < eb - 1:
+                ea = eb - 1
+            elif eb < ea - 1:
+                eb = ea - 1
+            if (sa, ea) != rng[a] or (sb, eb) != rng[b]:
+                rng[a], rng[b] = (sa, ea), (sb, eb)
+                changed = True
+    return sorted(f"{trk}_{n:06d}_{sw}" for sw in sws for n in range(rng[sw][0], rng[sw][1] + 1))
+
+
 def main() -> None:
     cost = requests.get("https://hyp3-api.asf.alaska.edu/costs", timeout=60).json()["INSAR_ISCE_MULTI_BURST"]
     table = cost["cost_table"]["20x4"]
@@ -98,14 +133,23 @@ def main() -> None:
             d = p["startTime"][:10]
             fb = p["burst"]["fullBurstID"]
             by_date[d][fb] = p["sceneName"]
-        ids = sorted({fb for v in by_date.values() for fb in v})
-        full = sorted(d for d, v in by_date.items() if set(v) == set(ids))
-        partial = {d: sorted(set(ids) - set(v)) for d, v in by_date.items() if set(v) != set(ids)}
+        touch = sorted({fb for v in by_date.values() for fb in v})
+        ids = valid_group(touch) if touch else []
+        extra = sorted(set(ids) - set(touch))
+        if extra:                                   # bursts added to make the group valid do not touch the clip
+            res = asf.search(dataset=asf.DATASET.SLC_BURST, fullBurstID=extra, polarization=asf.POLARIZATION.VV,
+                             start=f"{st['start']}T00:00:00Z", end=f"{st['end']}T23:59:59Z")
+            for r in res:
+                p = r.properties
+                by_date[p["startTime"][:10]][p["burst"]["fullBurstID"]] = p["sceneName"]
+        full = sorted(d for d, v in by_date.items() if set(v) >= set(ids))
+        partial = {d: sorted(set(ids) - set(v)) for d, v in by_date.items() if not set(v) >= set(ids)}
         pairs = network(full)
         nb = len(ids)
         cpp = table.get(str(nb)) if nb <= 15 else None
         hist_end = config.HISTORY[1]
-        rec = dict(st, clip=clip, burst_ids=ids, n_bursts=nb, contiguous=contiguous(ids) if ids else False,
+        rec = dict(st, clip=clip, burst_ids=ids, bursts_touching_clip=touch, bursts_added_for_validity=extra,
+                   n_bursts=nb, contiguous=contiguous(ids) if ids else False,
                    credits_per_pair=cpp, dates_all=len(by_date), dates_full=len(full),
                    dates_partial=partial, dates_per_year={},
                    n_pairs=len(pairs), credits=None if cpp is None else cpp * len(pairs))

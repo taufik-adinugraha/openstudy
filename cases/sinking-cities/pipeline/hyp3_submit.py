@@ -14,7 +14,7 @@ import os
 import config
 from common import load_env, utcnow, write_json
 
-PLAN = config.DATA / "hyp3_plan.json"
+PLAN = config.DATA / "hyp3_plan_v2.json"   # decision B4b: valid burst groups
 JOBS = config.DATA / "hyp3_jobs.jsonl"
 BATCH = 50
 

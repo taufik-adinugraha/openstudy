@@ -31,7 +31,7 @@ def main() -> None:
     stack = config.DATA / "hyp3" / f"{a.site}_{a.track}"
     start, end = (config.HISTORY if a.window == "history" else (config.MONITOR_STACK_START, "2099-12-31"))
     s8, e8 = start.replace("-", ""), end.replace("-", "")
-    plan = json.loads((config.DATA / "hyp3_plan.json").read_text())
+    plan = json.loads((config.DATA / "hyp3_plan_v2.json").read_text())
     st = next(s for s in plan["stacks"] if s["site"] == a.site and s["track"] == a.track)
     want = {f"{p['ref_date'].replace('-', '')}_{p['sec_date'].replace('-', '')}" for p in st["pairs"]
             if p["ref_date"].replace("-", "") >= s8 and p["sec_date"].replace("-", "") <= e8}

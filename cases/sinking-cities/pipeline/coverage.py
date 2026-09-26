@@ -80,7 +80,7 @@ def gnss_windows(site: str, man: dict) -> dict:
 def main() -> None:
     chains = (load("chains.json") or {}).get("sites", {})
     discs = (load("discs.json") or {}).get("sites", {})
-    plan = load("hyp3_plan.json") or {"stacks": []}
+    plan = load("hyp3_plan_v2.json") or load("hyp3_plan.json") or {"stacks": []}
     gman = load("gnss/manifest.json") or {}
     jobs = [json.loads(ln) for ln in (D / "hyp3_jobs.jsonl").read_text().splitlines()] if (D / "hyp3_jobs.jsonl").exists() else []
     fetched = [json.loads(ln) for ln in (D / "hyp3" / "fetched.jsonl").read_text().splitlines()] if (D / "hyp3" / "fetched.jsonl").exists() else []

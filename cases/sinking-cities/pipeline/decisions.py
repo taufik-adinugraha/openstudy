@@ -170,4 +170,18 @@ DECISIONS = [
      "why": ("Without a rule for failed orders a stack could never count as complete; one retry recovers passing "
              "service errors without letting failures crowd out the next month's stacks."),
      "internal": "hyp3_submit.py --retry-failed; hyp3_mintpy completeness = planned pairs minus pairs with >= 2 failed jobs."},
+
+    {"id": "B4b", "date": "2026-09-26", "amends": "B2", "before": "any HyP3 order after the first month's",
+     "choice": (
+         "HyP3 accepts a multi-burst order only if its bursts form a valid group: in each swath an unbroken run, and "
+         "in neighbouring swaths first and last bursts that differ by at most one. The pre-registration asks for every "
+         "burst that touches the processing area; that set is now widened to the smallest valid group that contains "
+         "it, and the cost follows the larger group. Disclosed: the first month's 457 orders for Bangkok's ascending "
+         "track 172A used the touching bursts only, which do not form a valid group; HyP3 accepted and charged them "
+         "(2,285 credits) and every one failed without a product. Their pairs are ordered again with the valid group "
+         "(14 bursts, 10 credits a pair)."),
+     "why": ("The burst rule was checked against the service's own validity test only after the orders failed; the "
+             "valid group is the closest set to the pre-registered one that the service can process."),
+     "internal": ("hyp3_plan.valid_group (burst2safe 2.0.3 Safe.check_group_validity); plan v2 in data/hyp3_plan_v2.json; "
+                  "hyp3_submit reads v2; retries of 172A use v2 granule lists.")},
 ]
