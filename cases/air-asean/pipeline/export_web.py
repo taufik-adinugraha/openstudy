@@ -137,6 +137,9 @@ READER_TITLE = {
     "G-A9": "A low-cost sensor correction learned in Bangkok works elsewhere",
     "G-A10": "NO2 in Thai provinces the model has not seen",
 }
+# reader text says "days above Thailand's 24-hour standard"; the registered name stays when it is quoted
+PLAIN_Q = {"G-A8": {"short": "days above Thailand's 24-hour standard",
+                    "q": "Does it catch days above Thailand's 24-hour standard better than GEOS-CF?"}}
 TESTED = {"G-A1": "the boosted trees; the simple correction by the same rule", "G-A2": "both trained models",
           "G-A3": "the boosted trees", "G-A4": "the boosted-tree range models", "G-A5": "the boosted trees",
           "G-A6": "the boosted trees", "G-A7": "the boosted trees", "G-A8": "the boosted trees",
@@ -383,7 +386,8 @@ def reader_findings(C: dict, AR: dict, pct: int) -> dict:
     k = g["cities_in_band"]
     out["G-A4"] = (f"The ranges miss far more often than promised. Each is meant to hold the measured value on {pct}% of days; "
                    f"averaged over the cities, they held it on {pc(g['pooled_coverage'])}. "
-                   f"{cap(of(k, g['cities']))} {'city was' if k == 1 else 'cities were'} between {pc(lo)} and {pc(hi)}.")
+                   + (f"Only one of the {word(g['cities'])} cities was" if k == 1 else f"{cap(of(k, g['cities']))} cities were")
+                   + f" between {pc(lo)} and {pc(hi)}.")
     g = C["G-A5"]
     t = g["top_over_bottom"]
     out["G-A5"] = ((f"Being unlike Thailand did not mark out worse days: " if t <= 1 else
@@ -622,7 +626,7 @@ def main() -> None:
     for g in config.GATES:
         c = checks[g["id"]]
         e = {k: c.get(k) for k in ("id", "name", "rule", "threshold", "outcome", "status", "not_testable_reason", "computed")}
-        e.update(words=W.OUTCOME_WORDS[c["outcome"]], plain=W.CHECK_PLAIN[g["id"]], finding=W.finding(c),
+        e.update(words=W.OUTCOME_WORDS[c["outcome"]], plain={**W.CHECK_PLAIN[g["id"]], **PLAIN_Q.get(g["id"], {})}, finding=W.finding(c).replace("unhealthy days", "days above Thailand's 24-hour standard"),
                  reader_finding=RF[g["id"]], reader_title=READER_TITLE[g["id"]].format(pct=pct), tested=TESTED[g["id"]],
                  m1_beside=m1_beside.get(g["id"]), sensitivities=c.get("sensitivities") or [],
                  runs=[{"computed": h["computed"], "outcome": h["outcome"]} for h in c.get("run_history") or []])
