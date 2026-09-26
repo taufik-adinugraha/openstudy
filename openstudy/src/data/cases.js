@@ -47,7 +47,7 @@ export const CASES = [
     operational: {
       verdict: "deployable with limits",
       scope: "the map of which neighbourhoods sit below the line — not flood prediction",
-      blocker: "The registered check that failed is the one that would matter most for planning: ranking neighbourhoods by how fast they are sinking does not predict where floods have actually been recorded. One further check is still unresolved.",
+      blocker: "The check set in advance that failed is the one that would matter most for planning: ranking neighbourhoods by how fast they are sinking does not predict where floods have actually been recorded. One further check is still unresolved.",
       needs: "Nothing for the descriptive map, which is a measurement rather than a forecast. Ranking flood risk with it needs the failed check to pass first.",
     },
     dash: "The map",
@@ -66,8 +66,8 @@ export const CASES = [
     operational: {
       verdict: "feasibility only",
       scope: "none of it yet",
-      blocker: "Two of four checks failed, on the timetable and on the network. The external comparison never ran — it needs live Google Routes calls that were not authorised.",
-      needs: "The two failed checks passing, and an authorised routing comparison. GTFS feeds change without notice, so operational use also needs feed-drift monitoring nobody has built.",
+      blocker: "Two of four checks failed, on the timetable and on the network. The comparison with an outside routing service was not run: it needs paid Google Routes queries, which were not used.",
+      needs: "The two failed checks passing, and a comparison with an outside routing service. Timetable files change without notice, so daily use would also need a check that notices when they change.",
     },
   },
   {
@@ -83,7 +83,7 @@ export const CASES = [
       verdict: "deployable with limits",
       scope: "next-day ignition risk. NOT attribution — where the smoke came from must not be used to name a province.",
       blocker: "The attribution check failed: the modelled direction agrees with where the smoke actually came from on fewer days than the bar set in advance required. A second check, replaying past seasons for severity, also failed.",
-      needs: "A rebuilt ingest. Today it backfills whole seasons, and a queue bug in this pipeline once cost three years of data before anyone noticed.",
+      needs: "A data feed that updates every day. Today the data is loaded a whole season at a time, and a fault in that loading once lost three years of data before it was noticed.",
     },
   },
   {
@@ -97,9 +97,9 @@ export const CASES = [
     // because a judgement written into ten templates drifts.
     operational: {
       verdict: "feasibility only",
-      scope: "none — the model surface is deliberately not published",
-      blocker: "The blocking check failed — skill measured by holding out one whole province at a time. A random split of the same rows scores far higher, and that gap is the flattery a non-spatial split buys rather than skill.",
-      needs: "Out-of-sample skill measured the way it would be used, predicting a province the model has never seen. Until then the page ships the official figures and no surface of its own.",
+      scope: "none — the model's own map is deliberately not published",
+      blocker: "The deciding check failed — skill measured by holding out one whole province at a time. A random split of the same rows scores far higher, and that gap is the flattery a non-spatial split buys rather than skill.",
+      needs: "Skill measured the way the map would be used: predicting a province the model has never seen. Until then the page shows the official figures and no map of its own.",
     },
   },
   {
@@ -115,9 +115,9 @@ export const CASES = [
     // because a judgement written into ten templates drifts.
     operational: {
       verdict: "feasibility only",
-      scope: "none",
-      blocker: "All five checks failed, including both blocking ones. The decisive one is the temporal hold-out: does this work on a season it has not seen. Continuous ingest would ask that question weekly and in public. The reconciliation that looks strongest appears only after fitting to the same official statistics it is meant to predict.",
-      needs: "More than a pipeline. The constraint is the model, not the ingest.",
+      scope: "none of it",
+      blocker: "All five checks failed, including both deciding ones. The one that decides it asks whether the detector works on a season it has not seen; running it on new radar every week would put that question to the test in public, every week. The reconciliation that looks strongest appears only after fitting to the same official statistics it is meant to predict.",
+      needs: "A better model. Collecting the data faster would not help.",
     },
   },
   {
@@ -133,8 +133,8 @@ export const CASES = [
     operational: {
       verdict: "deployable with limits",
       scope: "the alert stream and the mill-pressure ranking",
-      blocker: "The reconciliation check failed on its single worst comparison, just outside a tight tolerance — while almost every comparison sits inside it, and every area above the materiality floor passes. The failure is on an area too small to matter, and it is published rather than waived.",
-      needs: "The least of any case here: RADD alerts already arrive weekly, so the ingest is closest to operational. What is missing is alerting and an on-call owner, not science.",
+      blocker: "The reconciliation check failed on its single worst comparison, just outside a tight tolerance — while almost every comparison sits inside it, and every area above the minimum size that counts passes. The failure is on an area too small to matter, and it is published rather than waived.",
+      needs: "The least of any case here: RADD alerts already arrive weekly, so getting the data is nearly ready. What is missing is a way to send alerts and a person responsible for acting on them, not science.",
     },
   },
   {
@@ -148,9 +148,9 @@ export const CASES = [
     // because a judgement written into ten templates drifts.
     operational: {
       verdict: "feasibility only",
-      scope: "none",
-      blocker: "The out-of-sample check failed: the mapping beats simply assuming last year's growth in fewer provinces than the bar set in advance required. It was also scored on a single year rather than the rolling backtest the plan called for.",
-      needs: "A mapping that beats the naive baseline. Nothing about the ingest is the constraint here.",
+      scope: "none of it",
+      blocker: "The check on years the model had not seen failed: the mapping beats simply assuming last year's growth in fewer provinces than the bar set in advance required. It was also scored on a single year rather than the several-year rolling test set out in advance.",
+      needs: "A mapping that beats simply assuming last year's growth. Getting the data is not the problem here.",
     },
   },
   {
@@ -166,7 +166,7 @@ export const CASES = [
       verdict: "blocked by inputs",
       scope: "none, and the model is not the reason",
       blocker: "Four of six checks failed, but the one that decides it is data coverage — it asks for a handful of stations reporting near-continuously for three months. Almost none of the registered public sensors still report, and two last published nearly a decade ago.",
-      needs: "A working sensor network. That is a procurement and maintenance problem rather than a modelling one — a production system on this feed would have degraded silently.",
+      needs: "A working sensor network. That is a procurement and maintenance problem rather than a modelling one — a live service built on these sensors would have got worse without anyone noticing.",
     },
   },
   {
@@ -197,9 +197,9 @@ export const CASES = [
     // because a judgement written into ten templates drifts.
     operational: {
       verdict: "feasibility only",
-      scope: "none",
+      scope: "none of it",
       blocker: "The export reconciliation against UN Comtrade failed, and so did the nickel capital-goods test.",
-      needs: "Reconciliation inside tolerance first. Trade statistics are revised for years after publication, so anything operational also needs a revision policy.",
+      needs: "The export figures agreeing with UN Comtrade within the tolerance first. Trade statistics are revised for years after publication, so daily use would also need a rule for handling revisions.",
     },
   },
   {
@@ -213,8 +213,8 @@ export const CASES = [
     operational: {
       verdict: "unproven",
       scope: "none yet — and nothing here has failed",
-      blocker: "No check failed, but two of four have not run. Unrun is not passed, so it cannot be called deployable either way.",
-      needs: "The two pending checks run. Its feeds are already near-real-time, so of everything here this is the one whose readiness is a question of evidence rather than engineering.",
+      blocker: "No check failed, but two of four have not run. A check that has not run has not passed, so it cannot be called deployable either way.",
+      needs: "The two outstanding checks run. Its news sources are already updated almost as events happen, so of every case here this is the one whose readiness is a question of evidence rather than engineering.",
     },
   },
   {
@@ -242,13 +242,16 @@ export const CASES = [
     audience: "If you follow the rice season in Southeast Asia",
     // Assembled by the case's pipeline from its check records and season monitor (wording.answer_card), so the
     // dates, counts and places cannot drift from the pages.
-    answer: RICEASEAN.answer_card,
+    // "(BMKG's in Cambodia)" is the frozen wording's shorthand; spelled out here, where it
+    // meets a reader with no context. If the wording changes, this simply stops applying.
+    answer: RICEASEAN.answer_card.replace("(BMKG's in Cambodia)",
+      "(Cambodia publishes no rule of its own, so Indonesia's BMKG rule is used there)"),
     methods: "/riceasean/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
     operational: {
       verdict: "feasibility only",
-      scope: "No. This is not a forecast. The dashboard is a snapshot: it shows the rains up to the date printed on it and changes only when the site is rebuilt. Each day a program on our research computer checks Java's rain and saves the first date it finds for the start of the rains in each regency or city. Those dates will be compared with the final rain data; that has not happened yet.",
+      scope: "No. This is not a forecast. The dashboard is a snapshot of the rains up to the date printed on it and changes only when the page is updated. The daily early dates for Java have not yet been compared with the final rain data.",
       blocker: "Our dates come from rainfall-only versions of the agencies' criteria and fall weeks before the agencies' own announcements, so they are not the official dates. The daily dates for Java rest on preliminary rain from few gauges and are untested until the final rain arrives. Official planting and harvest figures come as totals for whole provinces, and the radar's planting marks did not follow them closely enough to pass. Since Sentinel-1A stopped, Karawang is seen by one radar satellite.",
       needs: "The early-date check scored at the end of Java's season, the agencies' own station records, and planting dates for districts or villages, not whole provinces.",
     },

@@ -72,15 +72,19 @@ export const GLOSSARY = {
   },
   look: {
     term: "a look",
-    plain: "One pass of the satellite over a field. More looks means the crop's cycle is sampled more often; too few and a short stage — flooding, heading — can happen entirely between two looks and never be seen.",
+    plain: "One pass of the satellite over a place. More looks means change is sampled more often; too few and a short-lived stage can happen entirely between two looks and never be seen.",
+    // "a look" is ordinary English ("deserve a look", "take a look"), and so is the verb
+    // "looks". Only these phrases mean a satellite pass.
+    match: ["radar looks", "satellite looks", "fewer looks", "more looks", "between looks",
+            "surviving looks", "looks removed"],
   },
   revisit: {
     term: "revisit",
-    plain: "How many days pass between looks at the same field. It sets the finest thing the method can detect: a 12-day revisit cannot resolve a stage that lasts a week.",
+    plain: "How many days pass between looks at the same place. It sets the finest thing the method can detect: a stage shorter than the revisit can fall entirely between two looks.",
   },
   "C-band": {
     term: "C-band and X-band",
-    plain: "Radar wavelengths. C-band (Sentinel-1) penetrates a canopy further and suits whole-field crop monitoring; X-band is shorter, sees finer structure, and behaves differently over the same rice — which is why results from the two are not interchangeable.",
+    plain: "Radar wavelengths. C-band (Sentinel-1) penetrates a canopy further and suits whole-field crop monitoring; X-band is shorter, sees finer structure, and behaves differently over the same crop or forest — which is why results from the two are not interchangeable.",
   },
   "incidence angle": {
     term: "incidence angle",
@@ -124,7 +128,7 @@ export const GLOSSARY = {
   // ── how a model is judged ───────────────────────────────────────────────
   baseline: {
     term: "baseline",
-    plain: "The dumbest sensible answer, used as the thing to beat — for example \"this year looks like last year\". A model that cannot beat its baseline has added nothing, however good its score looks alone. Careful: in the radar sections the same word means something else entirely — a reference level a signal is measured against, as in \"3 dB below the cell's own baseline\".",
+    plain: "The reference a result is compared against. For a model it is the dumbest sensible answer, used as the thing to beat — for example \"this year looks like last year\"; a model that cannot beat its baseline has added nothing, however good its score looks alone. For a measurement it is the normal level a change is measured from.",
   },
   "hold-out": {
     term: "hold-out",
@@ -168,7 +172,7 @@ export const GLOSSARY = {
   },
   precision: {
     term: "precision",
-    plain: "Of the cases the model flagged, how many were real. It can always be raised by flagging fewer things, which is why it is never reported alone.",
+    plain: "In scoring a model that flags cases: of the cases it flagged, how many were real. It can always be raised by flagging fewer things, which is why it is never reported alone. In everyday use the word just means how exact a figure is.",
   },
   recall: {
     term: "recall",
@@ -210,7 +214,7 @@ export const GLOSSARY = {
   },
   isentropic: {
     term: "isentropic efficiency",
-    plain: "How close a real compressor comes to the ideal, lossless one. Around 0.65 means a third of the effort goes to heat and friction rather than compression.",
+    plain: "How close a real compressor comes to the ideal, lossless one. The shortfall is effort lost to heat and friction rather than spent on compression.",
   },
 
   // ── statistics a reader meets in passing ────────────────────────────────
@@ -254,7 +258,7 @@ export const GLOSSARY = {
   // ── remote sensing, in passing ──────────────────────────────────────────
   composite: {
     term: "composite",
-    plain: "One image assembled from many passes over the same place, so cloud and noise average out. Composites built by different methods are not comparable, even from the same satellite.",
+    plain: "Something assembled from several parts. A composite image is built from many satellite passes over the same place, so cloud and noise average out; a composite index combines several indicators into one number. Composites built by different methods are not comparable, even from the same inputs.",
   },
   raster: {
     term: "raster",
@@ -262,7 +266,10 @@ export const GLOSSARY = {
   },
   orbit: {
     term: "orbit (ascending/descending)",
-    plain: "Whether the satellite passed heading north or south. It looks from a different angle each way, so measurements from the two are never mixed.",
+    plain: "Whether the satellite passed heading north or south. It looks from a different angle each way, so the two are processed separately and combined only deliberately.",
+    // "from orbit" is ordinary English, and a numbered orbit is a relative orbit.
+    match: ["ascending and descending", "ascending orbit", "descending orbit", "ascending pass",
+            "descending pass", "orbits normalised", "orbit direction"],
   },
   dB: {
     term: "decibel (dB)",
@@ -306,7 +313,7 @@ export const GLOSSARY = {
   },
   coherence: {
     term: "coherence",
-    plain: "How stable a radar echo stays between two passes. High coherence means the ground has not changed much, which is what makes measuring millimetres of movement possible; vegetation destroys it.",
+    plain: "How closely two signals agree. In radar it is how stable an echo stays between two passes: high coherence means the ground has not changed much, which is what makes measuring millimetres of movement possible, and vegetation destroys it.",
   },
   speckle: {
     term: "speckle",
@@ -382,7 +389,7 @@ export const GLOSSARY = {
   },
   PDNS: {
     term: "PDNS",
-    plain: "Pusat Data Nasional Sementara, Indonesia's interim national data centre. It appears here as the subject of a June 2024 ransomware attack, which is one of the news events this case measures coverage of.",
+    plain: "Pusat Data Nasional Sementara, Indonesia's interim national data centre, which was hit by a ransomware attack in June 2024.",
   },
 
   // ── ADDED FROM READER TESTING, 2026-09-05 ──────────────────────────────
@@ -422,7 +429,7 @@ export const GLOSSARY = {
   },
   concession: {
     term: "concession",
-    plain: "A licensed area a company may operate in — for palm, timber or mining. Who holds which concession is often not public, which limits what can be attributed to whom.",
+    plain: "In land use, a licensed area a company may operate in — for palm, timber or mining. Who holds which concession is often not public, which limits what can be attributed to whom.",
   },
 
   // ── terms the articles use and nothing defined, found by ops/glossary undefined ──
@@ -433,11 +440,11 @@ export const GLOSSARY = {
   // why leaving them undefined was the worse option.
   "cell-day": {
     term: "cell-day",
-    plain: "One grid square on one day — the unit the fire model is scored on. Three seasons of a 0.25\u00b0 Indonesian grid come to millions of them, and almost none contain a fire, which is why accuracy is a useless measure here.",
+    plain: "One grid square on one day — a unit for scoring a daily forecast made on a grid. Almost none of them contain the event being predicted, which is why plain accuracy is a useless measure.",
   },
   "alert budget": {
     term: "alert budget",
-    plain: "How many places you are willing to send someone to look. Fixing it at 1% of cell-days asks a fairer question than \u201chow accurate is the model\u201d: out of the hundred alerts a patrol team can actually act on, how many are real fires.",
+    plain: "How many places you are willing to send someone to check. Fixing it in advance asks a fairer question than \u201chow accurate is the model\u201d: out of the alerts a team can actually act on, how many are real.",
   },
   "receptor-day": {
     term: "receptor-day",
@@ -447,9 +454,10 @@ export const GLOSSARY = {
     term: "episode days",
     plain: "The days a haze episode was actually running, as opposed to every day in the calendar. Scoring only these avoids flattering a method with the many quiet days it would get right by saying nothing happened.",
   },
-  "half-width": {
+  // The whole phrase: a bare "half-width" is also half a confidence interval.
+  "ensemble half-width": {
     term: "ensemble half-width",
-    plain: "How far apart a bundle of trajectories has spread by a given travel time \u2014 the distance from their own centre. It is the honest error bar on \u201cthe smoke came from there\u201d: 24 km after six hours, 177 km after three days.",
+    plain: "How far apart a bundle of trajectories has spread by a given travel time \u2014 the distance from their own centre. It is the honest error bar on \u201cthe smoke came from there\u201d, and it grows with travel time.",
   },
   "day lead": {
     term: "lead time",
@@ -465,7 +473,7 @@ export const GLOSSARY = {
   },
   "station-hours": {
     term: "station-hour",
-    plain: "One monitoring station for one hour, the unit air-quality forecasts are scored on. Twenty thousand station-hours can come from a handful of stations over a long period, so the count alone does not tell you how many places were covered.",
+    plain: "One monitoring station for one hour, the unit air-quality forecasts are scored on. A large count of station-hours can come from a handful of stations over a long period, so the count alone does not tell you how many places were covered.",
   },
   "co-located": {
     term: "co-located",
@@ -501,11 +509,11 @@ export const GLOSSARY = {
   },
   "explained variance": {
     term: "explained variance",
-    plain: "How much of the variation in the thing being predicted the model accounts for. A high figure against an asset index and a low one against consumption is the usual pattern, and quoting only the first overstates what the model can do.",
+    plain: "How much of the variation in the thing being predicted the model accounts for. It depends on what is being predicted: the same inputs can explain much of one measure and little of another, so the figure means little without its target.",
   },
   "feature families": {
     term: "feature family",
-    plain: "A group of inputs of the same kind \u2014 all the night-lights measures, all the land-cover measures. Grouping them shows whether a model leans on one source or genuinely combines several.",
+    plain: "A group of inputs of the same kind \u2014 all the measures from one satellite product, say, or all the land-cover measures. Grouping them shows whether a model leans on one source or genuinely combines several.",
   },
   "rank correlation": {
     term: "rank correlation",
@@ -521,7 +529,7 @@ export const GLOSSARY = {
   },
   "cumulative-opportunity": {
     term: "cumulative-opportunity measure",
-    plain: "A count of what you can reach within a time limit \u2014 jobs within 45 minutes, say. It is a count inside a boundary, so it says nothing about how much better the near destinations are than the far ones.",
+    plain: "A count of what you can reach within a time limit \u2014 jobs within a set travel time, say. It is a count inside a boundary, so it says nothing about how much better the near destinations are than the far ones.",
   },
   "population-weighted": {
     term: "population-weighted",
@@ -537,11 +545,11 @@ export const GLOSSARY = {
   },
   "low-ground share": {
     term: "low-ground share",
-    plain: "The fraction of a neighbourhood lying below a chosen height. It is a measure of exposure to flooding, and it is not a measure of how fast the ground is sinking \u2014 in this case the two barely correlate.",
+    plain: "The fraction of a neighbourhood lying below a chosen height. It is a measure of exposure to flooding, not of how fast the ground is sinking; the two need not go together.",
   },
   "per-municipality": {
     term: "per-municipality",
-    plain: "Reported one figure per municipality \u2014 Jakarta's five \u2014 rather than per neighbourhood. A municipal average hides most of the variation that matters for exposure.",
+    plain: "Reported one figure per municipality rather than per neighbourhood. A municipal average hides most of the local variation that matters for exposure.",
   },
   "primary-forest": {
     term: "primary forest",
@@ -577,7 +585,7 @@ export const GLOSSARY = {
   },
   "late bias": {
     term: "late bias",
-    plain: "A detector that reports events consistently later than they happened. It is more tractable than random error, because a one-signed, one-month offset can be corrected once it is measured.",
+    plain: "A detector that reports events consistently later than they happened. It is more tractable than random error, because an offset that always runs the same way can be corrected once it is measured.",
   },
   "economic complexity": {
     term: "economic complexity",
@@ -710,7 +718,7 @@ export const GLOSSARY = {
   },
   "skill score": {
     term: "skill score",
-    plain: "How much better a forecast does than a simple benchmark, as a share of the benchmark's error. Zero means no better; below zero means worse than the benchmark.",
+    plain: "How much better a prediction does than a simple benchmark, as a share of the benchmark's error. Zero means no better; below zero means worse than the benchmark. Used loosely, \"skill\" means real predictive ability, measured on cases the model did not see.",
   },
   climatology: {
     term: "climatology",
@@ -965,7 +973,7 @@ export const GLOSSARY = {
   },
   coverage: {
     term: "coverage",
-    plain: "The share of cases in which the measured value fell inside a stated range. A range should cover about the share it promises: much less means it is overconfident, much more means it is vaguer than it needs to be.",
+    plain: "Used in two senses. For a stated range, the share of cases in which the measured value fell inside it: a range should cover about the share it promises, and much less means it is overconfident. For data, how much of a place or a period the measurements actually reach.",
   },
   "critical success index": {
     term: "critical success index",
@@ -1090,22 +1098,50 @@ function stringsOf(x, out = []) {
  * of the records, not whole data files: every string passed is treated as read.
  */
 export function glossaryFor(text, ...rendered) {
-  const hay = proseOf(text) + " " + stringsOf(rendered).join(" ").replace(/\s+/g, " ");
+  const hay = (proseOf(text) + " " + stringsOf(rendered).join(" "))
+    .replace(/\s+/g, " ")
+    // NOTHING MATCHES INSIDE A HASH. A commit id is a run of hex digits, and "db2405c"
+    // put a definition of the decibel on a page about GDP. Seven or more hex characters
+    // with at least one digit and one letter among them is a hash, not a word.
+    .replace(/(?<![\w-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,64}(?![\w-])/gi, " ");
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // One name, one test. Four rules, each from a definition a reader was shown for a word
+  // the page did not use in that sense:
+  //   - A COMPOUND THAT CHANGES THE WORD IS ONE WORD. "fold" is not in "four-fold" or
+  //     "19-fold" (a multiplier), and "F1 score" is not in the check code "G-F1". Only
+  //     those two kinds of prefix, a number and a one- or two-letter code, join a word:
+  //     a general rule also dropped "90th-percentile", "threshold-sensitivity" and
+  //     "Sentinel-1-era", where the definition is exactly what the reader needs.
+  //   - A NAME WITH A CAPITAL IN IT KEEPS ITS CAPITALS. "MAE" is not the Thai "Mae" of
+  //     Mae Klong, "FIRMS" is not "firms", and "DJF" is not a variable called djf. A
+  //     lowercase name still matches at the start of a sentence.
+  //   - Not \b, which fails after a superscript, so "R²" never matched: a name must not
+  //     be glued to a letter or a digit on either side.
+  //   - An entry with `match` lists the only phrases that count as using it; its key and
+  //     term are then its identity, not evidence (see "a look").
+  const CODE = /(?:^|[^A-Za-z0-9])[A-Z]{1,2}-$/;
+  const NUMBER = new RegExp("(?:^|[^A-Za-z0-9])(?:\\d[\\d.,]*|one|two|three|four|five|six|"
+    + "seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|fifty|hundred|thousand)-$", "i");
+  const found = (n) => {
+    const s = String(n);
+    const rx = new RegExp(`(?<![A-Za-z${/^\d/.test(s) ? "0-9." : ""}])${esc(s)}(?![A-Za-z0-9])`,
+                          s === s.toLowerCase() ? "gi" : "g");
+    for (const m of hay.matchAll(rx)) {
+      const lead = hay.slice(Math.max(0, m.index - 16), m.index);
+      if (!CODE.test(lead) && !NUMBER.test(lead)) return true;
+    }
+    return false;
+  };
   // UNIQUE BY IDENTITY FIRST. An entry reachable under two keys — "rank correlation" and
   // "rank-correlation" pointing at one object — appears twice in Object.values, so the
   // aliases added for the reader's spelling put the same definition on the page twice.
   const entries = [...new Set(Object.values(GLOSSARY))];
   return entries.filter((e) => {
+    if (e.match) return e.match.some(found);
     const keys = Object.keys(GLOSSARY).filter((k) => GLOSSARY[k] === e);
     // Word boundaries, or "fold" matches "folder" and "manifold" and every article
     // ends up claiming every term.
-    return [e.term, ...keys].some((n) => {
-      // Not \\b: that fails after a superscript, so "R²" never matched. Require only
-      // that the term is not glued to a letter on either side.
-      const w = esc(String(n));
-      return new RegExp(`(?<![A-Za-z])${w}(?![A-Za-z])`, "i").test(hay);
-    });
+    return [e.term, ...keys].some(found);
   });
 }
 
@@ -1173,5 +1209,9 @@ GLOSSARY.JAS = GLOSSARY.DJF;
 GLOSSARY["Sentinel-1C"] = GLOSSARY["Sentinel-1A"];
 GLOSSARY["Sentinel-1D"] = GLOSSARY["Sentinel-1A"];
 GLOSSARY["viewing tracks"] = GLOSSARY["viewing track"];
+// Spellings a capital-sensitive match would otherwise miss: the census is written PODES as
+// often as Podes, and the smoke case says "the ensemble's half-width".
+GLOSSARY.PODES = GLOSSARY.Podes;
+GLOSSARY["ensemble's half-width"] = GLOSSARY["ensemble half-width"];
 
 export const TERM_COUNT = Object.keys(GLOSSARY).length;

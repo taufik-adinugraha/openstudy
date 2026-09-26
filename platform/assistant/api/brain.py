@@ -2162,14 +2162,14 @@ def capability_answer(lang: str) -> dict:
                f"menyebutkan metode yang dipakai tiap kasus, dan menunjukkan lisensinya. "
                f"Yang tidak saya lakukan: menilai apakah suatu hasil bagus atau layak "
                f"dipakai — itu pertanyaan untuk penulisnya.")
-        label = "Sepuluh kasus, dan hasilnya"
+        label = "Setiap pertanyaan, dan hasilnya"
     else:
         msg = (f"I can find you a page among {cases} cases and the site pages, explain any "
                f"of {terms} technical terms in this site's own words, say which methods "
                f"each case actually runs, and state the licence. What I will not do is "
                f"judge whether a finding is good or fit to use — that is a question for "
                f"the author.")
-        label = "All ten cases, and what came back"
+        label = "Every question, and what came back"
     return {"kind": "state", "source": "capability", "answer": msg,
             "links": [{"url": "/work/", "label": label}]}
 
@@ -2296,11 +2296,11 @@ def about_site_answer(lang: str) -> dict:
                f"dan data resmi, dengan setiap pemeriksaan yang gagal ikut diterbitkan. "
                f"Daftar lengkapnya ada di halaman kerja, dan halaman tentang menjelaskan "
                f"siapa yang membuatnya serta bagaimana hasilnya diperiksa.")
-        labels = ("Sepuluh kasus, dan hasilnya", "Tentang situs ini")
+        labels = ("Setiap pertanyaan, dan hasilnya", "Tentang situs ini")
     else:
-        msg = (f"{lead} The work page lists all ten cases with what each one found, and "
+        msg = (f"{lead} The work page lists every case with what each one found, and "
                f"the about page says who builds it and how the checking works.")
-        labels = ("All ten cases, and what came back", "Who runs this, and what it is not")
+        labels = ("Every question, and what came back", "Who runs this, and what it is not")
     return {"kind": "state", "source": "about-site", "answer": msg,
             "links": [{"url": "/work/", "label": labels[0]},
                       {"url": "/about/", "label": labels[1]}]}
@@ -2333,7 +2333,7 @@ def inventory_answer(lang: str) -> dict:
         msg = (f"Ada {n} kasus, masing-masing dengan beberapa tampilan "
                f"({', '.join(views)}). Daftar lengkapnya, beserta hasil tiap kasus, "
                f"ada di halaman kerja.")
-        label = "Sepuluh kasus, dan hasilnya"
+        label = "Setiap pertanyaan, dan hasilnya"
     else:
         msg = (f"There are {n} cases, each with several views "
                f"({', '.join(views)}). The work page lists all of them with what each one "
@@ -2462,7 +2462,7 @@ def methods_answer(lang: str) -> dict:
         if prep:
             bits.append("sudah didaftarkan tapi belum dijalankan: "
                         + ", ".join(name(c) for c, _ in prep))
-        msg = ("Dari sepuluh kasus, yang memakai model deep learning — " + "; ".join(bits)
+        msg = ("Dari kasus-kasus di sini, yang memakai model deep learning — " + "; ".join(bits)
                + f". {rest_id}")
     else:
         bits = []
@@ -2472,7 +2472,7 @@ def methods_answer(lang: str) -> dict:
         if prep:
             bits.append("pre-registered but not yet run: "
                         + ", ".join(name(c) for c, _ in prep))
-        msg = ("Of the ten cases, these hold a deep learning model — " + "; ".join(bits)
+        msg = ("Of the cases here, these hold a deep learning model — " + "; ".join(bits)
                + f". {rest_en}")
     links = [{"url": u, "label": name(c)} for c, u in
              ((c, slug(c)) for c, _ in ran + prep) if u][:3]
@@ -2723,24 +2723,24 @@ def definition_hit(q: str, path: str | None = None,
 
 
 ASK_MSG = {
-    "en": ("Which of these do you mean? That fits more than one of the ten cases, and the "
+    "en": ("Which of these do you mean? That fits more than one of the cases, and the "
            "answer is different for each."),
     "id": ("Yang mana yang Anda maksud? Pertanyaan itu cocok untuk lebih dari satu kasus, "
            "dan jawabannya berbeda untuk masing-masing."),
 }
 ASK_WIDE = {
-    "en": ("Which case are you asking about? There are ten, and a question like that has a "
-           "different answer in each one."),
-    "id": ("Kasus mana yang Anda tanyakan? Ada sepuluh, dan pertanyaan seperti itu punya "
-           "jawaban berbeda di tiap kasus."),
+    "en": ("Which case are you asking about? A question like that has a different answer "
+           "in each one."),
+    "id": ("Kasus mana yang Anda tanyakan? Pertanyaan seperti itu punya jawaban berbeda di "
+           "tiap kasus."),
 }
 
 
 OFFTOPIC_MSG = {
-    "en": ("That is not something this site covers — it is ten data-analysis cases about "
-           "Indonesian public data. Here is everything that is here."),
-    "id": ("Itu bukan hal yang dibahas situs ini — isinya sepuluh kasus analisis data "
-           "publik Indonesia. Ini daftar lengkapnya."),
+    "en": ("That is not something this site covers — it is a set of data-analysis cases "
+           "about Indonesian public data. Here is everything that is here."),
+    "id": ("Itu bukan hal yang dibahas situs ini — isinya kasus-kasus analisis data publik "
+           "Indonesia. Ini daftar lengkapnya."),
 }
 
 # RETRIEVAL ALREADY KNOWS AN UNANSWERABLE QUESTION WHEN IT SEES ONE, and nothing was
@@ -3729,12 +3729,12 @@ def answerer_ok_again(who: str = "claude_api") -> None:
 # it is not their question and not their browser.
 ANSWERER_MSG = {
     "credit": {
-        "en": "The assistant is off right now: the account that pays for its answers has "
-              "run out of credit. This is not your question and not your browser — every "
-              "page, figure and download on the site still works normally.",
-        "id": "Asisten sedang tidak aktif: saldo akun yang membayar jawabannya habis. Ini "
-              "bukan karena pertanyaan atau peramban Anda — semua halaman, angka, dan "
-              "unduhan di situs ini tetap berfungsi normal.",
+        "en": "The assistant is off for now, until its running costs are topped up. This "
+              "is not your question and not your browser — every page, figure and download "
+              "on the site still works normally.",
+        "id": "Asisten sedang tidak aktif untuk sementara, sampai biaya operasionalnya diisi "
+              "kembali. Ini bukan karena pertanyaan atau peramban Anda — semua halaman, "
+              "angka, dan unduhan di situs ini tetap berfungsi normal.",
     },
     "busy": {
         "en": "The assistant is at its limit for the moment and is not taking questions. "
@@ -3757,7 +3757,7 @@ ANSWERER_MSG = {
 }
 
 ANSWERER_SHORT = {
-    "credit": {"en": "assistant off \u2014 no credit", "id": "asisten mati \u2014 saldo habis"},
+    "credit": {"en": "assistant off for now", "id": "asisten nonaktif sementara"},
     "busy": {"en": "assistant at its limit", "id": "asisten mencapai batas"},
     "unreachable": {"en": "assistant unreachable", "id": "asisten tidak terjangkau"},
     "unavailable": {"en": "assistant unavailable", "id": "asisten tidak tersedia"},
@@ -4157,8 +4157,8 @@ def free_answer(q: str, path: str | None = None,
         return {"kind": "refer", "source": "offtopic",
                 "answer": OFFTOPIC_MSG.get(lang, OFFTOPIC_MSG["en"]),
                 "links": [{"url": "/work/", "label": (
-                    "Sepuluh kasus, dan hasilnya" if lang == "id"
-                    else "All ten cases, and what came back")}]}
+                    "Setiap pertanyaan, dan hasilnya" if lang == "id"
+                    else "Every question, and what came back")}]}
 
     if ambiguous:
         found = cases_in(q)
@@ -4176,7 +4176,7 @@ def free_answer(q: str, path: str | None = None,
                 "answer": ASK_WIDE.get(lang, ASK_WIDE["en"]),
                 "links": [{"url": "/work/", "label": (
                     "Setiap pertanyaan, dan hasilnya" if lang == "id"
-                    else "All ten cases, and what came back")}]}
+                    else "Every question, and what came back")}]}
 
     got = intent(q) or route(q)
     msg = LLM_OFF_MSG.get(lang, LLM_OFF_MSG["en"])

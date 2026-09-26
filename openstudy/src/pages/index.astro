@@ -106,10 +106,10 @@ const CAUGHT = [
     rest: `Of the ${W.jakarta.already_below} neighbourhoods already below the line, `
       + `${W.jakarta.below_with_any_flood} have ever flooded \u2014 and not one is among `
       + `the worst-flooded parts of the city`,
-    how: `Pre-registered gate G-C5: exposure ranking against observed flood events, `
-        + `compared against an equal-length list of the worst-flooded neighbourhoods, `
+    how: `A check set before the analysis compared the exposure ranking with recorded flood `
+      + `events, against an equal-length list of the worst-flooded neighbourhoods: `
       + `\u03c1 ${W.jakarta.flood_rho.toFixed(3)} against a `
-      + `${W.jakarta.flood_threshold.toFixed(1)} threshold. Failed, and published as failed.`,
+      + `${W.jakarta.flood_threshold.toFixed(1)} threshold. It failed, and is published as failed.`,
   },
   {
     slug: "haze",
@@ -151,8 +151,8 @@ const CAUGHT = [
     lead: "Accuracy bought by finding less.",
     rest: "A detector offered 83% agreement as proof it had found the rice \u2014 but "
       + "that figure always improves when a detector finds fewer fields",
-    how: "Caught in adversarial review of our own published claim \u2014 precision "
-      + "rises as recall falls \u2014 which was then corrected on the page.",
+    how: "We had published the 83% as proof. It is not proof, because precision rises "
+      + "as recall falls, and the page now says so.",
   },
 ];
 // Ordered to match the register, so a reader scanning down meets the questions in the
@@ -276,7 +276,7 @@ const caught = [...CAUGHT].sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(
   </section>
 
   <section class="sec" id="three">
-    <div class="rail">{ONE ? "The question" : `${Word(deep.length)} questions`}<span>{ONE ? "in review" : "in depth"}</span></div>
+    <div class="rail">{ONE ? "The question" : `${Word(deep.length)} questions`}<span>in depth</span></div>
     <div class="col wide">
       <h2>{ONE ? "A question worth asking, and what came back" : `${Word(deep.length)} questions worth asking, and what came back`}</h2>
       <p>
@@ -314,8 +314,8 @@ const caught = [...CAUGHT].sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(
         {ONE ? "This question has" : "Each of these has"} <b>three ways in</b>, all
         built from the same record — an <b>interactive dashboard</b> to explore, a
         <b>plain-language</b> write-up anyone can read, and a <b>technical</b> one with
-        the methods and every check that failed. None can drift from the others: the
-        numbers in all three are imported, not typed.
+        the methods and every check that failed. None can disagree with the others: every
+        number in all three is read from the same record, not typed by hand.
       </p>
       {SHOW_REST && others.length > 0 && (
         <div class="more">
@@ -348,7 +348,7 @@ const caught = [...CAUGHT].sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(
   </section>
 
   <section class="sec" id="caught">
-    <div class="rail">Analysis<span>what drawing cannot do</span></div>
+    <div class="rail">Analysis<span>what the checks found</span></div>
     <div class="col wide">
       <h2>Where the data said something nobody expected</h2>
       {/* This paragraph used to say only that the findings were a selection, because
@@ -433,7 +433,7 @@ const caught = [...CAUGHT].sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(
             its answer must not be used for.
           </p>
           <p>
-            Measurement is finished on all ten; what none of them carries is what the
+            Every case here stops at measurement; what none of them carries is what the
             result <em>means</em> in its own field. That needs someone who knows the
             subject, and it is a small ask: read the finding, tell me whether it is
             plausible, and say so in your own words if you want the credit. If your

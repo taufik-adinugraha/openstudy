@@ -97,6 +97,13 @@ STYLE = """
 """
 
 
+def has_section(s: str) -> bool:
+    """Whether an article already renders a glossary. Two cases (rice-asean, air-asean) render
+    their own `<details class="glossary">` without the injected id; reading only the id
+    reported them as missing one and would have injected a second glossary above the first."""
+    return 'id="glossary"' in s or 'class="glossary"' in s
+
+
 def frontmatter_bounds(s: str) -> tuple[int, int]:
     assert s.startswith("---"), "article does not open with frontmatter"
     end = s.index("\n---", 3)
@@ -134,7 +141,7 @@ def inject(path: pathlib.Path) -> str:
     # up on the method section it was supposed to unlock. Above rather than below the
     # abstract because these abstracts run to several hundred words and are themselves
     # dense with the vocabulary being defined — and a collapsed <details> costs one line.
-    if 'id="glossary"' not in s:
+    if not has_section(s):
         m = re.search(r'\n(\s*)<section class="abstract"', s)
         assert m, f"{path}: no <section class=\"abstract\"> to sit above"
         s = s[:m.start()] + "\n" + SECTION + s[m.start() + 1:]
@@ -165,11 +172,13 @@ def verify() -> int:
             issues.append("no definitions copy")
         elif dest.read_text() != SRC.read_text():
             issues.append("definitions DRIFTED from shared/")
-        if 'id="glossary"' not in p.read_text():
+        if not has_section(p.read_text()):
             issues.append("no glossary section")
         print(f"  {case:20} {'; '.join(issues) if issues else 'ok'}")
         bad += bool(issues)
-    print(f"\n  {len(ARTICLES) - bad} of {len(ARTICLES)} articles current")
+    site_bad = int(not SITE_COPY.exists() or SITE_COPY.read_text() != SRC.read_text())
+    print(f"\n  {len(ARTICLES) - (bad - site_bad)} of {len(ARTICLES)} articles current"
+          + ("; the site's own copy has drifted" if site_bad else ""))
     return 1 if bad else 0
 
 

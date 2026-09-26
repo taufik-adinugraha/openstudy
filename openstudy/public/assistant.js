@@ -443,9 +443,9 @@
     '<form class="ask-form"><input type="text" name="q" autocomplete="off" ' +
     'placeholder="Where is the rice study?" maxlength="500" ' +
     'aria-label="Your question" /><button type="submit">Ask</button></form>' +
-    '<p class="ask-note">Questions are kept for thirty days to improve this assistant. ' +
+    '<p class="ask-note">Questions are kept to improve this assistant. ' +
     'Never your IP address or anything identifying \u2014 ' +
-    '<a href="/rights/#visitors">what is recorded</a>.</p>';
+    '<a href="/rights/#visitors">what is recorded, and for how long</a>.</p>';
 
   var scrim = document.createElement("div");
   scrim.className = "ask-scrim";
@@ -815,7 +815,8 @@
        broke its own promise: the box went dead while the assistant could still have found
        them a page. The label names the thing that is actually scarce. */
     count.textContent = left === 0
-      ? "no long answers left \u2014 back " + human(d.reset_in) + ", lookups still work"
+      ? "no long answers left \u2014 back " + human(d.reset_in)
+        + "; you can still ask where something is or what a word means"
       : left + " of " + lim + " long answers left today";
     /* ONE MECHANISM FOR BOTH MODES. Ladder mode does not close the box — lookups and
        definitions still work there — but "why did the answers get shorter?" deserves the
@@ -987,7 +988,7 @@
     return frag;
   }
 
-  function render(answer, links, kind, inline) {
+  function render(answer, links, kind, inline, source) {
     var wrap = el("div", "ask-body");
     /* A PARSER IN THE CRITICAL PATH NEEDS A WAY TO FAIL SMALL. If anything in the markdown
        pass throws — a pathological regex, an odd Unicode case — the reader must still get
@@ -1016,7 +1017,11 @@
       });
       wrap.appendChild(box);
     }
-    if (kind === "refer") wrap.appendChild(el("p", "ask-kind", "for the author"));
+    /* Only a question that needs the author's judgement gets this label. "refer" also
+       covers the usage limit, off-topic questions and a server that cannot answer, and
+       "for the author" under any of those read as an internal tag. */
+    if (kind === "refer" && source === "judgement")
+      wrap.appendChild(el("p", "ask-kind", "a question for the author"));
     log.appendChild(wrap);
     log.scrollTop = log.scrollHeight;
   }
@@ -1031,7 +1036,7 @@
     thread.forEach(function (t) {
       separate();
       log.appendChild(el("p", "ask-q", t.q));
-      render(t.a, t.links, t.kind, t.inline);
+      render(t.a, t.links, t.kind, t.inline, t.source);
       turns.push({ role: "user", text: t.q });
       turns.push({ role: "model", text: t.a });
     });
@@ -1050,8 +1055,8 @@
     } catch (err) {
       if (window.console && console.error) console.error("[assistant] ask failed:", err);
       input.disabled = send.disabled = false;
-      var p = el("p", "ask-a", "Something broke in the panel rather than in your question. "
-        + "The console has the detail; reloading clears it.");
+      var p = el("p", "ask-a", "Something went wrong in this panel, not with your question. "
+        + "Reloading the page usually fixes it.");
       log.appendChild(p);
     }
   });
@@ -1110,14 +1115,14 @@
         return;
       }
       var a = d.answer || (d.detail
-        ? "Something in that request was malformed at my end rather than yours. "
+        ? "Something went wrong on our side, not yours. "
           + "Clearing the conversation usually fixes it."
         : "No answer came back \u2014 try asking again.");
       turns.push({ role: "model", text: a.slice(0, 600) });
       if (drawn) drawn.remove();
-      render(a, d.links, d.kind, d.inline);
+      render(a, d.links, d.kind, d.inline, d.source);
       thread.push({ q: q, a: a, links: d.links || [], kind: d.kind,
-                    inline: d.inline || [] });
+                    inline: d.inline || [], source: d.source });
       saveThread(thread);
       showClear();
       showMeter(d);
@@ -1219,7 +1224,7 @@
       thinking.remove();
       render("I could not reach the assistant. Every page is still where it was — the "
            + "full list is on the work page.",
-           [{ url: "/work/", label: "Every question, and what came back" }], "refer");
+           [{ url: "/work/", label: "Every question, and what came back" }], "error");
       input.disabled = send.disabled = false;
       input.focus();
     });

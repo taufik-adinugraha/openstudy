@@ -127,19 +127,41 @@ import Page from "../layouts/Page.astro";
       <h2 id="visitors">And what is recorded about you</h2>
       <p>
         The paragraph above is about the published datasets. You are entitled to the same
-        answer about yourself, so: <b>the assistant keeps the questions people ask it.</b>
-        The text of the question, which of its four answer types came back, how long it
-        took, and whether it replied in English or Indonesian. Nothing else — no IP
-        address, no conversation thread, no identifier of any kind, nothing that could
-        join one question to another or to a person. Kept for thirty days, then deleted.
+        answer about yourself, so: <b>the assistant keeps the questions people ask it</b>,
+        and nothing about who asked. Each question is stored as one line holding:
+      </p>
+      <ul>
+        <li>the text of the question, up to 500 characters, and the time it was asked;</li>
+        <li>the address of the page it was asked on, such as <code>/rice/plain/</code>;</li>
+        <li>what kind of answer it got (a definition, a pointer to a page, an explanation,
+          a referral to the author, and so on), how many links the answer carried, and
+          whether it also pointed you to the author;</li>
+        <li>which part of the assistant produced the answer (the glossary, a fixed reply or
+          a language model), and if a model, which one, which answering mode was on, and
+          what that answer cost;</li>
+        <li>how long it took, whether it replied in English or Indonesian, and whether the
+          question hit the usage limit;</li>
+        <li>how long the answer was and how much of the page's visible text was sent with
+          the question, both as character counts, never the text itself;</li>
+        <li>a count of quotations in the answer that its sources did not contain, and any
+          figures it stated that its sources did not contain.</li>
+      </ul>
+      <p>
+        The answer itself is not stored; those unsupported figures are the only part of an
+        answer that is, so that a made-up number can be traced. Nothing else is kept — no IP
+        address, no conversation thread, no browser details, no identifier of any kind,
+        nothing that could join one question to another or to a person.
       </p>
       <p>
-        <b>Why keep them at all.</b> The assistant was tested against fifty written
-        questions and passed all fifty. Two questions from a real reader then found two
-        genuine faults in it within a minute — it had invented a reason for declining to
-        answer, and it had blamed the reader for a failure at this end. Neither was in any
-        test anyone would have thought to write. Real questions find what invented ones do
-        not, and unlogged they are gone the moment the page finishes loading.
+        The log trims itself as it grows: a trim deletes every entry older than thirty days
+        and keeps at most 5,000. A trim runs only once the file has passed a set size, so in
+        a quiet month an entry can stay longer than thirty days.
+      </p>
+      <p>
+        <b>Why keep them at all.</b> Real questions find faults that written tests miss: the
+        first two questions a real reader asked exposed two faults that fifty written test
+        questions had not. Unlogged, they would be gone the moment the page finished
+        loading.
       </p>
       <p class="dim">
         The question is kept and the asker is not, and that split is the whole design. A

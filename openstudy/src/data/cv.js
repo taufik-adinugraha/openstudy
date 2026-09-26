@@ -3,6 +3,12 @@
  * are the owner's own, confirmed directly.
  */
 
+// The site's own counts are read from the register and the gate record, as the front page
+// reads them: typed here they said "ten cases, 42 checks, 19 failed" long after the site
+// had grown.
+import G from "./gates.json";
+import { CASES, Word, word } from "./cases.js";
+
 export const ME = {
   name: "Taufik Adi Nugraha",
   role: "Computational physicist turned data scientist",
@@ -164,13 +170,13 @@ export const ROLES = [
     note: "Built solo · two projects of about two months each, four months of work in total · pileg and pilpres on 14 February 2024, pilkada on 27 November 2024 · thousands of polling stations reporting by WhatsApp and SMS, validated on arrival, live dashboard and a feed to national media the same afternoon" },
   { era: "bati", org: "Bati Labs", url: "https://batilabs.ai", what: "Advanced analytics and AI", span: [2024.95, 2026.75], note: "Recommendation engine · semantic search · diagnostic engine · MCP server for context engineering, used directly by senior management · multi-agent monitoring and resolution · quantitative trading research on US equities, ML and deep learning, self-retraining, research stage · AWS, GCP, Azure" },
   { era: "bati", org: "dakwah-lens.id", url: "https://dakwah-lens.id", what: "Community project", span: [2025.6, 2026.75], note: "Non-profit media monitoring and generative AI · 27 news outlets and 4 social platforms · every citation retrieved from a verified corpus, never generated" },
-  { era: "bati", org: "openstudy.id", url: "/", what: "Public-data case studies", span: [2026.2, 2026.75], note: "Ten public-data cases · 42 checks written before the analyses ran",
+  { era: "bati", org: "openstudy.id", url: "/", what: "Public-data case studies", span: [2026.2, 2026.75], note: `${Word(CASES.length)} public-data cases · ${G.checks} checks written before the analyses ran`,
     // SCREEN ONLY. On the site this clause is the whole argument: the checks were
-    // written first, nineteen of them failed, and every failure is published. On a
-    // printed CV, read cold by somebody deciding whether to reply, "19 failed" is a
+    // written first, some of them failed, and every failure is published. On a
+    // printed CV, read cold by somebody deciding whether to reply, "N failed" is a
     // number without the context that makes it a credential — and the page it points
     // to is one click away from the address in the header.
-    noteScreen: "19 failed and all 19 published" },
+    noteScreen: `${G.failed} failed and all ${G.failed} published` },
 ];
 
 /*
@@ -208,8 +214,8 @@ export const CAPABILITIES = [
     note:
       "Computed EPR spectra against laboratory spectra; sensor counts against hand " +
       "counts; a sample of polling stations against the official tally; and on this " +
-      "site, 42 checks written down before the analysis ran, of which 19 failed and " +
-      "all 19 are published.",
+      `site, ${G.checks} checks written down before the analysis ran, of which ${G.failed} ` +
+      `failed and all ${G.failed} are published.`,
   },
   {
     name: "Simulation from first principles",
@@ -338,7 +344,7 @@ export const REPOS = [
   {
     name: "openstudy",
     lang: "Astro · Python",
-    what: "openstudy.id: ten public-data cases with their pipelines, models and evaluation.",
+    what: `openstudy.id: ${word(CASES.length)} public-data cases with their pipelines, models and evaluation.`,
   },
   {
     // Labelled "TypeScript" at first, from the GitHub `language` field. That field

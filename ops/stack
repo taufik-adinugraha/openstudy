@@ -108,6 +108,30 @@ SOURCES = {
 # through the back door of a dependency table.
 UNPUBLISHED_CASES = {"cascade-cold"}
 
+# THE REGISTER DECIDES WHAT IS PUBLISHED, not the directories on disk. A case being built
+# has a directory, a pipeline and often a web app long before it has a page, and walking
+# cases/* counted those: a regenerated stack.json would have listed a case's packages and
+# app on /stack/ before the case existed anywhere else on the site. So a case directory is
+# read only when openstudy/src/data/cases.js names it, the same source ops/gates and
+# ops/readiness read.
+REGISTER = ROOT / "openstudy" / "src" / "data" / "cases.js"
+
+# Platform components that are not part of this site. platform/knowledge is the separate
+# commercial knowledge product (/about/ and /standards/ both say it is not part of the
+# site); the site's assistant is platform/assistant, and it is read.
+UNPUBLISHED_PLATFORM = {"knowledge"}
+
+_PUBLISHED: set[str] | None = None
+
+
+def published_dirs() -> set[str]:
+    global _PUBLISHED
+    if _PUBLISHED is None:
+        src = "\n".join("" if ln.lstrip().startswith("//") else ln
+                        for ln in REGISTER.read_text().splitlines())
+        _PUBLISHED = set(re.findall(r'\bdir:\s*"([^"]+)"', src))
+    return _PUBLISHED
+
 
 def walk(pattern: str):
     # Sorted, because callers take "a source file" for a package and glob order is not
@@ -118,6 +142,11 @@ def walk(pattern: str):
         if SKIP_DIRS & set(p.parts):
             continue
         if UNPUBLISHED_CASES & set(p.parts):
+            continue
+        rel = p.relative_to(ROOT).parts
+        if len(rel) > 1 and rel[0] == "cases" and rel[1] not in published_dirs():
+            continue
+        if len(rel) > 1 and rel[0] == "platform" and rel[1] in UNPUBLISHED_PLATFORM:
             continue
         yield p
 
@@ -136,10 +165,9 @@ def python_deps() -> list[dict]:
     """Declared, not imported. What a reader can install and re-run."""
     vers: dict[str, set] = collections.defaultdict(set)
     cases: dict[str, set] = collections.defaultdict(set)
-    # Cases AND platform components. The knowledge API is where the site's navigation
-    # assistant lives, so listing only case dependencies left its whole embedding
-    # stack — sentence-transformers, fastapi, the model providers — off the page
-    # that exists to say what this is built with.
+    # Cases AND the site's platform component. The assistant is platform/assistant, so
+    # listing only case dependencies left its web API off the page that exists to say
+    # what this is built with. (platform/knowledge is a separate product; walk() skips it.)
     projects = [(f, f.parts[len(ROOT.parts) + 1])
                 for f in sorted(walk("cases/*/pyproject.toml"))]
     projects += [(f, "platform/" + f.parts[len(ROOT.parts) + 1])

@@ -2,12 +2,11 @@
 // What this is built with — for the reader who is going to open the code.
 //
 // Every number and every row comes from openstudy/src/data/stack.json, which ops/stack
-// generates by reading the cases this site publishes. That scope is narrower than the
-// repository: ops/stack.UNPUBLISHED_CASES omits cascade-cold, a replication withdrawn
-// from the site, so a dependency table cannot expose a case the pages do not mention.
-// generates by reading the repository: pyproject.toml and package.json for what is
-// declared, the pipeline source for which external data each case actually ingests, and
-// a grep for which estimators are actually fitted. Nothing on this page is typed by
+// generates by reading the cases this site publishes — the ones the register names, so a
+// dependency table cannot expose a case the pages do not mention — plus the site's
+// assistant: pyproject.toml and package.json for what is declared, the pipeline source for
+// which external data each case actually ingests, and a grep for which estimators are
+// actually fitted. Nothing on this page is typed by
 // hand, so nothing on it can claim a library the code does not install.
 //
 // The prose lives here rather than in the generator: BLURB describes what each package
@@ -44,16 +43,28 @@ const BLURB = {
   "scikit-learn": "the estimators, the calibration, and permutation importance",
   cdsapi: "queued requests to the Copernicus Climate Data Store",
   netcdf4: "the format ERA5 arrives in",
+  netCDF4: "the format climate records such as ERA5 arrive in",
+  openpyxl: "reading the spreadsheets agencies publish",
+  lxml: "reading statistical tables published as web pages",
+  html5lib: "reading statistical tables published as web pages, where the markup is broken",
+  beautifulsoup4: "reading statistical tables published as web pages",
+  pdfplumber: "reading tables out of PDF reports",
+  "python-docx": "reading agency bulletins published as Word files",
+  "planetary-computer": "signed access to Sentinel-1 scenes on Microsoft's Planetary Computer",
+  fastapi: "the assistant's web API",
+  uvicorn: "runs that API",
+  pydantic: "checks the shape of every request the assistant receives",
+  "satellite.js": "orbit propagation from published element sets, for the orbits lesson",
   "pystac-client": "STAC search, so asset discovery is a query rather than a scrape",
   xarray: "labelled n-dimensional arrays for the climate stacks",
   // Written, and not wired in: generate() is never called and no page renders its
   // output. Said plainly, because a page that claims what the code does not do is
-  // worth less than no page.
-  anthropic: "declared, not yet running. shared/pipeline/brief.py turns a stats JSON into a short brief with one low-temperature call whose prompt forbids any number absent from the JSON, gated on a human merging the pull request — but nothing calls it yet, so no output on this site is model-written",
+  // worth less than no page. The assistant is model-written and does not use this package.
+  anthropic: "installed but not used: it was written to draft short summaries of results, and nothing calls it. The site's assistant does write its answers with a language model, over plain HTTP rather than this package; no figure or finding on the site is model-written",
   boto3: "S3-hosted public buckets",
   lightgbm: "gradient boosting, through the native booster API",
   torch: "the two learned models — a 1-D CNN over radar time series, a dilated CNN over "
-       + "fire-weather sequences — trained on a rented T4, not on this box",
+       + "fire-weather sequences — trained on a rented T4, not on the web server",
   shap: "per-prediction attribution, exported so the dashboard can show why",
   CoolProp: "refrigerant thermodynamic properties, for the replication",
   ecomplexity: "economic complexity indices",
@@ -70,6 +81,12 @@ const BLURB = {
 };
 
 const kb = (x) => Math.round(x / 1024);
+// The one platform component on this page is the site's assistant; its directory name
+// means nothing to a reader.
+const caseLabel = (c) => (c === "platform/assistant" ? "the site's assistant" : c);
+// The learned models are named by the case a reader knows, not its directory.
+const CASE_NAME = { "fire-haze": "the fire and haze case", "rice-security": "the rice harvest case" };
+const caseName = (c) => CASE_NAME[c] ?? c;
 const pyTop = S.python.filter((p) => p.n_cases >= 2);
 const pySpec = S.python.filter((p) => p.n_cases === 1);
 ---
@@ -92,7 +109,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
     </p>
     <dl class="tally">
       <div><dt>Data sources</dt><dd>{S.sources.length}</dd><span>external, all publicly obtainable</span></div>
-      <div><dt>Python packages</dt><dd>{S.python.length}</dd><span>pinned per component, each pipeline and the assistant its own uv project</span></div>
+      <div><dt>Python packages</dt><dd>{S.python.length}</dd><span>declared per component, each pipeline and the assistant its own uv project</span></div>
       <div><dt>Static apps</dt><dd>{S.apps}</dd><span>every route prerendered, no server rendering</span></div>
       <div><dt>Served from</dt><dd>1</dd><span>2-core, 1.9 GB virtual machine</span></div>
     </dl>
@@ -101,7 +118,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
   <section class="sec wide" id="data">
     <div class="rail">Data<span>where it comes from</span></div>
     <div class="col wide">
-      <h2>Sixteen sources, sixteen different shapes</h2>
+      <h2>{Word(S.sources.length)} sources, {word(S.sources.length)} different shapes</h2>
       <p class="note">
         This is most of the work and the least visible part of it. Black Marble arrives as
         HDF5 on an authenticated NASA endpoint; ERA5 arrives through a request queue that
@@ -154,7 +171,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
       <h2>The geospatial and data layer</h2>
       <p class="note">
         Used by two or more of the {S.cases} cases. Each pipeline is a separate
-        <code>uv</code> project with its own pinned dependencies, so one case cannot break
+        <code>uv</code> project with its own declared dependencies, so one case cannot break
         another and any single case can be re-run on its own.
       </p>
       <div class="tw">
@@ -182,7 +199,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
               <tr>
                 <td>{p.file ? <a href={blob(p.file)}><b>{p.name}</b></a> : <b>{p.name}</b>}</td>
                 <td>{BLURB[p.name] ?? ""}</td>
-                <td class="dim">{p.cases.join(", ")}</td>
+                <td class="dim">{p.cases.map(caseLabel).join(", ")}</td>
               </tr>
             ))}
           </tbody>
@@ -272,7 +289,7 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
   </section>
 
   <section class="sec wide" id="reproducing">
-    <div class="rail">Reproducing<span>not the same box</span></div>
+    <div class="rail">Reproducing<span>not the web server</span></div>
     <div class="col wide">
       <h2>Serving this is small. Rebuilding it is not.</h2>
       <p class="note">
@@ -280,54 +297,48 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
         easy to read it as what it costs to <em>reproduce</em> them. It is not, by more than
         an order of magnitude. Two of the {word(CASES.length)} cases train a convolutional network on a GPU,
         and several ingest stages peak in gigabytes while reprojecting satellite granules.
-        Anyone who cloned this and started on the serving box would meet the memory wall
-        rather than a result — which is how this project lost three pipeline runs to
-        out-of-memory kills, each against a hand-typed ceiling rather than a measured one.
+        Anyone who cloned this and started on the web server would meet the memory wall
+        rather than a result.
       </p>
       <ul class="plain">
         <li><b>To serve</b> — two cores and 1.9&nbsp;GB, as described below. Nothing on the
           public site needs more.</li>
         {LEARNED.map((m) => (
-          <li><b>To train {m.case}&rsquo;s network</b> — {m.host?.instance_type
+          <li><b>To train {caseName(m.case)}&rsquo;s network</b> — {m.host?.instance_type
               ? <><code>{m.host.instance_type}</code>: {m.host.vcpu} vCPU,
                 {" "}{m.host.ram_gb}&nbsp;GB, {m.host.gpu ?? m.host.gpu_name}
                 {m.host.gpu_vram_gb ? <> with {m.host.gpu_vram_gb}&nbsp;GB VRAM</> : null}</>
               : <>a <code>{m.device}</code> device</>}.
-            {" "}{m.folds} folds at batch {n(m.batch)} over a {n(m.params)}-parameter
-            model, last run {String(m.ran).slice(0, 10)}.
+            {" "}{m.folds ? `${m.folds} folds at batch ${n(m.batch)}` : `Batch ${n(m.batch)}`},
+            {" "}a {n(m.params)}-parameter model, last run {String(m.ran).slice(0, 10)}.
+            {" "}{m.peak_rss_gb > 0
+              ? <>Peak memory {m.peak_rss_gb.toFixed(1)}&nbsp;GB, measured by the run.</>
+              : <>No valid peak-memory reading: see below.</>}
             {" "}<span class="dim">Training parameters recorded in
             {" "}<a href={blob(m.record)}><code>{m.record.split("/").pop()}</code></a>;
             {" "}the hardware {m.host_provenance === "recorded"
-              ? "stamped by the run itself"
-              : "declared by the operator, not yet stamped by a run"}.</span></li>
+              ? "recorded by the run itself"
+              : "as stated, not yet recorded by a run"}.</span></li>
         ))}
         <li><b>To run the ingest stages</b> — several gigabytes each, and more disk than
           anything else here: the fetched granules, reanalysis fields and API responses that
-          {" "}<code>.gitignore</code> excludes.</li>
+          the repository deliberately leaves out.</li>
       </ul>
-      <p class="note">
-        <b>What this page will not tell you yet, and why.</b> There is no honest number here
-        for peak memory. The gauge that should have recorded it read <code>ru_maxrss</code>
-        as bytes on Linux, where it is kilobytes, so the run on the machine that mattered
-        reported {LEARNED.length ? `${LEARNED[0].peak_rss_gb.toFixed(2)} GB` : "zero"} — a
-        memory gauge failing a thousandfold low on the GPU box, the one place it was needed.
-        The arithmetic is fixed and
-        {" "}<a href={blob("ops/pipeline")}><code>ops/pipeline</code></a> now derives every
-        cap from a recorded peak rather than a guess, but the stored record still carries
-        that zero and the ledger behind it holds one row. So the figure is absent rather
-        than estimated, and it appears here once a run has measured it. A remembered number
-        in this slot would contradict the
-        {" "}<a href="/standards/">page that promises none of these are typed</a>.
-        {LEARNED[0]?.host?.ram_gb ? <> What can be said without measuring it is the
-        ceiling: the training host carries {LEARNED[0].host.ram_gb}&nbsp;GB, so the peak
-        was under that or the run would have died — which is a bound, not a
-        measurement.</> : null}
-      </p>
+      {LEARNED.filter((m) => !(m.peak_rss_gb > 0)).map((m) => (
+        <p class="note">
+          <b>Why {caseName(m.case)}&rsquo;s run has no memory figure.</b> An early version of the memory
+          gauge read the system's figure in the wrong unit and under-reported a thousandfold,
+          so that run's record shows zero: a broken reading, not a measurement. The gauge has
+          since been fixed, and runs after the fix record a real peak.
+          {m.host?.ram_gb ? <> What can be said for this run is the ceiling: the training
+          machine has {m.host.ram_gb}&nbsp;GB, so the peak was below that.</> : null}
+        </p>
+      ))}
     </div>
   </section>
 
   <section class="sec wide" id="serving">
-    <div class="rail">Serving<span>one small box</span></div>
+    <div class="rail">Serving<span>one small server</span></div>
     <div class="col wide">
       <h2>{Word(S.apps)} apps on two cores and 1.9 GB</h2>
       <p class="note">
@@ -345,19 +356,19 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
         <li><b>HTTPS</b> via Let's Encrypt on a multi-name certificate, renewed
           automatically.</li>
         <li><b>Deploys</b> are an rsync and a build, one app at a time, because two
-          concurrent Astro builds will exhaust the memory on this box.</li>
+          concurrent Astro builds will exhaust the memory on the web server.</li>
         <li><b><a href={blob("ops/review")}><code>ops/review</code></a></b> runs house rules
           against the rendered output rather than the source, so a check cannot pass on a
           template that fails in the page.</li>
         <li><b><a href={blob("ops/glossary")}><code>ops/glossary</code></a></b> keeps one set of
-          plain-language definitions in step across ten separate Astro apps, and each
+          plain-language definitions in step across {word(S.apps)} separate Astro apps, and each
           article scans its own source at build time to render only the terms it uses —
           no per-article list to go stale.</li>
       </ul>
       <div class="callout">
         <p>
           <b>Why this is on the page.</b> Anyone can produce a notebook. The part that
-          takes judgement is the part that keeps working: pinned per-case environments,
+          takes judgement is the part that keeps working: separate per-case environments,
           generated configuration, checks that run against the rendered artifact, and a
           deployment that fits on the hardware you actually have.
           <a href={S.repo}>The whole repository is public</a>.

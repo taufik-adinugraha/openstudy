@@ -179,8 +179,9 @@ const deepSet = new Set(DEEP);
         <a class="strong" href="/poverty/">Open the dashboard<span aria-hidden="true"> →</span></a>
         <a href="/poverty/plain/">In plain language<span aria-hidden="true"> →</span></a>
         <a href="/poverty/article/">Method and validation<span aria-hidden="true"> →</span></a>
-        <a href={blob("cases/poverty-map/pipeline/model.py")}>model.py<span aria-hidden="true"> →</span></a>
-        <a href={blob("cases/poverty-map/pipeline/review.py")}>review.py<span aria-hidden="true"> →</span></a>
+        <span class="code">Code:</span>
+        <a href={blob("cases/poverty-map/pipeline/model.py")}><code>model.py</code><span aria-hidden="true"> →</span></a>
+        <a href={blob("cases/poverty-map/pipeline/review.py")}><code>review.py</code><span aria-hidden="true"> →</span></a>
       </p>
     </div>
   </section>
@@ -203,11 +204,9 @@ const deepSet = new Set(DEEP);
         radar because it sees through monsoon cloud, which optical cannot.
       </p>
       <p>
-        The detector agrees with an independent rice map {pc(R.precision)} of the time on
-        the cells it flags, and finds {pc(R.recall)} of the cells that map calls rice.
         <b>Precision is the one statistic a detector can always buy by finding fewer
-        fields</b>, so the interesting question is what limits recall. The published
-        explanation was cell size. It is not.
+        fields</b>, so the interesting question is what limits recall. The case's first
+        write-up blamed cell size. The experiment below shows it is not.
       </p>
 
       <h3>The experiment: same fields, same detector, fewer looks</h3>
@@ -270,8 +269,9 @@ const deepSet = new Set(DEEP);
         <a class="strong" href="/rice/">Open the dashboard<span aria-hidden="true"> →</span></a>
         <a href="/rice/plain/">In plain language<span aria-hidden="true"> →</span></a>
         <a href="/rice/article/">Method and validation<span aria-hidden="true"> →</span></a>
-        <a href={blob("cases/rice-security/pipeline/ingest_sar.py")}>ingest_sar.py<span aria-hidden="true"> →</span></a>
-        <a href={blob("cases/rice-security/pipeline/audit.py")}>audit.py<span aria-hidden="true"> →</span></a>
+        <span class="code">Code:</span>
+        <a href={blob("cases/rice-security/pipeline/ingest_sar.py")}><code>ingest_sar.py</code><span aria-hidden="true"> →</span></a>
+        <a href={blob("cases/rice-security/pipeline/audit.py")}><code>audit.py</code><span aria-hidden="true"> →</span></a>
       </p>
     </div>
   </section>
@@ -341,8 +341,9 @@ const deepSet = new Set(DEEP);
         <a class="strong" href="/haze/">Open the dashboard<span aria-hidden="true"> →</span></a>
         <a href="/haze/plain/">In plain language<span aria-hidden="true"> →</span></a>
         <a href="/haze/article/">Method and validation<span aria-hidden="true"> →</span></a>
-        <a href={blob("cases/fire-haze/pipeline/risk.py")}>risk.py<span aria-hidden="true"> →</span></a>
-        <a href={blob("cases/fire-haze/pipeline/transport.py")}>transport.py<span aria-hidden="true"> →</span></a>
+        <span class="code">Code:</span>
+        <a href={blob("cases/fire-haze/pipeline/risk.py")}><code>risk.py</code><span aria-hidden="true"> →</span></a>
+        <a href={blob("cases/fire-haze/pipeline/transport.py")}><code>transport.py</code><span aria-hidden="true"> →</span></a>
       </p>
     </div>
   </section>
@@ -424,6 +425,10 @@ const deepSet = new Set(DEEP);
     border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
   .go a:hover { color: var(--accent); border-bottom-color: var(--accent); }
   .go a.strong { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  /* "Code:" labels the file links that follow it, so it sits closer to them than the
+     row's gap would put it. */
+  .go .code { color: var(--muted); margin-right: -1.1rem; }
+  .go a code { font-family: var(--mono); font-size: 0.86em; }
 
   .strip { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1px;

@@ -281,7 +281,8 @@ def check_glossary(rep: CaseReport, case_dir: Path) -> None:
     art = case_dir / "web/src/pages/article.astro"
     if not art.exists():
         return
-    if 'id="glossary"' not in art.read_text():
+    art_src = art.read_text()
+    if 'id="glossary"' not in art_src and 'class="glossary"' not in art_src:
         rep.add("R8 glossary", BLOCK, "article has no glossary section — run ops/glossary sync",
                 "web/src/pages")
         return

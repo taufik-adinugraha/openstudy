@@ -96,6 +96,30 @@ export const INSTRUMENTS = [
     gap: "Someone who studies Indonesian media — what GDELT's Anglophone and online bias does to that picture, whether machine-coded tone survives translation, and what a claim about national narrative can rest on.",
     status: "seeking-author",
   },
+  {
+    slug: "gdp",
+    title: "GDP Cross-Check",
+    line: "Does Indonesia's official GDP growth match evidence collected separately?",
+    found: "Each sector's official growth checked against evidence gathered separately from the national accounts; services have no independent measure at all.",
+    gap: "Someone who knows Indonesia's national accounts — what BPS's own methods imply for these checks, which independent indicators a statistician would trust, and how services could be measured from outside.",
+    status: "seeking-author",
+  },
+  {
+    slug: "elnino",
+    title: "El Niño and Indonesia's Rice",
+    line: "Will this El Niño shrink Indonesia's rice harvest, or only delay it?",
+    found: "In the last El Niño the harvest in West and East Java came late and was not smaller where the rains came later; the harvest forecast did worse than an average of recent years.",
+    gap: "Someone in agronomy or food policy — what a late harvest means for stocks and imports, what BMKG's own season forecasts add, and which figures would settle whether the harvest shrinks.",
+    status: "seeking-author",
+  },
+  {
+    slug: "riceasean",
+    title: "Rice Season Watch",
+    line: "When the rains start across Southeast Asia's rice regions, and whether planting follows.",
+    found: "Start-of-rains dates from each agency's rule applied to rainfall alone, compared with the agencies' own announcements and with radar planting marks.",
+    gap: "Someone who knows the region's rice calendars — how farmers actually time planting, where irrigation breaks the link with the rains, and what the agencies' station records would change.",
+    status: "seeking-author",
+  },
 ];
 
 export const SEEKING = INSTRUMENTS.filter((i) => i.status === "seeking-author");
