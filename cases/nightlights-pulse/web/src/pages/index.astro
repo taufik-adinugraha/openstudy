@@ -109,9 +109,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <span class="eyebrow">02 · The pulse</span>
       <h2>The series so far</h2>
       <p>National sum of lights per month, 2018 to the latest composite; the
-      ledger grows by one month each time NASA publishes. Hollow points mark
+      series grows by one month each time NASA publishes. Hollow points mark
       monsoon months, where cloud cover leaves few clear observations — the
-      pipeline reports what it cannot see rather than guessing. Press play on the
+      chart marks what the satellite could not see rather than guessing. Press play on the
       map below to watch every regency move.</p>
       <div id="pulse-chart" class="chart"></div>
       <p class="footnote">Values are lights-implied activity, not GDP. The coverage-weighted,
@@ -190,7 +190,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="footnote" id="calib-pulse-note">Lights-implied growth = the quarterly growth calibration
         (a + β·Δlog lights) applied to the deseasonalised national series; the band is a 95% interval from the
         calibration’s parameter and residual uncertainty. It is an <b>activity index, never GDP</b>. The shaded
-        zone is the nowcast — months where BPS has not yet published.</p>
+        zone marks months BPS has not yet published; the growth nowcast for them is withdrawn (see the tile above).</p>
       </div>
 
       <div class="calib-block" id="calib-scatter-block" hidden>
@@ -219,8 +219,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="footnote" id="calib-flares-src"></p>
       </div>
 
-      <p class="footnote" id="calib-pending">Calibration data hasn’t published yet — this chapter fills in
-      when the model stage lands on the server.</p>
+      <p class="footnote" id="calib-pending">Loading the calibration…</p>
       <div id="calib-tip" hidden></div>
     </section>
 
@@ -277,7 +276,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <section class="chapter review-cta">
       <span class="eyebrow">06 · Technical article</span>
       <h2>Audited adversarially, by its own author.</h2>
-      <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It replicates Gibson
+      <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case. It replicates Gibson
       et al. (2021) on Indonesian kabupaten and finds their rural verdict is a property of the sensor
       product, not of night lights; it explains why the growth nowcast has been withdrawn; and it
       corrects a claim this page used to make about 2020.</p>
@@ -288,9 +287,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <span class="eyebrow">Methodology & sources</span>
       <p>Radiance: NASA Black Marble VJ146A3 monthly composites (Román et al. 2018),
       NOAA-20 VIIRS, 15 arc-second, QA-masked at &lt;2 cloud-free observations.
-      Boundaries: geoBoundaries gbOpen IDN ADM2 (CC BY 3.0 IGO), 2020 vintage, frozen.
-      Regional statistics: exact area-weighted extraction, 514 regencies matched 1:1
-      to BPS codes. Hero timelapse: annual composites VNP46A4 (Suomi-NPP, 2012–2017)
+      Boundaries: geoBoundaries gbOpen IDN ADM2 (CC BY 3.0 IGO), 2020 vintage, held fixed so district splits cannot create false growth.
+      Regional statistics: exact area-weighted extraction, {A.bps.n_regencies} regencies matched 1:1
+      to BPS codes. The opening timelapse uses annual composites VNP46A4 (Suomi-NPP, 2012–2017)
       and VJ146A4 (NOAA-20, 2018→), every year rendered with the same fixed log stretch
       (ceiling 30 nW/cm²·sr, block-max downsampling) — the two sensors are
       cross-calibrated by NASA but not identical, so read the years, not the brightness.
@@ -480,7 +479,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       const tipHTML = (id) => {
         const reg = ledger.regions[id];
         const s = reg?.series[state.month];
-        return `<b>${reg?.name ?? "—"}</b><br>${s ? `SOL ${s[0].toLocaleString()} · mean ${s[1]}` : "no data this month"}`;
+        return `<b>${reg?.name ?? "—"}</b><br>${s ? `Total light ${s[0].toLocaleString()} · mean radiance ${s[1]}` : "no data this month"}`;
       };
       function syncHash() {
         history.replaceState(null, "", `#m=${state.month}&x=${state.metric}${state.region ? `&r=${state.region}` : ""}`);
@@ -496,7 +495,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         document.getElementById("panel-sol").textContent = s ? s[0].toLocaleString() : "—";
         document.getElementById("panel-mean").textContent = s ? `${s[1]} nW/cm²·sr` : "—";
         document.getElementById("panel-months").textContent =
-          `${Object.keys(reg.series).length} MONTHS IN LEDGER`;
+          `${Object.keys(reg.series).length} MONTHS OF DATA`;
         const spark = d3.select("#panel-spark").html("");
         const pts = ledger.months.map((m) => ({ m, v: reg.series[m]?.[0] ?? null }));
         const W = 240, H = 56;
@@ -808,8 +807,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       try {
         const res = await fetch(`${base}/data/calibration.json`);
         if (res.ok) cal = await res.json();
-      } catch { /* pending note stays */ }
+      } catch { /* handled below */ }
 
+      if (!cal) $("calib-pending").textContent = "This part of the page did not load — please reload.";
       if (cal) {
         $("calib-pending").hidden = true;
         for (const id of ["calib-tiles", "calib-pulse-block", "calib-scatter-block", "calib-flares-block"]) $(id).hidden = false;
@@ -866,7 +866,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             .attr("width", W - M.r - x(firstNow.m) + x.step() / 2).attr("height", H - M.t - M.b)
             .attr("fill", "#E9E4D6").attr("opacity", 0.045);
           svg.append("text").attr("x", W - M.r - 4).attr("y", M.t + 12).attr("text-anchor", "end")
-            .attr("class", "annot").text("NOWCAST — BPS NOT YET PUBLISHED");
+            .attr("class", "annot").text("BPS NOT YET PUBLISHED");
         }
         svg.append("g").attr("transform", `translate(${M.l},0)`).attr("class", "axis")
           .call(d3.axisLeft(y).ticks(6).tickFormat(pct0));
@@ -918,7 +918,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             dot.style("display", null).attr("cx", x(d.m)).attr("cy", y(d.g));
             const a = annual.find((v) => String(v.year) === d.m.slice(0, 4));
             const q = quarterly.find((v) => v.year === +d.m.slice(0, 4) && v.quarter === Math.ceil(+d.m.slice(5) / 3));
-            showTip(e, `<b>${pretty(d.m)}</b>${d.nowcast ? " · <span style='color:#E8A33D'>NOWCAST</span>" : ""}<br>` +
+            showTip(e, `<b>${pretty(d.m)}</b>${d.nowcast ? " · <span style='color:#E8A33D'>BPS NOT YET PUBLISHED</span>" : ""}<br>` +
               `<span style="color:${AMBER}">—</span> lights-implied <b>${pct1(d.g)}</b> <span style="color:${INKMUT}">[${pct1(d.lo)} … ${pct1(d.hi)}]</span><br>` +
               `<span style="color:${INKMUT}">deseasonalised lights YoY ${pct0(d.gl)} · coverage ${pctu(d.cov)}</span><br>` +
               `<span style="color:${TEAL}">—</span> BPS ${d.m.slice(0, 4)} annual ${a ? `<b>${pct1(a.g)}</b>` : "not yet published"}` +
@@ -1025,7 +1025,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         $("calib-flares-note").innerHTML =
           `Gas flares are light without economy underneath. <b>${f.n_sites} persistent flare sites</b> ` +
           `(seen in ≥${f.min_survey_years} of 8 annual surveys) are buffered at <b>${f.buffer_km}&nbsp;km</b> — the measured glow radius; ` +
-          `the spec’s 5&nbsp;km would swallow whole towns — and each regency’s series is corrected by its share of light inside the buffers, ` +
+          `the commonly used 5&nbsp;km would swallow whole towns — and each regency’s series is corrected by its share of light inside the buffers, ` +
           `year by year, before deseasonalisation. Nationally that removes <b>${pctu(f.national_share)}</b> of all light in ${f.year} ` +
           `(5&nbsp;km: ${pctu(f.national_share_5km)}; 1.5&nbsp;km: ${pctu(f.national_share_15km)}). The raw series is kept. ` +
           `Sites first lit after 2019 are not in the survey — a known limit, stated here.`;
@@ -1260,7 +1260,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

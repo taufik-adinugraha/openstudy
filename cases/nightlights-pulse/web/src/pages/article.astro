@@ -420,7 +420,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p><b>Question.</b> Night-lights indices are widely sold as a substitute for slow official
         statistics. We ask what they can actually support at Indonesia's second sub-national level.</p>
         <p><b>Method.</b> NASA Black Marble monthly composites ({A.levels[0].year}–{last.year}) over
-        {A.bps.n_regencies} frozen-vintage regencies, matched to BPS real PDRB, with a gas-flare mask
+        {A.bps.n_regencies} regencies on fixed 2020 boundaries, matched to BPS real PDRB, with a gas-flare mask
         and coverage-weighted seasonal adjustment. Thresholds were registered before results.</p>
         <p><b>Findings.</b> Lights explain {pct(minR2, 0)}–{pct(maxR2, 0)} of the cross-regency variation
         in output, every year. But the elasticity collapses from <b>{sig(last.all.slope)}</b> in the
@@ -557,7 +557,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         boundaries, output data and estimator fixed.</p>
         <figure>
           <Fragment set:html={F8} />
-          <figcaption><b>Figure 4.</b> Cross-sectional R² by year on one consistent product family. The
+          <figcaption><b>Figure 3.</b> Cross-sectional R² by year on one consistent product family. The
           coral markers are Gibson et al.'s published rural result for 2015 and 2016 — the same two years,
           a different lights product.</figcaption>
         </figure>
@@ -578,7 +578,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         their <i>published</i> table rather than to composites we processed ourselves. Two further
         differences remain: they used 497 units on the 2010 administrative vintage where we use
         {A.bps.n_regencies} on the frozen 2020 vintage, and our series crosses a sensor change from
-        Suomi-NPP to NOAA-20 in {R.sensorSplit} (visible in Figure 4, and undramatic). Finer units and a
+        Suomi-NPP to NOAA-20 in {R.sensorSplit} (visible in Figure 3, and undramatic). Finer units and a
         sensor change would both tend to <i>depress</i> fit, so neither explains the gap — but a full
         head-to-head on identically processed composites remains the cleaner test.</p>
       </section>
@@ -590,8 +590,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         arithmetic rather than evidence. We put the objection to the data directly.</p>
         <figure>
           <Fragment set:html={F9} />
-          <figcaption><b>Figure 5.</b> Nested models for {hr.year}. Population is BPS var 2790
-          (kabupaten/kota totals); area is computed from the frozen boundaries on an equal-area
+          <figcaption><b>Figure 4.</b> Nested models for {hr.year}. Population is from BPS (WebAPI table 2790,
+          kabupaten/kota totals); area is computed from the fixed 2020 boundaries on an equal-area
           projection.</figcaption>
         </figure>
         <p>Population alone explains {sig(hr.r2.pop)} of the variation in regency output and adding area
@@ -692,7 +692,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         comparing places to each other and start comparing a place to itself.</p>
         <figure>
           <Fragment set:html={F2} />
-          <figcaption><b>Figure 6.</b> The same relationship under progressively stricter designs. Bars are
+          <figcaption><b>Figure 5.</b> The same relationship under progressively stricter designs. Bars are
           95% intervals; grey means the interval contains zero.</figcaption>
         </figure>
         <p>The decay is monotone and severe. Absorbing regency fixed effects cuts the elasticity from
@@ -712,7 +712,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         carry much information. It is worth making that concrete rather than abstract.</p>
         <figure>
           <Fragment set:html={F5} />
-          <figcaption><b>Figure 7.</b> Decomposition of the published headline nowcast for {A.vintage}.</figcaption>
+          <figcaption><b>Figure 6.</b> Decomposition of the published headline nowcast for {A.vintage}.</figcaption>
         </figure>
         <p>National lights moved {pct(A.nowcast.lightsGrowth)} year-on-year. Passed through the calibration,
         that motion contributes <b>{(A.nowcast.contribution * 100).toFixed(3)} percentage points</b> to a
@@ -720,7 +720,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <b>{pct(A.nowcast.constantShare, 1)} is the intercept</b> — a number that would print essentially
         unchanged if the satellite had been switched off. The 95% band is
         {A.nowcast.bandVsContribution.toFixed(0)} times wider than the signal inside it.</p>
-        <p>The same collapse governs the regency board. Across the movers, lights growth ranges from
+        <p>The same collapse holds across regencies. Among those whose lights moved most, lights growth ranges from
         {pct(A.movers.lightsRange[0])} to {pct(A.movers.lightsRange[1])} — a
         {Math.round((A.movers.lightsRange[1] - A.movers.lightsRange[0]) * 100)}-point spread — which the
         mapping compresses into {((A.movers.mappedRange[1] - A.movers.mappedRange[0]) * 100).toFixed(2)}
@@ -746,7 +746,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         low-coverage. The pipeline divides by coverage to compensate. We tested whether that works.</p>
         <figure>
           <Fragment set:html={F4} />
-          <figcaption><b>Figure 8.</b> Measured lights growth against mean satellite coverage, by year.
+          <figcaption><b>Figure 7.</b> Measured lights growth against mean satellite coverage, by year.
           Teal dots are BPS real GDP growth for the same year; the connecting line is the gap.</figcaption>
         </figure>
         <p>It does not work well enough. Across years, measured lights growth correlates
@@ -755,14 +755,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <i>contraction</i> that BPS does not is the year coverage fell to its sample minimum. A
         clear-sky pixel is not a random pixel, so when the satellite sees less of the country it sees a
         systematically different country, and dividing by the observed fraction does not undo that.</p>
-        <p class="caveat">This has a direct consequence for a claim the instrument's own front page makes.
-        The page states that in 2020 "GDP fell while the lights barely blinked." On the case's own numbers
+        <p class="caveat">This has a direct consequence for a claim the case's dashboard used to make.
+        It used to say that in 2020 "GDP fell while the lights barely blinked." On the case's own numbers
         that is not what happened: BPS real GDP fell {pct(Math.abs(A.coverage.rows[1].bps!), 2)} and mean
         measured lights fell {pct(Math.abs(A.coverage.rows[1].lights), 2)} — they moved together almost
         exactly. But coverage also fell sharply that year, so the agreement cannot be read as the
         instrument succeeding either. The honest statement is that 2020 is <b>not identified</b>: signal
-        and artefact moved in the same direction and cannot be separated. We recommend the page be
-        corrected accordingly.</p>
+        and artefact moved in the same direction and cannot be separated. The dashboard has since been
+        corrected and now says that 2020 cannot be separated.</p>
       </section>
 
       <section id="s10">
@@ -782,7 +782,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         share of all measured light is gas flaring rather than economic life:</p>
         <figure>
           <Fragment set:html={F6} />
-          <figcaption><b>Figure 9.</b> Share of each regency's measured night light removed as gas flaring.
+          <figcaption><b>Figure 8.</b> Share of each regency's measured night light removed as gas flaring.
           In {A.flares.top[0].name} the instrument is, before correction, very largely an LNG sensor.</figcaption>
         </figure>
         <p>And the residuals themselves are diagnostic. {A.weakFitN} regencies sit beyond two standard
@@ -805,13 +805,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           which regencies look under-served relative to their economic footprint.</li>
           <li><b>Audit and triage.</b> The residual list is the product. Persistent divergence between
           measured light and reported output flags where regional statistics deserve a second look.
-          This is the highest-value use and it is currently presented as a limitation.</li>
+          This is the highest-value use.</li>
           <li><b>Structural monitoring.</b> Flare shares, urban expansion and electrification are measured
           well by lights because they are precisely what lights physically are.</li>
           <li class="no"><b>Not: regional growth nowcasting.</b> On this evidence the growth mapping is
           {Math.round((A.oos.annual.mae_lights / A.oos.annual.mae_naive - 1) * 100)}% worse than a naive
-          rule out of sample and its headline is {pct(A.nowcast.constantShare, 0)} intercept. It should be
-          withdrawn or relabelled as a research diagnostic, not shipped as a forecast.</li>
+          rule out of sample and its headline is {pct(A.nowcast.constantShare, 1)} intercept. It has been
+          withdrawn as a forecast and is shown only as a diagnostic.</li>
         </ol>
         <p class="pull">The discipline that makes this instrument trustworthy is the same one that
         forbids its most marketable use. That trade is the point: an organisation that will publish its own
@@ -820,14 +820,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <section id="s12">
         <h2><span class="num">12</span> What remains open</h2>
-        <p>Two of the questions this review opened have been answered in §5 and §6. Three remain, and
+        <p>Two of the open questions are answered in §5 and §6. Three remain, and
         we state them as work not done rather than as caveats.</p>
         <ol class="next">
           <li><b>A true head-to-head on identically processed composites.</b> §5 compares our estimates
           to a published table. The cleaner test processes both products ourselves over the same years
           and units, which needs EOG access that became paid in June 2026.</li>
           <li><b>Match the pixels before differencing.</b> Compute year-on-year change only on pixels
-          observed in both periods. This removes the composition change behind Figure 8 at its source,
+          observed in both periods. This removes the composition change behind Figure 7 at its source,
           rather than dividing by coverage after the fact — and it is the most likely route to a growth
           signal that survives §7 and §8.</li>
           <li><b>Interact Ramadan with what it should depend on.</b> The national Ramadan coefficient is
@@ -837,15 +837,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </ol>
         <figure>
           <Fragment set:html={F7} />
-          <figcaption><b>Figure 10.</b> The regency-level Ramadan coefficient. A national average of
+          <figcaption><b>Figure 9.</b> The regency-level Ramadan coefficient. A national average of
           approximately zero sits inside a 42-point spread — one of the clearest signals in the dataset,
-          currently discarded as a nuisance regressor.</figcaption>
+          which the national adjustment treats only as a nuisance.</figcaption>
         </figure>
         <p>That last one is not a robustness check but an unexploited result. Some Indonesian regencies
         brighten by a fifth during Ramadan and others darken by a fifth. Whatever explains that — night
         markets, <i>mudik</i> outflow, industrial shutdown, the local balance of household against
         industrial lighting — is a measurable feature of Indonesian economic life that no national
-        statistic records, and this pipeline already computes it.</p>
+        statistic records, and this case already computes it.</p>
       </section>
 
       <section id="refs">
@@ -880,7 +880,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <footer class="end">
         <p>Built end-to-end on public data — acquisition, pipeline, model,
-        validation, and this review.</p>
+        validation, and this article.</p>
         <a class="cta" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/`}>← Dashboard</a>
       </footer>
       <p class="fixme">
@@ -1090,7 +1090,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>
