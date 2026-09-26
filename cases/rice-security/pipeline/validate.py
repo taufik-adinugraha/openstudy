@@ -161,8 +161,8 @@ def g_i2(panel):
            "n_kabupaten_seasons": int(len(df)),
            "unit": "kabupaten x calendar year",
            "note": ("evaluated on the monthly KSA panel West and East Java publish per regency; "
-                    "Jawa Tengah is annual-only so Grobogan is excluded from this gate, and "
-                    "said so on the page. The unit is the calendar year rather than the crop "
+                    "Jawa Tengah is annual-only so Grobogan is left out of this check. "
+                    "The unit is the calendar year rather than the crop "
                     "year because BPS's kabupaten monthly tables end at December 2025 and half "
                     "a season is a different test, not a harder one")}
     if not len(df):
@@ -389,8 +389,8 @@ def main() -> None:
             "note": "literature values, not fitted — fitting them on the benchmark would "
                     "guarantee agreement and destroy the gate",
             "restatement": (
-                "One threshold had to be restated, and it is the only definition this build "
-                "changed. The literature's VV < -17 dB is a SINGLE-PLOT value. At a 100 m "
+                "One threshold had to be restated, and it is the only definition this case "
+                "changed from the literature. The literature's VV < -17 dB is a SINGLE-PLOT value. At a 100 m "
                 "analysis cell it detects 0.01 cycles per cell — a measurement of our own cell "
                 "size, not of Indonesian rice: over Indramayu's rice-prior cells the deepest VV "
                 "the whole record reaches has a median of -13.1 dB and only 2.4 % ever cross "

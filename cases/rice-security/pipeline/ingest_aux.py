@@ -156,7 +156,9 @@ def _kecamatan(deep_kab):
                                 crs="EPSG:4326")
 
     cols = {c.lower(): c for c in g.columns}
-    ncol = cols.get("adm3_en") or cols.get("adm3_pcode") or list(g.columns)[0]
+    # COD-AB names the field adm3_name; reading only adm3_en fell through to the P-code
+    ncol = (cols.get("adm3_en") or cols.get("adm3_name") or cols.get("adm3_pcode")
+            or list(g.columns)[0])
     pcol = cols.get("adm3_pcode") or ncol
     g = g.to_crs(4326)
     kab = deep_kab.to_crs(4326)

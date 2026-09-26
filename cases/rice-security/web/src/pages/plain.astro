@@ -63,6 +63,7 @@ const STAGE = [
 const shapes = P.units.map((u: any, i: number) => ({
   i,
   id: u.id,
+  name: u.name ?? u.id,
   kab: u.kab,
   kabName: (P.kab_names as Record<string, string>)[u.kab] ?? u.kab,
   d: pathOf(u.rings),
@@ -183,7 +184,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 {shapes.map((s: any) => (
                   <path d={s.d} data-i={s.i} data-kab={s.kab}
                         style={`fill:${STAGE[5].colour}`} tabindex="0" role="button"
-                        aria-label={`${s.id}, ${s.kabName}`} />
+                        aria-label={`${s.name}, ${s.kabName}`} />
                 ))}
               </g>
             </svg>
@@ -220,7 +221,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             {A.timing.n} regency-years the satellite's monthly rhythm tracks the official
             one closely — a correlation of {f2(A.timing.median_xcorr_at_lag)} — once you
             allow for its being consistently about
-            {A.timing.median_abs_xcorr_lag_months} month early. If you want to know
+            {A.timing.median_abs_xcorr_lag_months} month late. If you want to know
             <em>when</em> the rice is coming in, this works, and it works weeks before
             the survey reports.
           </p>
@@ -396,8 +397,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>
           The methods, every failed check and the things still uncertain are on
           <a href={`${CASE_BASE}/article/`}>the technical article</a>, and you can move the controls
-          yourself on <a href={`${CASE_BASE}/`}>the dashboard</a>. Every figure above is read from the
-          same record as those, so they cannot drift apart.
+          yourself on <a href={`${CASE_BASE}/`}>the dashboard</a>. Every figure above comes from the
+          same results as those pages, so they cannot disagree.
         </p>
 
         {__glossary.length > 0 && (

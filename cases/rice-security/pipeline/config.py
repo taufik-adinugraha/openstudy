@@ -99,7 +99,7 @@ PROVINCE_ALIASES = {
 SCOPE_DEEP = {
     "Indramayu": dict(province="Jawa Barat", bps=3212, ha_2025=239_498, system="irrigated"),
     "Karawang":  dict(province="Jawa Barat", bps=3215, ha_2025=202_293, system="irrigated",
-                      note="the most urbanising of the trio — the land-conversion story"),
+                      note="The most urbanised of the six; farmland is being built over."),
     "Subang":    dict(province="Jawa Barat", bps=3213, ha_2025=184_319, system="irrigated"),
     "Bojonegoro": dict(province="Jawa Timur", bps=3522, ha_2025=160_748, system="irrigated"),
     "Lamongan":  dict(province="Jawa Timur", bps=3524, ha_2025=152_564, system="irrigated"),

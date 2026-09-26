@@ -57,7 +57,7 @@ const totalCells = S?.scope?.cells ?? 0;
 const totalHa = S?.scope?.kabupaten_ha ?? 0;
 const totalCycles = kabs.reduce((a: number, k: any) => a + (k.cycles ?? 0), 0);
 const totalAcq = kabs.reduce((a: number, k: any) => a + (k.acquisitions ?? 0), 0);
-const vintage = S?.generated_utc?.slice(0, 10) ?? "not yet run";
+const vintage = S?.generated_utc?.slice(0, 10) ?? "—";
 const sarLast = S?.vintages?.sentinel1?.window?.[1] ?? "—";
 
 const CHAPTERS = [
@@ -441,7 +441,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
           <div class="panel" style="padding:8px">
             <div id="probe-map">
               <div class="map-tabs" id="probe-tabs"></div>
-              <div class="map-note" id="probe-note">2-D canvas · no WebGL · drag to probe</div>
+              <div class="map-note" id="probe-note">drag to probe</div>
               <div class="empty" id="probe-empty" style="height:300px;border:0">
                 <div class="spin"></div><div>Loading the radar field…</div>
               </div>
@@ -479,11 +479,11 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
           <div class="stat">
             <b class="gate-ids" style={allRed ? "color:var(--alert)" : ""}>
               {gateOutcomes.length
-                ? gateOutcomes.map((g) => (
-                    <span class="gate-id">{g.id.replace("G-", "")}<i>{g.pass ? "✓" : g.evaluated ? "✗" : "·"}</i></span>
+                ? gateOutcomes.map((g, i) => (
+                    <span class="gate-id">{i + 1}<i>{g.pass ? "✓" : g.evaluated ? "✗" : "·"}</i></span>
                   ))
                 : "—"}
-            </b><span>{allRed ? "every gate red — none passed" : "gate outcomes, one by one"}</span>
+            </b><span>{allRed ? `checks 1–${gateOutcomes.length}: all failed` : "check outcomes, one by one"}</span>
           </div>
           <div class="stat"><b class="mono" style="font-size:1.15rem">{sarLast}</b><span>last acquisition</span></div>
         </div>
@@ -493,8 +493,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
     {pending && (
       <div class="wrap" style="margin:40px 0">
         <div class="empty">
-          <b>The pipeline has not been run in this checkout.</b>
-          <span>`make rebuild` writes web/src/data/summary.json and web/public/data/*. This page renders the contract until then.</span>
+          <span>This part of the page did not load — please reload.</span>
         </div>
       </div>
     )}
@@ -689,8 +688,8 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
             <div id="thresholds" style="margin-top:12px"></div>
             <p class="prose" style="margin-top:12px">
               These are literature values and they are <b>not fitted</b>. Fitting them on the KSA
-              benchmark would guarantee agreement with the benchmark and destroy the gate that is
-              supposed to test it. The sensitivity of the headline to each one is exported.
+              benchmark would guarantee agreement with the benchmark and destroy the check that is
+              supposed to test it. The table below shows how far the headline moves with each.
             </p>
             <div id="sensitivity" style="margin-top:12px"></div>
           </div>
@@ -702,10 +701,10 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
         </div>
 
         <div class="panel pad" style="margin-top:var(--space-4)">
-          <span class="stamp">What would close the gap — revised after review</span>
+          <span class="stamp">What would close the gap</span>
           <p class="prose" style="margin-top:10px">
             This panel used to say the gap was a <b>resolution</b> problem with a known fix: a
-            smaller analysis cell. The review tested that and it does not hold. The controlled
+            smaller analysis cell. The technical article tested that and it does not hold. The controlled
             experiment is the one that settles it — take radar looks away from
             <b id="rv-thin-kab">the densest regency's</b> own record, leave the fields, the
             detector and every threshold untouched, and re-run. Widening the gap between looks
@@ -718,10 +717,12 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
             service, <b id="rv-gain-kab">—</b>'s median gap fell
             <b id="rv-gain-gap">—</b> and the share of its rice fields we find rose
             <b id="rv-gain">—</b> — no change to the crop, the plots or the code. Cell size is a
-            real second-order effect and the case's damping term measures something real, but
+            real second-order effect and the case's allowance for plots planted on different days
+            measures something real, but
             <b>revisit binds first</b>, and the two are separable: both are testable on these same
-            six regencies, and the answer decides what a pilot should buy. That is the honest scope
-            of the next step, and it is why this page ships red rather than tuned.
+            six regencies, and the answer decides which of the two a follow-up should pay for. That is
+            the honest scope of the next step, and it is why this page publishes the failures
+            instead of tuning them away.
           </p>
         </div>
 
@@ -739,7 +740,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
           <div>
             <h2>Audited adversarially, by its own author.</h2>
             <p class="lede" style="margin-top:10px">
-              A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It factors the
+              A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument, and one person reviews everything here. No one outside has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case. It factors the
               shortfall against the official survey and finds that three-quarters of it is fields
               never found, not crops never counted — so the diagnosis this page used to give was the
               wrong way round. It then takes radar looks away from Karawang's own record and
@@ -776,11 +777,12 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
           roughly half, and every one of the six beat the detector on its own ground.
         </p>
         <p>
-          <b>And it failed its headline gate.</b> { dlG2["G-D2"].name } — the comparison
-          had to be made at the detector's own precision, because precision is the
-          statistic any detector can buy by finding less. Two points of slack were
-          registered in advance; it landed outside them, and it is recorded as a failure
-          rather than quietly re-cut. Four of five gates passed.
+          <b>And it failed its headline gate.</b> That gate asked it to find more of the
+          rice than the detector does, at the detector's own precision — the comparison had
+          to be made there, because precision is the statistic any detector can buy by
+          finding less. Two points of slack on that precision were registered in advance;
+          it landed outside them, and it is recorded as a failure rather than quietly
+          re-cut. Four of five gates passed.
         </p>
         <a class="cta" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article#s14`}>
           The gates, the thinning test and the caveats →
@@ -796,7 +798,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
         <p class="prose" style="margin-top:10px">
           Out of scope on purpose: yield modelling from backscatter, national coverage, non-rice
           crops, irrigation-infrastructure mapping, and any claim about procurement or import
-          policy. Each is a plausible paid pilot, and none of them is half-built here.
+          policy. Each would be a separate project; none is started here.
         </p>
       </div>
     </footer>
@@ -889,7 +891,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
       sect("probe", () => probe()).catch?.(() => {});
       async function probe() {
         const KABS = (SUM?.scope?.deep_kabupaten) ?? [];
-        if (!KABS.length) { setEmpty(document.getElementById("probe-map"), "No pipeline output yet", "err"); return; }
+        if (!KABS.length) { setEmpty(document.getElementById("probe-map"), "This part of the page did not load — please reload.", "err"); return; }
         const tabs = document.getElementById("probe-tabs");
         const mapEl = document.getElementById("probe-map");
         const noteEl = document.getElementById("probe-note");
@@ -928,7 +930,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
           cur._ll = cur._ll ?? b64f32(cur.probe_ll);
           document.getElementById("probe-empty")?.remove();
           if (!canvas.isConnected) mapEl.appendChild(canvas);
-          noteEl.textContent = `2-D canvas · no WebGL · ${cur.vintage.acquisitions} acquisitions · drag to probe`;
+          noteEl.textContent = `${(+cur.vintage.acquisitions).toLocaleString("en-US")} radar passes · drag to probe`;
           hoverIdx = pickBest();
           layout(); paint(); drawCurve();
           if (!reduced) autoDrive();
@@ -1169,7 +1171,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
         const el = document.getElementById("ch-optical");
         let O;
         try { O = await getJSON("optical.json"); }
-        catch (e) { setEmpty(el, "Scene counts not exported in this run", "err"); return; }
+        catch (e) { setEmpty(el, "This part of the page did not load — please reload.", "err"); return; }
         const rows = O.by_month;
         el.innerHTML = "";
         const W = 900, H = 300, M = { t: 16, r: 62, b: 34, l: 52 };
@@ -1244,7 +1246,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
         const el = document.getElementById("wave-map");
         let Wv;
         try { Wv = await getJSON("wave.json"); }
-        catch (e) { setEmpty(el, "Wave frames not exported in this run", "err"); return; }
+        catch (e) { setEmpty(el, "This part of the page did not load — please reload.", "err"); return; }
         el.innerHTML = "";
         const frames = b64u8(Wv.frames);
         const [nW, nU, nS] = Wv.shape;
@@ -1435,7 +1437,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
       const AREA = await getJSON("area.json").catch(() => null);
       (() => {
         const el = document.getElementById("ch-ksa");
-        if (!AREA) { setEmpty(el, "Area view-model not exported in this run", "err"); return; }
+        if (!AREA) { setEmpty(el, "This part of the page did not load — please reload.", "err"); return; }
         // Order the tabs the way the case is scoped (largest producer first), not the way a
         // groupby happens to sort them — opening on the alphabetically-first regency is how a
         // reader's first impression ends up being the weakest unit in the set.
@@ -1673,10 +1675,10 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
         const el = document.getElementById("ch-calendar");
         let CAL;
         try { CAL = await getJSON("calendar.json"); }
-        catch (e) { setEmpty(el, "Climate view-model not exported in this run", "err"); return; }
+        catch (e) { setEmpty(el, "This part of the page did not load — please reload.", "err"); return; }
         const on = (CAL.onset ?? []).filter((r) => r.onset && r.onset !== "NaT" && r.onset !== "None");
         const mt = (CAL.median_transplant ?? []).filter((r) => r.median_transplant);
-        if (!on.length || !mt.length) { setEmpty(el, "Monsoon onset was not detectable in this run", "err"); return; }
+        if (!on.length || !mt.length) { setEmpty(el, "Monsoon onset was not detectable", "err"); return; }
         const key = (r) => `${r.kabupaten}|${r.season ?? r.plant_season}`;
         const M2 = new Map(mt.map((r) => [key(r), r.median_transplant]));
         const doy = (s) => { const d = new Date(s); const j = Date.UTC(d.getUTCFullYear(), 0, 1); return Math.round((d - j) / 86400000); };
@@ -1757,7 +1759,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
          ══════════════════════════════════════════════════════════════════ */
       (() => {
         const el = document.getElementById("ch-holdout");
-        if (!AREA) { setEmpty(el, "Not exported in this run", "err"); return; }
+        if (!AREA) { setEmpty(el, "This part of the page did not load — please reload.", "err"); return; }
         const hs = AREA.holdout_season ?? "2025/26";
         const kabs = Object.keys(AREA.by_kabupaten);
         const inSeason = (t) => {
@@ -1766,7 +1768,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
           return (y === sy && m >= 7) || (y === sy + 1 && m <= 6);
         };
         const T = AREA.by_kabupaten[kabs[0]].t.filter(inSeason);
-        if (!T.length) { setEmpty(el, "The hold-out season is not in the exported window", "err"); return; }
+        if (!T.length) { setEmpty(el, "The hold-out season is outside the data window", "err"); return; }
         const sum = (field) => T.map((t) => d3.sum(kabs, (k) => {
           const D = AREA.by_kabupaten[k]; const i = D.t.indexOf(t);
           return i < 0 ? 0 : (D[field][i] ?? 0);
@@ -1868,14 +1870,14 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
          ══════════════════════════════════════════════════════════════════ */
       (() => {
         const host = document.getElementById("kab-cards");
-        if (!SUM?.kabupaten?.length) { setEmpty(host, "No kabupaten exported", "err"); return; }
+        if (!SUM?.kabupaten?.length) { setEmpty(host, "This part of the page did not load — please reload.", "err"); return; }
         const ciUnits = (SUM.gates ?? []).find((g) => g.id === "G-I3")?.units ?? {};
         for (const k of SUM.kabupaten) {
           const el = document.createElement("div");
           el.className = "panel pad";
           const yrs = (k.years ?? []).filter((y) => y.ksa_ha != null);
           const rows = yrs.map((y) => `<tr>
-              <td>${y.year}${y.benchmark_usable ? "" : ' <span style="color:var(--alert)" title="BPS cell failed the referee check">*</span>'}</td>
+              <td>${y.year}${y.benchmark_usable ? "" : ' <span style="color:var(--alert)" title="BPS figure failed our consistency check and is left out">*</span>'}</td>
               <td style="text-align:right">${d3.format(",.0f")(y.harvested_ha)}</td>
               <td style="text-align:right;color:${C.official}">${d3.format(",.0f")(y.ksa_ha)}</td>
               <td style="text-align:right;color:${Math.abs(100*(y.harvested_ha/y.ksa_ha-1))>20?C.alert:C.muted}">
@@ -1901,8 +1903,8 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
             ${rows ? `<div class="scroll-x" style="margin-top:12px"><table class="data">
               <thead><tr><th>Year</th><th>Ours (ha)</th><th>BPS KSA</th><th>Δ</th></tr></thead>
               <tbody>${rows}</tbody></table></div>` : `<p class="prose" style="margin-top:12px">
-              Jawa Tengah publishes rice at regency level annually, and its 2024–25 cells did not
-              survive the referee check — so this unit is the cropping-intensity contrast rather
+              Jawa Tengah publishes rice at regency level annually, and its 2024–25 figures did not
+              pass our consistency check — so this unit is the cropping-intensity contrast rather
               than an area benchmark. That is stated, not hidden.</p>`}`;
           host.appendChild(el);
         }
@@ -1914,7 +1916,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
       (() => {
         const host = document.getElementById("gate-list");
         const gs = SUM?.gates ?? [];
-        if (!gs.length) { setEmpty(host, "Gates not evaluated in this run", "err"); return; }
+        if (!gs.length) { setEmpty(host, "This part of the page did not load — please reload.", "err"); return; }
         const n2 = (v) => (v == null ? "—" : (+v).toFixed(2));
         const detail = (g) => {
           if (g.id === "G-I1") {
@@ -1986,7 +1988,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
               <td style="text-align:right;color:var(--ink-muted)">${t.flood_db} dB</td></tr>
         </tbody></table></div>
         ${t.restatement ? `<p class="prose warn callout" style="margin-top:12px;font-size:0.92rem">
-          <b>The one definition this build changed.</b> ${t.restatement}</p>` : ""}`;
+          <b>The one definition this case changed from the literature.</b> ${t.restatement}</p>` : ""}`;
         const s = SUM?.threshold_sensitivity_ha ?? {};
         const bl = s._baseline_two_units_ha;
         if (bl) {
@@ -1999,17 +2001,17 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
             `</tbody></table></div><p class="prose" style="margin-top:8px;font-size:0.88rem">Measured on the first two kabupaten, which is enough to size the effect.</p>`;
         } else {
           document.getElementById("sensitivity").innerHTML =
-            `<p class="prose" style="font-size:0.9rem">Sensitivity sweep not available in this run.</p>`;
+            `<p class="prose" style="font-size:0.9rem">This part of the page did not load — please reload.</p>`;
         }
         const dp = SUM?.data_path_note ?? {};
+        const readAt = SUM?.vintages?.sentinel1?.read_at_m ?? 80;
         document.getElementById("path-note").innerHTML = `
-          <p class="prose"><b>Planned:</b> ${dp.planned ?? "—"}</p>
-          <p class="prose warn callout" style="margin-top:10px"><b>What reality said:</b> ${dp.reality ?? "—"}</p>
-          <p class="prose" style="margin-top:10px"><b>What shipped:</b> ${dp.shipped ?? "—"}
-          The exchange is not a downgrade: 10 m instead of 30 m retires the spec's largest stated
-          risk — that mixed pixels dilute the flooding minimum on 0.3–0.5 ha Javanese sawah plots —
-          and the analysis reads overview level ${(SUM?.vintages?.sentinel1?.read_at_m ?? 80) / 10}
-          of each COG, which is a 64-look average <em>in linear power</em> computed server-side.</p>`;
+          <p class="prose"><b>Planned:</b> ${dp.planned ?? "—"}.</p>
+          <p class="prose warn callout" style="margin-top:10px"><b>What happened:</b> ${dp.reality ?? "—"}.</p>
+          <p class="prose" style="margin-top:10px"><b>What is used:</b> ${dp.shipped ?? "—"}.
+          The switch is not a downgrade: 10 m instead of 30 m removes the main risk named at design
+          time — mixed pixels diluting the flooding signal on 0.3–0.5 ha Javanese sawah plots. Each
+          ${readAt} m reading averages ${(readAt / 10) ** 2} of the 10 m pixels, <em>in linear power</em>.</p>`;
         const ul = document.getElementById("licences");
         (SUM?.licences ?? []).forEach((l) => { const li = document.createElement("li"); li.textContent = l; ul.appendChild(li); });
         document.getElementById("lbs").textContent = SUM?.lahan_baku_sawah ?? "";
@@ -2069,7 +2071,7 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

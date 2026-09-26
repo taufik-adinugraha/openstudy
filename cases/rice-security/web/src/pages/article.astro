@@ -546,6 +546,15 @@ const dlB = DL.baseline.pooled_2023_2025;
 const dlPassed = GATES.gates.filter((x) => x.pass).length;
 const dlThin = DL.thinning_karawang;
 const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
+// The pre-registered task label, said in words. Its figures are read out of the record, not
+// retyped, and the record itself (pipeline/dl/prereg.py) is left exactly as registered.
+const dlIn = GATES.task.input;
+const dlSteps = dlIn.match(/^(\d+)/)?.[1] ?? "—";
+const dlCellM = dlIn.match(/per (\d+) m cell/)?.[1] ?? "—";
+const [dlFrom, dlTo] = (dlIn.match(/(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})/) ?? []).slice(1);
+const utcDate = (iso, opts) => new Date(`${iso.slice(0, 10)}T00:00:00Z`)
+  .toLocaleDateString("en-GB", { ...opts, timeZone: "UTC" });
+const monthYear = (iso) => (iso ? utcDate(iso, { month: "long", year: "numeric" }) : "—");
 
 ---
 
@@ -626,7 +635,7 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
         <p><b>Question.</b> Indonesia's rice harvested area is measured by a field survey with a
         two-month lag. Sentinel-1 sees through monsoon cloud and could in principle measure the same
         quantity as it happens. We ask what a published radar paddy detector actually recovers, and
-        whether the reason it falls short is the one its own page gives.</p>
+        whether the reason it falls short is the one its own page gave.</p>
         <p><b>Method.</b> {num(A.cells)} cells of {A.cell_m} m over {A.kabupaten.length} kabupaten in
         {A.provinces.join(", ")}, {A.sar_window[0]}–{A.sar_window[1]}, benchmarked against BPS's
         area-frame survey (KSA) and, independently, against a published 10 m rice map whose own
@@ -660,8 +669,9 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
         <b>{pct(A.calibration.mean_sat_share, 1)}</b> of its hectares — negatively in
         {A.calibration.negative_units.length} of {A.kabupaten.length} regencies.</p>
         <p><b>Conclusion.</b> This is a <i>sampling</i> instrument, not a <i>resolution</i> one. The
-        case attributes every failure to cell size and proposes a smaller cell; the evidence says the
-        binding constraint is how often the satellite looks. The correct product is not a hectare
+        case attributed every failure to cell size and proposed a smaller cell; the evidence says the
+        binding constraint is how often the satellite looks. The page has since been corrected
+        (§15). The correct product is not a hectare
         count at all — it is the harvest date, which the same detector already gets to within one
         systematic month with a shape correlation of {A.timing.median_xcorr_at_lag.toFixed(2)}.</p>
       </section>
@@ -673,7 +683,7 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
         <a href="#s7">7 · Not the second season</a><a href="#s8">8 · Same fields, fewer looks</a>
         <a href="#s9">9 · What damping measures</a><a href="#s10">10 · The calibrated series</a>
         <a href="#s11">11 · The knife-edge</a><a href="#s12">12 · The one usable output</a>
-        <a href="#s13">13 · What follows for decisions</a><a href="#s14">14 · A second reading</a><a href="#s15">15 · What remains open</a>
+        <a href="#s13">13 · What follows for decisions</a><a href="#s14">14 · A second reading</a><a href="#s15">15 · Corrections, and what remains open</a>
         <a href="#refs">References</a>
       </nav>
 
@@ -692,7 +702,7 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
         {A.seasons.length} seasons, and publishes {A.checks_passed} of {A.checks.length} checks
         passed.</p>
         <p>Publishing five failures is the right instinct, and it means the <i>diagnosis</i> is the
-        product. The page's diagnosis is a single sentence: <i>"we find the rice; we find one crop
+        product. The page's diagnosis was a single sentence: <i>"we find the rice; we find one crop
         where there are two."</i> That sentence makes an arithmetically testable claim, because
         harvested area is a flow and factors exactly:</p>
         <p class="pull">harvested area = the fields that grew rice × the crops each field grew</p>
@@ -815,8 +825,8 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
         {worstKab.year} recovers <b>{pct(worstKab.recall_extent, 1)}</b> of its rice fields —
         {pct(worstKab.ratio_ksa, 1)} of the benchmark — while still counting
         {worstKab.det_ci.toFixed(2)} crops on the few fields it does find.</p>
-        <p>The case's own page already carries the number that says this, and reads it the other way
-        round. It quotes <b>{pct(A.g4.agreement_on_ours, 0)}</b> agreement "on our own area" as evidence
+        <p>The case's own page carried the number that says this, and read it the other way
+        round. It quoted <b>{pct(A.g4.agreement_on_ours, 0)}</b> agreement "on our own area" as evidence
         that the rice is found. That figure is a <i>precision</i>, and precision is the one statistic a
         detector can always buy by detecting less. Recomputed per year rather than pooled across four
         seasons against a one-year map, precision is
@@ -935,8 +945,8 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
         interpolating through the surviving looks rather than re-deriving it from the raw scenes, so it
         reproduces {pct(A.thinning.baseline_vs_published, 0)} of the published cycle count at full
         density. Every rung is built the same way, so the ladder is internally consistent and the
-        comparison against the observed regencies is like for like — but a full re-ingest at reduced
-        density would be the cleaner version, and the absolute level of each rung should be read as
+        comparison against the observed regencies is like for like — but rebuilding the series from
+        the raw scenes with passes removed would be the cleaner version, and the absolute level of each rung should be read as
         indicative rather than exact.</p>
       </section>
 
@@ -1049,7 +1059,7 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
         <b>{A.timing.median_xcorr_at_lag.toFixed(2)}</b>.</p>
         <p class="pull">The instrument that cannot count hectares can tell you, three weeks before the
         survey can, that the harvest is arriving early or late. That is a different product, and it is
-        the one worth selling.</p>
+        the useful one.</p>
         <p>A systematic bias is a calibration constant, not an error; the estimated harvest date is
         heading plus {A.thresholds.head_to_harvest_days} days, and heading is dated from a maximum that
         a sparse series finds late. The correction is one number and it is estimable from the same
@@ -1076,10 +1086,10 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
           <li><b>Yes: a revisit-adequacy map.</b> The single most decision-relevant output of this review
           is that a {lad1.median_gap_days}-day gap costs {pct(1 - lad1.extent_vs_full, 0)} of the fields.
           A map of where Java is and is not observed densely enough to monitor is worth having before
-          anyone commissions monitoring, and this pipeline can produce it today.</li>
+          anyone commissions monitoring, and this case's method can produce it today.</li>
           <li><b>Yes: disagreement as a triage list.</b> Cells the independent map calls rice and the
           radar never sees are either a detector blind spot or a real change in what is grown there. That
-          list is a survey design input, and it is currently discarded.</li>
+          list is a survey design input, and this case does not currently publish it.</li>
         </ol>
       </section>
 
@@ -1094,14 +1104,16 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
       an unsupervised backscatter detector: it looks
       for the shape a flooded, planted, harvested field draws in radar over a season, with
       nothing to learn from. The obvious question is what a model that <em>can</em> learn
-      would do with the same signal. So one was built — { GATES.artefact }, a { DL.params.toLocaleString("en-US") }-parameter
-      network reading { GATES.task.input } — and five gates were written down before it ran.
+      would do with the same signal. So one was built: a { DL.params.toLocaleString("en-US") }-parameter
+      neural network that reads each { dlCellM } m cell's full radar record ({ dlSteps } six-day
+      steps, both polarisations, smoothed), { monthYear(dlFrom) } to { monthYear(dlTo) } — and five
+      gates were written down before it ran.
     </p>
 
     <p>
-      It failed the one that mattered most. <b>{ dlG["G-D2"].name }</b>: the comparison has to
-      be made at the detector's own precision, because precision is the statistic any
-      detector can buy by finding less. The threshold was chosen on the training folds and
+      It failed the one that mattered most. <b>That gate asked the model to find more of the
+      rice than the detector does, at the detector's own precision.</b> The comparison has to
+      be made there, because precision is the statistic any detector can buy by finding less. The threshold was chosen on the training folds and
       applied unchanged to a regency the model had never seen, with two points of slack
       registered in advance for the fact that it would not land exactly. It landed
       { ((dlB.precision - dlM.precision) * 100).toFixed(2) } points low, which is
@@ -1115,13 +1127,13 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
       rice in these six regencies, the model finds seven-eighths of it — and mean F1 across
       the six held-out regencies is { dlM.f1.toFixed(4) } against the detector's pooled
       { dlB.f1.toFixed(4) }. Every one of the six beats the detector on its own ground, which
-      was gate { dlG["G-D5"].id } and is the reason this is reported at all: a gain that lives
+      was the fifth gate and is the reason this is reported at all: a gain that lives
       in one regency is a property of that regency.
     </p>
 
     <h3>The finding that is not about accuracy</h3>
     <p>
-      Gate { dlG["G-D4"].id } asked whether the model depends less on how often the satellite
+      The fourth gate asked whether the model depends less on how often the satellite
       passes. Thinning Karawang's record from a { dlThin[0].median_gap_days }-day median gap to
       { dlThin[1].median_gap_days } days — half the acquisitions, { dlThin[0].acquisitions } down
       to { dlThin[1].acquisitions } — costs the model { dlPct(DL.relative_recall_loss_12d, 1) } of
@@ -1135,8 +1147,8 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
       Three advantages were declared before the run, and they are real: it was
       { GATES.declared_advantages[0] }; it { GATES.declared_advantages[1] }; and
       { GATES.declared_advantages[2] }. A supervised model trained on the benchmark it is
-      scored against ought to beat an unsupervised one that never saw it — that is gate
-      { dlG["G-D1"].id }, listed first precisely so it cannot be mistaken for the finding.
+      scored against ought to beat an unsupervised one that never saw it — that is the first
+      gate, put first precisely so it cannot be mistaken for the finding.
       Single-crop cells remain hard for both: the model reaches
       { DL.single_crop_recall.toFixed(4) } recall there against the detector's
       { DL.baseline.per_class_detect_rate["1"].toFixed(4) }, better by a factor of five and
@@ -1146,8 +1158,10 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
     <p class="caveat">
       <b>The published instrument is unchanged.</b> This is a second reading of the same
       data, not a replacement: nothing on the dashboard or in the headline figures comes
-      from it. It ran once, on { DL.device }, on { DL.ran.slice(0, 10) }, over
-      { GATES.task.split }, and { dlPassed } of { GATES.gates.length } gates passed. Whether a
+      from it. It ran once, on { DL.device === "cpu" ? "a CPU" : "a GPU" }, on
+      { utcDate(DL.ran, { day: "numeric", month: "long", year: "numeric" }) }, holding out one
+      regency at a time ({ GATES.task.regencies.length } folds), and passed { dlPassed } of its
+      { GATES.gates.length } gates. Whether a
       model that fails its own headline gate should replace a working detector is exactly
       the kind of question this site declines to answer by assertion — the numbers are here,
       the pre-registration is here, and the decision belongs to whoever would depend on it.
@@ -1156,11 +1170,21 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
       </section>
 
       <section id="s15">
-        <h2><span class="num">15</span> What remains open</h2>
+        <h2><span class="num">15</span> Corrections applied, and what remains open</h2>
+        <p>Two things the case page said did not survive this review, and have been changed.</p>
         <ol class="next">
-          <li><b>Re-ingest at reduced density, properly.</b> §8's ladder interpolates through surviving
-          looks rather than re-deriving the series from scenes. Re-running the ingest with orbits
-          withheld would give the same curve without the caveat, and would also separate "fewer dates"
+          <li><b>The diagnosis.</b> The page said <i>"we find the rice; we find one crop where there
+          are two."</i> {pct(H.share_extent, 0)} of the deficit is fields never found (§5), so the
+          page now says that diagnosis was the wrong way round.</li>
+          <li><b>The fix.</b> The page named a smaller analysis cell as the fix for the gap. The
+          thinning test (§8) says revisit binds first; the page now says so, and treats cell size as
+          a second-order effect.</li>
+        </ol>
+        <p>Five questions remain open.</p>
+        <ol class="next">
+          <li><b>Rebuild the thinned series from the raw scenes.</b> §8's ladder interpolates through
+          surviving looks rather than re-deriving the series from scenes. Rebuilding it from the scenes
+          with orbits withheld would give the same curve without the caveat, and would also separate "fewer dates"
           from "fewer orbits", which the current test conflates.</li>
           <li><b>A detector that does not need a hard threshold.</b> §11 shows half of all detections sit
           within a decibel of rejection. A likelihood or shape-matching formulation over the whole cycle,
@@ -1172,9 +1196,10 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
           persiapan lahan</i> classification is the exact label set this detector wants, and it is
           published through the API for one province with almost no rice. A data request costs a letter
           and would turn every one of these checks into a supervised problem.</li>
-          <li><b>Test the smaller cell against the more frequent look.</b> The case proposes 20–30 m
-          cells as the fix. This review's evidence says revisit binds first. Both are testable on the
-          same six regencies, and the answer decides what a pilot should buy.</li>
+          <li><b>Test the smaller cell against the more frequent look.</b> The case used to propose
+          20–30 m cells as the fix. This review's evidence says revisit binds first. Both are testable
+          on the same six regencies, and the answer decides which of the two a follow-up should pay
+          for.</li>
         </ol>
       </section>
 
@@ -1417,7 +1442,7 @@ const dlPct = (x, n = 1) => (x * 100).toFixed(n) + "%";
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

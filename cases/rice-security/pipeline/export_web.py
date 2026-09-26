@@ -185,6 +185,26 @@ def write_probe_lattice(kab, cells, ph, bs_meta):
     return write_json(WEB / "probe" / f"{kab}.json", doc, f"probe/{kab}.json")
 
 
+# Kecamatan names by COD-AB P-code, for the six regencies (same COD-AB release as the
+# boundaries). Boundaries ingested before ingest_aux read the name field correctly carry the
+# P-code as the name; this fills them, so a reader sees "Anjatan", not "ID3212210".
+KEC_NAMES = config.CASE_DIR / "data" / "crosswalk" / "kecamatan_names.csv"
+
+
+def kecamatan_names() -> dict[str, str]:
+    import csv
+
+    if not KEC_NAMES.exists():
+        return {}
+    with KEC_NAMES.open(newline="") as f:
+        return {r["adm3_pcode"]: r["adm3_name"] for r in csv.DictReader(f)}
+
+
+def kab_code(bps) -> str:
+    """The BPS regency code as the pages key it: '3212', never the float string '3212.0'."""
+    return str(int(float(bps)))
+
+
 def write_wave(cells, ph, adm):
     """Kecamatan geometry plus a per-week phenological-stage mix — the harvest-wave scrub."""
     import numpy as np
@@ -224,6 +244,7 @@ def write_wave(cells, ph, adm):
     denom = np.array([total_ha.get(k, 1.0) for k in ids], "float32")[None, :, None]
     q = np.clip(np.round(frames / np.maximum(denom, 1) * 255.0), 0, 255).astype("uint8")
 
+    names = kecamatan_names()
     geo = []
     for r in kecs.itertuples():
         g = _wkb.loads(r.wkb).simplify(0.0015, preserve_topology=True)
@@ -232,7 +253,8 @@ def write_wave(cells, ph, adm):
         for p in polys:
             xs, ys = p.exterior.coords.xy
             rings.append([[round(float(a), 4), round(float(b), 4)] for a, b in zip(xs, ys)])
-        geo.append({"id": str(r.gb_id), "name": r.name, "kab": str(r.bps), "rings": rings})
+        name = r.name if r.name and r.name != str(r.gb_id) else names.get(str(r.gb_id), r.name)
+        geo.append({"id": str(r.gb_id), "name": name, "kab": kab_code(r.bps), "rings": rings})
 
     kabnames = {str(v["bps"]): k for k, v in config.SCOPE_DEEP.items()}
     doc = {
@@ -445,12 +467,11 @@ def main() -> None:
                        "licence": config.CHIRPS_LICENCE},
         },
         "data_path_note": {
-            "planned": "ASF OPERA L2 RTC-S1 (30 m) with the repo's EARTHDATA_TOKEN",
-            "reality": ("ASF returns 403 EULA Acceptance Failure for that account on every "
-                        "object and on s3credentials; approving the ASF application in "
-                        "Earthdata Login is an interactive, account-owner action"),
-            "shipped": ("Microsoft Planetary Computer sentinel-1-rtc — the same quantity at "
-                        "10 m, CC BY 4.0, anonymous, window-read from remote COGs"),
+            "planned": "NASA ASF's 30 m OPERA radar product (OPERA L2 RTC-S1)",
+            "reality": ("downloading it needs a licence accepted by hand in a NASA Earthdata "
+                        "account, which blocked automated access"),
+            "shipped": ("Microsoft Planetary Computer's Sentinel-1 RTC collection — the same "
+                        "measurement at 10 m, CC BY 4.0, no account needed"),
         },
         "licences": [
             config.MPC_ATTRIBUTION,

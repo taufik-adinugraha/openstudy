@@ -127,7 +127,8 @@ def main() -> int:
             for x, y in q:
                 lon0, lon1 = min(lon0, x), max(lon1, x)
                 lat0, lat1 = min(lat0, y), max(lat1, y)
-        units.append({"id": u["id"], "kab": str(int(float(u["kab"]))), "rings": rings})
+        units.append({"id": u["id"], "name": u.get("name", u["id"]),
+                      "kab": str(int(float(u["kab"]))), "rings": rings})
 
     thin = art["thinning"]
     out = {
