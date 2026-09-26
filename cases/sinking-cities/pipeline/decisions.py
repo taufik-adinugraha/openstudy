@@ -84,4 +84,17 @@ DECISIONS = [
          "Everything deleted can be fetched again from LiCSAR (no expiry) and rebuilt by steps 02-03; HyP3 products, "
          "which expire, are kept clipped."),
      "why": "The VM has about 1.2 GB for this case; everything that changes a result is config's, unchanged."},
+    {"id": "B4", "date": "2026-09-26", "before": "the first HyP3 submission",
+     "choice": (
+         "Amends B2's monthly rule before any job is submitted. The HyP3 plan (data/hyp3_plan.json, 26 Sep) prices "
+         "phase 1 at 33,420 credits: every phase-1 clip touches 5-14 bursts, so each pair costs 5 or 10 credits "
+         "(INSAR_ISCE_MULTI_BURST, 20x4), within the data report's 10,000-60,000 estimate. Stacks are submitted in "
+         "B2's order with STRICT priority: when a month's remaining credits do not cover the next stack, its pairs are "
+         "submitted in order of secondary date until the credits run out, and the rest opens the next month. No stack "
+         "is inverted before all its pairs have succeeded. Credits are read from HyP3 (GET /user) before every batch "
+         "and never exceeded; no credits are bought. Job name 'sinking-<site>-<track>', apply_water_mask false, looks "
+         "20x4, reference = the earlier date."),
+     "why": ("B2's whole-stack rule would spend September's expiring credits on a phase-2 stack and push both HCMC "
+             "history stacks to December; splitting costs nothing because nothing is inverted until a stack is "
+             "complete, and HyP3 products are downloaded and clipped within their 14 days either way.")},
 ]
