@@ -112,8 +112,8 @@ def poverty_link(a60: pd.DataFrame) -> dict:
                 "double_disadvantage_count": int(len(dd)),
                 "double_disadvantage_pop": float(dd["pop"].sum()),
                 "double_disadvantage_pop_share": float(dd["pop"].sum() / j["pop"].sum()),
-                "note": "poverty is Case F's benchmarked kecamatan estimate, so it is constant "
-                        "within a kecamatan; access varies within one.",
+                "note": "poverty is openstudy.id's benchmarked poverty-map estimate for each "
+                        "kecamatan, so it is constant within a kecamatan; access varies within one.",
                 "double_disadvantage": json.loads(dd.nlargest(25, "pop")[
                     ["id", "adm4_name", "adm2_name", "jobs_share", "poverty", "pop"]].to_json(orient="records"))}
     except Exception as e:                                  # never let the cross-link break the build
@@ -124,7 +124,7 @@ def main() -> None:
     acc = pd.read_parquet(config.ACCESS_ADM4)
     out: dict = {"cutoff_min": 60, "window": list(config.DEPARTURE_WINDOW),
                  "date": config.DEPARTURE_DATE, "measure": "share of Jabodetabek job-dense "
-                 "floorspace (GHS-BUILT-S NRES) reachable, scheduled p50", "scenarios": {}}
+                 "floorspace (GHS-BUILT-S NRES) reachable, scheduled median", "scenarios": {}}
     for s in sorted(acc.scenario.unique()):
         a = acc[(acc.scenario == s) & (acc.cutoff == 60)]
         curve, gini, palma = lorenz(a.jobs_share.values, a["pop"].values)
@@ -229,8 +229,8 @@ def main() -> None:
                 "pop": float(sel["pop"].sum())}
     out["poverty_link"] = poverty_link(a60)
     out["kepulauan_seribu_note"] = (
-        "Kepulauan Seribu kelurahan are kept in every aggregate (boat-only access); excluding "
-        "them is decision 5 pending user verification.")
+        "Kepulauan Seribu kelurahan are kept in every aggregate (boat-only access); whether to "
+        "exclude them is still open.")
     config.EQUITY_JSON.write_text(json.dumps(out, indent=2, allow_nan=False))
     log("equity →", config.EQUITY_JSON)
     for s, v in out["scenarios"].items():

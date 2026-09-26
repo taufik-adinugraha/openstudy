@@ -196,6 +196,7 @@
     "note": "Hand-encoded frequency GTFS: no operator publishes a feed for KRL/MRT/LRT. Headways and end-to-end times are read from the operators' published pages; inter-station run times are distributed by distance at the line's average commercial speed. Rail travel times carry a \u00b115 % caveat.",
     "lines": {
       "mrt_north_south": {
+        "name": "MRT North\u2013South line",
         "operator": "MRT Jakarta",
         "headway_peak_min": 5,
         "headway_off_min": 10,
@@ -206,6 +207,7 @@
         "osm_relation_name": "MRT North-South Line (Lebak Bulus \u2192 Bundaran HI)"
       },
       "lrt_jabodebek": {
+        "name": "LRT Jabodebek, Cibubur line",
         "operator": "KAI \u00b7 LRT Jabodebek",
         "headway_peak_min": 4.5,
         "headway_off_min": 6.5,
@@ -216,6 +218,7 @@
         "osm_relation_name": "Cibubur Line (Dukuh Atas \u2192 Harjamukti)"
       },
       "lrt_jabodebek_bekasi": {
+        "name": "LRT Jabodebek, Bekasi line",
         "operator": "KAI \u00b7 LRT Jabodebek",
         "headway_peak_min": 4.5,
         "headway_off_min": 6.5,
@@ -226,26 +229,29 @@
         "osm_relation_name": "Bekasi Line (Jatimulya \u2192 Dukuh Atas)"
       },
       "lrt_jakarta": {
+        "name": "LRT Jakarta",
         "operator": "LRT Jakarta",
         "headway_peak_min": 10,
         "headway_off_min": 10,
         "avg_commercial_kmh": 27.0,
-        "headway_source": "https://www.lrtjakarta.co.id/ (403 to fetchers; read in browser)",
+        "headway_source": "https://www.lrtjakarta.co.id/ (read manually)",
         "stations": 6,
         "osm_relation": 10693119,
         "osm_relation_name": "Lin Selatan: Velodrome \u2192 Kelapa Gading"
       },
       "krl_bogor": {
+        "name": "KRL Bogor line",
         "operator": "KAI Commuter",
         "headway_peak_min": 5,
         "headway_off_min": 10,
         "avg_commercial_kmh": 36.0,
-        "headway_source": "https://kci.id/perjalanan-krl/jadwal-kereta (GAPEKA 2025 lookup)",
+        "headway_source": "https://kci.id/perjalanan-krl/jadwal-kereta, 2025 timetable (GAPEKA)",
         "stations": 24,
         "osm_relation": 16877210,
         "osm_relation_name": "Lin Bogor: Jakarta Kota \u2192 Bogor"
       },
       "krl_cikarang": {
+        "name": "KRL Cikarang loop line",
         "operator": "KAI Commuter",
         "headway_peak_min": 8,
         "headway_off_min": 15,
@@ -256,6 +262,7 @@
         "osm_relation_name": "Lin Lingkar Cikarang full racket: Cikarang \u2192 Kampung Bandan via Pasar Senen \u2192 Cikarang"
       },
       "krl_rangkasbitung": {
+        "name": "KRL Rangkasbitung line",
         "operator": "KAI Commuter",
         "headway_peak_min": 12,
         "headway_off_min": 20,
@@ -266,6 +273,7 @@
         "osm_relation_name": "Lin Rangkasbitung: Rangkasbitung \u2192 Tanah Abang"
       },
       "krl_tangerang": {
+        "name": "KRL Tangerang line",
         "operator": "KAI Commuter",
         "headway_peak_min": 20,
         "headway_off_min": 30,
@@ -276,6 +284,7 @@
         "osm_relation_name": "Lin Tangerang: Tangerang \u2192 Duri"
       },
       "krl_tanjung_priok": {
+        "name": "KRL Tanjung Priok line",
         "operator": "KAI Commuter",
         "headway_peak_min": 30,
         "headway_off_min": 60,
@@ -305,7 +314,7 @@
       "violations_material": 0,
       "tolerance_share": 0.005,
       "worst_violation": -0.002451130961164394,
-      "note": "differences below the tolerance are R5 frequency-sampling noise",
+      "note": "differences below the tolerance are noise: the router picks departure times at random within each headway",
       "pass": true
     },
     "core_periphery": {
@@ -412,7 +421,7 @@
         "pass": true
       }
     ],
-    "method": "scheduled in-vehicle time read from the GTFS the router uses, compared with the operator's published journey time; the router's door-to-door p50 (which includes access, waiting and egress) is shown for context",
+    "method": "scheduled in-vehicle time read from the GTFS the router uses, compared with the operator's published journey time; the router's door-to-door median (which includes access, waiting and egress) is shown for context",
     "passed": 3,
     "of": 4,
     "pass": false
@@ -505,7 +514,7 @@
     "hard": false,
     "pass": null,
     "status": "NOT EVALUATED",
-    "reason": "requires live Google Routes API calls; the user has not authorised them, so no external routing comparison was made."
+    "reason": "Not run. It needs a paid commercial routing service (Google Routes), which this study did not use, so there is no independent door-to-door comparison."
   },
   "gates_passed": 1,
   "gates_hard": 3

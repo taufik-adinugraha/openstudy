@@ -209,7 +209,7 @@ def network_json() -> None:
                    for s in seq.stop_id if s in smap.index]
             key = str(rid).replace("rail_", "")
             mode = "mrt" if key.startswith("mrt") else "lrt" if key.startswith("lrt") else "krl"
-            lines.append({"m": mode, "id": key, "n": key.replace("_", " ").title(), "c": pts,
+            lines.append({"m": mode, "id": key, "n": config.RAIL_NAMES.get(key, key.replace("_", " ").title()), "c": pts,
                           "stations": [{"n": str(smap.loc[s, "stop_name"]),
                                         "c": [round(float(smap.loc[s, "stop_lon"]), 5),
                                               round(float(smap.loc[s, "stop_lat"]), 5)]}

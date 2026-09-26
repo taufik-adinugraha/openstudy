@@ -731,8 +731,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           job-dense <i>floorspace</i>; every published comparison measures <i>jobs</i>. The
           American series that does this best puts {n(BM.aaa_ny_jobs)} jobs within an hour of
           the median New Yorker and {n(BM.aaa_atlanta_jobs)} within an hour of the median
-          Atlantan — a {Math.round(BM.aaa_ny_jobs / BM.aaa_atlanta_jobs)}-fold spread inside
-          one country using one method. Borrow a number across two methods and you learn
+          Atlantan — the New Yorker reaches {Math.round(BM.aaa_ny_jobs / BM.aaa_atlanta_jobs)} times as
+          many, inside one country using one method. Borrow a number across two methods and you learn
           nothing about either.
         </p>
         <p>
@@ -761,8 +761,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h2>The poorer the area, the less it can reach</h2>
         <p>
           Joining each neighbourhood to the estimated poverty rate of its sub-district
-          — {n(F.poverty_kecamatan)} of them, from the same lab's small-area estimates
-          for {F.poverty_year} — the two rankings come out close to opposite. The
+          — {n(F.poverty_kecamatan)} of them, from openstudy.id's own
+          {" "}<a href="/poverty/">poverty map</a> (small-area estimates for {F.poverty_year}) — the two rankings come out close to opposite. The
           measure of agreement is <b>{f3(F.poverty_rho)}</b>, where 0 would mean no
           relationship at all and −1 a perfect inversion: poorer places reach less,
           consistently enough that it is not a coincidence.
@@ -864,7 +864,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           </li>
         </ol>
 
-        <h2>The bug in the file this map is drawn from</h2>
+        <h2>A rounding error in the map's data</h2>
         <p>
           One of the eleven checks asked whether rounding the published numbers had
           invented places that reach nothing. It had. At four decimal places
@@ -875,8 +875,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           and the map painted them as reaching nothing at all.
         </p>
         <p>
-          The file was rewritten at six decimals, which is where it stands now. It is
-          still not enough. The published file this page's map is drawn from holds
+          The data was re-saved with six decimal places, which is where it stands now.
+          It is still not enough. The data behind this page's map holds
           {" "}<b>{F.zero_units_file}</b> exact zeros where the check counts
           {" "}{F.zero_units_true}: <b>{F.zero_units_extra} neighbourhoods</b> and
           {" "}<b>{n(F.zero_pop_extra)} people</b> are still rounded down to nothing on
@@ -889,7 +889,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </p>
         <p>
           It is a small error and it is left visible on purpose. A rounding decision
-          three stages upstream of a colour is exactly the kind of thing that reaches a
+          made long before the map is drawn is exactly the kind of thing that reaches a
           reader as a fact about their neighbourhood.
         </p>
 
@@ -1046,6 +1046,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         BUS_URL,
         MAINPROJ: [lo0, la0, lo1, la1, VW, VH],
         MEDIAN: F.median_by_cutoff,
+        ZERO_EXTRA: F.zero_units_extra,
       }}>
       // Field offsets into a ROWS entry. Rows are addressed by position — the same
       // integer every shape carries in data-i — so there is no identifier column.
@@ -1111,7 +1112,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         $("c-share").textContent = `${(j * 100).toFixed(3)}% in ${clock} min`;
         const rl = row[C.rail];
         $("c-rail").textContent = rl > 0
-          ? `+${(rl * 100).toFixed(3)} of the region, in the hour`
+          ? `+${(rl * 100).toFixed(3)}% of the region's workplace floor space, in the hour`
           : "nothing — the trains do not change this place";
         const nh = row[C.nh];
         $("c-hosp").textContent = nh === null || nh === undefined
@@ -1122,10 +1123,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         const cmp = $("c-cmp");
         if (j <= 0) {
-          cmp.textContent = "The published file holds an exact zero here. Most of these are "
-            + "places the network genuinely never reaches in the window; nine of them are "
-            + "values rounded down on the way out of the pipeline, and this page cannot "
-            + "tell you which is which.";
+          cmp.textContent = "This neighbourhood shows zero. Most such places truly reach "
+            + "nothing in the window; " + ZERO_EXTRA + " were rounded down to zero in our "
+            + "data, and this page cannot tell you which is which.";
         } else if (j >= MEDIAN[String(clock)]) {
           cmp.textContent = "Better than the region's middle neighbourhood at this time budget.";
         } else {
@@ -1249,7 +1249,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           btn.textContent = "Hide the bus and minibus network";
           btn.setAttribute("aria-pressed", "true");
         } catch (e) {
-          btn.textContent = "The network file did not load";
+          btn.textContent = "The bus network did not load — please reload";
         } finally {
           btn.disabled = false;
         }

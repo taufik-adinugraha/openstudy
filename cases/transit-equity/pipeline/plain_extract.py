@@ -659,15 +659,15 @@ def main() -> int:
                f"best-off fifth, {quints[0]['zero_share']:.1%} of places reach "
                f"essentially nothing. In the poorest fifth, "
                f"{quints[-1]['zero_share']:.1%} do.")},
-        {"k": "H", "q": "Did rounding the published file invent places that reach nothing?",
+        {"k": "H", "q": "Did rounding the published figures invent places that reach nothing?",
          "v": f"yes — {H['quantised_to_zero']} of them",
          "t": (f"Rounded to four decimals, {H['published_zero_at_4dp']} units looked "
                f"like they reached nothing. Only {H['true_zero']} truly do. The other "
                f"{H['quantised_to_zero']} — {round(H['quantised_pop']):,} people, "
                f"{H['quantised_pop_share']:.1%} of the region — were rounded there. "
-               f"The file was rewritten at six decimals; "
+               f"The data was re-saved at six decimals; "
                f"{zero_units_file - H['true_zero']} units are still rounded to zero "
-               f"even so, and this page's map is drawn from that file.")},
+               f"even so, and the map above uses that data.")},
         {"k": "I", "q": "Who captures what each layer adds?",
          "v": "the trains: eight-tenths of the gain to one-tenth of the region",
          "t": (f"Sort everyone by how much the rail layer improves their access: the "

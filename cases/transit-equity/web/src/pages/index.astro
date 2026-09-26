@@ -93,7 +93,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
             <button class="btn ghost" id="hero-shuffle" type="button">Another origin</button>
           </div>
         </div>
-        <span class="stamp" id="hero-stamp">Scheduled times · weekday 07:00–09:00 departures · p50</span>
+        <span class="stamp" id="hero-stamp">Scheduled times · weekday 07:00–09:00 departures · median</span>
       </div>
       <a class="scroll-cue" href="#ch1" aria-label="Scroll to the first chapter"><span></span></a>
     </header>
@@ -112,7 +112,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
         </div>
         <div class="net-wrap reveal">
           <div class="net-map" id="net-map"><canvas id="net-c"></canvas>
-            <div class="map-note" id="net-note">2-D CANVAS · OSM ODbL</div>
+            <div class="map-note" id="net-note">Map data © OpenStreetMap contributors (ODbL)</div>
           </div>
           <aside class="net-side">
             <div class="legend" id="net-legend"></div>
@@ -255,12 +255,12 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
       <section class="chapter review-cta" id="review">
         <span class="eyebrow">06 · Technical article</span>
         <h2>Audited adversarially, by its own author.</h2>
-        <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It shows that
+        <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument, and one person reviews everything here. No one outside has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case. It shows that
         the inequality headline is largely a property of the sixty-minute cut-off rather than of
         the network; that the whole system is relatively regressive on this measure, with 94 % of
-        what it adds accruing to the 30 % of the region inside DKI; that the one check this build
-        passed compares two different estimators; and it computes the poverty axis this page had
-        been carrying as pending.</p>
+        what it adds accruing to the 30 % of the region inside DKI; that the one check this instrument
+        passed compares two different measures; and it computes the poverty comparison this page used
+        to list as pending.</p>
         <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
       </section>
 
@@ -270,7 +270,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
         actually asks: what a new corridor would add, which kelurahan a fare reform would reach,
         where a campus should sit so its workforce can get there. Congestion-adjusted times,
         fare and affordability layers, park-and-ride and future-network scenarios are the
-        obvious next build.</p>
+        natural next additions.</p>
       </section>
       <div class="wrap">
     <p class="fixme">
@@ -453,7 +453,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
         const canvas = document.getElementById("hero-c");
         const m = canvasMap(canvas, { pad: 8 });
         if (!hero || !hero.origins || !Object.keys(hero.origins).length) {
-          document.getElementById("hero-stamp").textContent = "Isochrone data pending — the pipeline has not exported hero.json yet.";
+          document.getElementById("hero-stamp").textContent = "This part of the page did not load — please reload.";
           if (m.project()) { drawOutlines(m); drawNetwork(m, { alpha: 0.8 }); }
           return;
         }
@@ -714,7 +714,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
         repaint();
         if (!isochrones) note.textContent = "Loading this kelurahan's isochrone…";
         const iso = await loadIsochrones();
-        note.textContent = `Scheduled p50 over ${access.window.from}–${access.window.to} on ${access.window.date}. Rail legs carry a ±15 % caveat (hand-encoded timetables).`;
+        note.textContent = `Scheduled median over ${access.window.from}–${access.window.to} on ${access.window.date}. Rail legs carry a ±15 % caveat (hand-encoded timetables).`;
         if (iso && iso[id]) repaint();
         syncHash();
       }
@@ -797,7 +797,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
           host.appendChild(canvas);
           const note = document.createElement("div");
           note.className = "map-note";
-          note.textContent = "2-D CANVAS MAP (BROWSER GPU OFF) · FULLY INTERACTIVE";
+          note.textContent = "Map data © OpenStreetMap contributors (ODbL)";
           host.appendChild(note);
           const m = canvasMap(canvas, { pad: 14 });
           let hover = -1;
@@ -985,8 +985,8 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
         document.getElementById("ch3-sowhat").textContent =
           `So what: a Gini of ${fx(sAll.gini)} on access is not an income Gini and should not be read as one — a hard 60-minute cut-off manufactures exact zeros that an income distribution never has, and it is a property of the chosen hour as much as of the network` +
           (c30 ? `: cut the budget to 30 minutes and the same data gives ${fx(c30.gini)}, with a Palma of ${fx(c30.palma, 1)}× instead of ${fx(sAll.palma, 1)}×. ` : ". ") +
-          (pl.available ? `Against Case F's kecamatan poverty estimates the rank correlation is ${pl.spearman_rho.toFixed(2)} and the concentration index is ${fx(pl.concentration_index)} — access accrues to the less poor. In the poorest fifth of kelurahan ${pct(pl.quintiles[pl.quintiles.length - 1].zero_share, 0)} reach no measured job-dense floorspace at all in an hour; in the least-poor fifth, ${pct(pl.quintiles[0].zero_share, 0)}.`
-                        : `The poverty cross-link is pending: ${(pl.reason ?? "Case F has not published its estimates yet").replace(/\.$/, "")}.`);
+          (pl.available ? `Against openstudy.id's poverty-map estimates for each kecamatan, the rank correlation is ${pl.spearman_rho.toFixed(2)} and the concentration index is ${fx(pl.concentration_index)} — access accrues to the less poor. In the poorest fifth of kelurahan ${pct(pl.quintiles[pl.quintiles.length - 1].zero_share, 0)} reach no measured job-dense floorspace at all in an hour; in the least-poor fifth, ${pct(pl.quintiles[0].zero_share, 0)}.`
+                        : "The poverty comparison did not load — please reload.");
       });
 
       /* ═════════ CH 4 — what each layer buys ═════════ */
@@ -1017,7 +1017,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
       /* ═════════ METHOD ═════════ */
       sect("method", () => {
         const g = document.getElementById("gates");
-        if (!stats) { g.innerHTML = `<p class="pending">Gate results pending — validate.py has not run for this build.</p>`; }
+        if (!stats) { g.innerHTML = `<p class="pending">This part of the page did not load — please reload.</p>`; }
         else {
           const rowsG = [];
           let checkNo = 0;   // readers get a plain handle, not an internal code
@@ -1038,13 +1038,13 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
           mk("G-G3", "Network integrity",
             `${num(g3.stops)} GTFS stops; ${g3.snap_share == null ? (g3.snap_note ?? "snap test unavailable") : pct(g3.snap_share, 2) + " snap to the street graph within 200 m"}. ` +
             `${num(g3.unreachable_origins)} of ${num(g3.origins)} origins could not be routed at all` +
-            `${g3.unreachable_kepulauan_seribu ? ` (${g3.unreachable_kepulauan_seribu} of them Kepulauan Seribu, which has no road link to the mainland and sits outside the routable clip; ${num(g3.unreachable_mainland)} on the mainland)` : ""}. ` +
+            `${g3.unreachable_kepulauan_seribu ? ` (${g3.unreachable_kepulauan_seribu} of them Kepulauan Seribu, which has no road link to the mainland and sits outside the mapped road network; ${num(g3.unreachable_mainland)} on the mainland)` : ""}. ` +
             `<span class="dim">${g3.note ?? ""}</span>`, g3.pass);
           const g4 = stats["G-G4"] ?? {};
           const pnt = g4.people_near_transit ?? {};
           mk("G-G4", "Plausibility", [
             g4.monotonicity ? `Rail ≥ no-rail everywhere: ${num(g4.monotonicity.violations_material ?? g4.monotonicity.violations)} material violations of ${num(g4.monotonicity.origins)} origins` +
-              `${g4.monotonicity.violations_exact != null ? ` (${num(g4.monotonicity.violations_exact)} below the ${pct(g4.monotonicity.tolerance_share, 1)} tolerance — R5 samples frequency headways by Monte Carlo)` : ""}.` : "",
+              `${g4.monotonicity.violations_exact != null ? ` (${num(g4.monotonicity.violations_exact)} below the ${pct(g4.monotonicity.tolerance_share, 1)} tolerance — the router picks departure times at random within each headway)` : ""}.` : "",
             g4.core_periphery ? `DKI median ${pct(g4.core_periphery.dki_median, 2)} vs Bodetabek ${pct(g4.core_periphery.bodetabek_median, 2)}.` : "",
             pnt.Jakarta ? `People-near-transit (≤15-min headway, 1 km): Jakarta ${pct(pnt.Jakarta.share, 0)} vs ITDP's 2016 anchor 44%; Greater Jakarta ${pct(pnt["Greater Jakarta"].share, 0)} vs 16%.` +
               `${pnt.method ? `<br><span class="dim">${pnt.method}</span>` : ""}` +
@@ -1055,9 +1055,9 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
         const rail = stats?.rail_handencoded;
         document.getElementById("rail-table").innerHTML = rail
           ? `<p class="dim">${rail.note}</p><table><thead><tr><th>Line</th><th>Operator</th><th class="r">Peak headway</th><th class="r">Avg speed</th><th class="r">Stations</th></tr></thead><tbody>` +
-            Object.entries(rail.lines).map(([k, v]) => `<tr><td>${k.replace(/_/g, " ")}</td><td class="dim">${v.operator}</td><td class="r num">${v.headway_peak_min} min</td><td class="r num">${v.avg_commercial_kmh} km/h</td><td class="r num">${v.stations}</td></tr>`).join("") +
+            Object.entries(rail.lines).map(([k, v]) => `<tr><td>${v.name ?? k.replace(/_/g, " ")}</td><td class="dim">${v.operator}</td><td class="r num">${v.headway_peak_min} min</td><td class="r num">${v.avg_commercial_kmh} km/h</td><td class="r num">${v.stations}</td></tr>`).join("") +
             `</tbody></table><p class="dim">Headway sources: ${[...new Set(Object.values(rail.lines).map((v) => v.headway_source))].join(" · ")}. Geometry: ${rail.geometry_licence}.</p>`
-          : `<p class="pending">Hand-encoded rail table pending.</p>`;
+          : `<p class="pending">This part of the page did not load — please reload.</p>`;
         const inputs = stats?.inputs ?? {};
         const SRC = [
           ["TransJakarta GTFS", "Licence <b>not stated</b> by the operator, Transitland or the Mobility Database — used with attribution while written confirmation is sought.", inputs.gtfs_transjakarta?.last_modified ?? inputs.gtfs_transjakarta?.fetched],
@@ -1086,7 +1086,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
         }
         if (rv?.maup) {
           const L = rv.maup.levels;
-          lim.push(`<li><b>Kelurahan are not equal-sized.</b> They run from ${fx(rv.maup.area_min, 2)} km² to ${fx(rv.maup.area_max, 1)} km², a ${num(rv.maup.area_ratio)}-fold range, so one routed point stands for very different amounts of ground. Re-aggregated to ${L[L.length - 1].level} the same data gives a Gini of ${fx(L[L.length - 1].gini)} and a Palma of ${fx(L[L.length - 1].palma, 1)}× instead of ${fx(L[0].gini)} and ${fx(L[0].palma, 1)}×.</li>`);
+          lim.push(`<li><b>Kelurahan are not equal-sized.</b> They run from ${fx(rv.maup.area_min, 2)} km² to ${fx(rv.maup.area_max, 1)} km² — the largest is ${num(rv.maup.area_ratio)} times the smallest — so one routed point stands for very different amounts of ground. Re-aggregated to ${L[L.length - 1].level} the same data gives a Gini of ${fx(L[L.length - 1].gini)} and a Palma of ${fx(L[L.length - 1].palma, 1)}× instead of ${fx(L[0].gini)} and ${fx(L[0].palma, 1)}×.</li>`);
         }
         if (rv?.rail_optimism) {
           lim.push(`<li><b>The hand-encoded rail runs fast, systematically.</b> All three lines with a published end-to-end time are scheduled ${pct(rv.rail_optimism.min, 1)}–${pct(rv.rail_optimism.max, 1)} quicker than the operator says, in the same direction, because run times are laid along straight lines between stations while the operator's time is for the real, longer alignment: the average chord shortfall is ${pct(rv.rail_optimism.chord_deficit, 1)} against an average optimism of ${pct(rv.rail_optimism.mean, 1)}.</li>`);
@@ -1356,7 +1356,7 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

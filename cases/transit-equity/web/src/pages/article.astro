@@ -18,6 +18,7 @@ import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
 import A from "../data/article.json";
 import R from "../data/review.json";
+import PLAIN from "../data/plain.json";
 
 const CORAL = "#E4562E", BLUE = "#3E8EDE", GREEN = "#57B26A", AMBER = "#E0A63F";
 const INK = "#E9EAED", MUTED = "#989DA8", GRID = "#272C36", SLATE = "#6B7CA6";
@@ -407,10 +408,10 @@ function fig11() {
   const body = groups.map((g, i) => {
     const xg = pad + i * gw;
     return `<text x="${(xg + gw / 2).toFixed(1)}" y="${base + 40}" fill="${INK}" font-size="12.5" text-anchor="middle">${esc(g.k)}</text>
-      ${bar(g.mine, xg + gw / 2 - 52, CORAL, "this build")}
+      ${bar(g.mine, xg + gw / 2 - 52, CORAL, "this case")}
       ${bar(g.theirs, xg + gw / 2 + 10, BLUE, `ITDP ${LIT.itdp.year}`)}`;
   }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="This build's people-near-transit share is far above the ITDP 2016 anchors, but the two count different things">
+  return `<svg viewBox="0 0 ${W} ${H}" class="fig" role="img" aria-label="The case's people-near-transit share is far above the ITDP 2016 anchors, but the two count different things">
     <rect x="${pad}" y="14" width="11" height="11" fill="${CORAL}" rx="2"/>
     <text x="${pad + 18}" y="24" fill="${MUTED}" font-size="11.5">any stop, headway ≤ 15 min, 1 km straight line — ${nf(P.frequent_stops)} stops</text>
     <rect x="${pad}" y="34" width="11" height="11" fill="${BLUE}" rx="2"/>
@@ -549,8 +550,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p><b>Method.</b> Eleven pre-specified tests on the case's own published outputs: a
         threshold sweep, a study-area re-basing, a naive-baseline horse-race, an
         opportunity-definition swap, a modifiable-areal-unit ladder, an edge-effect scan, a
-        rail-geometry audit, the distributional link to independent poverty estimates, an
-        export-precision check, and a re-measurement of the identical routed matrix on building
+        rail-geometry audit, the distributional link to independent poverty estimates, a
+        check on rounding in the published figures, and a re-measurement of the identical routed matrix on building
         volume rather than building footprint. Benchmarks were read from the published PDFs.</p>
         <p><b>Findings.</b> The inequality headline is mostly the clock and the map frame. Moving
         the budget from {cut30.cutoff} to {cut60.cutoff} minutes lifts the Gini from
@@ -568,8 +569,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         sit within 10 km of more than the median share of the region's job-dense floorspace and
         reach <i>none</i> of it in an hour. The system is relatively regressive:
         <b>{pct(TI.transit.dki_share_of_gain, 0)}</b> of what public transport adds over walking
-        accrues to the {pct(TI.rail.dki_share_of_pop, 0)} of the region inside DKI. The equity axis
-        the build published as <i>pending</i> is computable and we compute it: rank correlation
+        accrues to the {pct(TI.rail.dki_share_of_pop, 0)} of the region inside DKI. The poverty comparison
+        the dashboard listed as <i>pending</i> is computable and we compute it: rank correlation
         <b>{fx(PL.spearman_rho, 2)}</b> against kecamatan poverty, concentration index
         <b>+{fx(PL.concentration_index)}</b>, and the share of kelurahan reaching nothing rises from
         {pct(bestQ.zero_share, 0)} in the least-poor fifth to <b>{pct(worstQ.zero_share, 0)}</b> in
@@ -630,7 +631,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p><b>Almost nothing published reports the quantity this case reports.</b> The University of
         Minnesota's <a href="#ref-aaa">Access Across America</a> series publishes absolute counts,
         not shares — New York's average worker reaches {nf(LIT.aaaNY)} jobs within 60 minutes by
-        transit and Atlanta's {nf(LIT.aaaAtlanta)}, a nineteen-fold spread inside one country, on a
+        transit and Atlanta's {nf(LIT.aaaAtlanta)}, a gap of nineteen times inside one country, on a
         quantity that is not a percentage of anything. Brazil's Access to Opportunities Project
         likewise publishes counts. And its own authors warn against exactly the comparison a
         percentage invites: <a href="#ref-ipea">IPEA's technical note</a> states the cumulative
@@ -651,7 +652,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         &amp; Currie (2011)</a> report {LIT.giniMelbSupply} for Melbourne, but of transit <i>supply</i>.
         A binary threshold manufactures exact zeros a gravity measure never produces, so a
         cumulative Gini will normally exceed a gravity Gini on the same city. That is testable here,
-        because the pipeline also publishes an exponential-decay measure with half-weight at
+        because the case also computes an exponential-decay measure with half-weight at
         {A.gravity_half_weight_min} minutes: on that, Jabodetabek gives {fx(TA.gravity.gini)}.</p>
         <p class="caveat"><b>What we could not obtain.</b> <a href="#ref-andani">Andani et al. (2025)</a>
         is the closest published comparator — a district-level cumulative-opportunity job-accessibility
@@ -668,7 +669,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         {A.feeds.mikrotrans_routes} Mikrotrans, {nf(A.feeds.transjakarta_stops)} stops), a
         hand-encoded frequency feed for {A.feeds.rail_routes} rail lines, and a community angkot
         feed for Bogor ({A.feeds.angkot_routes} routes). Departures every minute across
-        {A.window.from}–{A.window.to} on {A.window.date}, p50 over the window. Travel time is
+        {A.window.from}–{A.window.to} on {A.window.date}, median over the window. Travel time is
         door-to-door: access walk, wait, in-vehicle, transfer and egress, with a
         {A.max_walk_min}-minute walking budget in every scenario and a {A.max_trip_min}-minute cap.
         Waiting and transfers are therefore <i>in</i>; ojek, becak and unscheduled paratransit are
@@ -677,8 +678,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         carrying GHS-BUILT-S NRES non-residential built surface as the jobs proxy, capturing
         {pct(A.lattice.jobs_covered, 1)} of the region's proxy and {pct(A.lattice.pop_covered, 1)}
         of its population. Destinations are routed at each cell's population-weighted centre of
-        mass rather than its geometric centre — a good decision that removed a large earlier
-        artefact.</p>
+        mass rather than its geometric centre, which is the right choice.</p>
         <p><b>Denominator.</b> The denominator is the whole region's floorspace, and the region is
         not the city.</p>
         <figure>
@@ -694,15 +694,17 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         checks passed. The timetable check failed {A.checks.timetable.of - A.checks.timetable.passed}
         of {A.checks.timetable.of} legs; network integrity failed on
         {A.checks.network.unreachable_mainland} unroutable mainland origins; the external routing
-        comparison was never evaluated ("{A.checks.external.reason}"). The case publishes all of
+        comparison was never run: it needs a paid commercial routing service, which this study did not
+        use. The case publishes all of
         this unretouched, which is the correct behaviour and the reason the rest of this review can
         be specific.</p>
       </section>
 
       <section id="s4">
         <h2><span class="num">4</span> Finding one — the hour is the finding</h2>
-        <p>The pipeline computes access at {A.cutoffs.join(", ")} minutes. The equity chapter used
-        only the last. Recomputing the entire distributional package at each threshold shows how
+        <p>The case computes access at {A.cutoffs.slice(0, -1).join(", ")} and
+        {A.cutoffs[A.cutoffs.length - 1]} minutes; its equity chapter originally reported only
+        {A.cutoffs[A.cutoffs.length - 1]}. Recomputing the entire distributional package at each threshold shows how
         much of the headline belongs to the clock.</p>
         <figure>
           <Fragment set:html={F[1]} />
@@ -731,7 +733,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="pull">That is a real result about Jabodetabek, and it is more interesting than the
         headline it undermines: the region's transport disadvantage is not a gradient, it is a
         threshold. You are on the network or you are not, and time only helps the former.</p>
-        <p>The gravity measure the pipeline already computes — no cut-off at all — gives a Gini of
+        <p>The gravity measure the case already computes — no cut-off at all — gives a Gini of
         {fx(TA.gravity.gini)}, between the 45- and 60-minute cumulative values. Its rank correlation
         with the 60-minute measure is {fx(TA.rho_60_gravity, 3)}, and the 30- and 60-minute rankings
         correlate at {fx(TA.rho_30_60, 3)}. <b>The levels move enormously; the ordering barely moves
@@ -774,7 +776,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         variable is an establishment-scored grid or, for two cities, a census of employees; ours is
         built surface. Their study areas are drawn on access patterns; ours on administrative
         boundaries. Their transport data are largely mapped paratransit — which is precisely what
-        Jabodetabek's periphery lacks in this build. Every one of those differences would tend to
+        Jabodetabek's periphery lacks in this model. Every one of those differences would tend to
         make Jakarta look worse than a fair comparison would, so read Figure 4 as an order of
         magnitude and a warning about framing, not as a league table.</p>
       </section>
@@ -873,14 +875,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <section id="s9">
         <h2><span class="num">9</span> Finding six — the equity axis, computed</h2>
         <p>The case is titled "Transit Access &amp; Urban Equity" and reported its poverty
-        cross-link as <i>pending</i>, because the poverty case it depends on had not published when
-        it ran. It has since. We ran the link.</p>
-        <p>Two things were wrong beyond the ordering. The cross-link code searched for a column whose
-        name contained both "adm3" and "code"; the estimates publish that key as <code>pcode</code>,
-        so the join would have reported an unrecognised schema even after the dependency was met.
-        And the column search would have selected the official regency headcount broadcast downward
-        rather than the modelled small-area estimate. Both are fixed in the case's pipeline, and the
-        axis is now computed on the {PL.source_year} vintage across {nf(PL.kecamatan_matched)}
+        comparison as <i>pending</i>, because openstudy.id's poverty estimates were not yet published.
+        They now are, so we computed it.</p>
+        <p>Two further faults would have broken the link even once the poverty estimates existed: the
+        matching step looked for the sub-district code under the wrong name, so it would have matched
+        nothing, and it would have picked the official regency poverty rate copied down to every
+        sub-district instead of the modelled estimate. Both are fixed, and the comparison is now computed on the {PL.source_year} vintage across {nf(PL.kecamatan_matched)}
         kecamatan.</p>
         <figure>
           <Fragment set:html={F[7]} />
@@ -989,7 +989,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <section id="s12">
         <h2><span class="num">12</span> Finding nine — the check that passed does not test what it claims</h2>
         <p>Of {A.checks.hard} hard checks, one passed, and its most quotable component is a
-        replication of ITDP's People Near Transit indicator. The build reports
+        replication of ITDP's People Near Transit indicator. The case reports
         {pct(A.checks.plausibility.pnt_jakarta, 0)} of Jakarta's population and
         {pct(A.checks.plausibility.pnt_greater, 0)} of Greater Jakarta's within 1 km of service at a
         headway of 15 minutes or better, against ITDP's {LIT.itdp.year} anchors of
@@ -1008,7 +1008,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         Standard's Basics, at headways under 20 minutes between 06:00 and 22:00. In Jakarta in
         {LIT.itdp.year} that meant TransJakarta's BRT corridors and nothing else: <b>KRL Commuter
         Line was not counted</b>.</p>
-        <p>The build's replication counts every stop in the feed at a 15-minute headway or better —
+        <p>The case's replication counts every stop in the feed at a 15-minute headway or better —
         {nf(A.checks.plausibility.frequent_stops)} of them, Mikrotrans and commuter rail included.
         That is a defensible measure of service coverage. It is not ITDP's measure, and the
         difference between {pct(LIT.itdp.greater, 0)} and
@@ -1039,7 +1039,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         from {TD.rungs[0].palma.toFixed(1)}× to {TD.rungs[2].palma.toFixed(1)}× — a factor of
         {(TD.rungs[0].palma / TD.rungs[2].palma).toFixed(1)} on the Palma, from redrawing lines on a
         map. The units are also wildly unequal in size, from {TD.area_km2.min} km² to
-        {TD.area_km2.max} km², a {nf(TD.area_km2.ratio)}-fold range, and access correlates
+        {TD.area_km2.max} km² — the largest is {nf(TD.area_km2.ratio)} times the smallest — and access correlates
         {fx(TD.rho_area_access, 2)} with area. Kelurahan is the right unit for this question — it is
         where people and services actually are — but the Palma in particular should never be quoted
         without it.</p>
@@ -1049,13 +1049,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <b>{nf(TE.within_10km_units)} kelurahan</b> — {pct(TE.within_10km_pop_share, 1)} of the
         region's population — lie within 10 km of the edge. Truncation is not a material driver of
         the zero mass, and we say so rather than leaving it as an unquantified worry.</p>
-        <p class="caveat"><b>One publication defect, now fixed.</b> The per-kelurahan file the map
-        reads rounded access to four decimal places. The population-weighted median of that measure
+        <p class="caveat"><b>One publication defect, now largely fixed.</b> The per-kelurahan figures
+        the map uses were rounded to four decimal places. The population-weighted median of that measure
         is {fx(TH.median_value, 4)}, so the rounding step was {pct(TH.resolution_vs_median, 0)} of
         the median value, and <b>{nf(TH.quantised_to_zero)} kelurahan holding
         {nf(TH.quantised_pop)} people</b> ({pct(TH.quantised_pop_share, 1)} of the region) were
         published as exactly zero when they were not. The map painted them the same colour as the
-        {nf(TH.true_zero)} genuine zeros. The export now writes six decimals.</p>
+        {nf(TH.true_zero)} genuine zeros. The figures are now published to six decimals;
+        {nf(PLAIN.fig.zero_units_extra)} kelurahan are still rounded to zero.</p>
       </section>
 
       <section id="s14">
@@ -1067,7 +1068,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           The {nf(TB.network_failures)} kelurahan with opportunity next door and no way to reach it
           — {nf(TB.network_failure_pop)} people, concentrated in the Bekasi and Tangerang industrial
           fringe — are a ranked, named, defensible list of feeder-route candidates. This is the
-          highest-value output in the whole case and it is currently invisible on the page.</li>
+          highest-value output in the whole case, and the case page originally did not mention it; its
+          list of known limits now does.</li>
           <li><b>A targeting layer for TransJakarta's Mikrotrans expansion.</b> The residuals in §7
           identify precisely where a low-cost feeder converts nearby floorspace into reachable
           floorspace. Kota Bogor's centre shows the upside when it works.</li>
@@ -1100,8 +1102,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           carries a minority of the region's trips. A second matrix on the same graph, with ojek
           speeds and no timetable, would turn "who can reach work by bus" into "who can reach work",
           and would test the case's central claim directly.</li>
-          <li><b>Validate against realised times.</b> The external routing comparison was never run
-          ({A.checks.external.reason}). Any archived vehicle-location or probe feed would let the
+          <li><b>Validate against realised times.</b> The external routing comparison was never run,
+          because it needs a paid commercial routing service. Any archived vehicle-location or probe feed would let the
           {pct(LIT.gtfsOptimismLo, 0)}–{pct(LIT.gtfsOptimismHi, 0)} schedule optimism be measured for
           Jakarta rather than imported from Toronto and Boston.</li>
           <li><b>Calibrate the hand-encoded rail per line to close the published gap.</b> §11 shows
@@ -1178,7 +1180,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         review tests were specified before they were run and all eleven are reported, including the
         two that returned nulls — edge effects, and the invariance of the ranking under the
         surface-to-volume swap. Data vintage {A.vintage}; routed {A.window.date}
-        {A.window.from}–{A.window.to}, p50 over the window.</p>
+        {A.window.from}–{A.window.to}, median over the window.</p>
       </section>
 
       <footer class="end">
@@ -1376,7 +1378,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

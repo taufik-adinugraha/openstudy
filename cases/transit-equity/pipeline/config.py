@@ -70,10 +70,10 @@ RAIL_LINES = {
                              "source": "https://lrtjabodebek.kai.id/jadwal-keberangkatan"},
     "lrt_jakarta":     {"operator": "LRT Jakarta", "osm_route": "light_rail", "stations": 6,
                         "headway_peak_min": 10, "headway_off_min": 10,
-                        "source": "https://www.lrtjakarta.co.id/ (403 to fetchers; read in browser)"},
+                        "source": "https://www.lrtjakarta.co.id/ (read manually)"},
     "krl_bogor":       {"operator": "KAI Commuter", "osm_route": "train",
                         "headway_peak_min": 5, "headway_off_min": 10,
-                        "source": "https://kci.id/perjalanan-krl/jadwal-kereta (GAPEKA 2025 lookup)"},
+                        "source": "https://kci.id/perjalanan-krl/jadwal-kereta, 2025 timetable (GAPEKA)"},
     "krl_cikarang":    {"operator": "KAI Commuter", "osm_route": "train",
                         "headway_peak_min": 8, "headway_off_min": 15, "source": "kci.id"},
     "krl_rangkasbitung": {"operator": "KAI Commuter", "osm_route": "train",
@@ -82,6 +82,18 @@ RAIL_LINES = {
                         "headway_peak_min": 20, "headway_off_min": 30, "source": "kci.id"},
     "krl_tanjung_priok": {"operator": "KAI Commuter", "osm_route": "train",
                           "headway_peak_min": 30, "headway_off_min": 60, "source": "kci.id"},
+}
+# Reader-facing line names (the keys above are identifiers, not names).
+RAIL_NAMES = {
+    "mrt_north_south": "MRT North–South line",
+    "lrt_jabodebek": "LRT Jabodebek, Cibubur line",
+    "lrt_jabodebek_bekasi": "LRT Jabodebek, Bekasi line",
+    "lrt_jakarta": "LRT Jakarta",
+    "krl_bogor": "KRL Bogor line",
+    "krl_cikarang": "KRL Cikarang loop line",
+    "krl_rangkasbitung": "KRL Rangkasbitung line",
+    "krl_tangerang": "KRL Tangerang line",
+    "krl_tanjung_priok": "KRL Tanjung Priok line",
 }
 TRANSFER_HUBS = ("Dukuh Atas", "Manggarai", "Tanah Abang", "Cawang", "Harjamukti", "Sudirman", "Jakarta Kota")
 RAIL_TT_CAVEAT_PCT = 15         # displayed wherever a rail time appears, until an official feed exists

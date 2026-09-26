@@ -204,7 +204,8 @@ def build_gtfs(lines: dict) -> None:
                  "Headways and end-to-end times are read from the operators' published pages; "
                  "inter-station run times are distributed by distance at the line's average "
                  "commercial speed. Rail travel times carry a ±15 % caveat."),
-        "lines": {k: {"operator": config.RAIL_LINES[k]["operator"],
+        "lines": {k: {"name": config.RAIL_NAMES.get(k, k),
+                      "operator": config.RAIL_LINES[k]["operator"],
                       "headway_peak_min": config.RAIL_LINES[k]["headway_peak_min"],
                       "headway_off_min": config.RAIL_LINES[k]["headway_off_min"],
                       "avg_commercial_kmh": config.RAIL_SPEED_KMH[k],
