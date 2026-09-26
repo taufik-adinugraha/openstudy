@@ -144,7 +144,7 @@ export const GLOSSARY = {
   },
   fold: {
     term: "fold",
-    plain: "One slice of the data in a repeated test. How the slices are drawn can matter more to the score than the model does.",
+    plain: "One slice of the data in a repeated test: the model is fitted on the other slices and scored on this one.",
   },
   leakage: {
     term: "leakage",
@@ -192,7 +192,7 @@ export const GLOSSARY = {
   },
   intercept: {
     term: "intercept",
-    plain: "The part of a prediction that is the same for everything, before any input is considered. A prediction that is mostly intercept is mostly a constant wearing a model's clothes.",
+    plain: "The part of a prediction that is the same for everything, before any input is considered. A model whose prediction is mostly intercept is close to a fixed number.",
   },
 
   // ── inequality and economics ────────────────────────────────────────────
@@ -517,7 +517,7 @@ export const GLOSSARY = {
   },
   "rank correlation": {
     term: "rank correlation",
-    plain: "Agreement about ORDER rather than about values \u2014 whether two measures put the same places at the top, regardless of the numbers attached. Useful when the units are not comparable and only the ranking is being claimed.",
+    plain: "Agreement about order rather than about values \u2014 whether two measures put the same places at the top, regardless of the numbers attached. Useful when the units are not comparable and only the ranking is being claimed.",
   },
   "cross-section": {
     term: "cross-section",
@@ -999,6 +999,23 @@ export const GLOSSARY = {
     term: "burning season",
     plain: "The dry months when crop residue and forest are burned, and smoke spreads across whole regions. Where and when it peaks differs from one place to the next.",
   },
+
+  aerosol: {
+    term: "aerosol",
+    plain: "Tiny particles or droplets suspended in the air, such as smoke, dust, sea salt and sulfate. Fine-particle pollution is the part of them small enough to breathe deep into the lungs.",
+  },
+  pooled: {
+    term: "pooled",
+    plain: "Counted over all the groups together, as one set, rather than group by group and then averaged. A pooled figure is dominated by the groups with the most cases.",
+  },
+  gain: {
+    term: "gain",
+    plain: "How much a model improves on a comparison model, usually as the share of the comparison's error it removes.",
+  },
+  commit: {
+    term: "commit",
+    plain: "A saved, dated version of a set of files in a version-control history. Its short code identifies exactly what the files contained at that moment.",
+  },
 };
 
 /**
@@ -1191,6 +1208,10 @@ GLOSSARY.CSI = GLOSSARY["critical success index"];
 GLOSSARY["reference monitors"] = GLOSSARY["reference monitor"];
 GLOSSARY["low-cost sensors"] = GLOSSARY["low-cost sensor"];
 GLOSSARY["station-days"] = GLOSSARY["station-day"];
+GLOSSARY["80% ranges"] = GLOSSARY["80% range"];
+GLOSSARY["boundary-layer"] = GLOSSARY["boundary layer"];
+GLOSSARY["log scale"] = GLOSSARY.log1p;
+GLOSSARY.aerosols = GLOSSARY.aerosol;
 
 GLOSSARY["relative ONI"] = GLOSSARY.RONI;
 GLOSSARY["Nam Bo"] = GLOSSARY["Nam Bộ"];
