@@ -49,6 +49,9 @@ const bl24 = Object.fromEntries(h24.baselines.map((b: any) => [b.key, b]));
 const prov = Object.fromEntries(A.providers.rows.map((p: any) => [p.provider, p]));
 const bjs = L.beijing.rows.find((r: any) => r.h === 24);
 const fresh = A.unseen.fresh[0];
+// Distinct names at the most crowded coordinate (several registrations repeat one).
+const clusterNames = [...new Set(A.addresses.largest_cluster.names.map((s: string) => s.trim()))];
+const listing = (xs: string[]) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 const acfAt = (l: number) => A.acf.find((a: any) => a.lag === l).r;
 const peakCov = Math.max(...A.panel.coverage.map((c: any) => c.n_80));
 const euPoints = Math.round(L.standards.jabodetabek_millions * L.standards.eu_points_per_million);
@@ -633,7 +636,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         days. A forecast with a horizon is worth more than a dial, because only a horizon lets anyone
         move a training session, reschedule an outdoor shift, or send a school advisory the night
         before.</p>
-        <p>The case ships one. It reports a 24-hour mean absolute error of
+        <p>The case offers one. It reports a 24-hour mean absolute error of
         <b>{n2(e24.model_mae)}&nbsp;µg/m³</b> against persistence's {n2(e24.persistence_mae)}, an
         improvement of <b>{spct(e24.skill_mae_vs_persistence)}</b>, and it registered a threshold of
         {pct(GR.threshold, 0)} in advance. {nPass} of its {nGates} checks pass and the failures are
@@ -682,7 +685,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         levels supply boundary-layer height, wind, temperature, humidity, precipitation and radiation;
         NASA FIRMS VIIRS supplies upwind hotspot counts in three distance rings, lagged a day, with
         volcanoes and gas flares masked out of both products. {A.model.n_features} features feed one
-        gradient-boosting model per horizon, trained on log1p PM2.5, with 10th/90th-percentile quantile
+        gradient-boosting model per horizon, trained on log-transformed PM2.5, with 10th/90th-percentile quantile
         models for the interval. One time-based split at <b>{A.vintage.cut}</b> placed at the 75th
         percentile of observed hours: {n0(A.model.train_rows)} rows before, {n0(A.model.test_rows)}
         after.</p>
@@ -738,10 +741,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           12 hours disappears; what remains is a flat band near {pct(h24.skill_vs_best, 0)} from
           6 to 24 hours, decaying at 48 and 72.</figcaption>
         </figure>
-        <p>The case's own dashboard already says the important half of this — that persistence "gets
-        this cycle for free, which is exactly why it is a hard baseline to beat." It does not draw the
-        conclusion, which is that a curve measured against a baseline with a phase cannot be read as a
-        statement about the model.</p>
+        <p>The case's dashboard says why — at a 24-hour lag persistence "gets this cycle for free, which
+        is exactly why it is a hard baseline to beat." The conclusion follows: a curve measured against a
+        baseline with a phase cannot be read as a statement about the model.</p>
       </section>
 
       <section id="s5">
@@ -769,8 +771,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         result is {spct(GR.published_skill)} [{spct(GR.persistence_ci[0])},&nbsp;{spct(GR.persistence_ci[1])}],
         which does clear the bar — but by {((BT.b_persist.lo - GR.threshold) * 100).toFixed(1)}
         percentage points at the lower bound, on an interval the case does not publish. A pass this
-        narrow, resting this heavily on the choice of comparator, should be reported as a pass with an
-        interval and a named baseline, not as a headline percentage.</p>
+        narrow, resting this heavily on the choice of comparator, should be read with its interval and
+        its baseline, not as a headline percentage.</p>
         <p>Two baselines are worth noting for what they say about the data rather than the model. The
         seasonal-diurnal climatology is <i>worse</i> ({n2(bl24.b_clim_seas.mae)}) than the plain diurnal
         one ({n2(bl24.b_clim_hour.mae)}), which it should not be if the seasonal cycle were stable and
@@ -819,9 +821,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h2><span class="num">7</span> Finding four — what the model learned, and what it cannot carry</h2>
         <p>The case's own driver check reports that the single strongest feature at 24 hours is
         <b>station identity</b>, ahead of the sensor's current reading and every meteorological term.
-        The case publishes this as a failed check and reads it correctly, as "a real result about a
-        sparse, heterogeneous network." It has a sharper consequence than that, and the panel contains
-        an accidental experiment for it.</p>
+        The case publishes this as a failed check. It has a sharper consequence than a failed check, and
+        the panel contains an accidental experiment for it.</p>
         <p>{fresh.name} first reported on {A.panel.by_station.find((s: any) => s.location_id === fresh.location_id)?.first},
         which is <i>after</i> the training cut. It contributes {n0(fresh.n_test)} scored hours —
         {pct(A.panel.by_station.find((s: any) => s.location_id === fresh.location_id)?.share ?? 0, 1)} of
@@ -872,7 +873,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         There were <b>{n0(rung(125.5).n_observed)}</b> hours at or above the "very unhealthy" line and
         <b>{n0(rung(225.5).n_observed)}</b> at or above "hazardous"; the forecast issued
         <b>{rung(125.5).n_predicted}</b> and <b>{rung(225.5).n_predicted}</b> respectively. Recall at
-        both is <b>exactly zero</b>, not by bad luck but by construction: a model trained on log1p and
+        both is <b>exactly zero</b>, not by bad luck but by construction: a model trained on log-transformed PM2.5 and
         optimised for absolute error shrinks towards the middle of its conditional distribution, and
         this one has drawn a ceiling at roughly {n1(ceil24.pred_max)}&nbsp;µg/m³ that no input
         combination crosses.</p>
@@ -897,7 +898,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <section id="s9">
         <h2><span class="num">9</span> Finding six — the error floor belongs to the instrument, not the model</h2>
         <p>Every error figure above is measured against readings from sensors, and OpenAQ pools
-        regulatory-grade monitors with consumer hardware under one field name. In this bbox that
+        regulatory-grade monitors with consumer hardware under one field name. In Jabodetabek that
         distinction is large and it is measurable.</p>
         <div class="stat-row">
           <div class="stat"><span class="sv">{n1(prov["AirGradient"].mean)}</span><span class="sl">µg/m³ mean across {prov["AirGradient"].n_stations} consumer-grade stations ({n0(prov["AirGradient"].n_hours)} h)</span></div>
@@ -955,9 +956,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>Start with the denominator. The case reports {A.network.n_stations_total} PM2.5 stations in
         the box, {A.network.n_live} of them live. The registry is noisier than that. Those
         {A.network.n_stations_total} registrations resolve to <b>{A.addresses.n_addresses} distinct
-        addresses</b> — {A.addresses.largest_cluster.n} of them are the same coordinate carrying
-        {A.addresses.largest_cluster.names.slice(0, 2).map((s: string) => `"${s}"`).join(" and ")} and
-        four more names, none of which ever returned a reading. <b>{A.addresses.n_never_reported} of the
+        addresses</b> — {A.addresses.largest_cluster.n} of them are the same coordinate, registered under the names
+        {listing(clusterNames.map((s: string) => `"${s}"`))}, none of which ever returned a reading. <b>{A.addresses.n_never_reported} of the
         {A.addresses.n_registered} have never delivered an hour of data</b>, including two legacy
         diplomatic-post entries duplicating feeds that are separately registered. The honest count is
         <b>{A.addresses.n_ever_reported} instruments that ever reported</b>, of which
@@ -1051,10 +1051,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           {rung(225.5).n_predicted} of {n0(rung(225.5).n_observed)} "hazardous" ones. Its interval
           covers {pct(G["G-E5"].value, 0)} where it claims 80%. Its skill over a trivial rule is
           {spct(GR.skill_vs_best)} at 24 hours, on a panel that no longer exists. No school advisory or
-          outdoor-work suspension should be triggered by it in its current form, and the page should say
-          so in those words.</li>
+          outdoor-work suspension should be triggered by it in its current form.</li>
         </ol>
-        <p class="pull">The most valuable output of this pipeline is not the forecast. It is the
+        <p class="pull">The most valuable output of this case is not the forecast. It is the
         evidence that Greater Jakarta can no longer check its own air — produced, unavoidably, by
         trying to forecast it.</p>
       </section>
@@ -1073,8 +1072,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           ({A.fire.prev_max_month}, the strong El Niño season). It is geographically coherent rather
           than scattered, which argues against a simple processing fault, but it sits entirely in the
           near-real-time product, it feeds the model as a live input, and it arrives in the one month
-          the ground network delivered {augObsHours.obs_hours} observed hours. We decline to adjudicate
-          it and recommend the case does not present it as an established fire season either.</li>
+          the ground network delivered {augObsHours.obs_hours} observed hours. We cannot verify it;
+          treat it as unconfirmed, not as an established fire season.</li>
           <li><b>Recalibrate the interval before anything else.</b> The point forecast is defensible for
           climatological use; the band is not, at {pct(G["G-E5"].value, 1)} coverage. The literature
           names both the failure mode and estimators that do not have it.</li>
@@ -1117,14 +1116,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           Sensor Performance Intercomparison, Correction Factor Development, and 2+ Years of Ambient
           PM2.5 Monitoring in Accra, Ghana. <i>Environmental Science &amp; Technology</i> 57(29),
           10708–10720. doi:10.1021/acs.est.2c09264</li>
-          <li id="ref-lubbock">Evaluation and Calibration of Clarity Node S Low-Cost Sensors in
-          Lubbock, Texas. EGUsphere preprint egusphere-2025-4300. doi:10.5194/egusphere-2025-4300</li>
+          <li id="ref-lubbock">Garber, J. &amp; Ardon-Dryer, K. (2025). Evaluation and Calibration of
+          Clarity Node S Low-Cost Sensors in Lubbock, Texas. EGUsphere preprint egusphere-2025-4300.
+          doi:10.5194/egusphere-2025-4300</li>
           <li id="ref-berlinghieri">Berlinghieri, R., Burt, D.R., Giani, P., Fiore, A.M. &amp;
           Broderick, T. (2026). Are Hourly PM2.5 Forecasts Sufficiently Accurate to Plan Your Day?
           <i>Bulletin of the American Meteorological Society</i> 107(3).
           doi:10.1175/BAMS-D-24-0291.1</li>
-          <li id="ref-rolling">Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10
-          Forecasting: XGBoost, SARIMA, and Persistence. arXiv:2603.20315. Skill scores read from
+          <li id="ref-rolling">Garcia Crespi, F., Yubero Funes, E. &amp; Alfosea Simon, M. (2026).
+          Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost,
+          SARIMA, and Persistence. arXiv:2603.20315 (preprint). Skill scores read from
           §3.1.2–3.1.4.</li>
           <li id="ref-who">World Health Organization (2021). <i>WHO global air quality guidelines:
           particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon
@@ -1140,9 +1141,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <li id="ref-iqair">IQAir. <i>World Air Quality Report</i>, 2023 and 2024 editions. Jakarta
           annual mean PM2.5. Note that IQAir aggregates reference monitors and low-cost sensors
           together.</li>
-          <li id="ref-aogh">Jabodetabek ambient PM2.5 and childhood respiratory outcomes.
-          <i>Annals of Global Health</i>. doi:10.5334/aogh.4623. Exposure from a low-cost sensor
-          network, not reference monitors.</li>
+          <li id="ref-aogh">Haryanto, B., Jalaludin, B., Asyary, A., Roestandy, N. &amp; Nugraha, F.
+          (2025). Associations Between Ambient PM2.5 Levels and Children's Pneumonia and Asthma During
+          the COVID-19 Pandemic in Greater Jakarta (Jabodetabek). <i>Annals of Global Health</i> 91(1),
+          10. doi:10.5334/aogh.4623. Exposure from a low-cost sensor network, not reference
+          monitors.</li>
           <li id="ref-openaq">OpenAQ. Platform documentation: <code>sensorType</code> distinguishes
           reference-grade from low-cost instruments, and both are served under the same measurement
           field.</li>
@@ -1368,7 +1371,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>

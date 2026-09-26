@@ -52,6 +52,51 @@ FIRE_BBOX = (95.0, -9.0, 119.0, 6.0)
 # Fire "upwind sectors" are defined relative to Jakarta's centroid.
 JKT_LAT, JKT_LON = -6.2, 106.85
 
+# ── Public station labels ────────────────────────────────────────────────
+# OpenAQ labels are typed by whoever registers a sensor, and a few name a private
+# person or a room in a home. Those stations are shown under a neutral label on every
+# page; the location id, coordinates and readings are untouched. Keyed by OpenAQ
+# location id so the labels being replaced never appear in this repository.
+PUBLIC_LABELS = {
+    1776543: "Low-cost sensor, South Jakarta",   # registered under a person's name
+    6409860: "Low-cost sensor, South Jakarta",   # registered as a room in a home
+    3084738: "Low-cost sensor, Depok",           # registered under a first name
+}
+
+
+def scrub_labels(payload):
+    """Swap the raw OpenAQ label of every PUBLIC_LABELS station for its neutral label,
+    anywhere in a payload bound for the web (names, name lists, prose). The raw labels
+    are read from data/stations.json, so intermediates built before this rule existed
+    are cleaned on the way out too."""
+    import json
+    import re
+
+    path = DATA_DIR / "stations.json"
+    raw: dict[str, str] = {}
+    if path.exists():
+        for st in json.loads(path.read_text()).get("stations", []):
+            label = PUBLIC_LABELS.get(st.get("location_id"))
+            if label and (st.get("name") or "").strip():
+                raw[st["name"].strip()] = label
+    if not raw:
+        return payload
+    pat = re.compile("|".join(r"(?<!\w)" + re.escape(k) + r"(?!\w)"
+                              for k in sorted(raw, key=len, reverse=True)))
+
+    def fix(o):
+        if isinstance(o, dict):
+            return {k: fix(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [fix(v) for v in o]
+        if isinstance(o, str):
+            t = o.strip()
+            return raw[t] if t in raw else pat.sub(lambda m: raw[m.group(0)], o)
+        return o
+
+    return fix(payload)
+
+
 # ── Time window ──────────────────────────────────────────────────────────
 # 2023-01 start: OpenAQ's usable Jabodetabek record effectively begins in
 # 2023 (the two US-Embassy posts died in 2016; the low-cost network came up

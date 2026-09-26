@@ -40,8 +40,9 @@ LITERATURE = {
             {"h": 24, "persist_mae": 65.172, "best_mae": 56.365, "best": "XGBoost ensemble",
              "persist_rmse": 98.151, "best_rmse": 80.829, "best_r": "Elastic Net"},
         ],
-        "extreme_note": "Table 4: on rows above 242 µg/m³ persistence beats every "
-                        "machine-learning model at h=6 and h=24.",
+        # Printed straight after the sentence that states the finding, so it only
+        # names the table and the concentration range it covers.
+        "extreme_note": "(Table 4: concentrations above 242 µg/m³.)",
         "persistence_r2_24h": -0.117,
     },
     "trondheim": {
@@ -203,7 +204,7 @@ def main() -> int:
         "lit": LITERATURE,
     }
 
-    OUT.write_text(json.dumps(out, indent=1))
+    OUT.write_text(json.dumps(config.scrub_labels(out), indent=1))
     print(f"[article] gate G-E1 published {gate_retest['published_skill'] * 100:+.1f}% vs persistence; "
           f"{gate_retest['skill_vs_best'] * 100:+.1f}% vs {gate_retest['best_baseline']} "
           f"-> {gate_retest['verdict'].upper()}")

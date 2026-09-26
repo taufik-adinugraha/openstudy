@@ -25,7 +25,7 @@ const R = (await import("../data/article.json").catch(() => null))?.default ?? n
 const n0 = (v) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
 const n1 = (v) => (v == null ? "—" : v.toFixed(1));
 const pct = (v, d = 0) => (v == null ? "—" : `${(v * 100).toFixed(d)}%`);
-const dt = (s) => (s ? String(s).slice(0, 16).replace("T", " ") + " UTC" : "pending");
+const dt = (s) => (s ? String(s).slice(0, 16).replace("T", " ") + " UTC" : "—");
 
 const gates = S?.gates ?? [];
 const passed = S?.gates_passed ?? 0;
@@ -57,14 +57,23 @@ const rCo = R?.colocation ?? null;
 const rVU = rEp?.ladder?.find((l) => l.threshold === 125.5) ?? null;
 const liveNoData = (net?.stations ?? []).filter(
   (s) => s.status === "live" && !(s.n_hours > 0)).length;
+// The two legacy US diplomatic-post feeds: the month they last published, read
+// from the station record rather than typed.
+const diplLast = (net?.stations ?? []).filter((s) => /Diplomatic Post/.test(s.name ?? ""))
+  .map((s) => s.last_utc).filter(Boolean).sort().at(-1) ?? null;
+const diplWhen = diplLast
+  ? new Date(diplLast).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
+  : null;
+// Distinct names at the most crowded coordinate (several registrations repeat a name).
+const lcNames = [...new Set((rAddr?.largest_cluster?.names ?? []).map((v) => v.trim()))];
 
 const maskEffect = ffNrt
   ? `It removes ${pct(ffNrt.share_removed, 1)} of otherwise-qualifying near-real-time ` +
     `detections against ${ffSp ? pct(ffSp.share_removed, 1) : "—"} of archive ones — the ` +
-    `archive needs less help because its own labels already caught most of them, and that ` +
-    `asymmetry is exactly what used to land at the seam. In April 2026, the one month the ` +
-    `seam falls inside, both products now read as roughly a third static (34% archive, 36% ` +
-    `near-real-time); before the fix the near-real-time side read as zero.`
+    `archive needs less help because its own labels already caught most of them. In April ` +
+    `2026, the one month where the two products meet, both read as roughly a third static ` +
+    `(34% archive, 36% near-real-time); without the mask the near-real-time side would read ` +
+    `as zero.`
   : "";
 // BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
 // before concatenation. Used by the view switcher at the foot of the page.
@@ -415,7 +424,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <header class="stamp-bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
       <span class="stamp"><span class="pulse" aria-hidden="true"></span>JABODETABEK AIR QUALITY NOWCAST</span>
-      <span class="stamp dim">CASE E · OPERATIONAL PIPELINE</span>
+      <span class="stamp dim">PM2.5 FORECAST · GREATER JAKARTA</span>
       <span class="stamp dim" style="margin-left:auto">
         GROUND {dt(groundLast)} · BUILT {dt(generated)} · {passed}/{total} GATES
       </span>
@@ -544,7 +553,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <section class="chapter rv">
       <span class="eyebrow">03 · What drives it</span>
       <h2>What the model actually leans on</h2>
-      <p class="big-stat" id="drivers-lead">Feature attribution pending.</p>
+      <p class="big-stat" id="drivers-lead"></p>
       <p>Permutation importance at the 24-hour horizon: how much worse the model gets when
       each feature is shuffled. Features are grouped by what they represent, because the
       interesting question is not <em>which column</em> wins but <em>which physics</em> does —
@@ -625,15 +634,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       {rAddr ? (
         <p class="caution"><b>The denominator is softer than it looks.</b> Those
         {" "}{rAddr.n_registered} registrations resolve to <b>{rAddr.n_addresses} distinct
-        addresses</b> — {rAddr.largest_cluster.n} of them share one coordinate under six different
+        addresses</b> — {rAddr.largest_cluster.n} of them share one coordinate under {lcNames.length} different
         names, none of which ever reported — and <b>{rAddr.n_never_reported}</b> of the
         {" "}{rAddr.n_registered} have never delivered an hour of data, including legacy
         diplomatic-post entries that duplicate feeds registered separately. Told honestly it is
         <b>{" "}{rAddr.n_ever_reported} instruments that ever worked</b>, which is a smaller number
         and a worse one.</p>
       ) : null}
-      <p>Each line below is one station's life. The <b>solid bar</b> is the hours this build
-      actually holds; the <b>faint rule</b> behind it is the lifetime the provider's metadata
+      <p>Each line below is one station's life. The <b>solid bar</b> is the hours of data
+      we have; the <b>faint rule</b> behind it is the lifetime the provider's metadata
       claims — the two diverge, and the gap is itself worth knowing before anyone budgets for
       an analysis. Read left to right and the network does not grow: it flickers. This is not
       an access problem a bigger API key would fix. The instruments are not there, and the ones
@@ -648,7 +657,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         dark. Nothing in Jabodetabek can now say which was right.</p>
       ) : null}
       <div class="panel">
-        <div class="panel-head"><h3>Station lifetimes · every PM2.5 station in the bbox</h3>
+        <div class="panel-head"><h3>Station lifetimes · every PM2.5 station in Jabodetabek</h3>
           <div class="ramp-legend">
             <span><i style="background:var(--official)"></i>Live</span>
             <span><i style="background:var(--up)"></i>Stale</span>
@@ -660,15 +669,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </div>
       <div class="panel">
         <div class="panel-head"><h3>Where they are</h3>
-          <span class="stamp dim">2-D CANVAS · NO WEBGL · HOVER OR TAB FOR DETAIL</span></div>
+          <span class="stamp dim">HOVER OR TAB TO A STATION FOR DETAIL</span></div>
         <div class="cv-wrap"><canvas id="c-map" class="chart" height="380" role="img" tabindex="0"
           aria-label="Map of PM2.5 station locations across Jabodetabek. Focus this map and use the arrow keys to step through stations."></canvas></div>
       </div>
       <p class="sowhat"><b>So what:</b> a dense city-wide nowcast grid cannot be honestly
       validated here, so this case does not claim one — and the deeper cost is not coverage but
       corroboration. A single sensor cannot be shown to be wrong. The station-coverage check is
-      <b>published failed</b> rather than quietly relaxed, and on the review's reading it is the
-      most important output this pipeline has.</p>
+      <b>published failed</b> rather than quietly relaxed, and it is the most important result
+      of this case.</p>
     </section>
 
     {/* ══ 06 · validation ═════════════════════════════════════════════ */}
@@ -698,17 +707,17 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <span class="stamp dim">{passed}/{total} PASS</span></div>
         {gates.length ? (
           <ul class="gates">
-            {gates.map((g) => (
+            {gates.map((g, i) => (
               <li>
                 <span class={`chip ${g.status}`}>{g.status === "insufficient" ? "N/A" : g.status}</span>
                 <span>
-                  <span class="gate-name"><span class="gate-id">{g.id}</span>{g.name}</span>
+                  <span class="gate-name"><span class="gate-id">Check {i + 1}</span>{g.name}</span>
                   <span class="gate-detail">{g.detail}</span>
                 </span>
               </li>
             ))}
           </ul>
-        ) : (<div class="pending">Gates pending — run <code>make validate</code></div>)}
+        ) : (<div class="pending">This part of the page did not load — please reload.</div>)}
       </div>
       {rVU && rEp ? (
         <p class="caution"><b>One failure the checks above do not capture.</b> The episode check is
@@ -719,12 +728,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         24-hour prediction anywhere in the record is
         <b>{n1(rEp.ceiling.find((c) => c.horizon_h === 24)?.pred_max ?? 0)}&nbsp;µg/m³</b> against an
         observed maximum of <b>{n1(rEp.ceiling.find((c) => c.horizon_h === 24)?.obs_max ?? 0)}</b>.
-        Training on log1p and scoring on absolute error pulls predictions toward the middle, and the
+        Training on the logarithm of PM2.5 and scoring on absolute error pulls predictions toward the middle, and the
         result is a hard ceiling below the categories a city would act on. No school advisory or
         outdoor-work suspension should be triggered by this forecast in its current form.</p>
       ) : null}
       <p class="sowhat"><b>So what:</b> a failed gate published with its diagnosis is worth
-      more to a client than six green ticks they cannot audit — and a failure the gates were never
+      more to a reader than six green ticks they cannot audit — and a failure the gates were never
       written to catch is worth publishing too.</p>
     </section>
 
@@ -732,8 +741,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <section class="chapter rv review-cta">
       <span class="eyebrow">07 · Technical article</span>
       <h2>Audited adversarially, by its own author.</h2>
-      <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it, and one person reviews everything here — if you would like to be the first, breaking a gate here is worth more than another instrument. It re-derives the
-      headline against five baselines this page did not try and finds the skill check fails on the
+      <p>A second read of the same data against the published literature, written to attack the first. It was done by the person who built the instrument — no external reviewer has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case. It re-derives the
+      headline against five baselines besides persistence and finds the skill check fails on the
       strongest of them; it shows the skill curve's peak at 12 hours is the shape of the pollutant's
       autocorrelation, not of the model; it dates the month the city's last two co-located
       instruments stopped agreeing; and it argues the thin network is not this case's limitation but
@@ -747,7 +756,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <div>
           <h3>What this is</h3>
           <p>Direct multi-horizon gradient boosting (one model per horizon, 1–72 h), trained
-          on log1p PM2.5 with issue-time-only features: lagged PM2.5 and its rolling
+          on log(1 + PM2.5) with issue-time-only features: lagged PM2.5 and its rolling
           statistics, ERA5 boundary-layer height, wind, temperature, humidity, precipitation
           and solar radiation, upwind VIIRS fire counts in three distance rings — with
           volcanoes, gas flares and other static heat sources masked out of both FIRMS
@@ -760,8 +769,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <p>The forecast applies to the stations that report, not to a grid, and not to the
           whole metropolitan area. ERA5 reanalysis publishes with roughly five days' latency,
           so the operational issue time is bounded by meteorology rather than by the sensor —
-          both timestamps are shown. The hero curve is interpolated between the model's seven
-          discrete horizons. Sentinel-5P column data is not ingested in this build. Most of these
+          both timestamps are shown. The forecast curve at the top is interpolated between the model's seven
+          discrete horizons. Satellite measurements of the air column (Sentinel-5P) are not used. Most of these
           instruments are consumer-grade and uncorrected: two of them {rCo ? `${rCo.m} metres apart differ by ${n1(rCo.mae)} µg/m³ on the hours both report` : "differ materially where they overlap"},
           which is the floor no forecast can be scored below. The held-out window is also not
           evenly populated — the panel it is measured on shrinks from six stations to one across
@@ -780,9 +789,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <h3>Freshness</h3>
           <p class="num">Ground observation: {dt(groundLast)}<br />
           Fire detections: {dt(S?.vintage?.fire_last_date)}<br />
-          Page built: {dt(generated)}<br />
-          Refresh: <code>make refresh</code> — every ingest stage is resumable and
-          idempotent, so the schedule can be as tight as the sources allow.</p>
+          Page built: {dt(generated)}</p>
         </div>
       </div>
     </footer>
@@ -804,6 +811,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       };
       addEventListener("error", (e) => failBanner("Script error: " + (e.message ?? e.type)));
       addEventListener("unhandledrejection", (e) => failBanner("Load error: " + (e.reason?.message ?? e.reason)));
+      /* the station record's "silent" means it has never delivered an hour */
+      const statusWord = (st) => (st === "silent" ? "never reported" : st);
       const sect = (name, fn) => { try { return fn(); } catch (err) { console.error(name, err); failBanner(`${name} failed: ${err.message ?? err}`); return null; } };
 
       /* Animate the FIRST paint only. A resize (or an off-screen relayout)
@@ -1118,12 +1127,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             const days = age / 24;
             note.textContent = age < 6
               ? `ISSUED FROM A READING ${age.toFixed(0)} H OLD · ${live.n_observed_21d} OBSERVED HOURS IN THE PRECEDING 21 DAYS`
-              : `⚠ ISSUED FROM THE LAST AVAILABLE READING — ${days < 2 ? age.toFixed(0) + " HOURS" : days.toFixed(0) + " DAYS"} OLD. THE PIPELINE IS LIVE; THE SENSOR NETWORK IS NOT. SEE CHAPTER 05.`;
+              : `⚠ ISSUED FROM THE LAST AVAILABLE READING, TAKEN ${days < 2 ? age.toFixed(0) + " HOURS" : days.toFixed(0) + " DAYS"} BEFORE THIS PAGE WAS BUILT. THE FORECAST RUNS; THE SENSORS DO NOT. SEE CHAPTER 05.`;
             if (age >= 6) note.style.color = "var(--up)";
           }
           const fc = (live.forecast ?? []).slice().sort((a, b) => a.h - b.h);
           if (!fc.length) {
-            hudWhen.textContent = "FORECAST PENDING — RUN make model";
+            hudWhen.textContent = "THIS PART OF THE PAGE DID NOT LOAD — PLEASE RELOAD";
             paint(); return;
           }
           const now = live.pm25_now ?? fc[0].pm25;
@@ -1170,7 +1179,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const m = { l: 48, r: 14, t: 14, b: 30 };
           const iw = w - m.l - m.r, ih = h - m.t - m.b;
           if (!data.length) {
-            emptyCanvas(ctx, w, h, "AWAITING GROUND DATA", "make ground"); return;
+            emptyCanvas(ctx, w, h, "THIS PART OF THE PAGE DID NOT LOAD", "PLEASE RELOAD"); return;
           }
           const x = d3.scaleTime().domain(d3.extent(data, (d) => d.t)).range([m.l, m.l + iw]);
           const maxV = Math.max(40, d3.max(data, (d) => d.v) * 1.1);
@@ -1288,7 +1297,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const w = node.clientWidth || 800, h = 240;
           svg.attr("viewBox", `0 0 ${w} ${h}`).selectAll("*").remove();
           const rows = mode === "diurnal" ? diurnal : monthly;
-          if (!rows.length) { emptySvg(svg, w, h, "AWAITING GROUND DATA", "make ground"); return; }
+          if (!rows.length) { emptySvg(svg, w, h, "THIS PART OF THE PAGE DID NOT LOAD", "PLEASE RELOAD"); return; }
           const m = { l: 46, r: 14, t: 30, b: 34 };
           const iw = w - m.l - m.r, ih = h - m.t - m.b;
           const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`);
@@ -1370,7 +1379,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const w = node.clientWidth || 800, h = 330;
           svg.attr("viewBox", `0 0 ${w} ${h}`).selectAll("*").remove();
           if (!rows.length) {
-            emptySvg(svg, w, h, "AWAITING MODEL EVALUATION", "run make model"); return;
+            emptySvg(svg, w, h, "THIS PART OF THE PAGE DID NOT LOAD", "PLEASE RELOAD"); return;
           }
           // t leaves two rows above the plot: the metric label, then the skill labels.
           // At 390 px they were landing on each other.
@@ -1505,7 +1514,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const w = node.clientWidth || 800, h = 420;
           svg.attr("viewBox", `0 0 ${w} ${h}`).selectAll("*").remove();
           if (!rows.length) {
-            emptySvg(svg, w, h, "AWAITING FEATURE ATTRIBUTION", "run make model"); return;
+            emptySvg(svg, w, h, "THIS PART OF THE PAGE DID NOT LOAD", "PLEASE RELOAD"); return;
           }
           const m = { l: Math.min(215, w * 0.34), r: Math.min(150, w * 0.17), t: 10, b: 26 };
           const iw = w - m.l - m.r, ih = h - m.t - m.b;
@@ -1729,7 +1738,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const w = node.clientWidth || 800, h = 220;
           svg.attr("viewBox", `0 0 ${w} ${h}`).selectAll("*").remove();
           if (!months.length) {
-            emptySvg(svg, w, h, "AWAITING FIRE INGEST", "make fire"); return;
+            emptySvg(svg, w, h, "THIS PART OF THE PAGE DID NOT LOAD", "PLEASE RELOAD"); return;
           }
           const m = { l: 54, r: 12, t: 12, b: 30 };
           const iw = w - m.l - m.r, ih = h - m.t - m.b;
@@ -1762,7 +1771,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             `The largest month in the record is <b>${p.month}</b>: ${f0(p.n)} hotspots, ` +
             `<b>${p.times_median_month}×</b> the median month, a median of ${f0(p.median_per_day)} a day. ` +
             `Most of it sits <b>${p.sector}</b> of Jakarta, ${RINGTXT[p.ring] ?? p.ring} — far enough that ` +
-            `whether the city breathes it is a question about the wind, not about the fire.`;
+            `whether the city breathes it is a question about the wind, not about the fire. ` +
+            `It comes entirely from the near-real-time fire product and we cannot verify it, so treat it ` +
+            `as unconfirmed rather than as an established fire season.`;
           drawFire();
         }).catch(() => drawFire());
       });
@@ -1783,12 +1794,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const rowH = 21, m = { l: Math.min(200, w * 0.34), r: 16, t: 24, b: 30 };
           const h = m.t + m.b + sts.length * rowH;
           svg.attr("viewBox", `0 0 ${w} ${h}`).attr("height", h).selectAll("*").remove();
-          if (!sts.length) { emptySvg(svg, w, Math.max(h, 120), "AWAITING STATION INVENTORY", "make inventory"); return; }
+          if (!sts.length) { emptySvg(svg, w, Math.max(h, 120), "THIS PART OF THE PAGE DID NOT LOAD", "PLEASE RELOAD"); return; }
           const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`);
           const iw = w - m.l - m.r;
           const dates = sts.flatMap((s) => [s.first_utc, s.last_utc]).filter(Boolean).map((d) => new Date(d));
           const x = d3.scaleTime().domain([d3.min(dates), d3.max(dates)]).nice().range([0, iw]);
-          /* Everything before the build window was never fetched — say so
+          /* Everything before our data window was never fetched — say so
              rather than let the empty space imply the network was silent. */
           const wStart = winStart ? x(new Date(winStart)) : null;
           if (wStart != null && wStart > 60) {
@@ -1799,11 +1810,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             g.append("text").attr("class", "lbl")
               .attr("x", wStart / 2).attr("y", sts.length * rowH * 0.5)
               .attr("text-anchor", "middle").style("font-size", "12px")
-              .text("outside this build's window");
+              .text("before our data starts");
             g.append("text").attr("class", "lbl")
               .attr("x", wStart / 2).attr("y", sts.length * rowH * 0.5 + 16)
               .attr("text-anchor", "middle").style("font-size", "12px")
-              .text(`— not fetched (from ${String(winStart).slice(0, 7)})`);
+              .text(`(${String(winStart).slice(0, 7)})`);
           }
           g.selectAll("line.gridline").data(x.ticks(6)).join("line").attr("class", "gridline")
             .attr("y1", -8).attr("y2", sts.length * rowH).attr("x1", (d) => x(d)).attr("x2", (d) => x(d));
@@ -1835,7 +1846,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 g.append("text").attr("class", "lbl")
                   .attr("x", Math.min(mx1 + 8, iw - 190)).attr("y", yy + 10)
                   .style("font-size", "12px")
-                  .text(before ? "ended before the build window" : "too short to model");
+                  .text(before ? "ended before our data starts" : "too little data to use");
                 return;
               }
               const of = s.obs_first_utc, ol = s.obs_last_utc;
@@ -1844,7 +1855,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 .attr("width", 0).attr("fill", d3.color(c).copy({ opacity: 0.75 }) + "")
                 .style("cursor", "pointer");
               rect.on("pointermove", (ev) => showTip(ev.clientX, ev.clientY, s.name, [
-                  ["Status", s.status], ["Provider", s.provider ?? "—"],
+                  ["Status", statusWord(s.status)], ["Provider", s.provider ?? "—"],
                   ["Held here", `${String(of).slice(0, 10)} → ${String(ol).slice(0, 10)}`],
                   ["Provider claims", `${String(s.first_utc).slice(0, 10)} → ${String(s.last_utc).slice(0, 10)}`],
                   ["Hours on record", f0(s.n_hours)],
@@ -1917,7 +1928,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         };
 
         const stationRows = (s) => [
-          ["Status", s.status], ["Provider", s.provider ?? "—"],
+          ["Status", statusWord(s.status)], ["Provider", s.provider ?? "—"],
           ["Hours on record", f0(s.n_hours)],
           ["90-day completeness", s.completeness_90d == null ? "—" : `${(s.completeness_90d * 100).toFixed(0)}%`],
           ["Last reading", s.last_utc ? String(s.last_utc).slice(0, 10) : "never"],
@@ -1977,7 +1988,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           const iw = w - m.l - m.r, ih = h - m.t - m.b;
           ctx.font = '500 12px "IBM Plex Mono", ui-monospace, monospace';
           if (!rows.length) {
-            emptyCanvas(ctx, w, h, "AWAITING BACKTEST", "make model"); return;
+            emptyCanvas(ctx, w, h, "THIS PART OF THE PAGE DID NOT LOAD", "PLEASE RELOAD"); return;
           }
           const x = d3.scaleTime().domain(d3.extent(rows, (d) => d.t)).range([m.l, m.l + iw]);
           const maxV = d3.max(rows, (d) => Math.max(d.y, d.hi)) * 1.08;
@@ -2114,13 +2125,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <h3>Instrument</h3>
         <p>Method, models, evaluation and instrument · <b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
         <p class="sm">Estimator choice, model construction, baselines and validation design.
-        Implementation was AI-assisted (Claude), under the builder's direction. Thresholds
+        Implementation was AI-assisted (Claude), under the author's direction. Thresholds
         were fixed before any result was seen, and every gate is published with its outcome
         including the failures.</p>
       </div>
       <div>
         <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone who knows Indonesian air-quality monitoring. Only 2 of 24 registered public sensors still report; two US diplomatic stations last published 3,580 days ago. What is missing is why the network collapsed, what BMKG's own record would add, and what a 24-hour PM2.5 forecast is actually useful for here.</p>
+        <p>This instrument has no domain author yet. Someone who knows Indonesian air-quality monitoring. Only {net?.n_live ?? "—"} of {net?.n_stations_total ?? "—"} registered public sensors still report; two US diplomatic stations last published in {diplWhen ?? "—"}. What is missing is why the network collapsed, what BMKG's own record would add, and what a 24-hour PM2.5 forecast is actually useful for here.</p>
         <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
       </div>
     </section>

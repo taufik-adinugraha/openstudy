@@ -247,6 +247,8 @@ const ymLabel = (ym: string) => {
 };
 const mrow0 = P.month_rows[LAST];
 const a0 = ADDR[0];
+const longDate = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB",
+  { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 // The operational block is rendered from operational.json, so its prose never appears
 // in this file's source and a source scan cannot see it. That is how the forest case
 // came to use "RADD" in a sentence a reader sees while the page offered no definition
@@ -451,7 +453,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                   <div><dt>Registrations here</dt><dd id="c-reg">{a0.n_reg}, of which {a0.n_ever} ever reported</dd></div>
                 </dl>
                 <p class="cclock" id="c-clock">
-                  Last reading {a0.days_stale} days ago.
+                  {a0.last_date ? `Last reading ${longDate(a0.last_date)}.` : "This registration has no first or last reading on file."}
                 </p>
               </div>
             </div>
@@ -606,7 +608,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           {" "}{G.box_km_x} km across.
         </p>
         <p>
-          The box is the box the pipeline pulls its weather and its sensors for, and it
+          The box is the study area used for both weather and sensor data, and it
           includes the Java Sea along the top, so treat these distances as a description of
           the sensor pattern rather than of where people live. The pattern is the point: a
           north–south line through Jakarta and Depok down to Bogor, and nothing much either
@@ -703,7 +705,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           it.
         </p>
         <p>
-          Then someone tried a slightly less crude rule: {F.best_base_spec}. That rule
+          A slightly less crude rule is to {F.best_base_spec}. That rule
           misses by {F.best_base_miss}, and against <em>it</em> the forecast is only
           {" "}<b>{F.skill_best_pct}% better</b> — somewhere between
           {" "}{F.skill_best_lo_pct}% and {F.skill_best_hi_pct}% once you allow for luck,
@@ -791,7 +793,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </div>
         <p>
           {P.gates_passed} of {P.gates_total}. Nothing was retuned to turn a red into a
-          green, and the reason to publish all six is that the four failures tell a client
+          green, and the reason to publish all six is that the four failures tell a reader
           more than the two passes do.
         </p>
 
@@ -901,8 +903,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           forecasts elsewhere, and everything still uncertain are on
           {" "}<a href={`${CASE_BASE}/article/`}>the technical article</a>, and the
           {" "}<a href={`${CASE_BASE}/`}>technical dashboard</a> carries the live forecast, the airshed
-          and the fire season behind it. Every figure here is read from the same record as
-          those, so they cannot drift apart.
+          and the fire season behind it. Every figure here comes from the same data as
+          those pages, so they cannot disagree.
         </p>
 
         {__glossary.length > 0 && (
@@ -947,7 +949,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         id: a.id, name: a.name, names: a.names, providers: a.providers,
         reg_providers: a.reg_providers, lat: a.lat, lon: a.lon,
         n_reg: a.n_reg, n_ever: a.n_ever, n_live: a.n_live,
-        days_stale: a.days_stale, hours_total: a.hours_total,
+        last_date: a.last_date, hours_total: a.hours_total,
         mean: a.mean_pm25, first_ym: a.first_ym, last_ym: a.last_ym,
         n_months: a.n_months, hours: a.hours, level: a.level, who: a.who,
       })),
@@ -1112,11 +1114,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           ? `${a.first_ym} to ${a.last_ym}, ${a.hours_total} hours`
           : "no record at all";
         $("c-reg").textContent = `${a.n_reg}, of which ${a.n_ever} ever reported`;
-        $("c-clock").textContent = a.days_stale == null
+        $("c-clock").textContent = a.last_date == null
           ? "This registration has no first or last reading on file."
-          : a.days_stale === 0
-            ? "It reported today."
-            : `Last reading ${a.days_stale} days ago.`;
+          : `Last reading ${new Date(a.last_date + "T00:00:00Z").toLocaleDateString("en-GB",
+              { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}.`;
         for (const d of dots) d.classList.toggle("sel", d.dataset.id === a.id);
         $("pick").value = a.id;
       }

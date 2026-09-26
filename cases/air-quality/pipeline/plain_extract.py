@@ -70,6 +70,8 @@ import json
 import math
 import pathlib
 
+import config  # neutral station labels (config.PUBLIC_LABELS)
+
 CASE = pathlib.Path(__file__).resolve().parent.parent
 DATA = CASE / "data"
 PUB = CASE / "web/public/data"
@@ -216,6 +218,10 @@ def main() -> int:
             "n_ever": len(ever),
             "n_live": len(live),
             "days_stale": min(stale_days) if stale_days else None,
+            # the date itself, so the page can print it rather than a count of days that
+            # is only true on the day the inventory was taken
+            "last_date": max((str(s["last_utc"])[:10] for s in g["regs"] if s.get("last_utc")),
+                             default=None),
             "hours_total": sum(int(s.get("n_hours") or 0) for s in g["regs"]),
             "mean_pm25": (round(sum(float(s["mean_pm25"]) * (s.get("n_hours") or 0)
                                     for s in ever)
@@ -551,7 +557,7 @@ def main() -> int:
         "gates_passed": stats["gates_passed"],
         "gates_total": stats["gates_total"],
     }
-    OUT.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False) + "\n")
+    OUT.write_text(json.dumps(config.scrub_labels(out), separators=(",", ":"), ensure_ascii=False) + "\n")
 
     # ── optional payload: one station's held-out 24 h trace ──────────────────────
     # Not downsampled. The whole point of this figure is the spikes the forecast never

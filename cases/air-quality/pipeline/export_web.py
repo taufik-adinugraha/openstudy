@@ -45,7 +45,7 @@ def clean(o):
 
 def write(name: str, payload, also_src: bool = False) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    body = json.dumps(clean(payload), allow_nan=False, separators=(",", ":"))
+    body = json.dumps(config.scrub_labels(clean(payload)), allow_nan=False, separators=(",", ":"))
     path = OUT / name
     path.write_text(body)
     if also_src:                       # small payloads the page renders server-side

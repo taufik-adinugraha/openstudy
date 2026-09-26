@@ -70,6 +70,22 @@ def fire_filter_stats(mask: pd.DataFrame, audit: pd.DataFrame) -> dict:
     return out
 
 
+def ahead(h: int) -> str:
+    """A horizon in words, for text a reader sees ("1 hour ahead")."""
+    return f"{h} hour{'s' if h != 1 else ''} ahead"
+
+
+def driver_sentence(has_mix: bool, has_wind: bool) -> str:
+    """G-E6's detail in plain words rather than Python booleans."""
+    if has_mix and has_wind:
+        return "Both a boundary-layer depth term and a wind term are among the model's eight strongest inputs."
+    if has_mix:
+        return "A boundary-layer depth term is among the model's eight strongest inputs; no wind term is."
+    if has_wind:
+        return "A wind term is among the model's eight strongest inputs; no boundary-layer depth term is."
+    return "Neither boundary-layer depth nor wind is among the model's eight strongest inputs."
+
+
 def gate(gid, name, passed, value, threshold, detail):
     return {"id": gid, "name": name,
             "status": "pass" if passed is True else ("fail" if passed is False else "insufficient"),
@@ -103,7 +119,7 @@ def main() -> None:
     # G-E1
     h = 24 if 24 in ev.index else int(ev.index.max())
     s24 = float(ev.loc[h, "skill_mae_vs_persistence"])
-    gates.append(gate("G-E1", f"{h} h forecast beats persistence by >= 15% MAE",
+    gates.append(gate("G-E1", f"{h} h forecast beats persistence by \u2265 15% MAE",
                       s24 >= 0.15, round(s24, 4), 0.15,
                       f"MAE {ev.loc[h, 'model_mae']:.2f} vs persistence "
                       f"{ev.loc[h, 'persistence_mae']:.2f} \u00b5g/m\u00b3 on the held-out future "
@@ -115,11 +131,11 @@ def main() -> None:
     worst_h = int(skills.idxmin())
     gates.append(gate("G-E2", "Beats persistence at every horizon",
                       bool((skills > 0).all()), round(float(skills.min()), 4), 0.0,
-                      "weakest horizon is h=%d at %+.1f%%; %s" % (
-                          worst_h, skills.min() * 100,
+                      "weakest horizon is %s at %+.1f%%; %s" % (
+                          ahead(worst_h), skills.min() * 100,
                           "all horizons positive" if (skills > 0).all()
-                          else "persistence wins at h=" + ",".join(
-                              str(int(i)) for i in skills[skills <= 0].index))))
+                          else "persistence wins at " + ", ".join(
+                              ahead(int(i)) for i in skills[skills <= 0].index))))
 
     # G-E3
     n_ep = int(ev.loc[h, "episode_n_obs"])
@@ -144,7 +160,7 @@ def main() -> None:
     live = [s for s in stations["stations"] if s["status"] == "live"]
     gates.append(gate("G-E4", "3+ stations at 80%+ hourly completeness over 90 days",
                       n_ok >= 3, int(n_ok), 3,
-                      f"{len(stations['stations'])} PM2.5 stations exist in the bbox; "
+                      f"{len(stations['stations'])} PM2.5 stations exist in Jabodetabek; "
                       f"{len(live)} have reported in the last 14 days; {n_ok} clear 80% "
                       f"completeness over the trailing 90 days"))
 
@@ -152,7 +168,7 @@ def main() -> None:
     covp = float(ev.loc[h, "pi80_coverage"])
     gates.append(gate("G-E5", "80% prediction interval is calibrated (72-88% coverage)",
                       bool(0.72 <= covp <= 0.88), round(covp, 4), [0.72, 0.88],
-                      f"empirical coverage {covp * 100:.1f}% at h={h}"))
+                      f"empirical coverage {covp * 100:.1f}% {ahead(h)}"))
 
     # G-E6
     top8 = list(imp.sort_values("importance", ascending=False).head(8)["feature"])
@@ -160,7 +176,7 @@ def main() -> None:
     has_wind = any(any(k in f for k in WINDY) for f in top8)
     gates.append(gate("G-E6", "Meteorology drives the model, not autoregression alone",
                       bool(has_mix and has_wind), {"top8": top8}, "mixing term + wind term in top 8",
-                      f"mixing term present: {has_mix}; wind term present: {has_wind}"))
+                      driver_sentence(has_mix, has_wind)))
 
     # ── descriptive stats for the dashboard ──────────────────────────────
     obs = ground.set_index("ts_utc").groupby("location_id")["pm25"]
