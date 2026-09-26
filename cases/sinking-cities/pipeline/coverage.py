@@ -85,6 +85,20 @@ def main() -> None:
     jobs = [json.loads(ln) for ln in (D / "hyp3_jobs.jsonl").read_text().splitlines()] if (D / "hyp3_jobs.jsonl").exists() else []
     fetched = [json.loads(ln) for ln in (D / "hyp3" / "fetched.jsonl").read_text().splitlines()] if (D / "hyp3" / "fetched.jsonl").exists() else []
     velo = load("velocity_coverage.json") or {}
+    gshare = load("hyp3_gacos_share.json") or {}
+    props = (load("disc_proposals.json") or {}).get("proposals", {})
+    states: dict = {}
+    try:
+        import os
+        from collections import Counter
+        from common import load_env
+        load_env()
+        from hyp3_sdk import HyP3
+        h = HyP3(token=os.environ["EARTHDATA_TOKEN"])
+        for nm in sorted({j["name"] for j in jobs}):
+            states[nm] = dict(Counter(j.status_code for j in h.find_jobs(name=nm)))
+    except Exception as e:  # noqa: BLE001 (the record is still written without live states)
+        states = {"error": str(e)[:200]}
     stacks = {(s["site"], s["track"]): s for s in plan["stacks"]}
     out = {"written": utcnow(), "history": config.HISTORY, "thin_year_scenes": config.THIN_YEAR_SCENES,
            "gap_year_scenes": config.GAP_YEAR_SCENES,
@@ -104,6 +118,11 @@ def main() -> None:
                                                          "n_cells", "farmland_share", "height_median_m",
                                                          "relief_p90_p10_m", "fail_reasons")})
         srec["gnss"] = gnss_windows(key, gman) if key not in STOPPED else "not fetched (site stopped)"
+        srec["disc_proposals"] = {k.split("/")[1]: [{kk: c.get(kk) for kk in ("lon", "lat", "status", "stable_cells",
+                                                                            "farmland_share", "height_median_m",
+                                                                            "relief_p90_p10_m", "place")}
+                                                     for c in v["candidates"][:4]]
+                                  for k, v in props.items() if k.split("/")[0] == key} or None
         for trk in site["tracks"]:
             dates = scene_dates(key, trk)
             per = Counter(d[:4] for d in dates)
@@ -127,12 +146,16 @@ def main() -> None:
                                                          "stack_epochs")} for f in ch.get("frames", [])],
                 "licsar_last_date": (fr or {}).get("last_interferogram") or max(
                     [f.get("last_interferogram") or "" for f in ch.get("frames", [])] or [""]) or None,
-                "gacos_share": (fr or {}).get("gacos_share_stack_epochs"),
+                "gacos_share": (fr or {}).get("gacos_share_stack_epochs") if ch.get("chain") == "licsar"
+                               else gshare.get(f"{key}/{trk}", {}).get("share"),
+                "gacos_share_basis": ("LiCSAR frame, dates of the 2017-2025 stack" if ch.get("chain") == "licsar" else
+                                      "HyP3 stack's 2017-2025 dates with a LiCSAR GACOS map from a frame covering the site"),
                 "hyp3": None if not st else {"kind": st["kind"], "bursts": st["n_bursts"],
                                              "credits_per_pair": st["credits_per_pair"], "pairs_planned": st["n_pairs"],
                                              "credits_planned": st["credits"], "pairs_submitted": len(tj),
                                              "credits_used": sum(j["credits"] for j in tj),
-                                             "dates_missing_a_burst": len(st["dates_partial"])},
+                                             "dates_missing_a_burst": len(st["dates_partial"]),
+                                             "job_states": states.get(f"sinking-{key.replace('_', '-')}-{trk}")},
                 "velocity_field": velo.get(f"{key}/{trk}"),
             }
             srec["tracks"][trk] = trec
