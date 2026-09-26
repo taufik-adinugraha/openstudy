@@ -100,4 +100,23 @@ DECISIONS = [
              "downloaded within its 14 days."),
      "internal": ("hyp3_submit.py: GET /user before each batch of 50; INSAR_ISCE_MULTI_BURST looks 20x4, "
                   "apply_water_mask false, reference = earlier date; jobs logged in data/hyp3_jobs.jsonl.")},
+
+    {"id": "B5", "date": "2026-09-26", "before": "any velocity was estimated",
+     "choice": (
+         "Velocities are fitted cell by cell as the pre-registration defines them: over 2017-2025, an offset, a linear "
+         "rate, an annual and a semi-annual term, with at least 40 dates. A cell is valid if it passes its processing "
+         "chain's own quality mask (LiCSBAS's final masking step, or MintPy's temporal-coherence threshold of 0.70) and "
+         "lies on land in the Natural Earth 1:10m land polygons. LiCSAR's pixels are already 0.001 degree but sit "
+         "0.00022 degree off the analysis grid, so each pixel is assigned to the analysis cell that holds its centre; "
+         "HyP3's 80 m cells are averaged into the analysis cell that holds their centres. Each series is shifted so "
+         "that the median over its primary reference area follows that area's assumed rate. For an area tied to a GNSS "
+         "station, the station's vertical rate is turned into a line-of-sight rate by multiplying it by the median "
+         "upward component of the look direction over the area, the same no-horizontal-motion assumption the one-look "
+         "vertical makes. Built-up land for coverage shares is GHSL 2020 built surface of at least 20% of a cell, after "
+         "area-weighted averaging onto the analysis grid. Velocity fields are kept as files; no check is scored."),
+     "why": ("The pre-registration defines the velocity, the valid cell and the reference rule, but not how each "
+             "chain's grid meets the analysis grid or how a vertical GNSS rate references a line-of-sight series."),
+     "internal": ("velocity.py; LiCSBAS inputs TS_GEOCml1GACOS/cum.h5 (cum mm, positive towards the satellite; "
+                  "imdates; corner/post lat lon) and results/mask; LOS unit vectors from GEOCml1GACOS/{E,N,U}.geo; "
+                  "outputs data/velocity/<site>_<track>_*.tif and data/velocity_coverage.json.")},
 ]
