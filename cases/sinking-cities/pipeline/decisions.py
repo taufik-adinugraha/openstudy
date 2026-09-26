@@ -1,100 +1,103 @@
-"""Builder decisions for cases/sinking-cities: choices config.py leaves open, each dated and committed
-BEFORE the step it affects. Nothing here changes a threshold, a pass mark or a processing parameter
-fixed in config.py; where config fixes something, this file only says how it is carried out.
+"""Choices the pre-registration (config.py) leaves open, each dated and committed BEFORE the step it affects.
+Nothing here changes a threshold, a pass mark or a processing parameter fixed in config.py.
 
-Each entry: id, date (UTC), before (the step it must precede), choice, why.
+Fields: id (a key, never shown as a bare code), date (UTC), amends (the id it replaces, if any), before (the
+step it precedes, as a reader phrase), choice and why (reader sentences, fit for a page), internal (operational
+notes with file and code names; never exported to a page).
+
+Wording pass 2026-09-26: choice/why were rewritten as reader sentences and the operational detail moved to
+'internal', with no change of substance; the earlier wording is in git history (commits 8fd1940..2c6115d).
 """
 
 DECISIONS = [
-    {"id": "B1", "date": "2026-09-26", "before": "reference-disc check (orchestrator decision 5)",
+    {"id": "B1", "date": "2026-09-26", "before": "the reference areas were checked",
      "choice": (
-         "Disc cells: analysis cells of the global GRID_DEG grid (edges at integer multiples of 0.001 deg, the "
-         "jakarta-sinking convention) whose centres lie within REF_DISC_KM (haversine) of the disc centre; a tie "
-         "disc is centred on its station (GNSS_COORDS). Land cover: Impact Observatory annual LULC v02, 2020, 10 m "
-         "(s3://io-10m-annual-lulc/<UTM zone><MGRS band>_2020.tif); each 10 m pixel is assigned to the analysis "
-         "cell holding its centre; a cell's class is its most frequent pixel class (ties go to the lower class "
-         "code). Elevation: GEDTM30 v1.2 30 m terrain height (s3.opengeohub.org, EGM2008, stored x10), pixels "
-         "assigned to cells the same way; slope in degrees from central differences on the 30 m grid. "
-         "A STABLE cell is one whose class is trees (2), built area (7), bare ground (8) or rangeland (11), i.e. "
-         "not water (1), flooded vegetation (4), crops (5), snow/ice (9), clouds (10) or no data (0); whose "
-         "median GEDTM30 height is >= 0 m (land above sea level); and whose median GEDTM30 slope is < 20 deg "
-         "(steeper ground risks radar layover and foreshortening). "
-         "A disc FAILS if (a) more than half of its cells have a class in FARMLAND_CLASSES (water, flooded "
-         "vegetation, crops: 'a majority of water or cropland'), or (b) it holds fewer than REF_MIN_CELLS (20) "
-         "stable cells; otherwise it passes. The disc's median height, relief (p90 - p10) and median slope are "
-         "reported beside, with a flag when a disc named for hills, uplands, a ridge, a rim or a terrace has "
-         "relief under 10 m and a median height under 10 m (the named high ground may be missed); the flag "
-         "decides nothing. require_site's spacing rules are run for every site. No velocity, coherence or "
-         "interferogram is read."),
-     "why": ("Config fixes the failure conditions (decision 5) but not how a cell is classed or what makes a cell "
-             "'stable'. Cell-majority classing is config's own FARMLAND_CLASSES rule. The height and slope "
-             "conditions are the only use of elevation, and they are fixed here before any disc is read.")},
-    {"id": "B1a", "date": "2026-09-26", "before": "the reference-disc check's second run",
-     "choice": ("Bug fix, disclosed. B1 read GEDTM30 as 'stored x10' because the v1.2 30 m COG carries a 0.1 scale "
-                "tag. Its values are metres: raw values at four points agree with Copernicus GLO-30 within 1-9 m "
-                "(Dago 866.6 vs 864.4; Depok 75.2 vs 84.1; Banyumanik 216.6 vs 217.5; Nui Cam 471.2 vs 479.2). "
-                "The first run therefore reported heights and slope gradients one tenth of their true size. Land "
-                "cover, the farmland-majority rule and the >= 0 m condition were unaffected; the < 20 deg slope "
-                "condition and the high-ground flag were not. The scale is set to 1 and every disc is re-checked "
-                "under B1 unchanged. The first run's output is kept as data/discs_run1_scale_bug.json."),
-     "why": "A reading error in the terrain source, found from the first run's heights before any processing."},
-    {"id": "B2", "date": "2026-09-26", "before": "chain confirmation, the LiCSAR fetch and the first HyP3 submission",
+         "Each reference area is the set of 0.001-degree grid cells (about 110 m) whose centres lie within 1 km of its "
+         "centre; an area tied to a GNSS station is centred on the station. Each cell takes the most common class of "
+         "the Impact Observatory 2020 land-cover map (10 m) inside it; a tie goes to the lower class number. Heights "
+         "and slopes come from the GEDTM30 terrain model (30 m). A cell counts as stable if its class is trees, built "
+         "area, bare ground or rangeland, its median terrain height is at or above sea level, and its median slope is "
+         "under 20 degrees, because steeper ground distorts the radar image. An area fails if more than half of its "
+         "cells are water, flooded vegetation or crops, or if it holds fewer than 20 stable cells. Its median height, "
+         "relief and slope are reported beside it. An area named for hills, uplands, a ridge, a rim or a terrace is "
+         "flagged when its relief and its median height are both under 10 m, a sign that the named high ground was "
+         "missed; the flag decides nothing. The check uses land cover and terrain only: no ground-motion map, "
+         "coherence map or interferogram was looked at."),
+     "why": ("The pre-registration fixed when an area fails but not how a cell is classed or what makes it stable. "
+             "These rules were written down before any area was checked."),
+     "internal": ("discs.py check_disc; IO LULC v02 s3://io-10m-annual-lulc/<zone><band>_2020.tif; GEDTM30 v1.2 "
+                  "s3.opengeohub.org; cells on the global GRID_DEG lattice (edges at multiples of 0.001); stable "
+                  "classes 2, 7, 8, 11; fail = FARMLAND_CLASSES majority or < REF_MIN_CELLS stable; require_site "
+                  "spacing run for every site. Output data/discs.json.")},
+
+    {"id": "B1a", "date": "2026-09-26", "before": "the reference areas were checked a second time",
      "choice": (
-         "Chain rule (PROCESSING comment), as carried out: (1) 'one LiCSAR frame covers the site's bbox' = the bbox "
-         "rectangle lies inside the frame's metadata/<frame>-poly.txt polygon; (2) 'last interferogram' = the latest "
-         "second date in the frame's interferograms/ listing; (3) 'GACOS for >= 90% of its epochs in HISTORY' = of the "
-         "epochs that the stack would invert (dates of pairs with both dates in HISTORY and a temporal baseline >= 12 "
-         "days), the share whose epochs/<date> stub lists <date>.sltd.geo.tif; the share over every HISTORY epoch in "
-         "epochs/ is recorded beside. The result is written to data/chains.json per site and track; a difference from "
-         "SITES[...]['chain'] is recorded there, not changed in config. "
-         "LiCSAR fetch: a pair is fetched only if both dates lie in HISTORY and it is >= 12 days long (PROCESSING's "
-         "pair rule, applied before download rather than in step 11; step 11 still runs with minbtemp 11). The window "
-         "is the CLIP_PAD_DEG processing clip (common.clip_box), read by HTTP range requests from CEDA "
-         "(geo.unw.tif, geo.cc.tif; GACOS epochs/<date>.sltd.geo.tif; metadata E, N, U, hgt, baselines, metadata.txt) "
-         "on LiCSAR's own pixel grid, not resampled; LiCSBAS step 02 runs with -n 1 (no further multilooking). A pair "
-         "whose unw or cc cannot be read after retries is listed in fetch_missing.txt and not replaced. "
-         "HyP3 stacks: bursts = every IW VV burst whose footprint intersects the processing clip on the track "
-         "(ASF burst search), fixed per track from the dates in the window; a date enters the stack only if every one "
-         "of those bursts exists on it (dates missing a burst are listed, not patched). Network as PROCESSING: each "
-         "date with its 3 nearest earlier dates on the track >= 12 days before it, inside the stack's window. Each "
-         "HyP3 job is one pair, named 'sinking-<site>-<track>'. A HyP3-HISTORY track's monitor stack is the same "
-         "network continued past 2025-12-31 (pairs with both dates >= 2024-01-01 are shared, not re-run); a LiCSAR "
-         "track's monitor stack is the network over 2024-01-01..today. When credits cannot cover every stack in a "
-         "month, whole stacks are submitted in this order: phase-1 HISTORY stacks (Bangkok 62D, 172A; HCMC 18D, 128A; "
-         "Manila 142A), then phase-1 monitor stacks (Jakarta 98A, 47D; Semarang-Demak 127A, 76D; Manila 32D), then "
-         "phase 2; a stack is never split across months unless it alone exceeds a month's credits, in which case it "
-         "is submitted date-ordered from its start and the rest follows next month."),
-     "why": ("Config states the chain rule, pair rule, bursts and network in words; these are the operational readings, "
-             "fixed before any listing is used for processing. The submission order follows the brief's priorities "
-             "(phase 1 first) and keeps each stack whole so no inversion runs on half a network.")},
-    {"id": "B3", "date": "2026-09-26", "before": "the first LiCSBAS run",
+         "Correction. The first check read the terrain model's heights at one tenth of their size, because the file "
+         "carries a scale factor of 0.1 that its values do not use. The values are metres: at four test points they "
+         "agree with the Copernicus GLO-30 elevation model within 1 to 9 m (Dago 866.6 m against 864.4 m, Depok 75.2 "
+         "against 84.1, Banyumanik 216.6 against 217.5, Nui Cam 471.2 against 479.2). The error changed the reported "
+         "heights, the slope condition and the high-ground flag. It did not change the land cover, the farmland rule "
+         "or the sea-level condition. Every area was checked again under the same rules, and the first result is kept."),
+     "why": "The implausible heights of the first check showed the error before any radar data were processed.",
+     "internal": "GEDTM30_SCALE 0.1 -> 1.0 in common.py; first output kept as data/discs_run1_scale_bug.json."},
+
+    {"id": "B2", "date": "2026-09-26",
+     "before": "each track's processing route was confirmed and any radar data were downloaded or ordered",
      "choice": (
-         "LiCSBAS invocation at a145e6c (licsbas_run.py): step 02 -n 1 --n_para 2; step 03 -g GACOS --n_para 2 (no "
-         "--fillhole); step 11 -c 0.05 -u 0.3 --minbtemp 11; step 12 -l 1.5 --n_para 2, no --nullify, no --ref_approx; "
-         "step 13 --inv_alg LS --gamma 1e-4 --mem_size 400 --n_para 2; step 14 --mem_size 400; step 15 -c 0.05 -u 1.5 "
-         "-v 100 -T 1 -g 10 -s 5 -i 50 -l 5 -r 2 --noautoadjust; no step 16. Settings config does not fix and that do "
-         "not change any number: step 14's patch size (400 MB instead of its 4,000 MB default, for the VM's memory), "
-         "--nopngs in steps 12 and 13 (preview images only), one BLAS thread per process, nice 10. Step 13's "
-         "--n_unw_r_thre stays at its default (1 for C-band). LiCSBAS's own reference (12ref.txt, chosen by step 12) "
-         "is used only as the inversion's intermediate reference, as the software requires; no product of this case is "
-         "published or scored against it: every series is re-referenced by REFERENCE_RULE afterwards (config: 'never "
-         "used'). Storage, no effect on results: after step 03 the uncorrected GEOCml1/*.unw copies are deleted "
-         "(coherence kept); after step 15 every per-pair file (GEOC/<pair>/*.tif, GEOCml1*/<pair>/*) is deleted and "
-         "TS_GEOCml1GACOS/ plus the geometry files (E, N, U, hgt, EQA.dem_par, slc.mli.par, baselines) are kept. "
-         "Everything deleted can be fetched again from LiCSAR (no expiry) and rebuilt by steps 02-03; HyP3 products, "
-         "which expire, are kept clipped."),
-     "why": "The VM has about 1.2 GB for this case; everything that changes a result is config's, unchanged."},
-    {"id": "B4", "date": "2026-09-26", "before": "the first HyP3 submission",
+         "The pre-registration sends a track through LiCSAR and LiCSBAS if one LiCSAR frame covers the site, the "
+         "frame's interferograms reach 31 December 2025, and GACOS weather corrections exist for at least 90% of its "
+         "dates; otherwise through ASF HyP3 and MintPy. These conditions are read as follows. The site's box must lie "
+         "inside the frame's published outline. The frame's latest interferogram must end on or after that date. The "
+         "90% share is counted over the dates the 2017-2025 inversion would use (pairs of at least 12 days with both "
+         "dates inside 2017-2025); the share over all of the frame's 2017-2025 dates is reported beside it. "
+         "From LiCSAR, only the part of each file that covers the site's processing area is downloaded, on LiCSAR's own "
+         "grid, for pairs of at least 12 days inside 2017-2025; LiCSBAS still drops pairs of 11 days or less itself. "
+         "For HyP3, a track's stack uses every radar burst that touches the processing area, and a date enters only if "
+         "all those bursts were acquired on it. Each date is paired with its three nearest earlier dates at least 12 "
+         "days before it. Each order is one pair, named after the site and the track. A track processed by HyP3 for "
+         "2017-2025 continues the same network after 2025 for the 12-day monitor; a LiCSAR track gets its own HyP3 "
+         "monitor stack from 1 January 2024. Stacks are ordered by priority: the 2017-2025 stacks of Bangkok (tracks "
+         "62D and 172A), Ho Chi Minh City (18D and 128A) and Manila (142A); then the monitor stacks of Jakarta (98A and "
+         "47D), Semarang-Demak (127A and 76D) and Manila (32D); then the other six sites. When a month's free "
+         "processing credits cannot cover every stack, whole stacks are ordered in that sequence, and a stack is split "
+         "across months only if it alone costs more than a month's credits."),
+     "why": ("The pre-registration states these rules in words. This is how each was carried out, fixed before any "
+             "frame listing or burst list was used."),
+     "internal": ("chains.py (data/chains.json: -poly.txt containment, last second date in interferograms/, sltd.geo.tif "
+                  "in epochs/<date> stubs); licsar_fetch.py (CLIP_PAD_DEG clip, CEDA range reads, GEOC/GACOS layout, "
+                  "fetch_missing.txt); hyp3_plan.py (ASF SLC-BURST search, VV, full-burst dates only, network "
+                  "n=3 >= 12 d; data/hyp3_plan.json); job name sinking-<site>-<track>.")},
+
+    {"id": "B3", "date": "2026-09-26", "before": "the first LiCSBAS inversion",
      "choice": (
-         "Amends B2's monthly rule before any job is submitted. The HyP3 plan (data/hyp3_plan.json, 26 Sep) prices "
-         "phase 1 at 33,420 credits: every phase-1 clip touches 5-14 bursts, so each pair costs 5 or 10 credits "
-         "(INSAR_ISCE_MULTI_BURST, 20x4), within the data report's 10,000-60,000 estimate. Stacks are submitted in "
-         "B2's order with STRICT priority: when a month's remaining credits do not cover the next stack, its pairs are "
-         "submitted in order of secondary date until the credits run out, and the rest opens the next month. No stack "
-         "is inverted before all its pairs have succeeded. Credits are read from HyP3 (GET /user) before every batch "
-         "and never exceeded; no credits are bought. Job name 'sinking-<site>-<track>', apply_water_mask false, looks "
-         "20x4, reference = the earlier date."),
-     "why": ("B2's whole-stack rule would spend September's expiring credits on a phase-2 stack and push both HCMC "
-             "history stacks to December; splitting costs nothing because nothing is inverted until a stack is "
-             "complete, and HyP3 products are downloaded and clipped within their 14 days either way.")},
+         "LiCSBAS (version a145e6c) runs its preparation, weather-correction, quality-check, loop-closure, inversion, "
+         "velocity-error and masking steps with the settings the pre-registration fixes, and no spatial filter. Where "
+         "the pre-registration leaves a setting open, it is chosen so that no number changes: smaller memory blocks in "
+         "the velocity-error step, no preview images, one maths thread per process. The threshold on how many "
+         "interferograms a pixel needs stays at LiCSBAS's C-band default. LiCSBAS picks its own reference point to run "
+         "the inversion. Nothing is measured or shown against that point, because every series is re-referenced "
+         "afterwards to the case's named reference areas."),
+     "why": ("Every setting that can change a result is fixed by the pre-registration; the open ones only keep the "
+             "run within the memory available."),
+     "internal": ("licsbas_run.py: 02 -n 1 --n_para 2; 03 -g GACOS --n_para 2 (no --fillhole); 11 -c 0.05 -u 0.3 "
+                  "--minbtemp 11; 12 -l 1.5 --n_para 2 --nopngs (no --nullify, no --ref_approx); 13 --inv_alg LS "
+                  "--gamma 1e-4 --mem_size 400 --n_para 2 --nopngs; 14 --mem_size 400; 15 -c 0.05 -u 1.5 -v 100 -T 1 "
+                  "-g 10 -s 5 -i 50 -l 5 -r 2 --noautoadjust; no 16; OMP/BLAS 1 thread; nice 10. Storage: after 03 "
+                  "delete GEOCml1/*.unw (cc kept); after 15 delete per-pair files in GEOC, GEOCml1, GEOCml1GACOS; keep "
+                  "TS_GEOCml1GACOS and geometry. LiCSAR files can be fetched again; HyP3 products are kept clipped.")},
+
+    {"id": "B4", "date": "2026-09-26", "amends": "B2", "before": "any HyP3 order was placed",
+     "choice": (
+         "Priced from their burst counts, the 2017-2025 and monitor stacks of the first six sites cost 33,420 HyP3 "
+         "credits. Each processing area touches 5 to 14 bursts, so each pair costs 5 or 10 credits at 80 m, within the "
+         "data report's estimate of 10,000 to 60,000. The free allowance is 8,000 credits a month. Stacks are now "
+         "ordered strictly by the priority above: when a month's credits run out part-way through a stack, its "
+         "remaining pairs, in date order, open the next month. No stack is inverted until all its pairs are processed. "
+         "Credits are checked before every order and never exceeded, and none are bought."),
+     "why": ("Ordering whole stacks only would have spent September's credits, which do not carry over, on one of the "
+             "other six sites and delayed both Ho Chi Minh City stacks to December. Splitting a stack across months "
+             "changes no result, because nothing is inverted until the stack is complete and every product is "
+             "downloaded within its 14 days."),
+     "internal": ("hyp3_submit.py: GET /user before each batch of 50; INSAR_ISCE_MULTI_BURST looks 20x4, "
+                  "apply_water_mask false, reference = earlier date; jobs logged in data/hyp3_jobs.jsonl.")},
 ]
