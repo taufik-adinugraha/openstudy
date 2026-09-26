@@ -88,6 +88,55 @@ REFERENCES = [
 ]
 
 
+# Reader terms for text the pages show. The frozen records keep their own words (and their codes); what a
+# reader sees names the steps by what they did, not by our process labels, and names no internal file.
+READER_SUBS = [
+    (r"by the orchestrator under the owner's standing instruction\s*\(.*?\)\s*and the owner's design choice\s*\((.*?)\)\.",
+     "under a standing rule that pass marks are committed before any comparison, and a design choice to test several "
+     "models and report the result (CPU first, GPU later)."),
+    (r"\bthe phase-A agent's descriptive statistics\b", "descriptive statistics (written while the data were assembled)"),
+    (r"\bphase A's coverage report\b", "the coverage report written before the checks"),
+    (r"\bafter phase A built the station-day table\b", "after the station-day table was built"),
+    (r"\bas phase A built the stations'", "as the monitors' inputs were built"),
+    (r"\bin phase A\b", "when the data were assembled"),
+    (r"\bphase[- ]A\b", "the data assembly"),
+    (r"\bphase[- ]B\b", "the modelling"),
+    (r"\s*\(poll_live\.py\)", ""),
+    (r"\bby points\.py\b", "by the same steps"),
+    (r"\bwording\.py is part of the frozen code\b", "The code that writes the sentences is part of the fingerprinted code"),
+    (r"\b[\w-]+\.(?:py|parquet|jsonl)\b", "the pipeline"),
+    (r"\bconfig\.METROS\b", "the registered list of city centres"),
+    (r"\brun_history\b", "record"),
+    (r"\bThe first run's outcomes are kept in each check's record and published beside the amended ones\.",
+     "The outcomes from before the fix are kept in each check's record and published beside the new ones."),
+]
+FEED_NAMES = {"malaysia_apims": "Malaysia's air-pollutant index feed", "ispu_stations": "Indonesia's ISPU station feed",
+              "jakarta_udara": "Jakarta's air-quality web page", "singapore_pm25": "Singapore's PM2.5 feed",
+              "hanoi": "Hanoi's monitoring network"}
+AMEND_FOUND = {"A1": "after the checks first ran, from the distribution of the held-out ground readings",
+               "A2": "after the fix above, reading the generated answer",
+               "A3": "after the correction above produced 'one of eight city was'"}
+AMEND_KIND = {"bug fix (input validity)": "fix to the input data", "wording (no computation)": "wording only; nothing recomputed"}
+
+
+def reader(t):
+    import re
+    if isinstance(t, str):
+        for a, b in READER_SUBS:
+            t = re.sub(a, b, t, flags=re.S)
+        return t
+    if isinstance(t, list):
+        return [reader(x) for x in t]
+    if isinstance(t, dict):
+        return {k: reader(v) for k, v in t.items()}
+    return t
+
+
+def reader_amendments() -> list[dict]:
+    return [{"id": a["id"], "date": a["date"], "when": a["when"], "kind": AMEND_KIND.get(a["kind"], a["kind"]),
+             "found": AMEND_FOUND.get(a["id"], reader(a["found"])), "change": reader(a["change"])} for a in DF.AMENDMENTS]
+
+
 def clean(x):
     """JSON a browser can parse: NaN and infinities become null (pandas leaves NaN for missing text)."""
     if isinstance(x, dict):
@@ -241,7 +290,7 @@ def main() -> None:
         e = {k: c.get(k) for k in ("id", "name", "rule", "threshold", "outcome", "status", "not_testable_reason",
                                   "run_history", "computed")}
         e.update(words=W.OUTCOME_WORDS[c["outcome"]], plain=W.CHECK_PLAIN[g["id"]], finding=W.finding(c),
-                 decisions=[{"id": i, "text": decisions[i]["text"], "when": decisions[i]["when"]} for i in c["decisions"]
+                 decisions=[{"id": i, "text": reader(decisions[i]["text"]), "when": decisions[i]["when"]} for i in c["decisions"]
                             if i in decisions and i != "D27"],
                  sensitivities=c.get("sensitivities") or [])
         for k in ("cities_lower", "cities", "median_skill", "m1_judged_by_this_rule", "cities_m2_lower",
@@ -297,7 +346,8 @@ def main() -> None:
          "rung_code": W.RUNGS[rung]["code"], "rung_name": W.RUNGS[rung]["name"],
          "flag_threshold": r(dash["flag_threshold"], 3), "points": pts, "overlap_days": overlap,
          "live": live_summary, "live_polled_from": live.get("polled_from"),
-         "live_polled_label": dlabel(f"{live['polled_from'][:4]}-{live['polled_from'][4:6]}-{live['polled_from'][6:8]}") if live.get("polled_from") else None, "live_archived_not_read": live.get("archived_not_read")}
+         "live_polled_label": dlabel(f"{live['polled_from'][:4]}-{live['polled_from'][4:6]}-{live['polled_from'][6:8]}") if live.get("polled_from") else None, "live_archived_not_read": [{"feed": FEED_NAMES.get(x["feed"], x["feed"]), "why": x["why"]}
+                                   for x in live.get("archived_not_read") or []]}
     dump(OUT / "estimates.json", E)
 
     # ── the first run, before amendment A1, kept beside the amended one ─────────────────────
@@ -344,7 +394,7 @@ def main() -> None:
          "pooled": ladder["pooled_station_days"], "air4thai_first_label": df["air4thai_first_label"],
          "before_training_label": dlabel(config.BEFORE_TRAINING), "start_label": dlabel(config.START),
          "end_label": dlabel(config.END), "does_not_show": W.DOES_NOT_SHOW,
-         "amendments": DF.AMENDMENTS, "first_run_record": first, "airnow_fault_ug": DF.AIRNOW_FAULT_UG,
+         "amendments": reader_amendments(), "first_run_record": first, "airnow_fault_ug": DF.AIRNOW_FAULT_UG,
          "check_names": {c["id"]: {"name": c["name"], **W.CHECK_PLAIN[c["id"]]} for c in C}}
     dump(OUT / "summary.json", S)
 
@@ -365,10 +415,11 @@ def main() -> None:
                    "v1v2": fit["v1v2"], "timings": fit["timings"], "rows": fit["rows"], "flag_percentile": DF.FLAG_PERCENTILE,
                    "estimate_points": [{k: p.get(k) for k in ("point", "city", "name", "network", "lat", "lon", "monitor")}
                                        for p in fit["estimates"]["points"]]},
-         "decisions": [d for d in DF.DECISIONS], "amendments": DF.AMENDMENTS, "disclosed": list(config.DISCLOSED),
-         "freezes": [{"frozen": z["frozen"], "digest": z["digest"], "note": z.get("note"), "n_code": z.get("n_code"),
-                      "n_inputs": z.get("n_inputs")} for z in freezes],
-         "prereg_text": prereg_text(), "does_not_show": W.DOES_NOT_SHOW,
+         "decisions": [{**d, "text": reader(d["text"])} for d in DF.DECISIONS], "amendments": reader_amendments(),
+         "disclosed": reader(list(config.DISCLOSED)),
+         "freezes": [{"frozen": z["frozen"], "digest": z["digest"], "n_code": z.get("n_code"), "n_inputs": z.get("n_inputs")}
+                     for z in freezes],
+         "prereg_text": reader(prereg_text()), "does_not_show": W.DOES_NOT_SHOW,
          "data": df, "sources": SOURCES, "references": REFERENCES, "v1v2_overlap": config.V1V2_OVERLAP,
          "exceed_ug": config.EXCEED_UG, "fire_ring_km": max(config.FIRE_RINGS_KM)}
     dump(OUT / "article.json", A)
