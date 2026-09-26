@@ -58,11 +58,11 @@ const tmd = D("G-R1").clauses?.tmd || {};
 const tmdWeeks = tmd.median_diff_days != null ? Math.round(Math.abs(tmd.median_diff_days) / 7) : null;
 const thaiB = M.north.thai_central.rules.common;
 const thaiBmkg = thaiB?.region_onset_days != null ? Math.round(thaiB.region_onset_days - thaiB.normal_days) : null;
-const thaiNote = tmdWeeks != null ? `Thai Central Plain: this version fires about ${word(tmdWeeks)} weeks before TMD's announcements (check G-R1); its "late" is against its own usual date, not TMD's.${thaiBmkg != null ? ` Under BMKG's rule the same plain was ${days(Math.abs(thaiBmkg))} ${thaiBmkg < 0 ? "early" : "late"}.` : ""}` : "";
+const thaiNote = tmdWeeks != null ? `Thai Central Plain: this rainfall-only rule dates the start about ${word(tmdWeeks)} weeks before TMD announces it (check G-R1), so "late" here means late against the rule's own usual date, not TMD's.${thaiBmkg != null ? ` Under BMKG's rule the same plain was ${days(Math.abs(thaiBmkg))} ${thaiBmkg < 0 ? "early" : "late"}.` : ""}` : "";
 const tonle = M.north.tonle_sap.rules.country;
 // radar
 const R7 = D("G-R7").clauses || {};
-const r7line = (k: string) => R7[k] ? `The detector's monthly totals here gave a correlation of ${fix(R7[k].r, 2)} with the official figures (check G-R7 needed ${T("G-R7").agree_r}).` : "";
+const r7line = (k: string) => R7[k] ? `The detector's monthly totals here gave a correlation of ${fix(R7[k].r, 2)} with the official figures; the pass mark set in advance was ${T("G-R7").agree_r} (check G-R7).` : "";
 const since = (p: string) => M.radar[p].since_s1a_end;
 const platName = (x: string) => x.replace("sentinel-", "Sentinel-").replace(/-(\d)([a-d])$/i, (_: string, a: string, b: string) => `-${a}${b.toUpperCase()}`);
 const satLine = (p: string) => `Since Sentinel-1A stopped (${day(M.s1a.operations_ended, { year: true })}, ESA): ${list(Object.entries(since(p).platforms_primary).map(([pl, k]: any) => `${k} images from ${platName(pl)}`))} on this viewing track, one every ${since(p).median_revisit_days_primary} days (median).`;
@@ -85,7 +85,7 @@ const RESULT: Record<string, string> = {
   "G-R7": Object.entries(R7).map(([k, c]: any) => `${S.pilots[k].name.split(",")[0]}: r ${f2(c.r)} over ${c.n_months} months`).join("; ") + ".",
   "G-R8": `The model counts ${f2(D("G-R8").model_mean_crops)} crops a year on the area's rice fields; the official figure for the province is ${f2(D("G-R8").official_intensity)}; the gap is ${f2(D("G-R8").gap, 3)}.`,
   "G-R9": Object.entries(D("G-R9").clauses || {}).map(([k, c]: any) => `${S.pilots[k].name.split(",")[0]}: ${c.matched_share == null ? "no events" : pct(c.matched_share)} matched, median ${c.median_abs_days == null ? "none" : days(Math.round(c.median_abs_days))}`).join("; ") + ".",
-  "G-R10": `${cap(word(D("G-R10").calls))} first calls saved so far; ${word(D("G-R10").scorable)} can be scored; ${T("G-R10").min_regencies} are needed.`,
+  "G-R10": `${D("G-R10").calls === 0 ? "No early start date has been recorded yet, so none can be scored" : `${cap(word(D("G-R10").calls))} early start date${D("G-R10").calls === 1 ? "" : "s"} recorded so far; ${word(D("G-R10").scorable)} can be scored`}; ${T("G-R10").min_regencies} are needed.`,
 };
 const published = S.published;
 const tiles = {
@@ -93,6 +93,9 @@ const tiles = {
 };
 const mekongT = (D("G-R6").seasons || []).filter((s: any) => s.testable);
 const mekongProvs = [...new Set(mekongT.flatMap((s: any) => s.provinces))];
+// an area's status, in words (the monitor record keeps its own keys)
+const STATUS_WORD: Record<string, string> = { onset: "started", onset_provisional: "started (provisional)", not_yet: "not yet",
+  censored: "not started by the end of the window", undetermined: "undetermined" };
 ---
 
 <html lang="en" data-case="riceasean" data-theme="dark">
@@ -195,7 +198,7 @@ const mekongProvs = [...new Set(mekongT.flatMap((s: any) => s.provinces))];
                 <thead><tr><th scope="col">{cap(R(r).unit_word)}</th><th scope="col">Province</th><th scope="col">Status</th><th scope="col">Start</th></tr></thead>
                 <tbody>
                   {[...pts].sort((a: any, b: any) => (a.province || "").localeCompare(b.province || "") || (a.name || "").localeCompare(b.name || "")).map((p: any) => (
-                    <tr><th scope="row">{p.name}</th><td>{p.province}</td><td>{p.status.replace("_", " ")}</td><td>{p.date ? day(p.date, { short: true, year: true }) : ""}</td></tr>
+                    <tr><th scope="row">{p.name}</th><td>{p.province}</td><td>{STATUS_WORD[p.status] ?? p.status.replace(/_/g, " ")}</td><td>{p.date ? day(p.date, { short: true, year: true }) : ""}</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -231,8 +234,10 @@ const mekongProvs = [...new Set(mekongT.flatMap((s: any) => s.provinces))];
       <section class="wrap" id="checks">
         <h2>The {word(C.gates.length)} checks</h2>
         <p class="sub">{C.lead} The checks were written and committed ({C.registered}) before any comparison was made; each is
-        shown as it came out. {C.status_note} Every result carries the freeze <code>{C.freeze.short}</code>, the fingerprint of the
-        code and data it was computed from. The rules as committed are quoted on the <a href={`${CASE_BASE}/article/#checks`}>technical page</a>.</p>
+        shown as it came out. Each badge says how the evidence compares with the pass mark written before the data were
+        compared. "Disagrees" means the evidence fell on the other side of that mark; it says nothing about an agency or a farmer.
+        Every result is stamped with <code>{C.freeze.short}</code>, a fingerprint of the exact code and data it came from. The
+        rules as committed are quoted on the <a href={`${CASE_BASE}/article/#checks`}>technical page</a>.</p>
         <ul class="checks">
           {C.gates.map((g: any) => (
             <li class={`chk ${STATUS[g.status].cls}`}>

@@ -50,12 +50,12 @@ const agencyLine = (r: string) => {
   }
   return `${S.agency_short[a.agency]} announced the start of its season on ${day(rows[0].date)}.`;
 };
-// Thailand: this rule fires weeks before TMD's announcements; under BMKG's rule the plain was early
+// Thailand: this rule dates the start weeks before TMD's announcements; under BMKG's rule the plain was early
 const tmd = D("G-R1").clauses?.tmd || {};
 const tmdWeeks = tmd.median_diff_days != null ? Math.round(Math.abs(tmd.median_diff_days) / 7) : null;
 const thaiC = M.north.thai_central.rules.country, thaiB = M.north.thai_central.rules.common;
 const thaiBmkg = thaiB?.region_onset_days != null ? Math.round(thaiB.region_onset_days - thaiB.normal_days) : null;
-const thaiNote = tmdWeeks != null ? `This version fires about ${word(tmdWeeks)} weeks before TMD's announcements; its "late" is against its own usual date, not TMD's.${thaiBmkg != null ? ` Under BMKG's rule the same plain was ${Math.abs(thaiBmkg)} days ${thaiBmkg < 0 ? "early" : "late"}.` : ""}` : "";
+const thaiNote = tmdWeeks != null ? `This rainfall-only rule dates the start about ${word(tmdWeeks)} weeks before TMD announces it, so "late" here means late against the rule's own usual date, not TMD's.${thaiBmkg != null ? ` Under BMKG's rule the same plain was ${Math.abs(thaiBmkg)} days ${thaiBmkg < 0 ? "early" : "late"}.` : ""}` : "";
 const regionLine = (r: string) => {
   const c = M.north[r].rules.country;
   const u = R(r).unit_words;
@@ -95,6 +95,8 @@ const planting = C.answer_parts.planting;
 const t6 = (D("G-R6").seasons || []).filter((s: any) => s.testable);
 const mekongProvs = [...new Set(t6.flatMap((s: any) => s.provinces))];
 const r10 = D("G-R10");
+// the bug-fix line names its check here: this page has no check cards around it
+const fixLine = C.bug_fix_line.replace(/^This result/, "The Mekong sowing result");
 // the compact map's caption, passed to the map and to the glossary
 const javaStart = HR.regions.find((r: any) => r.key === "java")?.season_start;
 const mapCaption = `Each area is coloured by how early or late its rains started this year, compared with its usual date (${N0}–${N1}). Hatched means not started yet. On Java we look for the start from ${day(javaStart)}; none has started yet. Rain to ${day(HR.end, { year: true })}.`;
@@ -114,7 +116,7 @@ const opsRating = OPS.verdict === "feasibility only" ? `The site rates this case
 
 const rendered = [C.answer, mapCaption, thaiNote, "not started", "provisional (rests on preliminary rain)",
   NORTH.map((r) => [regionLine(r), rulePlain(r), agencyLine(r)]), C.answer_parts.enso, planting, radarLine, cnnLine,
-  oneSatLine, satLine, agencyLines, limits, C.plain_outcome_note, C.bug_fix_line, OPS.scope, OPS.blocker, OPS.needs, opsRating];
+  oneSatLine, satLine, agencyLines, limits, C.plain_outcome_note, fixLine, OPS.scope, OPS.blocker, OPS.needs, opsRating];
 const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 3)), rendered),
   JSON.stringify(rendered) + __src);
 ---
@@ -186,7 +188,7 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
         wet-season harvest falls in October to December when the rains start late. Much of this rice is irrigated, so a late
         start of the rains does not have to delay planting. The official figures are monthly or quarterly totals for whole
         provinces, which can hide a change of one or two weeks.</p>
-        <p class="fixline">{C.bug_fix_line} <a href={`${CASE_BASE}/article/#bug-fixes`}>What was fixed</a>.</p>
+        <p class="fixline">{fixLine} <a href={`${CASE_BASE}/article/#bug-fixes`}>What was fixed</a>.</p>
 
         <h2>Can satellites see planting?</h2>
         <p>Partly. We tested radar in two areas of rice fields about {S.pilot_window_km} km across: Karawang in West Java and
@@ -201,7 +203,7 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
         <p>This does not mean an agency is wrong. The agency's date is the official one. It covers a wider area, and some agencies
         also use winds, which rain data cannot show. Compare our dates with each other, not with the agency's calendar.</p>
 
-        <h2>Can early calls be trusted?</h2>
+        <h2>Can the early start dates be trusted?</h2>
         <p>We do not know yet. Each day a program checks Java's rain and saves the first date it gives for the start of the rains
         in each regency or city. {FC.n === 0 ? "No date has been saved yet this season." : `It has saved ${FC.n} so far.`} Each date
         will be compared with the final rain data when they arrive. The check needs {r10.min_regencies} of them, at the latest by

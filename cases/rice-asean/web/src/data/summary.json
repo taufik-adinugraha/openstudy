@@ -227,7 +227,7 @@
     "cells"
    ],
    "cells": "the national project's >= 50% of stations: the unit's onset is the first day by which >= 50% of its (weighted) cells have met C1 or C2 on their own series (onset judged station by station, VTV 05/05/2025: '28/84 tram ... buoc vao mua mua')",
-   "confidence": "wording high (three articles quoting the station agree); status as a formally published rule medium-low: no primary station or NCHMF document was reached (vnmha.mae.gov.vn returned 500)",
+   "confidence": "wording high (three articles quoting the station agree); status as a formally published rule medium-low: no primary station or NCHMF document was reached (the national weather administration's website, vnmha.mae.gov.vn, returned a server error)",
    "note": null,
    "timestep": "daily"
   },
@@ -266,7 +266,7 @@
     "cells",
     "station_on_area_mean"
    ],
-   "cells": "PRIMARY for TMD, the official wording: on each of >= 3 consecutive days, >= 60% of the unit's (weighted) cells have >= 1 mm",
+   "cells": "the main version for TMD, following the official wording: on each of >= 3 consecutive days, >= 60% of the unit's (weighted) cells have >= 1 mm",
    "confidence": "the three official components high; the station detail medium-low (journal excerpt only)",
    "note": null,
    "timestep": "daily"
@@ -326,8 +326,44 @@
    "districts"
   ]
  },
- "common_definitions": "Common definitions (every check uses these unless it says otherwise) onset version  each country rule is taken in its CELL-SHARE variant (\"cells\"), the analogue of the agencies' station-share conditions; BMKG's common rule in its AREA-MEAN variant, as BMKG applies it to a zone's mean. Viet Nam's rule: criterion 1 OR 2 (criterion None in onset.parquet). The other variants are sensitivities that decide nothing. Cambodia has no published rule, so the Tonle Sap uses BMKG's. onset day      days from the season's search start (1 March in the north; 1 August in Java). A censored unit-season counts as the window's last day + 1; undetermined and not_yet are left out. onset_provisional counts as onset. region onset   the median over the region's units, for a season in which at least half of the units are dated (onset, provisional or censored). province onset the same median over the units inside one province. seasons        the north: 1981-2025 (2026 is not complete everywhere); Java: 1981/82-2025/26. ENSO           NOAA CPC's relative index RONI (official since 1 February 2026), 3-month seasons: the north uses DJF ending in the onset year (the winter peak before the monsoon); Java uses JAS of the season's first year. ONI (current CPC basis) is a sensitivity that decides nothing. permutation    10,000 shuffles of the seasons, seed 20260925, one-sided in the stated direction. outcome        agrees -> pass, disagrees -> fail, inconclusive or not testable -> disclosed, waiting for data -> pending.",
- "detector_text": "Radar planting detector (fixed here, before any detection; no tuning afterwards): per paddy pixel and per relative orbit, the VH gamma0 series in dB (int16 dB x 100 / 100); smoothed by a centred running median of 3 acquisitions; a planting event is a trough of the smoothed series with prominence >= 4.0 dB (scipy.signal.find_peaks on -VH, prominence=4.0); two troughs closer than 60 days keep the deeper; the event's date is the trough's acquisition date (flooding and transplanting). Each event stands for one 20 m pixel (0.04 ha). Primary orbit per pilot = the relative orbit with the most acquisitions 2023-01-01..2025-12-31 in [the data-coverage record]: Karawang ascending 98 (80), An Giang ascending 26 (94).",
+ "common_definitions": {
+  "title": "Common definitions (every check uses these unless it says otherwise)",
+  "items": [
+   {
+    "term": "onset version",
+    "text": "each country rule is taken in its CELL-SHARE variant (\"cells\"), the analogue of the agencies' station-share conditions; BMKG's common rule in its AREA-MEAN variant, as BMKG applies it to a zone's mean. Viet Nam's rule: criterion 1 OR 2 ([recorded in the onset table without a criterion number]). The other variants are sensitivities that decide nothing. Cambodia has no published rule, so the Tonle Sap uses BMKG's."
+   },
+   {
+    "term": "onset day",
+    "text": "days from the season's search start (1 March in the north; 1 August in Java). A censored unit-season counts as the window's last day + 1; undetermined and [not yet started] are left out. [A provisional onset] counts as onset."
+   },
+   {
+    "term": "region onset",
+    "text": "the median over the region's units, for a season in which at least half of the units are dated (onset, provisional or censored)."
+   },
+   {
+    "term": "province onset",
+    "text": "the same median over the units inside one province."
+   },
+   {
+    "term": "seasons",
+    "text": "the north: 1981-2025 (2026 is not complete everywhere); Java: 1981/82-2025/26."
+   },
+   {
+    "term": "ENSO",
+    "text": "NOAA CPC's relative index RONI (official since 1 February 2026), 3-month seasons: the north uses DJF ending in the onset year (the winter peak before the monsoon); Java uses JAS of the season's first year. ONI (current CPC basis) is a sensitivity that decides nothing."
+   },
+   {
+    "term": "permutation",
+    "text": "10,000 shuffles of the seasons, seed 20260925, one-sided in the stated direction."
+   },
+   {
+    "term": "outcome",
+    "text": "agrees -> pass, disagrees -> fail, inconclusive or not testable -> disclosed [shown, not scored], waiting for data -> pending."
+   }
+  ]
+ },
+ "detector_text": "Radar planting detector (fixed here, before any detection; no tuning afterwards): per paddy pixel and per relative orbit, the VH gamma0 series in dB (int16 dB x 100 / 100) [values kept to 0.01 dB]; smoothed by a centred running median of 3 acquisitions; a planting event is a trough of the smoothed series with prominence >= 4.0 dB (scipy.signal.find_peaks on -VH, prominence=4.0) [SciPy's standard peak finder, run on the inverted series]; two troughs closer than 60 days keep the deeper; the event's date is the trough's acquisition date (flooding and transplanting). Each event stands for one 20 m pixel (0.04 ha). Primary orbit per pilot = the relative orbit with the most acquisitions 2023-01-01..2025-12-31 in [the case's count of images per orbit]: Karawang ascending 98 (80), An Giang ascending 26 (94).",
  "detector": {
   "band": "vh",
   "smooth_median_n": 3,
@@ -421,9 +457,9 @@
   "Zambales"
  ],
  "disclosed": [
-  "the el-nino-rice case's Java results: regency onset tracks July-September Nino 3.4 (rho 0.674, PSL ONI); the 2023/24 harvest came about a week later, short of that case's mark",
+  "the El Niño case's Java results: regency onset tracks July-September Niño 3.4 (rank correlation 0.674, on NOAA PSL's ONI); the 2023/24 harvest came about a week later, short of that case's mark",
   "BMKG's 22 September 2026 outlook (most of Java's rains late)",
-  "the data-coverage report: status counts of the onset tables (every unit-season dated under the three country rules; BMKG's rule censored in about 5% of Thai unit-seasons in 1981-1991), radar acquisitions per orbit, and each official table's coverage and columns",
+  "a summary of the data's coverage: how many area-seasons each rule dated (every unit-season dated under the three country rules; BMKG's rule censored in about 5% of Thai unit-seasons in 1981-1991), radar acquisitions per orbit, and each official table's coverage and columns",
   "one line of An Giang's August 2026 report while reading its columns: summer-autumn sown area 503,000 ha, 99.5% of plan",
   "the literature's expectation that El Niño winters delay the next summer monsoon over Indochina and the Philippines, and delay Java's onset in the same year"
  ],
@@ -798,10 +834,10 @@
  },
  "sown_notes": [
   "Year-total rows ('Lua ca nam', 'Lua 3 vu', 'Lua Mua va Lua Dong Xuan') are sums of season rows and are not transcribed.",
-  "4227 duplicates 4224 (same number 60/BC-CCTK, same figures); 4224 is used.",
+  "The May 2025 report (60/BC-CCTK) was posted twice with the same figures; it is used once.",
   "No April 2025 report is on the site; Kien Giang's He Thu 2025 goes from the March to the May report.",
-  "4356's narrative 'Trong thang 5/2026, dien tich xuong giong cay lua 259,67 ngan ha' is the month's own sowing, not season-to-date; the annex figure is used.",
-  "4359's narrative 'Rieng thang 6/2026, dien tich xuong giong vu lua He Thu la 155.500 ha' is the month's own sowing; the annex figure is used."
+  "In the May 2026 report (79/BC-TKT), the narrative 'Trong thang 5/2026, dien tich xuong giong cay lua 259,67 ngan ha' is the month's own sowing, not season-to-date; the annex figure is used.",
+  "In the June 2026 report (105/BC-TKT), the narrative 'Rieng thang 6/2026, dien tich xuong giong vu lua He Thu la 155.500 ha' is the month's own sowing; the annex figure is used."
  ],
  "reports": [
   {
@@ -2390,7 +2426,7 @@
     "printed": null,
     "pentad": null,
     "class": null,
-    "quote": "Nam Bộ đã bắt đầu vào mùa mưa… muộn hơn so với trung bình nhiều năm từ 15 - 20 ngày (said 'chiều qua', the afternoon before the article's 00:23, 23 May stamp: 22 May; corrected 2026-09-26)",
+    "quote": "Nam Bộ đã bắt đầu vào mùa mưa… muộn hơn so với trung bình nhiều năm từ 15 - 20 ngày (said 'chiều qua', the afternoon before the article's 00:23, 23 May stamp: 22 May; an earlier version of this page used 23 May)",
     "source_url": "https://thanhnien.vn/nam-bo-vao-mua-mua-185355534.htm",
     "note": null,
     "use": true,
@@ -2470,7 +2506,7 @@
     "printed": null,
     "pentad": null,
     "class": null,
-    "quote": "miền Tây Nam bộ chỉ thực sự bước vào mùa mưa từ tuần này (từ thứ hai 25-5) (a forecast for the coming week, given in a weekend interview; forecasts are not counted; corrected 2026-09-26)",
+    "quote": "miền Tây Nam bộ chỉ thực sự bước vào mùa mưa từ tuần này (từ thứ hai 25-5) (a forecast for the coming week, given in a weekend interview; forecasts are not counted; an earlier version of this page counted it)",
     "source_url": "https://www.sggp.org.vn/mua-mua-bao-nam-2015-el-nino-khong-che-mua-mua-nam-bo-post143027.html",
     "note": null,
     "use": false,
@@ -3174,7 +3210,7 @@
    "key": "oae",
    "what": "Thailand: Office of Agricultural Economics, monthly planted area of major rice by province",
    "url": "https://catalog.oae.go.th/dataset/wet_rice_plant_month",
-   "licence": "CC BY-NC (the catalogue's licence field); this page shows derived statistics only"
+   "licence": "CC BY-NC, as stated in OAE's data catalogue; this page shows derived statistics only"
   },
   {
    "key": "psa",
@@ -3202,7 +3238,7 @@
   },
   {
    "key": "camstat",
-   "what": "Cambodia: CamStat paddy statistics by province (loaded; no check uses them)",
+   "what": "Cambodia: CamStat paddy statistics by province (downloaded for reference; no check uses them)",
    "url": "https://nsiws-stable-camstat-live.officialstatistics.org",
    "licence": "no licence stated; cited; not shown"
   },
@@ -3327,7 +3363,7 @@
   {
    "id": "G-R8",
    "name": "A model trained on Java reads cropping intensity in the Mekong",
-   "rule": "the rice-security case's CNN, weights unchanged, on the An Giang pilot's paddy cells aggregated to 100 m, primary orbit, with that case's own preprocessing, over the 252 six-day steps ending 2026-08-31 (the pilot's radar fetch is extended back to 2022-01-01 for this). Its mean crops per year over paddy cells (non-rice 0, single 1, double 2, triple 3) against pre-merger An Giang's official cropping intensity, NSO sown area (spring + autumn incl. thu dong + winter) / spring, mean of 2022-2024. Agrees if the gap is <= 0.3 crops a year; disagrees if > 0.6; else inconclusive. The model was trained on another radar product (stated beside it); that is part of what is tested.",
+   "rule": "the rice-security case's CNN, weights unchanged, on the An Giang pilot's paddy cells aggregated to 100 m, primary orbit, with that case's own preprocessing, over the 252 six-day steps ending 2026-08-31 (the pilot's radar [record] is extended back to 2022-01-01 for this). Its mean crops per year over paddy cells (non-rice 0, single 1, double 2, triple 3) against pre-merger An Giang's official cropping intensity, NSO sown area (spring + autumn incl. thu dong + winter) / spring, mean of 2022-2024. Agrees if the gap is <= 0.3 crops a year; disagrees if > 0.6; else inconclusive. The model was trained on another radar product (stated beside it); that is part of what is tested.",
    "threshold": {
     "agree_abs": 0.3,
     "disagree_abs": 0.6
@@ -3348,7 +3384,7 @@
   {
    "id": "G-R10",
    "name": "Onsets called early hold up",
-   "rule": "Java 2026/27: the first time a regency's onset is called on rain that includes preliminary CHIRPS, the called date is logged with the call time (a daily job on the research VM; the log is committed). When final CHIRPS covers the called date + 30 days, it is compared with the onset on final data. Agrees if at least 80% of called regencies are within 10 days; disagrees if fewer than 60%; else inconclusive; pending until at least 60 regencies are scorable (at the latest 30 April 2027).",
+   "rule": "Java 2026/27: the first time a regency's onset is called on rain that includes preliminary CHIRPS, the called date is logged with the call time ([a program that runs every day; its log is kept under version control]). When final CHIRPS covers the called date + 30 days, it is compared with the onset on final data. Agrees if at least 80% of called regencies are within 10 days; disagrees if fewer than 60%; else inconclusive; pending until at least 60 regencies are scorable (at the latest 30 April 2027).",
    "threshold": {
     "agree_share": 0.8,
     "disagree_share": 0.6,

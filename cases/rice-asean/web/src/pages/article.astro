@@ -100,6 +100,20 @@ const gapValues = (c: any) => c.gap_histogram.map((v: number, i: number) => [i, 
 // G-R10
 const R10 = D("G-R10");
 const agencyTag = (k: string) => (k === "srhmc" ? "SRHMC" : k.toUpperCase());
+// a check's runs in words: when it was computed, and the outcome each time (runs of the same outcome merged)
+const hhmm = (iso: string) => iso.slice(11, 16);
+const runLine = (h: any[]) => {
+  if (!h?.length) return "";
+  const a = h[0].run, b = h[h.length - 1].run;
+  if (h.length === 1) return `Computed once, on ${day(a, { year: true })} at ${hhmm(a)} UTC; ${lab(h[0].outcome).toLowerCase()}.`;
+  const when = a.slice(0, 10) === b.slice(0, 10) ? `on ${day(a, { year: true })} (${hhmm(a)}–${hhmm(b)} UTC)`
+    : `between ${day(a, { year: true })} and ${day(b, { year: true })}`;
+  const seq: { o: string; k: number }[] = [];
+  for (const x of h) { const o = lab(x.outcome).toLowerCase(); if (seq.length && seq[seq.length - 1].o === o) seq[seq.length - 1].k++; else seq.push({ o, k: 1 }); }
+  const times = (k: number) => (k === 1 ? "" : k === 2 ? " twice" : ` ${word(k)} times`);
+  const out = seq.length === 1 ? `the outcome was "${seq[0].o}" each time` : `the outcome was ${seq.map((r) => `${r.o}${times(r.k)}`).join(", then ")}`;
+  return `Computed ${word(h.length)} times ${when}, re-run after each fix; ${out}.`;
+};
 
 const rendered = [C.answer, C.lead, C.status_note, S.common_definitions, S.detector_text, S.scope_text,
   C.gates.map((g: any) => [g.rule, g.plain.question, g.plain.display]), C.decisions.map((d: any) => d.text), C.disclosed,
@@ -129,7 +143,7 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
     <a class="skip" href="#content">Skip to content</a>
     <header class="bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">RICE SEASON WATCH · TECHNICAL · FREEZE <span class="nb">{C.freeze.short.slice(0, 8).toUpperCase()}</span></span>
+      <span class="stamp dim">RICE SEASON WATCH · TECHNICAL</span>
     </header>
 
     <main id="content" class="doc">
@@ -146,8 +160,8 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
 
       <h2 id="summary">Summary</h2>
       <div class="tw"><table>
-        <caption>The {word(C.gates.length)} registered checks (commit {C.registered}), as they came out under freeze {C.freeze.short}</caption>
-        <thead><tr><th scope="col">Check</th><th scope="col">What it tests</th><th scope="col">Outcome</th><th scope="col">Status</th><th scope="col">First run (UTC)</th></tr></thead>
+        <caption>The {word(C.gates.length)} registered checks (commit {C.registered}), as they came out (code and data fingerprint {C.freeze.short})</caption>
+        <thead><tr><th scope="col">Check</th><th scope="col">What it tests</th><th scope="col">Outcome</th><th scope="col">Status</th><th scope="col">First computed (UTC)</th></tr></thead>
         <tbody>{C.gates.map((g: any) => (
           <tr><th scope="row"><a href={`#${g.id.toLowerCase()}`}>{g.id}</a></th><td>{g.plain.display}</td><td>{g.label}</td>
           <td><span class={`st ${STATUS[g.status].cls}`}><span aria-hidden="true">{STATUS[g.status].glyph}</span> {C.status_words[g.status]}</span></td>
@@ -169,7 +183,7 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
           <tr><th scope="row">{v.name} ({v.country})</th><td class="num">{v.units} {v.unit_words}</td><td class="num">{v.n_provinces}</td><td class="num">{v.paddy_weighted}</td><td class="num">{v.area_fallback}</td>
           <td>{v.rule_basis}</td><td>{v.unit_layer}{v.unit_licence ? ` (${v.unit_licence}${v.unit_year ? `, ${v.unit_year}` : ""})` : ""}</td></tr>); })}</tbody>
       </table></div>
-      <p class="note">Central Luzon keeps {Object.keys(S.regions.central_luzon.flags || {}).join(", ")} and flags it:
+      <p class="note">Central Luzon includes {Object.keys(S.regions.central_luzon.flags || {}).join(", ")} but marks it as different:
       {" "}{Object.values(S.regions.central_luzon.flags || {}).join("; ")}. Checks on its provinces use {list(S.luzon_provinces)}.</p>
 
       <h3 id="thai-scope">The Thai Central Plain</h3>
@@ -186,8 +200,10 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
       </table></div>
 
       <h2 id="onset">How the rains' start is measured</h2>
-      <p>The common definitions every check uses, as registered:</p>
-      <blockquote>{S.common_definitions}</blockquote>
+      <p>The common definitions every check uses, as registered. Words in [brackets] are ours: they replace a file name or a
+      code label, or explain one.</p>
+      <blockquote class="defs"><p>{S.common_definitions.title}</p>
+        <dl>{S.common_definitions.items.map((d: any) => (<div><dt>{d.term}</dt><dd>{d.text}</dd></div>))}</dl></blockquote>
       <p>Each rule is a rainfall-only version of its agency's criteria: winds and station counts are left out, and the rule is
       applied area by area rather than to the agency's whole region. What each agency publishes, and what had to be dropped:</p>
       {["bmkg", "vn_south", "tmd", "pagasa", "cambodia"].map((k) => { const r = S.rules[k]; return (
@@ -220,11 +236,12 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
       pixels only. The An Giang images start on {day(S.pilot_start_an_giang, { year: true })} (for G-R8); Karawang's on
       {" "}{day(S.pilot_start, { year: true })}. Sentinel-1A stopped on {day(M.s1a.operations_ended, { year: true })} (ESA, announced
       {" "}{day(M.s1a.announced, { year: true })}); the registered G-R9 window ends on {day(S.s1a_end, { year: true })}. The detector,
-      fixed before any detection:</p>
+      fixed before any detection, as registered (our words in [brackets]):</p>
       <blockquote>{S.detector_text}</blockquote>
 
       <h2 id="checks">The checks</h2>
-      <p>Each check is quoted as registered (commit {C.registered}); the numbers are the check's own record. Sensitivities are
+      <p>Each check is quoted as registered (commit {C.registered}), with our plain words for its file names and code labels in
+      [brackets]; the numbers are the check's own record. Sensitivities are
       shown beside the check and decide nothing; each says whether the rule named it or it was added after the results. The
       choices the rule left open are listed with each check and dated.</p>
 
@@ -233,7 +250,6 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
           <h3><span class="cid">{g.id}</span> {g.plain.display} <span class={`st ${STATUS[g.status].cls}`}><span aria-hidden="true">{STATUS[g.status].glyph}</span> {g.label}</span></h3>
           <p class="q">{g.plain.question} <span class="dim">Registered name: "{g.name.replace("El Nino", "El Niño")}".</span></p>
           <blockquote><b>Registered rule.</b> {g.rule.replace(/\(RADAR_DETECTOR\)/g, "[the detector set out above]").replace(/RADAR_DETECTOR/g, "[the detector set out above]").replace(/\s*\(CROP_LAG_DAYS\)/g, "")}</blockquote>
-          <p class="note">Marks: {Object.entries(g.threshold).map(([k, v]: any) => `${k.replace(/_/g, " ")} ${v}`).join(" · ")}</p>
 
           {g.id === "G-R1" && (<>
             <p><b>Not closely. Our dates come earlier than the dates the agencies announce.</b> A clause agrees when the median
@@ -382,10 +398,11 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
           </>)}
 
           {g.id === "G-R10" && (<>
-            <p>{R10.calls} first calls saved; {R10.scorable} scorable; {R10.min_regencies} needed, at the latest by {day(R10.deadline, { year: true })}. The
-            call log is committed on the research server's repository, with git's timestamps, by the daily job. At publishing time
-            ({FC.as_of ? `${FC.as_of.replace("T", " ").slice(0, 16)} UTC` : "—"}) the log's latest commit was <code>{FC.log_commit ?? "—"}</code> and the
-            log's SHA-256 was <code>{FC.log_sha256 ?? "—"}</code>; anyone given the log later can check it against these.</p>
+            <p>{R10.calls === 0 ? "No early start date has been recorded yet, so none can be scored" : `${R10.calls} early start date${R10.calls === 1 ? "" : "s"} recorded; ${R10.scorable} can be scored`};
+            {" "}{R10.min_regencies} are needed, by {day(R10.deadline, { year: true })} at the latest. The daily record is kept in a
+            dated, version-controlled log. When this page was published ({FC.as_of ? `${day(FC.as_of, { year: true })}, ${hhmm(FC.as_of)} UTC` : "—"})
+            the log's SHA-256 fingerprint was <code>{FC.log_sha256 ?? "—"}</code> and its latest version-control commit was
+            {" "}<code>{FC.log_commit ?? "—"}</code>; anyone given the log later can check it against these.</p>
             {FC.n > 0 && (<details class="tablebox"><summary>The calls</summary><div class="tw"><table><caption>First calls on preliminary rain, Java {M.java.season}</caption>
               <thead><tr><th scope="col">Regency or city</th><th scope="col">Province</th><th scope="col">Called onset</th><th scope="col">Called at (UTC)</th><th scope="col">Final rain to</th><th scope="col">Preliminary to</th></tr></thead>
               <tbody>{FC.calls.map((c: any) => (<tr><th scope="row">{c.regency}</th><td>{c.province}</td><td>{day(c.called_onset, { short: true, year: true })}</td><td class="num">{c.called_at.replace("T", " ").slice(0, 16)}</td><td>{day(c.final_through, { short: true })}</td><td>{day(c.prelim_through, { short: true })}</td></tr>))}</tbody>
@@ -394,26 +411,26 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
 
           {decs(g.id).length > 0 && (<details class="dec"><summary>Choices the rule left open ({decs(g.id).length})</summary>
             <ul>{decs(g.id).map((d: any) => (<li>{day(d.date, { year: true })}{d.added_after_results ? " (added after the results)" : ""}: {d.text}</li>))}</ul></details>)}
-          <p class="note">Freeze {g.detail?.freeze_digest?.slice(0, 12) ?? "—"}; first run {g.detail?.first_run?.replace("T", " ").slice(0, 16) ?? "—"} UTC; {g.detail?.run_history?.length ?? 0} run{g.detail?.run_history?.length === 1 ? "" : "s"}{(g.detail?.run_history || []).length > 1 ? `: ${g.detail.run_history.map((h: any) => `${h.run.replace("T", " ").slice(0, 16)} ${lab(h.outcome).toLowerCase()}`).join(", then ")}` : ""}.</p>
+          <p class="note">{runLine(g.detail?.run_history || [])}</p>
         </section>
       ))}
 
       <h2 id="freeze">Freeze and runs</h2>
-      <p>The analysis code and every input file a check reads were fingerprinted before the first run. The checks refuse to run
-      unless the fingerprint matches the latest freeze, write its digest into each record and keep a run history; publishing
-      refuses a record computed under an older freeze.</p>
+      <p>Before any check ran, the analysis code and every input file a check reads were fingerprinted. A check will not run if
+      any of them has changed since the latest fingerprint; each result carries the fingerprint it was computed under, and a
+      result made under an older one cannot be published.</p>
       <div class="tw"><table><caption>Freeze history</caption>
         <thead><tr><th scope="col">Frozen (UTC)</th><th scope="col">Digest</th><th scope="col">Code files</th><th scope="col">Input files</th><th scope="col">When</th></tr></thead>
         <tbody>{C.freeze.history.map((f: any) => (<tr><th scope="row">{f.frozen.replace("T", " ").slice(0, 16)}</th><td><code>{f.digest}</code></td><td class="num">{f.n_code}</td><td class="num">{f.n_inputs}</td><td>{f.label}</td></tr>))}</tbody>
       </table></div>
 
-      <h3 id="bug-fixes">Bug fixes after the first run</h3>
-      <p>Each fix was re-frozen and every check re-run under the new freeze; each check's run history keeps the earlier runs
-      and the numbers that moved.</p>
+      <h3 id="bug-fixes">Bug fixes</h3>
+      <p>After each fix the code and inputs were fingerprinted again and every check was re-run; each check's record keeps its
+      earlier results and the numbers that moved.</p>
       <ul>{C.revisions.map((v: any) => (<li><b>{v.title}</b> ({day(v.date, { year: true })}). {v.change} It affects {v.affects}; unaffected: {v.unaffected}.</li>))}</ul>
-      <p class="note">The last freeze also carried a wording change: {C.wording_revision.what}.</p>
+      <p class="note">The last fix also carried a wording change ({day(C.wording_revision.date, { year: true })}): {C.wording_revision.what.replace(/^wording only:\s*/, "")}.</p>
       <details class="tablebox"><summary>Every choice the rules left open, dated ({C.decisions.length})</summary><div class="tw"><table>
-        <caption>Choices written into the code before the first run (and those marked as added after the results)</caption>
+        <caption>Choices fixed before any check was run (and those marked as added after the results)</caption>
         <thead><tr><th scope="col">Date</th><th scope="col">Checks</th><th scope="col">Text</th></tr></thead>
         <tbody>{C.decisions.map((d: any) => (<tr><th scope="row">{d.date}{d.added_after_results ? " (after the results)" : ""}</th><td>{d.applies.join(", ")}</td><td class="wrap">{d.text}</td></tr>))}</tbody>
       </table></div></details>
@@ -424,7 +441,7 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
       <h2 id="limits">Limits</h2>
       <ul>
         <li>These are not the agencies' dates. The rules are rainfall-only versions of the agencies' criteria, applied area by area;
-        on daily satellite rain they fire early (<a href="#behaviour">how the daily rules behave</a>). The agencies' own dates are the official ones.</li>
+        on daily satellite rain they are met early (<a href="#behaviour">how the daily rules behave</a>). The agencies' own dates are the official ones.</li>
         <li>All rainfall is CHIRPS v3, a satellite-and-gauge product with few gauges in the preliminary version; the daily fields
         split each pentad total by ERA5's daily ratios (final) or IMERG Late's (preliminary), so the season under way is split
         differently from its history.</li>
@@ -503,6 +520,12 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
       .toc { font-size: 0.88rem; color: var(--ink-muted); margin: 0 0 1rem; line-height: 1.9; }
       blockquote { margin: 0.6rem 0 1rem; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface);
         font-size: 0.9rem; line-height: 1.6; border-radius: 0 var(--radius) var(--radius) 0; overflow-wrap: anywhere; }
+      .defs p { margin: 0 0 8px; font-size: 0.9rem; }
+      .defs dl { margin: 0; }
+      .defs dl > div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0 12px; margin: 0 0 6px; }
+      .defs dt { font-weight: 600; }
+      .defs dd { margin: 0; }
+      @media (max-width: 34rem) { .defs dl > div { grid-template-columns: 1fr; } }
       .note { color: var(--ink-muted); font-size: 0.86rem; }
       .src { overflow-wrap: anywhere; font-size: 0.8rem; margin-right: 8px; }
       .quote { font-size: 0.82rem; }
