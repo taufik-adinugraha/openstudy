@@ -147,6 +147,9 @@ def main() -> None:
     write_json(root / "fetch_stats.json", stats)
     print(f"[fetch] done: {stats['pairs_fetched']} pairs, {stats['gacos_fetched']} GACOS, "
           f"{nbytes / 1e6:.0f} MB in {stats['seconds_this_run']} s; missing pairs {len(bad_pairs)}", flush=True)
+    if stats["gacos_fetch_failed"]:
+        # a GACOS map the listing offers but that could not be read would silently drop interferograms in step 03
+        raise SystemExit(f"{len(stats['gacos_fetch_failed'])} listed GACOS epochs could not be read; not marking the fetch done")
 
 
 if __name__ == "__main__":
