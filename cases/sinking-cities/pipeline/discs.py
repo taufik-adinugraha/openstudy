@@ -195,7 +195,6 @@ def scan(key: str, region: tuple[float, float, float, float], step: float = 0.00
     lat_c = (S + N) / 2
     gy, gx = np.gradient(h30, 30.715, 30.887 * math.cos(math.radians(lat_c)))
     sl30 = np.degrees(np.arctan(np.hypot(gx, gy)))
-    k = 36 // 10  # 30 m pixels per 0.001 deg ~ 3.6; block-median by nearest mapping
     r30, c30 = np.indices(h30.shape)
     ci = np.minimum((c30 * (1 / 3600) / g).astype(int), nx - 1)
     ri = np.minimum((r30 * (1 / 3600) / g).astype(int), ny - 1)
@@ -206,7 +205,6 @@ def scan(key: str, region: tuple[float, float, float, float], step: float = 0.00
     med = df.groupby(["r", "c"]).median()
     hc[med.index.get_level_values(0), med.index.get_level_values(1)] = med.h.values
     sc[med.index.get_level_values(0), med.index.get_level_values(1)] = med.s.values
-    del k
     stable = np.isin(lc, STABLE_CLASSES) & (np.nan_to_num(hc, nan=-1e9) >= HEIGHT_MIN) & (np.nan_to_num(sc, nan=99) < SLOPE_MAX)
     farm = np.isin(lc, FARM)
     from scipy.ndimage import convolve
