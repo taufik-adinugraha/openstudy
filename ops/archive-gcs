@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Move finished research data off this machine's disk into Google Cloud Storage, and back.
+#
+# WHY. The research VM's disk is small and billed by the gigabyte whether the data is read or not.
+# Radar results that have already been turned into a time series, LiCSAR frames that are fully
+# processed and the raw downloads of finished cases are read rarely, sometimes never again, so they
+# belong in the backup bucket's Nearline class at a fraction of the disk's price. Uploading from the
+# AWS VM counts against AWS's free 100 GB a month of outbound transfer. Reading back costs about
+# US$0.12 a GB, which is why only data nothing is working on is archived. The owner chose GCS over a
+# new S3 bucket and the existing backup key over a new one (2026-10-01).
+#
+# WRITE-ONCE BY CREDENTIAL. The service account holds Storage Object Creator + Viewer on the bucket
+# and nothing else (see ops/backup-gcs). GCS needs delete permission to OVERWRITE an object, so an
+# archived file can never be replaced or removed from this machine: archiving a path again after a
+# file in it changed fails with 403 instead of silently replacing the first copy. Archive a path only
+# when nothing will write to it again. Removing archived objects is a console action.
+#
+#   ops/archive-gcs --dry-run <path>...        what would be copied; nothing moves
+#   ops/archive-gcs <path>...                  copy, then check every file by size and MD5; keep the local copy
+#   ops/archive-gcs --remove-local <path>...   copy, check, record, then delete the local copy
+#   ops/archive-gcs --verify <path>...         compare the local copy with the archive; transfer nothing
+#   ops/archive-gcs --restore <path>...        copy back from the archive, then check
+#
+# A path is relative to the repo root and must lie under cases/<case>/data/. It is stored at
+# gs://$GCS_BUCKET/research-vm/<path>. After --remove-local, <path>.ARCHIVED.txt stays in its place
+# saying where the files went, how many there were, their total size and when they were checked, and
+# a new manifest object is written under research-vm/_manifests/ (new objects only: see above).
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE="$ROOT/.env"
+PREFIX="research-vm"
+MODE="copy"
+
+case "${1:-}" in
+  --dry-run)      MODE="dry"; shift ;;
+  --remove-local) MODE="remove"; shift ;;
+  --verify)       MODE="verify"; shift ;;
+  --restore)      MODE="restore"; shift ;;
+  --*|"")         sed -n '2,30p' "$0" >&2; exit 2 ;;
+esac
+[ $# -gt 0 ] || { echo "  name at least one path under cases/<case>/data/" >&2; exit 2; }
+
+command -v rclone >/dev/null || { echo "  rclone is not installed" >&2; exit 1; }
+# Here-strings, not `rclone ... | grep -q`: under pipefail an early grep exit kills rclone with
+# SIGPIPE and the check reports failure when it succeeded (see ops/backup-gcs).
+_backends="$(rclone help backends 2>/dev/null || true)"
+grep -qE '^[[:space:]]*gcs\b' <<<"$_backends" || { echo "  this rclone build has no gcs backend" >&2; exit 1; }
+[ -f "$ENV_FILE" ] || { echo "  no .env at $ENV_FILE" >&2; exit 1; }
+
+# Read only what this needs; .env holds other keys that have no business in this process.
+get() { grep -E "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2- | tr -d '"'"'"' \r'; }
+BUCKET="$(get GCS_BUCKET)"
+KEYFILE="$(get GCS_SA_KEY_FILE)"
+[ -n "$KEYFILE" ] || KEYFILE="$(get GOOGLE_APPLICATION_CREDENTIALS)"
+[ -n "$BUCKET" ] && [ -n "$KEYFILE" ] || { echo "  set GCS_BUCKET and GCS_SA_KEY_FILE in $ENV_FILE" >&2; exit 1; }
+[ -f "$KEYFILE" ] || { echo "  GCS_SA_KEY_FILE points at nothing: $KEYFILE" >&2; exit 1; }
+
+# The credential goes on the command line, never into rclone.conf, so it exists in one file only.
+RC=(rclone --gcs-service-account-file "$KEYFILE" --gcs-bucket-policy-only)
+REMOTE=":gcs:$BUCKET/$PREFIX"
+
+# Refuse anything outside cases/<case>/data/: this deletes local files, so what it may touch is
+# fixed here rather than trusted to the caller.
+resolve() {
+  local rel="${1#./}"
+  rel="${rel%/}"
+  case "$rel" in
+    /*|*..*) echo "  refused: '$1' must be a relative path without '..'" >&2; return 1 ;;
+    cases/*/data/?*) ;;
+    *) echo "  refused: '$1' is not under cases/<case>/data/" >&2; return 1 ;;
+  esac
+  case "$rel" in *.env|*/.env/*|*.env/*) echo "  refused: '$1' looks like a credentials file" >&2; return 1 ;; esac
+  printf '%s' "$rel"
+}
+
+size_of() {  # "files bytes" of a local or remote path
+  "${RC[@]}" size --json "$1" 2>/dev/null | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["count"], d["bytes"])'
+}
+
+gib() { python3 -c "import sys; print(f'{int(sys.argv[1])/2**30:.2f} GiB')" "$1"; }
+
+# check A B: every file under A is in B with the same size and MD5 (--one-way: B may hold more, an
+# earlier run's files, never less). A single file is checked through its directory with a raw file
+# list, so a name holding glob characters cannot widen or empty the filter.
+check_pair() {
+  local a="$1" b="$2" single="${3:-}" out rc
+  if [ -n "$single" ]; then
+    out="$("${RC[@]}" check "$a" "$b" --one-way --files-from-raw <(printf '%s\n' "$single") 2>&1)"; rc=$?
+  else
+    out="$("${RC[@]}" check "$a" "$b" --one-way 2>&1)"; rc=$?
+  fi
+  tail -2 <<<"$out"
+  return $rc
+}
+
+is_remote_dir() {  # 0 if the archived path is a directory
+  local out
+  out="$("${RC[@]}" lsjson --stat "$REMOTE/$1" 2>/dev/null || true)"
+  grep -q '"IsDir": *true' <<<"$out"
+}
+
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+MANIFEST="$(mktemp)"; trap 'rm -f "$MANIFEST"' EXIT
+printf 'path\tfiles\tbytes\tchecked_utc\thost\n' >"$MANIFEST"
+fail=0
+
+for arg in "$@"; do
+  rel="$(resolve "$arg")" || { fail=1; continue; }
+  src="$ROOT/$rel"
+  dst="$REMOTE/$rel"
+  echo "── $rel"
+
+  if [ "$MODE" = "restore" ]; then
+    if is_remote_dir "$rel"; then
+      "${RC[@]}" copy "$dst" "$src" --checksum --transfers 8 --stats-one-line --stats 30s || { fail=1; continue; }
+      check_pair "$dst" "$src" || { echo "  restore check FAILED for $rel" >&2; fail=1; continue; }
+    else
+      mkdir -p "$(dirname "$src")"
+      "${RC[@]}" copyto "$dst" "$src" --checksum --stats 0 || { fail=1; continue; }
+      check_pair "$(dirname "$dst")" "$(dirname "$src")" "$(basename "$rel")" \
+        || { echo "  restore check FAILED for $rel" >&2; fail=1; continue; }
+    fi
+    [ -f "$src.ARCHIVED.txt" ] && printf 'restored: %s on %s\n' "$STAMP" "$(hostname)" >>"$src.ARCHIVED.txt"
+    echo "  restored and checked"
+    continue
+  fi
+
+  [ -e "$src" ] || { echo "  nothing at $rel (already archived? see $rel.ARCHIVED.txt)" >&2; fail=1; continue; }
+  n=""; bytes=""
+  read -r n bytes < <(size_of "$src")
+  [ -n "$n" ] && [ -n "$bytes" ] || { echo "  could not size $rel; skipped" >&2; fail=1; continue; }
+  echo "  local: $n files, $(gib "$bytes")"
+
+  if [ "$MODE" = "dry" ]; then
+    if [ -d "$src" ]; then "${RC[@]}" copy "$src" "$dst" --checksum --dry-run 2>&1 | tail -3
+    else "${RC[@]}" copyto "$src" "$dst" --checksum --dry-run 2>&1 | tail -3; fi
+    continue
+  fi
+
+  if [ "$MODE" != "verify" ]; then
+    if [ -d "$src" ]; then "${RC[@]}" copy "$src" "$dst" --checksum --transfers 8 --stats-one-line --stats 30s
+    else "${RC[@]}" copyto "$src" "$dst" --checksum --stats 0; fi
+    [ $? -eq 0 ] || { echo "  copy FAILED for $rel; nothing deleted" >&2; fail=1; continue; }
+  fi
+
+  if [ -d "$src" ]; then check_pair "$src" "$dst"
+  else check_pair "$(dirname "$src")" "$(dirname "$dst")" "$(basename "$rel")"; fi
+  [ $? -eq 0 ] || { echo "  check FAILED for $rel; nothing deleted" >&2; fail=1; continue; }
+  echo "  checked: every file matches by size and MD5"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$rel" "$n" "$bytes" "$STAMP" "$(hostname)" >>"$MANIFEST"
+
+  if [ "$MODE" = "remove" ]; then
+    # Size again: if anything was written after the check, keep the local copy.
+    n2=""; bytes2=""
+    read -r n2 bytes2 < <(size_of "$src")
+    [ "$n2" = "$n" ] && [ "$bytes2" = "$bytes" ] || { echo "  $rel changed during the run; kept locally" >&2; fail=1; continue; }
+    cat >"$src.ARCHIVED.txt" <<TXT
+archived to gs://$BUCKET/$PREFIX/$rel
+files: $n, total $(gib "$bytes") ($bytes bytes)
+checked: size and MD5 of every file, $STAMP, on $(hostname)
+restore: ops/archive-gcs --restore $rel
+TXT
+    rm -rf "$src" && echo "  local copy deleted; marker left at $rel.ARCHIVED.txt"
+  fi
+done
+
+if [ "$MODE" = "copy" ] || [ "$MODE" = "remove" ]; then
+  if [ "$(wc -l <"$MANIFEST")" -gt 1 ]; then
+    "${RC[@]}" copyto "$MANIFEST" "$REMOTE/_manifests/$STAMP-$(hostname).tsv" --stats 0 \
+      && echo "manifest: gs://$BUCKET/$PREFIX/_manifests/$STAMP-$(hostname).tsv"
+  fi
+fi
+exit $fail
