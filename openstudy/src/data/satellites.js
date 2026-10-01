@@ -4,7 +4,11 @@
 // Every claim here was checked against something, not remembered:
 //   - which cases use which satellite: read from each case's pipeline/config.py
 //     (forest-watch marks Sentinel-1 out of scope; jakarta-sinking's own radar run is
-//     deferred, so neither is linked to Sentinel-1);
+//     deferred, so neither is linked to Sentinel-1). Checked again 2026-10-02 for the
+//     newer cases: rice-asean reads Sentinel-1C and 1D (its monitor record counts scenes
+//     by platform: An Giang on both, Karawang on 1D); air-asean reads VIIRS fire detections
+//     from Suomi NPP only (FIRMS VIIRS_SNPP_SP and _NRT); gdp-crosscheck reads no satellite
+//     data;
 //   - crossing times quoted in the lesson: computed with SGP4 from the element sets of
 //     2026-09-24, over a week of passes across Indonesia;
 //   - who is still imaging: the Planetary Computer archive's latest scene per platform
@@ -45,6 +49,8 @@ const CASE = {
   haze:        { href: "/haze/plain/",        title: "Who caused the haze?" },
   airquality:  { href: "/airquality/plain/",  title: "Is the air where you live being measured?" },
   nightlights: { href: "/nightlights/plain/", title: "Is your night getting brighter?" },
+  riceasean:   { href: "/riceasean/plain/",   title: "Rice Season Watch: when the rains start in five rice regions" },
+  airasean:    { href: "/airasean/plain/",    title: "Air across ASEAN: estimating daily PM2.5 beyond Thailand" },
 };
 
 // swath: width of the strip imaged on one pass, km. offset: for side-looking radar, the
@@ -58,13 +64,13 @@ export const SATELLITES = {
            swath: 250, offset: [350, 600], daylightOnly: false,
            detail: "One of Europe's radar pair. It looks sideways: pointed straight down, echoes from left and right would arrive together and could not be told apart.",
            owner: "European Union (Copernicus)", operator: "ESA", launched: "2024-12-05",
-           cases: ["rice"] },
+           cases: ["rice", "riceasean"] },
   66315: { name: "Sentinel-1D", group: "Sentinel-1 radar", family: "radar", instrument: "C-band radar",
            swath: 250, offset: [350, 600], daylightOnly: false,
            detail: "The other half of the radar pair, in the same orbit as 1C and half a lap behind it.",
            owner: "European Union (Copernicus)", operator: "ESA", launched: "2025-11-04",
            status: "Fully operational since May 2026; it replaces Sentinel-1A.",
-           cases: ["rice"] },
+           cases: ["rice", "riceasean"] },
   40697: { name: "Sentinel-2A", group: "Sentinel-2", family: "light", instrument: "13-band camera, 10 m detail",
            swath: 290, daylightOnly: true,
            detail: "The oldest of three, launched in 2015 and still imaging, about ten minutes ahead of 2B.",
@@ -101,7 +107,7 @@ export const SATELLITES = {
            detail: "Covers most of Indonesia in one strip. Finds fires by their heat and towns by their lights.",
            owner: "NASA and NOAA (United States)", operator: "NOAA", launched: "2011-10-28",
            status: "NOAA ends delivery of its science data on 1 November 2026.",
-           cases: ["haze", "airquality", "nightlights", "poverty"] },
+           cases: ["haze", "airquality", "nightlights", "poverty", "airasean"] },
   43013: { name: "NOAA-20", group: "VIIRS", family: "light", instrument: "VIIRS, wide-view imager",
            swath: 3040, daylightOnly: false,
            detail: "Carries a second VIIRS on the same early-afternoon schedule as Suomi NPP.",
