@@ -8,7 +8,11 @@
 //     newer cases: rice-asean reads Sentinel-1C and 1D (its monitor record counts scenes
 //     by platform: An Giang on both, Karawang on 1D); air-asean reads VIIRS fire detections
 //     from Suomi NPP only (FIRMS VIIRS_SNPP_SP and _NRT); gdp-crosscheck reads no satellite
-//     data;
+//     data; el-nino-rice's sea-temperature map is NOAA OISST v2.1, whose satellite input since
+//     October 2021 is NOAA's ACSPO SST, "~5" satellites with AVHRR and VIIRS (ncei.noaa.gov
+//     OISST page, and the file headers: "Satellite data: ... NOAA ACSPO SST"); ACSPO's LEO
+//     products draw on VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on MetOp-B and C
+//     (PO.DAAC L3S_LEO_DY-STAR-v2.81), so El Nino is linked to those, through that map;
 //   - crossing times quoted in the lesson: computed with SGP4 from the element sets of
 //     2026-09-24, over a week of passes across Indonesia;
 //   - who is still imaging: the Planetary Computer archive's latest scene per platform
@@ -51,6 +55,7 @@ const CASE = {
   nightlights: { href: "/nightlights/plain/", title: "Is your night getting brighter?" },
   riceasean:   { href: "/riceasean/plain/",   title: "Rice Season Watch: when the rains start in five rice regions" },
   airasean:    { href: "/airasean/plain/",    title: "Air across ASEAN: estimating daily PM2.5 beyond Thailand" },
+  elnino:      { href: "/elnino/plain/",      title: "El Niño and Indonesia's rice: the sea-temperature map" },
 };
 
 // swath: width of the strip imaged on one pass, km. offset: for side-looking radar, the
@@ -107,12 +112,12 @@ export const SATELLITES = {
            detail: "Covers most of Indonesia in one strip. Finds fires by their heat and towns by their lights.",
            owner: "NASA and NOAA (United States)", operator: "NOAA", launched: "2011-10-28",
            status: "NOAA ends delivery of its science data on 1 November 2026.",
-           cases: ["haze", "airquality", "nightlights", "poverty", "airasean"] },
+           cases: ["haze", "airquality", "nightlights", "poverty", "airasean", "elnino"] },
   43013: { name: "NOAA-20", group: "VIIRS", family: "light", instrument: "VIIRS, wide-view imager",
            swath: 3040, daylightOnly: false,
            detail: "Carries a second VIIRS on the same early-afternoon schedule as Suomi NPP.",
            owner: "NOAA (United States)", operator: "NOAA", launched: "2017-11-18",
-           cases: ["nightlights", "poverty"] },
+           cases: ["nightlights", "poverty", "elnino"] },
   25994: { name: "Terra", group: "MODIS", family: "light", instrument: "MODIS, wide-view imager",
            swath: 2330, daylightOnly: false,
            detail: "Launched 1999. Built to cross the equator at 10:30; now drifting earlier.",
