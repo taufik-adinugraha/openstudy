@@ -40,3 +40,13 @@ Live as of 241f021. Already fixed: the five false case links (Terra, Aqua, S5P, 
 - Caption ignores the filter; How often tangles with 22 strips; Far out shows Himawari after GOES-19 is picked (setMode trusts a stale snapshot).
 - Focus lost after "only" or a city press; "only" targets 20 px (< 24); tour too fast under reduced motion; 390 layout issues (caption off-centre, pill, bar scroll, Tour under the panel at 1001–1200 px).
 - Empty states; the hub card's globe draws the case satellites only, unstated; retired list runs on.
+
+## Facts, batch B (land and air helpers, 2026-10-02)
+- landsat-9 status: normal operations resumed 24 Oct 2025 (USGS), after a safehold 17–22 Oct 2025. 19 Nov was only the article date.
+- sentinel-5p orbit: crosses about 13:43 now (Copernicus footprints, orbits 46470/46477); 13:30 is the design value.
+- enmap status: newest L2A scene 1 Oct 2026 (DLR STAC), not September. Its access line overstates: sharing with affiliated users is allowed; it may not be sold, passed outside affiliated users, or posted online in a usable form. planning.enmap.org is down 30 Sep–9 Oct 2026.
+- emit status: newest granule 30 Sep 2026 (not 29 Sep). The "JPL as operator" claim is unsupported.
+- tanager-1: newest plume detections dated 2 Sep 2026 (published 30 days later). Access: non-commercial and only "in furtherance of the Purpose" (reducing greenhouse-gas emissions; forest-carbon flux estimates excluded). Crossing about 11:50. "Carbon Mapper Coalition" as owner is unsupported (OSCAR: Planet).
+- cbers-4a: height about 629 km (INPE 628.6); status label should be extended mission (5-year design life ended Dec 2024).
+- terra height 693 km (NASA team chart), not "about 690".
+- Unsupported: "European Union" as owner of Sentinel-2A and Sentinel-5P (CEOS: ESA and the European Commission); SDGSAT-1 "orbit is drifting".
