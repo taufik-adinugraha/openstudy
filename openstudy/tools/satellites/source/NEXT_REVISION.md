@@ -50,3 +50,16 @@ Live as of 241f021. Already fixed: the five false case links (Terra, Aqua, S5P, 
 - cbers-4a: height about 629 km (INPE 628.6); status label should be extended mission (5-year design life ended Dec 2024).
 - terra height 693 km (NASA team chart), not "about 690".
 - Unsupported: "European Union" as owner of Sentinel-2A and Sentinel-5P (CEOS: ESA and the European Commission); SDGSAT-1 "orbit is drifting".
+
+## Facts, batch C (radar, altimetry, microwave helpers, 2026-10-02)
+- Look sides confirmed with sources. Set them explicitly in the inventory:
+  - Sentinel-1 right: SentiWiki s1-products, "illuminates the ground to the right side of the satellite".
+  - NISAR left: NASA mission overview, "Look Direction Left (south)"; ASF nisar-intro.
+- nisar offset should be [440, 680]: NASA NISAR Science Users' Handbook 2nd ed., Table 4-4, incidence 34–47° at 747 km. [425, 680] used OSCAR's older 33–47°.
+- sentinel-1c/1d offset: [350, 600] matches ESA's high-altitude case. [365, 615] fits 693 km better (optional).
+- hy-2b (and hy-2c?) access: Copernicus Marine also gives free along-track sea-surface heights (cmems_obs-sl_glo_phy-ssh_nrt_h2b-l3-duacs; licence "granted free of charge"). Not only OSI SAF winds. Level stays partial.
+- gcom-w status overstates: JAXA notice 1497 changed timing only for AMSR2 L1 products and the L2 snow-depth and soil-moisture products. Other L2 and all L3 are unchanged. "No longer near real time" is unsupported.
+- smap: only the STANDARD products for 14 May–28 Jul 2026 are being reprocessed (NSIDC); near-real-time products will not be replaced.
+- gpm swath 278 km confirmed (JAXA boost table, 442 km altitude).
+- wsf-m1: NOAA's FNMOC outage from 29 Aug 2026 has no end notice yet.
+- swot data link (PO.DAAC) could not be checked from here.
