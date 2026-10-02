@@ -63,3 +63,15 @@ Live as of 241f021. Already fixed: the five false case links (Terra, Aqua, S5P, 
 - gpm swath 278 km confirmed (JAXA boost table, 442 km altitude).
 - wsf-m1: NOAA's FNMOC outage from 29 Aug 2026 has no end notice yet.
 - swot data link (PO.DAAC) could not be checked from here.
+
+## Facts, batch D (lidar, gravity, GNSS, others; 2026-10-02)
+- PRIORITY aura status: "NASA's 2027 budget request proposes ending it" is NOT in the request. That is the Planetary Society's inference from a missing line (planetary.org FY2027 analysis), and NASA has not confirmed it. Write: "...the 2027 request has no line for Aura, which the Planetary Society reads as a proposed cancellation; NASA has not confirmed."
+- PRIORITY dscovr data link: doi.org/10.5067/EPIC/DSCOVR/L1B.004 redirects to a 404. Use https://www.earthdata.nasa.gov/data/catalog/larc-cloud-dscovr-epic-l1b-4 (200).
+- dscovr NISTAR: newest public data 2 Jul 2025 (L1A v3); calibrated L1B ends 23 Apr 2025.
+- mss-1a end: CEOS's "May 2035" rests on a wrong launch year (2025). Write "No end date announced; designed to last more than five years (MUST)".
+- earthcare end: ESA says its fuel could last to 2034+, but the instruments may not (CPR to at least 2030). Say both.
+- icesat-2 end: NASA approved operations through FY2026; the FY2027 request supports continuing; OSCAR ≥2034. Make it consistent with gedi and grace-fo.
+- aura orbit numbers are design values: period 98.53 min and inclination 98.35° from the 1 Oct 2026 TLE; ascending node ~14:47 (NASA "approximately 1:45 PM" is out of date).
+- gedi swath 4.2 km overstates: eight tracks 600 m apart with ~25 m footprints. Give no swath, as for ICESat-2.
+- "Free" is unsupported for TRITON and MSS-1A (no source says free, though none mentions a fee). cygnss-fm01's own newest L1 file is 28 Sep 2026.
+- triton crossing ~10:59 descending (OSCAR's 10:00 is out of date).
