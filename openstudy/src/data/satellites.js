@@ -3,7 +3,7 @@
 // Regenerate with:
 //   python3 openstudy/tools/satellites/build.py --inventory <inventory.json> [--reader <reader.json>]
 // and check it is current with --check. Built from the checked satellite inventory (built
-// 2026-10-02, sha256 b9c88ac270be, 192 entries citing 1307 distinct sources: the agencies' own
+// 2026-10-02, sha256 7b854c6fd55f, 192 entries citing 1307 distinct sources: the agencies' own
 // pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 39345fa50e0b, lines for 192 entries).
 // Corrections go into those files, then this is re-run. The only hand-kept inputs are
 // openstudy/tools/satellites/cases.json (which of our cases read which satellite, with the
@@ -4957,7 +4957,7 @@ export const UPCOMING = [
 
 export const INVENTORY = {
   "built": "2026-10-02",
-  "sha256": "b9c88ac270be",
+  "sha256": "7b854c6fd55f",
   "entries": 192,
   "sources": 1307,
   "operating": 116,
