@@ -29,6 +29,10 @@
 //     ESA develops and flies them; no source states EU ownership of Sentinel-5P (ESA and the
 //     Netherlands Space Office developed it), and NASA handed Landsat 8's operations, not its
 //     ownership, to USGS, so both are worded accordingly. Launch dates are UTC.
+//   - Suomi NPP's end: NOAA OSPO notice of 2026-10-01 18:28 UTC (ospo.noaa.gov MSG_20261001_1828),
+//     which moved the date from 1 to 2 November because 1 November is a Sunday. NASA's
+//     Earthdata alert (last updated 2026-09-25) still says 1 November; NOAA flies the
+//     satellite and its notice is the later one.
 //
 // FAMILY IS WHAT IT SENSES, not what it is called. Three colours, because three is the
 // most a categorical palette on this near-black ground can carry with every pair still
@@ -111,7 +115,7 @@ export const SATELLITES = {
            swath: 3040, daylightOnly: false,
            detail: "Covers most of Indonesia in one strip. Finds fires by their heat and towns by their lights.",
            owner: "NASA and NOAA (United States)", operator: "NOAA", launched: "2011-10-28",
-           status: "NOAA ends delivery of its science data on 1 November 2026.",
+           status: "NOAA stops delivering its data at 13:00 UTC on 2 November 2026 and points users to NOAA-21 and NOAA-20.",
            cases: ["haze", "airquality", "nightlights", "poverty", "airasean", "elnino"] },
   43013: { name: "NOAA-20", group: "VIIRS", family: "light", instrument: "VIIRS, wide-view imager",
            swath: 3040, daylightOnly: false,
