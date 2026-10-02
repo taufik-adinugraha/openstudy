@@ -1,0 +1,42 @@
+# /learn/orbits/: findings for the next revision (from the 2026-10-02 reviews)
+
+Live as of 241f021. Already fixed: the five false case links (Terra, Aqua, S5P, S2→forest, S2C→poverty); ESA "but only for".
+
+## Facts (facts reviewer + batch A helper)
+- HydroGNSS-1/2: data public since 31 Jul 2026 (ESA). Move to operating; access via hydrognss.org (institutional email, ESA terms, no sharing outside your organisation); operator SSTL for ESA.
+- Biomass looks LEFT (ESA: "standard stripmap left-looking"); one sub-swath ~55 km, not the 140 km span of all three. Set `look` for every imaging radar with a source: Sentinel-1 right (SentiWiki s1-products), NISAR left (ASF nisar-intro).
+- "every / all 105 with free public data" overstates (33 conditions, 9 partial). One inclusion rule, and decide on ALOS-2 ScanSAR L2.2, RCM coarse products, ICEYE/Umbra/Capella open sets.
+- "every pass at the same local time": true for only ~46 of 105. Limit it to the chart. "Radar looks sideways": only imaging radar does (altimeters and rain radars look down).
+- MSS-1A/1B have current orbits at CelesTrak; re-embed orbits.json (they're not "without an orbit"). Arktika-M really has none.
+- GOES-19 height shown twice (35,794 vs 35,797) and both are too high: one height function with the equatorial radius (NOAA 35,786 km).
+- VIIRS swath 3,000 km confirmed (NOAA JPSS VIIRS fact sheet, Sept 2026).
+- Crossing times that are nominal, not current: Suomi NPP ~13:38 (not 13:25; inclination 98.8), FY-3H 13:32, FY-3E 05:46, S5P 13:43, GOSAT-GW 13:19. Use "planned X, now about Y".
+- Himawari-9 end: JMA schedules observations to FY2030 (jma.go.jp satellite page), so "No end date announced" is wrong.
+- Elektro-L No.4: full-resolution 11136 px JPEG originals are in its public FTP archive (login printed on the page; never republish it), so "only 1080 px" is wrong.
+- Meteosat-10/-11 "fixed over the equator" overstates: tilted ~4.9° and 3.5°; use one rule for mentioning tilt.
+- Typed numbers in the lesson: Terra 08:35 / Aqua 15:40 (data say 08:38 / 15:43), 140.7° E, "7,000 times", "144 times a day".
+- The Borneo smoke "3 to 5" sentence overstates the grid (median 0.2, max 3.9). Compute it from the grid.
+- Labels: COWVR "Ended" → "data stopped 27 Jul 2025"; standby units under "Retired" → section "No longer sending data"; FY-4A filed as operating but a backup with no data since Jan 2025.
+- Reader lines citing where we looked: WMO, "Listed as", "presumably".
+- Pass counts treat tasked or pointable instruments (PRISMA, EnMAP, Tanager-1, Φsat-2) as always recording; Sentinel-3 OLCI is drawn at night.
+- MicroCarb is operating (CNES "In operation"), not commissioning.
+- Inventory bookkeeping: by_family counts stale; excluded list has stale WSF-M1/Arktika entries and a duplicate HISUI.
+- check_reader does not test owner/operator/uses, compares dates to the month only, allows ±1.5% on numbers.
+
+## Plain language (see the review in the conversation; main points)
+- Lines repeat each other (label + status + end, retired triple dates). One job per line.
+- type_line, for_line and uses are not shown; search can't find "fire", "methane", "flood". Show them and match whole words.
+- Status lines read like a research log, ~20 freshness wordings. One wording plus a visible "Status as of 2 October 2026".
+- Access: one opening per portal; refile Jason-3, SARAL and CFOSAT as conditions; badges "Free, no account / Free, with an account / Free, with conditions / Only some data free"; link labels (S3 host names, doi.org); GRACE-FO link should be isdc.gfz.de.
+- Glossary wiring; name "sun-synchronous" and "geostationary" where the lesson explains them.
+- HOUSE RULE: remove the Jakarta-port ships study paragraph and "our rice case reads radar" from the lesson body (#fails / raw-data section).
+
+## Design and accessibility (design reviewer)
+- The selected card hides its live readout under reader text: readout, buttons and next pass first; reader text in a collapsed "About this satellite".
+- The owners table is ~80% of the page (116 open rows): collapse or page it; move "Where this leads" above it.
+- Row headers (`<th>`) hold 155–577 characters, which screen readers repeat: keep only the name in `<th>`.
+- Pass computation is ~10 s of main-thread work (85 low satellites, no cache): move to a Web Worker, cache per satellite, compute the unnamed ones lazily.
+- No colour legend on the globe screen (colour-only dots); ISS header wraps word by word; unstyled card elements (scoped CSS vs innerHTML: use :global).
+- Caption ignores the filter; How often tangles with 22 strips; Far out shows Himawari after GOES-19 is picked (setMode trusts a stale snapshot).
+- Focus lost after "only" or a city press; "only" targets 20 px (< 24); tour too fast under reduced motion; 390 layout issues (caption off-centre, pill, bar scroll, Tour under the panel at 1001–1200 px).
+- Empty states; the hub card's globe draws the case satellites only, unstated; retired list runs on.
