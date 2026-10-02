@@ -9,11 +9,19 @@
 //
 // Drawn true rather than simple, because simple-but-wrong is this page's likeliest
 // failure:
-//   - Sentinel-1 looks SIDEWAYS: its strip runs 350-600 km to the right of its path.
+//   - Side-looking radar paints its strip off to its own side (strip.js): Sentinel-1 to
+//     the right of its path, NISAR to the left; SWOT on both sides with a gap below it.
 //   - Cameras that need sunlight stop painting on the night side.
-//   - Himawari is ~42,000 km from Earth's centre; the far view pulls back to show it.
+//   - Geostationary satellites are ~42,000 km from Earth's centre; the far view pulls back
+//     to show them.
 //   - The ride-along model is enlarged thousands of times and its shape simplified;
 //     the page says so while it is on screen.
+//
+// A HUNDRED OBJECTS, KEPT READABLE AND CHEAP. Every satellite is propagated every frame
+// (one SGP4 call each), but only the "featured" ones -- chosen by the page -- get labels,
+// light trails and lines to the pin; the rest are small, dimmer dots on faint rings.
+// Nothing per frame compares satellites with each other: labels are laid out only for the
+// featured few, and orbit rings are re-sampled a few at a time, stalest first.
 
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -23,6 +31,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { twoline2satrec, propagate, gstime, eciToEcf, ecfToLookAngles } from "satellite.js";
 import { sunEci } from "./sun.js";
+import { stripSpan, inStrip } from "./strip.js";
 import { SATELLITES, FAMILIES } from "../../data/satellites.js";
 
 const R = 6371;
@@ -30,6 +39,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 const DEG = Math.PI / 180;
 const VIEWS = { wide: 6.6, earth: 1.9, far: 23 };   // wide: Earth ~45% of the height, room around it
 export const MODEL_SCALE = 7000;               // how much the ride-along model is enlarged
+// Dot sizes, in Earth radii. A geostationary dot can pass close to the camera (the wide view
+// sits about as far out as their ring), where a fixed size would fill the screen, so every
+// dot is also capped at `cap` times its distance from the camera: about 3% of the height.
+const DOT = { low: 0.055, high: 0.16, quiet: 0.62, on: 1.8, cap: 0.022 };
+const RING_MS = 3;                                  // ms per frame spent re-sampling orbit rings
+// High orbits: geostationary, or a long loop out past it (Arktika-M). No strip, no ride.
+export const isHigh = (meta) => !!meta && (!!meta.geostationary || meta.regime === "highly elliptical");
 
 const toScene = (v) => new THREE.Vector3(v.x / R, v.z / R, -v.y / R);
 export function latLonVec(lat, lon, r = 1) {
@@ -108,8 +124,12 @@ const STAR_FS = `varying vec3 vC; void main(){ float d = length(gl_PointCoord - 
 const RIB_VS = `attribute float aSide; attribute float aIdx; uniform float uCount; uniform float uFade;
   varying float vSide; varying float vAge;
   void main(){ vSide = aSide; vAge = (uCount - 1.0 - aIdx) / uFade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const RIB_FS = `uniform vec3 uColor; uniform float uOpacity; varying float vSide; varying float vAge;
-  void main(){ float e = 1.0 - abs(vSide * 2.0 - 1.0);
+// uGap: for an instrument imaging both sides of its track (SWOT), the share of each half
+// left unimaged along the track; the strip is then two lobes, each brightest in its middle.
+const RIB_FS = `uniform vec3 uColor; uniform float uOpacity; uniform float uGap; varying float vSide; varying float vAge;
+  void main(){ float u = abs(vSide * 2.0 - 1.0);
+    if (u < uGap) discard;
+    float e = uGap > 0.0 ? 1.0 - abs(2.0 * (u - uGap) / (1.0 - uGap) - 1.0) : 1.0 - u;
     float body = 0.3 + 0.7 * smoothstep(0.0, 0.85, e);
     float fade = max(0.2, exp(-max(vAge, 0.0)));
     float scan = (1.0 - smoothstep(0.0, 0.015, max(vAge, 0.0))) * 3.0;
@@ -120,7 +140,7 @@ const BEAM_FS = `uniform vec3 uColor; varying float vTip; void main(){ gl_FragCo
 
 // ── a strip of ground, painted sample by sample ─────────────────────────────────────
 class Ribbon {
-  constructor(parent, color, cap, opacity, fade = 1e9) {
+  constructor(parent, color, cap, opacity, fade = 1e9, gap = 0) {
     this.cap = cap; this.count = 0;
     this.pos = new Float32Array(cap * 6);
     this.geo = new THREE.BufferGeometry();
@@ -134,7 +154,8 @@ class Ribbon {
     for (let i = 0; i < cap; i++) { side[i * 2 + 1] = 1; idxA[i * 2] = idxA[i * 2 + 1] = i; }
     this.geo.setAttribute("aSide", new THREE.BufferAttribute(side, 1));
     this.geo.setAttribute("aIdx", new THREE.BufferAttribute(idxA, 1));
-    this.uni = { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity }, uCount: { value: 0 }, uFade: { value: fade } };
+    this.uni = { uColor: { value: new THREE.Color(color) }, uOpacity: { value: opacity }, uCount: { value: 0 }, uFade: { value: fade },
+      uGap: { value: gap } };
     this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms: this.uni, vertexShader: RIB_VS, fragmentShader: RIB_FS,
       transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 2;
@@ -168,7 +189,8 @@ function panelTexture() {
   for (let y = 0; y <= 64; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function buildModel(kind) {
+function buildModel(kind, side = 1) {
+  // side: +1 for a radar looking right of its track, -1 for one looking left
   const g = new THREE.Group();
   const foil = new THREE.MeshStandardMaterial({ color: 0xc8a24a, metalness: 0.75, roughness: 0.32 });
   const white = new THREE.MeshStandardMaterial({ color: 0xd6d9dc, metalness: 0.2, roughness: 0.6 });
@@ -185,10 +207,10 @@ function buildModel(kind) {
     return [panel, arm];
   };
   if (kind === "radar") {
-    // Sentinel-1's antenna is the point: 12.3 m long, along the direction of travel,
-    // tilted to look down and to the right.
-    const ant = box(12.3, 0.84, 0.18, white); ant.position.set(0, -0.3, 1.35); ant.rotation.x = 0.55; g.add(ant);   // face turned down and right
-    wing(5, -1).forEach((m) => g.add(m));
+    // A side-looking radar's antenna is the point: Sentinel-1's is 12.3 m long, along the
+    // direction of travel, tilted to look down and to one side -- the side it images.
+    const ant = box(12.3, 0.84, 0.18, white); ant.position.set(0, -0.3, side * 1.35); ant.rotation.x = side * 0.55; g.add(ant);
+    wing(5, -side).forEach((m) => g.add(m));
   } else if (kind === "geo") {
     wing(8, -1).forEach((m) => g.add(m));
     const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.12, 24), white);
@@ -199,7 +221,7 @@ function buildModel(kind) {
   g.scale.setScalar(MODEL_SCALE / 1000 / R);          // metres -> km -> Earth radii, enlarged
   return g;
 }
-const modelKind = (meta) => (meta.family === "radar" ? "radar" : meta.geostationary ? "geo" : "optical");
+const modelKind = (meta) => (meta.offset && meta.look !== "both" ? "radar" : isHigh(meta) ? "geo" : "optical");
 
 // ─────────────────────────────────────────────────────────────────────────────────────
 export function createSim(host, opts) {
@@ -208,7 +230,6 @@ export function createSim(host, opts) {
   const canvas = document.createElement("canvas");
   canvas.className = "sim-canvas";
   canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", "A turning Earth with thirteen real satellites on their orbits, and a pin marking a place on the ground.");
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
@@ -317,36 +338,43 @@ export function createSim(host, opts) {
     ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), p.clone().normalize()); ring2.quaternion.copy(ring.quaternion);
   }
   placePin();
-  const upLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }));
-  upLines.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(26 * 6), 3));
-  upLines.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(26 * 6), 3));
-  upLines.frustumCulled = false; scene.add(upLines);
-
   // ── satellites ──
+  // One sprite texture per family colour, shared: a hundred canvases would be a hundred uploads.
+  const glows = {};
+  const glowFor = (hex) => (glows[hex] ??= glowTexture(hex, 0.12));
   const sats = orbits.sats.filter((s) => SATELLITES[s.id]).map((s) => {
     const meta = SATELLITES[s.id], fam = FAMILIES[meta.family];
-    const rec = twoline2satrec(s.tle1, s.tle2);
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(fam.color, 0.12), depthWrite: false, transparent: true,
+    let rec = null; try { rec = twoline2satrec(s.tle1, s.tle2); } catch (e) { return null; }
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowFor(fam.color), depthWrite: false, transparent: true,
       color: new THREE.Color(2.2, 2.2, 2.2), blending: THREE.AdditiveBlending }));
-    sprite.userData.id = s.id; scene.add(sprite);
+    sprite.userData.id = s.id; sprite.visible = false; scene.add(sprite);
     const ringGeo = new THREE.BufferGeometry();
     ringGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(241 * 3), 3));
     ringGeo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(241 * 3), 3));
     const orbit = new THREE.Line(ringGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false,
       blending: THREE.AdditiveBlending }));
-    scene.add(orbit);
+    orbit.visible = false; scene.add(orbit);              // shown once its ring has been sampled
+    // Labels are not in the tab order: there are a hundred of them and they move. The page's
+    // satellite picker is the keyboard route to every one.
     const label = document.createElement("button");
-    label.type = "button"; label.className = "sim-label"; label.dataset.id = s.id;
+    label.type = "button"; label.className = "sim-label hid"; label.dataset.id = s.id; label.tabIndex = -1;
     label.style.setProperty("--c", fam.color); label.textContent = meta.name;
     label.title = `${meta.name}: click to select, double-click to show only this one`;
     label.addEventListener("click", () => select(s.id));
     label.addEventListener("dblclick", (e) => { e.preventDefault(); select(s.id); onSolo?.(s.id); });
     labels?.append(label);
     return { id: s.id, meta, fam, rec, sprite, orbit, label, ringAt: -Infinity, color: new THREE.Color(fam.color),
+      // featured until the page says otherwise: setFeatured only touches what changes
+      span: stripSpan(meta), high: isHigh(meta), featured: true, painted: null,
       periodMin: (2 * Math.PI) / rec.no, pos: null, vel: null, prevPt: null, ahead: null, ribbon: null, lastSample: null };
-  });
+  }).filter(Boolean);
   const byId = Object.fromEntries(sats.map((s) => [s.id, s]));
+  canvas.setAttribute("aria-label", `A turning Earth with ${sats.length} real satellites on their orbits, and a pin marking a place on the ground.`);
+  const upLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
+    vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }));
+  upLines.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(Math.max(1, sats.length) * 6), 3));
+  upLines.geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(Math.max(1, sats.length) * 6), 3));
+  upLines.frustumCulled = false; scene.add(upLines);
   // Which satellites the reader has chosen to see. A hidden one is not merely invisible:
   // it is not propagated, painted, counted, pointed at, plotted or clickable.
   let shown = new Set(sats.map((s) => s.id));
@@ -386,10 +414,12 @@ export function createSim(host, opts) {
   const subPoint = (pos, ms) => { const f = eciToEcf(pos, gst(ms)); return new THREE.Vector3(f.x, f.z, -f.y).normalize(); };
   const toWorld = (v, ms) => v.clone().applyAxisAngle(UP, gst(ms));
   const rot = (p, axis, ang) => p.clone().multiplyScalar(Math.cos(ang)).addScaledVector(axis, Math.sin(ang)).normalize();
-  function edges(meta, p, right) {
-    if (meta.offset) return [rot(p, right, meta.offset[0] / R), rot(p, right, meta.offset[1] / R)];
-    const h = meta.swath / 2 / R; return [rot(p, right, -h), rot(p, right, h)];
+  // The strip's two edges at ground point p, `right` being the right of the direction of
+  // flight. strip.js says where they lie: below, to one side, or both sides.
+  function edges(s, p, right) {
+    return [rot(p, right, s.span.lo / R), rot(p, right, s.span.hi / R)];
   }
+  const gapOf = (s) => (s.span && s.span.gap ? s.span.gap / Math.max(Math.abs(s.span.lo), Math.abs(s.span.hi)) : 0);
   const sunlit = (p, ms) => toWorld(p, ms).dot(sunDir(ms)) > 0;
   function refreshRing(s, ms) {
     const a = s.orbit.geometry.attributes.position;
@@ -398,11 +428,21 @@ export function createSim(host, opts) {
   }
 
   // The orbit ring doubles as a light trail: bright just behind the satellite, fading back
-  // along a quarter of the orbit, and a faint thread for the rest.
+  // along a quarter of the orbit, and a faint thread for the rest. Only featured satellites
+  // and the selected one carry a trail; the others keep a thread one shade, painted once.
   function paintTrail(s) {
     const c = s.orbit.geometry.attributes.color, N = 240;
+    const on = s === selected;
+    if (!on && !s.featured) {
+      const key = coverage ? "qc" : "q";
+      if (s.painted === key) return;
+      const b = coverage ? 0.02 : 0.032;
+      for (let k = 0; k <= N; k++) c.setXYZ(k, s.color.r * b, s.color.g * b, s.color.b * b);
+      c.needsUpdate = true; s.painted = key; return;
+    }
+    s.painted = null;
     const f = ((((simMs - s.ringAt) / (s.periodMin * 60000)) % 1) + 1) % 1 * N;
-    const on = s === selected, base = coverage ? 0.05 : on ? 0.28 : 0.1, len = N * 0.28, head = on ? 2.4 : 1.5;
+    const base = coverage ? 0.05 : on ? 0.28 : 0.1, len = N * 0.28, head = on ? 2.4 : 1.5;
     for (let k = 0; k <= N; k++) {
       const behind = (((f - k) % N) + N) % N;
       const b = behind < len ? Math.max(base, head * Math.pow(1 - behind / len, 2.2)) : base;
@@ -422,7 +462,7 @@ export function createSim(host, opts) {
     s.prevPt = p;
     const lit = !s.meta.daylightOnly || sunlit(p, ms);
     if (s.ribbon) {
-      let [a, b] = edges(s.meta, p, right);
+      let [a, b] = edges(s, p, right);
       if (!lit) { a = p; b = p; }
       s.ribbon.push(a, b, rolling);
     }
@@ -431,8 +471,7 @@ export function createSim(host, opts) {
       const ahead = J.dot(f) > 0;
       if (s.ahead === true && !ahead && J.dot(p) > 0.75) {
         const km = Math.asin(Math.max(-1, Math.min(1, J.dot(right)))) * R;
-        const inStrip = s.meta.offset ? km >= s.meta.offset[0] && km <= s.meta.offset[1] : Math.abs(km) <= s.meta.swath / 2;
-        if (inStrip && (!s.meta.daylightOnly || sunlit(J, ms))) {
+        if (inStrip(s.span, km) && (!s.meta.daylightOnly || sunlit(J, ms))) {
           looks[s.id] = (looks[s.id] || 0) + 1;
           pulse = 1; onLook?.({ id: s.id, ms, count: looks[s.id] });
         }
@@ -442,15 +481,12 @@ export function createSim(host, opts) {
   }
 
   function select(id) {
+    const was = selected;
     selected = byId[id] ?? null;
-    for (const s of sats) {
-      const on = s === selected;
-      s.sprite.scale.setScalar((s.meta.geostationary ? 0.2 : 0.055) * (on ? 1.8 : 1));
-      s.label.classList.toggle("on", on);
-    }
-    if (selected) beamUni.uColor.value.set(selected.fam.color);
+    if (was) was.label.classList.remove("on");
+    if (selected) { selected.label.classList.add("on"); beamUni.uColor.value.set(selected.fam.color); }
     beam.visible = nadir.visible = !!selected && mode !== "ride";
-    if (!coverage) showStrip(selected && !selected.meta.geostationary ? selected.id : null);
+    if (!coverage) showStrip(selected && selected.span ? selected.id : null);
     onSelect?.(selected ? selected.id : null);
   }
 
@@ -458,7 +494,7 @@ export function createSim(host, opts) {
     if (stripOf && stripOf !== id && !coverage) { byId[stripOf]?.ribbon?.dispose(); if (byId[stripOf]) byId[stripOf].ribbon = null; }
     stripOf = id;
     const s = byId[id];
-    if (s && !s.ribbon) { s.ribbon = new Ribbon(earth, s.fam.color, 6000, 0.9, 900); s.prevPt = null; s.lastSample = null; }
+    if (s && !s.ribbon) { s.ribbon = new Ribbon(earth, s.fam.color, 6000, 0.9, 900, gapOf(s)); s.prevPt = null; s.lastSample = null; }
   }
 
   // Coverage: paint strips for a set of satellites and count every time the pin falls
@@ -470,7 +506,7 @@ export function createSim(host, opts) {
     stripOf = null;
     if (!paint) { coverage = null; select(selected?.id); return; }
     coverage = { startMs: simMs, paint: new Set(paint) };
-    for (const s of sats) if (coverage.paint.has(s.id) && s.meta.swath) s.ribbon = new Ribbon(earth, s.fam.color, 16000, 0.3);
+    for (const s of sats) if (coverage.paint.has(s.id) && s.span) s.ribbon = new Ribbon(earth, s.fam.color, 16000, 0.3, 1e9, gapOf(s));
     select(selected?.id);
   }
 
@@ -496,7 +532,10 @@ export function createSim(host, opts) {
   function view(name) {
     if (mode === "ride") exitRide();
     if (name === "far") {
-      const h = byId[41836]; const hd = ensurePos(h) ? toScene(h.pos).normalize() : pinWorld();
+      // Pull back to whichever high satellite is selected; Himawari-9, the lesson's example,
+      // when none is.
+      const h = selected?.high ? selected : byId[41836] ?? sats.find((x) => x.high);
+      const hd = ensurePos(h) ? toScene(h.pos).normalize() : pinWorld();
       const side = new THREE.Vector3().crossVectors(hd, UP).normalize();
       flyTo(hd.clone().multiplyScalar(0.55).addScaledVector(side, 1).add(new THREE.Vector3(0, 0.35, 0)), VIEWS.far * fit(), 3000);
       return;
@@ -506,13 +545,13 @@ export function createSim(host, opts) {
     flyTo(d, (VIEWS[name] ?? VIEWS.wide) * (name === "earth" ? 1 : fit()));
   }
   function ride(id) {
-    const s = byId[id]; if (!ensurePos(s)) return;
+    const s = byId[id]; if (!s || s.high || !ensurePos(s)) return false;
     // OrbitControls clamps the camera to [minDistance, maxDistance] from its target on
     // every update. At the globe's 1.08 it shoved the camera 6,900 km off the satellite
     // it was meant to hug, so riding needs its own limits.
     controls.minDistance = 0.004; controls.maxDistance = 0.6;
     select(id); mode = "ride"; beam.visible = nadir.visible = false; sharpen();
-    if (modelFor !== id) { if (model) scene.remove(model); model = buildModel(modelKind(s.meta)); modelFor = id; scene.add(model); }
+    if (modelFor !== id) { if (model) scene.remove(model); model = buildModel(modelKind(s.meta), s.meta.look === "left" ? -1 : 1); modelFor = id; scene.add(model); }
     model.visible = true; s.sprite.visible = false;
     const p = toScene(s.pos), up = p.clone().normalize();
     const fwd = toScene(s.vel).addScaledVector(up, -toScene(s.vel).dot(up)).normalize();
@@ -520,6 +559,7 @@ export function createSim(host, opts) {
     const offset = fwd.clone().multiplyScalar(-0.03).addScaledVector(up, 0.012).addScaledVector(side, 0.02);
     ridePrev.pos = p.clone(); ridePrev.up = up.clone();
     flyTo(offset, offset.length(), 2800, p);
+    return true;
   }
   function exitRide() {
     mode = "free"; if (model) model.visible = false;
@@ -545,15 +585,33 @@ export function createSim(host, opts) {
   }, { passive: false });
 
   // ── picking: satellites select, the Earth moves the pin ──
+  // A dot is picked by its place on screen, not by its sprite: with a hundred small dots a
+  // finger needs some room. The nearest shown dot within 14 px (or its own drawn size) of
+  // the tap wins, unless the Earth is in front of it.
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+  const pv3 = new THREE.Vector3();
+  function pickAt(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    let best = null, bestD = Infinity;
+    for (const s of sats) {
+      if (!isShown(s) || !s.sprite.visible) continue;
+      pv3.copy(s.sprite.position).project(camera);
+      if (pv3.z > 1) continue;
+      const x = r.left + ((pv3.x + 1) / 2) * r.width, y = r.top + ((1 - pv3.y) / 2) * r.height;
+      const d = Math.hypot(x - clientX, y - clientY);
+      const reach = Math.max(14, (s.sprite.scale.x / (2 * Math.tan((camera.fov * DEG) / 2) * camera.position.distanceTo(s.sprite.position))) * r.height * 0.3);
+      if (d < reach && d < bestD && !occluded(s.sprite.position)) { best = s; bestD = d; }
+    }
+    return best;
+  }
   canvas.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener("pointerup", (e) => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(sats.filter(isShown).map((s) => s.sprite))[0];
-    if (hit) { select(hit.object.userData.id); return; }
+    const hit = pickAt(e.clientX, e.clientY);
+    if (hit) { select(hit.id); return; }
     const g = ray.intersectObject(globe)[0];
     if (g) {
       const local = earth.worldToLocal(g.point.clone());
@@ -566,18 +624,27 @@ export function createSim(host, opts) {
     shown = new Set(ids);
     for (const s of sats) {
       const on = shown.has(s.id);
-      s.orbit.visible = on;
+      s.orbit.visible = on && s.ringAt > -Infinity;
       if (!on) { s.sprite.visible = false; s.label.classList.add("hid"); s.ahead = null; s.prevPt = null; s.lastSample = null; }
     }
     if (selected && !shown.has(selected.id)) { if (mode === "ride") exitRide(); select(null); }
   }
+  // Featured satellites get a label, a light trail and a line to the pin; the rest are dots.
+  function setFeatured(ids) {
+    const f = new Set(ids);
+    for (const s of sats) {
+      const on = f.has(s.id);
+      if (on === s.featured) continue;
+      s.featured = on; s.painted = null;
+      s.sprite.material.color.setScalar(on ? 2.2 : 1.1);
+      s.sprite.material.opacity = on ? 1 : 0.8;
+      if (!on) s.label.classList.add("hid");
+    }
+  }
   // Double-click a satellite's dot: show only it (the page toggles back on a second one).
   canvas.addEventListener("dblclick", (e) => {
-    const r = canvas.getBoundingClientRect();
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(sats.filter(isShown).map((x) => x.sprite))[0];
-    if (hit) { select(hit.object.userData.id); onSolo?.(hit.object.userData.id); }
+    const hit = pickAt(e.clientX, e.clientY);
+    if (hit) { select(hit.id); onSolo?.(hit.id); }
   });
   function setPin(lat, lon, name) {
     pin = { lat, lon, name }; placePin();
@@ -651,19 +718,22 @@ export function createSim(host, opts) {
     } else sd = sunDir(simMs);
     earthUni.sun.value.copy(sd); sunLight.position.copy(sd).multiplyScalar(10);
 
+    // A plane precesses about a degree a day; at time-lapse speeds refreshing every 40
+    // simulated minutes would recompute each ring a dozen times a second for nothing. And a
+    // hundred rings falling due together would stall one frame, so only a few milliseconds a
+    // frame go to them: the selected and featured first, then the stalest.
+    const stale = Math.max(40 * 60000, speed * 2000), due = [];
     for (const s of sats) {
       if (!isShown(s)) continue;
       const pv = state(s, simMs);
       if (!pv) { s.sprite.visible = false; continue; }
       s.pos = pv.position; s.vel = pv.velocity;
       s.sprite.position.copy(toScene(pv.position)); s.sprite.visible = !(mode === "ride" && s === selected);
-      // A plane precesses about a degree a day; at time-lapse speeds refreshing every 40
-      // simulated minutes would recompute each ring a dozen times a second for nothing.
-      if (Math.abs(simMs - s.ringAt) > Math.max(40 * 60000, speed * 2000)) refreshRing(s, simMs);
-      paintTrail(s);
+      if (Math.abs(simMs - s.ringAt) > stale) due.push(s);
+      if (s.ringAt > -Infinity) paintTrail(s);
       // strips and coverage: fixed simulated-time steps, independent of frame rate
       const painting = s.ribbon && (coverage || s.id === stripOf);
-      if ((painting || coverage) && s.meta.swath) {
+      if ((painting || coverage) && s.span) {
         const step = (coverage ? 90 : 20) * 1000;
         if (s.lastSample === null) s.lastSample = simMs - step;
         let n = 0;
@@ -671,13 +741,23 @@ export function createSim(host, opts) {
         if (n >= 300) { s.lastSample = simMs; s.prevPt = null; if (!coverage) s.ribbon?.clear(); }
       }
     }
+    if (due.length) {
+      const pri = (s) => (s === selected ? 2 : s.featured ? 1 : 0);
+      due.sort((a, b) => pri(b) - pri(a) || Math.abs(simMs - b.ringAt) - Math.abs(simMs - a.ringAt));
+      const t0 = performance.now();
+      for (const s of due) {
+        refreshRing(s, simMs); s.painted = null; s.orbit.visible = true; paintTrail(s);
+        if (performance.now() - t0 > RING_MS) break;
+      }
+    }
 
-    // lines from the pin to everything above its horizon
+    // lines from the pin to the featured satellites above its horizon (a line to every one of
+    // a hundred would be a fan of spokes, and the geostationary ones sit off-screen)
     const pw = toWorld(latLonVec(pin.lat, pin.lon, 1.003), simMs), pn = pw.clone().normalize();
     const la = upLines.geometry.attributes.position, lc = upLines.geometry.attributes.color;
     let nUp = 0;
     for (const s of sats) {
-      if (!s.pos || !isShown(s)) continue;
+      if (!s.pos || !isShown(s) || !(s.featured || s === selected)) continue;
       const sp = s.sprite.position;
       if (tmp.copy(sp).sub(pw).dot(pn) > 0) {
         la.setXYZ(nUp * 2, pw.x, pw.y, pw.z); la.setXYZ(nUp * 2 + 1, sp.x, sp.y, sp.z);
@@ -708,6 +788,15 @@ export function createSim(host, opts) {
       if (k >= 1) tween = null;
     }
     controls.update();
+    // Dot sizes: featured full size, the rest smaller, the selected larger -- and none bigger
+    // on screen than DOT.cap allows, however close the camera comes.
+    for (const s of sats) {
+      if (!s.pos || !s.sprite.visible) continue;
+      const k = s === selected ? DOT.on : s.featured ? 1 : DOT.quiet;
+      const alt = Math.hypot(s.pos.x, s.pos.y, s.pos.z) - R;
+      const d = camera.position.distanceTo(s.sprite.position);
+      s.sprite.scale.setScalar(k * Math.min(alt > 10000 ? DOT.high : DOT.low, DOT.cap * d));
+    }
     // EXPOSURE FOLLOWS THE CAMERA IN. The Earth is lit at nearly twice its texture's
     // brightness so that, seen whole, its day side glows against space. Riding along, that
     // ground fills the frame, the bloom pass catches all of it, and the screen went white.
@@ -739,8 +828,10 @@ export function createSim(host, opts) {
       if (distLabel.textContent !== txt) distLabel.textContent = txt;
       items.push({ el: distLabel, p: pw.clone().lerp(sl, 0.5), pri: 2.5 });
     } else distLabel.classList.add("hid");
-    for (const s of sats) if (s.pos && s.sprite.visible && (!coverage || s === selected)) items.push({ el: s.label, p: s.sprite.position, pri: s === selected ? 2 : 1 });
-      else s.label.classList.add("hid");
+    for (const s of sats) {
+      if (s.pos && s.sprite.visible && (s === selected || (s.featured && !coverage))) items.push({ el: s.label, p: s.sprite.position, pri: s === selected ? 2 : 1 });
+      else if (!s.label.classList.contains("hid")) s.label.classList.add("hid");
+    }
     layoutLabels(items, w, h);
 
     if (now - lastTick > 250) { lastTick = now; onTick?.(snapshot()); }
@@ -762,9 +853,11 @@ export function createSim(host, opts) {
       }
       if (beam.geometry.index !== fan) beam.geometry.setIndex(fan);
       beam.geometry.setDrawRange(0, 192); beam.visible = true;
+    } else if (!s.span) {
+      beam.visible = false;                      // no strip to point at: an altimeter, a GPS receiver
     } else {
       const vel = toScene(s.vel), fw = vel.clone().addScaledVector(pw, -vel.dot(pw)).normalize();
-      const right = new THREE.Vector3().crossVectors(fw, pw).normalize(), [a, b] = edges(s.meta, pw, right);
+      const right = new THREE.Vector3().crossVectors(fw, pw).normalize(), [a, b] = edges(s, pw, right);
       beam.visible = !s.meta.daylightOnly || sunlit(p, simMs);
       bA.setXYZ(0, sp.x, sp.y, sp.z); bA.setXYZ(1, a.x, a.y, a.z); bA.setXYZ(2, b.x, b.y, b.z);
       if (beam.geometry.index) beam.geometry.setIndex(null);
@@ -862,11 +955,12 @@ export function createSim(host, opts) {
   run();
 
   return {
-    select, view, ride, exitRide, zoomBy, setCoverage, setPin, setShown,
+    select, view, ride, exitRide, zoomBy, setCoverage, setPin, setShown, setFeatured,
     setInset(px) { inset = Math.max(0, px || 0); resize(); },
     setSpeed(x) { speed = x; if (x === 1) rate = 1; }, play(on) { playing = on; },
     now() { simMs = Date.now(); for (const s of sats) { s.ribbon?.clear(); s.prevPt = null; s.lastSample = null; } if (coverage) setCoverage([...coverage.paint]); },
     fullscreenTouch(on) { controls.touches = on ? { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE } : { ONE: -1, TWO: THREE.TOUCH.DOLLY_ROTATE }; },
     get simMs() { return simMs; }, get speed() { return speed; }, get mode() { return mode; },
+    get ids() { return sats.map((s) => s.id); },
   };
 }

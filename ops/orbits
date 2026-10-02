@@ -5,6 +5,11 @@
     ops/orbits --embed PATH         also write the same file to PATH (the build-time copy)
     ops/orbits --check              print what the current snapshot holds and its age
 
+WHICH SATELLITES. The catalogue numbers come from ops/orbits-want.json, which
+openstudy/tools/satellites/build.py writes from the satellite inventory alongside the page's
+own data (src/data/satellites.js), so the two lists cannot drift apart. Nothing here is
+hand-kept.
+
 WHY A SNAPSHOT AND NOT A LIVE CALL. The page could ask CelesTrak directly from the
 visitor's browser, but then every visitor's address goes to a third party and the page
 breaks whenever that site is slow. Instead demo-orbits.timer runs this once a day, the
@@ -13,11 +18,23 @@ a copy baked in at build time if even that is unavailable. A position computed f
 day-old element set is off by a few kilometres; on a globe 700 pixels wide that is
 invisible.
 
-WHY IT REFUSES TO OVERWRITE. A fetch that comes back short, stale or malformed keeps the
-previous file and exits non-zero, so the timer's failure shows in `systemctl --failed`
-instead of the page quietly losing satellites. Every element set is checked: both line
-checksums, the catalogue number agreeing across the two lines, and an epoch no older than
-MAX_AGE_DAYS.
+HOW IT FETCHES. A hundred satellites one request each is a hundred requests, and CelesTrak
+rate-limited us after about sixty. So it asks for whole CelesTrak GROUPS and keeps the
+satellites it wants from each, stopping once it has them all, and asks for one at a time
+only the few that no group holds. Measured on 2026-10-02 for the 107 wanted: weather 39,
+resource 24, science 7, geo 4, stations 1 and planet 1 -- 76 in all; geodetic, cubesat,
+military, gnss and other added none, so they are not asked. The other 29 sit in no topical
+group, only in CelesTrak's list of every active satellite, so that one larger group comes
+last. Arktika-M No.1 and No.2 are in none: CelesTrak has no element sets for them (a single
+request answers 404), so they are reported missing every day and are not drawn. Fourteen
+requests in that run; nine once the empty groups were dropped.
+
+WHY IT REFUSES TO OVERWRITE. Every element set is checked: both line checksums, the
+catalogue number agreeing across the two lines, and an epoch no older than MAX_AGE_DAYS.
+A satellite that fails today keeps yesterday's element set if that is still younger than
+MAX_AGE_DAYS. If more than MAX_MISSING satellites have no usable set at all, the fetch has
+failed rather than a satellite: the previous file is kept and the exit is non-zero, so the
+timer's failure shows in `systemctl --failed` instead of the page quietly losing satellites.
 
 Stdlib only, so systemd can run it with /usr/bin/python3 like ops/host.
 """
@@ -34,33 +51,27 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "ops" / "state" / "orbits.json"
+WANT_FILE = ROOT / "ops" / "orbits-want.json"
 
-# The satellites behind the published cases, plus Himawari-9 as the one geostationary
-# contrast. The page carries what each one is FOR (instrument, swath, cases); this file
-# carries only where it is. Keep the two lists in step: src/data/satellites.js is keyed
-# by these catalogue numbers.
-#
-# Deliberately absent: Sentinel-1A (still in orbit, but its last archived scene is
-# 2026-06-29 -- it no longer images, and drawing a swath for it would be false) and
-# NOAA-21 (same instrument as NOAA-20, but no published case reads its data).
-WANT = {
-    62261: "SENTINEL-1C", 66315: "SENTINEL-1D",
-    40697: "SENTINEL-2A", 42063: "SENTINEL-2B", 60989: "SENTINEL-2C",
-    39084: "LANDSAT 8", 49260: "LANDSAT 9",
-    42969: "SENTINEL-5P",
-    37849: "SUOMI NPP", 43013: "NOAA 20",
-    25994: "TERRA", 27424: "AQUA",
-    41836: "HIMAWARI-9",
-}
-GROUPS = ("resource", "weather")          # two requests cover almost all of them
+# Groups in the order most of the wanted satellites are found; the run stops early once it
+# has every one. CelesTrak's group names (celestrak.org/NORAD/elements/).
+GROUPS = ("weather", "resource", "science", "geo", "stations", "planet", "active")
 GP = "https://celestrak.org/NORAD/elements/gp.php"
 UA = {"User-Agent": "openstudy.id orbit refresh, once a day (+https://openstudy.id/learn/orbits/)"}
 MAX_AGE_DAYS = 10
+MAX_MISSING = 4            # more than this without a usable element set: the fetch failed
+MAX_SINGLE = 12            # at most this many one-by-one requests per run
+PAUSE = 1.0                # seconds between requests
+
+
+def want() -> dict[int, str]:
+    d = json.loads(WANT_FILE.read_text())
+    return {int(s["id"]): s["name"] for s in d["satellites"]}
 
 
 def fetch(query: str) -> str:
     req = urllib.request.Request(f"{GP}?{query}&FORMAT=tle", headers=UA)
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=90) as r:
         return r.read().decode("ascii", "replace")
 
 
@@ -95,46 +106,86 @@ def parse(text: str) -> dict[int, tuple[str, str, str]]:
     return out
 
 
-def build() -> dict:
+def problem_with(cat: int, l1: str, l2: str, now: datetime) -> str | None:
+    if not (checksum_ok(l1) and checksum_ok(l2)):
+        return "failed its checksum"
+    if int(l2[2:7]) != cat:
+        return "lines disagree on the catalogue number"
+    age = (now - epoch_of(l1)).total_seconds() / 86400
+    if age > MAX_AGE_DAYS:
+        return f"element set is {age:.1f} days old"
+    return None
+
+
+def collect(WANT: dict[int, str], log) -> dict[int, tuple[str, str, str]]:
+    """Every wanted element set CelesTrak gives today, by as few requests as it takes."""
     found: dict[int, tuple[str, str, str]] = {}
+    requests = 0
     for g in GROUPS:
+        if len(found) == len(WANT):
+            break
         try:
-            found.update({k: v for k, v in parse(fetch(f"GROUP={g}")).items() if k in WANT})
+            got = {k: v for k, v in parse(fetch(f"GROUP={g}")).items() if k in WANT and k not in found}
+            found.update(got)
+            log(f"  group {g}: {len(got)} new, {len(found)} of {len(WANT)}")
         except OSError as e:
-            print(f"  group {g}: {e}", file=sys.stderr)
-        time.sleep(1)
-    for cat in sorted(set(WANT) - set(found)):         # stragglers, one request each
+            log(f"  group {g}: {e}")
+        requests += 1
+        time.sleep(PAUSE)
+    missing = sorted(set(WANT) - set(found))
+    if len(missing) > MAX_SINGLE:
+        # a group request failed: asking for dozens one by one is what got us rate-limited
+        log(f"  {len(missing)} still missing; not asking for them one by one")
+        missing = []
+    for cat in missing:                                # stragglers, one request each
         try:
-            found.update({k: v for k, v in parse(fetch(f"CATNR={cat}")).items() if k == cat})
+            got = {k: v for k, v in parse(fetch(f"CATNR={cat}")).items() if k == cat}
+            found.update(got)
+            log(f"  catalogue {cat} ({WANT[cat]}): {'found' if got else 'no element set'}")
         except OSError as e:
-            print(f"  catalogue {cat}: {e}", file=sys.stderr)
-        time.sleep(1)
+            log(f"  catalogue {cat} ({WANT[cat]}): {e}")
+        requests += 1
+        time.sleep(PAUSE)
+    log(f"  {requests} requests")
+    return found
+
+
+def build(log=lambda m: print(m, file=sys.stderr)) -> dict:
+    WANT = want()
+    found = collect(WANT, log)
+    try:
+        prev = {s["id"]: s for s in json.loads(OUT.read_text()).get("sats", [])}
+    except (OSError, ValueError):
+        prev = {}
 
     now = datetime.now(timezone.utc)
-    sats, problems = [], []
-    for cat, want_name in WANT.items():
-        if cat not in found:
-            problems.append(f"{want_name} ({cat}) missing from the feed")
-            continue
-        name, l1, l2 = found[cat]
-        if not (checksum_ok(l1) and checksum_ok(l2)):
-            problems.append(f"{want_name} ({cat}) failed its checksum")
-            continue
-        if int(l2[2:7]) != cat:
-            problems.append(f"{want_name} ({cat}) lines disagree on the catalogue number")
-            continue
-        ep = epoch_of(l1)
-        age = (now - ep).total_seconds() / 86400
-        if age > MAX_AGE_DAYS:
-            problems.append(f"{want_name} ({cat}) element set is {age:.1f} days old")
-            continue
-        sats.append({"id": cat, "name": name, "epoch": ep.strftime("%Y-%m-%dT%H:%MZ"),
-                     "tle1": l1, "tle2": l2})
+    sats, problems, kept, missing = [], [], [], []
+    for cat in sorted(WANT):
+        name = WANT[cat]
+        why = "missing from the feed"
+        if cat in found:
+            fname, l1, l2 = found[cat]
+            why = problem_with(cat, l1, l2, now)
+            if why is None:
+                sats.append({"id": cat, "name": fname, "epoch": epoch_of(l1).strftime("%Y-%m-%dT%H:%MZ"),
+                             "tle1": l1, "tle2": l2})
+                continue
+        # today's failed or absent: yesterday's, if it is still young enough
+        p = prev.get(cat)
+        if p and problem_with(cat, p["tle1"], p["tle2"], now) is None:
+            sats.append({k: p[k] for k in ("id", "name", "epoch", "tle1", "tle2")})
+            kept.append(cat)
+            problems.append(f"{name} ({cat}) {why}; kept the element set of {p['epoch']}")
+        else:
+            missing.append(cat)
+            problems.append(f"{name} ({cat}) {why}; no usable earlier element set")
     return {
         "fetched": now.strftime("%Y-%m-%dT%H:%MZ"),
         "source": "CelesTrak general perturbations element sets (celestrak.org)",
-        "sats": sorted(sats, key=lambda s: s["id"]),
+        "sats": sats,
+        "kept": kept,
         "problems": problems,
+        "missing": missing,
     }
 
 
@@ -156,19 +207,24 @@ def main(argv: list[str]) -> int:
             return 1
         print(f"fetched {d['fetched']} · {len(d['sats'])} satellites")
         for s in d["sats"]:
-            print(f"  {s['id']:>6}  {s['name']:<22} epoch {s['epoch']}")
+            print(f"  {s['id']:>6}  {s['name']:<26} epoch {s['epoch']}")
         return 0
 
     d = build()
     for p in d["problems"]:
         print(f"  problem: {p}", file=sys.stderr)
-    if len(d["sats"]) < len(WANT):
-        print(f"kept the previous snapshot: {len(d['sats'])} of {len(WANT)} satellites passed",
-              file=sys.stderr)
-        return 1
+    missing = d.pop("missing")
     d.pop("problems")
+    if len(missing) > MAX_MISSING:
+        print(f"kept the previous snapshot: {len(missing)} satellites have no usable element set "
+              f"(more than {MAX_MISSING} means the fetch failed, not the satellites)", file=sys.stderr)
+        return 1
+    if not d["kept"]:
+        d.pop("kept")
     write_atomic(OUT, d)
-    print(f"  wrote {OUT.relative_to(ROOT)}  ({len(d['sats'])} satellites, fetched {d['fetched']})")
+    print(f"  wrote {OUT.relative_to(ROOT)}  ({len(d['sats'])} satellites, fetched {d['fetched']}"
+          + (f", {len(d.get('kept', []))} kept from the last run" if d.get("kept") else "")
+          + (f", {len(missing)} without an element set" if missing else "") + ")")
     if "--embed" in argv:
         dest = Path(argv[argv.index("--embed") + 1]).resolve()
         write_atomic(dest, d)

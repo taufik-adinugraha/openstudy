@@ -2,11 +2,15 @@
 // canvas. No WebGL and no three.js, so it runs in every browser -- including the ones
 // where the lesson's own globe cannot -- and costs the hub page a few kilobytes.
 //
-// What is real: the twelve low satellites from today's orbital elements (SGP4, the same
-// as the lesson), the sun, the turning Earth, the strip each instrument records and
+// What is real: the low satellites our cases read, from today's orbital elements (SGP4, the
+// same as the lesson), the sun, the turning Earth, the strip each instrument records and
 // whether it can record there (the camera strips stop on the night side), and every
-// "records Jakarta" line, which uses the lesson's own rule. What is not: heights are
-// drawn three times real so the orbits stand clear of the ground, and the card says so.
+// "records Jakarta" line, which uses the lesson's own rule (strip.js). What is not: heights
+// are drawn three times real so the orbits stand clear of the ground, and the card says so.
+//
+// KEPT LIGHT. The lesson draws every public-data Earth-observing satellite; this card draws
+// only the ones our cases read, and gets them from the hub page as a short list (`sats`)
+// rather than importing the full satellite data, which only the lesson needs.
 //
 // It replays one Jakarta morning at a time, 05:30 to 14:30 WIB, twelve minutes a second:
 // dawn crosses Java, the camera satellites come through around half past ten, and the
@@ -19,7 +23,7 @@
 
 import { twoline2satrec, propagate, gstime } from "satellite.js";
 import { sunEci } from "./sun.js";
-import { SATELLITES, FAMILIES } from "../../data/satellites.js";
+import { stripSpan, inStrip } from "./strip.js";
 
 const RE = 6371;
 const DEG = Math.PI / 180;
@@ -34,7 +38,7 @@ const DAYS = 7;
 const BASE = 720, FAST = 2880;       // 1 s = 12 min; 48 min while the pointer is on the card
 const FADE = 700;
 const JAKARTA = [-6.2, 106.85];
-const SPAN = 1 + ((830 / RE) * LIFT); // the highest ring, in Earth radii, as drawn
+const MU = 398600.4418;
 
 // The camera sits over the morning side, 60 degrees round from the sun and a little north:
 // the night is a crescent on the left, the ground flows out of it into daylight, and the
@@ -63,7 +67,9 @@ function pixels(img, w, h) {
   return x.getImageData(0, 0, w, h).data;
 }
 
-export function mountCardGlobe(view, { orbits, textures, reducedMotion = false, hud = {}, hoverTarget = view }) {
+// `sats`: { [catalogue number]: { name, color, swath, offset, look, daylightOnly } }, the
+// satellites to draw; orbits without an entry here are left out.
+export function mountCardGlobe(view, { orbits, textures, sats: META = {}, reducedMotion = false, hud = {}, hoverTarget = view }) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   view.prepend(canvas);
@@ -72,19 +78,21 @@ export function mountCardGlobe(view, { orbits, textures, reducedMotion = false, 
 
   // ── satellites ──
   const sats = orbits.sats
-    .filter((s) => SATELLITES[s.id] && !SATELLITES[s.id].geostationary)
+    .filter((s) => META[s.id] && stripSpan(META[s.id]))
     .map((s) => {
-      const meta = SATELLITES[s.id], col = hex(FAMILIES[meta.family].color);
+      const meta = META[s.id], col = hex(meta.color), span = stripSpan(meta);
       let rec = null; try { rec = twoline2satrec(s.tle1, s.tle2); } catch (e) {}
       const n = parseFloat(s.tle2.slice(52, 63));                   // revolutions a day
-      const edges = meta.offset ? meta.offset : [-meta.swath / 2, meta.swath / 2];
-      return { id: s.id, meta, col, rec, lapRows: Math.round(86400000 / n / STEP), edges,
+      const altKm = Math.cbrt(MU / (n * 2 * Math.PI / 86400) ** 2) - RE;
+      return { id: s.id, meta, col, rec, span, altKm, lapRows: Math.round(86400000 / n / STEP), edges: [span.lo, span.hi],
         core: rgba(col.map((c) => Math.round(c + (255 - c) * 0.72)), 1),
         // Narrow strips are drawn strong; the 2,300-3,000 km wide imagers faintly, or
         // four of them would wash the whole lit face green.
         stripA: Math.max(0.06, Math.min(0.52, 110 / meta.swath)), beam: meta.swath < 700 };
     })
     .filter((s) => s.rec);
+  // the highest ring, in Earth radii, as drawn
+  const SPAN = 1 + ((Math.max(830, ...sats.map((s) => s.altKm)) / RE) * LIFT);
 
   // ── the day being replayed, and its table of positions ──
   const today = Math.floor((Date.now() + WIB) / 86400000);
@@ -132,8 +140,7 @@ export function mountCardGlobe(view, { orbits, textures, reducedMotion = false, 
           const ahead = dot(J, fw) > 0;
           if (s.ahead === true && !ahead && dot(J, p) > 0.75 && ms >= winStart) {
             const km = Math.asin(Math.max(-1, Math.min(1, dot(J, right)))) * RE;
-            const inStrip = s.meta.offset ? km >= s.meta.offset[0] && km <= s.meta.offset[1] : Math.abs(km) <= s.meta.swath / 2;
-            if (inStrip && (!s.meta.daylightOnly || dot(J, sun) > 0)) pending.push({ t: ms, s });
+            if (inStrip(s.span, km) && (!s.meta.daylightOnly || dot(J, sun) > 0)) pending.push({ t: ms, s });
           }
           s.ahead = ahead;
         }

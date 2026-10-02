@@ -8,12 +8,27 @@
 // Only lessons that exist are listed. Each gets a whole row: its words on the left, a live
 // picture of it on the right.
 import Page from "../../layouts/Page.astro";
-import { FAMILIES } from "../../data/satellites.js";
+import ORBITS from "../../data/orbits.json";
+import { SATELLITES, FAMILIES, ORDER } from "../../data/satellites.js";
+import { stripSpan } from "../../scripts/learn/strip.js";
+
+// The lesson's globe draws every satellite it has an element set for; the count says so.
+const HAVE = new Set(ORBITS.sats.map((s) => s.id));
+const N_DRAWN = ORDER.filter((id) => HAVE.has(id)).length;
+// The card's globe is lighter: only the low satellites our cases read, handed to the
+// script as a short list so the hub page never loads the full satellite data.
+const CARD = Object.fromEntries(ORDER.map((id) => [id, SATELLITES[id]])
+  .filter(([, s]) => s.cases?.length && stripSpan(s) && s.regime !== "highly elliptical")
+  .map(([id, s]) => [id, { name: s.name, family: s.family, color: FAMILIES[s.family].color, swath: s.swath,
+    ...(s.offset ? { offset: s.offset, look: s.look } : {}), ...(s.daylightOnly ? { daylightOnly: true } : {}) }]));
+const CARD_FAMILIES = Object.entries(FAMILIES).filter(([k]) => Object.values(CARD).some((s) => s.family === k));
+// ...and only their element sets, for when the daily refresh cannot be reached.
+const CARD_ORBITS = { ...ORBITS, sats: ORBITS.sats.filter((s) => CARD[s.id]) };
 
 const LESSONS = [
   { href: "/learn/orbits/", viz: "orbits", kind: "Satellites",
     title: "Where satellites are",
-    play: "Thirteen real satellites on a turning globe. Speed up time and watch each one paint the strip of ground it records.",
+    play: `${N_DRAWN} real satellites on a turning globe: every Earth-observing satellite with free public data. Pick one, speed up time and watch it paint the strip of ground it records.`,
     learn: "Why Sentinel-2 always crosses Indonesia at half past ten, why radar looks sideways, and why some volcanoes are almost never seen.",
     cases: "Rice, forest, poverty, haze, air quality, night lights" },
   { href: "/learn/trees/", viz: "trees", kind: "Models", title: "A tree of questions",
@@ -69,7 +84,7 @@ const LESSONS = [
               </ul>
             ) : l.viz === "orbits" ? (
               <ul class="key" aria-label="Colours on the globe">
-                {Object.values(FAMILIES).map((f) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
+                {CARD_FAMILIES.map(([, f]) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
                 <li><i class="pin"></i>Jakarta</li>
               </ul>
             ) : (
@@ -98,7 +113,7 @@ const LESSONS = [
               </div>
             </div>
           ) : l.viz === "orbits" ? (
-            <div class="view" id="card-globe" aria-hidden="true">
+            <div class="view" id="card-globe" aria-hidden="true" data-sats={JSON.stringify(CARD)} data-orbits={JSON.stringify(CARD_ORBITS)}>
               <div class="hud">
                 <p class="hud-t"><span id="cg-date">&nbsp;</span> <b id="cg-time">05:30</b> WIB</p>
                 <p class="hud-s" id="cg-speed">&nbsp;</p>
@@ -134,7 +149,7 @@ const LESSONS = [
   </section>
 </Page>
 
-{/* The card's globe: the lesson's twelve low satellites on today's orbits, in a 2D canvas.
+{/* The card's globe: the low satellites our cases read, on today's orbits, in a 2D canvas.
     Fresher elements from the daily refresh when the API answers quickly, the copy built
     into the page otherwise -- the same choice the lesson makes. */}
 <script>
@@ -142,17 +157,9 @@ const LESSONS = [
   import { mountCardTrees } from "../../scripts/learn/card-trees.js";
   import { mountCardNetworks } from "../../scripts/learn/card-networks.js";
   import { mountCardCv } from "../../scripts/learn/card-cv.js";
-  import FALLBACK from "../../data/orbits.json";
+  import { loadOrbits } from "../../scripts/learn/orbit-data.js";
   const view = document.getElementById("card-globe");
-  async function orbits() {
-    try {
-      const c = new AbortController(); const t = setTimeout(() => c.abort(), 1500);
-      const r = await fetch("/assistant/api/orbits", { signal: c.signal, headers: { accept: "application/json" } });
-      clearTimeout(t);
-      if (r.ok) { const d = await r.json(); if (d.sats?.length >= 10) return d; }
-    } catch (e) {}
-    return FALLBACK;
-  }
+  const orbits = () => loadOrbits(JSON.parse(view.dataset.orbits || '{"sats":[]}'), { timeoutMs: 1500 });
   const netView = document.getElementById("card-networks");
   if (netView) mountCardNetworks(netView, {
     reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -172,7 +179,7 @@ const LESSONS = [
     hoverTarget: treesView.closest(".card"),
   });
   if (view) orbits().then((o) => mountCardGlobe(view, {
-    orbits: o,
+    orbits: o, sats: JSON.parse(view.dataset.sats || "{}"),
     reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
     textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg", land: "/learn/earth-land.png" },
     hud: { date: document.getElementById("cg-date"), time: document.getElementById("cg-time"),

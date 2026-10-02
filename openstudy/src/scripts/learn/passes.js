@@ -5,8 +5,8 @@
 //      repeat cycle for Landsat, so the slowest satellite completes its pattern.
 //
 // "Records Jakarta" means Jakarta falls inside the imaged strip as the satellite goes by
-// -- to the right, 350-600 km out, for side-looking radar -- and, for instruments that
-// need sunlight, that Jakarta is in daylight at the time. It is where the instrument
+// -- off to the radar's own side, for side-looking radar (strip.js) -- and, for instruments
+// that need sunlight, that Jakarta is in daylight at the time. It is where the instrument
 // COULD look. Real missions also switch instruments on by plan, mostly over land, so a
 // real archive can hold fewer scenes than this, never more.
 //
@@ -15,10 +15,12 @@
 //    a satellite low on the horizon can be 3,000 km away and image nothing near you.
 //
 // One-minute steps, run in slices of a few milliseconds so the globe above keeps turning
-// on a slow phone. About 280,000 SGP4 evaluations in all.
+// on a slow phone: 23,040 SGP4 evaluations per satellite for sixteen days. `ids` limits the
+// run to the satellites asked about, so the cost follows what is shown.
 
 import { twoline2satrec, propagate, gstime, eciToEcf } from "satellite.js";
 import { sunEci } from "./sun.js";
+import { stripSpan, inStrip } from "./strip.js";
 import { SATELLITES } from "../../data/satellites.js";
 
 const R = 6371;
@@ -38,13 +40,15 @@ function sunEcf(ms) {
 // `target` is any [lat, lon]: the sim's pin moves it. passDays: 0 skips the Indonesia
 // crossing times, which do not depend on the target and need computing only once.
 // Returns a cancel function, so a pin moved mid-calculation abandons the stale run.
-export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, target = JAKARTA, onProgress, onDone }) {
+export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, target = JAKARTA, ids = null, onProgress, onDone }) {
   const J = toVec(target);
   let cancelled = false;
+  const want = ids ? new Set([...ids].map(Number)) : null;
   const sats = orbits.sats
-    .filter((s) => SATELLITES[s.id] && !SATELLITES[s.id].geostationary)
-    .map((s) => ({ id: s.id, meta: SATELLITES[s.id], rec: twoline2satrec(s.tle1, s.tle2),
-      prev: null, inBox: [], passes: [], looks: [], ahead: null, visits: [], vis: null }));
+    .filter((s) => SATELLITES[s.id] && !SATELLITES[s.id].geostationary && (!want || want.has(s.id)))
+    .map((s) => { try { return { id: s.id, meta: SATELLITES[s.id], span: stripSpan(SATELLITES[s.id]), rec: twoline2satrec(s.tle1, s.tle2),
+      prev: null, inBox: [], passes: [], looks: [], ahead: null, visits: [], vis: null }; } catch (e) { return null; } })
+    .filter(Boolean);
   // The pin's own frame, for passes over it: position on the ground, and east/north there.
   const JR = [J[0] * R, J[1] * R, J[2] * R];
   const EAST = unit(cross([0, 0, 1], J)), NORTH = cross(J, EAST);
@@ -116,18 +120,15 @@ export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, tar
         }
 
         // 2. does this pass put Jakarta inside the strip?
-        if (s.prev && s.meta.swath) {
+        if (s.prev && s.span) {
           let fw = [p[0] - s.prev[0], p[1] - s.prev[1], p[2] - s.prev[2]];
           const along = dot(fw, p); fw = unit([fw[0] - along * p[0], fw[1] - along * p[1], fw[2] - along * p[2]]);
           const ahead = dot(J, fw) > 0;
           if (s.ahead === true && !ahead && dot(J, p) > 0.75) {       // just went abeam, same side of Earth
             const right = cross(fw, p);
             const km = Math.asin(Math.max(-1, Math.min(1, dot(J, right)))) * R;
-            const inStrip = s.meta.offset
-              ? km >= s.meta.offset[0] && km <= s.meta.offset[1]
-              : Math.abs(km) <= s.meta.swath / 2;
             const lit = !s.meta.daylightOnly || dot(J, sunAt(ms)) > 0;
-            if (inStrip && lit) s.looks.push(ms);
+            if (inStrip(s.span, km) && lit) s.looks.push(ms);
           }
           s.ahead = ahead;
         }
@@ -135,7 +136,7 @@ export function computeLooks(orbits, { startMs, passDays = 7, lookDays = 16, tar
       }
       if (k >= steps) { done += steps; si++; k = 0; }
     }
-    onProgress?.((done + k) / total);
+    onProgress?.(total ? (done + k) / total : 1);
     if (si < sats.length) setTimeout(slice, 0);
     else {
       // A pass "records" the pin when one of the looks found above falls inside it.
