@@ -1,50 +1,169 @@
 {
-  "about": "Hand-kept: which of our cases read each satellite's data, keyed by the inventory's id. Everything else build.py writes into src/data/satellites.js comes from the inventory. Seeded on 2026-10-02 from that file's own `cases` lists and CASE map, which had been checked against each case's pipeline; every link carries the reason it exists. A satellite with no entry, or an empty list, is read by no published case.",
-  "cases": {
-    "rice":        { "href": "/rice/plain/",        "title": "Java's rice harvest, read from radar" },
-    "forest":      { "href": "/forest/plain/",      "title": "A clearing alert near a palm oil mill" },
-    "poverty":     { "href": "/poverty/plain/",     "title": "Can you see poverty from space?" },
-    "haze":        { "href": "/haze/plain/",        "title": "Who caused the haze?" },
-    "airquality":  { "href": "/airquality/plain/",  "title": "Is the air where you live being measured?" },
-    "nightlights": { "href": "/nightlights/plain/", "title": "Is your night getting brighter?" },
-    "riceasean":   { "href": "/riceasean/plain/",   "title": "Rice Season Watch: when the rains start in five rice regions" },
-    "airasean":    { "href": "/airasean/plain/",    "title": "Air across ASEAN: estimating daily PM2.5 beyond Thailand" },
-    "elnino":      { "href": "/elnino/plain/",      "title": "El Niño and Indonesia's rice: the sea-temperature map" }
+ "about": "Hand-kept: which of our cases read each satellite's data, keyed by the inventory's id. Everything else build.py writes into src/data/satellites.js comes from the inventory. Seeded on 2026-10-02 from that file's own `cases` lists and CASE map, which had been checked against each case's pipeline; every link carries the reason it exists. A satellite with no entry, or an empty list, is read by no published case.",
+ "cases": {
+  "rice": {
+   "href": "/rice/plain/",
+   "title": "Java's rice harvest, read from radar",
+   "short": "Rice"
   },
-  "satellites": {
-    "sentinel-1c": { "cases": ["rice", "riceasean"],
-      "why": "rice reads Sentinel-1 radar (pipeline/config.py); rice-asean's monitor record counts scenes by platform, An Giang on 1C and 1D, Karawang on 1D." },
-    "sentinel-1d": { "cases": ["rice", "riceasean"],
-      "why": "as Sentinel-1C: rice's pipeline config, and rice-asean's scene counts by platform." },
-    "sentinel-2a": { "cases": ["forest", "poverty", "rice"],
-      "why": "forest, poverty and rice read Sentinel-2 (each case's pipeline/config.py)." },
-    "sentinel-2b": { "cases": ["forest", "poverty", "rice"],
-      "why": "as Sentinel-2A." },
-    "sentinel-2c": { "cases": ["forest", "poverty", "rice"],
-      "why": "as Sentinel-2A." },
-    "landsat-8": { "cases": ["forest"],
-      "why": "forest reads Landsat (pipeline/config.py)." },
-    "landsat-9": { "cases": ["forest"],
-      "why": "as Landsat 8." },
-    "sentinel-5p": { "cases": ["haze"],
-      "why": "haze reads TROPOMI on Sentinel-5P (pipeline/config.py)." },
-    "suomi-npp": { "cases": ["haze", "airquality", "nightlights", "poverty", "airasean", "elnino"],
-      "why": "haze, air quality, night lights and poverty read VIIRS (pipeline configs); air-asean reads VIIRS fire detections from Suomi NPP only (FIRMS VIIRS_SNPP_SP and _NRT); El Nino's sea-temperature map, NOAA OISST v2.1, takes its satellite input from NOAA ACSPO SST, which uses VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C (ncei.noaa.gov OISST page and file headers; PO.DAAC L3S_LEO_DY-STAR-v2.81)." },
-    "noaa-20": { "cases": ["nightlights", "poverty", "elnino"],
-      "why": "night lights and poverty read VIIRS on NOAA-20 (pipeline configs); El Nino through OISST's ACSPO input, as for Suomi NPP." },
-    "noaa-21": { "cases": ["elnino"],
-      "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C." },
-    "metop-b": { "cases": ["elnino"],
-      "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C." },
-    "metop-c": { "cases": ["elnino"],
-      "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C." },
-    "terra": { "cases": ["haze", "rice"],
-      "why": "haze and rice read MODIS (pipeline configs)." },
-    "aqua": { "cases": ["haze", "rice"],
-      "why": "as Terra." },
-    "gpm-core-observatory": { "cases": ["riceasean"],
-      "why": "Rice Season Watch reads CHIRPS v3 daily, whose preliminary days are split from pentad totals using IMERG Late; GPM's core satellite anchors IMERG." },
-    "himawari-9": { "cases": [],
-      "why": "no published case reads Himawari data; listed so the empty answer is a recorded one." }
+  "forest": {
+   "href": "/forest/plain/",
+   "title": "A clearing alert near a palm oil mill",
+   "short": "Forest"
+  },
+  "poverty": {
+   "href": "/poverty/plain/",
+   "title": "Can you see poverty from space?",
+   "short": "Poverty"
+  },
+  "haze": {
+   "href": "/haze/plain/",
+   "title": "Who caused the haze?",
+   "short": "Haze"
+  },
+  "airquality": {
+   "href": "/airquality/plain/",
+   "title": "Is the air where you live being measured?",
+   "short": "Air quality"
+  },
+  "nightlights": {
+   "href": "/nightlights/plain/",
+   "title": "Is your night getting brighter?",
+   "short": "Night lights"
+  },
+  "riceasean": {
+   "href": "/riceasean/plain/",
+   "title": "Rice Season Watch: when the rains start in five rice regions",
+   "short": "Rice Season Watch"
+  },
+  "airasean": {
+   "href": "/airasean/plain/",
+   "title": "Air across ASEAN: estimating daily PM2.5 beyond Thailand",
+   "short": "Air across ASEAN"
+  },
+  "elnino": {
+   "href": "/elnino/plain/",
+   "title": "El Niño and Indonesia's rice: the sea-temperature map",
+   "short": "El Niño"
   }
+ },
+ "satellites": {
+  "sentinel-1c": {
+   "cases": [
+    "rice",
+    "riceasean"
+   ],
+   "why": "rice reads Sentinel-1 radar (pipeline/config.py); rice-asean's monitor record counts scenes by platform, An Giang on 1C and 1D, Karawang on 1D."
+  },
+  "sentinel-1d": {
+   "cases": [
+    "rice",
+    "riceasean"
+   ],
+   "why": "as Sentinel-1C: rice's pipeline config, and rice-asean's scene counts by platform."
+  },
+  "sentinel-2a": {
+   "cases": [
+    "forest",
+    "poverty",
+    "rice"
+   ],
+   "why": "forest, poverty and rice read Sentinel-2 (each case's pipeline/config.py)."
+  },
+  "sentinel-2b": {
+   "cases": [
+    "forest",
+    "poverty",
+    "rice"
+   ],
+   "why": "as Sentinel-2A."
+  },
+  "sentinel-2c": {
+   "cases": [
+    "forest",
+    "poverty",
+    "rice"
+   ],
+   "why": "as Sentinel-2A."
+  },
+  "landsat-8": {
+   "cases": [
+    "forest"
+   ],
+   "why": "forest reads Landsat (pipeline/config.py)."
+  },
+  "landsat-9": {
+   "cases": [
+    "forest"
+   ],
+   "why": "as Landsat 8."
+  },
+  "sentinel-5p": {
+   "cases": [
+    "haze"
+   ],
+   "why": "haze reads TROPOMI on Sentinel-5P (pipeline/config.py)."
+  },
+  "suomi-npp": {
+   "cases": [
+    "haze",
+    "airquality",
+    "nightlights",
+    "poverty",
+    "airasean",
+    "elnino"
+   ],
+   "why": "haze, air quality, night lights and poverty read VIIRS (pipeline configs); air-asean reads VIIRS fire detections from Suomi NPP only (FIRMS VIIRS_SNPP_SP and _NRT); El Nino's sea-temperature map, NOAA OISST v2.1, takes its satellite input from NOAA ACSPO SST, which uses VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C (ncei.noaa.gov OISST page and file headers; PO.DAAC L3S_LEO_DY-STAR-v2.81)."
+  },
+  "noaa-20": {
+   "cases": [
+    "nightlights",
+    "poverty",
+    "elnino"
+   ],
+   "why": "night lights and poverty read VIIRS on NOAA-20 (pipeline configs); El Nino through OISST's ACSPO input, as for Suomi NPP."
+  },
+  "noaa-21": {
+   "cases": [
+    "elnino"
+   ],
+   "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C."
+  },
+  "metop-b": {
+   "cases": [
+    "elnino"
+   ],
+   "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C."
+  },
+  "metop-c": {
+   "cases": [
+    "elnino"
+   ],
+   "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C."
+  },
+  "terra": {
+   "cases": [
+    "haze",
+    "rice"
+   ],
+   "why": "haze and rice read MODIS (pipeline configs)."
+  },
+  "aqua": {
+   "cases": [
+    "haze",
+    "rice"
+   ],
+   "why": "as Terra."
+  },
+  "gpm-core-observatory": {
+   "cases": [
+    "riceasean"
+   ],
+   "why": "Rice Season Watch reads CHIRPS v3 daily, whose preliminary days are split from pentad totals using IMERG Late; GPM's core satellite anchors IMERG."
+  },
+  "himawari-9": {
+   "cases": [],
+   "why": "no published case reads Himawari data; listed so the empty answer is a recorded one."
+  }
+ }
 }

@@ -3,7 +3,7 @@
 // Regenerate with:
 //   python3 openstudy/tools/satellites/build.py --inventory <inventory.json> [--reader <reader.json>]
 // and check it is current with --check. Built from the checked satellite inventory (built
-// 2026-10-02, sha256 22a9c4aa5d14, 192 entries citing 1307 distinct sources: the agencies' own
+// 2026-10-02, sha256 cfb10809001c, 192 entries citing 1307 distinct sources: the agencies' own
 // pages, WMO OSCAR, the CEOS database and CelesTrak) and no reader.json yet, so no reader lines.
 // Corrections go into those files, then this is re-run. The only hand-kept inputs are
 // openstudy/tools/satellites/cases.json (which of our cases read which satellite, with the
@@ -87,39 +87,48 @@ export const ACCESS = {
 const CASE = {
   "rice": {
     "href": "/rice/plain/",
-    "title": "Java's rice harvest, read from radar"
+    "title": "Java's rice harvest, read from radar",
+    "short": "Rice"
   },
   "forest": {
     "href": "/forest/plain/",
-    "title": "A clearing alert near a palm oil mill"
+    "title": "A clearing alert near a palm oil mill",
+    "short": "Forest"
   },
   "poverty": {
     "href": "/poverty/plain/",
-    "title": "Can you see poverty from space?"
+    "title": "Can you see poverty from space?",
+    "short": "Poverty"
   },
   "haze": {
     "href": "/haze/plain/",
-    "title": "Who caused the haze?"
+    "title": "Who caused the haze?",
+    "short": "Haze"
   },
   "airquality": {
     "href": "/airquality/plain/",
-    "title": "Is the air where you live being measured?"
+    "title": "Is the air where you live being measured?",
+    "short": "Air quality"
   },
   "nightlights": {
     "href": "/nightlights/plain/",
-    "title": "Is your night getting brighter?"
+    "title": "Is your night getting brighter?",
+    "short": "Night lights"
   },
   "riceasean": {
     "href": "/riceasean/plain/",
-    "title": "Rice Season Watch: when the rains start in five rice regions"
+    "title": "Rice Season Watch: when the rains start in five rice regions",
+    "short": "Rice Season Watch"
   },
   "airasean": {
     "href": "/airasean/plain/",
-    "title": "Air across ASEAN: estimating daily PM2.5 beyond Thailand"
+    "title": "Air across ASEAN: estimating daily PM2.5 beyond Thailand",
+    "short": "Air across ASEAN"
   },
   "elnino": {
     "href": "/elnino/plain/",
-    "title": "El Niño and Indonesia's rice: the sea-temperature map"
+    "title": "El Niño and Indonesia's rice: the sea-temperature map",
+    "short": "El Niño"
   }
 };
 
@@ -2008,6 +2017,7 @@ export const SATELLITES = {
     "id": "tempo",
     "name": "TEMPO",
     "list": "operating",
+    "host": "Intelsat 40E",
     "family": "air",
     "families": [
       "air"
@@ -3568,7 +3578,7 @@ export const UPCOMING = [
 
 export const INVENTORY = {
   "built": "2026-10-02",
-  "sha256": "22a9c4aa5d14",
+  "sha256": "cfb10809001c",
   "entries": 192,
   "sources": 1307,
   "operating": 116,

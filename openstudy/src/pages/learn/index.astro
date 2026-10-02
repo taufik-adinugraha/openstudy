@@ -9,7 +9,7 @@
 // picture of it on the right.
 import Page from "../../layouts/Page.astro";
 import ORBITS from "../../data/orbits.json";
-import { SATELLITES, FAMILIES, ORDER } from "../../data/satellites.js";
+import { SATELLITES, FAMILIES, ORDER, CASE } from "../../data/satellites.js";
 import { stripSpan } from "../../scripts/learn/strip.js";
 
 // The lesson's globe draws every satellite it has an element set for; the count says so.
@@ -30,7 +30,8 @@ const LESSONS = [
     title: "Where satellites are",
     play: `${N_DRAWN} real satellites on a turning globe: every Earth-observing satellite with free public data. Pick one, speed up time and watch it paint the strip of ground it records.`,
     learn: "Why Sentinel-2 always crosses Indonesia at half past ten, why radar looks sideways, and why some volcanoes are almost never seen.",
-    cases: "Rice, forest, poverty, haze, air quality, night lights" },
+    // The cases that read these satellites, from the same register the lesson links to.
+    cases: Object.values(CASE).map((c) => c.short).join(", ") },
   { href: "/learn/trees/", viz: "trees", kind: "Models", title: "A tree of questions",
     play: "A boosted-tree model trains in your browser on points you can see. Change its step size, its trees, its leaves and its bins, and watch what each one does.",
     learn: "How a tree chooses its questions, why hundreds of small trees that correct each other beat one big one, what makes LightGBM fast, and where trees fail.",
