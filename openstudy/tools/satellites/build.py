@@ -431,13 +431,25 @@ def leaves(v, path=""):
         yield path, v
 
 
+# Reader lines (reader.json) are written for readers and may attribute a claim to the agency that
+# makes it ("EUMETSAT says it will operate until 2027"); research text may not. So the generic
+# "<Name> says/lists/gives" pattern applies to research-derived strings only. Database names
+# (OSCAR, CEOS, CelesTrak, SATCAT, CMR) stay banned everywhere: they are where we looked, not who said it.
+ATTRIBUTION = r"\b[A-Z][A-Za-z.+]{2,} (?:also )?(?:describes|says|lists|gives|notes|reports)\b"
+READER_KEYS = ("Line", "uses")
+
+
 def scan(data) -> list[str]:
     pats = gate_patterns() + [(r, "inventory research note") for r in NOTE_RES]
     hits = []
     for path, s in leaves(data):
         if path.endswith((".url", ".href", ".id")):
             continue
+        last = re.sub(r"\[\d+\]$", "", path.rsplit(".", 1)[-1])
+        reader = last.endswith(READER_KEYS)
         for rx, why in pats:
+            if reader and rx.pattern == ATTRIBUTION:
+                continue
             m = rx.search(s)
             if m:
                 hits.append(f"{path}: {why}: …{s[max(0, m.start() - 40):m.end() + 40]}…")
