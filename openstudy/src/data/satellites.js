@@ -3,8 +3,8 @@
 // Regenerate with:
 //   python3 openstudy/tools/satellites/build.py --inventory <inventory.json> [--reader <reader.json>]
 // and check it is current with --check. Built from the checked satellite inventory (built
-// 2026-10-02, sha256 7b854c6fd55f, 192 entries citing 1307 distinct sources: the agencies' own
-// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 86093dac7d24, lines for 192 entries).
+// 2026-10-02, sha256 abbd89ec4eaf, 192 entries citing 1307 distinct sources: the agencies' own
+// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 0ea9e6a96def, lines for 192 entries).
 // Corrections go into those files, then this is re-run. The only hand-kept inputs are
 // openstudy/tools/satellites/cases.json (which of our cases read which satellite, with the
 // reason for each link) and, in build.py, the family names, blurbs and colours and the words
@@ -183,7 +183,7 @@ export const SATELLITES = {
           "label": "search.earthdata.nasa.gov"
         },
         "statusLabel": "extended mission",
-        "statusLine": "In an extended mission since early 2024; the newest data are from 29 September 2026.",
+        "statusLine": "In an extended mission since early 2024; the newest data are from 30 September 2026.",
         "endLine": "Approved through September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
         "accessLine": "Free with an account at NASA Earthdata.",
         "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
@@ -424,7 +424,7 @@ export const SATELLITES = {
       "label": "disc.gsfc.nasa.gov"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In good health in an extended mission, with data up to 1 October 2026, though NASA's 2027 budget request proposes ending it. With no orbit-keeping burns since early 2023, its equator crossing is drifting later.",
+    "statusLine": "In good health in an extended mission, with data up to 1 October 2026. NASA's 2027 budget request has no line for Aura, which the Planetary Society reads as a proposed end; NASA has not said so. With no orbit-keeping burns since early 2023, its equator crossing is drifting later.",
     "endLine": "NASA expects solar power to limit its life by mid-2028, perhaps later; its future also depends on the budget and on NASA's 2026 review of extended missions, whose results are not yet published.",
     "accessLine": "Free with an account at NASA Earthdata.",
     "orbitLine": "Sun-synchronous, now about 689 km up and drifting: built to cross the equator at about 13:45 local time heading north, it now crosses at about 14:47.",
@@ -433,8 +433,8 @@ export const SATELLITES = {
     "swath": 2600,
     "daylightOnly": true,
     "altKm": 689,
-    "incDeg": 98.2,
-    "periodMin": 98.8
+    "incDeg": 98.35,
+    "periodMin": 98.53
   },
   28912: {
     "id": "meteosat-9",
@@ -679,12 +679,12 @@ export const SATELLITES = {
     "statusLine": "NOAA stops delivering its data at 13:00 UTC on 2 November 2026 and points users to NOAA-21 and NOAA-20. Its infrared sounder stopped on 23 December 2025, and spacecraft faults interrupted data several times in 2026.",
     "endLine": "NOAA ends data delivery at 13:00 UTC on 2 November 2026; no date for switching off the spacecraft has been given.",
     "accessLine": "Free, no account: NOAA's open data on Amazon Web Services, Google Cloud and Azure. Some products are kept there only 90 days; NOAA CLASS keeps the full archive.",
-    "orbitLine": "Sun-synchronous, about 824 km up, crossing the equator at 13:25 local time, heading north.",
+    "orbitLine": "Sun-synchronous, about 824 km up; built to cross the equator at 13:25 local time heading north, it now crosses at about 13:38.",
     "owner": "NASA and NOAA",
     "operator": "NOAA",
     "swath": 3000,
     "altKm": 824,
-    "incDeg": 98.7,
+    "incDeg": 98.8,
     "periodMin": 101.44,
     "cases": [
       "haze",
@@ -711,7 +711,7 @@ export const SATELLITES = {
       "label": "gportal.jaxa.jp"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working well past its 5-year design life. Since 2 September 2026 JAXA delivers its main products 4 times a day instead of 14-15, so they are no longer near real time, and NOAA switched to the newer AMSR3 that day.",
+    "statusLine": "Working well past its 5-year design life. Since 2 September 2026 JAXA delivers its Level 1 products, and its snow-depth and soil-moisture products, 4 times a day instead of 14 to 15; its other products are unchanged. NOAA switched to the newer AMSR3 that day.",
     "endLine": "No end date announced; its design life was 5 years.",
     "accessLine": "Free with an account at JAXA's G-Portal, for any use including commercial, with credit to JAXA.",
     "orbitLine": "Sun-synchronous, about 700 km up, crossing the equator at 13:30 local time, heading north.",
@@ -742,7 +742,7 @@ export const SATELLITES = {
     "statusLine": "Still runs the full-disc service at 0° alongside Meteosat-12, until the end of March 2027; then it becomes the backup.",
     "endLine": "Routine service ends at the end of March 2027, when it becomes the backup; it is expected to last until 2030 or later.",
     "accessLine": "Free from the EUMETSAT Data Store with an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
-    "orbitLine": "Fixed over the equator at 0° longitude, about 35,800 km up.",
+    "orbitLine": "Over the equator at 0° longitude, about 35,800 km up; its orbit is now tilted about 4.9°, so each day it swings that far north and south of the equator.",
     "owner": "EUMETSAT, developed with ESA",
     "operator": "EUMETSAT",
     "altKm": {
@@ -1050,7 +1050,7 @@ export const SATELLITES = {
       "label": "nsidc.org"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission, working on its radiometer alone since its radar failed on 7 July 2015; data run to 1 October 2026. Products from 14 May to 28 July 2026 had a location error and are being reprocessed.",
+    "statusLine": "In an extended mission, working on its radiometer alone since its radar failed on 7 July 2015; data run to 1 October 2026. Its standard products from 14 May to 28 July 2026 had a location error and are being reprocessed.",
     "endLine": "No end date announced; its future depends on NASA's 2026 review of extended missions, whose results are not yet published.",
     "accessLine": "Free with an account at NASA Earthdata.",
     "orbitLine": "Sun-synchronous, about 685 km up, crossing the equator at 6 a.m. local time heading south and 6 p.m. heading north.",
@@ -1113,7 +1113,7 @@ export const SATELLITES = {
     "statusLine": "Runs the rapid-scan service, imaging Europe and North Africa every 5 minutes. MTG-I2, launched on 27 August 2026, is due to take this over from late 2027, with Meteosat-11 as its backup.",
     "endLine": "No end date announced; expected to last until 2033 or later.",
     "accessLine": "Free from the EUMETSAT Data Store with an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
-    "orbitLine": "Fixed over the equator at 9.5° E, about 35,800 km up.",
+    "orbitLine": "Over the equator at 9.5° E, about 35,800 km up; its orbit is now tilted about 3.5°, so each day it swings that far north and south of the equator.",
     "owner": "EUMETSAT, developed with ESA",
     "operator": "EUMETSAT",
     "altKm": {
@@ -1257,7 +1257,7 @@ export const SATELLITES = {
     },
     "statusLabel": "operating",
     "statusLine": "Japan's main weather satellite. After imaging faults, Himawari-8 stood in between 12 October and 26 November 2025; the faults have been fixed.",
-    "endLine": "No end date announced; expected to last until 2034 or later. Its successor, Himawari-10, is due in 2030 at the earliest.",
+    "endLine": "JMA schedules its observations to end in Japan's 2030 fiscal year, which runs from April 2030 to March 2031. Its successor, Himawari-10, is due in 2030 at the earliest.",
     "accessLine": "Free, no account: NOAA's Himawari archive on Amazon Web Services.",
     "orbitLine": "Fixed over the equator at 140.7° E, about 35,800 km up.",
     "owner": "Japan Meteorological Agency",
@@ -1562,7 +1562,7 @@ export const SATELLITES = {
     "statusLine": "Working, with new data up to 2 October 2026 and only short gaps in 2026. Its methane product uses cloud data from Suomi NPP, which flies 3.5 minutes ahead of it and whose data NOAA ends on 2 November 2026.",
     "endLine": "No end date announced; designed for seven years and expected to last until September 2027.",
     "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
-    "orbitLine": "Sun-synchronous, about 824 km up, crossing the equator at about 13:30 local time, heading north.",
+    "orbitLine": "Sun-synchronous, about 824 km up; built to cross the equator at 13:30 local time heading north, it now crosses at about 13:43.",
     "owner": "European Union (Copernicus programme), developed by ESA with the Netherlands",
     "operator": "ESA",
     "swath": 2600,
@@ -1784,7 +1784,7 @@ export const SATELLITES = {
     },
     "statusLabel": "extended mission",
     "statusLine": "In an extended mission; standard products appear about two months after collection, and the newest cover 20 July 2026.",
-    "endLine": "No end date announced; expected to last until 2034 or later.",
+    "endLine": "No end date announced. NASA's approval ran through September 2026; its 2027 budget request supports continuing the mission, with funding set by NASA's 2026 review of extended missions.",
     "accessLine": "Free with an account at NASA Earthdata.",
     "orbitLine": "About 481 km up, in an orbit tilted 92° to the equator that reaches 88° N and S; it is not sun-synchronous.",
     "owner": "NASA",
@@ -1807,7 +1807,7 @@ export const SATELLITES = {
     "statusLabel": "operating",
     "statusLine": "Working; its winds have had repeated multi-day gaps from ground-segment faults, most recently on 28-29 September 2026.",
     "endLine": "No end date announced.",
-    "accessLine": "Only the wind products made from it by EUMETSAT's OSI SAF are free, with credit; China's own archive serves only Chinese citizens.",
+    "accessLine": "Only products made from it by others are free: its winds from EUMETSAT's OSI SAF, with credit, and its sea-surface heights from Copernicus Marine, with an account; China's own archive serves only Chinese citizens.",
     "orbitLine": "Sun-synchronous, about 972 km up, crossing the equator at 06:00 local time, heading south.",
     "owner": "China's National Satellite Ocean Application Service (NSOAS)",
     "operator": "National Satellite Ocean Application Service",
@@ -2374,7 +2374,7 @@ export const SATELLITES = {
       "label": "earthexplorer.usgs.gov"
     },
     "statusLabel": "operating",
-    "statusLine": "Working normally since 19 November 2025, after a brief break in imaging in October 2025.",
+    "statusLine": "Working normally since 24 October 2025, after a safehold stopped imaging from 17 to 22 October 2025.",
     "endLine": "No end date announced; expected to last until September 2031.",
     "accessLine": "Free with an account at USGS EarthExplorer, with no limits on use or sharing.",
     "orbitLine": "Sun-synchronous, about 705 km up, crossing the equator at 10:12 local time, heading south.",
@@ -2460,9 +2460,9 @@ export const SATELLITES = {
       "label": "planning.enmap.org"
     },
     "statusLabel": "operating",
-    "statusLine": "In its operational phase and still imaging, with images as recent as 1 September 2026.",
+    "statusLine": "In its operational phase and still imaging, with images as recent as 1 October 2026.",
     "endLine": "No end date announced; DLR planned at least five years of operation from its launch in April 2022.",
-    "accessLine": "Free, for commercial and non-commercial use, with an account at the EnMAP Instrument Planning Portal, but the data may not be sold, passed on or posted online in a form others can work with.",
+    "accessLine": "Free, for commercial and non-commercial use, with an account at the EnMAP Instrument Planning Portal, but the data may not be sold, passed to anyone outside your own affiliated users, or posted online in a form others can work with.",
     "orbitLine": "Sun-synchronous, about 653 km up, crossing the equator at 11:00 local time, heading south.",
     "owner": "Germany, with DLR administering the ownership",
     "operator": "DLR's German Space Operations Center",
@@ -2609,9 +2609,9 @@ export const SATELLITES = {
       "label": "electro.ntsomz.ru"
     },
     "statusLabel": "operating",
-    "statusLine": "Working normally at 165.8° E, one of four Elektro-L satellites in service; its images are offered only at 1080 by 1080 pixels.",
+    "statusLine": "Working normally at 165.8° E, one of four Elektro-L satellites in service.",
     "endLine": "No end date announced; expected to last until 2033 or later.",
-    "accessLine": "Only small colour JPEG images, 1080 pixels across, are free from the Roscosmos Elektro-L website; the calibrated measurements are not posted.",
+    "accessLine": "Only colour JPEG images are free from the Roscosmos Elektro-L website: 1080-pixel images from its download button, and full-resolution originals, 11136 pixels across, from its image archive, whose shared login is printed on the page; the calibrated measurements are not posted.",
     "orbitLine": "Fixed over the equator at 165.8° E, about 35,800 km up.",
     "owner": "Roscosmos and Roshydromet (Russia)",
     "operator": "Roscosmos and Roshydromet",
@@ -2696,7 +2696,7 @@ export const SATELLITES = {
     "access": "conditions",
     "statusLabel": "operating",
     "statusLine": "Working, with data up to 27 September 2026 on MUST's download site.",
-    "endLine": "No end date announced; expected to last until May 2035.",
+    "endLine": "No end date announced; designed to last more than five years.",
     "accessLine": "Free, but you need a real-name account with MUST, the data may not be passed to anyone else without MUST's permission, and each month's data come out at the end of the following month.",
     "orbitLine": "About 437 km up, in an orbit tilted 41° to the equator that is not sun-synchronous.",
     "owner": "China National Space Administration and the Macau SAR Government",
@@ -2718,7 +2718,7 @@ export const SATELLITES = {
     "access": "conditions",
     "statusLabel": "operating",
     "statusLine": "Working, with data up to 1 October 2026 on MUST's download site.",
-    "endLine": "No end date announced; expected to last until May 2035.",
+    "endLine": "No end date announced; designed to last more than five years.",
     "accessLine": "Free, but you need a real-name account with MUST, the data may not be passed to anyone else without MUST's permission, and each month's data come out at the end of the following month.",
     "orbitLine": "About 532 km up, in an orbit tilted 41° to the equator that is not sun-synchronous.",
     "owner": "China National Space Administration and the Macau SAR Government",
@@ -2937,7 +2937,7 @@ export const SATELLITES = {
     },
     "statusLabel": "operating",
     "statusLine": "Working. To save its moving parts, the broadband radiometer has observed only about 5 days in every 20 since mid-December 2025, which should keep it going until about May 2029.",
-    "endLine": "No end date announced; ESA expects it to last until 2034 or later.",
+    "endLine": "No end date announced; ESA says its fuel could last to 2034 or beyond, though its instruments may not: the radar is expected to last until at least 2030.",
     "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous, about 393 km up, crossing the equator at 14:00 local time, heading south.",
     "owner": "ESA and JAXA, jointly",
@@ -3044,10 +3044,10 @@ export const SATELLITES = {
       "label": "data.carbonmapper.org"
     },
     "statusLabel": "operating",
-    "statusLine": "Working; Carbon Mapper's public catalogue has plume detections from it dated 1 September 2026.",
+    "statusLine": "Working; Carbon Mapper's public catalogue has plume detections from it dated 2 September 2026.",
     "endLine": "No end date announced; expected to last until December 2029.",
-    "accessLine": "Free, but only for non-commercial use, with credit, under a revocable licence from Carbon Mapper; its other data are sold by Planet.",
-    "orbitLine": "Sun-synchronous, about 435 km up, crossing the equator at about 12:00 local time, heading south.",
+    "accessLine": "Free, but only for non-commercial work that helps cut greenhouse-gas emissions, with credit, under a revocable licence from Carbon Mapper; its other data are sold by Planet.",
+    "orbitLine": "Sun-synchronous, about 435 km up, crossing the equator at about 11:50 local time, heading south.",
     "owner": "Carbon Mapper Coalition; built and operated by Planet Labs",
     "operator": "Planet Labs",
     "swath": 18.6,
@@ -3176,7 +3176,7 @@ export const SATELLITES = {
       255,
       395
     ],
-    "look": "right",
+    "look": "left",
     "altKm": 666,
     "incDeg": 98.08,
     "periodMin": 98.12
@@ -3301,7 +3301,7 @@ export const SATELLITES = {
     "operator": "ISRO flies it; ISRO and NASA's Jet Propulsion Laboratory manage the project together",
     "swath": 242,
     "offset": [
-      425,
+      440,
       680
     ],
     "look": "left",
@@ -3506,11 +3506,11 @@ export const NOT_DRAWN = [
     "launched": "2015-02-11",
     "access": "registration",
     "data": {
-      "url": "https://doi.org/10.5067/EPIC/DSCOVR/L1B.004",
-      "label": "doi.org"
+      "url": "https://www.earthdata.nasa.gov/data/catalog/larc-cloud-dscovr-epic-l1b-4",
+      "label": "earthdata.nasa.gov"
     },
     "statusLabel": "operating",
-    "statusLine": "Its EPIC camera is working, with images up to 28 September 2026, after an outage from 15 July to 9 October 2025. No public data from its NISTAR radiometer are newer than 22 April 2025.",
+    "statusLine": "Its EPIC camera is working, with images up to 28 September 2026, after an outage from 15 July to 9 October 2025. The newest public data from its NISTAR radiometer are from 2 July 2025, and its calibrated NISTAR data end on 23 April 2025.",
     "endLine": "No end date announced; expected to last until December 2029.",
     "accessLine": "Free with an account at NASA Earthdata; EPIC's colour images are also open without an account on NASA's EPIC website.",
     "orbitLine": "1.5 million km away, between Earth and the Sun.",
@@ -3905,7 +3905,7 @@ export const RETIRED = [
     "accessLine": "Free with an account at the CloudSat Data Processing Center; the archive is moving to NASA Earthdata.",
     "orbitLine": "Flew a sun-synchronous orbit about 705 km up in the A-Train until February 2018, then about 688 km, crossing the equator at about 13:30 local time, heading north.",
     "owner": "NASA, with radar hardware from the Canadian Space Agency",
-    "operator": "NASA's Jet Propulsion Laboratory; Colorado State University processes the data",
+    "operator": "Flown for NASA from a U.S. Air Force (later Space Force) facility; NASA's Jet Propulsion Laboratory managed the mission, and Colorado State University processes the data",
     "endDate": "2023-12-20"
   },
   {
@@ -4070,7 +4070,7 @@ export const RETIRED = [
     "statusLabel": "retired",
     "statusLine": "Stopped after a technical fault on 29 March 2013, and the Canadian Space Agency ended the mission on 9 May 2013, after about 17 years against a 5-year design life. It is still in orbit.",
     "endLine": "Data stopped on 29 March 2013.",
-    "accessLine": "Free, no account: the whole archive on Amazon Web Services, under the Open Government Licence – Canada; Natural Resources Canada's EODMS also serves it.",
+    "accessLine": "Free, no account: about 570,000 processed images from 1996 to 2013 on Amazon Web Services, under the Open Government Licence – Canada; the full archive, raw data included, is at Natural Resources Canada's EODMS.",
     "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 798 km up, crossing the equator at 06:00 local time heading south; it is still in orbit.",
     "owner": "Government of Canada (Canadian Space Agency)",
     "operator": "Canadian Space Agency",
@@ -4144,7 +4144,7 @@ export const RETIRED = [
       "label": "dataspace.copernicus.eu"
     },
     "statusLabel": "retired",
-    "statusLine": "Failed on 23 December 2021 and was declared lost on 3 August 2022. After its orbit was lowered it was passivated on 12 September 2024, and ESA expects it to re-enter in about 24 years.",
+    "statusLine": "Failed on 23 December 2021; ESA and the European Commission declared the end of its mission on 3 August 2022. After its orbit was lowered it was passivated on 12 September 2024, and ESA expects it to re-enter in about 24 years.",
     "endLine": "Data stopped on 23 December 2021, when the radar's power supply failed.",
     "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
     "orbitLine": "Flew a sun-synchronous orbit about 693 km up, crossing the equator at 18:00 local time heading north, 180° from Sentinel-1A; it was lowered to about 558 by 579 km for disposal.",
@@ -4400,7 +4400,7 @@ export const RETIRED = [
     "statusLine": "Decommissioned in an emergency at 17:40 UTC on 6 June 2025, after its last transmitter failed; it remains in orbit.",
     "endLine": "Data stopped on 6 June 2025; NOAA had told users on 2 June 2025 to stop using its products.",
     "accessLine": "Free with an account at NOAA CLASS for imager data; NCEI's microwave records need no account.",
-    "orbitLine": "Flew a sun-synchronous orbit about 854 km up, crossing the equator at about 10:34 local time, heading south; it remains in orbit.",
+    "orbitLine": "Flew a sun-synchronous orbit about 854 km up; its equator crossing drifted from about 13:30 heading north at launch to about 10:47 heading south by January 2024. It remains in orbit.",
     "owner": "NOAA",
     "operator": "NOAA; in its last years Parsons flew it for NOAA",
     "endDate": "2025-06-06"
@@ -4533,10 +4533,10 @@ export const RETIRED = [
       "label": "methanesat.org"
     },
     "statusLabel": "retired",
-    "statusLine": "Lost: contact failed on 20 June 2025 and the satellite lost power. Its year of data continues to be released as a public preview on Google Earth Engine and Google Cloud.",
+    "statusLine": "Lost: contact failed on 20 June 2025 and the satellite lost power. Its data from May 2024 to mid-June 2025 are available as a public preview on Google Earth Engine and Google Cloud.",
     "endLine": "Data stopped on 20 June 2025, when contact was lost.",
-    "accessLine": "Free, but only on request: MethaneSAT decides who gets access, and the raw maps may not be passed on; its web viewer is open to all.",
-    "orbitLine": "Flew a sun-synchronous orbit about 590 km up, crossing the equator at 13:00 local time, heading south.",
+    "accessLine": "Free on request for research and non-commercial users, but MethaneSAT decides who gets access and the raw maps may not be passed on; commercial users pay for Earth Engine, and Google Cloud downloads carry egress fees. Its web viewer is open to all.",
+    "orbitLine": "Flew a sun-synchronous orbit about 590 km up, crossing the equator in the early afternoon, heading south.",
     "owner": "MethaneSAT LLC, a subsidiary of the Environmental Defense Fund",
     "operator": "MethaneSAT LLC",
     "endDate": "2025-06-20"
@@ -4576,7 +4576,7 @@ export const RETIRED = [
     "statusLine": "Ended on 30 April 2026 after 25 years and re-entered the atmosphere on 3 August 2026.",
     "endLine": "Data stopped on 30 April 2026.",
     "accessLine": "Free, no account: its OSIRIS data from the University of Saskatchewan, with a shared login printed on the data page.",
-    "orbitLine": "Flew a sun-synchronous orbit about 570 km up, crossing the equator at 18:00 local time heading north; it re-entered in 2026.",
+    "orbitLine": "Flew a sun-synchronous orbit that started about 610 km up and had sunk to about 450 km by 2025, crossing the equator at 18:00 local time heading north; it re-entered in 2026.",
     "owner": "Sweden, with Canada, France and Finland; ESA supported it",
     "operator": "Swedish Space Corporation (SSC)",
     "endDate": "2026-04-30"
@@ -4589,7 +4589,7 @@ export const RETIRED = [
     "launched": "2018-08-22",
     "access": "conditions",
     "statusLabel": "retired",
-    "statusLine": "Retired on 30 April 2023 and steered to re-enter over Antarctica on 28 July 2023, the first assisted re-entry of its kind.",
+    "statusLine": "Retired on 30 April 2023 and guided down in the first assisted re-entry of its kind; it re-entered above Antarctica on 28 July 2023.",
     "endLine": "Data stopped on 5 July 2023, at the end of its end-of-life tests.",
     "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms. Registration needs an institutional e-mail address.",
     "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 320 km up, crossing the equator at 06:00 local time heading south; it re-entered in 2023.",
@@ -4942,7 +4942,7 @@ export const UPCOMING = [
 
 export const INVENTORY = {
   "built": "2026-10-02",
-  "sha256": "7b854c6fd55f",
+  "sha256": "abbd89ec4eaf",
   "entries": 192,
   "sources": 1307,
   "operating": 116,
@@ -4950,7 +4950,7 @@ export const INVENTORY = {
   "upcoming": 14,
   "reader": {
     "entries": 192,
-    "sha256": "86093dac7d24"
+    "sha256": "0ea9e6a96def"
   }
 };
 

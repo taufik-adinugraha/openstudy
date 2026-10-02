@@ -75,3 +75,24 @@ Live as of 241f021. Already fixed: the five false case links (Terra, Aqua, S5P, 
 - gedi swath 4.2 km overstates: eight tracks 600 m apart with ~25 m footprints. Give no swath, as for ICESat-2.
 - "Free" is unsupported for TRITON and MSS-1A (no source says free, though none mentions a fee). cygnss-fm01's own newest L1 file is 28 Sep 2026.
 - triton crossing ~10:59 descending (OSCAR's 10:00 is out of date).
+
+## APPLIED 2026-10-02 (simple one-line fixes, owner approved; post_review.py, 30 corrections)
+aura (budget wording, orbit numbers), dscovr (data link, NISTAR dates), himawari-9 (JMA schedule to FY2030),
+elektro-l-no-4 (full-resolution archive), landsat-9 (24 Oct 2025), suomi-npp (crossing 13:38, inc 98.8),
+sentinel-5p (13:43), enmap (1 Oct 2026; licence wording), emit (30 Sep 2026), tanager-1 (2 Sep; purpose limit;
+11:50), gcom-w (notice 1497 scope), smap (standard products), hy-2b (Copernicus Marine heights), mss-1a/1b
+(design life), earthcare (fuel vs instruments), icesat-2 (FY2026 approval), meteosat-10/11 (tilt), nisar
+(offset 440-680, look left), biomass (look left; strip WIDTH still pending), sentinel-1c/1d (look right),
+sentinel-1b (end of mission, not lost), cloudsat (operator), radarsat-1 (570,000 images on AWS), methanesat
+(status, access, early-afternoon crossing), noaa-18 (crossing drift), odin (orbit sank 610 to 450 km), aeolus
+(assisted re-entry wording). Page text: "whose data anyone can get free, at least in part" (no "every/all"),
+"imaging radar", "many ... sun-synchronous", the Jakarta port worked example without the study framing, the
+rice-case sentence generalised, typed Terra/Aqua times removed, the smoke caption computed from the grid.
+
+## Still open from batch E (retired)
+- The retired list's "Ended <date>" label: GOES-16 is a working backup ("On-Orbit Storage"). Relabel the section
+  "No longer sending data" and show "Data stopped <date>" where end.date is the data stop (not for DMSP F13, whose
+  end.date is its 2015 break-up).
+- cloudsat access: the data centre's 27 Sep 2026 cutoff has passed, but there is no Earthdata Cloud collection yet.
+  Re-check and switch the link.
+- dmsp-f13 fragments: GCAT 120 in orbit vs CelesTrak 122 (relayed); fine as is.

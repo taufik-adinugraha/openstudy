@@ -21,12 +21,15 @@ import Page from "../../layouts/Page.astro";
 import ORBITS from "../../data/orbits.json";
 import VOLC from "../../data/volcano-passes-2025.json";
 import COAST from "../../data/indonesia-coast.json";
+import AERO from "../../data/aerosol-2026-09-05.json";
 import { SATELLITES, FAMILIES, CASE, ORDER, NOT_DRAWN, RETIRED, UPCOMING, INVENTORY } from "../../data/satellites.js";
 import { stripSpan } from "../../scripts/learn/strip.js";
 import { partsOf, accessText, statusText, dateText, awayText } from "../../scripts/learn/sat-text.js";
 
 // ── height and speed from mean motion (near-circular orbits, so a is enough) ──
 const MU = 398600.4418, R = 6371;
+// the aerosol figure's caption quotes the grid it draws
+const AER_MAX = Math.max(...AERO.grid.flat().filter((v) => typeof v === "number"));
 const tleOf = (id) => ORBITS.sats.find((x) => x.id === id);
 function orbitOf(id) {
   const s = tleOf(id);
@@ -141,7 +144,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
 
 <Page
   title="Where satellites are"
-  description={`A true simulation of all ${N_DRAWN} Earth-observing satellites with free public data: real orbits, the Earth turning beneath them, the strips they record, how to get each one's data, and when and how often each passes over any place you pick.`}
+  description={`A true simulation of ${N_DRAWN} Earth-observing satellites whose data anyone can get free, at least in part: real orbits, the Earth turning beneath them, the strips they record, how to get each one's data, and when and how often each passes over any place you pick.`}
   current="/learn/"
 >
   <section class="sim" id="sim" aria-label="Satellite simulation"
@@ -209,7 +212,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       <div class="caption" id="caption" aria-live="polite">
         <p class="cap-k" id="cap-k">The idea</p>
         <p class="cap-h" id="cap-h">A satellite doesn't fly over Jakarta. Jakarta turns underneath it.</p>
-        <p class="cap-s" id="cap-s">Every dot is a real satellite, where it is right now: all {N_DRAWN} with free public data, the {CASE_IDS.length} our cases read named. Take the tour for a two-minute walk through, or explore on your own.</p>
+        <p class="cap-s" id="cap-s">Every dot is a real satellite, where it is right now: {N_DRAWN} whose data anyone can get free, at least in part. The {CASE_IDS.length} our cases read are named. Take the tour for a two-minute walk through, or explore on your own.</p>
         <div class="cap-nav" id="cap-nav" hidden>
           <button type="button" id="tour-back">Back</button>
           <span class="dots" id="tour-dots"></span>
@@ -299,8 +302,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     <div class="col">
       <h2>Sentinel-2 crosses Indonesia at about half past ten, every single day</h2>
       <p class="note">
-        Most of these satellites circle from pole to pole on an orbit that slowly turns,
-        exactly once a year. That keeps it at the same angle to the sun, so every pass over
+        Many Earth-observing satellites circle from pole to pole on an orbit that slowly turns,
+        exactly once a year: a sun-synchronous orbit. That keeps it at the same angle to the sun, so every pass over
         a place comes at the same local time. The time is chosen. The cameras cross in
         mid-morning, when the light is good and before the tropical afternoon clouds build.
         The radar pair rides the line between day and night, crossing at dawn and dusk:
@@ -319,8 +322,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       <p class="note">
         {GPM ? "Three rows" : "Two rows"} break the pattern, and each is telling. <b>Terra and Aqua</b> were built to
         cross at 10:30 and 13:30. Holding that time takes small engine burns, and both have
-        stopped making them. Terra now crosses around 08:35 and Aqua around 15:40, and both
-        keep drifting.{GPM && <> <b>GPM Core Observatory</b> never kept one time: its orbit is
+        stopped making them, so Terra now crosses well before 10:30 and Aqua well after 13:30,
+        and both keep drifting.{GPM && <> <b>GPM Core Observatory</b> never kept one time: its orbit is
         tilted {fmt(GPM.inc, 0)}° to the equator instead of passing near the poles, so its
         crossing time slides through the day.</>} <b>Himawari</b> has no ticks at all. It never
         passes, because it never leaves.
@@ -380,7 +383,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
         A narrow strip means sharp detail but long waits: Landsat sees a strip {fmt(L8_SWATH)} km wide,
         about one-sixth the length of Java. A wide strip means a daily look, but at coarse
         detail: VIIRS takes in more than half of Indonesia's width in one pass. Sentinel-1 is the odd one out.
-        Radar has to look sideways — pointed straight down, echoes from the left and right
+        An imaging radar has to look sideways — pointed straight down, echoes from the left and right
         would arrive at the same moment and couldn't be told apart — so its strip runs beside
         its path, not beneath it. Each radar looks to its own side: Sentinel-1 to the {SATELLITES[62261]?.look}
         of its path, NISAR to the {SATELLITES[65053]?.look}.
@@ -455,8 +458,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
           <figcaption>
             <b>The air, 5 September 2026.</b> Sentinel-5P at 06:34 UTC. Each cell holds one
             number: how strongly that column of air absorbed ultraviolet light. Near zero is
-            clean air. Farm and forest smoke over Borneo reads around 3 to 5. The Anak
-            Krakatau eruption, the small spot in the Sunda Strait, reached 12.5.
+            clean air. The Anak Krakatau eruption, the small spot in the Sunda Strait, reached
+            {fmt(AER_MAX, 1)}.
             A few raw values: <code id="aer-sample">…</code>
           </figcaption>
         </figure>
@@ -464,8 +467,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
 
       <h3>From download to finding: one worked example</h3>
       <p class="note">
-        The radar picture above came from a study of ships waiting outside Jakarta's port.
-        These are its real steps, in order, with the real numbers.
+        The radar picture above shows ships waiting outside Jakarta's port. This is how
+        anyone could count them from the public archive, step by step, with the real numbers.
       </p>
       <ol class="steps">
         <li><b>Find.</b> Search the public archive by place and date: 177 radar scenes of the port between January 2023 and August 2026.</li>
@@ -473,7 +476,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
         <li><b>Convert.</b> Turn echo strength into decibels, a scale where every step of 10 means ten times stronger. The sea sits at −16.8.</li>
         <li><b>Detect.</b> Mark anything at least 10 dB brighter than the sea and three pixels or larger. That gives 193 targets.</li>
         <li><b>Check.</b> Repeat on five passes twelve days apart. 27 targets appear every time, in the same spot. Ships leave; fish farms and platforms don't. Those 27 are removed.</li>
-        <li><b>Admit the limit.</b> What remains is still not a count of cargo ships: tugs and fishing boats echo just as brightly. That is why the study was never published as a finding.</li>
+        <li><b>Admit the limit.</b> What remains is still not a count of cargo ships: tugs and fishing boats echo just as brightly.</li>
       </ol>
     </div>
   </section>
@@ -522,9 +525,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
         Cloud cover here is for the whole scene, which is how the archives report it. A summit
         can poke through a cloudy scene, or hide under the one cloud on a clear one.
         Lewotobi, in drier East Nusa Tenggara, gets far more clear days than Anak Krakatau in
-        the Sunda Strait. This is also why our rice case reads radar rather than photographs:
-        Java's wet season is exactly when the rice grows, and exactly when the cameras see
-        least.
+        the Sunda Strait. This is why crop monitoring in the wet tropics leans on radar:
+        the wet season is when crops grow, and when cameras see least.
       </p>
     </div>
   </section>
@@ -551,7 +553,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       <p class="tcount" id="tcount" aria-live="polite">Showing all {ROWS.length}.</p>
       <div class="tablewrap">
         <table class="owners" id="owners-table">
-          <caption class="vh">Every operating Earth-observing satellite with free public data: status, launch date and how to get its data</caption>
+          <caption class="vh">Operating Earth-observing satellites whose data anyone can get free, at least in part: status, launch date and how to get the data</caption>
           <thead><tr><th scope="col">Satellite</th>{HAS_OWNER && <th scope="col">Owner</th>}{HAS_OPERATOR && <th scope="col">Flown by</th>}<th scope="col">Launched</th><th scope="col">Data</th></tr></thead>
           <tbody>
             {ROWS.map((r) => (
@@ -1134,7 +1136,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   // ── captions ──
   const N_CASE = () => [...present].filter(usedByCases).length;
   const defaultCap = () => ["The idea", "A satellite doesn't fly over Jakarta. Jakarta turns underneath it.",
-    `Every dot is a real satellite, where it is right now: all ${present.size} with free public data, the ${N_CASE()} our cases read named. Take the tour for a two-minute walk through, or explore on your own.`];
+    `Every dot is a real satellite, where it is right now: ${present.size} whose data anyone can get free, at least in part. The ${N_CASE()} our cases read are named. Take the tour for a two-minute walk through, or explore on your own.`];
   function caption(k, h, s) { $("#cap-k").textContent = k; $("#cap-h").textContent = h; $("#cap-s").textContent = s ?? ""; }
 
   // ── time ──
@@ -1588,7 +1590,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   // ── the tour: a fixed sequence of steps, each a caption and a move ──
   const S2B_SWATH = SATELLITES[S2B]?.swath, S1_OFF = SATELLITES[S1C]?.offset ?? [];
   const STEPS = [
-    { k: "Orbit", h: () => `${present.size} satellites with free public data.`,
+    { k: "Orbit", h: () => `${present.size} satellites whose data anyone can get free, at least in part.`,
       s: () => `Each glowing dot is a real satellite, where it is right now; the ${N_CASE()} named ones carry the data behind our cases. ${MOST_POLAR ? "Most" : "Many"} circle from pole to pole about every ${LEO_PERIOD} minutes, ${LEO_MIN}–${LEO_MAX} km up.`,
       go: () => { setMode("free"); sim?.select(null); sim?.view("wide"); setSpeed(60); }, ms: 14000 },
     { k: "The turn", h: "The rings stay put. The Earth turns underneath.",
@@ -1597,7 +1599,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     { k: "One strip", h: "Each pass records one strip of ground.",
       s: () => `Sentinel-2B's camera sees a strip ${S2B_SWATH} km wide. On the night side the strip stops, because a camera needs sunlight.`,
       go: () => { sim?.select(S2B); setSpeed(600); }, ms: 16000 },
-    { k: "Sideways", h: "Radar looks sideways.",
+    { k: "Sideways", h: "Imaging radar looks sideways.",
       s: () => `Sentinel-1C's strip runs ${S1_OFF[0]} to ${S1_OFF[1]} km to one side of its path. It brings its own signal, so darkness and cloud don't stop it.`,
       go: () => { sim?.select(S1C); setSpeed(600); }, ms: 16000 },
     { k: "Same time", h: "Sentinel-2 crosses Indonesia at about half past ten, every day.",
@@ -1662,7 +1664,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     const selId = snap?.selected?.id ?? selectedId, sel = SATELLITES[selId];
     const shown = [...visibleIds].map((id) => SATELLITES[id]?.name).filter(Boolean);
     const lines = [
-      `Lesson: "Where satellites are" (/learn/orbits/), a live globe of ${present.size} real satellites on today's orbits: every operating Earth-observing satellite with free public data. The ${N_CASE()} that our cases read carry names on the globe; the rest are dots.`,
+      `Lesson: "Where satellites are" (/learn/orbits/), a live globe of ${present.size} real satellites on today's orbits: operating Earth-observing satellites whose data anyone can get free, at least in part. The ${N_CASE()} that our cases read carry names on the globe; the rest are dots.`,
       `Mode: ${MODE_TEXT[mode] ?? mode}. Clock: ${$("#pill-time").textContent}. Pin: ${pin.name || placeText()}` +
         (snap ? `, ${hhmm(snap.pin.lst)} local time, ${snap.pin.lit ? "daylight" : "night"}.` : "."),
       `Caption on screen: ${$("#cap-k").textContent}. ${$("#cap-h").textContent} ${$("#cap-s").textContent}`,
