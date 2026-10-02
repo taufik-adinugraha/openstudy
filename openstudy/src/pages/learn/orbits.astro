@@ -312,7 +312,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
         <div class="tw"><svg id="lst" viewBox="0 0 900 440" role="img"
           aria-label="Local time of each satellite's passes over Indonesia during one week"></svg></div>
         <figcaption>Every pass over Indonesia in the coming week by the {CASE_IDS.length} satellites
-          our cases read, and Himawari, by local solar time. Each tick is one pass; a satellite
+          our cases read, Terra and Aqua, and Himawari, by local solar time. Each tick is one pass; a satellite
           whose ticks pile into one spot comes back at the same hour every day.
           <span id="lst-status">Calculating from the orbits…</span></figcaption>
       </figure>
@@ -418,7 +418,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       <p class="note">
         Sixteen days, which is one full repeat for Landsat, so even the slowest pattern
         completes. A tick means Jakarta was inside the strip, and in daylight for the
-        instruments that need it. The rows are the satellites our cases read; the globe's
+        instruments that need it. The rows are the satellites our cases read, with Terra and Aqua; the globe's
         panel counts any other place, for whichever satellites are shown.
       </p>
       <figure class="fig">
@@ -1100,6 +1100,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   const FAM_KEYS = Object.keys(FAMILIES);
   const LABEL_MAX = 20;
   const usedByCases = (id) => !!SATELLITES[id]?.cases?.length;
+  const LESSON_EXAMPLES = [25994, 27424];   // Terra, Aqua: the lesson's drifting orbits, read by no case
   const high = (id) => isHigh(SATELLITES[id]);
   const hasStrip = (id) => !!stripSpan(SATELLITES[id]);
   const HAY = Object.fromEntries(ORDER.map((id) => {
@@ -1943,7 +1944,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       if (charted) return; charted = true; io.disconnect();
       const start = Date.now(), days = 16;
       computeLooks(orbitsData, {
-        startMs: start, passDays: 7, lookDays: days, target: [-6.2, 106.85], ids: [...present].filter(usedByCases),
+        startMs: start, passDays: 7, lookDays: days, target: [-6.2, 106.85], ids: [...present].filter((id) => usedByCases(id) || LESSON_EXAMPLES.includes(id)),
         onProgress: (p) => { $("#lst-status").textContent = $("#looks-status").textContent = `Calculating from the orbits… ${Math.round(p * 100)}%`; },
         onDone: (res) => {
           drawLst(res); drawLooks(res, start, days);

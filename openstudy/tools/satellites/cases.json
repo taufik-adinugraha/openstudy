@@ -64,27 +64,23 @@
   },
   "sentinel-2a": {
    "cases": [
-    "forest",
     "poverty",
     "rice"
    ],
-   "why": "forest, poverty and rice read Sentinel-2 (each case's pipeline/config.py)."
+   "why": "rice counts usable Sentinel-2 scenes per month (rice-security/pipeline/ingest_climate.py); poverty's land-cover shares come from ESA WorldCover 2021 (poverty-map/pipeline/ingest.py, 'worldcover'), a map made from Sentinel-1 and Sentinel-2 data of 2021. forest's Sentinel-2 stage is an unbuilt stub (forest-watch/pipeline/chips.py), so forest is not linked. Corrected 2026-10-02."
   },
   "sentinel-2b": {
    "cases": [
-    "forest",
     "poverty",
     "rice"
    ],
-   "why": "as Sentinel-2A."
+   "why": "As Sentinel-2A: rice's scene counts, and poverty through ESA WorldCover 2021. Corrected 2026-10-02."
   },
   "sentinel-2c": {
    "cases": [
-    "forest",
-    "poverty",
     "rice"
    ],
-   "why": "as Sentinel-2A."
+   "why": "rice's Sentinel-2 scene counts run to 2025. Not poverty: ESA WorldCover 2021 predates Sentinel-2C's launch (5 September 2024). Corrected 2026-10-02."
   },
   "landsat-8": {
    "cases": [
@@ -99,10 +95,8 @@
    "why": "as Landsat 8."
   },
   "sentinel-5p": {
-   "cases": [
-    "haze"
-   ],
-   "why": "haze reads TROPOMI on Sentinel-5P (pipeline/config.py)."
+   "cases": [],
+   "why": "haze holds the Sentinel-5P aerosol product back ('NOT USED in this build', fire-haze/pipeline/validate.py; stated on its dashboard). No published case reads it. Corrected 2026-10-02."
   },
   "suomi-npp": {
    "cases": [
@@ -142,18 +136,12 @@
    "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C."
   },
   "terra": {
-   "cases": [
-    "haze",
-    "rice"
-   ],
-   "why": "haze and rice read MODIS (pipeline configs)."
+   "cases": [],
+   "why": "No published case reads MODIS. rice keeps MODIS phenology as an unused cross-check (rice-security README, decision 10); haze fetches only VIIRS fire detections (fire-haze/pipeline/ingest_fires.py). Corrected 2026-10-02: the earlier link cited only pipeline configs."
   },
   "aqua": {
-   "cases": [
-    "haze",
-    "rice"
-   ],
-   "why": "as Terra."
+   "cases": [],
+   "why": "As Terra: no published case reads MODIS. Corrected 2026-10-02."
   },
   "gpm-core-observatory": {
    "cases": [

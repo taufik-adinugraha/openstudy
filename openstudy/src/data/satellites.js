@@ -327,11 +327,7 @@ export const SATELLITES = {
     "owner": "NASA, with instruments from Japan and Canada",
     "operator": "NASA",
     "swath": 2330,
-    "periodMin": 99,
-    "cases": [
-      "haze",
-      "rice"
-    ]
+    "periodMin": 99
   },
   27424: {
     "id": "aqua",
@@ -356,11 +352,7 @@ export const SATELLITES = {
     "owner": "NASA",
     "operator": "NASA",
     "swath": 2330,
-    "periodMin": 98.8,
-    "cases": [
-      "haze",
-      "rice"
-    ]
+    "periodMin": 98.8
   },
   27858: {
     "id": "scisat",
@@ -1097,7 +1089,6 @@ export const SATELLITES = {
     "incDeg": 98.62,
     "periodMin": 100.7,
     "cases": [
-      "forest",
       "poverty",
       "rice"
     ]
@@ -1548,7 +1539,6 @@ export const SATELLITES = {
     "incDeg": 98.62,
     "periodMin": 100.7,
     "cases": [
-      "forest",
       "poverty",
       "rice"
     ]
@@ -1579,10 +1569,7 @@ export const SATELLITES = {
     "daylightOnly": true,
     "altKm": 824,
     "incDeg": 98.742,
-    "periodMin": 101,
-    "cases": [
-      "haze"
-    ]
+    "periodMin": 101
   },
   43010: {
     "id": "fy-3d",
@@ -3123,8 +3110,6 @@ export const SATELLITES = {
     "incDeg": 98.62,
     "periodMin": 100.7,
     "cases": [
-      "forest",
-      "poverty",
       "rice"
     ]
   },
