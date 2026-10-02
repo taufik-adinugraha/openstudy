@@ -562,7 +562,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
                   {r.endLine && <small>{r.endLine}</small>}
                   {r.orbitLine && r.drawn && <small>{r.orbitLine}</small>}
                   {!r.orbitLine && typeof r.lonDeg === "number" && <small>Geostationary, over {lonText(r.lonDeg)}</small>}
-                  {r.elsewhere !== null && <small class="away">Not on the globe: {r.elsewhere || "it is not in Earth orbit"}.</small>}
+                  {r.elsewhere !== null && <small class="away">Not on the globe: {(r.elsewhere || "it is not in Earth orbit").replace(/\.$/, "")}.</small>}
                   {!r.drawn && r.elsewhere === null && <small class="away" data-noorbit>Not on the globe: there is no current orbit to draw it from.</small>}
                 </th>
                 {HAS_OWNER && <td data-k="Owner">{r.owner ?? ""}</td>}

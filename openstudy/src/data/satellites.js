@@ -4,7 +4,7 @@
 //   python3 openstudy/tools/satellites/build.py --inventory <inventory.json> [--reader <reader.json>]
 // and check it is current with --check. Built from the checked satellite inventory (built
 // 2026-10-02, sha256 7b854c6fd55f, 192 entries citing 1307 distinct sources: the agencies' own
-// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 39345fa50e0b, lines for 192 entries).
+// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 86093dac7d24, lines for 192 entries).
 // Corrections go into those files, then this is re-run. The only hand-kept inputs are
 // openstudy/tools/satellites/cases.json (which of our cases read which satellite, with the
 // reason for each link) and, in build.py, the family names, blurbs and colours and the words
@@ -574,7 +574,7 @@ export const SATELLITES = {
     "statusLabel": "extended mission",
     "statusLine": "In an extended mission and still adding to its long-term record, with salinity data up to 29 September 2026. ESA's last published extension ran to the end of 2025.",
     "endLine": "No end date announced; expected to last until 2028 or later.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous dawn–dusk orbit, about 759 km up, crossing the equator at 06:00 local time, heading north.",
     "owner": "ESA, with France's CNES and Spain's CDTI as partners",
     "operator": "ESA; CNES flies it from Toulouse",
@@ -632,7 +632,7 @@ export const SATELLITES = {
     "statusLabel": "extended mission",
     "statusLine": "In an extended mission and still producing data, including new ice products since 4 August 2026. ESA's last published extension ran to 2025; an extension to 2028 has been proposed.",
     "endLine": "No end date announced; an extension to 2028 has been proposed, and it is expected to last until December 2028.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "About 717 km up, in an orbit tilted 92° to the equator that reaches 88° N and S; it is not sun-synchronous.",
     "owner": "ESA",
     "operator": "ESA",
@@ -866,7 +866,7 @@ export const SATELLITES = {
     "statusLabel": "extended mission",
     "statusLine": "Working, with magnetic data up to 28 September 2026; ESA has extended the mission to 2028 and is considering further extensions.",
     "endLine": "Extended to 2028, with further extensions being considered. Swarm B flies higher with more fuel, and no re-entry date has been given for it.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "About 478 km up, in a near-polar orbit tilted 87.7° to the equator; its orbit slowly turns relative to Swarm A and C.",
     "owner": "ESA, with instruments from France's CNES and the Canadian Space Agency",
     "operator": "ESA",
@@ -892,7 +892,7 @@ export const SATELLITES = {
     "statusLabel": "extended mission",
     "statusLine": "Working, with magnetic data up to 28 September 2026. ESA has extended the mission to 2028 and raised Swarm A and C by about 5 km in July 2026 to lower the risk of their falling out of orbit early.",
     "endLine": "ESA has extended the mission to 2028. Before the July 2026 orbit raise, it expected Swarm A and C to fall out of orbit in 2027, 2028 or 2034, depending on solar activity.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "About 414 km up, in a near-polar orbit tilted 87.3° to the equator, flying side by side with Swarm C.",
     "owner": "ESA, with instruments from France's CNES and the Canadian Space Agency",
     "operator": "ESA",
@@ -918,7 +918,7 @@ export const SATELLITES = {
     "statusLabel": "extended mission",
     "statusLine": "Working, with magnetic data up to 28 September 2026, though its absolute scalar magnetometer is inactive. ESA has extended the mission to 2028 and raised Swarm A and C by about 5 km in July 2026 to lower the risk of their falling out of orbit early.",
     "endLine": "ESA has extended the mission to 2028. Before the July 2026 orbit raise, it expected Swarm A and C to fall out of orbit in 2027, 2028 or 2034, depending on solar activity.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "About 414 km up, in a near-polar orbit tilted 87.3° to the equator, flying side by side with Swarm A.",
     "owner": "ESA, with instruments from France's CNES and the Canadian Space Agency",
     "operator": "ESA",
@@ -2951,7 +2951,7 @@ export const SATELLITES = {
     "statusLabel": "operating",
     "statusLine": "Working. To save its moving parts, the broadband radiometer has observed only about 5 days in every 20 since mid-December 2025, which should keep it going until about May 2029.",
     "endLine": "No end date announced; ESA expects it to last until 2034 or later.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous, about 393 km up, crossing the equator at 14:00 local time, heading south.",
     "owner": "ESA and JAXA, jointly",
     "operator": "ESA; JAXA processes the cloud-radar products",
@@ -3182,7 +3182,7 @@ export const SATELLITES = {
     "statusLabel": "operating",
     "statusLine": "Fully commissioned, with science operations announced on 26 January 2026. Its first observing phase began on 21 November 2025 and lasts about 18 months, followed by nine-month global coverages.",
     "endLine": "No end date announced; ESA planned it as a five-year mission.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous dawn–dusk orbit, about 666 km up, crossing the equator at 06:00 local time, heading north.",
     "owner": "ESA",
     "operator": "ESA",
@@ -3937,7 +3937,7 @@ export const RETIRED = [
     "statusLabel": "retired",
     "statusLine": "Lost on 8 April 2012 after a sudden loss of contact; ESA declared the mission over on 9 May 2012. The 8-tonne satellite, which had served twice its planned life, is uncontrolled and still in orbit.",
     "endLine": "Data stopped on 8 April 2012.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Flew a sun-synchronous orbit about 800 km up, crossing the equator at 10:00 local time, heading south; it is still in orbit.",
     "owner": "ESA",
     "operator": "ESA",
@@ -3953,7 +3953,7 @@ export const RETIRED = [
     "statusLabel": "retired",
     "statusLine": "Ended on 10 March 2000 after an attitude-control failure, nine years into a three-year design life; it is still in orbit.",
     "endLine": "Data stopped on 10 March 2000.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Flew a sun-synchronous orbit about 785 km up, crossing the equator at 10:30 local time, heading south; it is still in orbit.",
     "owner": "ESA",
     "operator": "ESA",
@@ -3969,7 +3969,7 @@ export const RETIRED = [
     "statusLabel": "retired",
     "statusLine": "Retired in 2011 while still working, because its fuel was low; its instruments were switched off on 5 September 2011, and it re-entered over the North Pacific on 21 February 2024.",
     "endLine": "Data stopped on 4 July 2011.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Flew a sun-synchronous orbit about 785 km up, crossing the equator at 10:30 local time, heading south; it re-entered in 2024.",
     "owner": "ESA",
     "operator": "ESA",
@@ -4606,7 +4606,7 @@ export const RETIRED = [
     "statusLabel": "retired",
     "statusLine": "Retired on 30 April 2023 and steered to re-enter over Antarctica on 28 July 2023, the first assisted re-entry of its kind.",
     "endLine": "Data stopped on 5 July 2023, at the end of its end-of-life tests.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms. Registration needs an institutional e-mail address.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms. Registration needs an institutional e-mail address.",
     "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 320 km up, crossing the equator at 06:00 local time heading south; it re-entered in 2023.",
     "owner": "ESA",
     "operator": "ESA",
@@ -4686,7 +4686,7 @@ export const RETIRED = [
     "statusLabel": "retired",
     "statusLine": "Ran out of fuel on 21 October 2013, ending the mission, and re-entered the atmosphere on 11 November 2013.",
     "endLine": "Data stopped on 21 October 2013.",
-    "accessLine": "Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 263 km up, crossing the equator at 18:00 local time heading north; it re-entered in 2013.",
     "owner": "ESA",
     "operator": "ESA",
@@ -4790,7 +4790,7 @@ export const UPCOMING = [
     "statusLabel": "commissioning",
     "statusLine": "Launched on 15 September 2026 and in commissioning; only test products exist, for authorised users on request. Its instrument is expected in service from about January 2027.",
     "endLine": "No end date announced; ESA designed it for a 3.5-year mission.",
-    "accessLine": "Not released yet. Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Not released yet. Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous, about 814 km up, crossing the equator at 10:00 local time heading south, in tandem with Sentinel-3A.",
     "owner": "ESA",
     "operator": "ESA"
@@ -4934,7 +4934,7 @@ export const UPCOMING = [
     "statusLabel": "commissioning",
     "statusLine": "Launched on 28 November 2025 with its twin, the two 180° apart in the same orbit, and still in commissioning; no data have been released yet.",
     "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Not released yet. Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Not released yet. Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous, about 530 km up, crossing the equator at about 10:14 local time, heading south.",
     "owner": "ESA, with the UK Space Agency; built by SSTL",
     "operator": "ESA and SSTL"
@@ -4948,7 +4948,7 @@ export const UPCOMING = [
     "statusLabel": "commissioning",
     "statusLine": "Launched on 28 November 2025 with its twin, the two 180° apart in the same orbit, and still in commissioning; no data have been released yet.",
     "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Not released yet. Free with an ESA account, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Not released yet. Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous, about 530 km up, crossing the equator at about 10:14 local time, heading south.",
     "owner": "ESA, with the UK Space Agency; built by SSTL",
     "operator": "ESA and SSTL"
@@ -4965,7 +4965,7 @@ export const INVENTORY = {
   "upcoming": 14,
   "reader": {
     "entries": 192,
-    "sha256": "39345fa50e0b"
+    "sha256": "86093dac7d24"
   }
 };
 
