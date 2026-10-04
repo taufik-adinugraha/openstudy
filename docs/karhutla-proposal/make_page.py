@@ -244,8 +244,7 @@ FIGS = {"1": lambda: figure(fig1(), 1, "Framework: how fire becomes harm, and th
 PLACED = set()
 headings = []
 parts = []
-order = ["abstract", "background", "gap", "objectives", "framework", "methods", "results", "strengths",
-         "impact", "plan", "risks", "limits", "budget"]
+order = [k for k in SEC if k not in ("lead", "references")]   # the sections, in the proposal's order
 for key in order:
     parts.append(md(SEC[key], headings))
 assert PLACED == set(FIGS), f"figures never mentioned in the text: {set(FIGS) - PLACED}"

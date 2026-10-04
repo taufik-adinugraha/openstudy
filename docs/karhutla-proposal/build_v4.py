@@ -355,11 +355,7 @@ What this system will not do, and the limits of the evidence:
 - **It is not running yet.** The first version was tested on past seasons, using weather records that arrive too late for daily use.
 - **Cost and death figures are other researchers' estimates.** They vary widely, so ranges are given. We found no published estimates for 2023 or 2026, and this year's figures are provisional.
 
-This is a draft for discussion; the budget and the exact dates are still to be agreed."""))
-
-S.append(("budget", """## 12. Budget
-
-To be set. The call caps salaries at 30% of the budget. The main other lines are computing and hosting, field checks of peat water levels, workshops with agencies, travel, and publication."""))
+This is a draft for discussion; the exact dates are still to be agreed."""))
 
 # ── number the citations ────────────────────────────────────────────────────────────
 order, num = [], {}
