@@ -1,0 +1,389 @@
+"""Number the citations in the academic proposal and build its reference list.
+
+Citation keys are written as {KEY} or {KEY1,KEY2}. They are numbered in order of first
+appearance across the sections, replaced by [n] or [n, m], and the reference list is built
+from REFS (web sources, written here) and apa.json (journal articles, from their DOI records).
+Writes sections_v4.json: a list of [name, markdown], the last one being the references.
+"""
+import json, re
+
+apa = json.load(open("apa.json", encoding="utf-8"))
+for k in apa:
+    apa[k] = apa[k].replace(" Portico.", "").replace("11(9), 94023", "11(9), 094023")
+
+REFS = {
+    "WB16": "World Bank. (2016). The cost of fire: An economic analysis of Indonesia's 2015 fire crisis (Indonesia Sustainable Landscapes Knowledge Note No. 1). https://documents1.worldbank.org/curated/en/776101467990969768/pdf/103668-BRI-Cost-of-Fires-Knowledge-Note-PUBLIC-ADD-NEW-SERIES-Indonesia-Sustainable-Landscapes-Knowledge-Note.pdf",
+    "WB19": "World Bank. (2019). Indonesia Economic Quarterly, December 2019: Investing in people. https://documents.worldbank.org/curated/en/622281575920970133/pdf/Indonesia-Economic-Quarterly-Investing-in-People.pdf",
+    "IF": "Global Environment Centre for the ASEAN Secretariat. (2023). ASEAN Investment Framework for Haze-free Sustainable Land Management: Factsheet (version 20 September 2023). https://hazeportal.asean.org/wp-content/uploads/2023/10/2023_mahfsa_factsheet_final_endorsed.pdf",
+    "ACC": "ASEAN. (2025). Agreement on the Establishment of the ASEAN Coordinating Centre for Transboundary Haze Pollution Control (signed at Quezon City, 27 May 2025). https://agreement.asean.org/media/download/20250714070239.pdf",
+    "ASMC": "ASEAN Specialised Meteorological Centre. (2026, 26 August). Alert20260826: Activation of Alert Level 3 for the Southern ASEAN Region. https://asmc.asean.org/alert20260826-activation-of-alert-level-3-for-the-southern-asean-region",
+    "ASMCH": "ASEAN Specialised Meteorological Centre. (n.d.). Daily haze and hotspot maps. https://asmc.asean.org/asmc-haze-hotspot-daily-new/",
+    "NOAA": "NOAA Climate Prediction Center. (2026, 10 September). ENSO diagnostic discussion. https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml",
+    "ANT": "Antara. (2026, 10 September). Kemenkes catat 113 ribu kasus ISPA akibat karhutla di tujuh provinsi [Health ministry records 113,000 respiratory infections from forest and land fires in seven provinces]. https://www.antaranews.com/berita/5735276/kemenkes-catat-113-ribu-kasus-ispa-akibat-karhutla-di-tujuh-provinsi",
+    "MS": "Media Selangor. (2026, 4 September). Report on the closure of 647 schools in Sarawak because of haze. https://mediaselangor.com/en/2026/09/394028",
+    "PH": "Philstar. (2026, 1 September). QC suspends classes due to haze-induced poor air quality. https://www.philstar.com/nation/2026/09/01/2553266/qc-suspends-classes-due-haze-induced-poor-air-quality",
+    "FIRMS": "NASA. (n.d.). Fire Information for Resource Management System (FIRMS), and its frequently asked questions. https://www.earthdata.nasa.gov/data/tools/firms; https://www.earthdata.nasa.gov/data/tools/firms/faq",
+    "JAXA": "JAXA Earth Observation Research Center. (2020). Himawari wildfire product (P-Tree): user guide and terms of use. https://www.eorc.jaxa.jp/ptree/userguide.html",
+    "DB": "Databoks. (2026, 3 October). Kemenhut: jumlah titik panas di Indonesia capai 20.928 dalam 24 jam terakhir [Forestry ministry: 20,928 hotspots in Indonesia in the last 24 hours]. https://databoks.katadata.co.id/demografi/statistik/a26f6372b84dd55/kemenhut-jumlah-titik-panas-di-indonesia-capai-20928-dalam-24-jam-terakhir-sabtu-3-oktober-2026",
+    "SP": "BMKG. (n.d.). SPARTAN fire danger rating: description of the danger classes. https://spartan.bmkg.go.id/StaticData",
+    "BMKG": "BMKG South Sumatra Climatology Station. (2025). Evaluasi tingkat bahaya kebakaran bulan Juli 2025 [Evaluation of fire danger levels, July 2025]. https://staklim-sumsel.bmkg.go.id/evaluasi-tingkat-bahaya-kebakaran-bulan-juli-2025/",
+    "JUBI": "Jubi. (2024, 27 July). Imbas peretasan PDN, Sipalaga lumpuh total [After the national data centre hack, SIPALAGA is fully down]. https://jubi.id/nusa/2024/imbas-peretasan-psn-sipalaga-lumpuh-total/",
+    "MM": "Malaysian Meteorological Department. (n.d.). Fire Danger Rating System (FDRS) Malaysia. https://www.met.gov.my/en/iklim/fdrs-malaysia/",
+    "FR": "Tanpipat, V., et al. (2023). Development of the FR-MeK fire danger rating system for Thailand and the Lower Mekong [book chapter abstract]. NASA Goddard Institute for Space Studies. https://www.giss.nasa.gov/pubs/abs/ta01200v.html",
+    "VNB": "Sub-Department of Forest Protection, Region I, Viet Nam. (2026). Weekly forest fire danger forecast, 12 to 18 May 2026. https://www.kiemlamvung1.org.vn/data/uploads/other/1778567134_du-bao-tu-12-den-18.-5.-2026---nvtrang-12052026103813--12052026110054-signed.pdf",
+    "DENR": "ORIENT. (2023). DENR Fire Danger Rating System (Philippines). https://orient.com.ph/index.php/updates/current-event/denr-fdrs",
+    "SIP": "Ministry of Forestry, Indonesia. (n.d.). SiPongi+ forest and land fire monitoring. https://sipongi.gakkum.kehutanan.go.id/",
+    "GIS": "GISTDA. (2026, 27 February). News release on GISTDA's fire monitoring system. https://www.gistda.or.th/news_view.php?n_id=9106&lang=EN",
+    "GISW": "GISTDA. (2024). News release on weekly fire-risk area forecasts. https://www.gistda.or.th/news_view.php?n_id=7495&lang=EN",
+    "FW": "Forest Protection Department, Viet Nam. (n.d.). FireWatch Việt Nam: fire data. http://www.kiemlam.org.vn/firewatchvn/Gioithieudulieuchay.aspx",
+    "POF": "ECMWF. (2025, 1 April). Scientists present new ML tool for improved fire prediction. https://www.ecmwf.int/en/about/media-centre/news/2025/scientists-present-new-ml-tool-improved-fire-prediction",
+    "CEMS": "ECMWF. (n.d.). CEMS-Fire user guide. https://confluence.ecmwf.int/spaces/CEMS/pages/340760643/User+Guide",
+    "BMKGK": "BMKG. (n.d.). Peringatan karhutla [Forest and land fire warnings]. https://www.bmkg.go.id/cuaca/karhutla",
+    "KOM": "Kompas. (2026, 25 September). Apa beda Badan Pengelola Gambut dan Mangrove dengan BRGM yang sudah bubar [How the new peat and mangrove agency differs from the dissolved BRGM]. https://nasional.kompas.com/read/2026/09/25/18235361/apa-beda-badan-pengelola-gambut-dan-mangrove-dengan-brgm-yang-sudah-bubar",
+    "CAMS": "Copernicus Atmosphere Monitoring Service. (n.d.). Global fire monitoring. https://atmosphere.copernicus.eu/global-fire-monitoring",
+    "CAND": "Công an Nhân dân. (2016, 13 June). Cháy lớp than bùn ở rừng U Minh Hạ [Peat layer burning in U Minh Hạ forest]. https://cand.vn/doi-song/Chay-lop-than-bun-o-rung-U-Minh-Ha-i393531/",
+    "VNS25": "Viet Nam News. (2025, 21 April). Northern region sees sharp rise in forest fires in early 2025. https://vietnamnews.vn/environment/1716190/northern-region-sees-sharp-rise-in-forest-fires-in-early-2025.html",
+    "VNS24": "Viet Nam News. (2024, 20 February). Forest fire happens in Hoàng Liên National Park. https://vietnamnews.vn/society/1650676/forest-fire-happens-in-hoang-lien-national-park.html",
+    "GAP": "GAPKI. (2026, 27 April). RI sets up ASEAN center for transboundary haze control. https://gapki.id/en/news/2026/04/27/ri-sets-up-asean-center-for-transboundary-haze-control/",
+    "PER": "Periskop. (2026, 10 August). Karhutla 2026 capai 107 ribu hektare, 43 helikopter dikerahkan [2026 fires reach 107,000 hectares; 43 helicopters deployed]. https://periskop.id/nasional/20260810/karhutla-2026-capai-107-ribu-hektare-43-helikopter-dikerahkan",
+    "VNE": "VnExpress. (2002, 12 April). Rừng U Minh Thượng đã cháy như thế nào [How the U Minh Thượng forest burned]. https://vnexpress.net/rung-u-minh-thuong-da-chay-nhu-the-nao-2056527.html",
+    "NASA": "NASA Earth Observatory, via Phys.org. (2026, April). Seasonal smoke over northern Thailand. https://phys.org/news/2026-04-seasonal-shrouds-northern-thailand.html",
+    "APN": "Asia-Pacific Network for Global Change Research. (2022). Impact of biomass burning sources during the high season on PM2.5 pollution observed at sampling sites in Hanoi, Vietnam and Chiang Rai, Thailand. https://www.apn-gcr.org/bulletin/article/impact-of-biomass-burning-sources-during-the-high-season-on-pm2-5-pollution-observed-at-sampling-sites-in-hanoi-vietnam-and-chiang-rai-thailand/",
+    "GCB": "Global Carbon Budget 2025, via Our World in Data. (2025). CO2 and greenhouse gas emissions dataset. https://github.com/owid/co2-data",
+    "OS1": "openstudy.id. (2026). Fire & Haze Early Warning: published tests of a fire-risk forecast for Sumatra, Java, Borneo and Peninsular Malaysia. https://openstudy.id/haze/",
+    "OS2": "openstudy.id. (2026). Air Across ASEAN: published tests of PM2.5 estimates for Southeast Asian cities. https://openstudy.id/airasean/",
+    "CHIRPS": "Climate Hazards Center, UC Santa Barbara. (2026). CHIRPS rainfall records, CHIRPS-GEFS v3 rainfall forecasts, and the CHIRPS-2.0 README on known issues. https://data.chc.ucsb.edu/products/CHIRPS-GEFS/v3/; https://data.chc.ucsb.edu/products/CHIRPS-2.0/README-CHIRPS.txt",
+    "WC": "European Space Agency. (2021). ESA WorldCover 10 m land cover: data access and accuracy. https://esa-worldcover.org/en/data-access",
+    "NEA": "National Environment Agency, Singapore. (n.d.). Air quality readings (Singapore Open Data Licence). https://www.nea.gov.sg/",
+    "OAQ": "OpenAQ. (n.d.). Open air quality data platform. https://openaq.org/",
+    "FAT": "ASEAN Secretariat and IFAD, MAHFSA Programme. (n.d.). ASEAN Fire Alert: about the tool. https://aseanfirealert.org/about/",
+    "STAR26": "The Star. (2026, 31 August). Ecowatch: Using AI to spot fire risk. https://www.thestar.com.my/news/environment/2026/08/31/ecowatch-a-smarter-way-to-spot-fire-risk",
+    "MODIS": "NASA LAADS DAAC. (2025). MODIS to VIIRS transition. https://ladsweb.modaps.eosdis.nasa.gov/learn/modis-to-viirs-transition/MODIS-VIIRS_Transition.pdf",
+}
+for k, v in apa.items():
+    REFS[k] = v
+
+S = []  # (name, markdown)
+
+S.append(("lead", """*A proposal for tested, AI-based forecasts of fire, peat dryness and smoke in Southeast Asia. First phase: April 2027 to March 2029.*"""))
+
+S.append(("abstract", """## Abstract
+
+Smoke from forest and peat fires harms health, schooling and economies across Southeast Asia in bad years, and 2026 is one of them {ASMC,MS,ANT}. Satellites now detect fires within hours, but we found no ASEAN agency that publishes a forecast of where fire is likely in the coming days that has been checked against the fires that followed.
+
+We propose an open early-warning system that forecasts, one to three days ahead, the chance of fire in each area about 28 km across, how dry the peatlands are, and which cities the smoke is likely to reach. Each forecast comes with its measured track record. The forecasts use AI: the fire forecast is a machine-learning method called gradient-boosted trees.
+
+A first version has been tested on past fire seasons in Sumatra, Java, Borneo and Peninsular Malaysia that it had not learned from {OS1}. Given a place that had fire the next day and one that did not, it rated the place with fire as riskier 87 times in 100 over three test years; the standard fire-weather index did so 78 times. In the crisis years 2015 and 2019, it did so 90 times or more. It is strongest where fires are already burning or spreading, and weaker at catching first fires in quiet places.
+
+The first phase covers two regions, Southern ASEAN and the Mekong region, and can be extended to the rest of ASEAN if supported. Every forecast runs a full trial season before it issues warnings, against targets set in advance, and all results are published.
+
+**Keywords:** forest and land fires; peat; haze; early warning; machine learning; ASEAN"""))
+
+S.append(("background", """## 1. Background: fires are seen, not foreseen
+
+Every few years, fires on Indonesia's drained peatlands send smoke across Southeast Asia. Peat is waterlogged soil made of dead plants, often metres deep. Once drained and dry, it can smoulder underground for weeks. In 2015, peat was about a third of the land that burned but produced most of the smoke and carbon {WB16}. Most of these fires are lit by people: ASEAN's own factsheet traces the haze to burning for oil palm and pulp and paper and, more recently, smaller developments on degraded land {IF}.
+
+**What a bad year costs**
+
+- **Money.** The 2015 fires cost Indonesia USD 16.1 billion, 1.9% of its economy, and the 2019 fires USD 5.2 billion {WB16,WB19}. Counting long-term harm to health, one study puts 2015 at USD 28 billion {KIELY21}. The 2015 haze also cost Singapore an estimated 1.83 billion Singapore dollars {QUAH21}.
+- **Lives.** Studies estimate between 12,000 and 100,000 early deaths from the 2015 smoke in Indonesia, Malaysia and Singapore, depending on the method {CRIPPA16,KOPLITZ16}. An early death is one that comes sooner than it otherwise would. If land use does not change, smoke is projected to cause about 36,000 early deaths a year in these three countries {MARLIER19}.
+- **Children.** Smoke from the 1997 fires is estimated to have cost the lives of about 15,600 unborn babies, infants and young children in Indonesia {JAYACHANDRAN09}.
+- **Climate.** The 2015 fires put more carbon dioxide into the air than all the coal, oil and gas Indonesia burned that year (our comparison of published figures {HUIJNEN16,GCB}).
+
+**It is happening again.** This year's El Niño, a warming of the Pacific that brings drought to the region, is forecast to be very strong {NOAA}. On 26 August 2026, ASEAN's regional weather centre raised its highest haze alert {ASMC}. By 9 September, Indonesia's health ministry had counted 113,336 cases of breathing infections that it linked to the fires {ANT}. Sarawak closed 647 schools for a week {MS}, and Quezon City in the Philippines suspended classes when haze, likely from Kalimantan, made its air hazardous {PH}.
+
+**What the region can and cannot do today**
+
+- It can **see** fires. NASA, Japan's Himawari satellite and national systems report them within hours, for free {FIRMS,JAXA}. On 3 October 2026 alone, Indonesia's forestry ministry counted 20,928 hotspots in 24 hours {DB}.
+- It can **rate fire danger** from the weather. The five countries we checked all publish ratings such as "high" or "extreme" for up to a week ahead; Indonesia's SPARTAN, for example, covers up to seven days {SP}.
+- It cannot yet say **how likely** fire is in a given place, with proof of how often such warnings came true. Danger ratings mostly describe the weather, not the chance of fire. SPARTAN's classes, for example, describe how fierce a fire would be and how hard to control if one started {SP}. A monthly review by Indonesia's weather agency counts how many days fell in each danger class, but does not check them against the fires that followed {BMKG}. In 2017, about four fires in five in equatorial Southeast Asia started outside the places the standard index ranked among its most dangerous 10%; the authors note that 2017 was a wet year and that the index may do better in drier ones {DIGIUSEPPE20}.
+- It may no longer **measure peat on the ground**. In July 2024, the head of Indonesia's peat agency said its 120 water-level sensors could not operate after a cyber-attack on a national data centre, and that readings were being taken by hand {JUBI}. We could not confirm whether they have recovered."""))
+
+S.append(("gap", """## 2. What exists today, and the gap
+
+The region already detects fires well, sends hotspot alerts and rates fire danger from the weather. What is missing is a tested chance of fire, a measure of peat dryness to replace lost sensors, smoke warnings that include fires not yet burning, and one method that works the same across borders.
+
+| Need | What exists today | What is missing | What we add |
+| --- | --- | --- | --- |
+| Seeing fires | Free satellite fire alerts within hours from NASA and Japan's Himawari {FIRMS,JAXA}, and national systems such as Indonesia's SiPongi+, Thailand's GISTDA and FireWatch Việt Nam {SIP,GIS,FW}. ASEAN's weather centre maps them for the whole region {ASMCH} | Cloud and smoke hide some fires; smouldering peat is missed | Nothing: these alerts feed our forecasts |
+| Alerts to land managers and the public | The ASEAN Fire Alert Tool, a phone app built under an ASEAN Secretariat programme funded by IFAD, sends hotspot alerts for land that users register, using data from ASEAN's weather centre and Malaysia's weather service. Its fire-risk notices follow the existing danger rating {FAT} | Alerts come after fires are detected; it does not forecast fire days ahead, and we found no published accuracy | Tested forecasts of fire chance that could feed its risk notices |
+| Warning ahead of time | Fire-danger ratings up to a week ahead in Indonesia, Malaysia (which also rates the whole region), Thailand, Viet Nam and the Philippines {SP,MM,FR,VNB,DENR}. Thailand's GISTDA also maps weekly risk from past fires {GISW} | Mostly weather ratings. Europe's fire service describes its own index as "a metric related to the chances of a fire starting, its rate of spread, its intensity, and its difficulty of suppression" {CEMS}: a mix, not a chance of fire. We found none that publishes how often it was right | A percentage chance for each area, with its record of how often it came true |
+| AI forecasts | One global AI fire forecast, the Probability of Fire from Europe's weather centre, ECMWF {MCNORTON24,DIGIUSEPPE25}. Local systems also exist, such as one reported in Sarawak, Jambi and Brunei that uses AI to predict the next day's fire-weather index from ground sensors at a few sites {STAR26} | The global forecast is distributed to Europe's Copernicus service and ECMWF's member countries {POF}; we found no ASEAN agency using it, and no published scores for ASEAN. The local systems cover a few sites and predict a weather index, not a chance of fire | A forecast tested on ASEAN's own fire seasons and open to every ASEAN agency. Where ECMWF's forecasts can be obtained, we will compare the two and publish the result |
+| Peat | Weather-based peat ratings, such as Malaysia's peatland layer and the Drought Code published by Indonesia's weather agency {MM,BMKGK}, and Indonesia's peat water-level sensors | Indonesia's sensors were reported out of action after a 2024 cyber-attack {JUBI}, and the agency that ran them closed in 2025 {KOM} | A satellite peat-dryness map, checked against water-level records where available |
+| Smoke | Smoke forecasts from Europe's Copernicus service {CAMS}, ASEAN's weather centre and national agencies | Copernicus's forecasts are driven by fires already detected {CAMS} | Smoke warnings that also include fires the forecast expects |
+| Across borders | Each country uses its own satellites, its own rules for counting fires and its own danger scales | Counts depend on the rules, so numbers can disagree between countries | One shared, open method that any country can run and check |
+| Viet Nam | Danger levels from weather stations, and satellite fire alerts {VNB,FW} | A senior forestry official says station data are "too localised" for mountain areas {VNS25}; peat fires in U Minh smoulder unseen; small straw fires are undercounted {LASKO17} | Forecasts for every area, not only near stations, tested in the Mekong trial season; peat dryness for U Minh |
+
+**Examples of the gaps**
+
+- **Counts depend on the rules.** On 3 October 2026, Indonesia counted 20,928 hotspots at all confidence levels, but only 1,278 at high confidence {DB}.
+- **Peat smoulders unseen.** In June 2016, a peat fire in U Minh Hạ, Viet Nam, burned more than 1 metre below the surface; the only response was firebreaks and waiting for rain {CAND}.
+- **Small fires are missed.** In Viet Nam, a satellite-based inventory attributed about 5,600 tonnes of fine particles to farm-waste burning in 2008; a count built up from rice fields found about 76,000 tonnes {LASKO17}.
+- **Mountain fires are costly to fight.** In February 2024, a fire in Hoàng Liên National Park burned more than 10 hectares at about 1,900 metres, and nearly 400 people fought it {VNS24}.
+
+**What research has shown**
+
+Researchers have forecast fire in Southeast Asia with machine learning, but few studies match what an agency needs: a daily forecast for each place, tested on years the model never saw, at the real rate of fire.
+
+- A probabilistic system for Indonesia, ProbFire, forecasts monthly fire activity up to five months ahead. It beat past fire patterns two to four months ahead in some regions but not in others {NIKONOVAS22}.
+- Adding modelled water levels improved fire estimates on peat in Riau, though without forecasting ahead {MEZBAHUDDIN23}. On peat, a measure of deep dryness, the Drought Code, ranked fire days better than the standard index {MORTELMANS25}.
+- One study forecast fire in Indonesia five weeks ahead from histories of satellite images, tested over a few months of 2019 {YANG21}. Another forecast monthly fire counts for each Southeast Asian country, which says how many fires but not where {EATURU25}.
+- Some studies balance fire and no-fire cases, or test within the same period they learned from {SHMUEL25}. Such designs can give higher scores than a forecast would reach in daily use, and standard scores can hide how many false alarms a system gives {ALVI26}.
+- Seasonal forecasts can work where El Niño drives the drought: rainfall forecasts gave useful burned-area forecasts for Kalimantan months ahead {SPESSA15,DIGIUSEPPE24}. Yet major fires in Indonesian Borneo are possible in every El Niño phase {LAM26}.
+- ECMWF's Probability of Fire shows that a global machine-learning forecast can beat weather-only indices and cut false alarms {MCNORTON24,DIGIUSEPPE25}.
+
+The gap is a regional forecast, tested in the open on ASEAN's own fire seasons, for each place and day, with its accuracy published for each country."""))
+
+S.append(("objectives", """## 3. Objectives and research questions
+
+**General objective.** To build, test and deliver an open early-warning system that forecasts fire, peat dryness and smoke one to three days ahead for two ASEAN regions, with its accuracy published.
+
+**Specific objectives**
+
+1. Turn the tested fire forecast for Southern ASEAN into a daily service that runs on weather data available in real time, and test it again on that data.
+2. Improve forecasts of first fires in places that have been quiet, and report them separately from fires that continue or spread.
+3. Build and test a fire forecast for the Mekong region.
+4. Build a satellite peat-dryness map and check it against water-level records.
+5. Join the fire forecast to smoke tracking, and test warnings of which cities will get smoke.
+6. Run trial and live seasons with fire and disaster agencies, and measure how well the warnings work and how they are used.
+
+**Research questions, and how each is answered**
+
+| Question | How we answer it |
+| --- | --- |
+| RQ1. Does the fire forecast keep its accuracy when run every day on real-time weather data? | Score it through a full trial season against the fires satellites detect, and compare it with the standard fire-weather index and with last week's fires |
+| RQ2. Can first fires in quiet places be forecast better, using peat dryness, live weather forecasts and satellite signs of recent land clearing? | Score first fires separately, and compare the forecast with and without each addition on years and areas it did not learn from |
+| RQ3. Does the method work in the Mekong region, where fires are mostly farm and forest burning rather than peat? | Build a separate Mekong forecast and test it on years and areas it did not learn from, then through a trial season |
+| RQ4. Does a satellite measure of peat dryness improve fire forecasts on peat? | Check the map against water-level records, then compare the fire forecast with and without it on peat areas |
+| RQ5. Do smoke warnings that include expected fires give cities better notice than tracking only fires already burning? | Compare both against air-quality stations on high-pollution days |
+| RQ6. Can a bad fire season be flagged weeks ahead? | An open test using seasonal rainfall forecasts; not a promised product |"""))
+
+S.append(("framework", """## 4. Framework: from conditions to harm, and where early warning acts
+
+Fire becomes harm in a chain (Figure 1). Dry weather, El Niño and drained peat make land ready to burn; people light fires to clear land; the fires produce smoke; wind carries the smoke to towns and cities; people breathe it, and illness, early deaths and economic losses follow {IF,WB16,KOPLITZ16}.
+
+The system forecasts three links in this chain: how dry the peat is, where fire is likely, and where the smoke will go. Each forecast supports a decision that can break the chain earlier: re-wetting the driest peat, moving crews and aircraft before fires spread, and warning schools and clinics before the smoke arrives."""))
+
+S.append(("methods", """## 5. Methods
+
+### 5.1 Where it will run in the first phase
+
+The first phase covers two regions, each with its own forecast and its own tests.
+
+- **Southern ASEAN:** Sumatra, Java, Borneo (Kalimantan, Sarawak, Brunei and most of Sabah), Peninsular Malaysia and Singapore, in about 2,000 squares of 0.25°. Each square is about 28 km across, roughly the size of Singapore. This is where the first version was built and tested {OS1}. The main fire season runs from June to October.
+- **Mekong region:** Viet Nam, including the U Minh peat forests and the northern mountains, with the neighbouring burning areas in Laos, Cambodia, Thailand and Myanmar whose smoke reaches it. The burning season runs from January to May. The exact area will be set in the first months.
+
+The first phase does not cover every ASEAN country or area. Later phases could add eastern Indonesia, such as Papua and Nusa Tenggara, the rest of mainland Southeast Asia and the Philippines, if the work is supported. The satellite and weather data the system needs already cover the whole region for free {FIRMS,ERA5}.
+
+### 5.2 Data
+
+All inputs are free. The last column says how reliable each one is, and what the system does about its weak points.
+
+| Input | What it tells the forecast | Source | How reliable it is |
+| --- | --- | --- | --- |
+| Satellite fire detections (VIIRS, 375 m) | Where fires are and have been | NASA FIRMS {FIRMS} | Good for fires that burn for hours. But "cloud cover, heavy smoke, or tree canopy may completely obscure a fire", each satellite passes about twice a day, and some detections are gas flares or volcanoes {FIRMS}. The first version removed about 12% of detections as false alarms {OS1} |
+| Weather records | Past heat, humidity, wind and rain | ERA5 {ERA5} | Complete and consistent: it "combines model data with observations from across the world". Its grid is about 28 km, it arrives about 5 days late, and early data can be revised 2 to 3 months later {ERA5} |
+| Rainfall records | How much rain fell | CHIRPS {CHIRPS} | Blends satellite estimates with rain gauges; the quick release uses fewer gauges than the final one. Its makers documented a fault that set rain to zero where satellite data were missing, which affected Indonesia in particular {CHIRPS}. It will be checked against rain gauges |
+| Real-time weather and rainfall forecasts | The weather now and in the coming days | Free operational forecasts, such as the US weather service's, and CHIRPS-GEFS {CHIRPS} | Forecasts lose accuracy with each day ahead, so the system's own accuracy is measured on them before any warning (Section 5.4) |
+| Soil moisture | How dry the ground is | ERA5 {ERA5}; satellite soil moisture and radar for the peat map | Indirect, and least certain on peat: a study on these peatlands found smaller gains than expected, "possibly due to a lower accuracy of the hydrological input data" {MORTELMANS25}. The peat map is therefore checked against measured water levels |
+| Peat depth and land cover | Where the fuel is | An open peat-depth map {PEATMAP}; ESA WorldCover {WC} | The peat map is modelled at 1 km and publishes no accuracy figure {PEATMAP}. WorldCover's land classes are right about three times in four (overall accuracy 74% to 77%) {WC} |
+| Ocean patterns | El Niño and the Indian Ocean Dipole | Standard published indices | Well established, and published every month |
+| Air-quality stations | Smoke at ground level, to check the smoke warnings | Singapore's NEA {NEA}, OpenAQ {OAQ} and national networks | Official stations, such as Singapore's, are the most reliable. Open collections mix sources and need checks: the first version found a station listed as "Jakarta" that is in West Sumatra {OS1}, and an earlier study had to remove readings stuck at a fault value {OS2}. Malaysia's official readings could not be used openly |
+
+Japan's own Himawari fire product does not allow redistribution, so the system uses only the Himawari detections that NASA shares {JAXA}.
+
+**Checks on every input.** Before use, false alarms are removed and counted, every join between datasets is checked for gaps, rainfall is compared with rain gauges where they can be obtained, and air stations are checked for location and fault values. Known problems with each source are published with the results.
+
+### 5.3 The pipeline
+
+Figure 2 shows the daily pipeline.
+
+1. **Collect.** Each morning, download the latest fire detections, weather, rainfall, soil moisture and ocean indices.
+2. **Clean.** Remove false alarms such as gas flares, volcanoes, offshore platforms and low-confidence detections. In the first version, this removed about 12% of all detections {OS1}.
+3. **Build the warning signs.** For each square and day, summarise recent fires nearby, weather, soil moisture, peat, land cover, the time of year and ocean patterns.
+4. **Forecast with AI.** The trained model turns the warning signs into a chance of fire one, two and three days ahead.
+5. **Calibrate.** Adjust the chances so that they match how often fire actually follows: places given 10% should burn about one time in ten.
+6. **Add peat and smoke.** Update the peat-dryness map, and track where smoke from current and expected fires will go.
+7. **Deliver.** Send maps, two short lists and a data link to agencies. One list names places where burning is likely to continue or spread; the other names quiet places most at risk of a first fire. The forecasts can also feed the ASEAN Fire Alert Tool, so that its users see a tested chance of fire alongside hotspot alerts {FAT}.
+8. **Score and publish.** Each day, compare the forecasts with the fires that satellites later detect and with air-quality readings, and publish the running scores. Retrain the model each year on the newest data.
+
+### 5.4 The fire forecast
+
+The forecast uses a form of AI called machine learning. The method we use now is gradient-boosted trees (LightGBM): many small sets of yes-or-no rules, each built to correct the mistakes of the ones before it. It learns from millions of past days and places which warning signs come before fire. For example, it can learn that a dry peat area next to last week's fires, after a month without rain, is far riskier than the same area after heavy rain. More complex AI systems can be tested against it later, on the same tests, and the best one used.
+
+The first version used weather records up to the day before each forecast. In daily use, those records arrive about six days late: on 30 August 2026, for example, the newest records available were for 24 August (our measurement). The live system will therefore run on real-time weather data, and its accuracy will be measured again on that data during the trial season.
+
+### 5.5 Peat dryness
+
+The peat map will combine satellite soil moisture, radar and rainfall into a measure of how dry each peat area is, updated as new satellite passes arrive. It will be checked against water-level records wherever they can be obtained, such as past readings from Indonesia's sensor network and records from U Minh. We will then test whether it improves the fire forecast on peat, building on evidence that deep dryness predicts peat fires better than the standard index {MORTELMANS25,MEZBAHUDDIN23}.
+
+### 5.6 Smoke outlook
+
+The smoke outlook follows parcels of air from each fire using wind data, starting from fires burning now and fires the forecast expects. It names the cities and towns most likely to get smoke in the next one to three days, rather than drawing exact plumes, because smoke paths spread out after a day or two {OS1}. It does not forecast pollution levels itself; those stay with national networks and Copernicus {CAMS}.
+
+### 5.7 How we test
+
+Testing follows rules set before any result is seen.
+
+- **Held-out years and areas.** Each test uses years and areas the model did not learn from (leave-one-year-out and spatially blocked testing).
+- **Baselines.** Every forecast is compared with the standard fire-weather index, last week's fires, past fire patterns (how often each place burned at that time of year) and guessing.
+- **Two kinds of fire, scored separately.** Fires in places that already had fire in the past week, which continue or spread, and first fires in places that were quiet that week. Each has its own scores and its own target.
+- **Measures, in plain words and in technical terms:**
+    - *Ranking:* how often a place that burned is rated riskier than one that did not (area under the ROC curve, AUC; 0.5 is guessing, 1 is perfect).
+    - *Honest percentages:* whether forecasts of 10% come true about one time in ten (calibration, and the Brier skill score).
+    - *Hits and false alarms:* for the length of list each agency uses.
+    - *Same-day ranking:* how well it ranks places against each other on a single day, which is what a daily list relies on.
+- **Uncertainty.** Every score is given with its 95% range, from resampling (bootstrap).
+- **Targets set in advance** (proposed; to be confirmed with partner agencies before testing):
+    - The fire forecast must beat both the standard fire-weather index and last week's fires on ranking, with the 95% range of the difference above zero, and beat past fire patterns on honest percentages (Brier skill score above zero).
+    - For first fires in quiet places, the forecast must beat past fire patterns on ranking among quiet places, with the 95% range of the difference above zero.
+    - The smoke warnings must agree with air-quality stations on high-pollution days, with a rank correlation of at least 0.5, the mark the first version used for Singapore {OS1}.
+    - The peat map must follow measured water levels, with a rank correlation of at least 0.5.
+- **Publication.** All results are published, whether they pass or fail.
+
+### 5.8 Openness and data governance
+
+The method, code and forecasts will be published under an open licence, so any country's technical staff can run and check them. Data requested from agencies, such as past peat water-level records or Viet Nam's station data, will be used under written agreements and only as agreed. The system uses no personal data."""))
+
+S.append(("results", """## 6. Results so far: the first version
+
+The first version was built for about 2,000 squares in Southern ASEAN from seven years of records (2012, 2015 to 2019, and 2026 up to late August) {OS1}. It was tested on five of those years, each time on a year it had not learned from: 2016, 2017 and 2018 in turn, and the crisis years 2015 and 2019, which it never learned from at all. On an average day, about 4 squares in 100 had fire the next day.
+
+The rows on new and continuing fires and on the daily list come from our further analysis of the same tests. In the table, "87 in 100" means: given one place that had fire the next day and one that did not, the forecast rated the place with fire as riskier 87 times in 100 (AUC 0.87). Guessing scores 50.
+
+| What we checked | What we found (one day ahead unless stated) |
+| --- | --- |
+| Does it beat the standard fire-weather index? | Yes: 87 in 100, against 78 for the index (Copernicus's version), over 400,000 sampled square-days from three test years. The 95% range of the difference is 9 to 10 points |
+| Does it beat simpler methods? | Yes: last week's fires score 74, and past fire patterns 80 |
+| Can it rank places within a single day? | Yes, a little less well: 83 in 100. This is what a daily list relies on |
+| Does it work in the worst seasons? | Yes. In 2015 and 2019, the two worst seasons since 2012, which it never learned from: 91 and 90 in 100 |
+| Does it work in areas it did not learn from? | Yes: 87 in 100. This does not yet tell us about the Mekong region |
+| How far ahead does it work? | Best one day ahead; three days ahead, 85 in 100; seven days ahead, 82 |
+| Can its percentages be trusted? | Yes, closely. Where it said about 2%, fire followed 2% of the time; for its riskiest group of places it said 21%, and fire followed 24% of the time (Brier skill score 0.12 against past fire patterns) |
+| Where do next-day fires happen? | 59 in 100 were in places that already had fire that week; 28 spread in from a neighbouring place; 13 were new fires with no fire nearby |
+| Does it predict first fires in quiet places? | Yes. Among places with no fire that week, it ranked right 83 times in 100 (past fire patterns: 76), and the riskiest tenth of those places held 47% of their next fires. Its chances there are honest too: for isolated places it said 1.0% on average, and fire followed 0.9% of the time |
+| Does one short list catch first fires? | Rarely. A quiet place's chance is small, so a list of the riskiest 5% of places caught 61% of continuing fires but only 12% of fires spreading in and 2% of isolated new fires. This is why the system will give quiet places their own list |
+| How much does a daily watch list catch? | Taking the riskiest 5% of places each day caught 28% of the next day's fires; past fire patterns caught 19%, and last week's fires 24% |
+| And in the crisis years? | Even more of the fire was continuing (81% in 2015, 76% in 2019), and among quiet places it ranked right 84 times in 100 |
+| Can its smoke tracking trace haze to its source? | No. This check failed: run forwards from fires and backwards from cities, the two agreed on the smoke's direction on 61% of smoky days, where 70% was required |
+| Can it rank whole seasons by how bad they were? | No. This check failed: with only seven seasons of records, the test as set could not be passed |
+
+**Why it works, and where it is weaker.** Its strongest clue, about two-fifths of the weight in its judgement, is fire already seen in and around each area over the past week to a year. Weather carries about a fifth; land and peat, and soil moisture, about a tenth each; ocean patterns such as El Niño about a tenth; and the time of year the rest. So it is strongest where burning will continue or spread. It also ranks quiet places well, but their chances are small, so the system gives them their own list.
+
+**Smoke.** Run from fires already detected, the first version's smoke tracking followed the rises and falls of smoke pollution in Singapore over 795 days with a score of 0.53 (rank correlation; 1 is a perfect match), and 0.56 at a station in West Sumatra. Palembang scored 0.44 over 112 days, below the target of 0.5, and Medan, with only 33 days of data, showed no match {OS1}. A separate study found that pollution estimates for cities without monitors read too low on the worst days {OS2}, so the system will not promise pollution levels.
+
+**Weather data.** As a test, the first version was given the weather that actually came next, which no real forecast can match. Its seven-day score rose from 82 to 86 in 100, with little change at one to three days. Real forecasts will help less than that."""))
+
+S.append(("strengths", """## 7. Innovation and strengths
+
+- **It contributes to an ASEAN framework.** ASEAN's 2023 investment framework for haze-free land management, a plan to raise funding for land use without burning, lists among the approaches it could support to "harness advancement in satellite technology and AI predictive analytics to enhance national efforts to better manage fire and minimise incidents of transboundary haze pollution" {IF}. This project is designed as a contribution to that approach, and later phases could seek support under the framework.
+- **It strengthens what ASEAN already runs.** The ASEAN Fire Alert Tool already reaches land managers with hotspot alerts {FAT}; this system can add a tested chance of fire before hotspots appear.
+- **Its core is tested before it is proposed.** On past seasons it had not learned from, the fire forecast made about 40% fewer ranking mistakes than the standard fire-weather index: of every 100 pairs of places, one with fire and one without, it ranked 13 the wrong way round where the index ranked 22. It did even better in the worst years: 91 in 100 in 2015 and 90 in 2019 {OS1}. Used as a daily watch list, the riskiest 5% of places each day caught 28% of the next day's fires, against 19% using past fire patterns.
+- **Its percentages mean what they say.** Where it gave about a 2% chance, fire followed 2% of the time; for its riskiest group of places it gave about 21%, and fire followed 24% of the time {OS1}. A rating that says "high" cannot be checked this way.
+- **It publishes its misses.** A warning only helps if people trust it, and danger ratings tend to warn too often {DIGIUSEPPE25}. Targets are set before testing, and results are published even when they miss: the first version's published tests show two failed checks next to its successes {OS1}.
+- **It fills real gaps.** It uses the free satellite alerts every country already has, and adds what Section 2 shows is missing: tested chances of fire, a satellite measure of peat dryness, and smoke warnings that include fires not yet burning.
+- **It answers a stated need in Viet Nam.** In April 2025, a deputy director of Viet Nam's Department of Forestry and Forest Protection said its forest fire alert system "still relies heavily on data from fixed weather stations, which are often too localised and fail to capture the diverse climatic variations in mountainous areas" {VNS25}.
+- **The timing is right.** This year's fires pushed ASEAN's haze alert to its highest level {ASMC}. Indonesia's peat sensors were reported out of action in 2024, the agency that ran them closed in 2025, and a new peat agency was announced on 24 September 2026 {JUBI,KOM}. ASEAN's haze coordination centre opened its Jakarta office in April 2026 {GAP}. Both new bodies are still being set up.
+- **It is cheap to run, open, and can grow.** All its data are free, it runs on an ordinary computer server, and the same method can be extended to the rest of ASEAN."""))
+
+S.append(("impact", """## 8. Expected outcomes and impact
+
+**Outputs.** Daily forecasts of fire chance, peat dryness and smoke reach for two regions; open code and data; published scores for each country and season; training for agency staff.
+
+**Outcomes.** The direct result is time: one to three days of warning, with a known track record, for the people who fight fires and protect the public.
+
+| Who | What one to three days of warning lets them do |
+| --- | --- |
+| Indonesia's disaster agencies (BNPB and provincial offices) | Station helicopters and water bombers where fires are likely; declare emergencies sooner |
+| Indonesia's forestry ministry and its Manggala Agni fire crews | Patrol the riskiest places and position crews before fires spread |
+| Indonesia's weather agency (BMKG) | Compare its fire-danger rating with our forecast every day |
+| Indonesia's new peat agency (BPGMN) | Block drainage canals to re-wet the driest peat first |
+| ASEAN's regional weather centre (ASMC) and Malaysia's weather service | Sharpen regional haze alerts and the regional fire-danger rating |
+| ASEAN's haze coordination centre (ACC THPC) | See one shared regional picture, the job its founding agreement gives it {ACC} |
+| Schools and health services in Indonesia, Malaysia and Singapore | Prepare closures, masks and clinics before the smoke arrives |
+| Viet Nam's forest protection department and provincial offices | Warn of danger between weather stations, protect U Minh's peat, and warn Hanoi of incoming smoke |
+| Users of the ASEAN Fire Alert Tool, such as land managers | See a tested chance of fire before hotspots appear, not only alerts after them |
+
+**This year shows what early warning could change.** By 10 August 2026, Indonesia had about 43 helicopters on fire duty {PER}, and in September Sarawak closed 647 schools when the air turned unhealthy {MS}. A forecast one to three days ahead helps decide where those helicopters wait, and gives schools time to prepare.
+
+**What is at stake beyond Indonesia**
+
+- **Viet Nam has fires of its own.** In 2002, fire destroyed about 3,000 hectares of U Minh Thượng's forest, and the peat kept smouldering underground after the surface fire was out {VNE}. In early 2025, Viet Nam's north had 129 forest fires {VNS25}.
+- **The Mekong region has its own burning season,** from January to May. About 70% of Chiang Mai's fine-particle pollution in April comes from burning {NASA}. Three studies put burning at 10 to 20% of Hanoi's fine-particle pollution over a year or a burning season {MAKKONEN23,DOMINUTTI24,APN}.
+- **Ending fire would save lives across the region.** One study estimates that ending vegetation fires across Southeast Asia and south-eastern China would prevent about 59,000 early deaths a year {REDDINGTON21}.
+
+**How impact will be measured.** We found no study that measures how many lives or dollars a fire warning saves in this region, so we do not claim a number. We will measure:
+
+- **Hits and misses:** how often warnings came true, and how many fires they missed, in each country.
+- **Warning time:** how many days ahead of a detected fire the warning came.
+- **Trust:** whether places given a 10% chance had fire about one time in ten.
+- **Use:** how many agencies received the daily forecasts during the live trials, and what they did with them, such as moving crews."""))
+
+S.append(("plan", """## 9. Work plan
+
+Nothing goes live untested (Figure 3). The fire forecast runs a full trial season in each region, checked every day against the fires that followed but not sent out as warnings, before any agency relies on it. The peat map and the smoke warnings are checked from their first season in 2028 and send out warnings only after they pass. At a checkpoint in June 2028, the system must meet the targets set at the start. If it misses them in a region, live use there does not start, and the result is published.
+
+From the first month, ASEAN's regional weather centre, its haze coordination centre, Indonesia's weather agency, the new peat agency and Viet Nam's provincial forest protection offices will be invited to test and review the results.
+
+The first phase ends in March 2029, before the Mekong region's April and May peak; the live trial there should continue to May, and that result will be published too. After the first phase, the aim is for a partner agency to run the daily system, which needs no special equipment, and to extend it to more of the region if supported."""))
+
+S.append(("risks", """## 10. Risks
+
+| Risk | What we do about it |
+| --- | --- |
+| It works less well in the Mekong region | Its own forecast and targets, a full trial season before live use, and results published even if they disappoint |
+| Most fires are lit by people, so weather explains only part of them | Forecast where conditions make fire likely; never claim to predict a decision to burn |
+| Weather records arrive about six days late | Run on real-time weather data, and measure accuracy again on it before any warning |
+| Agencies do not use it | Work with them from the first month, deliver into their own systems, and run a full trial season before live use |
+| Peat sensors stay out of action | Use satellite estimates, and check them against any past sensor records we can obtain |
+| The first version learned from only seven years | Extend its records to fifteen years (2012 to 2026) in the first months |
+| Older NASA satellites (MODIS) are being retired in 2026 and 2027 {MODIS} | No effect: the first version already uses only the newer VIIRS satellite data |"""))
+
+S.append(("limits", """## 11. Limitations and ethics (disclaimer)
+
+What this system will not do, and the limits of the evidence:
+
+- **It cannot predict a decision to start a fire.** Most fires here are lit by people {IF}. The system shows where conditions make fire likely; it cannot know who will strike a match.
+- **First fires are harder to catch.** It ranks quiet places well (83 in 100), but a first fire in a quiet place is rare, so a short list of the riskiest places catches few of them: 2% of isolated new fires in a list of the riskiest 5%. Quiet places therefore get their own list.
+- **It does not say who is to blame.** It must not be used to accuse a company, a province or a person. The first version's published tests also include an experiment that traces smoke back to provinces. That experiment failed its own check, is not part of this proposal, and must not be read as naming a source {OS1}.
+- **Its smoke tracking is limited.** It failed one of its own consistency checks, and that weakness limits the smoke warnings as well as tracing smoke to its source.
+- **It is not a season-ahead forecast.** Whether a bad season can be flagged weeks ahead is a research question here, not a product.
+- **Results so far come from one region and five test years** (Sumatra, Java, Borneo and Peninsular Malaysia, 2015 to 2019). Results in the Mekong region may be weaker.
+- **The comparison with the fire-weather index gave the forecast a small advantage.** Past forecasts of the index are not freely available, so it was compared with the index for the day the forecast was made. For next-day warnings this makes little difference; for warnings several days ahead, it favours our forecast more.
+- **Many warnings will not be followed by fire.** Even among the 1% of places and days rated riskiest, about half had no fire the next day, and most fires happened outside that 1%.
+- **It only knows the fires that satellites see.** Fires under cloud or thick smoke, and smouldering peat, are partly missed, both in what it learns from and in what it is checked against.
+- **It is not running yet.** The first version was tested on past seasons, using weather records that arrive too late for daily use.
+- **Cost and death figures are other researchers' estimates.** They vary widely, so ranges are given. We found no published estimates for 2023 or 2026, and this year's figures are provisional.
+
+This is a draft for discussion; the budget and the exact dates are still to be agreed."""))
+
+S.append(("budget", """## 12. Budget
+
+To be set. The call caps salaries at 30% of the budget. The main other lines are computing and hosting, field checks of peat water levels, workshops with agencies, travel, and publication."""))
+
+# ── number the citations ────────────────────────────────────────────────────────────
+order, num = [], {}
+def cite(m):
+    keys = [k.strip() for k in m.group(1).split(",")]
+    for k in keys:
+        if k not in REFS:
+            raise SystemExit(f"unknown citation key: {k}")
+        if k not in num:
+            order.append(k); num[k] = len(order)
+    return "[" + ", ".join(str(n) for n in sorted(num[k] for k in keys)) + "]"
+
+out = []
+for name, md in S:
+    out.append([name, re.sub(r"\{([A-Z0-9_]+(?:\s*,\s*[A-Z0-9_]+)*)\}", cite, md)])
+refs_md = "## References\n\n" + "\n".join(f"{i}. {REFS[k]}" for i, k in enumerate(order, 1))
+out.append(["references", refs_md])
+json.dump(out, open("sections_v4.json", "w"), ensure_ascii=False, indent=1)
+
+unused = sorted(set(REFS) - set(order))
+left = [n for n, md in out if re.search(r"\{[A-Z0-9_]", md)]
+words = sum(len(re.sub(r"[|#*\-]", " ", md).split()) for n, md in out if n != "references")
+print("references cited:", len(order), "| unused:", unused)
+print("unresolved keys in:", left or "none")
+print("words (body):", words)
+for n, md in out:
+    print(f"  {n}: {len(md)} chars")
