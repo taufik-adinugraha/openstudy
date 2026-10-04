@@ -186,7 +186,8 @@ def fig2():
 def fig3():
     rows = [("Set-up and targets", "2027-04-01", "2027-05-31", "right"),
             ("Southern ASEAN, trial season", "2027-06-01", "2027-10-31", "right"),
-            ("Build: peat, smoke, Mekong", "2027-07-01", "2028-06-30", "right"),
+            ("Build: Mekong fire forecast", "2027-07-01", "2027-12-31", "right"),
+            ("Build: peat map and smoke", "2027-07-01", "2028-06-30", "right"),
             ("Mekong region, trial season", "2028-01-01", "2028-05-31", "left"),
             ("Checkpoint: go or stop", "2028-06-30", "2028-06-30", "right"),
             ("Southern ASEAN, live use", "2028-07-01", "2028-10-31", "right"),
@@ -208,13 +209,13 @@ def fig3():
         m = 3 + 3 * k
         q = f"{2027 + m // 12}-{m % 12 + 1:02d}-01"
         x = X(q)
-        b.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="94" y2="372" stroke="var(--grid)"/>')
+        b.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="94" y2="406" stroke="var(--grid)"/>')
         if k == 0 or q[5:7] == "01":
             b.append(T(f"{x:.1f}", 68, q[:4], 11.5, 600, anchor="middle"))
         b.append(T(f"{x:.1f}", 84, mon[int(q[5:7]) - 1], 11.5, fill=QUIET, anchor="middle"))
     b.append(f'<line x1="260" x2="700" y1="94" y2="94" stroke="{EDGE}" stroke-width="1.25"/>')
     gx = X("2028-06-30")
-    b.append(f'<line x1="{gx:.1f}" x2="{gx:.1f}" y1="94" y2="372" stroke="{ACC}" stroke-width="1.25" stroke-dasharray="4 4"/>')
+    b.append(f'<line x1="{gx:.1f}" x2="{gx:.1f}" y1="94" y2="406" stroke="{ACC}" stroke-width="1.25" stroke-dasharray="4 4"/>')
     for k, (name, a, z, side) in enumerate(rows):
         y = 120 + 34 * k
         gate = a == z
@@ -232,7 +233,7 @@ def fig3():
             lx, ly, anc = X(z) + 14, y + 4, "start"
         b.append(T(f"{lx:.1f}", ly, span(a, z), 11.5, 600 if gate else 400, INK if gate else QUIET, anc))
         b.append(T(24, y + 4, name, 13, 600 if gate else 400))
-    return svg(760, 404, "Every forecast is trialled first; a checkpoint decides whether it goes live", "".join(b))
+    return svg(760, 438, "Every forecast is trialled first; a checkpoint decides whether it goes live", "".join(b))
 
 def figure(svg_, n, caption):
     return f'<figure id="figure-{n}">{svg_}<figcaption><strong>Figure {n}.</strong> {html.escape(caption)}</figcaption></figure>'
@@ -355,3 +356,41 @@ refs = sorted({int(n) for n in re.findall(r'id="ref-(\d+)"', page)})
 print("bytes", len(page.encode()), "| citations linked:", len(cites), "| references:", len(refs),
       "| cited but missing:", sorted(set(cites) - set(refs)), "| listed but never cited:", sorted(set(refs) - set(cites)))
 print("sections:", [h for h, _ in headings])
+
+# ── the same proposal as plain markdown (proposal.md), for reviewers and for diffs ─────────
+# Each figure is written out in words, after the paragraph that first mentions it (as on the page).
+FIG_TEXT = {
+    "1": "> **Figure 1.** Framework: how fire becomes harm, and the three links the system forecasts.\n>\n"
+         "> - How fire becomes harm: Ready to burn (dry weather, El Niño, drained peat) → Fire (people light fires "
+         "to clear land) → Smoke (wind carries it across borders) → Exposure (towns, schools and clinics breathe it) "
+         "→ Harm (illness, early deaths, lost income).\n"
+         "> - What the system forecasts: Peat dryness (how dry each peat area is), pointing to Ready to burn; Chance "
+         "of fire (for each square, 1 to 3 days ahead), pointing to Fire; Smoke reach (cities and towns likely to get "
+         "smoke, from fires now and fires expected), pointing to Smoke and Exposure.\n"
+         "> - Decisions it supports: Re-wet peat (block canals in the driest areas), from Peat dryness; Move crews "
+         "(send crews and aircraft early), from Chance of fire; Warn people (schools and clinics prepare before the "
+         "smoke arrives), from Smoke reach.",
+    "2": "> **Figure 2.** The daily pipeline, from satellite data to published scores.\n>\n"
+         "> 1 Collect: fire detections, weather, rain, soil and ocean data → 2 Clean: remove gas flares, volcanoes "
+         "and other false alarms → 3 Build warning signs: for each square and day, nearby fires, dryness, fuel → "
+         "4 Forecast with AI: gradient-boosted trees, chance of fire, 1 to 3 days → 5 Calibrate: so that a 10% "
+         "forecast burns about one time in ten → 6 Add peat and smoke: peat-dryness map; cities likely to get smoke "
+         "→ 7 Deliver: maps, two watch lists, data link to agencies → 8 Score and publish: check against later fires "
+         "and air stations; publish. A loop marked \"retrain each year\" runs from step 8 back to step 4.",
+    "3": "> **Figure 3.** Work plan for the first phase, April 2027 to March 2029.\n>\n"
+         "> Set-up and targets: Apr–May 2027 · Southern ASEAN, trial season: Jun–Oct 2027 · Build: Mekong fire "
+         "forecast: Jul–Dec 2027 · Build: peat map and smoke: Jul 2027–Jun 2028 · Mekong region, trial season: Jan–May 2028 · Checkpoint, go or stop: Jun 2028 · "
+         "Southern ASEAN, live use: Jul–Oct 2028 · Mekong region, live use: Jan–Mar 2029 · Handover and final report: "
+         "Nov 2028–Mar 2029.",
+}
+plain, placed = ["# ASEAN Fire and Haze Early Warning", "", SEC["lead"].strip(), ""], set()
+for key in order:
+    for block in SEC[key].split("\n\n"):
+        plain += [block, ""]
+        if not re.match(r"^(#|\||- |\d+\. )", block):
+            for n in re.findall(r"Figure (\d)", block):
+                if n not in placed:
+                    placed.add(n)
+                    plain += [FIG_TEXT[n], ""]
+plain += [SEC["references"], ""]
+open(os.path.join(HERE, "proposal.md"), "w", encoding="utf-8").write("\n".join(plain))
