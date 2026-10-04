@@ -208,7 +208,7 @@ The rows on new and continuing fires and on the daily list come from our further
 | Where do next-day fires happen? | 59 in 100 were in places that already had fire that week; 28 spread in from a neighbouring place; 13 were new fires with no fire nearby |
 | Does it predict first fires in quiet places? | Yes. Among places with no fire that week, it ranked right 83 times in 100 (past fire patterns: 76), and the riskiest tenth of those places held 47% of their next fires. Its chances there are honest too: for isolated places it said 1.0% on average, and fire followed 0.9% of the time |
 | Does one short list catch first fires? | Rarely. A quiet place's chance is small, so a daily list of the riskiest 5% of places caught 41% of continuing fires but only 10% of fires spreading in and 6% of isolated new fires; past fire patterns caught more of these two (12% and 10%). This is why the system will give quiet places their own list |
-| How much does a daily watch list catch? | Taking the riskiest 5% of places each day caught 28% of the next day's fires; past fire patterns caught 19%, and last week's fires 24% |
+| How much does a daily watch list catch? | Taking the riskiest 5% of places each day caught 28% of the next day's fires; past fire patterns caught 19%, and last week's fires 24%. About 1 in 5 places on the list had fire the next day (20%), against 14% and 17% |
 | And in the crisis years? | Even more of the fire was continuing (81% in 2015, 76% in 2019), and among quiet places it ranked right 84 times in 100 |
 | Can its smoke tracking trace haze to its source? | No. This check failed: run forwards from fires and backwards from cities, the two agreed on the smoke's direction on 61% of smoky days, where 70% was required |
 | Can it rank whole seasons by how bad they were? | No. This check failed: with only seven seasons of records, the test as set could not be passed |
@@ -311,9 +311,15 @@ This is a draft for discussion; the exact dates are still to be agreed.
 
 Short answers to the questions reviewers are most likely to ask, with pointers to the sections above.
 
-### Does "87 in 100" mean the forecast is 87% accurate?
+### How accurate is it?
 
-No. It is a ranking score: given one place that had fire the next day and one that did not, the forecast rated the place with fire as riskier 87 times in 100, where guessing scores 50 and the standard fire-weather index scored 78 (Section 6). For daily use, the watch list is a better guide: the riskiest 5% of places each day caught 28% of the next day's fires.
+On past seasons it had not learned from, one day ahead unless stated:
+
+- **About 1 in 5 of its warnings came true.** Of the places it rated among the riskiest 5% each day, 20% had fire the next day (18% three days ahead). A random pick would be right about 1 time in 25, watching last week's fires about 1 time in 6, and past fire patterns about 1 time in 7.
+- **It caught about 1 fire in 4.** Those places held 28% of the next day's fires; most fires happened elsewhere.
+- **Its percentages held.** Where it said 2%, fire followed 2% of the time; where it said about 21%, fire followed 24% of the time.
+
+A plain "percent correct" would mislead: on an average day about 96 places in 100 have no fire, so a forecast that always said "no fire" would be 96% correct and useless. The "87 in 100" in Section 6 is a ranking score, not a percent correct. All these figures come from past seasons in Southern ASEAN; accuracy on live data is measured in the trial season (Section 9).
 
 ### Does it predict where people will start fires?
 
