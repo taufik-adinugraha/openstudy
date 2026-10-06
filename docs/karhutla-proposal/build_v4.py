@@ -104,7 +104,7 @@ We propose an AI ecosystem for fire and haze early warning. At its centre, machi
 
 We found no fire or haze service that does this. Existing services detect fires, rate fire danger from the weather or push hotspot alerts after fires are seen, and some use AI to detect fires. None that we found in the region publishes how often its warnings came true, checks its own data and forecasts before release, or answers questions about its warnings, and none that we found anywhere combines these with a tested forecast.
 
-A first version of the fire forecast has been tested on past seasons in Sumatra, Java, Borneo and Peninsular Malaysia that it had not learned from {OS1}. About 1 in 5 of the areas it rated riskiest each day had fire the next day, against 1 in 25 for a random pick and 1 in 6 for watching last week's fires, and its stated chances matched what happened. In a pilot, seven AI review agents with different roles checked its reported results against its records and code, and found more than ten problems that earlier checks had missed, each then confirmed by hand.
+A first version of the fire forecast has been tested on past seasons in Sumatra, Java, Borneo and Peninsular Malaysia that it had not learned from {OS1}. About 1 in 5 of the areas it rated riskiest each day had fire the next day, against 1 in 25 for a random pick and 1 in 6 for watching last week's fires, and its stated chances matched what happened.
 
 The first phase lasts one year, from April 2027 to March 2028. It covers two regions, Southern ASEAN and the Mekong region, and can be extended to the rest of ASEAN if supported. It builds the system and runs every forecast and every agent through trials against targets set in advance; live use follows only where the targets are met, and all results are published.
 
@@ -262,7 +262,7 @@ Language models can state plausible falsehoods {HUANG25}, and answering from a s
 
 1. **The AI does not make the forecast.** The tested machine-learning model does. Language models only explain, check and deliver it, because they are unreliable with numbers {RAMESH25}.
 2. **Agents write only from the record.** Each agent retrieves what it needs from the shared record and writes from that, not from memory {LEWIS20}. Every number comes from a database query, and briefings, alerts and reports follow fixed formats whose figures are filled in by the queries.
-3. **Software checks every figure.** Before a draft goes further, a program, not an AI, checks that every number, date and place in it matches the record, and removes any sentence without a source. The site that publishes the first version already runs a simpler form of this check on its assistant's answers (Section 5.6).
+3. **Software checks every figure.** Before a draft goes further, a program, not an AI, checks that every number, date and place in it matches the record, and removes any sentence without a source.
 4. **The auditor panel challenges the draft.** Four agents with different roles look for errors, overclaiming and blame, because reviewers with different roles catch different errors {CHAN24}. Their doubts become flags.
 5. **The human gateway signs it off** (Section 5.3).
 6. **The assistant says when it does not know.** It answers only from the record, cites its sources, and is tested on questions the record cannot answer.
@@ -274,11 +274,6 @@ Language models can state plausible falsehoods {HUANG25}, and answering from a s
 - **Each agency sets which alerts its staff receive, and how many,** so that warnings do not lose their force by coming too often {LECLERC15}.
 - **Everything is logged.** Every input, check, message and answer can be traced and replayed.
 - **The language model behind any agent can be replaced.** Agents can run on commercial or open-weight models; each task uses the cheapest model that passes its tests, agency data stay where their owners' agreements say, and every replacement is tested again before use.
-
-### 5.6 Evidence so far
-
-- **Review agents found real problems.** In a pilot, seven review agents with different roles (a funder, a fire scientist, a statistician, an agency duty officer, a Viet Nam partner, a lay reader and an ethics reviewer) checked the first version's reported results against its records and code. Between them they found more than ten problems that earlier checks had missed, such as two different watch lists reported under one name, fire records missing for Brunei, and an ocean index that arrives three months late. Several were found by only one agent. One agent also suspected that the forecast's percentages had been tuned on its test years; the code showed they had not. This is why the auditors work as a panel, and why a person confirms what they find.
-- **An assistant already answers from published records.** The site that publishes the first version runs an AI assistant on its pages, including the fire case {OS1}. It answers visitors' questions from 57 published pages and records any figure in an answer that does not appear in its sources.
 
 Section 6.7 sets each agent's targets, and Section 10 shows when each is built and tried."""))
 
@@ -394,8 +389,6 @@ The rows on new and continuing fires and on the daily list come from our further
 | And in the crisis years? | Even more of the fire was continuing (81% in 2015, 76% in 2019), and among quiet places it ranked right 84 times in 100 |
 | Can its smoke tracking trace haze to its source? | No. This check failed: run forwards from fires and backwards from cities, the two agreed on the smoke's direction on 61% of smoky days, where 70% was required |
 | Can it rank whole seasons by how bad they were? | No. This check failed: with only seven seasons of records, the test as set could not be passed |
-| Can AI agents find errors in reported results? | In a pilot, yes. Seven review agents with different roles found more than ten problems in how the first version's results were reported or produced, each confirmed by hand; several were found by one agent only, and one suspicion proved wrong (Section 5.6) |
-| Can an AI assistant answer from published records? | Yes, in a simple form: the first version's site runs an assistant that answers visitors' questions from 57 published pages and records any figure in an answer that is not in its sources {OS1} |
 
 **Why it works, and where it is weaker.** Its strongest clue, about two-fifths of the weight in its judgement, is fire already seen in and around each area over the past week to a year. Weather carries about a fifth; land and peat, and soil moisture, about a tenth each; ocean patterns such as El Niño about a tenth; and the time of year the rest. So most of the fires its lists catch are where burning continues. It also ranks quiet places well, but their chances are small, so the system gives them their own list.
 
@@ -413,7 +406,7 @@ We found no fire or haze service, in the region or elsewhere, that combines a te
 | A separate watch list for first fires in quiet places | Hotspot alerts after fires are seen {FAT} | Among quiet places, its riskiest tenth held 47% of their next fires, against 36% for past fire patterns |
 | Smoke outlooks that include fires not yet burning | Smoke forecasts driven by fires already detected {CAMS} | Earlier notice for cities downwind |
 | A satellite measure of peat dryness | Ground sensors reported out of action {JUBI} | Peat dryness where sensors are down |
-| AI agents that check every input and challenge every forecast before release | Hotspots checked by hand on the ground {KEMENHUT26}. We found no fire or haze service in the region that describes automated checks of its data, or a review of its forecasts before release | Errors can be caught before they reach staff: in a pilot, review agents found more than ten problems that earlier checks had missed (Section 5.6) |
+| AI agents that check every input and challenge every forecast before release | Hotspots checked by hand on the ground {KEMENHUT26}. We found no fire or haze service in the region that describes automated checks of its data, or a review of its forecasts before release | Errors can be caught before they reach staff |
 | Warnings sent to each staff member for their own area, with the reason and the track record | Public maps, ratings and bulletins; hotspot alerts by app after fires are detected {FAT}; danger levels by e-mail in one Vietnamese province {GIALAI} | Staff see what concerns them, before fire, without searching |
 | Answers to staff questions from the system's own records, with sources | Bulletins and websites. We found no fire or haze service in the region with an assistant that answers questions about its warnings | Staff can ask "Why here?" and "How reliable is this?" and get an answer with its sources |
 | Weekly, monthly and season reports that show how the warnings scored against the fires that followed | A monthly review by a provincial weather station counts days in each danger class, without checking them against fires {BMKG} | Managers and ASEAN bodies see how well the warnings work, not only how many were issued |

@@ -171,11 +171,6 @@ ol.day span{max-width:58ch}
 ul.rules{margin:0;padding-left:1.2rem;max-width:64ch}
 ul.rules li{margin:.4rem 0}
 ul.rules li::marker{color:var(--accent)}
-.pilot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
-@media (max-width:720px){.pilot{grid-template-columns:1fr}}
-.pilot div{min-width:0;border-top:2px solid var(--accent);padding-top:.7rem}
-.pilot h3{font-family:var(--sans);font-weight:600;font-size:1rem;margin:0 0 .35rem}
-.pilot p{margin:0}
 .gateway{margin-top:3rem;background:var(--panel);border:1px solid var(--locus);border-radius:12px;padding:1.2rem 1.3rem 1.3rem}
 .gateway h2{margin-top:.2rem}
 .gateway p{max-width:64ch}
@@ -274,14 +269,6 @@ page = f"""<title>Fire and Haze AI Ecosystem</title>
 <section aria-labelledby="rules">
 <h2 id="rules">Other rules</h2>
 <ul class="rules">{''.join(f'<li>{html.escape(r)}</li>' for r in RULES)}</ul>
-</section>
-
-<section aria-labelledby="pilot">
-<h2 id="pilot">Already tried</h2>
-<div class="pilot">
-<div><h3>Review agents found real problems</h3><p>In a pilot, seven review agents with different roles checked the first version's reported results against its records and code. Between them they found more than ten problems that earlier checks had missed, each then confirmed by hand. Several were found by only one agent, and one suspicion turned out to be wrong. That is why the panel has several members, and why a person confirms what it finds.</p></div>
-<div><h3>An assistant already answers from published records</h3><p>The site that publishes the first version runs an AI assistant on its pages, including the <a href="https://openstudy.id/haze/">fire case</a>. It answers visitors' questions from 57 published pages and records any figure in an answer that does not appear in its sources.</p></div>
-</div>
 </section>
 
 <p class="note">A proposed design from the <a href="https://openstudy.id/fire-haze-proposal/">ASEAN Fire and Haze Early Warning</a> proposal to the ASTIF Call 2026. The forecast figures come from the first version's tests on the 2016 to 2018 fire seasons in Sumatra, Java, Borneo and Peninsular Malaysia, one day ahead. Targets marked as proposed are to be agreed with partner agencies before testing.</p>

@@ -155,11 +155,7 @@ Language models can state plausible falsehoods {HUANG25}, and answering from a s
 - **Data stay where the agencies and the law require.** The agencies' data are processed in their own country if they require it, if necessary with open-weight language models on local servers. Nothing is sent abroad without the permission that Viet Nam's law requires for weather and water data {VNLAW90}.
 - **Three levels of publication.** Methods, code and results built from open data are published. Scores at the agencies' gauges are published with the agencies' consent, which is a condition for choosing a basin. The agencies' own data are never published.
 - **The language model behind any agent can be replaced.** Each task uses the cheapest model that passes its tests, and every replacement is tested again before use.
-- **Staff take part by consent.** The trials have ethics approval, staff are told what is recorded, and anyone can withdraw at any time.
-
-### 5.6 Evidence so far
-
-**An assistant already answers from published records.** openstudy.id runs an AI assistant that answers visitors' questions from the site's published pages and flags any figure in an answer that does not appear in its sources {OSHOME}."""))
+- **Staff take part by consent.** The trials have ethics approval, staff are told what is recorded, and anyone can withdraw at any time."""))
 
 S.append(("methods", """## 6. Methods
 
@@ -435,4 +431,4 @@ It is built to complement them. The AHA Centre monitors hazards and shares infor
 
 **Has any of this been tried?**
 
-The flood system has not been built yet. An AI assistant that answers questions from published pages already runs (Section 5.6) {OSHOME}."""))
+The flood system has not been built yet. Every part is first tested on past years it did not learn from, under a plan registered in advance (Section 6.9)."""))
