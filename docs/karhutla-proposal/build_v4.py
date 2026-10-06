@@ -12,6 +12,7 @@ for k in apa:
     apa[k] = apa[k].replace(" Portico.", "").replace("11(9), 94023", "11(9), 094023")
 
 REFS = {
+    "ASCC25": "ASEAN Secretariat. (2025). ASEAN Socio-Cultural Community trend report No. 10 (2025): Changing disaster risk landscape due to climate change in ASEAN. https://asean.org/wp-content/uploads/2025/04/20240324_Trend-Report_DM-10-2025.pdf",
     "WB16": "World Bank. (2016). The cost of fire: An economic analysis of Indonesia's 2015 fire crisis (Indonesia Sustainable Landscapes Knowledge Note No. 1). https://documents1.worldbank.org/curated/en/776101467990969768/pdf/103668-BRI-Cost-of-Fires-Knowledge-Note-PUBLIC-ADD-NEW-SERIES-Indonesia-Sustainable-Landscapes-Knowledge-Note.pdf",
     "WB19": "World Bank. (2019). Indonesia Economic Quarterly, December 2019: Investing in people. https://documents.worldbank.org/curated/en/622281575920970133/pdf/Indonesia-Economic-Quarterly-Investing-in-People.pdf",
     "IF": "Global Environment Centre for the ASEAN Secretariat. (2023). ASEAN Investment Framework for Haze-free Sustainable Land Management: Factsheet (version 20 September 2023). https://hazeportal.asean.org/wp-content/uploads/2023/10/2023_mahfsa_factsheet_final_endorsed.pdf",
@@ -94,21 +95,21 @@ for k, v in apa.items():
 
 S = []  # (name, markdown)
 
-S.append(("lead", """*A proposal for an AI ecosystem that forecasts fire, peat dryness and smoke in Southeast Asia, checks its own work, and brings each warning to the people who act. First phase: April 2027 to March 2028.*"""))
+S.append(("lead", """*A proposal to join the scattered pieces of fire and haze early warning in Southeast Asia into one system: forecasts of fire, peat dryness and smoke, checked by AI agents and brought to the people who act. First phase: April 2027 to March 2028.*"""))
 
 S.append(("abstract", """## Abstract
 
-Smoke from forest and peat fires harms health, schooling and economies across Southeast Asia in bad years, and 2026 is one of them {ASMC,MS,ANT}. Satellites now detect fires within hours, but we found no ASEAN agency that publishes a forecast of where fire is likely in the coming days that has been checked against the fires that followed. Meanwhile the people who must act face a flood of data: on 3 October 2026 alone, Indonesia counted 20,928 hotspots, at all confidence levels {DB}.
+Smoke from forest and peat fires harms health, schooling and economies across Southeast Asia in bad years, and 2026 is one of them {ASMC,MS,ANT}. The pieces of early warning exist, but they are scattered: satellite fire alerts, danger ratings, peat sensors and smoke forecasts come from different agencies and services, each covering one part, and we found no ASEAN agency that publishes a forecast of where fire is likely in the coming days that has been checked against the fires that followed. The people who must act face a flood of data from these sources: on 3 October 2026 alone, Indonesia counted 20,928 hotspots, at all confidence levels {DB}.
 
-We propose an AI ecosystem for fire and haze early warning. At its centre, machine-learning models forecast, one to three days ahead, the chance of fire in each area about 28 km across, how dry the peatlands are, and which cities the smoke is likely to reach. Around them, AI agents do the work that now falls on staff: they check every incoming dataset, challenge every forecast and briefing before release, send each staff member the warnings for their own area with the reasons and the track record, answer staff questions from the system's own records, and report each week, month and season on how the warnings performed. Every release passes a human gateway: a named person reviews it, signs it off and is accountable for it, and the agencies with that duty make every decision on the ground; no agent issues a public warning. To keep the AI from making things up, the agents write only from the system's own records, software checks every figure against them, and an auditor panel challenges every draft before it reaches the gateway.
+We propose one system that joins these pieces, end to end: every source flows into one shared record, is checked as it arrives, and feeds one set of forecasts and warnings. At its centre, machine-learning models forecast, one to three days ahead, the chance of fire in each area about 28 km across, how dry the peatlands are, and which cities the smoke is likely to reach. Around them, AI agents do the work that now falls on staff: they check every incoming dataset, challenge every forecast and briefing before release, send each staff member the warnings for their own area with the reasons and the track record, answer staff questions from the system's own records, and report each week, month and season on how the warnings performed. Every release passes a human gateway: a named person reviews it, signs it off and is accountable for it, and the agencies with that duty make every decision on the ground; no agent issues a public warning. To keep the AI from making things up, the agents write only from the system's own records, software checks every figure against them, and an auditor panel challenges every draft before it reaches the gateway.
 
-We found no fire or haze service that does this. Existing services detect fires, rate fire danger from the weather or push hotspot alerts after fires are seen, and some use AI to detect fires. None that we found in the region publishes how often its warnings came true, checks its own data and forecasts before release, or answers questions about its warnings, and none that we found anywhere combines these with a tested forecast.
+We found no fire or haze service that does this. Existing services each do one part: they detect fires, rate fire danger from the weather or push hotspot alerts after fires are seen, and some use AI to detect fires. None that we found in the region publishes how often its warnings came true, checks its own data and forecasts before release, or answers questions about its warnings, and none that we found anywhere combines these with a tested forecast.
 
 A first version of the fire forecast has been tested on past seasons in Sumatra, Java, Borneo and Peninsular Malaysia that it had not learned from {OS1}. About 1 in 5 of the areas it rated riskiest each day had fire the next day, against 1 in 25 for a random pick and 1 in 6 for watching last week's fires, and its stated chances matched what happened.
 
 The first phase lasts one year, from April 2027 to March 2028. It covers two regions, Southern ASEAN and the Mekong region, and can be extended to the rest of ASEAN if supported. It builds the system and runs every forecast and every agent through trials against targets set in advance; live use follows only where the targets are met, and all results are published.
 
-**Keywords:** forest and land fires; peat; haze; early warning; machine learning; AI agents; large language models; ASEAN"""))
+**Keywords:** forest and land fires; peat; haze; early warning; data integration; machine learning; AI agents; large language models; ASEAN"""))
 
 S.append(("background", """## 1. Background: fires are seen, not foreseen
 
@@ -133,7 +134,7 @@ Every few years, fires on Indonesia's drained peatlands send smoke across Southe
 
 S.append(("gap", """## 2. What exists today, and the gap
 
-The region already detects fires well, sends hotspot alerts and rates fire danger from the weather. What is missing is a tested chance of fire, a measure of peat dryness that does not depend on ground sensors, smoke warnings that include fires not yet burning, one method that works the same across borders, and the work that turns these into action: checking the data and the forecasts, bringing each warning to the right person, and answering their questions.
+The region already detects fires well, sends hotspot alerts and rates fire danger from the weather, but each of these comes from a different agency or service and covers one part (see the table below), and we found none that joins them. ASEAN's 2025 trend report on disaster risk notes that where agencies work separately, risk management suffers from "sectoral scattered data, and data mismatch" {ASCC25}. What is missing is one system that joins these pieces, a tested chance of fire, a measure of peat dryness that does not depend on ground sensors, smoke warnings that include fires not yet burning, one method that works the same across borders, and the work that turns these into action: checking the data and the forecasts, bringing each warning to the right person, and answering their questions.
 
 | Need | What exists today | What is missing | What we add |
 | --- | --- | --- | --- |
@@ -172,11 +173,11 @@ Researchers have forecast fire in Southeast Asia with machine learning, but few 
 - In California, the state fire agency runs a generative-AI chatbot that answers the public from its own website. It cannot answer questions about evacuation orders, and it once gave an out-of-date containment figure {CALFIRE25}. The lesson is to answer only from the system's own, current records.
 - AI agents are beginning to enter early-warning services. A 2026 report for the UN's Early Warnings for All initiative cites China's MAZU agent for multi-hazard early warnings, built by the Shanghai Meteorological Service and the China Meteorological Administration, and recommends keeping human oversight for life-safety decisions {EW4ALLAI}.
 
-The gap is a regional forecast, tested in the open on ASEAN's own fire seasons, for each place and day, with its accuracy published for each country, and a set of AI agents that check it, explain it and bring it to the people who act."""))
+The gap is integration: one system that joins the scattered pieces, built around a regional forecast tested in the open on ASEAN's own fire seasons, for each place and day, with its accuracy published for each country, and a set of AI agents that check it, explain it and bring it to the people who act."""))
 
 S.append(("objectives", """## 3. Objectives and research questions
 
-**General objective.** To build, test and deliver an open early-warning system that forecasts fire, peat dryness and smoke one to three days ahead for two ASEAN regions, with its accuracy published, and an ecosystem of AI agents that checks, explains and delivers each forecast to the people who act.
+**General objective.** To build, test and deliver one open early-warning system that joins the scattered pieces of fire and haze early warning for two ASEAN regions. It brings every source into one shared record; forecasts fire, peat dryness and smoke one to three days ahead, with its accuracy published; and, through an ecosystem of AI agents, checks, explains and delivers each forecast to the people who act.
 
 **Specific objectives**
 
@@ -398,10 +399,11 @@ The rows on new and continuing fires and on the daily list come from our further
 
 S.append(("strengths", """## 8. What is new
 
-We found no fire or haze service, in the region or elsewhere, that combines a tested fire forecast, warnings sent before fire to the staff responsible for each area, a published record of how often its warnings came true, and an assistant that answers staff questions about them. Two things set it apart: forecasts tested in the open, and an ecosystem of AI agents that checks them, explains them and brings them to the people who act.
+The main thing this system adds is integration. Satellite fire alerts, danger ratings, peat sensors and smoke forecasts come from different agencies and services, each covering one part (Section 2), and staff sift them by hand (Section 1). This system joins them end to end: every source flows into one shared record that every part works from, and one set of forecasts and warnings comes out of it. We found no fire or haze service, in the region or elsewhere, that does this, or that combines a tested fire forecast, warnings sent before fire to the staff responsible for each area, a published record of how often its warnings came true, and an assistant that answers staff questions about them. Three things set it apart: one system in place of scattered pieces, forecasts tested in the open, and an ecosystem of AI agents that checks them, explains them and brings them to the people who act.
 
 | What this system adds | What exists today | Why it matters |
 | --- | --- | --- |
+| One system, end to end: every source in one shared record, and one set of forecasts and warnings from it | Satellite fire alerts {FIRMS,JAXA}, danger ratings {SP,MM,FR,VNB,DENR}, peat sensors {JUBI} and smoke forecasts {CAMS}, each from a different body. We found none that joins them | Staff work from one consistent, checked picture instead of sifting separate sources |
 | A chance of fire in each area, one to three days ahead, with a public record of how often it came true | Danger ratings that describe the weather; we found none that publishes how often it was right {SP,BMKG,CEMS}. ECMWF's AI forecast, with no published scores for ASEAN {MCNORTON24,POF} | Staff can weigh a warning by its record: about 1 in 5 of the riskiest areas burned the next day, against 1 in 25 by chance (Section 7) |
 | A separate watch list for first fires in quiet places | Hotspot alerts after fires are seen {FAT} | Among quiet places, its riskiest tenth held 47% of their next fires, against 36% for past fire patterns |
 | Smoke outlooks that include fires not yet burning | Smoke forecasts driven by fires already detected {CAMS} | Earlier notice for cities downwind |
@@ -414,6 +416,7 @@ We found no fire or haze service, in the region or elsewhere, that combines a te
 
 **Why it is strong**
 
+- **It joins what already exists, in one system.** It brings satellite fire alerts, national danger ratings, peat data and smoke forecasts into one shared record rather than rebuilding them, so that staff work from one checked picture instead of sifting separate sources.
 - **It answers the call and ASEAN's plans.** It applies AI to satellite and climate data for a hazard that crosses borders, the focus of the call's second category, "AI for Space, Earth, Ocean and Climate Intelligence" {ASTIF}. It serves a target domain of ASEAN's plan for science, technology and innovation for 2026 to 2035, "environmental and disaster resilience" {APASTI}, and two pillars of the UN's Early Warnings for All initiative: forecasting, and getting warnings to the people at risk {EW4ALL}. It follows the line the World Meteorological Organization set in 2025: AI should complement, not replace, existing forecasting, and national weather services must remain the authoritative source of public warnings {WMOEC25,WMOCG25}.
 - **A person is accountable for every release.** AI agents check and draft, but a named person signs off everything that goes out, the human-in-the-loop approach that ASEAN's guide on AI asks of systems whose errors could cause serious harm {ASEANAI24}. No AI is ever accountable.
 - **It contributes to an ASEAN framework.** ASEAN's 2023 investment framework for haze-free land management, a plan to raise funding for land use without burning, lists among the approaches it could support to "harness advancement in satellite technology and AI predictive analytics to enhance national efforts to better manage fire and minimise incidents of transboundary haze pollution" {IF}. This project is designed as a contribution to that approach, and later phases could seek support under the framework.
@@ -428,7 +431,7 @@ S.append(("impact", """## 9. Expected outcomes and impact
 
 **Outputs.** Daily forecasts of fire chance, peat dryness and smoke reach for two regions; an ecosystem of AI agents that checks them, briefs and alerts staff, answers their questions, and reports each week, month and season; open code, agent instructions and data; published scores for each country, season and agent; training for agency staff.
 
-**Outcomes.** The direct result is time and attention: one to three days of warning, with a known track record, delivered with its reasons to the person who can act on it.
+**Outcomes.** The direct result is one checked picture in place of scattered sources, and with it time and attention: one to three days of warning, with a known track record, delivered with its reasons to the person who can act on it.
 
 | Who | What one to three days of warning lets them do |
 | --- | --- |

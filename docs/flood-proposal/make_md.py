@@ -10,7 +10,7 @@ FIG = {
  "@@FIG5@@": "> **Figure 5.** Work plan, April 2027 to March 2029, with the mid-term review on 1 April 2028 as the go-or-stop point.\n>\n> Set-up and agreements: Apr–Jun 2027 · Past-year tests: Apr–Dec 2027 · River and forest baselines: May–Oct 2027 · Build AI agents: Apr 2027–Mar 2028 · Viet Nam, shadow trial: Sep–Dec 2027 · Indonesia, shadow trial: Nov 2027–Feb 2028 · Mid-term review, go or stop: Apr 2028 · Scorecard, second basin: Apr–Dec 2028 · Viet Nam, trial season: Sep–Dec 2028 · Indonesia, trial season: Nov 2028–Feb 2029 · Handover and final report: Jan–Mar 2029.",
 }
 parts = ["# ASEAN Flood Early Warning and Prevention", "",
-         "*A proposal for an AI ecosystem that forecasts floods in Southeast Asia, watches the rivers and forests that shape them, and brings checked guidance to the forecasters who issue the warnings.*", ""]
+         "*A proposal to join the scattered pieces of flood early warning in Southeast Asia into one system: forecasts from the season ahead to the hours before a flood, a satellite watch of the rivers and forests that shape floods, and checked guidance for the forecasters who issue the warnings.*", ""]
 for name, md in d:
     for k, v in FIG.items():
         md = md.replace(k, v)

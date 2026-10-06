@@ -19,8 +19,9 @@ from fig_plan24 import ROWS as PLAN_ROWS, TITLE as PLAN_TITLE, SUBTITLE as PLAN_
 
 OUT = os.path.join(HERE, "..", "..", "openstudy", "public", "flood-proposal", "index.html")
 TITLE = "ASEAN Flood Early Warning and Prevention"
-LEAD = ("A proposal for an AI ecosystem that forecasts floods in Southeast Asia, watches the rivers and forests "
-        "that shape them, and brings checked guidance to the forecasters who issue the warnings.")
+LEAD = ("A proposal to join the scattered pieces of flood early warning in Southeast Asia into one system: forecasts "
+        "from the season ahead to the hours before a flood, a satellite watch of the rivers and forests that shape floods, "
+        "and checked guidance for the forecasters who issue the warnings.")
 DATED = "6 October 2026"
 CAPTIONS = {
     "1": "Framework: how rain becomes harm, and where the system forecasts and watches.",
