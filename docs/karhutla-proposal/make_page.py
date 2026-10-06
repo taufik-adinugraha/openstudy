@@ -13,6 +13,7 @@ pages only).
 """
 import html, json, os, re, sys
 from datetime import date
+from ecosystem_svg import ecosystem_svg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEC = dict(json.load(open(os.path.join(HERE, "sections_v4.json"), encoding="utf-8")))
@@ -163,28 +164,29 @@ def fig1():
     return svg(760, 450, "Early warning acts on three links before fire becomes harm", "".join(b))
 
 def fig2():
-    steps = [("1. Collect", "Fire detections, weather, rain, soil and ocean data"),
-             ("2. Clean", "Remove gas flares, volcanoes and other false alarms"),
-             ("3. Build warning signs", "For each square and day: nearby fires, dryness, fuel"),
-             ("4. Forecast with AI", "Gradient-boosted trees: chance of fire, 1 to 3 days"),
-             ("5. Calibrate", "So that a 10% forecast burns about one time in ten"),
-             ("6. Add peat and smoke", "Peat-dryness map; cities likely to get smoke"),
-             ("7. Deliver", "Maps, two watch lists, data link to agencies"),
-             ("8. Score and publish", "Check against later fires and air stations; publish")]
-    b = [marker("f2a"), T(24, 34, "Every forecast is scored against what happened next", 15, 600),
-         T(24, 54, "The daily pipeline, from raw satellite data to published scores", 11.5, fill=QUIET)]
+    steps = [("1. Collect", "Fire detections, weather, rain, soil and air data"),
+             ("2. Check and clean", "Data steward: holds bad data back, removes false fires"),
+             ("3. Build warning signs", "For each area and day: nearby fires, dryness, fuel"),
+             ("4. Forecast", "Machine learning: chance of fire 1 to 3 days ahead"),
+             ("5. Add peat and smoke", "Peat-dryness map; cities likely to get smoke"),
+             ("6. Brief and audit", "Analyst drafts; auditors challenge; flags go to a person"),
+             ("7. Deliver", "Alert agent to each staff member; Q&A assistant"),
+             ("8. Score and publish", "Against the next day's fires and air stations")]
+    b = [marker("f2a"), T(24, 34, "Each day, AI agents check, audit and deliver every forecast", 15, 600),
+         T(24, 54, "The daily pipeline. Steps in colour are done by AI agents; every forecast is scored", 11.5, fill=QUIET)]
     for k, (name, line) in enumerate(steps):
         y = 72 + 72 * k
-        hot = k == 7
+        hot = k in (1, 5, 6)
         b += [box(200, y, 360, 52, hot), T(216, y + 21, name, 13, 600), T(216, y + 39, line, 11.5, fill=INK if hot else QUIET)]
         if k < 7:
             b.append(arrow(f"M380 {y + 52}V{y + 70}", "f2a"))
     b.append(arrow("M200 602H150V314H198", "f2a"))
     b.append(T(142, 462, "retrain each year", 11.5, fill=QUIET, anchor="end"))
-    return svg(760, 652, "Every forecast is scored against what happened next", "".join(b))
+    return svg(760, 652, "Each day, AI agents check, audit and deliver every forecast", "".join(b))
 
 def fig3():
     rows = [("Set-up and targets", "2027-04-01", "2027-05-31", "right"),
+            ("Build AI agents", "2027-04-01", "2028-01-31", "inside"),
             ("Southern ASEAN, trial season", "2027-06-01", "2027-10-31", "right"),
             ("Build: Mekong fire forecast", "2027-07-01", "2027-12-31", "right"),
             ("Build: peat map and smoke", "2027-07-01", "2028-06-30", "right"),
@@ -209,13 +211,13 @@ def fig3():
         m = 3 + 3 * k
         q = f"{2027 + m // 12}-{m % 12 + 1:02d}-01"
         x = X(q)
-        b.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="94" y2="406" stroke="var(--grid)"/>')
+        b.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="94" y2="440" stroke="var(--grid)"/>')
         if k == 0 or q[5:7] == "01":
             b.append(T(f"{x:.1f}", 68, q[:4], 11.5, 600, anchor="middle"))
         b.append(T(f"{x:.1f}", 84, mon[int(q[5:7]) - 1], 11.5, fill=QUIET, anchor="middle"))
     b.append(f'<line x1="260" x2="700" y1="94" y2="94" stroke="{EDGE}" stroke-width="1.25"/>')
     gx = X("2028-06-30")
-    b.append(f'<line x1="{gx:.1f}" x2="{gx:.1f}" y1="94" y2="406" stroke="{ACC}" stroke-width="1.25" stroke-dasharray="4 4"/>')
+    b.append(f'<line x1="{gx:.1f}" x2="{gx:.1f}" y1="94" y2="440" stroke="{ACC}" stroke-width="1.25" stroke-dasharray="4 4"/>')
     for k, (name, a, z, side) in enumerate(rows):
         y = 120 + 34 * k
         gate = a == z
@@ -229,19 +231,23 @@ def fig3():
             lx, ly, anc = X(a) - 10, y + 4, "end"
         elif side == "below":
             lx, ly, anc = (X(a) + X(z)) / 2, y + 22, "middle"
+        elif side == "inside":
+            lx, ly, anc = (X(a) + X(z)) / 2, y + 4, "middle"
         else:
             lx, ly, anc = X(z) + 14, y + 4, "start"
         b.append(T(f"{lx:.1f}", ly, span(a, z), 11.5, 600 if gate else 400, INK if gate else QUIET, anc))
         b.append(T(24, y + 4, name, 13, 600 if gate else 400))
-    return svg(760, 438, "Every forecast is trialled first; a checkpoint decides whether it goes live", "".join(b))
+    return svg(760, 472, "Every forecast is trialled first; a checkpoint decides whether it goes live", "".join(b))
 
 def figure(svg_, n, caption):
     return f'<figure id="figure-{n}">{svg_}<figcaption><strong>Figure {n}.</strong> {html.escape(caption)}</figcaption></figure>'
 
 # ── assemble ─────────────────────────────────────────────────────────────────────────────
 FIGS = {"1": lambda: figure(fig1(), 1, "Framework: how fire becomes harm, and the three links the system forecasts."),
-        "2": lambda: figure(fig2(), 2, "The daily pipeline, from satellite data to published scores."),
-        "3": lambda: figure(fig3(), 3, "Work plan for the first phase, April 2027 to March 2029.")}
+        "2": lambda: figure(ecosystem_svg(title=True, uid="fig2eco"), 2,
+                            "The AI ecosystem: machine-learning forecasts, six AI parts and the humans who decide, around one shared record."),
+        "3": lambda: figure(fig2(), 3, "The daily pipeline, from satellite data to scored, delivered forecasts."),
+        "4": lambda: figure(fig3(), 4, "Work plan for the first phase, April 2027 to March 2029.")}
 PLACED = set()
 headings = []
 parts = []
@@ -257,7 +263,7 @@ toc = "".join(f'<li><a href="#{h}">{inline(t)}</a></li>' for h, t in headings)
 
 CSS = """
 :root{--ground:#0A0E0D;--panel:#121918;--ink:#E8EFEC;--muted:#9BAAA5;--faint:#73847F;--accent:#4FD8C0;
---rule:#1E2926;--grid:#2C3A36;--fig-edge:#73847F;--serif:"Newsreader",Georgia,"Times New Roman",serif;
+--rule:#1E2926;--grid:#2C3A36;--fig-edge:#73847F;--locus:#FFC857;--serif:"Newsreader",Georgia,"Times New Roman",serif;
 --sans:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -312,7 +318,7 @@ ol.refs li:target{color:var(--ink);background:var(--panel);outline:1px solid var
 .table-wrap td:not(:first-child)::before{content:attr(data-label);display:block;font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}}
 @media print{
 :root{--ground:#fff;--panel:#f4f6f5;--ink:#111;--muted:#444;--faint:#777;--accent:#0b7a68;--rule:#ccc;--grid:#ddd;
---fig-edge:#666;color-scheme:light}
+--fig-edge:#666;--locus:#8A6100;color-scheme:light}
 body{font-size:11pt}
 .wrap{max-width:none;padding:0}
 nav.toc,.site{display:none}
@@ -370,18 +376,27 @@ FIG_TEXT = {
          "> - Decisions it supports: Re-wet peat (block canals in the driest areas), from Peat dryness; Move crews "
          "(send crews and aircraft early), from Chance of fire; Warn people (schools and clinics prepare before the "
          "smoke arrives), from Smoke reach.",
-    "2": "> **Figure 2.** The daily pipeline, from satellite data to published scores.\n>\n"
-         "> 1 Collect: fire detections, weather, rain, soil and ocean data → 2 Clean: remove gas flares, volcanoes "
-         "and other false alarms → 3 Build warning signs: for each square and day, nearby fires, dryness, fuel → "
-         "4 Forecast with AI: gradient-boosted trees, chance of fire, 1 to 3 days → 5 Calibrate: so that a 10% "
-         "forecast burns about one time in ten → 6 Add peat and smoke: peat-dryness map; cities likely to get smoke "
-         "→ 7 Deliver: maps, two watch lists, data link to agencies → 8 Score and publish: check against later fires "
-         "and air stations; publish. A loop marked \"retrain each year\" runs from step 8 back to step 4.",
-    "3": "> **Figure 3.** Work plan for the first phase, April 2027 to March 2029.\n>\n"
-         "> Set-up and targets: Apr–May 2027 · Southern ASEAN, trial season: Jun–Oct 2027 · Build: Mekong fire "
-         "forecast: Jul–Dec 2027 · Build: peat map and smoke: Jul 2027–Jun 2028 · Mekong region, trial season: Jan–May 2028 · Checkpoint, go or stop: Jun 2028 · "
-         "Southern ASEAN, live use: Jul–Oct 2028 · Mekong region, live use: Jan–Mar 2029 · Handover and final report: "
-         "Nov 2028–Mar 2029.",
+    "2": "> **Figure 2.** The AI ecosystem: machine-learning forecasts, six AI parts and the humans who decide, around one shared record.\n>\n"
+         "> In daily order: 1 Data steward (AI agent: checks every input; holds bad data back) → 2 Forecast models (machine "
+         "learning: chance of fire, peat dryness, smoke reach) → 3 Analyst (AI agent: drafts each province's briefing, with "
+         "reasons) → 4 Auditor panel (AI agents: challenge and score every briefing and alert) → 5 Alert agent (AI agent: "
+         "sends each person their area's warnings) → Agency staff (human: decide and act). 6 Q&A assistant (AI agent: "
+         "answers questions from the record, in English) talks with the staff. Person on duty (human: reviews every flag; "
+         "signs off anything new). Every part reads and writes one shared record, where every input, forecast, check, "
+         "message and answer is logged and flags wait for a person.",
+    "3": "> **Figure 3.** The daily pipeline, from satellite data to scored, delivered forecasts.\n>\n"
+         "> 1 Collect: fire detections, weather, rain, soil and air data → 2 Check and clean (AI agent): the data steward "
+         "holds bad data back and removes false fires → 3 Build warning signs: for each area and day, nearby fires, "
+         "dryness, fuel → 4 Forecast: machine learning, chance of fire 1 to 3 days ahead → 5 Add peat and smoke: "
+         "peat-dryness map; cities likely to get smoke → 6 Brief and audit (AI agents): the analyst drafts, the auditors "
+         "challenge, flags go to a person → 7 Deliver (AI agents): the alert agent to each staff member; the Q&A "
+         "assistant → 8 Score and publish: against the next day's fires and air stations. A loop marked \"retrain each "
+         "year\" runs from step 8 back to step 4.",
+    "4": "> **Figure 4.** Work plan for the first phase, April 2027 to March 2029.\n>\n"
+         "> Set-up and targets: Apr–May 2027 · Build AI agents: Apr 2027–Jan 2028 · Southern ASEAN, trial season: "
+         "Jun–Oct 2027 · Build: Mekong fire forecast: Jul–Dec 2027 · Build: peat map and smoke: Jul 2027–Jun 2028 · "
+         "Mekong region, trial season: Jan–May 2028 · Checkpoint, go or stop: Jun 2028 · Southern ASEAN, live use: "
+         "Jul–Oct 2028 · Mekong region, live use: Jan–Mar 2029 · Handover and final report: Nov 2028–Mar 2029.",
 }
 plain, placed = ["# ASEAN Fire and Haze Early Warning", "", SEC["lead"].strip(), ""], set()
 for key in order:

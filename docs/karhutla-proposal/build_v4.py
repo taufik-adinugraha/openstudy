@@ -59,25 +59,56 @@ REFS = {
     "FAT": "ASEAN Secretariat and IFAD, MAHFSA Programme. (n.d.). ASEAN Fire Alert: about the tool. https://aseanfirealert.org/about/",
     "STAR26": "The Star. (2026, 31 August). Ecowatch: Using AI to spot fire risk. https://www.thestar.com.my/news/environment/2026/08/31/ecowatch-a-smarter-way-to-spot-fire-risk",
     "MODIS": "NASA LAADS DAAC. (2025). MODIS to VIIRS transition. https://ladsweb.modaps.eosdis.nasa.gov/learn/modis-to-viirs-transition/MODIS-VIIRS_Transition.pdf",
+    "KEMENHUT26": "Kementerian Kehutanan. (2026, 7 September). Cek informasi terbaru karhutla Kemenhut di sini! [The forestry ministry's latest forest and land fire information]. https://www.kehutanan.go.id/news/cek-informasi-terbaru-karhutla-kemenhut-di-sini",
+    "BNPB24": 'Badan Nasional Penanggulangan Bencana. (2024, 7 May). Masyarakat Indonesia praktikkan kesiapsiagaan melalui chatbot AI [Indonesians practise disaster preparedness through an AI chatbot]. https://bnpb.go.id/berita/masyarakat-indonesia-praktikkan-kesiapsiagaan-melalui-chatbot-ai',
+    "DETIK26": 'detikNews. (2026, 25 September). Cegah karhutla, BRIN bakal perbarui teknologi AI untuk deteksi dini hotspot [To prevent forest fires, BRIN will update its AI for early hotspot detection]. https://news.detik.com/berita/d-8678204/cegah-karhutla-brin-bakal-perbarui-teknologi-ai-untuk-deteksi-dini-hotspot',
+    "VTV26": 'VTV. (2026, 24 April). Lai Châu dựng "lá chắn số" giữ rừng xanh [Lai Châu builds a "digital shield" to protect its forests]. https://vtv.vn/lai-chau-dung-la-chan-so-giu-rung-xanh-100260423120444089.htm',
+    "GIALAI": 'Viện Sinh thái rừng và Môi trường. (n.d.). Hệ thống giám sát rừng Gia Lai [Gia Lai forest monitoring system]. https://giamsatrunggialai.ifee.edu.vn/GioiThieu',
+    "CALFIRE25": "Carollo, M. (2025, 9 July). Cal Fire made an AI chatbot. Don't ask it about evacuations. CalMatters. https://calmatters.org/economy/technology/2025/07/cal-fire-chatbot/",
+    "XIE25": 'Xie, Y., Jiang, B., Mallick, T., Bergerson, J., Hutchison, J. K., Verner, D. R., Branham, J., Alexander, M. R., Ross, R. B., Feng, Y., Levy, L.-A., Su, W. J., & Taylor, C. J. (2025). MARSHA: Multi-agent RAG system for hazard adaptation. npj Climate Action, 4, Article 70. https://doi.org/10.1038/s44168-025-00254-1',
+    "RAMESH25": 'Ramesh, M., Sun, Z., Li, Y., Zhang, L., Annam, S. K., Fang, H., & Tong, D. (2025). Assessing WildfireGPT: A comparative analysis of AI models for quantitative wildfire spread prediction. Natural Hazards, 121(11), 13117–13130. https://doi.org/10.1007/s11069-025-07344-7',
+    "LEI25": 'Lei, Z., Dong, Y., Li, W., Ding, R., Wang, Q. R., & Li, J. (2025). Harnessing Large Language Models for Disaster Management: A Survey. Findings of the Association for Computational Linguistics: ACL 2025, 14528–14551. https://doi.org/10.18653/v1/2025.findings-acl.750',
+    "LIANG24": 'Liang, W., Zhang, Y., Cao, H., Wang, B., Ding, D. Y., Yang, X., Vodrahalli, K., He, S., Smith, D. S., Yin, Y., McFarland, D. A., & Zou, J. (2024). Can Large Language Models Provide Useful Feedback on Research Papers? A Large-Scale Empirical Analysis. NEJM AI, 1(8), Article AIoa2400196. https://doi.org/10.1056/AIoa2400196',
+    "HUANG25": 'Huang, L., Yu, W., Ma, W., Zhong, W., Feng, Z., Wang, H., Chen, Q., Peng, W., Feng, X., Qin, B., & Liu, T. (2025). A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions. ACM Transactions on Information Systems, 43(2), 1–55. https://doi.org/10.1145/3703155',
+    "MAGESH25": 'Magesh, V., Surani, F., Dahl, M., Suzgun, M., Manning, C. D., & Ho, D. E. (2025). Hallucination-Free? Assessing the Reliability of Leading AI Legal Research Tools. Journal of Empirical Legal Studies, 22(2), 216–242. https://doi.org/10.1111/jels.12413',
+    "PARASURAMAN10": 'Parasuraman, R., & Manzey, D. H. (2010). Complacency and Bias in Human Use of Automation: An Attentional Integration. Human Factors, 52(3), 381–410. https://doi.org/10.1177/0018720810376055',
+    "LECLERC15": 'LeClerc, J., & Joslyn, S. (2015). The Cry Wolf Effect and Weather-Related Decision Making. Risk Analysis, 35(3), 385–395. https://doi.org/10.1111/risa.12336',
+    "WANG24": 'Wang, B., Liu, Z., Huang, X., Jiao, F., Ding, Y., Aw, A., & Chen, N. (2024). SeaEval for Multilingual Foundation Models: From Cross-Lingual Alignment to Cultural Reasoning. Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers), 370–390. https://doi.org/10.18653/v1/2024.naacl-long.22',
+    "LEIGH19": 'Leigh, C., Alsibai, O., Hyndman, R. J., Kandanaarachchi, S., King, O. C., McGree, J. M., Neelamraju, C., Strauss, J., Talagala, P. D., Turner, R. D. R., Mengersen, K., & Peterson, E. E. (2019). A framework for automated anomaly detection in high frequency water-quality data from in situ sensors. Science of the Total Environment, 664, 885–898. https://doi.org/10.1016/j.scitotenv.2019.02.085',
+    "DU24": 'Du, Y., Li, S., Torralba, A., Tenenbaum, J. B., & Mordatch, I. (2024). Improving factuality and reasoning in language models through multiagent debate. Proceedings of the 41st International Conference on Machine Learning, 235, 11733–11763. https://proceedings.mlr.press/v235/du24e.html',
+    "CHAN24": 'Chan, C.-M., Chen, W., Su, Y., Yu, J., Xue, W., Zhang, S., Fu, J., & Liu, Z. (2024). ChatEval: Towards better LLM-based evaluators through multi-agent debate. International Conference on Learning Representations (ICLR 2024), 9079–9093. https://openreview.net/forum?id=FQepisCUWu',
+    "SMIT24": 'Smit, A. P., Grinsztajn, N., Duckworth, P., Barrett, T. D., & Pretorius, A. (2024). Should we be going MAD? A look at multi-agent debate strategies for LLMs. Proceedings of the 41st International Conference on Machine Learning, 235, 45883–45905. https://proceedings.mlr.press/v235/smit24a.html',
+    "LEWIS20": 'Lewis, P., Perez, E., Piktus, A., Petroni, F., Karpukhin, V., Goyal, N., Küttler, H., Lewis, M., Yih, W.-t., Rocktäschel, T., Riedel, S., & Kiela, D. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. Advances in Neural Information Processing Systems, 33, 9459–9474. https://proceedings.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html',
+    "ASTIF": 'ASEAN Committee on Science, Technology and Innovation. (2026). Call for research project proposals: ASEAN Science, Technology and Innovation Fund (ASTIF) Call 2026, "ASEAN Grand Challenge: AI-Enabled Competitive and Resilient Region". https://astnet.asean.org/wp-content/uploads/2026/09/ASTIF_Call_2026_Announcement_Final_.pdf',
+    "APASTI": 'ASEAN Secretariat. (2025). ASEAN Plan of Action on Science, Technology and Innovation (APASTI) 2026–2035. Copy hosted by the ASEAN-Korea Science & Technology Cooperation Center: https://akstcc.org/cfind/source/files/asean_apasti_spreads_f04_.pdf',
+    "EW4ALL": 'United Nations. (n.d.). Early Warnings for All. Retrieved 6 October 2026, from https://www.un.org/en/climatechange/early-warnings-for-all',
+    "EW4ALLPLAN": 'World Meteorological Organization. (2022). Early Warnings for All: The UN global early warning initiative for the implementation of climate adaptation. Executive action plan 2023–2027. https://www.itu.int/en/ITU-D/Emergency-Telecommunications/Documents/2025/EW4All/Executive_Action_Plan_en.pdf',
+    "EW4ALLAI": 'ITU, UNDRR, WMO, & IFRC. (2026). Leveraging AI to enhance multi-hazard early warning systems (MHEWS). https://www.itu.int/en/ITU-D/Emergency-Telecommunications/Pages/Publications/ai-ew4all-report.aspx',
+    "WMOEC25": 'World Meteorological Organization. (2025, 20 June). WMO faces the future, with action plan on artificial intelligence [Press release]. https://wmo.int/news/media-centre/wmo-faces-future-action-plan-artificial-intelligence',
+    "WMOCG25": 'World Meteorological Organization. (2025, 24 October). World Meteorological Congress endorses actions to promote AI for forecasts and warnings [Press release]. https://wmo.int/news/media-centre/world-meteorological-congress-endorses-actions-promote-ai-forecasts-and-warnings',
+    "ASEANAI24": 'ASEAN. (2024). ASEAN guide on AI governance and ethics. ASEAN Secretariat. https://asean.org/wp-content/uploads/2024/02/ASEAN-Guide-on-AI-Governance-and-Ethics_beautified_201223_v2.pdf',
+    "ASEANAI25": 'ASEAN. (2025). Expanded ASEAN guide on AI governance and ethics: Generative AI. ASEAN Secretariat. https://asean.org/wp-content/uploads/2025/01/Expanded-ASEAN-Guide-on-AI-Governance-and-Ethics-Generative-AI.pdf',
 }
 for k, v in apa.items():
     REFS[k] = v
 
 S = []  # (name, markdown)
 
-S.append(("lead", """*A proposal for tested, AI-based forecasts of fire, peat dryness and smoke in Southeast Asia. First phase: April 2027 to March 2029.*"""))
+S.append(("lead", """*A proposal for an AI ecosystem that forecasts fire, peat dryness and smoke in Southeast Asia, checks its own work, and brings each warning to the people who act. First phase: April 2027 to March 2029.*"""))
 
 S.append(("abstract", """## Abstract
 
-Smoke from forest and peat fires harms health, schooling and economies across Southeast Asia in bad years, and 2026 is one of them {ASMC,MS,ANT}. Satellites now detect fires within hours, but we found no ASEAN agency that publishes a forecast of where fire is likely in the coming days that has been checked against the fires that followed.
+Smoke from forest and peat fires harms health, schooling and economies across Southeast Asia in bad years, and 2026 is one of them {ASMC,MS,ANT}. Satellites now detect fires within hours, but we found no ASEAN agency that publishes a forecast of where fire is likely in the coming days that has been checked against the fires that followed. Meanwhile the people who must act face a flood of data: on 3 October 2026 alone, Indonesia counted 20,928 hotspots, at all confidence levels {DB}.
 
-We propose an open early-warning system that forecasts, one to three days ahead, the chance of fire in each area about 28 km across, how dry the peatlands are, and which cities the smoke is likely to reach. Each forecast will be published with its measured track record. The forecasts use AI: the fire forecast is a machine-learning method called gradient-boosted trees.
+We propose an AI ecosystem for fire and haze early warning. At its centre, machine-learning models forecast, one to three days ahead, the chance of fire in each area about 28 km across, how dry the peatlands are, and which cities the smoke is likely to reach. Around them, AI agents do the work that now falls on staff: they check every incoming dataset, challenge every forecast and briefing before release, send each staff member the warnings for their own area with the reasons and the track record, and answer staff questions in English from the system's own records. People in the agencies with that duty make every decision, and no agent issues a public warning.
 
-A first version has been tested on past fire seasons in Sumatra, Java, Borneo and Peninsular Malaysia that it had not learned from {OS1}. Given a place that had fire the next day and one that did not, it rated the place with fire as riskier 87 times in 100 over three test years; the standard fire-weather index did so 78 times. In the crisis years 2015 and 2019, it did so 90 times or more. Most of the fires it catches are in places already burning; first fires in quiet places are rarer and harder to catch.
+We found no fire or haze service that does this. Existing services detect fires, rate fire danger from the weather or push hotspot alerts after fires are seen, and some use AI to detect fires. None that we found in the region publishes how often its warnings came true, checks its own data and forecasts before release, or answers questions about its warnings, and none that we found anywhere combines these with a tested forecast.
 
-The first phase covers two regions, Southern ASEAN and the Mekong region, and can be extended to the rest of ASEAN if supported. Every forecast runs a full trial season against targets set in advance before agencies use it to warn, and all results are published.
+A first version of the fire forecast has been tested on past seasons in Sumatra, Java, Borneo and Peninsular Malaysia that it had not learned from {OS1}. About 1 in 5 of the areas it rated riskiest each day had fire the next day, against 1 in 25 for a random pick and 1 in 6 for watching last week's fires, and its stated chances matched what happened. In a pilot, seven AI review agents with different roles checked its reported results against its records and code, and found more than ten problems that earlier checks had missed, each then confirmed by hand.
 
-**Keywords:** forest and land fires; peat; haze; early warning; machine learning; ASEAN"""))
+The first phase covers two regions, Southern ASEAN and the Mekong region, and can be extended to the rest of ASEAN if supported. Every forecast and every agent runs a full trial season against targets set in advance before agencies rely on it, and all results are published.
+
+**Keywords:** forest and land fires; peat; haze; early warning; machine learning; AI agents; large language models; ASEAN"""))
 
 S.append(("background", """## 1. Background: fires are seen, not foreseen
 
@@ -97,21 +128,25 @@ Every few years, fires on Indonesia's drained peatlands send smoke across Southe
 - It can **see** fires. NASA, Japan's Himawari satellite and national systems report them within hours, for free {FIRMS,JAXA}. On 3 October 2026 alone, Indonesia's forestry ministry counted 20,928 hotspots in 24 hours, at all confidence levels {DB}.
 - It can **rate fire danger** from the weather. The five countries we checked all publish ratings such as "high" or "extreme" for up to a week ahead; Indonesia's SPARTAN, for example, covers up to seven days {SP}.
 - It cannot yet say **how likely** fire is in a given place, with proof of how often such warnings came true. Danger ratings mostly describe the weather, not the chance of fire. SPARTAN's classes, for example, describe how fierce a fire would be and how hard to control if one started {SP}. A monthly review by the weather agency's South Sumatra station counts how many days fell in each danger class, but does not check them against the fires that followed {BMKG}. In 2017, about four fires in five in equatorial Southeast Asia started outside the places the standard index ranked among its most dangerous 10%; the authors note that 2017 was a wet year and that the index may do better in drier ones {DIGIUSEPPE20}.
-- It may no longer **measure peat on the ground**. In July 2024, the head of Indonesia's peat agency said its 120 water-level sensors could not operate after a cyber-attack on a national data centre, and that readings were being taken by hand {JUBI}. We could not confirm whether they have recovered."""))
+- It may no longer **measure peat on the ground**. In July 2024, the head of Indonesia's peat agency said its 120 water-level sensors could not operate after a cyber-attack on a national data centre, and that readings were being taken by hand {JUBI}. We could not confirm whether they have recovered.
+- It leaves the **sifting** to people. Hotspot lists, danger maps and bulletins arrive from several services, each in its own form, and staff must work out for themselves which areas need crews today and whom to warn."""))
 
 S.append(("gap", """## 2. What exists today, and the gap
 
-The region already detects fires well, sends hotspot alerts and rates fire danger from the weather. What is missing is a tested chance of fire, a measure of peat dryness that does not depend on ground sensors, smoke warnings that include fires not yet burning, and one method that works the same across borders.
+The region already detects fires well, sends hotspot alerts and rates fire danger from the weather. What is missing is a tested chance of fire, a measure of peat dryness that does not depend on ground sensors, smoke warnings that include fires not yet burning, one method that works the same across borders, and the work that turns these into action: checking the data and the forecasts, bringing each warning to the right person, and answering their questions.
 
 | Need | What exists today | What is missing | What we add |
 | --- | --- | --- | --- |
 | Seeing fires | Free satellite fire alerts within hours from NASA and Japan's Himawari {FIRMS,JAXA}, and national systems such as Indonesia's SiPongi+, Thailand's GISTDA and FireWatch Việt Nam {SIP,GIS,FW}. ASEAN's weather centre maps them for the whole region {ASMCH} | Cloud and smoke hide some fires; smouldering peat is missed | Nothing: these alerts feed our forecasts |
 | Alerts to land managers and the public | The ASEAN Fire Alert Tool, a phone app built under an ASEAN Secretariat programme funded by IFAD, sends hotspot alerts for land that users register, using data from ASEAN's weather centre and Malaysia's weather service. Its fire-risk notices follow the existing danger rating {FAT} | Alerts come after fires are detected; it does not forecast fire days ahead, and we found no published accuracy | Tested forecasts of fire chance that could feed its risk notices |
 | Warning ahead of time | Fire-danger ratings up to a week ahead in Indonesia, Malaysia (which also rates the whole region), Thailand, Viet Nam and the Philippines {SP,MM,FR,VNB,DENR}. Thailand's GISTDA also maps weekly risk from past fires {GISW} | Mostly weather ratings. Europe's fire service describes its own index as "a metric related to the chances of a fire starting, its rate of spread, its intensity, and its difficulty of suppression" {CEMS}: a mix, not a chance of fire. We found none that publishes how often it was right | A percentage chance for each area, with its record of how often it came true |
-| AI forecasts | One global AI fire forecast, the Probability of Fire from Europe's weather centre, ECMWF {MCNORTON24,DIGIUSEPPE25}. Local systems also exist, such as one reported in Sarawak, Jambi and Brunei that uses AI to predict the next day's fire-weather index from ground sensors at a few sites {STAR26} | The global forecast is distributed to Europe's Copernicus service and ECMWF's member countries {POF}; we found no ASEAN agency using it, and no published scores for ASEAN. The local systems cover a few sites and predict a weather index, not a chance of fire | A forecast tested on ASEAN's own fire seasons and open to every ASEAN agency. Where ECMWF's forecasts can be obtained, we will compare the two and publish the result |
+| AI for fire | One global AI fire forecast, the Probability of Fire from Europe's weather centre, ECMWF {MCNORTON24,DIGIUSEPPE25}. Local systems also exist, such as one reported in Sarawak, Jambi and Brunei that uses AI to predict the next day's fire-weather index from ground sensors at a few sites {STAR26}. AI also detects fires: Indonesia's national research agency, BRIN, uses it with the forestry ministry to spot hotspots early {DETIK26}, and Viet Nam's Lai Châu province uses AI cameras that spot smoke and flame {VTV26} | The global forecast is distributed to Europe's Copernicus service and ECMWF's member countries {POF}; we found no ASEAN agency using it, and no published scores for ASEAN. The local systems cover a few sites and predict a weather index, not a chance of fire. The detection systems see fires that have already started | A forecast tested on ASEAN's own fire seasons and open to every ASEAN agency. Where ECMWF's forecasts can be obtained, we will compare the two and publish the result |
 | Peat | Weather-based peat ratings, such as Malaysia's peatland layer and the Drought Code published by Indonesia's weather agency {MM,BMKGK}, and Indonesia's peat water-level sensors | Indonesia's sensors were reported out of action after a 2024 cyber-attack {JUBI}, and the agency that ran them closed in 2025 {KOM} | A satellite peat-dryness map, checked against water-level records where available |
 | Smoke | Smoke forecasts from Europe's Copernicus service {CAMS}, ASEAN's weather centre and national agencies | Copernicus's forecasts are driven by fires already detected {CAMS} | Smoke warnings that also include fires the forecast expects |
 | Across borders | Each country uses its own satellites, its own rules for counting fires and its own danger scales | Counts depend on the rules, so numbers can disagree between countries | One shared, open method that any country can run and check |
+| Checking data and forecasts | Data providers document faults after the fact, such as a fault that set rainfall to zero over parts of Indonesia {CHIRPS}. Hotspots are checked by hand on the ground {KEMENHUT26} | We found no fire or haze service in the region that describes automated checks of its daily data, or a review of its forecasts before release | AI agents that check every input and challenge every forecast and briefing before release, with every check recorded |
+| Getting each warning to the person who can act | Public maps, ratings and bulletins. The ASEAN Fire Alert Tool pushes a daily alert for hotspots in areas each user picks, and shows the danger rating in the app {FAT}; a provincial system in Gia Lai, Viet Nam, e-mails fire alerts and weather-based danger levels to registered addresses {GIALAI} | Most pushed alerts follow detection. They say where fire is, not why an area is at risk, and none comes with a record of how often such warnings came true | An alert agent that sends each staff member the warnings for their own area and duty, before fire, with the reason and the track record |
+| Answering questions | Websites, bulletins and calls between offices. Indonesia's BencanaBot, a chatbot backed by the national disaster agency, collects disaster reports from the public by chat {BNPB24} | We found no fire or haze service in the region with an assistant that answers questions about its warnings | An AI assistant that answers from the system's own records, in English, and says when the records have no answer |
 | Viet Nam | Danger levels from weather stations, and satellite fire alerts {VNB,FW} | A senior forestry official says station data are "too localised" for mountain areas {VNS25}; peat fires in U Minh smoulder unseen; small straw fires are undercounted {LASKO17} | Forecasts for every area, not only near stations, tested in the Mekong trial season; peat dryness for U Minh |
 
 **Examples of the gaps**
@@ -131,12 +166,17 @@ Researchers have forecast fire in Southeast Asia with machine learning, but few 
 - Some studies balance fire and no-fire cases, or test within the same period they learned from {SHMUEL25}. Such designs can give higher scores than a forecast would reach in daily use, and standard scores can hide how many false alarms a system gives {ALVI26}.
 - Seasonal forecasts can work where El Niño drives the drought: rainfall forecasts gave useful burned-area forecasts for Kalimantan months ahead {SPESSA15,DIGIUSEPPE24}. Yet major fires in Indonesian Borneo are possible in every El Niño phase {LAM26}.
 - ECMWF's Probability of Fire shows that a global machine-learning forecast can beat weather-only indices and cut false alarms {MCNORTON24,DIGIUSEPPE25}.
+- AI agents built on large language models can already answer questions about wildfire risk. WildfireGPT, a set of agents that draws on climate data and research papers, found the location-specific data that experts asked for in 9 of 10 test cases, against 7 and 5 for two general AI tools {XIE25}. Asked to forecast fire in numbers, however, it was unreliable where a model trained for the task came close {RAMESH25}. Language models should explain forecasts, not make them.
+- Several AI reviewers can catch more than one. Language models that debated each other's answers made fewer factual errors {DU24}; a panel of AI judges agreed better with human judges when each member had a different role {CHAN24}; and AI comments on research papers overlapped with human reviewers' points about as much as two human reviewers' points overlap {LIANG24}. Debate does not always beat simpler methods {SMIT24}, so a panel must be tested against its best single member.
+- The risks are known. Language models can state plausible falsehoods {HUANG25}, and in disaster work such errors can misdirect resources and cost lives {LEI25}. Answering from a system's own records reduces them {LEWIS20} but does not remove them: legal research tools built this way still gave false answers 17% to 33% of the time {MAGESH25}. People follow automated advice even when it is wrong, and training alone does not stop this {PARASURAMAN10}. In one experiment, forecasts with very many false alarms led to worse decisions, while forecasts that stated their uncertainty led to better ones {LECLERC15}.
+- In California, the state fire agency runs a generative-AI chatbot that answers the public from its own website. It cannot answer questions about evacuation orders, and it once gave an out-of-date containment figure {CALFIRE25}. The lesson is to answer only from the system's own, current records.
+- AI agents are beginning to enter early-warning services. A 2026 report for the UN's Early Warnings for All initiative cites China's MAZU agent for multi-hazard early warnings, built by the Shanghai Meteorological Service and the China Meteorological Administration, and recommends keeping human oversight for life-safety decisions {EW4ALLAI}.
 
-The gap is a regional forecast, tested in the open on ASEAN's own fire seasons, for each place and day, with its accuracy published for each country."""))
+The gap is a regional forecast, tested in the open on ASEAN's own fire seasons, for each place and day, with its accuracy published for each country, and a set of AI agents that check it, explain it and bring it to the people who act."""))
 
 S.append(("objectives", """## 3. Objectives and research questions
 
-**General objective.** To build, test and deliver an open early-warning system that forecasts fire, peat dryness and smoke one to three days ahead for two ASEAN regions, with its accuracy published.
+**General objective.** To build, test and deliver an open early-warning system that forecasts fire, peat dryness and smoke one to three days ahead for two ASEAN regions, with its accuracy published, and an ecosystem of AI agents that checks, explains and delivers each forecast to the people who act.
 
 **Specific objectives**
 
@@ -146,6 +186,7 @@ S.append(("objectives", """## 3. Objectives and research questions
 4. Build a satellite peat-dryness map and check it against water-level records.
 5. Join the fire forecast to smoke tracking, and test warnings of which cities will get smoke.
 6. Run trial and live seasons with fire and disaster agencies, and measure how well the warnings work and how they are used.
+7. Build an ecosystem of AI agents that checks the data, challenges every forecast and briefing, sends each staff member the warnings for their area, and answers their questions, and test each agent against targets set in advance.
 
 **Research questions, and how each is answered**
 
@@ -156,17 +197,67 @@ S.append(("objectives", """## 3. Objectives and research questions
 | RQ3. Does the method work in the Mekong region, where fires are mostly farm and forest burning rather than peat? | Build a separate Mekong forecast and test it on years and areas it did not learn from, then through a trial season |
 | RQ4. Does a satellite measure of peat dryness improve fire forecasts on peat? | Check the map against water-level records, then compare the fire forecast with and without it on peat areas |
 | RQ5. Do smoke warnings that include expected fires give cities better notice than tracking only fires already burning? | Compare both against air-quality stations on high-pollution days |
-| RQ6. Can a bad fire season be flagged weeks ahead? | An open test using seasonal rainfall forecasts; not a promised product |"""))
+| RQ6. Can a bad fire season be flagged weeks ahead? | An open test using seasonal rainfall forecasts; not a promised product |
+| RQ7. Do AI agents make the warnings more reliable and more used? | Plant known errors in past data and briefings and count how many the agents catch, alone and as a panel; score the assistant on question sets written with agency staff; and measure in the trial and live seasons how quickly staff read and act on alerts |"""))
 
 S.append(("framework", """## 4. Framework: from conditions to harm, and where early warning acts
 
 Fire becomes harm in a chain (Figure 1). Dry weather, El Niño and drained peat make land ready to burn; people light fires to clear land; the fires produce smoke; wind carries the smoke to towns and cities; people breathe it, and illness, early deaths and economic losses follow {IF,WB16,KOPLITZ16}.
 
-The system forecasts three links in this chain: how dry the peat is, where fire is likely, and where the smoke will go. Each forecast supports a decision that can break the chain earlier: re-wetting the driest peat, moving crews and aircraft before fires spread, and warning schools and clinics before the smoke arrives."""))
+The system forecasts three links in this chain: how dry the peat is, where fire is likely, and where the smoke will go. Each forecast supports a decision that can break the chain earlier: re-wetting the driest peat, moving crews and aircraft before fires spread, and warning schools and clinics before the smoke arrives. A set of AI agents connects the forecasts to these decisions: they check the inputs, challenge each forecast, and bring each warning to the person who can act on it (Section 5)."""))
 
-S.append(("methods", """## 5. Methods
+S.append(("ecosystem", """## 5. The AI ecosystem: agents that check, explain and deliver
 
-### 5.1 Where it will run in the first phase
+A forecast helps only if it is right, if the right person sees it in time, and if that person trusts it enough to act. Today that work falls on agency staff, who sift hotspots, danger maps and bulletins by hand (Section 1). The UN's Early Warnings for All initiative calls this last step the "last mile": making sure that warnings reach those at risk; its action plan proposes using AI to help {EW4ALLPLAN}. This project builds an ecosystem of AI agents around the forecast to do that work (Figure 2). Each agent has one job, works from the system's own records, and reports to a person. People in the agencies with that duty make every decision, and no agent issues a public warning.
+
+An AI agent, here, is a program built on a large language model, the technology behind AI assistants, that can use tools: it can query the system's database, run a check, draft a message or answer a question, and record what it did.
+
+### 5.1 What each part does
+
+| Part | What it does each day | What it may never do | How it is tested |
+| --- | --- | --- | --- |
+| Data steward (AI agent) | Checks every dataset as it arrives: late or missing files, gaps, values stuck at a fault, air stations in the wrong place, gas flares and volcanoes counted as fires. It combines fixed rules, statistical checks and its own reading, because no single method catches every kind of fault {LEIGH19}. It clears the data, or holds it back and flags the person on duty | Change data without leaving a record | Faults planted in past data |
+| Forecast models (machine learning) | Give the chance of fire in each area one to three days ahead, how dry each peat area is, and which cities smoke is likely to reach (Section 6) | Change without being tested again on the same held-out years | Years and areas they did not learn from, against simple baselines |
+| Analyst (AI agent) | Drafts each province's briefing: where the chance of fire rose, which warning signs drove it, how sure the forecast is, and how it compares with the official danger rating. It pulls every number from the record | Write a number it did not pull from the record | Every figure checked against the record; staff ratings |
+| Auditor panel (four AI agents) | Challenges every briefing, alert and published score before release, each member from its own angle, because reviewers with different roles catch different errors {CHAN24}: a statistician (numbers and baselines), a fire scientist (does it make sense on the ground), a data auditor (sources and gaps) and a wording checker (overclaiming and blame). It also scores every forecast against the next day's fires and reports the skill each week | Let anything with an open flag go out | Errors planted in past briefings |
+| Alert agent (AI agent) | Sends each staff member the warnings for their own area and duty, at the time their agency sets, by the channel they use, with the reason and the track record, and logs whether each alert was read and what was done | Issue a public warning, or message anyone who has not signed up | Delivery time, alerts per person per day, staff ratings |
+| Q&A assistant (AI agent) | Answers questions such as "Why is this area on the list?" or "How often were warnings like this right?" in English, only from the record, and cites it. It says so when the record has no answer | Answer from outside the record | Question sets written with agency staff |
+| Person on duty (human) | Reviews every flag and signs off anything new before it goes out | Be replaced by an agent | How long flags wait, and how many prove real |
+
+### 5.2 How a day runs
+
+1. **Overnight**, the latest satellite passes, weather records and air-station readings arrive.
+2. **The data steward** checks each input. Anything doubtful is held back and flagged.
+3. **The forecast models** run for every area, one to three days ahead.
+4. **The analyst** drafts each province's briefing.
+5. **The auditor panel** challenges every briefing and alert. Flags wait for the person on duty.
+6. **The alert agent** sends each person the warnings for their area, at the time their agency set.
+7. **All day**, the Q&A assistant answers staff questions from the record.
+8. **The next day**, satellites show where fire burned. Every forecast is scored, the panel reports the skill each week, and the models are retrained each year and tested again before use.
+
+In trial seasons, alerts go only to a small group of staff, marked as trials, who judge them without acting on them.
+
+### 5.3 Rules every agent follows
+
+- **Numbers come from the record,** never from a language model's memory, and the auditors check that every figure matches. Language models can state plausible falsehoods {HUANG25}, so this rule comes first.
+- **Anything flagged, new or meant for the public waits for a person.** Agents advise and people decide, as the UN's 2026 report on AI in early warning recommends for life-safety decisions {EW4ALLAI}, and because people tend to trust automated advice too readily {PARASURAMAN10}.
+- **No agent issues a public warning.** Only the agencies with that duty do, in line with the World Meteorological Organization's view that national services must remain the authoritative source of public warnings {WMOEC25}.
+- **No message names a company, a person or a province as the cause of a fire,** and smoke messages never name a source.
+- **Each agency sets which alerts its staff receive, and how many,** so that warnings do not lose their force by coming too often {LECLERC15}.
+- **Everything is logged.** Every input, check, message and answer can be traced and replayed.
+- **The language model behind any agent can be replaced.** Agents can run on commercial or open-weight models; each task uses the cheapest model that passes its tests, agency data stay where their owners' agreements say, and every replacement is tested again before use.
+- **It follows ASEAN's guide on AI governance and ethics** {ASEANAI24}. The guide asks that AI systems whose errors could cause serious harm keep a human in the loop, with the AI giving recommendations and people deciding, and it warns that people grow used to approving an AI's outputs and miss its occasional error. Here every agent advises, a person decides, and the agents' errors are measured with planted tests. The guide on generative AI that followed adds incident reporting and testing {ASEANAI25}, so the agents' logs and test results are published.
+
+### 5.4 Evidence so far
+
+- **Review agents found real problems.** In a pilot, seven review agents with different roles (a funder, a fire scientist, a statistician, an agency duty officer, a Viet Nam partner, a lay reader and an ethics reviewer) checked the first version's reported results against its records and code. Between them they found more than ten problems that earlier checks had missed, such as two different watch lists reported under one name, fire records missing for Brunei, and an ocean index that arrives three months late. Several were found by only one agent. One agent also suspected that the forecast's percentages had been tuned on its test years; the code showed they had not. This is why the auditors work as a panel, and why a person confirms what they find.
+- **An assistant already answers from published records.** The site that publishes the first version runs an AI assistant on its pages, including the fire case {OS1}. It answers visitors' questions from 57 published pages and records any figure in an answer that does not appear in its sources.
+
+Section 6.7 sets each agent's targets, and Section 10 shows when each is built and tried."""))
+
+S.append(("methods", """## 6. Methods
+
+### 6.1 Where it will run in the first phase
 
 The first phase covers two regions, each with its own forecast and its own tests.
 
@@ -175,16 +266,16 @@ The first phase covers two regions, each with its own forecast and its own tests
 
 The first phase does not cover every ASEAN country or area. Later phases could add eastern Indonesia, such as Papua and Nusa Tenggara, the rest of mainland Southeast Asia and the Philippines, if the work is supported. The satellite and weather data the system needs already cover the whole region for free {FIRMS,ERA5}.
 
-### 5.2 Data
+### 6.2 Data
 
 All inputs are free. The last column says how reliable each one is, and what the system does about its weak points.
 
 | Input | What it tells the forecast | Source | How reliable it is |
 | --- | --- | --- | --- |
 | Satellite fire detections (VIIRS, 375 m) | Where fires are and have been | NASA FIRMS {FIRMS} | Good for fires that burn for hours. But "cloud cover, heavy smoke, or tree canopy may completely obscure a fire", each satellite passes about twice a day, and some detections are gas flares or volcanoes {FIRMS}. The first version used one satellite, Suomi NPP; two newer satellites carry the same instrument. It removed about 12% of detections: likely false alarms, such as gas flares and volcanoes, and low-confidence detections {OS1} |
-| Weather records | Past heat, humidity, wind and rain | ERA5 {ERA5} | Complete and consistent: it "combines model data with observations from across the world". Its grid is about 28 km, it arrives about five days late (six in our own check, Section 5.4), and early data can be revised 2 to 3 months later {ERA5} |
+| Weather records | Past heat, humidity, wind and rain | ERA5 {ERA5} | Complete and consistent: it "combines model data with observations from across the world". Its grid is about 28 km, it arrives about five days late (six in our own check, Section 6.4), and early data can be revised 2 to 3 months later {ERA5} |
 | Rainfall records | How much rain fell | CHIRPS {CHIRPS} | Blends satellite estimates with rain gauges; the quick release uses fewer gauges than the final one. Its makers documented a fault that set rain to zero where satellite data were missing, which affected Indonesia in particular {CHIRPS}. It will be checked against rain gauges |
-| Real-time weather and rainfall forecasts | The weather now and in the coming days | Free operational forecasts, such as the US weather service's, and CHIRPS-GEFS {CHIRPS} | Forecasts lose accuracy with each day ahead, so the system's own accuracy is measured on them before any warning (Section 5.4) |
+| Real-time weather and rainfall forecasts | The weather now and in the coming days | Free operational forecasts, such as the US weather service's, and CHIRPS-GEFS {CHIRPS} | Forecasts lose accuracy with each day ahead, so the system's own accuracy is measured on them before any warning (Section 6.4) |
 | Soil moisture | How dry the ground is | ERA5 {ERA5}; satellite soil moisture and radar for the peat map | Indirect, and least certain on peat: a study on these peatlands found smaller gains than expected, "possibly due to a lower accuracy of the hydrological input data" {MORTELMANS25}. The peat map is therefore checked against measured water levels |
 | Peat depth and land cover | Where the fuel is | An open peat-depth map {PEATMAP}; ESA WorldCover {WC} | The peat map is modelled at 1 km and publishes no accuracy figure {PEATMAP}. WorldCover's land classes are right about three times in four (overall accuracy 74% to 77%) {WC} |
 | Ocean patterns | El Niño and the Indian Ocean Dipole | Standard published indices | Well established. The Indian Ocean Dipole index used so far is published about three months late, so the live system must compute it from daily sea temperatures or do without it |
@@ -194,34 +285,34 @@ Japan's own Himawari fire product does not allow redistribution, so the system u
 
 **Checks on every input.** Before use, false alarms are removed and counted, every join between datasets is checked for gaps, rainfall is compared with rain gauges where they can be obtained, and air stations are checked for location and fault values. Known problems with each source are published with the results.
 
-### 5.3 The pipeline
+### 6.3 The pipeline
 
-Figure 2 shows the daily pipeline.
+Figure 3 shows the daily pipeline; the AI agents in it are those of Section 5.
 
-1. **Collect.** Each morning, download the latest fire detections, weather, rainfall, soil moisture and ocean indices.
-2. **Clean.** Remove likely false alarms, such as gas flares, volcanoes and offshore platforms, and low-confidence detections. In the first version, this removed about 12% of all detections, the largest share being low-confidence ones {OS1}.
+1. **Collect.** Each morning, download the latest fire detections, weather, rainfall, soil moisture, ocean indices and air-quality readings.
+2. **Check and clean.** The data steward checks each input and holds back anything doubtful. Likely false alarms, such as gas flares, volcanoes and offshore platforms, and low-confidence detections are removed; in the first version, this removed about 12% of all detections, the largest share being low-confidence ones {OS1}.
 3. **Build the warning signs.** For each square and day, summarise recent fires nearby, weather, soil moisture, peat, land cover, the time of year and ocean patterns.
-4. **Forecast with AI.** The trained model turns the warning signs into a chance of fire one, two and three days ahead.
-5. **Calibrate.** Adjust the chances so that they match how often fire actually follows: places given 10% should burn about one time in ten.
-6. **Add peat and smoke.** Update the peat-dryness map, and track where smoke from current and expected fires will go.
-7. **Deliver.** Send maps, two short lists and a data link to agencies. One list names places where burning is likely to continue or spread; the other names quiet places most at risk of a first fire. The forecasts can also feed the ASEAN Fire Alert Tool, so that its users see a tested chance of fire alongside hotspot alerts {FAT}.
+4. **Forecast.** The trained model turns the warning signs into a chance of fire one, two and three days ahead, calibrated so that places given 10% burn about one time in ten.
+5. **Add peat and smoke.** Update the peat-dryness map, and track where smoke from current and expected fires will go.
+6. **Brief and audit.** The analyst drafts each province's briefing; the auditor panel challenges every briefing and alert, and anything it flags waits for the person on duty.
+7. **Deliver.** The alert agent sends each staff member the warnings for their area, with two short lists: one names places where burning is likely to continue or spread; the other names quiet places most at risk of a first fire. Maps and a data link go to agencies, the Q&A assistant answers their questions, and the forecasts can also feed the ASEAN Fire Alert Tool, so that its users see a tested chance of fire alongside hotspot alerts {FAT}.
 8. **Score and publish.** Each day, compare the forecasts with the fires that satellites later detect and with air-quality readings, and publish the running scores. Retrain the model each year on the newest data.
 
-### 5.4 The fire forecast
+### 6.4 The fire forecast
 
-The forecast uses a form of AI called machine learning. The method we use now is gradient-boosted trees (LightGBM): many small sets of yes-or-no rules, each built to correct the mistakes of the ones before it. It learns from millions of past days and places which warning signs come before fire. For example, it can learn that a dry peat area next to last week's fires, after a month without rain, is far riskier than the same area after heavy rain. More complex AI systems can be tested against it later, on the same tests, and the best one used.
+The forecast uses a form of AI called machine learning. The method we use now is gradient-boosted trees (LightGBM): many small sets of yes-or-no rules, each built to correct the mistakes of the ones before it. It learns from millions of past days and places which warning signs come before fire. For example, it can learn that a dry peat area next to last week's fires, after a month without rain, is far riskier than the same area after heavy rain. More complex AI systems can be tested against it later, on the same tests, and the best one used. It is the only part of the system that forecasts; the AI agents of Section 5 check, explain and deliver what it says.
 
 The first version used weather records up to the day before each forecast. In daily use, those records arrive about six days late: on 30 August 2026, for example, the newest records available were for 24 August (our measurement). The live system will therefore run on real-time weather data, and its accuracy will be measured again on that data during the trial season.
 
-### 5.5 Peat dryness
+### 6.5 Peat dryness
 
 The peat map will combine satellite soil moisture, radar and rainfall into a measure of how dry each peat area is, updated as new satellite passes arrive. It will be checked against water-level records wherever they can be obtained, such as past readings from Indonesia's sensor network and records from U Minh. We will then test whether it improves the fire forecast on peat, building on evidence that deep dryness predicts peat fires better than the standard index {MORTELMANS25,MEZBAHUDDIN23}.
 
-### 5.6 Smoke outlook
+### 6.6 Smoke outlook
 
 The smoke outlook follows parcels of air from each fire using wind data, starting from fires burning now and fires the forecast expects. It names the cities and towns most likely to get smoke in the next one to three days, rather than drawing exact plumes, because smoke paths spread out after a day or two {OS1}. It does not forecast pollution levels itself; those stay with national networks and Copernicus {CAMS}.
 
-### 5.7 How we test
+### 6.7 How we test
 
 Testing follows rules set before any result is seen.
 
@@ -234,18 +325,23 @@ Testing follows rules set before any result is seen.
     - *Hits and false alarms:* for the length of list each agency uses.
     - *Same-day ranking:* how well it ranks places against each other on a single day, which is what a daily list relies on.
 - **Uncertainty.** Every score is given with its 95% range, from resampling (bootstrap).
+- **The AI agents are tested like the forecasts.** Known faults and errors, including those found in the first version, are planted in past data and briefings; question sets are written with agency staff; and each agent is scored before agencies rely on it, and again whenever its language model changes.
 - **Targets set in advance** (proposed; to be confirmed with partner agencies before testing):
     - The fire forecast must beat both the standard fire-weather index and last week's fires on ranking, with the 95% range of the difference above zero, and beat past fire patterns on honest percentages (Brier skill score above zero).
     - For first fires in quiet places, the forecast must beat past fire patterns on ranking among quiet places, with the 95% range of the difference above zero.
     - The smoke warnings must agree with air-quality stations on high-pollution days, with a rank correlation of at least 0.5, the mark the first version used for Singapore {OS1}.
     - The peat map must follow measured water levels, with a rank correlation of at least 0.5.
+    - The data steward must catch at least 9 in 10 faults planted in past data.
+    - The auditor panel must catch more of the errors planted in past briefings than its best single member, and at least 9 in 10 in all.
+    - The Q&A assistant must answer at least 9 in 10 test questions correctly and with sources, and decline the questions its records cannot answer.
+    - Alerts must reach staff within an hour of each forecast run, and most staff in the trial must rate them useful.
 - **Publication.** All results are published, whether they pass or fail.
 
-### 5.8 Openness and data governance
+### 6.8 Openness and data governance
 
-The method, code and forecasts will be published under an open licence, so any country's technical staff can run and check them. Data requested from agencies, such as past peat water-level records or Viet Nam's station data, will be used under written agreements and only as agreed. The system uses no personal data."""))
+The method, code and forecasts will be published under an open licence, so any country's technical staff can run and check them. Data requested from agencies, such as past peat water-level records or Viet Nam's station data, will be used under written agreements and only as agreed. The system uses no personal data beyond the contact details of staff who sign up for alerts, which stay with their agency. The agents' instructions, tests and logs are published with the code, except where a log holds agency data that an agreement keeps private."""))
 
-S.append(("results", """## 6. Results so far: the first version
+S.append(("results", """## 7. Results so far: the first version
 
 The first version was built for about 2,000 squares in Southern ASEAN from seven years of records (2012, 2015 to 2019, and 2026 up to late August) {OS1}. It was tested on five of those years, each time on a year it had not learned from: 2016, 2017 and 2018 in turn, and the crisis years 2015 and 2019, which it never learned from at all. On an average day, about 4 squares in 100 had fire the next day.
 
@@ -267,6 +363,8 @@ The rows on new and continuing fires and on the daily list come from our further
 | And in the crisis years? | Even more of the fire was continuing (81% in 2015, 76% in 2019), and among quiet places it ranked right 84 times in 100 |
 | Can its smoke tracking trace haze to its source? | No. This check failed: run forwards from fires and backwards from cities, the two agreed on the smoke's direction on 61% of smoky days, where 70% was required |
 | Can it rank whole seasons by how bad they were? | No. This check failed: with only seven seasons of records, the test as set could not be passed |
+| Can AI agents find errors in reported results? | In a pilot, yes. Seven review agents with different roles found more than ten problems in how the first version's results were reported or produced, each confirmed by hand; several were found by one agent only, and one suspicion proved wrong (Section 5.4) |
+| Can an AI assistant answer from published records? | Yes, in a simple form: the first version's site runs an assistant that answers visitors' questions from 57 published pages and records any figure in an answer that is not in its sources {OS1} |
 
 **Why it works, and where it is weaker.** Its strongest clue, about two-fifths of the weight in its judgement, is fire already seen in and around each area over the past week to a year. Weather carries about a fifth; land and peat, and soil moisture, about a tenth each; ocean patterns such as El Niño about a tenth; and the time of year the rest. So most of the fires its lists catch are where burning continues. It also ranks quiet places well, but their chances are small, so the system gives them their own list.
 
@@ -274,26 +372,41 @@ The rows on new and continuing fires and on the daily list come from our further
 
 **Weather data.** As a test, the first version was given the weather that actually came next, which no real forecast can match. Its seven-day score rose from 82 to 86 in 100 and its three-day score from 85 to 87, with little change at one day. Real forecasts will help less than that."""))
 
-S.append(("strengths", """## 7. Innovation and strengths
+S.append(("strengths", """## 8. What is new
 
+We found no fire or haze service, in the region or elsewhere, that combines a tested fire forecast, warnings sent before fire to the staff responsible for each area, a published record of how often its warnings came true, and an assistant that answers staff questions about them. Two things set it apart: forecasts tested in the open, and an ecosystem of AI agents that checks them, explains them and brings them to the people who act.
+
+| What this system adds | What exists today | Why it matters |
+| --- | --- | --- |
+| A chance of fire in each area, one to three days ahead, with a public record of how often it came true | Danger ratings that describe the weather; we found none that publishes how often it was right {SP,BMKG,CEMS}. ECMWF's AI forecast, with no published scores for ASEAN {MCNORTON24,POF} | Staff can weigh a warning by its record: about 1 in 5 of the riskiest areas burned the next day, against 1 in 25 by chance (Section 7) |
+| A separate watch list for first fires in quiet places | Hotspot alerts after fires are seen {FAT} | Among quiet places, its riskiest tenth held 47% of their next fires, against 36% for past fire patterns |
+| Smoke outlooks that include fires not yet burning | Smoke forecasts driven by fires already detected {CAMS} | Earlier notice for cities downwind |
+| A satellite measure of peat dryness | Ground sensors reported out of action {JUBI} | Peat dryness where sensors are down |
+| AI agents that check every input and challenge every forecast before release | Hotspots checked by hand on the ground {KEMENHUT26}. We found no fire or haze service in the region that describes automated checks of its data, or a review of its forecasts before release | Errors can be caught before they reach staff: in a pilot, review agents found more than ten problems that earlier checks had missed (Section 5.4) |
+| Warnings sent to each staff member for their own area, with the reason and the track record | Public maps, ratings and bulletins; hotspot alerts by app after fires are detected {FAT}; danger levels by e-mail in one Vietnamese province {GIALAI} | Staff see what concerns them, before fire, without searching |
+| Answers to staff questions from the system's own records, with sources | Bulletins and websites. We found no fire or haze service in the region with an assistant that answers questions about its warnings | Staff can ask "Why here?" and "How reliable is this?" and get an answer with its sources |
+| One open method that any country can run and check | Each country's own satellites, rules and danger scales | Results compare across borders |
+
+**Why it is strong**
+
+- **It answers the call and ASEAN's plans.** It applies AI to satellite and climate data for a hazard that crosses borders, the focus of the call's second category, "AI for Space, Earth, Ocean and Climate Intelligence" {ASTIF}. It serves a target domain of ASEAN's plan for science, technology and innovation for 2026 to 2035, "environmental and disaster resilience" {APASTI}, and two pillars of the UN's Early Warnings for All initiative: forecasting, and getting warnings to the people at risk {EW4ALL}. It follows the line the World Meteorological Organization set in 2025: AI should complement, not replace, existing forecasting, and national weather services must remain the authoritative source of public warnings {WMOEC25,WMOCG25}.
 - **It contributes to an ASEAN framework.** ASEAN's 2023 investment framework for haze-free land management, a plan to raise funding for land use without burning, lists among the approaches it could support to "harness advancement in satellite technology and AI predictive analytics to enhance national efforts to better manage fire and minimise incidents of transboundary haze pollution" {IF}. This project is designed as a contribution to that approach, and later phases could seek support under the framework.
 - **It strengthens what ASEAN already runs.** The ASEAN Fire Alert Tool already reaches land managers with hotspot alerts {FAT}; this system can add a tested chance of fire before hotspots appear.
-- **Its core is tested before it is proposed.** On past seasons it had not learned from, the fire forecast made about 40% fewer ranking mistakes than the standard fire-weather index: of every 100 pairs of places, one with fire and one without, it ranked 13 the wrong way round where the index ranked 22. In the worst years it scored 91 in 100 in 2015 and 90 in 2019, when more of the fire was continuing {OS1}. Used as a daily watch list, the riskiest 5% of places each day caught 28% of the next day's fires, against 24% by watching last week's fires and 19% using past fire patterns.
-- **Its percentages meant what they said.** On past seasons, where it gave about a 2% chance, fire followed 2% of the time; for its riskiest group of places it gave about 21%, and fire followed 24% of the time {OS1}. A rating that says "high" cannot be checked this way.
+- **Its core is tested before it is proposed.** On past seasons it had not learned from, the fire forecast made about 40% fewer ranking mistakes than the standard fire-weather index: of every 100 pairs of places, one with fire and one without, it ranked 13 the wrong way round where the index ranked 22 {OS1}. Its percentages meant what they said: where it gave about a 2% chance, fire followed 2% of the time. A rating that says "high" cannot be checked this way.
 - **It publishes its misses.** A warning only helps if people trust it, and danger ratings tend to warn too often {DIGIUSEPPE25}. Targets are set before testing, and results are published even when they miss: the first version's published tests show two failed checks next to its successes {OS1}.
-- **It fills real gaps.** It uses the free satellite alerts every country already has, and adds what Section 2 shows is missing: tested chances of fire, a satellite measure of peat dryness, and smoke warnings that include fires not yet burning.
 - **It answers a stated need in Viet Nam.** In April 2025, a deputy director of Viet Nam's Department of Forestry and Forest Protection said its forest fire alert system "still relies heavily on data from fixed weather stations, which are often too localised and fail to capture the diverse climatic variations in mountainous areas" {VNS25}.
 - **The timing is right.** This year's fires pushed ASEAN's haze alert to its highest level {ASMC}. Indonesia's peat sensors were reported out of action in 2024, the agency that ran them closed in 2025, and a new peat agency was announced on 24 September 2026 {JUBI,KOM}. ASEAN's haze coordination centre opened its Jakarta office in April 2026 {GAP}. Both new bodies are still being set up.
-- **It is cheap to run, open, and can grow.** All its data are free, it runs on an ordinary computer server, and the same method can be extended to the rest of ASEAN."""))
+- **It is cheap to run, open, and can grow.** All its data are free, the forecast runs on an ordinary computer server, the agents' language-model costs are measured from the first trial, and the same method can be extended to the rest of ASEAN."""))
 
-S.append(("impact", """## 8. Expected outcomes and impact
+S.append(("impact", """## 9. Expected outcomes and impact
 
-**Outputs.** Daily forecasts of fire chance, peat dryness and smoke reach for two regions; open code and data; published scores for each country and season; training for agency staff.
+**Outputs.** Daily forecasts of fire chance, peat dryness and smoke reach for two regions; an ecosystem of AI agents that checks them, briefs and alerts staff, and answers their questions; open code, agent instructions and data; published scores for each country, season and agent; training for agency staff.
 
-**Outcomes.** The direct result is time: one to three days of warning, with a known track record, for the people who fight fires and protect the public.
+**Outcomes.** The direct result is time and attention: one to three days of warning, with a known track record, delivered with its reasons to the person who can act on it.
 
 | Who | What one to three days of warning lets them do |
 | --- | --- |
+| Duty officers in fire and disaster agencies | Start each day with the warnings for their own area and the reasons, and ask the assistant questions |
 | Indonesia's disaster agencies (BNPB and provincial offices) | Station helicopters and water bombers where fires are likely; declare emergencies sooner |
 | Indonesia's forestry ministry and its Manggala Agni fire crews | Patrol the riskiest places and position crews before fires spread |
 | Indonesia's weather agency (BMKG) | Compare its fire-danger rating with our forecast every day |
@@ -317,17 +430,20 @@ S.append(("impact", """## 8. Expected outcomes and impact
 - **Hits and misses:** how often warnings came true, and how many fires they missed, in each country.
 - **Warning time:** how many days ahead of a detected fire the warning came.
 - **Trust:** whether places given a 10% chance had fire about one time in ten.
-- **Use:** how many agencies received the daily forecasts during the live trials, and what they did with them, such as moving crews."""))
+- **Use:** how many agencies received the daily forecasts during the live trials, and what they did with them, such as moving crews.
+- **Time to action:** how long after an alert staff read it, and what they did next.
+- **Answers:** the share of the assistant's answers that staff rated correct and useful.
+- **Errors caught:** how many problems the data steward and the auditors caught before release, and how many reached staff."""))
 
-S.append(("plan", """## 9. Work plan
+S.append(("plan", """## 10. Work plan
 
-Nothing goes live untested (Figure 3). The fire forecast runs a full trial season in each region, checked every day against the fires that followed but not sent out as warnings, before any agency relies on it. In the Mekong region it is built from July to December 2027, ready for its trial season. The peat map and the smoke warnings are checked from their first season in 2028 and send out warnings only after they pass. In Southern ASEAN their first season is the 2028 season itself, so within the first phase only the fire forecast can go live there. At a checkpoint in June 2028, the system must meet the targets set at the start. If it misses them in a region, live use there does not start, and the result is published.
+Nothing goes live untested (Figure 4). The fire forecast runs a full trial season in each region, checked every day against the fires that followed but not sent out as warnings, before any agency relies on it. In the Mekong region it is built from July to December 2027, ready for its trial season. The AI agents are built from April 2027: the data steward and the auditor panel first, so that they check the first trial season, then the analyst, the alert agent and the assistant by January 2028, in time for the Mekong trial. The peat map and the smoke warnings are checked from their first season in 2028 and send out warnings only after they pass. In Southern ASEAN their first season is the 2028 season itself, so within the first phase only the fire forecast can go live there. At a checkpoint in June 2028, the system, each agent included, must meet the targets set at the start. If it misses them in a region, live use there does not start, and the result is published.
 
 From the first month, ASEAN's regional weather centre, its haze coordination centre, Indonesia's weather agency, the new peat agency and Viet Nam's provincial forest protection offices will be invited to test and review the results.
 
 The first phase ends in March 2029, before the Mekong region's April and May peak; the live trial there should continue to May, and that result will be published too. After the first phase, the aim is for a partner agency to run the daily system, which needs no special equipment, and to extend it to more of the region if supported."""))
 
-S.append(("risks", """## 10. Risks
+S.append(("risks", """## 11. Risks
 
 | Risk | What we do about it |
 | --- | --- |
@@ -337,9 +453,13 @@ S.append(("risks", """## 10. Risks
 | Agencies do not use it | Work with them from the first month, deliver into their own systems, and run a full trial season before live use |
 | Peat sensors stay out of action | Use satellite estimates, and check them against any past sensor records we can obtain |
 | Each test of the first version learned from only three seasons | Extend its records to fifteen years (2012 to 2026) in the first months |
-| Older NASA satellites (MODIS) are being retired in 2026 and 2027 {MODIS} | Little effect: the first version uses only VIIRS data, from the Suomi NPP satellite, and two newer satellites carry the same instrument |"""))
+| Older NASA satellites (MODIS) are being retired in 2026 and 2027 {MODIS} | Little effect: the first version uses only VIIRS data, from the Suomi NPP satellite, and two newer satellites carry the same instrument |
+| An AI agent states something false | Numbers come from the record through tools, never from a model's memory; the auditors check every figure; anything flagged waits for a person; the assistant cites its sources and says when the record has no answer {HUANG25,MAGESH25} |
+| Staff trust the agents too much, or tire of alerts | Agents advise and people decide; each agency sets which alerts its staff receive and how many; how often alerts are read and found useful is measured {PARASURAMAN10,LECLERC15} |
+| A language model changes, becomes unavailable or costs more | Any agent's model can be replaced, and every replacement is tested again before use; costs are measured from the first trial, and each task uses the cheapest model that passes its tests |
+| Agency data must not leave the country | Agents can run on open-weight models on servers in the region, and agency data stay where their owners' agreements say |"""))
 
-S.append(("limits", """## 11. Limitations and ethics (disclaimer)
+S.append(("limits", """## 12. Limitations and ethics (disclaimer)
 
 What this system will not do, and the limits of the evidence:
 
@@ -354,11 +474,14 @@ What this system will not do, and the limits of the evidence:
 - **It only knows the fires that satellites see.** Fires under cloud or thick smoke, and smouldering peat, are partly missed, both in what it learns from and in what it is checked against.
 - **Its land cover comes from a 2021 map.** For the earlier test years, the map may already show the scars of the fires being forecast, which could flatter those scores.
 - **It is not running yet.** The first version was tested on past seasons, using weather records that arrive too late for daily use.
+- **The AI agents can be wrong.** They check, draft and deliver; they do not decide, and they issue no public warnings. Their tests and logs are published (Section 6.7).
+- **The agents depend on language models made by others,** whose behaviour can change when a model is updated. Every change is tested again on the same planted errors and question sets before use.
+- **The assistant answers in English only, for now.** Language models answer the same question less consistently in some languages than in others {WANG24}, so Bahasa Indonesia, Vietnamese or any other language would need its own tests before use.
 - **Cost and death figures are other researchers' estimates.** They vary widely, so ranges are given. We found no published estimates for 2023 or 2026, and this year's figures are provisional.
 
 This is a draft for discussion; the exact dates are still to be agreed."""))
 
-S.append(("qa", """## 12. Questions and answers
+S.append(("qa", """## 13. Questions and answers
 
 Short answers to the questions reviewers are most likely to ask, with pointers to the sections above.
 
@@ -370,55 +493,63 @@ On past seasons it had not learned from, one day ahead unless stated:
 - **It caught about 1 fire in 4.** Those places held 28% of the next day's fires; most fires happened elsewhere.
 - **Its percentages held.** Where it said 2%, fire followed 2% of the time; where it said about 21%, fire followed 24% of the time.
 
-A plain "percent correct" would mislead: on an average day about 96 places in 100 have no fire, so a forecast that always said "no fire" would be 96% correct and useless. The "87 in 100" in Section 6 is a ranking score, not a percent correct. All these figures come from past seasons in Southern ASEAN; accuracy on live data is measured in the trial season (Section 9).
+A plain "percent correct" would mislead: on an average day about 96 places in 100 have no fire, so a forecast that always said "no fire" would be 96% correct and useless. The "87 in 100" in Section 7 is a ranking score, not a percent correct. All these figures come from past seasons in Southern ASEAN; accuracy on live data is measured in the trial season (Section 10).
 
 ### Does it predict where people will start fires?
 
-No. Most fires here are lit by people, and no forecast can know who will strike a match. It gives the chance that satellites will detect fire in each area in the next one to three days, from recent fires nearby, the weather, the peat and the time of year (Sections 5.4 and 11).
+No. Most fires here are lit by people, and no forecast can know who will strike a match. It gives the chance that satellites will detect fire in each area in the next one to three days, from recent fires nearby, the weather, the peat and the time of year (Sections 6.4 and 12).
 
 ### What does the AI add to simply watching last week's fires?
 
-Some, and the proposal reports how much. Most next-day fires, 59 in 100, are where fire is already burning, so last week's fires are a strong clue, and the forecast uses them. On the daily list it caught 28% of the next day's fires, against 24% for last week's fires (Section 6). Its clearer gain is in quiet places, where last week's fires say nothing: among places with no fire that week, its riskiest tenth held 47% of their next fires, against 36% for past fire patterns.
+Some, and the proposal reports how much. Most next-day fires, 59 in 100, are where fire is already burning, so last week's fires are a strong clue, and the forecast uses them. On the daily list it caught 28% of the next day's fires, against 24% for last week's fires (Section 7). Its clearer gain is in quiet places, where last week's fires say nothing: among places with no fire that week, its riskiest tenth held 47% of their next fires, against 36% for past fire patterns.
 
 ### Can it warn of a first fire in a place that has been quiet?
 
-Partly. It ranks quiet places well, 83 times in 100 against 76 for past fire patterns, but a first fire in a quiet place is rare, so a short list catches few of them (Section 6). Quiet places therefore get their own watch list, with their own scores and targets (Sections 5.3 and 5.7), and forecasting first fires better is one of the project's research questions (RQ2).
+Partly. It ranks quiet places well, 83 times in 100 against 76 for past fire patterns, but a first fire in a quiet place is rare, so a short list catches few of them (Section 7). Quiet places therefore get their own watch list, with their own scores and targets (Sections 6.3 and 6.7), and forecasting first fires better is one of the project's research questions (RQ2).
 
 ### Each area is about 28 km across. Can a crew act on that?
 
-Not on its own. A listed area tells an agency where to look, not where to stand. The areas match the grid of the weather data the forecast uses, about 28 km (Section 5.2). Within a listed area, crews can narrow the search with the satellite's own 375 m fire detections and their own land maps.
+Not on its own. A listed area tells an agency where to look, not where to stand. The areas match the grid of the weather data the forecast uses, about 28 km (Section 6.2). Within a listed area, crews can narrow the search with the satellite's own 375 m fire detections and their own land maps.
 
 ### Who decides whether to warn the public?
 
-The agencies that already have that duty: each country's fire, disaster and weather agencies and, for haze that crosses borders, ASEAN's regional weather centre {ACC}. The system gives them forecasts with their track record (Section 5.3); it does not issue public warnings itself.
+The agencies that already have that duty: each country's fire, disaster and weather agencies and, for haze that crosses borders, ASEAN's regional weather centre {ACC}. The system gives them forecasts with their track record (Section 6.3); it does not issue public warnings itself.
+
+### What do the AI agents do, and who is in charge?
+
+They do the work around the forecast that now falls on staff: the data steward checks each input, the analyst drafts the briefings, the auditor panel challenges every briefing and alert, the alert agent brings each warning to the right person, and the assistant answers questions (Section 5). People are in charge: the person on duty reviews every flag, agency staff make every decision, and no agent issues a public warning.
+
+### Can the AI agents be wrong?
+
+Yes, which is why they are built to check each other and to defer to people. Every number they use comes from the record, the auditors check every figure, anything flagged waits for a person, and the assistant says when the record has no answer (Section 5.3). Each agent is tested against planted errors and question sets before agencies rely on it, and again whenever its language model changes (Section 6.7).
 
 ### Could it be used to blame a country, company or community?
 
-It must not be. It shows where fire is likely, not who lit it, and it does not trace smoke to its source: the first version's attempt to do so failed its own check and is not part of this proposal (Section 11). The smoke outlook names the cities likely to get smoke, not where the smoke came from.
+It must not be. It shows where fire is likely, not who lit it, and it does not trace smoke to its source: the first version's attempt to do so failed its own check and is not part of this proposal (Section 12). The smoke outlook names the cities likely to get smoke, not where the smoke came from.
 
 ### Will it work in the Mekong region?
 
-That is not yet known: all results so far come from Southern ASEAN. Fires there are mostly farm and forest burning, often small and brief, which satellites miss more often {LASKO17}. The Mekong region therefore gets its own forecast, its own targets and a full trial season from January to May 2028. If the forecast misses its targets, live use there does not start, and the result is published (Sections 5.1 and 9).
+That is not yet known: all results so far come from Southern ASEAN. Fires there are mostly farm and forest burning, often small and brief, which satellites miss more often {LASKO17}. The Mekong region therefore gets its own forecast, its own targets and a full trial season from January to May 2028. If the forecast misses its targets, live use there does not start, and the result is published (Sections 6.1 and 10).
 
 ### What will be running by the end of the first phase?
 
-The fire forecast, in each region where it passes its trial season: live in Southern ASEAN from July to October 2028 and in the Mekong region from January to March 2029. The peat map and the smoke warnings are scored from 2028 and go live only where they pass. In Southern ASEAN their first season is 2028 itself, so they cannot go live there within the first phase (Section 9).
+The fire forecast, in each region where it passes its trial season: live in Southern ASEAN from July to October 2028 and in the Mekong region from January to March 2029. The peat map and the smoke warnings are scored from 2028 and go live only where they pass. In Southern ASEAN their first season is 2028 itself, so they cannot go live there within the first phase (Section 10).
 
 ### How will it run every day, when weather records arrive about six days late?
 
-The first version was tested on weather records that arrive too late for daily use. The live system will run on real-time weather data and forecasts, and its accuracy will be measured again on them through a full trial season before any agency relies on it (Sections 5.4 and 9). One ocean index used so far, the Indian Ocean Dipole, is published about three months late, so the live system must compute it from daily sea temperatures or do without it.
+The first version was tested on weather records that arrive too late for daily use. The live system will run on real-time weather data and forecasts, and its accuracy will be measured again on them through a full trial season before any agency relies on it (Sections 6.4 and 10). One ocean index used so far, the Indian Ocean Dipole, is published about three months late, so the live system must compute it from daily sea temperatures or do without it.
 
 ### Why gradient-boosted trees, rather than a more advanced AI?
 
-They are a well-tested choice for data laid out as tables of warning signs, like these, and they run quickly on an ordinary server. The proposal does not depend on them: more complex AI systems can be tested against them on the same held-out years, and the one that scores best is used (Section 5.4).
+They are a well-tested choice for data laid out as tables of warning signs, like these, and they run quickly on an ordinary server. The proposal does not depend on them: more complex AI systems can be tested against them on the same held-out years, and the one that scores best is used (Section 6.4). The AI agents use large language models, but they check, explain and deliver the forecast; they do not make it.
 
 ### How is it different from ECMWF's global Probability of Fire?
 
-ECMWF's forecast is distributed to Europe's Copernicus service and ECMWF's member countries; we found no ASEAN agency using it and no published scores for ASEAN (Section 2). This system is tested on ASEAN's own fire seasons, scored for each country, and open to every ASEAN agency. Where ECMWF's forecasts can be obtained, the two will be compared and the result published.
+ECMWF's forecast is distributed to Europe's Copernicus service and ECMWF's member countries; we found no ASEAN agency using it and no published scores for ASEAN (Section 2). This system is tested on ASEAN's own fire seasons, scored for each country, and open to every ASEAN agency. Where ECMWF's forecasts can be obtained, the two will be compared and the result published. It also adds AI agents that check each forecast, bring it to the right staff and answer their questions.
 
 ### What happens if it misses its targets?
 
-Live use does not start in that region, and the result is published, as the first version's two failed checks were (Sections 5.7, 6 and 9). The targets are proposed in advance and confirmed with partner agencies before testing begins."""))
+Live use does not start in that region, and the result is published, as the first version's two failed checks were (Sections 6.7, 7 and 10). The targets are proposed in advance and confirmed with partner agencies before testing begins."""))
 
 # ── number the citations ────────────────────────────────────────────────────────────
 order, num = [], {}
