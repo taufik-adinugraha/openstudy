@@ -1128,14 +1128,11 @@
       showMeter(d);
     }
 
-    /* ONE RETRY, BECAUSE THE ONLY THING THAT REGULARLY BREAKS THIS IS A DEPLOY.
-       Restarting the assistant takes about a second — measured on the box: systemd
-       "Stopping" at 05:21:24, "Application startup complete" at 05:21:25 — and nginx has
-       no retry configured on that location, so a question asked inside that second comes
-       back 502. The stream path already falls back to this one, but both attempts happen
-       within the same second, so the fallback rides out nothing.
+    /* ONE RETRY. A brief restart of the service can make a question fail with a 502, 503
+       or 504. The stream path already falls back to this one, but both attempts can land
+       in the same moment, so the fallback alone rides out nothing.
 
-       A single retry after a pause covers the whole window. Deliberately narrow: only a
+       A single retry after a pause covers that window. Deliberately narrow: only a
        network error or a 502/503/504, never a 4xx, and never more than once. A reader who
        is genuinely offline should be told so, not left watching a spinner while the widget
        tries again on their behalf. */
