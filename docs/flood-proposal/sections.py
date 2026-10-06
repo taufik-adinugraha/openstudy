@@ -159,8 +159,7 @@ Language models can state plausible falsehoods {HUANG25}, and answering from a s
 
 ### 5.6 Evidence so far
 
-- **Review agents find real problems.** Before submission, eight review agents with different roles (a funder, a hydrologist, a remote-sensing scientist, a statistician, an agency forecaster, a lay reader, an ethicist and a fact-checker) reviewed this proposal. The factual corrections they raised were checked against their sources before use, and their findings changed the design: the human gateway moved to the agencies' own forecasters, a registered test plan was added, the project grew to two years, and several claims about other services were corrected. In an earlier internal pilot on a fire forecasting proposal, seven review agents found more than ten problems that earlier checks had missed. The records of both are available on request.
-- **An assistant already answers from published records.** openstudy.id runs an AI assistant that answers visitors' questions from the site's published pages and flags any figure in an answer that does not appear in its sources {OSHOME}."""))
+**An assistant already answers from published records.** openstudy.id runs an AI assistant that answers visitors' questions from the site's published pages and flags any figure in an answer that does not appear in its sources {OSHOME}."""))
 
 S.append(("methods", """## 6. Methods
 
@@ -436,4 +435,4 @@ It is built to complement them. The AHA Centre monitors hazards and shares infor
 
 **Has any of this been tried?**
 
-The flood system has not been built yet. Review agents with different roles, like its auditor panel, have been tried on this proposal and on an earlier one, and an assistant already answers questions from published pages (Section 5.6) {OSHOME}."""))
+The flood system has not been built yet. An AI assistant that answers questions from published pages already runs (Section 5.6) {OSHOME}."""))
