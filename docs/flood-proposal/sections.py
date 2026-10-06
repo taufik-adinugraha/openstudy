@@ -1,0 +1,439 @@
+# Sections of the flood proposal. Citation keys in braces; build_flood.py numbers them in reading order.
+# Revised 2026-10-06 after the eight adversarial reviews (reviews/2026-10-06/) and the user's two decisions:
+# a 24-month project with go/stop at the call's mid-term review, and the agencies' own forecasters signing.
+# The pre-review text is kept in sections_pre_review.py.
+
+S.append(("abstract", """## Abstract
+
+Floods are Southeast Asia's most common disaster, and forecasts of them already exist: national services forecast rain and river levels, and global AI forecasts cover nearly every ASEAN country. What is missing is the work around the forecasts and upstream of them. Over 24 months, this project builds and tests, with national agencies in Viet Nam and Indonesia, an open flood early-warning and prevention system for two pilot river basins. Machine-learning models forecast the start of the rainy season, rain one to ten days ahead, hourly river levels at the agencies' warning stations one to seven days ahead, and where floods will reach. Satellites watch the river channels and forests that shape floods, on rivers wide enough to be seen, and every change is checked in the field before it is reported. AI agents check every input, draft guidance for each basin, challenge it before release, write regular reports, and answer staff questions from signed records. Each agency's own duty forecaster signs off every release and issues warnings as today; no AI issues a warning, and the assistant's answers are checked after they are given. Every forecast is tested on past years against the agencies' own forecasts and the global ones, under a test plan registered in advance. At the call's mid-term review in April 2028, each part passes, fails or is found to lack evidence, and only the parts that pass go into full trial seasons in the second year. All results are published, failures included; scores at the agencies' gauges are published with their consent.
+
+**Keywords:** flood forecasting; early warning; satellite remote sensing; river monitoring; forest loss; AI agents; human oversight; ASEAN"""))
+
+S.append(("background", """## 1. Background
+
+Floods are the most common disaster on record in Southeast Asia, and 13% of ASEAN's people and USD 926 billion of its capital stock are exposed to them {ASEANAA22}. Losses can reach national scale. Thailand's 2011 floods affected more than 13 million people, killed more than 680 and caused USD 46.5 billion in damage and losses {WBTHAI12}. Their damage alone was greater than the World Bank's estimate of the damage that all ASEAN members together could expect from every hazard once in 100 years {WBDRFI12}.
+
+The last two years have been severe. In September 2024, Typhoon Yagi and the monsoon affected over 5 million people in five ASEAN countries and killed 701 {AHAAR24}. In late October 2025, a station on Bach Ma Peak in central Viet Nam recorded 3,211 mm of rain in less than four days, and the Thu Bon River passed its 1964 record {AHAVN25OCT}; a month later, floods in central Viet Nam left 102 people dead or missing and flooded 202,567 houses {AHAVN25NOV}. In late November 2025, floods and landslides in Aceh, North Sumatra and West Sumatra killed 1,189 people, by Indonesia's count of 12 January 2026 {ANTARA26}, while floods in southern Thailand killed 168 and affected 2.9 million {AHASENYAR25}. Across ASEAN that month, disasters affected 23.22 million people, 5.3 times the five-year average, and floods made up 67.5% of all events {AHANOV25}. This year, floods have affected 4.1 million people in Bangkok and 47 provinces of Thailand since 16 September, as of 5 October {AHAWDU26}, and 414,450 people in Lao PDR, with losses of about USD 224.7 million {AHALAO26}.
+
+Reported floods in the region have risen over the past 30 years, though part of the rise reflects better reporting {ASCC25}. The IPCC finds no consistent trend in observed rainfall across Southeast Asia, but projects more heavy rain over much of Asia, and higher, longer floods in the Mekong Delta from climate change, land subsidence and local human activity {IPCC21ASIA}.
+
+Warnings reduce these losses when they arrive in time and people act on them. Europe's flood alert service was estimated to return about 400 euros for every euro invested, assuming that every alert was acted on {PAPPENBERGER15}. In a randomized trial in Bihar, India, reported in a working paper, villages where volunteers passed on alerts based on AI flood forecasts prepared better and cut household medical costs by 30% {JAGNANI24}. Forecasts alone are not enough: ASEAN's framework on anticipatory action notes that "an increased availability of forecasts does not always lead to adequate and timely action" {ASEANAA22}.
+
+ASEAN has made early warning a shared duty. Its disaster agreement, AADMER, commits its members to establish, maintain and periodically review early warning arrangements, and to cooperate in monitoring hazards that cross borders {AADMER05}. Its work programme for 2026 to 2030 makes risk assessment, monitoring and early warning the first of its five priority programmes {JAIFPP1}, and ministers committed in 2025 to invest in "innovative technologies for end-to-end multi-hazard early warning systems" {AADMER20}. ASEAN's framework on anticipatory action pictures "impact-based forecasting using AI and big data" {ASEANAA22}, and the Mekong River Commission's plan for 2026 to 2030 makes "enhancing data, monitoring, and predictive capabilities for decision support" one of its five core areas {MRCPLAN25}. This project puts that vision into practice for floods, under the call's second category, AI for Space, Earth, Ocean and Climate Intelligence {ASTIF}."""))
+
+S.append(("gap", """## 2. What exists today, and the gap
+
+The region already forecasts floods. National services forecast rain and river levels, several push alerts to phones, and global AI forecasts cover every ASEAN country but Singapore. What is missing is the work around the forecasts and upstream of them: watching the river channels that decide how much water a river can carry and the forests that affect how much rain runs off; linking the season ahead to the hours before a flood; publishing, station by station, how often warnings were right, missed or false; and helping each agency's forecasters turn every forecast into a checked, explained warning.
+
+| Need | What exists today | What is missing | What we add |
+| --- | --- | --- | --- |
+| Knowing how wet the season will be | ASEAN's climate centre issues consensus outlooks of seasonal rainfall, with a statement on when the monsoon starts {ASEANCOF26}. Indonesia's weather agency, BMKG, forecasts the start and peak of the rainy season for each of its season zones {BMKGONSET26}. The EU's GloFAS gives outlooks of river flow up to seven months ahead {GLOFASMV}, and ASEAN's disaster-insurance facility, SEADRIF, offers a tool that gives the probability of a flood from satellite data and hydrological history {ASEANAA22} | We found no national service that publishes how accurate its onset forecasts have been. The outlooks describe rain or river flow, not the floods that could follow | An outlook for each pilot basin of when the rains start, scored at the end of every season |
+| Rain in the coming days | BMKG forecasts impacts up to ten days ahead, is designing forecasts down to village level, and issues AI nowcasts one to six hours ahead {BMKGIBF26}; Viet Nam's forecasting service uses machine learning for short-range rain forecasts {VNMST25}. The Mekong River Commission (MRC) and a WMO system led by Viet Nam give flash-flood guidance {MRCFFG, SEAFFGS22}, and Google forecasts urban flash floods up to 24 hours ahead {GOOGLEFLASH26} | Viet Nam reports that its warnings of heavy rain and floods two to three days ahead are about 75% reliable {VISTA25}, but we found no service that publishes, river by river, how often its warnings were right, missed or false | Rain forecasts for each pilot basin, one to ten days ahead, scored against rain gauges |
+| River levels and flood warnings | The MRC forecasts water levels at 22 points on the Mekong every day of the wet season {MRCFF}, and its weekly reports give the average accuracy at each key station {MRCWEEKLY}. Malaysia's national flood forecasting programme forecasts monsoon floods seven days ahead and warns agencies two days ahead; in 2022 it ran in three river basins, with 74 planned by 2030 {JPS22}. Indonesia's Citarum system gives real-time flood predictions {CITARUM25}. Google's Flood Hub forecasts river floods up to seven days ahead with AI, in every ASEAN country but Singapore, and labels each gauge's forecast as higher or lower confidence {FLOODHUBCOV, GOOGLEFF, FLOODHUBCONF}. GloFAS scores its forecasts against its own simulated river flows {HARRIGAN23}, and its model against gauges where it has gauge data {GLOFASMV} | Published scores are averages or quality labels. We found no national flood service in ASEAN that publishes, for each warning station, how often its warnings were right, missed or false | Hourly river-level forecasts at the agencies' warning stations, tested against the agencies' own forecasts and the global ones at the same stations |
+| Where and when the water will reach | GloFAS and Flood Hub forecast flood extent {GLOFASMV, GOOGLEFF}. Thailand's new One Map, launched in September 2026, uses AI and aims to show where water will flood, how deep, and within how many hours it will arrive {ONEMAP26}. Copernicus maps flooded land from every Sentinel-1 radar image, after the fact {GFMOPENEO} | We found no service that links the season ahead, the rain, the river levels and the flood's reach and timing in one chain, tested in each basin | One chain from the season ahead to the hours before a flood, each link scored against what happened |
+| Rivers that can carry the water | Thailand's space agency, GISTDA, maps water hyacinth in rivers from satellite images, so that agencies can dredge before the flood season {GISTDA25} | We found no service that tracks channel narrowing, sandbars or buildings on riverbanks from satellite images to assess flood risk | A regular satellite watch of each pilot river, with every change checked in the field |
+| Land that soaks up rain | Forest loss is mapped every year worldwide from satellites {HANSEN13}. GloFAS's hydrological model takes its forest and urban cover from a land-cover map of 2015 {LISFLOODLU} | We found no flood service in the region that uses recent forest loss in a catchment as a sign of rising flood risk | Forest loss upstream of each pilot river, reported with its possible effect on floods from model experiments |
+| Getting warnings to people | Many services push alerts: BMKG by mass text message {BMKGIBF26}, Viet Nam's disaster authority by phone notifications based on location {VNDMS26}, Thailand by cell broadcast {DDPMCB26}, Cambodia's EWS1294 by voice call, text, Telegram, radio and village loudspeakers {EWS1294}, and Google through Search, Maps and Android {GOOGLEFF} | We found no alert that comes with a record of how often such warnings came true | Guidance to each agency's duty forecaster, with the reason and the record of how often such guidance was right |
+| Answering questions | Websites, bulletins and apps. An experimental Thai assistant answers questions about current water levels at ThaiWater stations {AIYA}, and the MRC's One Mekong app has AI features {MRCCEO25} | We found no flood service in ASEAN with an assistant that answers questions about its own forecasts and their record | An assistant that answers staff questions from the system's signed records, in English, with its sources |
+
+**What research has shown**
+
+- **AI forecasts of river flow work well where data are rich.** A deep-learning model trained on 531 catchments in the United States forecast flow in catchments it had never seen better than models calibrated for each one {KRATZERT19}, and stayed accurate for extreme floods left out of its training {FRAME22}. Google's global model, tested on gauges it had not learned from, forecast extreme flows five days ahead about as reliably as GloFAS describes the same day {NEARING24}.
+- **They are weaker where the region most needs them.** In Asia, Google's model was not significantly better than GloFAS for floods expected once in 5 or 10 years. It did better in smaller basins than in larger ones, and its authors note that the countries with the least river data are the hardest to forecast well {NEARING24}. An earlier version of GloFAS simulated river flow poorly in patches that include Thailand, and least well in catchments under 10,000 km² {HARRIGAN20}. In Myanmar, where observations exist, its probabilities were significantly overconfident {MACLEOD21}. In Cambodia, the curves that turn river levels into flows are out of date, which makes even checking the global forecasts hard {BHANDARI23}.
+- **Satellite rain is reliable over a month, less so over a day or an hour.** Against Indonesian gauges, the satellite rain product GPM IMERG matched monthly rain well, daily rain moderately (correlation 0.39 to 0.44) and hourly rain poorly, and it generally overestimated rain {RAMADHAN22}. During typhoons in the Philippines, near-real-time products disagreed at the peaks: GSMaP overestimated, while IMERG and PERSIANN considerably underestimated {ARYASTANA22}.
+- **Radar sees floods through cloud, but not everywhere or every day.** Open floodwater is mapped automatically with acceptable accuracy, but floods under vegetation and in cities are not yet mapped reliably {SHEN19}. Copernicus's Global Flood Monitoring service typically delivers maps within five hours of an image, yet a significant share of floods goes undetected because no satellite passes at the right time {WAGNER26}.
+- **Rivers change, and on large rivers the changes can be seen from space.** Over 37 years, 37% of the world's river stretches wider than 90 m showed significant trends in width {FENG22}. Satellite images have mapped bank erosion along the Mekong in Cambodia {THA22}, sandbars on the lower Mekong {LI24}, water hyacinth on the Saigon River with 91% accuracy {JANSSENS22}, and sand mining from barges on the Mekong and the Ayeyarwady {HACKNEY21, GRUEL21}. On the lower Mekong, extraction far exceeds the river's natural sand supply, enough to lower the bed and destabilise the banks {HACKNEY20}. But 30 m Landsat images cannot reliably measure width changes on rivers narrower than 90 m {FENG22}, and Southeast Asia is among the cloudiest regions on Earth, which limits optical images in the rainy season {WILSON16}.
+- **Forests and floods: the evidence is mixed.** In Peninsular Malaysia, converting inland forest to oil palm and rubber increased the number of days flooded in the wettest months {TANSOO16}, and in Jambi, Sumatra, more forest meant less rain turning quickly into runoff {TARIGAN18}. Across countries, one study linked forest loss to more floods {BRADSHAW07}, but a re-analysis found that population density explained far more of the reported floods {VANDIJK09}, and field evidence shows that part of the disagreement comes from how floods are compared, with forested and cleared catchments behaving alike at the highest flows {BATHURST20}. Paving over land does raise flood peaks: in the United States, by about 3.3% for each percentage point of a catchment paved or built over {BLUM20}.
+- **Flash floods are the hardest case.** Better rain forecasts have stretched flash-flood lead times to about six hours, but unknown future rain remains the largest source of error {HAPUARACHCHI11}. Flash floods have become Malaysia's most frequent natural disaster {MAQTAN22}. The Flash Flood Guidance System already serves more than 60 countries {GEORGAKAKOS22}, including Southeast Asia through the regional centre led by Viet Nam {SEAFFGS22}.
+- **AI agents are beginning to enter early warning.** A 2026 report for the UN's Early Warnings for All initiative describes China's MAZU AI agent for multi-hazard early warnings, and calls for human oversight of life-safety decisions {EW4ALLAI}.
+
+The gap is not the lack of a flood forecast: AI forecasts already cover the region, and this project builds its own only to test them against the existing ones at the agencies' gauges, keeping whichever does best at each station. The gap is prevention, by watching the rivers and forests that shape floods; one chain from the season ahead to the hours before a flood, tested in the open in each basin; and the work that turns forecasts into action, checked, explained and signed by the agencies' own forecasters."""))
+
+S.append(("objectives", """## 3. Objectives and research questions
+
+**General objective.** To build and test, with national agencies in Viet Nam and Indonesia, an open flood early-warning and prevention system for two pilot river basins. It forecasts the rainy season, the rain, river levels at the agencies' warning stations, and where floods will reach; it watches rivers and forests from space for changes that raise flood risk; and an ecosystem of AI agents checks, explains and delivers the forecasts to each agency's duty forecaster, who signs off every release.
+
+**Specific objectives**
+
+1. Forecast when the rainy season starts in each pilot basin, weeks ahead, and how wet it will be where past seasons show that to be predictable.
+2. Forecast rain over each basin one to ten days ahead, by correcting weather forecasts with satellite rain and the agencies' gauges.
+3. Forecast hourly river levels at the agencies' warning stations one to seven days ahead, with models trained on many basins and fitted to local gauges.
+4. Forecast which areas will flood and when: offline for one basin in the first year, and for both in the second.
+5. Watch the river channels, on stretches wide enough to be seen from space, and the forests upstream, and report the changes that raise flood risk, each checked in the field.
+6. Build an ecosystem of AI agents that checks the data, drafts and challenges each basin's guidance, alerts the duty forecaster, answers staff questions and reports regularly, with each agency's duty forecaster signing off every release.
+7. Run shadow trials in the first year and full trial seasons in the second with disaster, water and weather agencies, and measure how well the forecasts and the agents work and how they are used.
+
+**Research questions, and how each is answered**
+
+| Question | How we answer it |
+| --- | --- |
+| RQ1. How far ahead can the start of the rainy season be forecast for each basin, and can the season's total? | Compare forecasts with past seasons, held out in turn, against climatology and the agencies' own outlooks |
+| RQ2. Does correcting weather forecasts with satellite rain and gauges improve rain forecasts for a basin? | Score corrected and raw forecasts against rain gauges, by lead time and season |
+| RQ3. Do models trained on many basins and fitted locally beat the agencies' current forecasts and the global ones at warning stations? | Count floods caught, missed and falsely warned at each station's warning levels, on locked past years, under a test plan registered in advance |
+| RQ4. How well can the reach and timing of a flood be forecast? | Compare forecast maps with radar maps and reported floods, and forecast timing with gauge records |
+| RQ5. Can satellites detect the channel changes that raise flood levels, and how does forest loss change runoff and flood peaks in model experiments? | Check flagged and randomly chosen river stretches in the field; run a hydrological model with past and present land cover |
+| RQ6. Do AI agents make forecasters' work faster and more reliable? | Forecasters work through replays of past floods with and without the agents, in random order; compare errors caught and time to a signed release |"""))
+
+S.append(("framework", """## 4. Framework: from rain to harm, and where the system acts
+
+Rain becomes harm in a chain (Figure 1). Monsoon rains, storms and typhoons fall on a catchment. What the land cannot absorb runs off into the rivers. When a river carries more than its channel can hold, water spreads past its banks and reaches homes, farms, schools and roads.
+
+@@FIG1@@
+
+The system acts on this chain in two ways. It forecasts three links: the rain (when the season starts, and the rain one to ten days ahead), the river levels (one to seven days ahead), and where and when the flood will reach. It also watches two links that people can change: the forests and land that affect how much rain runs off, and the river channels that decide how much water they can carry. Each forecast and each change it reports supports a decision by the agencies: preparing for the season, guarding forests, clearing channels, and warning and moving people before the water arrives."""))
+
+S.append(("ecosystem", """## 5. The AI ecosystem: agents that check, explain and deliver
+
+A flood forecast helps only if it is right, if the person who must act sees it in time, and if they trust it enough to act. Today that work falls on agency forecasters and staff, who piece together rain readings, river levels, radar images and bulletins by hand, often at night as the water rises. The UN's Early Warnings for All initiative calls this last step the "last mile": making sure that warnings reach those at risk; its action plan proposes using AI to help {EW4ALLPLAN}. This project builds an ecosystem of AI agents around the forecasts to do that work for the agencies (Figure 2). Each agent has one job, works from the system's own records, and reports to a person. The agencies keep their mandates: in Viet Nam and Indonesia, the law reserves forecasts and warnings to the national services {VNLAW90, IDLAW31}. So the system gives guidance to each agency's own duty forecaster, who signs off every release and issues warnings as today; no agent issues a warning.
+
+An AI agent, here, is a program built on a large language model, the technology behind AI assistants, that can use tools: it can query the system's database, run a check, draft a message or answer a question, and record what it did.
+
+@@FIG2@@
+
+### 5.1 What each part does
+
+| Part | What it does | What it may never do | How it is tested |
+| --- | --- | --- | --- |
+| Data steward (AI agent) | Checks every dataset as it arrives: late or missing files, rain gauges stuck at zero, river gauges that jump, radar images with gaps, readings from the wrong place {LEIGH19}. It flags doubtful data but never withholds them: a record flood can look like a fault, so forecasts with a doubtful extreme are run both with and without it | Drop or change a reading, except by a fixed, published rule such as a value outside physical limits | Faults planted in past data, and past record floods, such as October 2025 on the Thu Bon, that must pass through |
+| Forecast and watch models (machine learning) | Forecast the rainy season, the rain, hourly river levels and where floods will reach; detect changes in channels and forests in satellite images (Section 6) | Change without being tested again under the registered test plan | Locked past years, against the agencies' own forecasts and the global ones |
+| Analyst (AI agent) | Drafts guidance for each basin's duty forecaster: where rain and river levels are expected to rise against the agency's own warning levels, which areas may flood and when, how sure the forecast is, and how it compares with the latest official bulletin | Write a number it did not pull from the record | Every figure checked against the record; forecasters' ratings |
+| Auditor panel (four AI agents) | Challenges every draft and report before it reaches the forecaster, each member from its own angle, because reviewers with different roles catch different errors {CHAN24}: a statistician, a hydrologist, a data auditor and a wording checker. It scores every forecast against what happened | Block a release by itself: its flags inform the forecaster, who decides | Errors planted in past guidance |
+| Alert agent (AI agent) | Sends signed guidance to the duty forecaster and the staff the agency designates, in the agency's language and channel, using the agency's warning levels, with the reason and the record; logs whether each item was read | Send unsigned text, issue a warning, or message anyone the agency has not designated | Delivery time, items per person per day, staff ratings |
+| Q&A assistant (AI agent) | Answers staff questions such as "Why is this station rising?" or "How often was guidance like this right?", in English, only from signed releases and the record, and cites them. Asked whether a place will flood, it points to the official bulletin | Answer from outside the signed record | At least 160 questions written with agency staff, each answer rated by two people |
+| River and forest watcher (AI agent) | As new images arrive, reviews what the watch models flagged: channels that narrowed, new sandbars, floating plants, new buildings on the banks, forest loss upstream. It removes false alarms such as cloud shadows, compares images taken at similar water levels, and lists changes for field checks, ranked by how much they could raise water levels | Report a change it cannot show in the images, or name who caused it | Changes planted in past images; field checks of flagged and randomly chosen stretches |
+| Report writer (AI agent) | Each week, month and season, writes reports for agency managers and ASEAN bodies: how the guidance scored and was used, and which river and forest changes need attention. Every figure comes from the record | Write a number it did not pull from the record, or release a report without a signature | Errors planted in past reports; managers' ratings |
+| Duty forecaster: the human gateway (agency) | The agency's own forecaster on duty reviews the guidance, the auditors' flags and the official bulletin, then signs off, changes or stops each release, and issues any warning under the agency's mandate | Be replaced by an agent | Time to a signed release; how many flags prove real; how many errors get past |
+| Project engineer (project) | Keeps the system running and fixes faults | Release anything | Uptime and time to repair |
+| Managers and agencies | Read the reports, plan maintenance, crews and budgets, and decide what to change | Hand a decision to an agent | Whether reports arrive on time and are used |
+
+### 5.2 How a day runs
+
+1. **As new data arrive,** the data steward checks each input and flags anything doubtful.
+2. **The forecast models** run for every basin: rain one to ten days ahead, hourly river levels one to seven days ahead, and the areas likely to flood.
+3. **The analyst** drafts each basin's guidance against the agency's warning levels and the latest official bulletin.
+4. **The auditor panel** challenges the draft and flags its doubts.
+5. **The duty forecaster** reviews the guidance and the flags, then signs it off, changes it, or stops it.
+6. **The alert agent** sends signed guidance to the designated staff.
+7. **All day,** the assistant answers staff questions from signed releases and the record.
+8. **Afterwards,** gauges and radar images show what happened, and every forecast is scored.
+
+On a quiet day this runs once. When a flood is building it runs as often as new data arrive, but routine updates go to a dashboard: the forecaster signs whenever guidance would change a warning level, within a time the agency sets. Guidance left unsigned beyond that time goes to the backup forecaster and then to the head of service, and designated staff see that guidance is pending, never silence. Each week, month and season, the watcher reviews new images and the report writer turns the record into reports, which pass the same gate. In the first year's shadow trials, guidance goes to a marked dashboard that forecasters review alongside their usual work without acting on it; if it shows a danger the official bulletin does not, the duty forecaster is told at once, and decides.
+
+### 5.3 The human gateway: the agency's forecaster signs, and the agency decides
+
+Every release passes a person with the authority to act on it: the agency's own forecaster on duty, on their existing shift and roster. That forecaster signs off, changes or stops each release, with a second signature where the agency's rules require one. Project staff keep the system running but cannot release anything.
+
+Accountability follows the three parts that the UN's 2026 report on AI in early warning sets out: attribution, authority and redress {EW4ALLAI}.
+
+- **Who is responsible.** The agencies remain accountable for what they issue, as today, and the project is accountable for the system and its errors. Each release carries the role of the person who signed it, and the log keeps the full record. No AI is ever accountable.
+- **Who can overrule.** The duty forecaster can stop or change any output, and the agency can switch any agent off. Where the system and the official bulletin disagree, the bulletin prevails and the forecaster records why; disagreements are reviewed each week.
+- **What happens when it goes wrong.** Anyone affected can ask why guidance was or was not given, and the log answers. Errors are corrected openly and reported as incidents, as ASEAN's guide on generative AI recommends {ASEANAI25}.
+
+This is the human-in-the-loop approach that ASEAN's guide on AI governance and ethics asks of systems whose errors could cause serious harm: the AI recommends and people decide {ASEANAI24}. The guide also warns that people grow used to approving an AI's outputs and miss its occasional error, a tendency found in many studies {PARASURAMAN10}. So forecasters see the auditors' doubts, not only their approvals, and how many errors get past the gateway is measured. Only the agencies with that duty issue warnings, in line with the World Meteorological Organization's view that national services must remain the authoritative source of public warnings {WMOEC25}.
+
+The assistant's answers are the one exception to signing. They go straight to the staff member who asked, marked as AI answers with their sources, and draw only on signed releases. The auditors check every answer afterwards, and the duty forecaster reviews any they flag.
+
+### 5.4 Keeping the AI from making things up
+
+Language models can state plausible falsehoods {HUANG25}, and answering from a system's own records reduces such errors but does not remove them: legal research tools built that way were still wrong 17% to 33% of the time {MAGESH25}. So no single safeguard is trusted on its own. Figure 3 shows the four safeguards that every release passes, the last of them the agency's forecaster.
+
+@@FIG3@@
+
+1. **The AI does not make the forecast.** Tested machine-learning models do. Language models only explain, check and deliver it, because they are unreliable with numbers {RAMESH25}.
+2. **Agents write only from the record.** Each agent retrieves what it needs from the shared record and writes from that, not from memory {LEWIS20}. Every number comes from a database query, and guidance, alerts and reports follow fixed formats whose figures are filled in by the queries.
+3. **Software checks every figure.** Before a draft goes further, a program, not an AI, checks that every number, date and place in it matches the record, and removes any sentence without a source.
+4. **The auditor panel challenges the draft.** Four agents with different roles look for errors, overclaiming and blame. Their doubts become flags.
+5. **The agency's forecaster signs it off** (Section 5.3).
+6. **The rules are enforced in software, not only in instructions.** Agents can send only signed text, only to recipients on the agency's list, and none can sign. Each agent is tested against attempts to trick it into breaking these rules.
+7. **Errors are measured, not assumed away.** How often each agent states something its sources do not support is measured before use, after every change of model and each week in use, and published. Every error that gets through is logged, corrected and reported.
+
+### 5.5 Other rules
+
+- **Reports describe changes, not culprits.** No message names a person, company or community as the cause of a flood, a blocked channel or forest loss. Changes are reported by river stretch, never by property or owner; the agencies' agreements limit how findings may be used, and each report is checked for risks to the people who live there before it goes out.
+- **Each agency sets which items its staff receive, and how many,** so that warnings do not lose their force by coming too often {LECLERC15}.
+- **Everything is logged,** and every input, check, message and answer can be traced and replayed; staff names in the log are replaced by codes.
+- **Data stay where the agencies and the law require.** The agencies' data are processed in their own country if they require it, if necessary with open-weight language models on local servers. Nothing is sent abroad without the permission that Viet Nam's law requires for weather and water data {VNLAW90}.
+- **Three levels of publication.** Methods, code and results built from open data are published. Scores at the agencies' gauges are published with the agencies' consent, which is a condition for choosing a basin. The agencies' own data are never published.
+- **The language model behind any agent can be replaced.** Each task uses the cheapest model that passes its tests, and every replacement is tested again before use.
+- **Staff take part by consent.** The trials have ethics approval, staff are told what is recorded, and anyone can withdraw at any time.
+
+### 5.6 Evidence so far
+
+- **Review agents find real problems.** Before submission, eight review agents with different roles (a funder, a hydrologist, a remote-sensing scientist, a statistician, an agency forecaster, a lay reader, an ethicist and a fact-checker) reviewed this proposal. The factual corrections they raised were checked against their sources before use, and their findings changed the design: the human gateway moved to the agencies' own forecasters, a registered test plan was added, the project grew to two years, and several claims about other services were corrected. In an earlier internal pilot on a fire forecasting proposal, seven review agents found more than ten problems that earlier checks had missed. The records of both are available on request.
+- **An assistant already answers from published records.** openstudy.id runs an AI assistant that answers visitors' questions from the site's published pages and flags any figure in an answer that does not appear in its sources {OSHOME}."""))
+
+S.append(("methods", """## 6. Methods
+
+The methods follow the chain in Figure 1. Data are checked as they arrive (Section 5.1) and turned into forecasts and change reports, and every model is tested on past years it did not learn from, under a test plan registered before those years are opened (Section 6.9; Figure 4).
+
+@@FIG4@@
+
+### 6.1 Pilot basins
+
+Two pilot basins are chosen with the partner agencies in the first three months, one in central Viet Nam and one in Indonesia (Section 9). The choice weighs:
+
+- **Harm:** floods that recur and cost lives and livelihoods, such as those on the Thu Bon, which passed its 1964 record in October 2025 {AHAVN25OCT};
+- **Records:** at least ten years of hourly or daily river levels and rain at the agencies' warning stations, and live feeds during the trials;
+- **Consent:** the agencies' agreement to share data and to publish scores at their gauges;
+- **Dams:** live release data from any large dam upstream;
+- **Visibility:** river stretches wide enough to be watched from space (Section 6.7), and forest change upstream;
+- **Use:** a forecasting service with the mandate to warn, ready to take part on its forecasters' existing shifts.
+
+Data agreements must be signed by the end of June 2027; a basin without them is replaced.
+
+### 6.2 Data
+
+Open data are free; the agencies' data are used under agreements, which may carry fees, and are processed where the agencies require. Global archives of river records cannot be passed on {GRDCPOLICY}, so the agencies' own records are the core of the project. Table 1 lists the main sources and what is known about their reliability in the region.
+
+**Table 1. Main data sources and how reliable they are**
+
+| What it measures | Main sources | How often | How reliable it is in the region |
+| --- | --- | --- | --- |
+| Rain that has fallen | Satellite rain from NASA (IMERG) and JAXA (GSMaP); the agencies' rain gauges | Every 30 minutes to an hour, available hours to months later | Good at telling rain days from dry ones, weak on amounts: against Indonesian gauges, IMERG correlated 0.39 to 0.44 by day and 0.03 to 0.28 by hour {RAMADHAN22}. In northern Viet Nam, no product caught days of 100 mm well {NOI26}. NASA advises adjusting with regional gauges {IMERGFAQ}, and the gauge-adjusted IMERG best reproduced flood peaks in Vietnamese basins {TRAN23} |
+| Rain forecast | ECMWF's ensemble and its machine-learning model, both open since October 2025 {ECMWFOPEN}; NOAA's forecasts as a second opinion | Several times a day, up to 15 days ahead | ECMWF verifies its rain forecasts only outside the tropics {ECMWFTM938}, and its model misjudges rain on mountains, sometimes too little and sometimes two to three times too much {ECMWFISSUES}, so the forecasts are corrected and scored for each basin |
+| The season ahead | ECMWF's sub-seasonal and seasonal forecasts; Copernicus multi-model seasonal forecasts; sea temperatures | Weekly to monthly | In Viet Nam, ECMWF forecasts of rainy-season onset correlated 0.60 to 0.99 with the observed dates up to 40 days ahead, and beat climatology up to about 28 to 35 days {PHAMTHANH22}. In Indonesia, onset dates were predictable from July sea temperatures {MORON09}, while wet-season totals have been called "inherently unpredictable" {HAYLOCK01}. In mainland Southeast Asia, seasonal skill was limited to the first month {WANTHANAPORN25} |
+| River levels and flow | The agencies' warning stations, hourly; dam releases where operators share them; GloFAS and Flood Hub forecasts; SWOT satellite water levels on large rivers | Hourly to daily; SWOT every few days to weeks | GloFAS was calibrated with 250 gauges across all of Asia {GLOFASCAL}, and scores its forecasts against its own simulation {HARRIGAN23}. SWOT measures rivers wider than about 100 m {FU24} |
+| Flooded areas | Sentinel-1 radar, which sees through cloud; Copernicus Global Flood Monitoring maps {GFMOPENEO}; the Global Flood Database of past floods {TELLMAN21} | Each place every 6 to 12 days, with the two Sentinel-1 satellites now in orbit {ESAS1A, WAGNER26} | Across twelve test cases in 2025, the maps' critical success index ranged from 63.4% to 89.1% {SCHERF26}. But the service excludes 71.1% of Asia's land, and cities by design, and in 2022 to 2024, with one satellite, it detected 73 of 104 test floods worldwide {WAGNER26} |
+| River channels | Sentinel-2 (10 m, every 5 days) and Landsat (30 m, since the 1980s) when skies clear; Sentinel-1 radar through cloud | As images arrive | Bank lines from Sentinel-2 were within 4 to 6 m on the Mekong {THA22}. Cloud limits optical images: the Chao Phraya had five usable Sentinel-2 images from July to December 2024 {HAGENBEEK26}. Width changes on rivers narrower than 90 m are not reliable from Landsat {FENG22} |
+| Forest and land cover | Hansen global forest change {HANSEN13}; JRC tropical moist forests {VANCUTSEM21}; RADD radar alerts, which cover insular Southeast Asia {RADDWUR} | Weekly to yearly | "Loss" in the Hansen maps "does not equate to deforestation" {GFWLOSS}. The JRC maps are 89.0% accurate in Asia {JRCTMF}. Radar alerts caught 63% of forest disturbance in Sumatra {BALLING24} |
+| Terrain | The agencies' elevation data and surveyed river cross-sections where they exist; FABDEM, with trees and buildings removed {HAWKER22}; river networks from MERIT Hydro and HydroSHEDS | Fixed | Even corrected global elevation models are off by about 2.9 m under forest and 1.1 m in towns, and show no river bed {HAWKER22}, so flood maps use local surveys wherever they exist |
+| People and assets | WorldPop and JRC population grids; open building footprints | Yearly | Used to say who lives in each forecast flood area |
+| Flood impacts | The agencies' disaster records; ADINet {AHADMA} | Per event | Used to check forecasts against harm; small events are often missing |
+
+Some sources carry non-commercial licences, such as FABDEM {FABDEMREADME} and the Global Flood Database {GFDEE}; they are used only as those licences allow. The satellites and datasets also change: Sentinel-1A retired in June 2026 {ESAS1A}, and the main record of satellite rain (IMERG Final) stopped in September 2025 while its next version is prepared {IMERGV08}. The data steward tracks such changes, and every model is scored again when an input changes.
+
+### 6.3 The rainy season (objective 1)
+
+For each basin, the start of the rainy season, by each agency's own definition, is forecast weeks ahead from ECMWF's sub-seasonal forecasts corrected to the basin's past seasons; onset forecasts have shown skill up to about a month ahead in Viet Nam {PHAMTHANH22}, and from sea temperatures in Indonesia {MORON09}. The season's total rain is forecast only where past seasons show it to be predictable; in Indonesia it may not be {HAYLOCK01}, and where it is not, the system says so rather than issue a forecast. Both are tested on past seasons held out in turn, against climatology and the agencies' own outlooks.
+
+### 6.4 Rain, one to ten days ahead (objective 2)
+
+ECMWF's ensemble, with NOAA's as a second opinion, is corrected for each basin by a machine-learning model trained on ECMWF's archived re-forecasts against gauge-adjusted satellite rain and the agencies' gauges; ECMWF's machine-learning ensemble is added once enough of its forecasts have been archived. The output is each basin's rain, and the chance of heavy rain, for each of the next ten days. It is scored against rain gauges with standard measures for probability forecasts (the continuous ranked probability score, and the Brier score for heavy-rain thresholds), against the raw forecasts and climatology.
+
+### 6.5 River levels, one to seven days ahead (objective 3)
+
+A long short-term memory network, the kind of machine-learning model behind the strongest results in the field {KRATZERT19, NEARING24}, is first trained on hundreds of gauged basins, so that it learns from floods larger than any in a single basin's record, and is then fitted to the agencies' warning stations. It forecasts hourly river levels one to seven days ahead, with uncertainty ranges, from observed and forecast rain, soil moisture, dam releases and, near the coast, tides. Alongside it, the GloFAS and Flood Hub forecasts are corrected with the same local gauges, so that every forecast is compared on equal terms. All are tested on locked past years at each warning station against the agencies' own archived forecasts, the corrected global forecasts and persistence (assuming the level stays as it is), flood by flood: floods caught, missed and falsely warned at the agency's warning levels, and the error in timing, by lead time. Where the new model does not beat the others at a station, the system passes on the best of them.
+
+### 6.6 Where and when floods will reach (objective 4)
+
+Forecast river levels are turned into flood maps from a library computed in advance, one map for each level, with a hydraulic model run on the agencies' elevation data and surveyed river cross-sections where they exist, and on corrected global elevation models elsewhere {HAWKER22}. In the first year this is done offline for one basin; in the second, for both. The maps are checked against radar maps of past floods {WAGNER26} and reported impacts, by the critical success index (how much of the flooded area they caught, net of false alarms); timing is checked at gauges, where arrival can be measured. Where radar cannot see, under forest and in towns, the check relies on reports, and the map says so.
+
+### 6.7 River and forest watch (objective 5)
+
+**Channels.** Each basin's watch runs as often as the satellites allow: radar from Sentinel-1 every 6 to 12 days through cloud {WAGNER26}, and Sentinel-2 and Landsat images when skies clear {HAGENBEEK26}. A baseline is mapped in the first dry season from images taken at similar water levels, since a channel's visible width changes with the level. The watch models then flag channels that narrowed, new sandbars {LI24}, floating plants {JANSSENS22}, new buildings on the banks, and sand-mining barges on large rivers {GRUEL21}, each only on stretches wide enough for the images to show it; width changes on rivers narrower than about 90 m are not measured from Landsat {FENG22}. No satellite shows the river bed, so every flagged change, and a random sample of unflagged stretches, is checked in the field, which measures both false alarms and misses. Each confirmed change is ranked by how much it could raise water levels, upstream and downstream, in the hydraulic model with surveyed cross-sections where available, and by the people living where the water would rise.
+
+**Forests.** Forest change in each part of a catchment comes from yearly maps {HANSEN13, VANCUTSEM21} and, in Indonesia, weekly radar alerts {RADDWUR}; areas are estimated from a checked random sample, and plantation harvests are separated from forest loss {GFWLOSS}. Its effect on floods is studied, not assumed: a process-based model of each basin, of the kind used in Jambi {TARIGAN18}, is run with past and present land cover, and the change in flood peaks, not only in runoff, is reported for each part of the catchment, with its uncertainty (RQ5). This is a model experiment, not proof of cause.
+
+### 6.8 The AI agents (objective 6)
+
+Each agent runs on a language model that can reach only the shared record and its own tools, and sending is limited in software to signed text and listed recipients (Section 5.4). Before any trial, each is tested: on past data with planted faults (data steward); on past guidance and reports with planted errors (analyst, auditor panel, report writer); on past images with planted changes (river and forest watcher); and on at least 160 questions written with agency staff, including questions the record cannot answer and attempts to trick it, each answer rated by two people (assistant). Whether the agents help is tested directly: forecasters work through replays of past floods, such as October 2025 on the Thu Bon, with and without the agents, in random order, and the time to a signed release and the errors caught are compared (RQ6). Error rates, response times and costs are measured from the first trial.
+
+### 6.9 Test plan and what success looks like
+
+Before the past years are opened for testing, the test plan is registered and published: the locked test years, the archived and frozen benchmark forecasts, a few primary measures, the minimum number of floods needed for a verdict, and a correction for the number of comparisons. At the call's mid-term review on 1 April 2028 {ASTIF}, each part receives one of three verdicts: pass, fail, or not enough evidence. Only the parts that pass go into full trial seasons in the second year. Table 2 gives the targets; the exact thresholds are agreed with the agencies when the plan is registered.
+
+**Table 2. What success looks like at the mid-term review**
+
+| Part | Primary measure, on locked past years | It passes if |
+| --- | --- | --- |
+| Rainy-season onset | Error in the onset date, by lead time | It beats climatology at lead times of two weeks or more |
+| Rain, 1 to 10 days | Continuous ranked probability score for basin rain | It beats ECMWF's raw forecast at lead times of 1 to 5 days |
+| River levels, 1 to 7 days | Floods caught, missed and falsely warned at the agencies' warning levels; error in timing | It catches more floods than the best benchmark at a lead time of at least one day, without more false alarms, at most warning stations with at least ten floods in the test years |
+| Flood maps | Critical success index against radar maps of past floods | It is at least as good as the global forecast maps for the same floods |
+| River watch | Share of flagged changes confirmed in the field; share of changes found by random checks that it missed | Most flags are confirmed, and the miss rate is published |
+| AI agents | Planted errors caught; answers with an unsupported claim; time to a signed release in replays | No released figure differs from the record; the upper 95% bound on unsupported answers is below 5%; the assistant answers most questions the record can answer; signed releases are no slower with the agents than without |
+
+A station with too few floods to judge gets "not enough evidence", not a pass.
+
+### 6.10 Trials (objective 7)
+
+**First year: shadow trials.** In Viet Nam from September to December 2027 and in Indonesia from November 2027 to February 2028, the system runs live and its guidance goes to a marked dashboard that the agencies' forecasters review alongside their usual work, without acting on it. Outside the season, forecasters work through replays of past floods, and each real flood is followed by a debrief.
+
+**Second year: full trial seasons.** In Viet Nam from September to December 2028 and in Indonesia from November 2028 to February 2029, the parts that passed run with the agencies' forecasters signing off live guidance.
+
+The trials measure, against the registered plan, the floods caught, missed and falsely warned and the lead time of each forecast; whether forecasters read each item, how quickly, and what they did or would have done; their ratings; and how many errors the human gateway caught or let through."""))
+
+S.append(("new", """## 7. What is new
+
+We found no flood service in the region, national or global, that combines a regular satellite watch of river channels and forests, forecasts linked from the season ahead to the hours before a flood and tested in the open at each warning station, guidance to the agencies' forecasters with its record, and an assistant that answers questions about it. Two things set it apart: prevention upstream of the flood, and an ecosystem of AI agents that checks, explains and delivers every forecast to the agencies' own forecasters, who sign each release.
+
+| What this system adds | What exists today | Why it matters |
+| --- | --- | --- |
+| A satellite watch of river channels: narrowing, sandbars, plants blocking the flow and new buildings on the banks, compared at similar water levels and checked in the field | GISTDA maps water hyacinth so that agencies can dredge {GISTDA25}, and research has mapped such changes on large rivers {THA22, LI24, JANSSENS22}. We found no service that tracks them for flood risk | Agencies can clear or protect the stretches that matter most before the season |
+| Forest loss upstream, with its effect on flood peaks estimated in model experiments | Forest loss is mapped every year {HANSEN13}, and GloFAS's model uses land cover from 2015 {LISFLOODLU}. We found no flood service that uses recent forest loss as a sign of rising flood risk | Land-use and restoration decisions can weigh flood risk with evidence from each basin, where the global evidence is mixed {VANDIJK09, BATHURST20} |
+| One chain from the season ahead to the hours before a flood | Seasonal outlooks {ASEANCOF26, BMKGONSET26}, river forecasts {GLOFASMV, GOOGLEFF} and, in Thailand, arrival times as an aim {ONEMAP26}. We found none that links them and tests them in each basin | Agencies plan the season and act in the days before a flood from one consistent picture |
+| Forecasts tested in the open at each warning station, under a plan registered in advance, against the agencies' own forecasts and the corrected global ones | The MRC publishes average accuracy at its Mekong stations {MRCWEEKLY}; GloFAS scores its forecasts against its own simulation {HARRIGAN23}; Flood Hub labels each gauge's confidence {FLOODHUBCONF}. We found no national service that publishes, station by station, how often its warnings were right, missed or false | Agencies can choose the best forecast for each station and weigh each warning by its record |
+| AI agents that check every input and challenge every draft before the forecaster sees it, with every check recorded | Data and forecasts are checked by hand, and satellite rain and global forecasts carry known errors in the region {MACLEOD21, RAMADHAN22} | Errors can be caught before they reach anyone; whether the agents help is tested against forecasters working without them |
+| Guidance to each agency's duty forecaster and designated staff, with the reason and the record | Public alerts by text message, app, cell broadcast, loudspeakers and Android {BMKGIBF26, GOOGLEFF, VNDMS26, DDPMCB26, EWS1294}. We found none with a record of how often such warnings came true | Forecasters see what concerns them, and how far to trust it, without searching |
+| Answers to staff questions from signed records, with sources | Bulletins, websites and apps; an experimental Thai assistant answers questions about current water levels {AIYA}. We found no flood service in ASEAN with an assistant that answers questions about its own forecasts and their record | Staff can ask "Why is this station rising?" and get an answer with its sources |
+| Weekly, monthly and season reports: how the guidance scored and was used, and which river and forest changes need attention | Situation updates during and after floods {AHAVN25OCT}, and a record of disasters after they happen {AHADMA} | Managers see whether warnings work, and where to act before the next season |
+| One open method, and in the second year an open regional scorecard of the global forecasts at gauges whose owners agree | Each country's own systems and scales | Results compare across borders |
+
+**Why it is strong**
+
+- **It answers the call and ASEAN's plans.** It applies AI to satellite and climate data for a hazard that crosses borders, the focus of the call's second category {ASTIF}, and serves "environmental and disaster resilience", a target domain of ASEAN's plan for science, technology and innovation for 2026 to 2035 {APASTI}. It is consistent with AADMER's commitment to early warning {AADMER05}, the first priority programme of AADMER's work programme for 2026 to 2030 {JAIFPP1}, and ministers' 2025 commitment to "innovative technologies for end-to-end multi-hazard early warning systems" {AADMER20}. It puts into practice the vision of "impact-based forecasting using AI and big data" in ASEAN's framework on anticipatory action {ASEANAA22}, and it follows the World Meteorological Organization's line that AI should complement existing forecasting, with national services the authoritative source of warnings {WMOEC25, WMOCG25}.
+- **It respects the agencies' mandates.** The agencies' own forecasters sign and issue, as the law requires in Viet Nam and Indonesia {VNLAW90, IDLAW31}; the system makes their work faster and better checked, and never competes with the official bulletin.
+- **It works upstream of the flood.** Forecasts warn of the water; the river and forest watch shows where people can reduce it, before the season, by clearing channels, protecting banks and guarding the forests that matter most.
+- **It builds on what exists.** It uses GloFAS, Flood Hub, Copernicus's flood maps and the Flash Flood Guidance System rather than rebuilding them, adds to Thailand's new One Map rather than competing with it, and works through the agencies with the duty to warn, including the Mekong River Commission, whose forecasts serve its members' national warning systems {MRCABOUT}.
+- **It is honest about what is known.** The test plan is registered before the test years are opened, there are three possible verdicts (pass, fail, not enough evidence), every result is published, misses included, and the effect of forest loss is studied rather than assumed.
+- **The timing is right.** In November 2025, disasters in ASEAN affected 5.3 times the five-year average number of people {AHANOV25}, floods are still affecting millions this season {AHAWDU26}, and both AADMER's work programme and the Mekong River Commission's strategic plan begin their 2026 to 2030 cycles {JAIFPP1, MRCPLAN25}.
+- **It is open, and its costs are measured.** Its open data are free, its code and results are published, and the cost of running it, including the language models, is measured in the first year."""))
+
+S.append(("impact", """## 8. Impact
+
+**Who benefits**
+
+- **Forecasters and staff at the disaster, water and weather agencies in the pilot basins:** tested forecasts at their own warning stations, checked guidance for each basin, answers to their questions, and reports on how the guidance performed.
+- **People living along the pilot rivers:** earlier and better-targeted warnings and preparation, issued by the agencies with the duty to warn.
+- **River and land managers:** a ranked, field-checked list of channel and forest changes to act on before the rains.
+- **ASEAN and Mekong bodies:** the AHA Centre, which monitors hazards and shares information across the region {AHADMA}, and the Mekong River Commission, whose forecasts serve its members' national systems {MRCABOUT}, gain an open, tested method and a regional scorecard of the global forecasts.
+
+**What changes**
+
+- **From forecasts to action:** each forecaster receives checked guidance for their basin, with its reason and its record.
+- **From response to prevention:** channel and forest changes are found, checked and ranked before the season, so maintenance and land-use decisions can come first.
+- **From trust to evidence:** every forecast is scored station by station, so agencies can choose the best one for each station and weigh each warning by how often similar ones came true.
+- **Across borders:** one open method that any ASEAN member can run and check, starting with Viet Nam and Indonesia.
+
+**Why it is worth doing**
+
+Floods are the region's most common disaster {ASEANAA22}, and a single bad season can cost a country tens of billions of dollars {WBTHAI12}. Warnings repay their cost many times over where people act on them {PAPPENBERGER15}, and volunteers passing on AI-based flood alerts improved preparation in a randomized trial in India {JAGNANI24}. In the Lower Mekong alone, a planning scenario of ASEAN's joint disaster response plan projects transboundary flooding that would affect more than 8.8 million people {ARMOR5}.
+
+We do not claim lives or money saved. The project measures what can be measured: how often forecasts were right, how early they came, whether forecasters read and used them, and which river and forest changes agencies addressed. The lasting results are open code, methods and results; trained agency staff; data-sharing agreements; a regional scorecard of the global forecasts; and a tested system that the agencies whose forecasters sign it can run after the grant."""))
+
+S.append(("workplan", """## 9. Work plan
+
+Nothing goes live untested (Figure 5). The project runs for 24 months, from April 2027 to March 2029, and the call's mid-term review on 1 April 2028 is its go-or-stop point {ASTIF}. The first year builds the system, tests every forecast on locked past years under the registered plan, and runs shadow trials; the second runs full trial seasons for the parts that pass. The pilot basins are chosen with the agencies in the first three months. This plan assumes one in central Viet Nam, where floods peak from September to December, and one in Indonesia, where the rainy season runs from about November to March.
+
+@@FIG5@@
+
+- **Set-up, April to June 2027.** Agreements with the agencies on data, live feeds, consent to publish scores and staff time; the choice of basins; registration of the test plan. Data agreements must be signed by the end of June 2027.
+- **Past-year tests, April to December 2027.** Data feeds, and the rain, river-level and season forecasts, built and tested on locked past years; flood maps for the first basin.
+- **River and forest baselines, May to October 2027.** Dry-season baselines and field checks, with the first watch reports before each flood season: in August in Viet Nam and in October in Indonesia.
+- **AI agents, April 2027 to March 2028.** The data steward and the auditor panel first, then the analyst, the alert agent, the assistant, the watcher and the report writer, each tested on past floods with planted errors before it joins a shadow trial.
+- **Shadow trials:** Viet Nam, September to December 2027; Indonesia, November 2027 to February 2028.
+- **Mid-term review, 1 April 2028.** Each part passes, fails or is found to lack evidence; only the parts that pass go on.
+- **Second year, April 2028 to March 2029.** Flood maps for the second basin and the regional scorecard of the global forecasts; full trial seasons in Viet Nam (September to December 2028) and Indonesia (November 2028 to February 2029).
+- **Handover and final report, January to March 2029.** Code, methods and results published; agency staff trained to run the system."""))
+
+S.append(("risks", """## 10. Risks and how we manage them
+
+| Risk | How we manage it |
+| --- | --- |
+| Agencies cannot share data, share them late, or charge fees | Agreements covering live feeds, consent to publish scores and any fees are signed by the end of June 2027; a basin without them is replaced. The forecasts can also run on satellite and global data alone, at a measured cost in accuracy |
+| The law reserves forecasts and warnings to national services | The agencies' own forecasters sign and issue; the system gives them guidance and issues no warnings; any licence or permission needed for data or forecasting is arranged at set-up {VNLAW90, IDLAW31} |
+| Too few floods in the test years to judge | The verdict is "not enough evidence", not a pass; the second year adds seasons |
+| The new forecasts are no better than existing ones | At each station the system passes on whichever forecast scores best; the checking, guidance and prevention work still applies |
+| Dam releases change rivers at short notice | Live release data are a condition for choosing a basin with large dams; without them, no forecasts are given below the dams |
+| Clouds hide the ground from optical satellites in the rainy season | Floods and channels are mapped mainly with radar, which sees through cloud; channel baselines are mapped in the dry season |
+| Guidance waits unsigned during a flood | It goes to the backup forecaster and then the head of service, and designated staff see that guidance is pending; each agency sets the time limits |
+| An AI agent states something false or is tricked | Four safeguards, the last the agency's forecaster (Section 5.4); sending is limited in software; agents are tested against attacks; error rates are measured and published |
+| False alarms wear down trust | Each agency sets its own thresholds and how many items its staff receive; every item shows its record |
+| Reports on forest loss or channels are read as blame | Changes are reported by river stretch, never by owner; agreements limit use; each report is checked for risks to residents (Section 5.5) |
+| Forecasters have no time for a new tool | Guidance arrives on their existing shifts and channels; staff time is agreed at set-up; whether the agents save time is measured |
+| Staff prefer to ask questions in their own language | Guidance and alerts are in the agency's language; during the project the assistant answers in English, and other languages are added only after they pass the same tests |
+| A data feed or a model fails during a flood | The data steward flags the gap at once, guidance says what is missing, and the official bulletin remains the reference |"""))
+
+S.append(("limits", """## 11. Limitations
+
+- **Few seasons.** Even two years give at most two seasons per country, so the verdicts rest mainly on tests on past years, and some will be "not enough evidence".
+- **River floods, not every flood.** The project forecasts river floods in the pilot basins. Flash floods in small, steep catchments and floods from overwhelmed city drains rise faster than these forecasts allow {HAPUARACHCHI11, CHITWATKULSIRI23}; for these, the system passes on the guidance that the Flash Flood Guidance System already provides {SEAFFGS22}, rather than duplicating it.
+- **What satellites cannot see.** Radar misses floodwater under forest canopy and between buildings {SHEN19}, and floods that come and go between satellite passes {WAGNER26}, so the maps used to score the forecasts are incomplete there. Clouds often block optical images in the rainy season {WILSON16}. Width changes on rivers narrower than about 90 m cannot be measured reliably from 30 m images {FENG22}; Sentinel-2's 10 m images do better {THA22}, but no satellite image shows a blocked culvert, a clogged drain or silt building up on a river bed, which need field checks and boat surveys {HACKNEY21}.
+- **Flood maps depend on terrain data.** Where there are no local surveys, corrected global elevation models are metres off and show no river bed {HAWKER22}, so maps there are less certain, and say so.
+- **Forest loss is a risk factor, not a proven cause.** The effect of forest loss on large floods is still debated {VANDIJK09, BATHURST20}. The project estimates it in model experiments (RQ5) and never says that forest loss caused a particular flood.
+- **Gauges limit what can be tested.** Where records are short, or the curves that turn river levels into flows are out of date {BHANDARI23}, forecasts lean on global models and carry more uncertainty, which every item states.
+- **Satellite rain is imperfect.** Satellite rain products over- or underestimate heavy rain {RAMADHAN22, ARYASTANA22}, so the forecasts use rain gauges wherever agencies share them.
+- **AI errors are reduced, not removed.** The safeguards in Section 5.4 lower the rate of AI errors but cannot bring it to zero, which is why the agency's forecaster signs every release.
+- **English only, for now.** During the project the assistant answers in English."""))
+
+S.append(("qa", """## 12. Questions and answers
+
+### The forecasts and the watch
+
+**How accurate will it be?**
+
+We do not know yet, and we will not claim a number before the tests: no version of this flood system has been built. Research shows that AI forecasts of river flow can match or beat the best global systems where data are rich {KRATZERT19, NEARING24}, but they are weaker in the data-poor basins common in the region {NEARING24, HARRIGAN20}. So every forecast is tested on locked past years at the agencies' own warning stations, against the agencies' forecasts and the corrected global ones, under a plan registered in advance; Table 2 says what counts as success. The results are published, including where it loses.
+
+**Why not just use Google's Flood Hub or GloFAS?**
+
+We use them. They already cover the region {GLOFASMV, FLOODHUBCOV}, and the system corrects them with local gauges and compares them with its own forecasts at each station. What they do not do is publish, station by station, how often their warnings were right, missed or false, watch the channels and forests upstream, or bring checked guidance to the agencies' forecasters. Where our forecast does not beat theirs at a station, the system passes on theirs.
+
+**Can satellites see whether a river is clogged?**
+
+Partly. On rivers wide enough to be seen, satellite images show channels that narrow, sandbars that grow, floating plants such as water hyacinth, and sand mining on large rivers {FENG22, LI24, JANSSENS22, GRUEL21}. They cannot show a blocked culvert, a clogged drain or silt on a river bed, and width changes on rivers narrower than about 90 m are not reliable from 30 m images {FENG22}. So every flagged change, and a random sample of other stretches, is checked in the field.
+
+**Does deforestation cause floods?**
+
+Evidence from Peninsular Malaysia and Sumatra shows that replacing forest with plantations can increase runoff and flooding {TANSOO16, TARIGAN18}. Whether forest loss makes the largest river floods worse is still debated {VANDIJK09, BATHURST20}. So the project estimates its effect in model experiments for each pilot basin (RQ5), and never says that forest loss caused a particular flood.
+
+**Why Viet Nam and Indonesia?**
+
+The call asks for at least two ASEAN countries {ASTIF}. Their flood seasons, September to December in central Viet Nam and about November to March in much of Indonesia, both fall within each project year, so each year holds a trial season in each; and both countries suffered deadly floods in late 2025 {AHAVN25OCT, ANTARA26}. The pilot basins are chosen with the agencies at the start (Section 6.1).
+
+**What about flash floods and floods in cities?**
+
+They rise faster than these forecasts allow {HAPUARACHCHI11, CHITWATKULSIRI23}. The project focuses on river floods, and passes on the guidance that the Southeast Asia Flash Flood Guidance System already provides {SEAFFGS22} rather than duplicating it.
+
+**How far ahead will warnings come?**
+
+The aims are the start of the rainy season weeks ahead, rain one to ten days ahead and hourly river levels one to seven days ahead (Section 3). How far ahead a forecast is still useful differs by station, so the tests find the lead time at which each forecast still beats the alternatives, and that is what the system promises.
+
+### The AI agents and the human gateway
+
+**Is this allowed under national law?**
+
+It is designed to be: the system gives guidance to the national services, whose own forecasters sign and issue warnings under their mandates {VNLAW90, IDLAW31}; it issues none itself. Any licence or permission needed for data exchange or forecasting is arranged with the agencies at set-up.
+
+**What happens if the system and the official bulletin disagree?**
+
+The official bulletin prevails. The forecaster records why the guidance differed, and every disagreement is reviewed each week; disagreements and their outcomes are part of the published record.
+
+**Why are AI agents needed at all?**
+
+Because the hard part of a flood warning is often the work around the forecast: checking dozens of data feeds, writing guidance for each basin, getting it to the right person at night, and answering their questions. ASEAN's framework on anticipatory action notes that more forecasts do not always lead to timely action {ASEANAA22}. Whether the agents actually help is tested: forecasters work through replays of past floods with and without them (Section 6.8).
+
+**What stops an agent from making things up?**
+
+Four safeguards on every release: drafts written only from the record, a software check of every figure, a panel of four AI auditors, and the agency's forecaster, who signs (Section 5.4). The rules are enforced in software, and error rates are measured and published, because no safeguard removes errors entirely {MAGESH25}.
+
+**Who is accountable if a warning is wrong or missed?**
+
+The agencies remain accountable for the warnings they issue, as today, and the project for the system and its errors. No AI is ever accountable (Section 5.3). Every release carries the signer's role, and the log shows what each agent did.
+
+**Will the system issue public warnings?**
+
+No. Only the agencies with that duty do. The system gives their forecasters tested forecasts and checked guidance; they decide what to tell the public.
+
+**Why does the assistant answer only in English?**
+
+Because it must be tested before it is trusted, and the project has the time and the question sets to test one language well. Guidance and alerts are in the agency's own language; other languages for the assistant are added only after they pass the same tests.
+
+**What will the language models cost?**
+
+Each task uses the cheapest model that passes its tests, and the costs are measured from the first trial and published.
+
+### Use, data and governance
+
+**Who owns the data?**
+
+The agencies keep their data, which are processed where they require and never published. Results built from open data, and the methods and code, are published; scores at the agencies' gauges are published with their consent (Section 5.5).
+
+**Will reports blame companies or communities for floods?**
+
+No. Reports describe changes by river stretch, never by owner (Section 5.5). Findings go to the agencies first, and they decide what is made public.
+
+**What do agencies need to provide?**
+
+River and rain gauge records and live feeds, release data for any large dam, forecasters' time on their existing shifts, consent to publish scores at their gauges, and their judgement on what helps. The system can run on satellite and global data alone, at a measured cost in accuracy (Section 10).
+
+**What happens at the mid-term review, and after the project?**
+
+On 1 April 2028, each part passes, fails or is found to lack evidence against the targets registered at the start; only the parts that pass go into the second year's trial seasons (Section 6.9). After March 2029, the system can be run by the agencies whose forecasters sign it, with its code, methods and results open.
+
+**How does this fit with the AHA Centre and the Mekong River Commission?**
+
+It is built to complement them. The AHA Centre monitors hazards and shares information across ASEAN {AHADMA}, and the Mekong River Commission's forecasts serve its members' national systems {MRCABOUT}. The project offers both an open, tested method and a regional scorecard of the global forecasts; on the Mekong itself, the system would use the Commission's forecasts rather than replace them.
+
+**Has any of this been tried?**
+
+The flood system has not been built yet. Review agents with different roles, like its auditor panel, have been tried on this proposal and on an earlier one, and an assistant already answers questions from published pages (Section 5.6) {OSHOME}."""))
