@@ -13,7 +13,7 @@ pages only).
 """
 import html, json, os, re, sys
 from datetime import date
-from ecosystem_svg import ecosystem_svg
+from ecosystem_svg import ecosystem_svg, release_svg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEC = dict(json.load(open(os.path.join(HERE, "sections_v4.json"), encoding="utf-8")))
@@ -189,14 +189,12 @@ def fig3():
             ("Build AI agents", "2027-04-01", "2028-01-31", "inside"),
             ("Southern ASEAN, trial season", "2027-06-01", "2027-10-31", "right"),
             ("Build: Mekong fire forecast", "2027-07-01", "2027-12-31", "right"),
-            ("Build: peat map and smoke", "2027-07-01", "2028-06-30", "right"),
-            ("Mekong region, trial season", "2028-01-01", "2028-05-31", "left"),
-            ("Checkpoint: go or stop", "2028-06-30", "2028-06-30", "right"),
-            ("Southern ASEAN, live use", "2028-07-01", "2028-10-31", "right"),
-            ("Mekong region, live use", "2029-01-01", "2029-03-31", "left"),
-            ("Handover and final report", "2028-11-01", "2029-03-31", "below")]
+            ("Build and test: peat, smoke", "2027-07-01", "2028-02-29", "inside"),
+            ("Mekong region, trial", "2028-01-01", "2028-03-31", "left"),
+            ("Checkpoint: go or stop", "2028-03-31", "2028-03-31", "left"),
+            ("Handover and final report", "2028-02-01", "2028-03-31", "left")]
     d = lambda s: date.fromisoformat(s).toordinal()
-    lo, hi = d("2027-04-01"), d("2029-04-01")
+    lo, hi = d("2027-04-01"), d("2028-04-01")
     X = lambda s: 260 + (d(s) - lo) / (hi - lo) * 440
     mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     def span(a, z):
@@ -205,19 +203,20 @@ def fig3():
         if a[:4] == z[:4]:
             return f"{mon[int(a[5:7]) - 1]}–{mon[int(z[5:7]) - 1]} {z[:4]}"
         return f"{mon[int(a[5:7]) - 1]} {a[:4]}–{mon[int(z[5:7]) - 1]} {z[:4]}"
+    bottom = 120 + 34 * (len(rows) - 1) + 14
     b = [T(24, 28, "Every forecast is trialled first; a checkpoint decides whether it goes live", 15, 600),
-         T(24, 48, "First phase, by quarter: April 2027 to March 2029", 11.5, fill=QUIET)]
-    for k in range(9):
-        m = 3 + 3 * k
+         T(24, 48, "First phase, by month: April 2027 to March 2028", 11.5, fill=QUIET)]
+    for k in range(13):
+        m = 3 + k
         q = f"{2027 + m // 12}-{m % 12 + 1:02d}-01"
         x = X(q)
-        b.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="94" y2="440" stroke="var(--grid)"/>')
+        b.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="94" y2="{bottom}" stroke="var(--grid)"/>')
         if k == 0 or q[5:7] == "01":
             b.append(T(f"{x:.1f}", 68, q[:4], 11.5, 600, anchor="middle"))
         b.append(T(f"{x:.1f}", 84, mon[int(q[5:7]) - 1], 11.5, fill=QUIET, anchor="middle"))
     b.append(f'<line x1="260" x2="700" y1="94" y2="94" stroke="{EDGE}" stroke-width="1.25"/>')
-    gx = X("2028-06-30")
-    b.append(f'<line x1="{gx:.1f}" x2="{gx:.1f}" y1="94" y2="440" stroke="{ACC}" stroke-width="1.25" stroke-dasharray="4 4"/>')
+    gx = X("2028-03-31")
+    b.append(f'<line x1="{gx:.1f}" x2="{gx:.1f}" y1="94" y2="{bottom}" stroke="{ACC}" stroke-width="1.25" stroke-dasharray="4 4"/>')
     for k, (name, a, z, side) in enumerate(rows):
         y = 120 + 34 * k
         gate = a == z
@@ -237,7 +236,7 @@ def fig3():
             lx, ly, anc = X(z) + 14, y + 4, "start"
         b.append(T(f"{lx:.1f}", ly, span(a, z), 11.5, 600 if gate else 400, INK if gate else QUIET, anc))
         b.append(T(24, y + 4, name, 13, 600 if gate else 400))
-    return svg(760, 472, "Every forecast is trialled first; a checkpoint decides whether it goes live", "".join(b))
+    return svg(760, bottom + 32, "Every forecast is trialled first; a checkpoint decides whether it goes live", "".join(b))
 
 def figure(svg_, n, caption):
     return f'<figure id="figure-{n}">{svg_}<figcaption><strong>Figure {n}.</strong> {html.escape(caption)}</figcaption></figure>'
@@ -246,8 +245,10 @@ def figure(svg_, n, caption):
 FIGS = {"1": lambda: figure(fig1(), 1, "Framework: how fire becomes harm, and the three links the system forecasts."),
         "2": lambda: figure(ecosystem_svg(title=True, uid="fig2eco"), 2,
                             "The AI ecosystem: machine-learning forecasts, seven AI parts and the humans who decide, around one shared record."),
-        "3": lambda: figure(fig2(), 3, "The daily pipeline, from satellite data to scored, delivered forecasts."),
-        "4": lambda: figure(fig3(), 4, "Work plan for the first phase, April 2027 to March 2029.")}
+        "3": lambda: figure(release_svg(title=True, uid="fig3rel"), 3,
+                            "From draft to release: four safeguards, the last a person who is accountable."),
+        "4": lambda: figure(fig2(), 4, "The daily pipeline, from satellite data to scored, delivered forecasts."),
+        "5": lambda: figure(fig3(), 5, "Work plan for the first phase, April 2027 to March 2028.")}
 PLACED = set()
 headings = []
 parts = []
@@ -386,7 +387,7 @@ FIG_TEXT = {
          "message and answer is logged and flags wait for a person. Each week, month and season: 7 Report writer (AI "
          "agent: weekly, monthly and season reports, built from the record, checked by the auditor panel and signed off "
          "by a person) → Managers and ASEAN bodies (human: plan crews and budgets; track how warnings work).",
-    "3": "> **Figure 3.** The daily pipeline, from satellite data to scored, delivered forecasts.\n>\n"
+    "4": "> **Figure 4.** The daily pipeline, from satellite data to scored, delivered forecasts.\n>\n"
          "> 1 Collect: fire detections, weather, rain, soil and air data → 2 Check and clean (AI agent): the data steward "
          "holds bad data back and removes false fires → 3 Build warning signs: for each area and day, nearby fires, "
          "dryness, fuel → 4 Forecast: machine learning, chance of fire 1 to 3 days ahead → 5 Add peat and smoke: "
@@ -394,11 +395,17 @@ FIG_TEXT = {
          "challenge, flags go to a person → 7 Deliver (AI agents): the alert agent to each staff member; the Q&A "
          "assistant → 8 Score and report (AI agents): daily scores; weekly, monthly and season reports. A loop marked \"retrain each "
          "year\" runs from step 8 back to step 4.",
-    "4": "> **Figure 4.** Work plan for the first phase, April 2027 to March 2029.\n>\n"
+    "5": "> **Figure 5.** Work plan for the first phase, April 2027 to March 2028.\n>\n"
          "> Set-up and targets: Apr–May 2027 · Build AI agents: Apr 2027–Jan 2028 · Southern ASEAN, trial season: "
-         "Jun–Oct 2027 · Build: Mekong fire forecast: Jul–Dec 2027 · Build: peat map and smoke: Jul 2027–Jun 2028 · "
-         "Mekong region, trial season: Jan–May 2028 · Checkpoint, go or stop: Jun 2028 · Southern ASEAN, live use: "
-         "Jul–Oct 2028 · Mekong region, live use: Jan–Mar 2029 · Handover and final report: Nov 2028–Mar 2029.",
+         "Jun–Oct 2027 · Build: Mekong fire forecast: Jul–Dec 2027 · Build and test: peat, smoke: Jul 2027–Feb 2028 · "
+         "Mekong region, trial: Jan–Mar 2028 · Checkpoint, go or stop: Mar 2028 · Handover and final report: Feb–Mar 2028.",
+    "3": "> **Figure 3.** From draft to release: four safeguards, the last a person who is accountable.\n>\n"
+         "> 1 Grounded draft (AI agent): written from the shared record; numbers come from queries → 2 Figure check "
+         "(software): every number, date and place must match the record → 3 Auditor panel (4 AI agents): four roles "
+         "challenge the draft; doubts become flags → 4 Human gateway (human, accountable): the person on duty reviews the "
+         "flags, then signs off or stops the release → Released to staff and managers, with its sources and signer. A draft "
+         "that fails a check goes back to be redrafted; a release the person on duty stops does not go out. Every step is "
+         "logged, so each release can be traced to its sources and to the person who signed it.",
 }
 plain, placed = ["# ASEAN Fire and Haze Early Warning", "", SEC["lead"].strip(), ""], set()
 for key in order:

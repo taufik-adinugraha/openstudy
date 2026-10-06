@@ -26,13 +26,15 @@ NODES = [
     ("alert", "agent", "AI agent", "5 · Alert agent", ("Sends each person", "their area's warnings"), (552, 344)),
     ("staff", "people", "Human", "Agency staff", ("Decide and act: crews,", "patrols, notices"), (288, 368)),
     ("qa", "agent", "AI agent", "6 · Q&A assistant", ("Answers questions from", "the record, in English"), (24, 344)),
-    ("duty", "people", "Human", "Person on duty", ("Reviews every flag;", "signs off anything new"), (24, 200)),
+    ("duty", "people", "Human gateway", "Person on duty", ("Signs off every release;", "accountable for it"), (24, 200)),
     # the periodic band, below the daily ring
     ("reporter", "agent", "AI agent", "7 · Report writer", ("Weekly, monthly and", "season reports"), (40, 500)),
     ("managers", "people", "Human", "Managers, ASEAN bodies", ("Plan crews and budgets;", "track how warnings work"), (288, 500)),
 ]
 BAND = (24, 464, 712, 120)  # x, y, w, h: "each week, month and season"
 HUB = (248, 184, 264, 104)  # x, y, w, h
+SIGN_OFFS = [(644, 308, (658, 312, "start")),   # auditor panel -> alert agent
+             (256, 536, (256, 558, "middle"))]  # report writer -> managers
 ARROWS = [  # daily order (solid)
     ((116, 32), (116, 56)), ((208, 92), (288, 68)), ((472, 68), (552, 92)), ((644, 128), (644, 200)),
     ((644, 272), (644, 344)), ((552, 380), (472, 404)),
@@ -90,6 +92,10 @@ def ecosystem_svg(title=False, interactive=False, uid="eco"):
     out.append(_t(24, 24 + dy, "Satellite, weather and air data", 11.5, 600, "var(--ink)"))
     out += [_line(a, b, dy, marker=m_end) for a, b in ARROWS]
     out += [_line(a, b, dy, marker=m_end, start_marker=m_start) for a, b in TWO_WAY]
+    # the human gateway on each release path: nothing goes out without a person's sign-off
+    for gx, gy, (tx, ty, anchor) in SIGN_OFFS:
+        out += [f'<path d="M{gx} {gy + dy - 9}l9 9l-9 9l-9 -9z" fill="var(--locus)"/>',
+                _t(tx, ty + dy, "sign-off", 11, 600, "var(--locus)", anchor)]
     # the periodic band: reports built from the record, checked, signed off
     bx, by, bw, bh = BAND
     out += [f'<rect x="{bx}" y="{by + dy}" width="{bw}" height="{bh}" rx="12" fill="none" stroke="var(--grid)" '
@@ -121,12 +127,70 @@ def ecosystem_svg(title=False, interactive=False, uid="eco"):
     ly = 616 + dy
     out += [f'<rect x="24" y="{ly - 10}" width="14" height="12" rx="3" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="1.5"/>',
             _t(44, ly, "AI agent"),
-            f'<rect x="118" y="{ly - 10}" width="14" height="12" rx="3" fill="none" stroke="var(--fig-edge)" stroke-width="1.5"/>',
-            _t(138, ly, "Machine learning"),
-            f'<rect x="262" y="{ly - 10}" width="14" height="12" rx="3" fill="var(--locus)" fill-opacity="0.10" stroke="var(--locus)" stroke-width="1.5"/>',
-            _t(282, ly, "Human"),
-            _line((382, ly - 4), (414, ly - 4), 0, marker=m_end), _t(422, ly, "Daily order"),
-            _line((514, ly - 4), (546, ly - 4), 0, dash="2 4", stroke="var(--grid)", sw="1.5"),
-            _t(554, ly, "Reads and writes the record")]
+            f'<rect x="108" y="{ly - 10}" width="14" height="12" rx="3" fill="none" stroke="var(--fig-edge)" stroke-width="1.5"/>',
+            _t(128, ly, "Machine learning"),
+            f'<rect x="236" y="{ly - 10}" width="14" height="12" rx="3" fill="var(--locus)" fill-opacity="0.10" stroke="var(--locus)" stroke-width="1.5"/>',
+            _t(256, ly, "Human"),
+            f'<path d="M318 {ly - 13}l7 7l-7 7l-7 -7z" fill="var(--locus)"/>', _t(332, ly, "Human sign-off"),
+            _line((428, ly - 4), (456, ly - 4), 0, marker=m_end), _t(462, ly, "Daily order"),
+            _line((538, ly - 4), (566, ly - 4), 0, dash="2 4", stroke="var(--grid)", sw="1.5"),
+            _t(572, ly, "Reads and writes the record")]
     out.append("</svg>")
+    return "".join(out)
+
+
+RELEASE_TITLE = "Every release passes four safeguards; the last is a person who is accountable"
+RELEASE_SUB = "How a briefing, alert or report is checked before it reaches anyone"
+RELEASE_STEPS = [  # name, line, kind, tag
+    ("1. Grounded draft", "From the shared record; numbers come from queries", "agent", "AI agent"),
+    ("2. Figure check", "Every number, date and place must match the record", "model", "Software"),
+    ("3. Auditor panel", "Four roles challenge the draft; doubts become flags", "agent", "4 AI agents"),
+    ("4. Human gateway", "Person on duty reviews flags, then signs or stops it", "people", "Human · accountable"),
+    ("Released", "To staff and managers, with sources and signer", "plain", ""),
+]
+
+
+def release_svg(title=True, uid="rel"):
+    """The checks between an agent's draft and a release, top to bottom: grounded draft, software
+    figure check, auditor panel, human gateway. Failures go back to the draft; the gateway can stop it."""
+    dy = 64 if title else 0
+    m_end = f"{uid}-arrow"
+    out = [f'<svg viewBox="0 0 {W} {446 + dy}" role="img" aria-label="{html.escape(RELEASE_TITLE)}" '
+           f'xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif">',
+           f'<defs><marker id="{m_end}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" '
+           f'orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--fig-edge)"/></marker></defs>']
+    if title:
+        out += [_t(24, 34, RELEASE_TITLE, 15, 600, "var(--ink)"), _t(24, 54, RELEASE_SUB)]
+    style = dict(STYLE, plain=dict(stroke="var(--ink)", fill="none", fo="1", sw="1.25"))
+    x, w, h = 200, 360, 56
+    for k, (name, line, kind, tag) in enumerate(RELEASE_STEPS):
+        y = 20 + dy + 76 * k
+        st = style[kind]
+        sw = "2.5" if kind == "people" else st["sw"]
+        out += [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{st["fill"]}" fill-opacity="{st["fo"]}" '
+                f'stroke="{st["stroke"]}" stroke-width="{sw}"/>',
+                _t(x + 16, y + 24, name, 13, 600, "var(--ink)"), _t(x + 16, y + 43, line)]
+        if tag:
+            label = tag.upper()
+            tw = round(14 + len(label) * 6.3)
+            out += [f'<rect x="{x + 10}" y="{y - 8}" width="{tw}" height="16" rx="8" fill="var(--panel)" '
+                    f'stroke="{st["stroke"]}" stroke-width="1.25"/>',
+                    f'<text x="{x + 10 + tw / 2:.1f}" y="{y + 3.5}" font-size="9.5" font-weight="600" letter-spacing="0.6" '
+                    f'fill="{st["stroke"]}" text-anchor="middle">{html.escape(label)}</text>']
+        if k < len(RELEASE_STEPS) - 1:
+            out.append(_line((380, y + h), (380, y + 74), 0, marker=m_end))
+    # failures go back to the draft; the gateway can stop a release
+    y0, y2, y3 = 20 + dy + 28, 20 + dy + 76 * 2 + 28, 20 + dy + 76 * 3 + 28
+    out += [f'<path d="M{x} {y2}H150V{y0}H{x - 2}" fill="none" stroke="var(--fig-edge)" stroke-width="1.25" '
+            f'stroke-dasharray="4 4" marker-end="url(#{m_end})"/>',
+            _t(142, (y0 + y2) / 2 - 6, "fails a check:", 11.5, 400, "var(--muted)", "end"),
+            _t(142, (y0 + y2) / 2 + 10, "back to the draft", 11.5, 400, "var(--muted)", "end"),
+            f'<path d="M{x + w} {y3}H{x + w + 34}" fill="none" stroke="var(--locus)" stroke-width="1.5" marker-end="url(#{m_end})"/>',
+            _t(x + w + 42, y3 - 4, "stopped:", 11.5, 600, "var(--locus)"),
+            _t(x + w + 42, y3 + 12, "nothing goes out", 11.5, 400, "var(--muted)")]
+    # the log under everything
+    ly = 20 + dy + 76 * 5 + 2
+    out += [f'<rect x="24" y="{ly}" width="712" height="40" rx="10" fill="var(--ground)" stroke="var(--grid)" stroke-width="1.25"/>',
+            _t(380, ly + 25, "Every step is logged: each release can be traced to its sources and to the person who signed it",
+               11.5, 400, "var(--ink)", "middle"), "</svg>"]
     return "".join(out)

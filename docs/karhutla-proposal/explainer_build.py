@@ -2,7 +2,7 @@
 import html, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ecosystem_svg import ecosystem_svg
+from ecosystem_svg import ecosystem_svg, release_svg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -52,11 +52,11 @@ CARDS = [  # key, kind label, kind class, name, does, never, tested
      "Releases a report without the auditor panel's check and a person's sign-off.",
      "Errors planted in past reports, and managers' ratings. Proposed target: every figure matches the record, "
      "and reports arrive on the agreed day."),
-    ("duty", "Human", "people", "Person on duty",
-     "A trained scientist or officer who reviews every flag from the data steward and the auditor panel, and "
-     "signs off anything new before it goes out.",
-     "Is replaced by an agent.",
-     "How long flags wait, and how many turn out to be real."),
+    ("duty", "Human gateway", "people", "Person on duty",
+     "Reviews the auditor panel's findings and every flag, then signs off, changes or stops each release: the "
+     "day's briefings and alerts, and every report. Signs with their own name and is accountable for what goes out.",
+     "Is replaced by an agent, or signs without reading the flags.",
+     "How long flags wait, how many prove real, and how many errors get past."),
     ("staff", "Human", "people", "Agency staff",
      "Fire, disaster, weather and peat agency staff who decide and act: where crews wait, which peat to "
      "patrol, which schools and clinics to prepare. Only the agencies with that duty warn the public.",
@@ -74,7 +74,9 @@ DAY = [
     ("04:30", "The data steward checks each input. Anything doubtful is held back and flagged."),
     ("05:00", "The forecast models run for every area, one to three days ahead."),
     ("05:30", "The analyst drafts each province's briefing."),
-    ("06:00", "The auditor panel challenges every briefing and alert. Flags wait for the person on duty."),
+    ("06:00", "The auditor panel challenges every briefing and alert, and flags its doubts."),
+    ("06:30", "The person on duty, the human gateway, reviews the findings and signs off the day's release, "
+              "changes it, or stops it."),
     ("07:00", "The alert agent sends each person the warnings for their area, at the time their agency set."),
     ("All day", "The Q&A assistant answers staff questions from the shared record."),
     ("Next day", "Satellites show where fire burned. Every forecast is scored, and the panel reports skill each "
@@ -84,12 +86,21 @@ DAY = [
 ]
 
 RULES = [
-    "Numbers come from the shared record, never from a language model's memory. The auditors check that every figure matches.",
-    "Anything flagged, new or meant for the public waits for a person.",
     "No agent issues a public warning. Only the agencies with that duty do.",
     "No message names a company, a person or a province as the cause of a fire, and smoke messages never name a source.",
+    "Each agency sets which alerts its staff receive, and how many, so that warnings keep their force.",
     "Every input, check, message and answer is logged and can be replayed.",
     "The language model behind any agent can be replaced, and each replacement is tested again on the same planted errors and questions before use.",
+]
+
+SAFEGUARDS = [
+    ("The AI does not make the forecast.", "The tested machine-learning model does. Language models only explain, check and deliver it, because they are unreliable with numbers."),
+    ("Agents write only from the record.", "Every number comes from a database query, and briefings, alerts and reports follow fixed formats whose figures are filled in by the queries."),
+    ("Software checks every figure.", "A program, not an AI, checks that every number, date and place matches the record, and removes any sentence without a source."),
+    ("The auditor panel challenges the draft.", "Four agents with different roles look for errors, overclaiming and blame. Their doubts become flags."),
+    ("The human gateway signs it off.", "A person reads the flags, then signs the release, changes it or stops it."),
+    ("The assistant says when it does not know.", "It answers only from the record, cites its sources, and is tested on questions the record cannot answer."),
+    ("Errors are measured, not assumed away.", "How often each agent states something its sources do not support is measured before use, after every change of model and each week in live use, and published."),
 ]
 
 
@@ -165,6 +176,20 @@ ul.rules li::marker{color:var(--accent)}
 .pilot div{min-width:0;border-top:2px solid var(--accent);padding-top:.7rem}
 .pilot h3{font-family:var(--sans);font-weight:600;font-size:1rem;margin:0 0 .35rem}
 .pilot p{margin:0}
+.gateway{margin-top:3rem;background:var(--panel);border:1px solid var(--locus);border-radius:12px;padding:1.2rem 1.3rem 1.3rem}
+.gateway h2{margin-top:.2rem}
+.gateway p{max-width:64ch}
+.tag{display:inline-block;font-family:var(--sans);font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--locus);border:1px solid var(--locus);border-radius:999px;padding:.12rem .55rem;margin:0}
+.acct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1rem 0}
+@media (max-width:720px){.acct{grid-template-columns:1fr}}
+.acct div{min-width:0;border-top:2px solid var(--locus);padding-top:.6rem}
+.acct h3{font-family:var(--sans);font-weight:600;font-size:.98rem;margin:0 0 .3rem}
+.acct p{margin:0;font-size:.96rem}
+.fine{font-family:var(--sans);font-size:.85rem;color:var(--muted);margin:0}
+ol.safeguards{margin:1.2rem 0 0;padding-left:1.4rem;max-width:66ch}
+ol.safeguards li{margin:.45rem 0}
+ol.safeguards li::marker{color:var(--accent);font-family:var(--sans);font-weight:600}
 .note{font-family:var(--sans);font-size:.82rem;color:var(--muted);margin-top:3rem;padding-top:1rem;border-top:1px solid var(--rule);max-width:70ch}
 """
 
@@ -202,9 +227,9 @@ page = f"""<title>Fire and Haze AI Ecosystem</title>
 <style>{CSS}</style>
 <main class="wrap">
 <header>
-<p class="eyebrow">ASEAN Fire and Haze Early Warning · proposed design, first phase 2027–2029</p>
+<p class="eyebrow">ASEAN Fire and Haze Early Warning · proposed design, first phase April 2027 to March 2028</p>
 <h1>Machine learning forecasts. AI agents check, explain and deliver. People decide.</h1>
-<p class="lead">The proposal puts a team of AI agents around the tested fire forecast. The forecast models make every prediction. The agents check the data that goes in, challenge what comes out, bring each warning to the person who can act on it, and answer questions about it. People in the agencies with that duty make every decision, and no agent issues a public warning.</p>
+<p class="lead">The proposal puts a team of AI agents around the tested fire forecast. The forecast models make every prediction. The agents check the data that goes in, challenge what comes out, bring each warning to the person who can act on it, and answer questions about it. A person signs off every release at the human gateway and is accountable for it. People in the agencies with that duty make every decision, and no agent issues a public warning.</p>
 </header>
 
 <figure>
@@ -218,6 +243,28 @@ page = f"""<title>Fire and Haze AI Ecosystem</title>
 <div class="cards">{''.join(card(*c) for c in CARDS)}</div>
 </section>
 
+<section aria-labelledby="gateway" class="gateway">
+<p class="tag">Human gateway</p>
+<h2 id="gateway">A person signs off every release, and is accountable for it</h2>
+<p>Nothing the system releases reaches anyone until a person has signed it off. Each morning the person on duty reads the auditor panel's findings and every flag, then approves the day's briefings and alerts, changes them, or stops them. Weekly, monthly and season reports pass the same gate. The officials who act on a release stay accountable for their decisions, as they are today. An AI agent is never accountable.</p>
+<div class="acct">
+<div><h3>Who is responsible</h3><p>Every release carries the name of the person who signed it, and the log shows what each agent did to produce it.</p></div>
+<div><h3>Who can overrule</h3><p>The person on duty can stop or change any agent's output, any agency can set aside any warning, and either can switch an agent off.</p></div>
+<div><h3>What happens when it goes wrong</h3><p>Anyone affected can ask why a warning was or was not given, and the log answers. Errors are corrected openly and reported as incidents.</p></div>
+</div>
+<p class="fine">These three parts follow the UN's 2026 report on AI in early warning, and the human in the loop follows ASEAN's guide on AI governance and ethics. The one exception is the assistant: its answers go straight to the staff member who asked, marked as AI answers with their sources, and the auditors check every one afterwards.</p>
+</section>
+
+<section aria-labelledby="honest">
+<h2 id="honest">Keeping the AI from making things up</h2>
+<p class="sub">Language models can state plausible falsehoods, and answering from a system's own records reduces such errors but does not remove them. So no single safeguard is trusted on its own.</p>
+<figure>
+<div class="diagram-scroll">{release_svg(title=False)}</div>
+<figcaption>Every release passes four safeguards; the last is a person who is accountable.</figcaption>
+</figure>
+<ol class="safeguards">{''.join(f'<li><strong>{html.escape(a)}</strong> {html.escape(b)}</li>' for a, b in SAFEGUARDS)}</ol>
+</section>
+
 <section aria-labelledby="day">
 <h2 id="day">How a day runs</h2>
 <p class="sub">An example day in the Southern ASEAN fire season. The times are illustrative; each agency sets its own.</p>
@@ -225,7 +272,7 @@ page = f"""<title>Fire and Haze AI Ecosystem</title>
 </section>
 
 <section aria-labelledby="rules">
-<h2 id="rules">Rules every agent follows</h2>
+<h2 id="rules">Other rules</h2>
 <ul class="rules">{''.join(f'<li>{html.escape(r)}</li>' for r in RULES)}</ul>
 </section>
 
