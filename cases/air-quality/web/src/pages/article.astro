@@ -550,12 +550,25 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · JABODETABEK AIR-QUALITY NOWCAST</span>
         <h1>Can Jakarta forecast air it can no longer measure?</h1>
-        <p class="standfirst">A stress test of a 24–72 hour PM2.5 nowcast for Greater Jakarta,
-        {A.vintage.ground_first}–{A.vintage.ground_last}. The headline skill number survives its own
-        baseline and fails a better one; the held-out panel shrinks from six sensors to one across the
-        window it is measured on; and the last two instruments in the city disagreed by a factor of six
-        before one of them went dark. The sparsity the case reports as context turns out to be the
-        result.</p>
+        <p class="standfirst">We tested this case's machine-learning forecast of fine-dust pollution
+        (PM2.5) in greater Jakarta, one to three days ahead. It beats the simplest guess, that tomorrow
+        will look like today. But against the best simple rule at 24 hours it gains only
+        {spct(GR.skill_vs_best)}, below the {pct(GR.threshold, 0)} it set as its own pass mark. And the
+        sensors it was tested on fell from {A.panel.months[0].n_stations} to
+        {A.panel.months[A.panel.months.length - 1].n_stations} during the test.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A check of the forecast on this case's dashboard:
+            {n0(A.panel.n_test_rows)} hours it had not seen, from {A.vintage.ground_first} to
+            {A.vintage.ground_last}, scored against what the sensors measured and against simple
+            rules.</dd></div>
+          <div><dt>Why it matters</dt><dd>Cities are offered forecasts like this as early warnings. This
+            test shows that a headline score depends on what it is compared with, and that a city with
+            almost no working sensors cannot check a forecast at all.</dd></div>
+          <div><dt>What you can use</dt><dd>A test you can apply to any air-quality forecast: compare it
+            with the best simple rule at each lead time, give the uncertainty, and count the warnings it
+            would have issued. The <a href={`${CASE_BASE}/plain/`}>plain-language page</a> shows where
+            Jakarta's sensors are.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span>
           <span>{n0(A.panel.n_test_rows)} held-out station-hours</span>
@@ -1225,6 +1238,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 3.05rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #262E3A); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #6FC7D6); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 
