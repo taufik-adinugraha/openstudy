@@ -2,7 +2,8 @@
 
 A ring in daily order (data steward, forecast models, analyst, auditor panel, alert agent, the staff
 who act, the Q&A assistant), with the person on duty at the left edge, around one shared record
-that every part reads and writes. Each part carries a tag on its top edge: AI agent, machine
+that every part reads and writes. Below it, a band for what happens each week, month and season:
+the report writer and the managers and ASEAN bodies who read its reports. Each part carries a tag on its top edge: AI agent, machine
 learning, or human. Colours come from CSS variables (--accent, --fig-edge, --ink,
 --muted, --grid, --locus, --ground) so the page's theme and print style recolour it.
 
@@ -21,16 +22,21 @@ NODES = [
     ("steward", "agent", "AI agent", "1 · Data steward", ("Checks every input;", "holds bad data back"), (24, 56)),
     ("models", "model", "Machine learning", "2 · Forecast models", ("Chance of fire, peat", "dryness, smoke reach"), (288, 32)),
     ("analyst", "agent", "AI agent", "3 · Analyst", ("Drafts each province's", "briefing, with reasons"), (552, 56)),
-    ("auditors", "agent", "4 AI agents", "4 · Auditor panel", ("Challenges and scores", "every briefing and alert"), (552, 200)),
+    ("auditors", "agent", "4 AI agents", "4 · Auditor panel", ("Challenges every output;", "scores every forecast"), (552, 200)),
     ("alert", "agent", "AI agent", "5 · Alert agent", ("Sends each person", "their area's warnings"), (552, 344)),
     ("staff", "people", "Human", "Agency staff", ("Decide and act: crews,", "patrols, notices"), (288, 368)),
     ("qa", "agent", "AI agent", "6 · Q&A assistant", ("Answers questions from", "the record, in English"), (24, 344)),
     ("duty", "people", "Human", "Person on duty", ("Reviews every flag;", "signs off anything new"), (24, 200)),
+    # the periodic band, below the daily ring
+    ("reporter", "agent", "AI agent", "7 · Report writer", ("Weekly, monthly and", "season reports"), (40, 500)),
+    ("managers", "people", "Human", "Managers, ASEAN bodies", ("Plan crews and budgets;", "track how warnings work"), (288, 500)),
 ]
+BAND = (24, 464, 712, 120)  # x, y, w, h: "each week, month and season"
 HUB = (248, 184, 264, 104)  # x, y, w, h
 ARROWS = [  # daily order (solid)
     ((116, 32), (116, 56)), ((208, 92), (288, 68)), ((472, 68), (552, 92)), ((644, 128), (644, 200)),
     ((644, 272), (644, 344)), ((552, 380), (472, 404)),
+    ((224, 536), (288, 536)),  # report writer -> managers and ASEAN bodies
 ]
 TWO_WAY = [((288, 404), (208, 380))]  # staff <-> Q&A assistant
 SPOKES = [((116, 128), (276, 184)), ((380, 104), (380, 184)), ((600, 128), (484, 184)), ((552, 236), (512, 236)),
@@ -58,7 +64,7 @@ def _line(a, b, dy, dash=None, marker=None, start_marker=None, stroke="var(--fig
 
 def ecosystem_svg(title=False, interactive=False, uid="eco"):
     dy = 64 if title else 0
-    height = 488 + dy
+    height = 636 + dy
     m_end, m_start = f"{uid}-arrow", f"{uid}-arrow-start"
     out = [f'<svg viewBox="0 0 {W} {height}" role="img" aria-label="{html.escape(TITLE)}" '
            f'xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Sans, Helvetica Neue, Arial, sans-serif">',
@@ -84,6 +90,14 @@ def ecosystem_svg(title=False, interactive=False, uid="eco"):
     out.append(_t(24, 24 + dy, "Satellite, weather and air data", 11.5, 600, "var(--ink)"))
     out += [_line(a, b, dy, marker=m_end) for a, b in ARROWS]
     out += [_line(a, b, dy, marker=m_end, start_marker=m_start) for a, b in TWO_WAY]
+    # the periodic band: reports built from the record, checked, signed off
+    bx, by, bw, bh = BAND
+    out += [f'<rect x="{bx}" y="{by + dy}" width="{bw}" height="{bh}" rx="12" fill="none" stroke="var(--grid)" '
+            f'stroke-width="1.5" stroke-dasharray="6 5"/>',
+            _t(bx + 16, by + dy + 18, "Each week, month and season", 11.5, 600, "var(--ink)"),
+            _t(496, by + dy + 56, "Built from the shared record,"),
+            _t(496, by + dy + 74, "checked by the auditor panel"),
+            _t(496, by + dy + 92, "and signed off by a person")]
     # the parts
     for key, kind, tag, name, lines, (x, y) in NODES:
         s = STYLE[kind]
@@ -104,7 +118,7 @@ def ecosystem_svg(title=False, interactive=False, uid="eco"):
                 f'<text x="{x + 10 + tw / 2:.1f}" y="{y + 3.5}" font-size="9.5" font-weight="600" letter-spacing="0.6" '
                 f'fill="{s["stroke"]}" text-anchor="middle">{html.escape(label)}</text>', "</g>"]
     # legend
-    ly = 468 + dy
+    ly = 616 + dy
     out += [f'<rect x="24" y="{ly - 10}" width="14" height="12" rx="3" fill="var(--accent)" fill-opacity="0.12" stroke="var(--accent)" stroke-width="1.5"/>',
             _t(44, ly, "AI agent"),
             f'<rect x="118" y="{ly - 10}" width="14" height="12" rx="3" fill="none" stroke="var(--fig-edge)" stroke-width="1.5"/>',

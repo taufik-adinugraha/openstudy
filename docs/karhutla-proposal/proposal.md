@@ -6,7 +6,7 @@
 
 Smoke from forest and peat fires harms health, schooling and economies across Southeast Asia in bad years, and 2026 is one of them [1, 2, 3]. Satellites now detect fires within hours, but we found no ASEAN agency that publishes a forecast of where fire is likely in the coming days that has been checked against the fires that followed. Meanwhile the people who must act face a flood of data: on 3 October 2026 alone, Indonesia counted 20,928 hotspots, at all confidence levels [4].
 
-We propose an AI ecosystem for fire and haze early warning. At its centre, machine-learning models forecast, one to three days ahead, the chance of fire in each area about 28 km across, how dry the peatlands are, and which cities the smoke is likely to reach. Around them, AI agents do the work that now falls on staff: they check every incoming dataset, challenge every forecast and briefing before release, send each staff member the warnings for their own area with the reasons and the track record, and answer staff questions in English from the system's own records. People in the agencies with that duty make every decision, and no agent issues a public warning.
+We propose an AI ecosystem for fire and haze early warning. At its centre, machine-learning models forecast, one to three days ahead, the chance of fire in each area about 28 km across, how dry the peatlands are, and which cities the smoke is likely to reach. Around them, AI agents do the work that now falls on staff: they check every incoming dataset, challenge every forecast and briefing before release, send each staff member the warnings for their own area with the reasons and the track record, answer staff questions in English from the system's own records, and report each week, month and season on how the warnings performed. People in the agencies with that duty make every decision, and no agent issues a public warning.
 
 We found no fire or haze service that does this. Existing services detect fires, rate fire danger from the weather or push hotspot alerts after fires are seen, and some use AI to detect fires. None that we found in the region publishes how often its warnings came true, checks its own data and forecasts before release, or answers questions about its warnings, and none that we found anywhere combines these with a tested forecast.
 
@@ -92,7 +92,7 @@ The gap is a regional forecast, tested in the open on ASEAN's own fire seasons, 
 4. Build a satellite peat-dryness map and check it against water-level records.
 5. Join the fire forecast to smoke tracking, and test warnings of which cities will get smoke.
 6. Run trial and live seasons with fire and disaster agencies, and measure how well the warnings work and how they are used.
-7. Build an ecosystem of AI agents that checks the data, challenges every forecast and briefing, sends each staff member the warnings for their area, and answers their questions, and test each agent against targets set in advance.
+7. Build an ecosystem of AI agents that checks the data, challenges every forecast and briefing, sends each staff member the warnings for their area, answers their questions, and reports each week, month and season on how the warnings performed, and test each agent against targets set in advance.
 
 **Research questions, and how each is answered**
 
@@ -122,9 +122,9 @@ The system forecasts three links in this chain: how dry the peat is, where fire 
 
 A forecast helps only if it is right, if the right person sees it in time, and if that person trusts it enough to act. Today that work falls on agency staff, who sift hotspots, danger maps and bulletins by hand (Section 1). The UN's Early Warnings for All initiative calls this last step the "last mile": making sure that warnings reach those at risk; its action plan proposes using AI to help [77]. This project builds an ecosystem of AI agents around the forecast to do that work (Figure 2). Each agent has one job, works from the system's own records, and reports to a person. People in the agencies with that duty make every decision, and no agent issues a public warning.
 
-> **Figure 2.** The AI ecosystem: machine-learning forecasts, six AI parts and the humans who decide, around one shared record.
+> **Figure 2.** The AI ecosystem: machine-learning forecasts, seven AI parts and the humans who decide, around one shared record.
 >
-> In daily order: 1 Data steward (AI agent: checks every input; holds bad data back) → 2 Forecast models (machine learning: chance of fire, peat dryness, smoke reach) → 3 Analyst (AI agent: drafts each province's briefing, with reasons) → 4 Auditor panel (AI agents: challenge and score every briefing and alert) → 5 Alert agent (AI agent: sends each person their area's warnings) → Agency staff (human: decide and act). 6 Q&A assistant (AI agent: answers questions from the record, in English) talks with the staff. Person on duty (human: reviews every flag; signs off anything new). Every part reads and writes one shared record, where every input, forecast, check, message and answer is logged and flags wait for a person.
+> In daily order: 1 Data steward (AI agent: checks every input; holds bad data back) → 2 Forecast models (machine learning: chance of fire, peat dryness, smoke reach) → 3 Analyst (AI agent: drafts each province's briefing, with reasons) → 4 Auditor panel (AI agents: challenge every output and score every forecast) → 5 Alert agent (AI agent: sends each person their area's warnings) → Agency staff (human: decide and act). 6 Q&A assistant (AI agent: answers questions from the record, in English) talks with the staff. Person on duty (human: reviews every flag; signs off anything new). Every part reads and writes one shared record, where every input, forecast, check, message and answer is logged and flags wait for a person. Each week, month and season: 7 Report writer (AI agent: weekly, monthly and season reports, built from the record, checked by the auditor panel and signed off by a person) → Managers and ASEAN bodies (human: plan crews and budgets; track how warnings work).
 
 An AI agent, here, is a program built on a large language model, the technology behind AI assistants, that can use tools: it can query the system's database, run a check, draft a message or answer a question, and record what it did.
 
@@ -135,10 +135,12 @@ An AI agent, here, is a program built on a large language model, the technology 
 | Data steward (AI agent) | Checks every dataset as it arrives: late or missing files, gaps, values stuck at a fault, air stations in the wrong place, gas flares and volcanoes counted as fires. It combines fixed rules, statistical checks and its own reading, because no single method catches every kind of fault [78]. It clears the data, or holds it back and flags the person on duty | Change data without leaving a record | Faults planted in past data |
 | Forecast models (machine learning) | Give the chance of fire in each area one to three days ahead, how dry each peat area is, and which cities smoke is likely to reach (Section 6) | Change without being tested again on the same held-out years | Years and areas they did not learn from, against simple baselines |
 | Analyst (AI agent) | Drafts each province's briefing: where the chance of fire rose, which warning signs drove it, how sure the forecast is, and how it compares with the official danger rating. It pulls every number from the record | Write a number it did not pull from the record | Every figure checked against the record; staff ratings |
-| Auditor panel (four AI agents) | Challenges every briefing, alert and published score before release, each member from its own angle, because reviewers with different roles catch different errors [66]: a statistician (numbers and baselines), a fire scientist (does it make sense on the ground), a data auditor (sources and gaps) and a wording checker (overclaiming and blame). It also scores every forecast against the next day's fires and reports the skill each week | Let anything with an open flag go out | Errors planted in past briefings |
+| Auditor panel (four AI agents) | Challenges every briefing, alert, report and published score before release, each member from its own angle, because reviewers with different roles catch different errors [66]: a statistician (numbers and baselines), a fire scientist (does it make sense on the ground), a data auditor (sources and gaps) and a wording checker (overclaiming and blame). It also scores every forecast against the next day's fires and reports the skill each week | Let anything with an open flag go out | Errors planted in past briefings |
 | Alert agent (AI agent) | Sends each staff member the warnings for their own area and duty, at the time their agency sets, by the channel they use, with the reason and the track record, and logs whether each alert was read and what was done | Issue a public warning, or message anyone who has not signed up | Delivery time, alerts per person per day, staff ratings |
 | Q&A assistant (AI agent) | Answers questions such as "Why is this area on the list?" or "How often were warnings like this right?" in English, only from the record, and cites it. It says so when the record has no answer | Answer from outside the record | Question sets written with agency staff |
+| Report writer (AI agent) | Each week, month and season, writes reports for agency managers and ASEAN bodies: where the risk of fire rose and fell, how the warnings scored against the fires that followed in each country, how the alerts were used, and what the agents caught. Every figure comes from the record, each report passes the auditor panel and the person on duty before release, and the scores are published | Write a number it did not pull from the record, or release a report without a person's sign-off | Errors planted in past reports; managers' ratings |
 | Person on duty (human) | Reviews every flag and signs off anything new before it goes out | Be replaced by an agent | How long flags wait, and how many prove real |
+| Managers and ASEAN bodies (human) | Read the reports, plan crews and budgets, and decide what to change | Hand a decision to an agent | Whether reports arrive on time and are used |
 
 ### 5.2 How a day runs
 
@@ -150,6 +152,8 @@ An AI agent, here, is a program built on a large language model, the technology 
 6. **The alert agent** sends each person the warnings for their area, at the time their agency set.
 7. **All day**, the Q&A assistant answers staff questions from the record.
 8. **The next day**, satellites show where fire burned. Every forecast is scored, the panel reports the skill each week, and the models are retrained each year and tested again before use.
+
+Each week, month and season, the report writer turns the record into reports for agency managers and ASEAN bodies. The auditor panel checks each report, and the person on duty signs it off before it goes out.
 
 In trial seasons, alerts go only to a small group of staff, marked as trials, who judge them without acting on them.
 
@@ -207,7 +211,7 @@ Figure 3 shows the daily pipeline; the AI agents in it are those of Section 5.
 
 > **Figure 3.** The daily pipeline, from satellite data to scored, delivered forecasts.
 >
-> 1 Collect: fire detections, weather, rain, soil and air data → 2 Check and clean (AI agent): the data steward holds bad data back and removes false fires → 3 Build warning signs: for each area and day, nearby fires, dryness, fuel → 4 Forecast: machine learning, chance of fire 1 to 3 days ahead → 5 Add peat and smoke: peat-dryness map; cities likely to get smoke → 6 Brief and audit (AI agents): the analyst drafts, the auditors challenge, flags go to a person → 7 Deliver (AI agents): the alert agent to each staff member; the Q&A assistant → 8 Score and publish: against the next day's fires and air stations. A loop marked "retrain each year" runs from step 8 back to step 4.
+> 1 Collect: fire detections, weather, rain, soil and air data → 2 Check and clean (AI agent): the data steward holds bad data back and removes false fires → 3 Build warning signs: for each area and day, nearby fires, dryness, fuel → 4 Forecast: machine learning, chance of fire 1 to 3 days ahead → 5 Add peat and smoke: peat-dryness map; cities likely to get smoke → 6 Brief and audit (AI agents): the analyst drafts, the auditors challenge, flags go to a person → 7 Deliver (AI agents): the alert agent to each staff member; the Q&A assistant → 8 Score and report (AI agents): daily scores; weekly, monthly and season reports. A loop marked "retrain each year" runs from step 8 back to step 4.
 
 1. **Collect.** Each morning, download the latest fire detections, weather, rainfall, soil moisture, ocean indices and air-quality readings.
 2. **Check and clean.** The data steward checks each input and holds back anything doubtful. Likely false alarms, such as gas flares, volcanoes and offshore platforms, and low-confidence detections are removed; in the first version, this removed about 12% of all detections, the largest share being low-confidence ones [5].
@@ -216,7 +220,7 @@ Figure 3 shows the daily pipeline; the AI agents in it are those of Section 5.
 5. **Add peat and smoke.** Update the peat-dryness map, and track where smoke from current and expected fires will go.
 6. **Brief and audit.** The analyst drafts each province's briefing; the auditor panel challenges every briefing and alert, and anything it flags waits for the person on duty.
 7. **Deliver.** The alert agent sends each staff member the warnings for their area, with two short lists: one names places where burning is likely to continue or spread; the other names quiet places most at risk of a first fire. Maps and a data link go to agencies, the Q&A assistant answers their questions, and the forecasts can also feed the ASEAN Fire Alert Tool, so that its users see a tested chance of fire alongside hotspot alerts [29].
-8. **Score and publish.** Each day, compare the forecasts with the fires that satellites later detect and with air-quality readings, and publish the running scores. Retrain the model each year on the newest data.
+8. **Score, report and publish.** Each day, compare the forecasts with the fires that satellites later detect and with air-quality readings, and publish the running scores. Each week, month and season, the report writer turns them into reports for agency managers and ASEAN bodies. Retrain the model each year on the newest data.
 
 ### 6.4 The fire forecast
 
@@ -255,6 +259,7 @@ Testing follows rules set before any result is seen.
     - The auditor panel must catch more of the errors planted in past briefings than its best single member, and at least 9 in 10 in all.
     - The Q&A assistant must answer at least 9 in 10 test questions correctly and with sources, and decline the questions its records cannot answer.
     - Alerts must reach staff within an hour of each forecast run, and most staff in the trial must rate them useful.
+    - Every figure in a report must match the record, checked automatically, and reports must reach managers on the agreed day.
 - **Publication.** All results are published, whether they pass or fail.
 
 ### 6.8 Openness and data governance
@@ -305,6 +310,7 @@ We found no fire or haze service, in the region or elsewhere, that combines a te
 | AI agents that check every input and challenge every forecast before release | Hotspots checked by hand on the ground [46]. We found no fire or haze service in the region that describes automated checks of its data, or a review of its forecasts before release | Errors can be caught before they reach staff: in a pilot, review agents found more than ten problems that earlier checks had missed (Section 5.4) |
 | Warnings sent to each staff member for their own area, with the reason and the track record | Public maps, ratings and bulletins; hotspot alerts by app after fires are detected [29]; danger levels by e-mail in one Vietnamese province [47] | Staff see what concerns them, before fire, without searching |
 | Answers to staff questions from the system's own records, with sources | Bulletins and websites. We found no fire or haze service in the region with an assistant that answers questions about its warnings | Staff can ask "Why here?" and "How reliable is this?" and get an answer with its sources |
+| Weekly, monthly and season reports that show how the warnings scored against the fires that followed | A monthly review by a provincial weather station counts days in each danger class, without checking them against fires [22] | Managers and ASEAN bodies see how well the warnings work, not only how many were issued |
 | One open method that any country can run and check | Each country's own satellites, rules and danger scales | Results compare across borders |
 
 **Why it is strong**
@@ -320,13 +326,14 @@ We found no fire or haze service, in the region or elsewhere, that combines a te
 
 ## 9. Expected outcomes and impact
 
-**Outputs.** Daily forecasts of fire chance, peat dryness and smoke reach for two regions; an ecosystem of AI agents that checks them, briefs and alerts staff, and answers their questions; open code, agent instructions and data; published scores for each country, season and agent; training for agency staff.
+**Outputs.** Daily forecasts of fire chance, peat dryness and smoke reach for two regions; an ecosystem of AI agents that checks them, briefs and alerts staff, answers their questions, and reports each week, month and season; open code, agent instructions and data; published scores for each country, season and agent; training for agency staff.
 
 **Outcomes.** The direct result is time and attention: one to three days of warning, with a known track record, delivered with its reasons to the person who can act on it.
 
 | Who | What one to three days of warning lets them do |
 | --- | --- |
 | Duty officers in fire and disaster agencies | Start each day with the warnings for their own area and the reasons, and ask the assistant questions |
+| Agency managers | Plan crews and budgets from weekly, monthly and season reports that show where risk rose, how the warnings scored and how they were used |
 | Indonesia's disaster agencies (BNPB and provincial offices) | Station helicopters and water bombers where fires are likely; declare emergencies sooner |
 | Indonesia's forestry ministry and its Manggala Agni fire crews | Patrol the riskiest places and position crews before fires spread |
 | Indonesia's weather agency (BMKG) | Compare its fire-danger rating with our forecast every day |
@@ -357,7 +364,7 @@ We found no fire or haze service, in the region or elsewhere, that combines a te
 
 ## 10. Work plan
 
-Nothing goes live untested (Figure 4). The fire forecast runs a full trial season in each region, checked every day against the fires that followed but not sent out as warnings, before any agency relies on it. In the Mekong region it is built from July to December 2027, ready for its trial season. The AI agents are built from April 2027: the data steward and the auditor panel first, so that they check the first trial season, then the analyst, the alert agent and the assistant by January 2028, in time for the Mekong trial. The peat map and the smoke warnings are checked from their first season in 2028 and send out warnings only after they pass. In Southern ASEAN their first season is the 2028 season itself, so within the first phase only the fire forecast can go live there. At a checkpoint in June 2028, the system, each agent included, must meet the targets set at the start. If it misses them in a region, live use there does not start, and the result is published.
+Nothing goes live untested (Figure 4). The fire forecast runs a full trial season in each region, checked every day against the fires that followed but not sent out as warnings, before any agency relies on it. In the Mekong region it is built from July to December 2027, ready for its trial season. The AI agents are built from April 2027: the data steward and the auditor panel first, so that they check the first trial season, then the analyst, the alert agent, the assistant and the report writer by January 2028, in time for the Mekong trial. The peat map and the smoke warnings are checked from their first season in 2028 and send out warnings only after they pass. In Southern ASEAN their first season is the 2028 season itself, so within the first phase only the fire forecast can go live there. At a checkpoint in June 2028, the system, each agent included, must meet the targets set at the start. If it misses them in a region, live use there does not start, and the result is published.
 
 > **Figure 4.** Work plan for the first phase, April 2027 to March 2029.
 >
@@ -441,7 +448,7 @@ The agencies that already have that duty: each country's fire, disaster and weat
 
 ### What do the AI agents do, and who is in charge?
 
-They do the work around the forecast that now falls on staff: the data steward checks each input, the analyst drafts the briefings, the auditor panel challenges every briefing and alert, the alert agent brings each warning to the right person, and the assistant answers questions (Section 5). People are in charge: the person on duty reviews every flag, agency staff make every decision, and no agent issues a public warning.
+They do the work around the forecast that now falls on staff: the data steward checks each input, the analyst drafts the briefings, the auditor panel challenges every briefing and alert, the alert agent brings each warning to the right person, the assistant answers questions, and the report writer reports each week, month and season on how the warnings performed (Section 5). People are in charge: the person on duty reviews every flag, agency staff make every decision, and no agent issues a public warning.
 
 ### Can the AI agents be wrong?
 

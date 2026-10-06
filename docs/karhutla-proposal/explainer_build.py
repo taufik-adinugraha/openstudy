@@ -26,7 +26,7 @@ CARDS = [  # key, kind label, kind class, name, does, never, tested
      "Writes a number it did not pull from the record.",
      "An automatic check of every figure against the record, and staff ratings of usefulness."),
     ("auditors", "Four AI agents", "agent", "4 · Auditor panel",
-     "Challenges every briefing, alert and published score before release, each member from its own angle: a "
+     "Challenges every briefing, alert, report and published score before release, each member from its own angle: a "
      "statistician (numbers and baselines), a fire scientist (does it make sense on the ground), a data auditor "
      "(sources and gaps) and a wording checker (overclaiming and blame). It also scores every forecast against "
      "the fires seen the next day and reports the skill each week.",
@@ -45,6 +45,13 @@ CARDS = [  # key, kind label, kind class, name, does, never, tested
      "English is the only language it supports for now.",
      "Answers from anything outside the record.",
      "Question sets written with agency staff. Proposed target: 9 in 10 answered correctly, with sources."),
+    ("reporter", "AI agent", "agent", "7 · Report writer",
+     "Each week, month and season, writes reports for agency managers and ASEAN bodies: where the risk of fire "
+     "rose and fell, how the warnings scored against the fires that followed in each country, how the alerts were "
+     "used, and what the agents caught. Every figure comes from the shared record, and the scores are published.",
+     "Releases a report without the auditor panel's check and a person's sign-off.",
+     "Errors planted in past reports, and managers' ratings. Proposed target: every figure matches the record, "
+     "and reports arrive on the agreed day."),
     ("duty", "Human", "people", "Person on duty",
      "A trained scientist or officer who reviews every flag from the data steward and the auditor panel, and "
      "signs off anything new before it goes out.",
@@ -55,6 +62,11 @@ CARDS = [  # key, kind label, kind class, name, does, never, tested
      "patrol, which schools and clinics to prepare. Only the agencies with that duty warn the public.",
      "Hand a decision to an agent.",
      "How quickly alerts are read, and what staff did with them."),
+    ("managers", "Human", "people", "Managers and ASEAN bodies",
+     "Agency managers and regional bodies, such as ASEAN's weather centre and its haze coordination centre, read "
+     "the reports, plan crews and budgets, and decide what to change.",
+     "Hand a decision to an agent.",
+     "Whether reports arrive on time, and whether they are used."),
 ]
 
 DAY = [
@@ -67,6 +79,8 @@ DAY = [
     ("All day", "The Q&A assistant answers staff questions from the shared record."),
     ("Next day", "Satellites show where fire burned. Every forecast is scored, and the panel reports skill each "
                  "week. The models are retrained each year and tested again before use."),
+    ("Each week", "The report writer drafts the weekly report from the record. The auditor panel checks it and the "
+                  "person on duty signs it off. Monthly and season reports follow the same path."),
 ]
 
 RULES = [
@@ -200,7 +214,7 @@ page = f"""<title>Fire and Haze AI Ecosystem</title>
 
 <section aria-labelledby="roles">
 <h2 id="roles">Who does what</h2>
-<p class="sub">Six AI parts and two human roles. Each agent has one job, a line it never crosses, and a test it must pass before agencies rely on it.</p>
+<p class="sub">Seven AI parts and three human roles. Each agent has one job, a line it never crosses, and a test it must pass before agencies rely on it.</p>
 <div class="cards">{''.join(card(*c) for c in CARDS)}</div>
 </section>
 

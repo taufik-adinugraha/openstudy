@@ -171,12 +171,12 @@ def fig2():
              ("5. Add peat and smoke", "Peat-dryness map; cities likely to get smoke"),
              ("6. Brief and audit", "Analyst drafts; auditors challenge; flags go to a person"),
              ("7. Deliver", "Alert agent to each staff member; Q&A assistant"),
-             ("8. Score and publish", "Against the next day's fires and air stations")]
+             ("8. Score and report", "Daily scores; weekly, monthly and season reports")]
     b = [marker("f2a"), T(24, 34, "Each day, AI agents check, audit and deliver every forecast", 15, 600),
          T(24, 54, "The daily pipeline. Steps in colour are done by AI agents; every forecast is scored", 11.5, fill=QUIET)]
     for k, (name, line) in enumerate(steps):
         y = 72 + 72 * k
-        hot = k in (1, 5, 6)
+        hot = k in (1, 5, 6, 7)
         b += [box(200, y, 360, 52, hot), T(216, y + 21, name, 13, 600), T(216, y + 39, line, 11.5, fill=INK if hot else QUIET)]
         if k < 7:
             b.append(arrow(f"M380 {y + 52}V{y + 70}", "f2a"))
@@ -245,7 +245,7 @@ def figure(svg_, n, caption):
 # ── assemble ─────────────────────────────────────────────────────────────────────────────
 FIGS = {"1": lambda: figure(fig1(), 1, "Framework: how fire becomes harm, and the three links the system forecasts."),
         "2": lambda: figure(ecosystem_svg(title=True, uid="fig2eco"), 2,
-                            "The AI ecosystem: machine-learning forecasts, six AI parts and the humans who decide, around one shared record."),
+                            "The AI ecosystem: machine-learning forecasts, seven AI parts and the humans who decide, around one shared record."),
         "3": lambda: figure(fig2(), 3, "The daily pipeline, from satellite data to scored, delivered forecasts."),
         "4": lambda: figure(fig3(), 4, "Work plan for the first phase, April 2027 to March 2029.")}
 PLACED = set()
@@ -376,21 +376,23 @@ FIG_TEXT = {
          "> - Decisions it supports: Re-wet peat (block canals in the driest areas), from Peat dryness; Move crews "
          "(send crews and aircraft early), from Chance of fire; Warn people (schools and clinics prepare before the "
          "smoke arrives), from Smoke reach.",
-    "2": "> **Figure 2.** The AI ecosystem: machine-learning forecasts, six AI parts and the humans who decide, around one shared record.\n>\n"
+    "2": "> **Figure 2.** The AI ecosystem: machine-learning forecasts, seven AI parts and the humans who decide, around one shared record.\n>\n"
          "> In daily order: 1 Data steward (AI agent: checks every input; holds bad data back) → 2 Forecast models (machine "
          "learning: chance of fire, peat dryness, smoke reach) → 3 Analyst (AI agent: drafts each province's briefing, with "
-         "reasons) → 4 Auditor panel (AI agents: challenge and score every briefing and alert) → 5 Alert agent (AI agent: "
+         "reasons) → 4 Auditor panel (AI agents: challenge every output and score every forecast) → 5 Alert agent (AI agent: "
          "sends each person their area's warnings) → Agency staff (human: decide and act). 6 Q&A assistant (AI agent: "
          "answers questions from the record, in English) talks with the staff. Person on duty (human: reviews every flag; "
          "signs off anything new). Every part reads and writes one shared record, where every input, forecast, check, "
-         "message and answer is logged and flags wait for a person.",
+         "message and answer is logged and flags wait for a person. Each week, month and season: 7 Report writer (AI "
+         "agent: weekly, monthly and season reports, built from the record, checked by the auditor panel and signed off "
+         "by a person) → Managers and ASEAN bodies (human: plan crews and budgets; track how warnings work).",
     "3": "> **Figure 3.** The daily pipeline, from satellite data to scored, delivered forecasts.\n>\n"
          "> 1 Collect: fire detections, weather, rain, soil and air data → 2 Check and clean (AI agent): the data steward "
          "holds bad data back and removes false fires → 3 Build warning signs: for each area and day, nearby fires, "
          "dryness, fuel → 4 Forecast: machine learning, chance of fire 1 to 3 days ahead → 5 Add peat and smoke: "
          "peat-dryness map; cities likely to get smoke → 6 Brief and audit (AI agents): the analyst drafts, the auditors "
          "challenge, flags go to a person → 7 Deliver (AI agents): the alert agent to each staff member; the Q&A "
-         "assistant → 8 Score and publish: against the next day's fires and air stations. A loop marked \"retrain each "
+         "assistant → 8 Score and report (AI agents): daily scores; weekly, monthly and season reports. A loop marked \"retrain each "
          "year\" runs from step 8 back to step 4.",
     "4": "> **Figure 4.** Work plan for the first phase, April 2027 to March 2029.\n>\n"
          "> Set-up and targets: Apr–May 2027 · Build AI agents: Apr 2027–Jan 2028 · Southern ASEAN, trial season: "
