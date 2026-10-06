@@ -242,13 +242,15 @@ def figure(svg_, n, caption):
     return f'<figure id="figure-{n}">{svg_}<figcaption><strong>Figure {n}.</strong> {html.escape(caption)}</figcaption></figure>'
 
 # ── assemble ─────────────────────────────────────────────────────────────────────────────
-FIGS = {"1": lambda: figure(fig1(), 1, "Framework: how fire becomes harm, and the three links the system forecasts."),
-        "2": lambda: figure(ecosystem_svg(title=True, uid="fig2eco"), 2,
+FIGS = {"1": lambda: figure(open(os.path.join(HERE, "fig_integration_fire.svg"), encoding="utf-8").read(), 1,
+                            "Today the pieces of fire and haze early warning are scattered; the project joins them in one system."),
+        "2": lambda: figure(fig1(), 2, "Framework: how fire becomes harm, and the three links the system forecasts."),
+        "3": lambda: figure(ecosystem_svg(title=True, uid="fig2eco"), 3,
                             "The AI ecosystem: machine-learning forecasts, seven AI parts and the humans who decide, around one shared record."),
-        "3": lambda: figure(release_svg(title=True, uid="fig3rel"), 3,
+        "4": lambda: figure(release_svg(title=True, uid="fig3rel"), 4,
                             "From draft to release: four safeguards, the last a person who is accountable."),
-        "4": lambda: figure(fig2(), 4, "The daily pipeline, from satellite data to scored, delivered forecasts."),
-        "5": lambda: figure(fig3(), 5, "Work plan for the first phase, April 2027 to March 2028.")}
+        "5": lambda: figure(fig2(), 5, "The daily pipeline, from satellite data to scored, delivered forecasts."),
+        "6": lambda: figure(fig3(), 6, "Work plan for the first phase, April 2027 to March 2028.")}
 PLACED = set()
 headings = []
 parts = []
@@ -367,7 +369,13 @@ print("sections:", [h for h, _ in headings])
 # ── the same proposal as plain markdown (proposal.md), for reviewers and for diffs ─────────
 # Each figure is written out in words, after the paragraph that first mentions it (as on the page).
 FIG_TEXT = {
-    "1": "> **Figure 1.** Framework: how fire becomes harm, and the three links the system forecasts.\n>\n"
+    "1": "> **Figure 1.** Today the pieces of fire and haze early warning are scattered; the project joins them in one system.\n>\n"
+         "> Top, today: six sources, each from a different body (fire alerts from NASA and Himawari; danger ratings from each country; "
+         "weather from forecast centres; peat sensors from the peat agency; smoke forecasts from Copernicus; hotspot alerts from an ASEAN "
+         "app), each reaching agency staff separately, who sift them by hand. Bottom, with this project: the same six sources flow into one "
+         "shared record (every source in one place, checked as it arrives), one set of forecasts comes from it (chance of fire, peat dryness, "
+         "smoke reach, checked by AI agents), and the person on duty receives checked warnings and signs them.",
+    "2": "> **Figure 2.** Framework: how fire becomes harm, and the three links the system forecasts.\n>\n"
          "> - How fire becomes harm: Ready to burn (dry weather, El Niño, drained peat) → Fire (people light fires "
          "to clear land) → Smoke (wind carries it across borders) → Exposure (towns, schools and clinics breathe it) "
          "→ Harm (illness, early deaths, lost income).\n"
@@ -377,7 +385,7 @@ FIG_TEXT = {
          "> - Decisions it supports: Re-wet peat (block canals in the driest areas), from Peat dryness; Move crews "
          "(send crews and aircraft early), from Chance of fire; Warn people (schools and clinics prepare before the "
          "smoke arrives), from Smoke reach.",
-    "2": "> **Figure 2.** The AI ecosystem: machine-learning forecasts, seven AI parts and the humans who decide, around one shared record.\n>\n"
+    "3": "> **Figure 3.** The AI ecosystem: machine-learning forecasts, seven AI parts and the humans who decide, around one shared record.\n>\n"
          "> In daily order: 1 Data steward (AI agent: checks every input; holds bad data back) → 2 Forecast models (machine "
          "learning: chance of fire, peat dryness, smoke reach) → 3 Analyst (AI agent: drafts each province's briefing, with "
          "reasons) → 4 Auditor panel (AI agents: challenge every output and score every forecast) → 5 Alert agent (AI agent: "
@@ -387,7 +395,7 @@ FIG_TEXT = {
          "message and answer is logged and flags wait for a person. Each week, month and season: 7 Report writer (AI "
          "agent: weekly, monthly and season reports, built from the record, checked by the auditor panel and signed off "
          "by a person) → Managers and ASEAN bodies (human: plan crews and budgets; track how warnings work).",
-    "4": "> **Figure 4.** The daily pipeline, from satellite data to scored, delivered forecasts.\n>\n"
+    "5": "> **Figure 5.** The daily pipeline, from satellite data to scored, delivered forecasts.\n>\n"
          "> 1 Collect: fire detections, weather, rain, soil and air data → 2 Check and clean (AI agent): the data steward "
          "holds bad data back and removes false fires → 3 Build warning signs: for each area and day, nearby fires, "
          "dryness, fuel → 4 Forecast: machine learning, chance of fire 1 to 3 days ahead → 5 Add peat and smoke: "
@@ -395,11 +403,11 @@ FIG_TEXT = {
          "challenge, flags go to a person → 7 Deliver (AI agents): the alert agent to each staff member; the Q&A "
          "assistant → 8 Score and report (AI agents): daily scores; weekly, monthly and season reports. A loop marked \"retrain each "
          "year\" runs from step 8 back to step 4.",
-    "5": "> **Figure 5.** Work plan for the first phase, April 2027 to March 2028.\n>\n"
+    "6": "> **Figure 6.** Work plan for the first phase, April 2027 to March 2028.\n>\n"
          "> Set-up and targets: Apr–May 2027 · Build AI agents: Apr 2027–Jan 2028 · Southern ASEAN, trial season: "
          "Jun–Oct 2027 · Build: Mekong fire forecast: Jul–Dec 2027 · Build and test: peat, smoke: Jul 2027–Feb 2028 · "
          "Mekong region, trial: Jan–Mar 2028 · Checkpoint, go or stop: Mar 2028 · Handover and final report: Feb–Mar 2028.",
-    "3": "> **Figure 3.** From draft to release: four safeguards, the last a person who is accountable.\n>\n"
+    "4": "> **Figure 4.** From draft to release: four safeguards, the last a person who is accountable.\n>\n"
          "> 1 Grounded draft (AI agent): written from the shared record; numbers come from queries → 2 Figure check "
          "(software): every number, date and place must match the record → 3 Auditor panel (4 AI agents): four roles "
          "challenge the draft; doubts become flags → 4 Human gateway (human, accountable): the person on duty reviews the "

@@ -134,7 +134,7 @@ Every few years, fires on Indonesia's drained peatlands send smoke across Southe
 
 S.append(("gap", """## 2. What exists today, and the gap
 
-The region already detects fires well, sends hotspot alerts and rates fire danger from the weather, but each of these comes from a different agency or service and covers one part (see the table below), and we found none that joins them. ASEAN's 2025 trend report on disaster risk notes that where agencies work separately, risk management suffers from "sectoral scattered data, and data mismatch" {ASCC25}. What is missing is one system that joins these pieces, a tested chance of fire, a measure of peat dryness that does not depend on ground sensors, smoke warnings that include fires not yet burning, one method that works the same across borders, and the work that turns these into action: checking the data and the forecasts, bringing each warning to the right person, and answering their questions.
+The region already detects fires well, sends hotspot alerts and rates fire danger from the weather, but each of these comes from a different agency or service and covers one part (Figure 1 and the table below), and we found none that joins them. ASEAN's 2025 trend report on disaster risk notes that where agencies work separately, risk management suffers from "sectoral scattered data, and data mismatch" {ASCC25}. What is missing is one system that joins these pieces, a tested chance of fire, a measure of peat dryness that does not depend on ground sensors, smoke warnings that include fires not yet burning, one method that works the same across borders, and the work that turns these into action: checking the data and the forecasts, bringing each warning to the right person, and answering their questions.
 
 | Need | What exists today | What is missing | What we add |
 | --- | --- | --- | --- |
@@ -203,13 +203,13 @@ S.append(("objectives", """## 3. Objectives and research questions
 
 S.append(("framework", """## 4. Framework: from conditions to harm, and where early warning acts
 
-Fire becomes harm in a chain (Figure 1). Dry weather, El Niño and drained peat make land ready to burn; people light fires to clear land; the fires produce smoke; wind carries the smoke to towns and cities; people breathe it, and illness, early deaths and economic losses follow {IF,WB16,KOPLITZ16}.
+Fire becomes harm in a chain (Figure 2). Dry weather, El Niño and drained peat make land ready to burn; people light fires to clear land; the fires produce smoke; wind carries the smoke to towns and cities; people breathe it, and illness, early deaths and economic losses follow {IF,WB16,KOPLITZ16}.
 
 The system forecasts three links in this chain: how dry the peat is, where fire is likely, and where the smoke will go. Each forecast supports a decision that can break the chain earlier: re-wetting the driest peat, moving crews and aircraft before fires spread, and warning schools and clinics before the smoke arrives. A set of AI agents connects the forecasts to these decisions: they check the inputs, challenge each forecast, and bring each warning to the person who can act on it (Section 5)."""))
 
 S.append(("ecosystem", """## 5. The AI ecosystem: agents that check, explain and deliver
 
-A forecast helps only if it is right, if the right person sees it in time, and if that person trusts it enough to act. Today that work falls on agency staff, who sift hotspots, danger maps and bulletins by hand (Section 1). The UN's Early Warnings for All initiative calls this last step the "last mile": making sure that warnings reach those at risk; its action plan proposes using AI to help {EW4ALLPLAN}. This project builds an ecosystem of AI agents around the forecast to do that work (Figure 2). Each agent has one job, works from the system's own records, and reports to a person. Nothing reaches anyone until a person has signed it off at the human gateway, and that person is accountable for it (Section 5.3). The agencies with that duty make every decision, and no agent issues a public warning.
+A forecast helps only if it is right, if the right person sees it in time, and if that person trusts it enough to act. Today that work falls on agency staff, who sift hotspots, danger maps and bulletins by hand (Section 1). The UN's Early Warnings for All initiative calls this last step the "last mile": making sure that warnings reach those at risk; its action plan proposes using AI to help {EW4ALLPLAN}. This project builds an ecosystem of AI agents around the forecast to do that work (Figure 3). Each agent has one job, works from the system's own records, and reports to a person. Nothing reaches anyone until a person has signed it off at the human gateway, and that person is accountable for it (Section 5.3). The agencies with that duty make every decision, and no agent issues a public warning.
 
 An AI agent, here, is a program built on a large language model, the technology behind AI assistants, that can use tools: it can query the system's database, run a check, draft a message or answer a question, and record what it did.
 
@@ -259,7 +259,7 @@ The assistant's answers are the one exception to the gateway. They go straight t
 
 ### 5.4 Keeping the AI from making things up
 
-Language models can state plausible falsehoods {HUANG25}, and answering from a system's own records reduces such errors but does not remove them: legal research tools built that way were still wrong 17% to 33% of the time {MAGESH25}. So no single safeguard is trusted on its own. Figure 3 shows the four safeguards that every release passes, the last of them a person.
+Language models can state plausible falsehoods {HUANG25}, and answering from a system's own records reduces such errors but does not remove them: legal research tools built that way were still wrong 17% to 33% of the time {MAGESH25}. So no single safeguard is trusted on its own. Figure 4 shows the four safeguards that every release passes, the last of them a person.
 
 1. **The AI does not make the forecast.** The tested machine-learning model does. Language models only explain, check and deliver it, because they are unreliable with numbers {RAMESH25}.
 2. **Agents write only from the record.** Each agent retrieves what it needs from the shared record and writes from that, not from memory {LEWIS20}. Every number comes from a database query, and briefings, alerts and reports follow fixed formats whose figures are filled in by the queries.
@@ -310,7 +310,7 @@ Japan's own Himawari fire product does not allow redistribution, so the system u
 
 ### 6.3 The pipeline
 
-Figure 4 shows the daily pipeline; the AI agents in it are those of Section 5.
+Figure 5 shows the daily pipeline; the AI agents in it are those of Section 5.
 
 1. **Collect.** Each morning, download the latest fire detections, weather, rainfall, soil moisture, ocean indices and air-quality readings.
 2. **Check and clean.** The data steward checks each input and holds back anything doubtful. Likely false alarms, such as gas flares, volcanoes and offshore platforms, and low-confidence detections are removed; in the first version, this removed about 12% of all detections, the largest share being low-confidence ones {OS1}.
@@ -467,7 +467,7 @@ S.append(("impact", """## 9. Expected outcomes and impact
 
 S.append(("plan", """## 10. Work plan
 
-Nothing goes live untested (Figure 5). The first phase lasts one year, from April 2027 to March 2028, and builds and trials the system. The fire forecast runs a full trial season in Southern ASEAN, from June to October 2027, checked every day against the fires that followed but not sent out as warnings. In the Mekong region it is built from July to December 2027 and trialled from January 2028. The AI agents are built from April 2027: the data steward and the auditor panel first, so that they check the first trial, then the analyst, the alert agent, the assistant and the report writer by January 2028, in time for the Mekong trial. The peat map and the smoke warnings are tested on past seasons and records, and send out warnings only after they also pass a trial season. At a checkpoint in March 2028, the system, each agent included, must meet the targets set at the start. Where it does, live use can start with the next fire season, from June 2028 in Southern ASEAN and from January 2029 in the Mekong region, in a second phase if supported. Where it does not, live use does not start, and the result is published.
+Nothing goes live untested (Figure 6). The first phase lasts one year, from April 2027 to March 2028, and builds and trials the system. The fire forecast runs a full trial season in Southern ASEAN, from June to October 2027, checked every day against the fires that followed but not sent out as warnings. In the Mekong region it is built from July to December 2027 and trialled from January 2028. The AI agents are built from April 2027: the data steward and the auditor panel first, so that they check the first trial, then the analyst, the alert agent, the assistant and the report writer by January 2028, in time for the Mekong trial. The peat map and the smoke warnings are tested on past seasons and records, and send out warnings only after they also pass a trial season. At a checkpoint in March 2028, the system, each agent included, must meet the targets set at the start. Where it does, live use can start with the next fire season, from June 2028 in Southern ASEAN and from January 2029 in the Mekong region, in a second phase if supported. Where it does not, live use does not start, and the result is published.
 
 From the first month, ASEAN's regional weather centre, its haze coordination centre, Indonesia's weather agency, the new peat agency and Viet Nam's provincial forest protection offices will be invited to test and review the results.
 
@@ -587,7 +587,7 @@ No. The person on duty signs one daily release for each region, at a time each a
 
 ### How do you stop the AI from making things up?
 
-No single safeguard is trusted on its own. The forecast comes from the tested model, not a language model; the agents write only from the system's records, with every number pulled by a query; software checks every figure against the records; the auditor panel challenges every draft; and a person signs off every release (Section 5.4, Figure 3). The assistant says when the records have no answer. How often each agent states something unsupported is measured before use and every week in live use, and published (Section 6.7).
+No single safeguard is trusted on its own. The forecast comes from the tested model, not a language model; the agents write only from the system's records, with every number pulled by a query; software checks every figure against the records; the auditor panel challenges every draft; and a person signs off every release (Section 5.4, Figure 4). The assistant says when the records have no answer. How often each agent states something unsupported is measured before use and every week in live use, and published (Section 6.7).
 
 ### Which language model will the agents use?
 

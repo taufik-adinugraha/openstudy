@@ -23,7 +23,9 @@ ASEAN has made early warning a shared duty. Its disaster agreement, AADMER, comm
 
 S.append(("gap", """## 2. What exists today, and the gap
 
-The region already forecasts floods, but in pieces. National services forecast rain and river levels, several push alerts to phones, global AI forecasts cover every ASEAN country but Singapore, and satellites map flooded land and forest loss. Each comes from a different agency or service and covers one part (see the table below), and we found none that joins them. ASEAN's 2025 trend report on disaster risk notes that where agencies work separately, risk management suffers from "sectoral scattered data, and data mismatch" {ASCC25}. What is missing is one system that joins these pieces, and the work around the forecasts and upstream of them: watching the river channels that decide how much water a river can carry and the forests that affect how much rain runs off; linking the season ahead to the hours before a flood; publishing, station by station, how often warnings were right, missed or false; and helping each agency's forecasters turn every forecast into a checked, explained warning.
+The region already forecasts floods, but in pieces. National services forecast rain and river levels, several push alerts to phones, global AI forecasts cover every ASEAN country but Singapore, and satellites map flooded land and forest loss. Each comes from a different agency or service and covers one part (Figure 1 and the table below), and we found none that joins them. ASEAN's 2025 trend report on disaster risk notes that where agencies work separately, risk management suffers from "sectoral scattered data, and data mismatch" {ASCC25}. What is missing is one system that joins these pieces, and the work around the forecasts and upstream of them: watching the river channels that decide how much water a river can carry and the forests that affect how much rain runs off; linking the season ahead to the hours before a flood; publishing, station by station, how often warnings were right, missed or false; and helping each agency's forecasters turn every forecast into a checked, explained warning.
+
+@@FIG1@@
 
 | Need | What exists today | What is missing | What we add |
 | --- | --- | --- | --- |
@@ -76,19 +78,19 @@ S.append(("objectives", """## 3. Objectives and research questions
 
 S.append(("framework", """## 4. Framework: from rain to harm, and where the system acts
 
-Rain becomes harm in a chain (Figure 1). Monsoon rains, storms and typhoons fall on a catchment. What the land cannot absorb runs off into the rivers. When a river carries more than its channel can hold, water spreads past its banks and reaches homes, farms, schools and roads.
+Rain becomes harm in a chain (Figure 2). Monsoon rains, storms and typhoons fall on a catchment. What the land cannot absorb runs off into the rivers. When a river carries more than its channel can hold, water spreads past its banks and reaches homes, farms, schools and roads.
 
-@@FIG1@@
+@@FIG2@@
 
 The system acts on this chain in two ways. It forecasts three links: the rain (when the season starts, and the rain one to ten days ahead), the river levels (one to seven days ahead), and where and when the flood will reach. It also watches two links that people can change: the forests and land that affect how much rain runs off, and the river channels that decide how much water they can carry. Each forecast and each change it reports supports a decision by the agencies: preparing for the season, guarding forests, clearing channels, and warning and moving people before the water arrives."""))
 
 S.append(("ecosystem", """## 5. The AI ecosystem: agents that check, explain and deliver
 
-A flood forecast helps only if it is right, if the person who must act sees it in time, and if they trust it enough to act. Today that work falls on agency forecasters and staff, who piece together rain readings, river levels, radar images and bulletins by hand, often at night as the water rises. The UN's Early Warnings for All initiative calls this last step the "last mile": making sure that warnings reach those at risk; its action plan proposes using AI to help {EW4ALLPLAN}. This project builds an ecosystem of AI agents around the forecasts to do that work for the agencies (Figure 2). Each agent has one job, works from the system's own records, and reports to a person. The agencies keep their mandates: in Viet Nam and Indonesia, the law reserves forecasts and warnings to the national services {VNLAW90, IDLAW31}. So the system gives guidance to each agency's own duty forecaster, who signs off every release and issues warnings as today; no agent issues a warning.
+A flood forecast helps only if it is right, if the person who must act sees it in time, and if they trust it enough to act. Today that work falls on agency forecasters and staff, who piece together rain readings, river levels, radar images and bulletins by hand, often at night as the water rises. The UN's Early Warnings for All initiative calls this last step the "last mile": making sure that warnings reach those at risk; its action plan proposes using AI to help {EW4ALLPLAN}. This project builds an ecosystem of AI agents around the forecasts to do that work for the agencies (Figure 3). Each agent has one job, works from the system's own records, and reports to a person. The agencies keep their mandates: in Viet Nam and Indonesia, the law reserves forecasts and warnings to the national services {VNLAW90, IDLAW31}. So the system gives guidance to each agency's own duty forecaster, who signs off every release and issues warnings as today; no agent issues a warning.
 
 An AI agent, here, is a program built on a large language model, the technology behind AI assistants, that can use tools: it can query the system's database, run a check, draft a message or answer a question, and record what it did.
 
-@@FIG2@@
+@@FIG3@@
 
 ### 5.1 What each part does
 
@@ -135,9 +137,9 @@ The assistant's answers are the one exception to signing. They go straight to th
 
 ### 5.4 Keeping the AI from making things up
 
-Language models can state plausible falsehoods {HUANG25}, and answering from a system's own records reduces such errors but does not remove them: legal research tools built that way were still wrong 17% to 33% of the time {MAGESH25}. So no single safeguard is trusted on its own. Figure 3 shows the four safeguards that every release passes, the last of them the agency's forecaster.
+Language models can state plausible falsehoods {HUANG25}, and answering from a system's own records reduces such errors but does not remove them: legal research tools built that way were still wrong 17% to 33% of the time {MAGESH25}. So no single safeguard is trusted on its own. Figure 4 shows the four safeguards that every release passes, the last of them the agency's forecaster.
 
-@@FIG3@@
+@@FIG4@@
 
 1. **The AI does not make the forecast.** Tested machine-learning models do. Language models only explain, check and deliver it, because they are unreliable with numbers {RAMESH25}.
 2. **Agents write only from the record.** Each agent retrieves what it needs from the shared record and writes from that, not from memory {LEWIS20}. Every number comes from a database query, and guidance, alerts and reports follow fixed formats whose figures are filled in by the queries.
@@ -159,9 +161,9 @@ Language models can state plausible falsehoods {HUANG25}, and answering from a s
 
 S.append(("methods", """## 6. Methods
 
-The methods follow the chain in Figure 1. Data are checked as they arrive (Section 5.1) and turned into forecasts and change reports, and every model is tested on past years it did not learn from, under a test plan registered before those years are opened (Section 6.9; Figure 4).
+The methods follow the chain in Figure 2. Data are checked as they arrive (Section 5.1) and turned into forecasts and change reports, and every model is tested on past years it did not learn from, under a test plan registered before those years are opened (Section 6.9; Figure 5).
 
-@@FIG4@@
+@@FIG5@@
 
 ### 6.1 Pilot basins
 
@@ -299,9 +301,9 @@ We do not claim lives or money saved. The project measures what can be measured:
 
 S.append(("workplan", """## 9. Work plan
 
-Nothing goes live untested (Figure 5). The project runs for 24 months, from April 2027 to March 2029, and the call's mid-term review on 1 April 2028 is its go-or-stop point {ASTIF}. The first year builds the system, tests every forecast on locked past years under the registered plan, and runs shadow trials; the second runs full trial seasons for the parts that pass. The pilot basins are chosen with the agencies in the first three months. This plan assumes one in central Viet Nam, where floods peak from September to December, and one in Indonesia, where the rainy season runs from about November to March.
+Nothing goes live untested (Figure 6). The project runs for 24 months, from April 2027 to March 2029, and the call's mid-term review on 1 April 2028 is its go-or-stop point {ASTIF}. The first year builds the system, tests every forecast on locked past years under the registered plan, and runs shadow trials; the second runs full trial seasons for the parts that pass. The pilot basins are chosen with the agencies in the first three months. This plan assumes one in central Viet Nam, where floods peak from September to December, and one in Indonesia, where the rainy season runs from about November to March.
 
-@@FIG5@@
+@@FIG6@@
 
 - **Set-up, April to June 2027.** Agreements with the agencies on data, live feeds, consent to publish scores and staff time; the choice of basins; registration of the test plan. Data agreements must be signed by the end of June 2027.
 - **Past-year tests, April to December 2027.** Data feeds, and the rain, river-level and season forecasts, built and tested on locked past years; flood maps for the first basin.

@@ -4,10 +4,10 @@
     python3 docs/flood-proposal/make_page.py      # sections_flood.json -> openstudy/public/flood-proposal/index.html
 
 Writes one self-contained HTML file in the form of the fire-haze proposal page: the site's palette and
-fonts, the five figures as inline SVG, citations linked to the reference list, a contents list, `noindex`
-so search engines leave it out, and a print style that turns the page light. Figures 1 to 4 are converted
-from the same widget code the proposal doc shows (fig_*.json, written by the fig_*.py generators), so their
-words and layout match the doc; Figure 5 is drawn here from fig_plan24's rows. The page is not linked from
+fonts, the six figures as inline SVG, citations linked to the reference list, a contents list, `noindex`
+so search engines leave it out, and a print style that turns the page light. Figure 1 comes from
+fig_integration.py; Figures 2 to 5 are converted from the same widget code the proposal doc shows (fig_*.json, written by the fig_*.py generators), so their
+words and layout match the doc; Figure 6 is drawn here from fig_plan24's rows. The page is not linked from
 the homepage and is not in the assistant's index (it indexes .astro pages only).
 """
 import html, json, os, re, sys
@@ -24,11 +24,12 @@ LEAD = ("A proposal to join the scattered pieces of flood early warning in South
         "and checked guidance for the forecasters who issue the warnings.")
 DATED = "6 October 2026"
 CAPTIONS = {
-    "1": "Framework: how rain becomes harm, and where the system forecasts and watches.",
-    "2": "The AI ecosystem: machine learning forecasts and watches; AI agents check, explain and deliver; people decide.",
-    "3": "From draft to release: four safeguards, the last the agency’s own forecaster.",
-    "4": "The forecast chain and the river and forest watch: what each model forecasts, the data it uses, and how it is scored.",
-    "5": "Work plan, April 2027 to March 2029, with the mid-term review on 1 April 2028 as the go-or-stop point.",
+    "1": "Today the pieces of flood early warning are scattered; the project joins them in one system.",
+    "2": "Framework: how rain becomes harm, and where the system forecasts and watches.",
+    "3": "The AI ecosystem: machine learning forecasts and watches; AI agents check, explain and deliver; people decide.",
+    "4": "From draft to release: four safeguards, the last the agency’s own forecaster.",
+    "5": "The forecast chain and the river and forest watch: what each model forecasts, the data it uses, and how it is scored.",
+    "6": "Work plan, April 2027 to March 2029, with the mid-term review on 1 April 2028 as the go-or-stop point.",
 }
 
 
@@ -122,7 +123,7 @@ def references(text):
     return '<h2 id="references">References</h2>\n<ol class="refs">' + "".join(items) + "</ol>"
 
 
-# ── figures 1 to 4: the doc's widget code, converted to plain SVG ────────────────────────
+# ── figures 2 to 5: the doc's widget code, converted to plain SVG ────────────────────────
 # Colours become the page's CSS variables, so its theme and print style recolour the figures.
 COLOUR = {"edge": "var(--fig-edge)", "grid": "var(--grid)", "tint": "var(--ground)", "agent": "var(--accent)",
           "human": "var(--locus)", "ink": "var(--ink)", "quiet": "var(--muted)", "accent": "var(--accent)",
@@ -201,7 +202,7 @@ def widget_svg(name):
                      "font-family='IBM Plex Sans, Helvetica Neue, Arial, sans-serif' ", 1)
 
 
-# ── figure 5: the work plan, drawn from fig_plan24's rows as the doc's timeline draws them ──
+# ── figure 6: the work plan, drawn from fig_plan24's rows as the doc's timeline draws them ──
 EDGE, ACC, INK, QUIET, GRID = (COLOUR[k] for k in ("edge", "accent", "ink", "quiet", "grid"))
 
 
@@ -258,8 +259,10 @@ def figure(svg_, n, caption):
     return f'<figure id="figure-{n}">{svg_}<figcaption><strong>Figure {n}.</strong> {html.escape(caption)}</figcaption></figure>'
 
 
-FIGS = {"1": lambda: widget_svg("fig_framework"), "2": lambda: widget_svg("fig_ecosystem"),
-        "3": lambda: widget_svg("fig_release"), "4": lambda: widget_svg("fig_methods"), "5": plan_svg}
+# Figure 1 is drawn by fig_integration.py, which writes the doc's widget and this SVG from the same shapes
+FIGS = {"1": lambda: open(os.path.join(HERE, "fig_integration_flood.svg"), encoding="utf-8").read(),
+        "2": lambda: widget_svg("fig_framework"), "3": lambda: widget_svg("fig_ecosystem"),
+        "4": lambda: widget_svg("fig_release"), "5": lambda: widget_svg("fig_methods"), "6": plan_svg}
 
 CSS = """
 :root{--ground:#0A0E0D;--panel:#121918;--ink:#E8EFEC;--muted:#9BAAA5;--faint:#73847F;--accent:#4FD8C0;
