@@ -598,12 +598,25 @@ const monthYear = (iso) => (iso ? utcDate(iso, { month: "long", year: "numeric" 
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · JAVA'S RICE HARVEST, FROM RADAR</span>
         <h1>Can radar count Java's rice harvest?</h1>
-        <p class="standfirst">A stress test of a Sentinel-1 paddy detector over six of Java's largest
-        rice regencies, {A.sar_window[0].slice(0, 7)} to {A.sar_window[1].slice(0, 7)}. The instrument
-        publishes five failed checks and one diagnosis — that it finds the rice but finds one crop
-        where there are two. We factor the shortfall, and find the diagnosis is the wrong way round:
-        three-quarters of it is fields never found at all. Then we identify what actually sets the
-        detection rate, by taking looks away from a regency that has enough of them.</p>
+        <p class="standfirst">We tested how much of the rice harvest this case's Sentinel-1 radar
+        detector finds in six of Java's largest rice regencies, against the official survey. It cannot
+        count the area: in {last.year} it found only {pct(H.recall_extent_last, 0)} of the rice fields,
+        mainly because the satellite passes too rarely. Its timing is more useful: in {modal.n} of
+        {A.timing.n} regency-years its harvest dates run {modal.lag} month late, a steady delay that a
+        single constant could correct. That correction has not yet been tested on a season the
+        detector has not seen.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A check of the radar detector behind this case's dashboard, from
+            {monthYear(A.sar_window[0])} to {monthYear(A.sar_window[1])}, scored against the official
+            survey and a published rice map, with one experiment that removes satellite passes.</dd></div>
+          <div><dt>Why it matters</dt><dd>The official count feeds rice procurement, reserve-stock and
+            import decisions, and is published about two months after the harvest. Radar is the obvious
+            faster source; this shows it can give the timing but not the hectares.</dd></div>
+          <div><dt>What you can use</dt><dd>Two checks for any radar crop map: split its shortfall into
+            fields never found and crops not counted, and remove satellite passes to see how fast
+            detection falls. The <a href={`${CASE_BASE}/plain/`}>plain-language page</a> shows the
+            harvest moving across Java.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span><span>Data through {A.sar_window[1]}</span>
           <span>{num(A.cells)} cells · {num(A.cycles)} crop cycles</span>
@@ -1298,6 +1311,14 @@ const monthYear = (iso) => (iso ? utcDate(iso, { month: "long", year: "numeric" 
       h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #1F2E31); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #A8CE3A); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 

@@ -60,6 +60,9 @@ const tmdKinds: Record<string, number> = {};
 for (const r of agRows) if (r.agency === "tmd" && r.use && r.year <= 2025) tmdKinds[r.kind] = (tmdKinds[r.kind] || 0) + 1;
 // G-R2
 const R2 = D("G-R2").regions || {};
+// the opening: the spread of the Pacific link across regions, and the seasons it covers
+const r2rho = ORDER.map((r: string) => R2[r]?.rho).filter((x: any) => x != null);
+const r2seasons = ORDER.flatMap((r: string) => (R2[r]?.series || []).map((s: any) => s.season));
 const r2chart = hbars({ rows: ORDER.map((r: string) => ({ label: RN(r), value: R2[r]?.rho })), min: -0.6, max: 0.8,
   refs: [{ v: T("G-R2").agree_rho, label: `agrees ≥ ${T("G-R2").agree_rho}` }, { v: T("G-R2").disagree_rho, label: `disagrees ≤ ${T("G-R2").disagree_rho}` }],
   label: "Rank correlation between each region's onset and the Pacific index, with the two marks" });
@@ -115,7 +118,7 @@ const runLine = (h: any[]) => {
   return `Computed ${word(h.length)} times ${when}, re-run after each fix; ${out}.`;
 };
 
-const rendered = [C.answer, C.lead, C.status_note, S.common_definitions, S.detector_text, S.scope_text,
+const rendered = [C.lead, C.status_note, S.common_definitions, S.detector_text, S.scope_text,
   C.gates.map((g: any) => [g.rule, g.plain.question, g.plain.display]), C.decisions.map((d: any) => d.text), C.disclosed,
   C.revisions.map((v: any) => [v.title, v.change, v.affects]), Object.values(S.rules).map((r: any) => [r.rule, r.dropped ?? [], r.note ?? "", r.cells ?? ""])];
 const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 3)), rendered), JSON.stringify(rendered) + __src);
@@ -149,7 +152,23 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
     <main id="content" class="doc">
       <p class="eyebrow">Technical article</p>
       <h1>{S.question}</h1>
-      <p class="lede">{C.answer}</p>
+      <p class="lede">We dated the start of the rains in {word(ORDER.length)} Southeast Asian rice regions from satellite
+      rain and ran {word(C.gates.length)} checks registered before any comparison. {D("G-R2").n_agree === ORDER.length ? "In all" : `In ${word(D("G-R2").n_agree)} of the`} {word(ORDER.length)} regions,
+      the rains tended to start later after a warmer Pacific over {Math.min(...r2seasons)}–{Math.max(...r2seasons)} (rank
+      correlations {f2(Math.min(...r2rho))} to {f2(Math.max(...r2rho))}). Planting did not clearly move with the rains: in
+      the Thai Central Plain the median rank correlation was {f2(D("G-R4").median_rho)}, below the
+      {" "}{T("G-R4").disagree_median_rho} mark set in advance. Our start dates are not the official ones: the
+      rainfall-only versions of the agencies' criteria date the start weeks before the agencies do.</p>
+      <dl class="glance">
+        <div><dt>What this is</dt><dd>The methods and full results behind this case's dashboard: each of the
+          {" "}{word(C.gates.length)} checks quoted as registered, with its numbers and sensitivities, plus the limits and
+          sources.</dd></div>
+        <div><dt>Why it matters</dt><dd>Satellite rain can date the start of the rains district by district. These checks
+          show how far such dates can stand in for the agencies' official dates, or for planting dates.</dd></div>
+        <div><dt>What you can use</dt><dd>Each agency's criteria as a rainfall-only rule, every announced start date we
+          found with its source, and a radar planting detector fixed before any detection. The
+          {" "}<a href={`${CASE_BASE}/`}>dashboard</a> has this season's dates for every area.</dd></div>
+      </dl>
       <p>{C.lead} {S.author}.</p>
 
       <nav class="toc" aria-label="On this page">
@@ -519,6 +538,14 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
       h3 { font-family: var(--font-display); font-size: 1.12rem; margin: 1.6rem 0 0.5rem; }
       p, li { font-size: 0.98rem; }
       .lede { font-size: 1.06rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can use */
+      .glance { border: 1px solid var(--hairline, #242C36); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #E9C46A); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .toc { font-size: 0.88rem; color: var(--ink-muted); margin: 0 0 1rem; line-height: 1.9; }
       blockquote { margin: 0.6rem 0 1rem; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface);
         font-size: 0.9rem; line-height: 1.6; border-radius: 0 var(--radius) var(--radius) 0; overflow-wrap: anywhere; }

@@ -15,6 +15,14 @@ const summary = (await import("../data/summary.json").catch(() => null))?.defaul
 const fmtPct = (v) => (v == null ? "—" : (v * 1).toFixed(2) + "%");
 const apiLast = summary.apiLast ?? "—";
 const eventsLast = summary.eventsLast ?? "—";
+// A record date in words ("2026-08-30" -> "30 August 2026"), so the hero's first sentence
+// says where the data ends instead of leaving a reader to assume it runs to today.
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
+  "September", "October", "November", "December"];
+const longDate = (s) => {
+  const [y, m, d] = String(s ?? "").split("-").map(Number);
+  return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : "—";
+};
 // The share has two halves. After the review of this case, the page states both
 // wherever it would otherwise invite a reader to hear "attention" and think "the world".
 const chg = (v) => (v == null ? "—" : `${v > 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(0)}%`);
@@ -69,14 +77,17 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <section class="hero">
       <div class="hero-top">
         <div class="hero-copy">
-          <span class="eyebrow">GDELT open feeds · 2017 → now</span>
+          <span class="eyebrow">GDELT open feeds · {summary?.firstYear ?? "—"} → {summary?.apiLast ? String(summary.apiLast).slice(0, 4) : "—"}</span>
           <h1>Every time the world’s news turned to Indonesia — a decade, one pulse.</h1>
-          <p>GDELT machine-reads the world’s news every fifteen minutes in 65 languages. This is the share of
-          all of it that mentioned Indonesia, day by day{summary.volMean ? ` — on average ${fmtPct(summary.volMean)} of everything monitored` : ""}.
-          The flares are the days Indonesia took an unusually large slice of the world’s coverage — which
-          happens both when Indonesia is covered more and when everything else is covered less. Our review
-          found that most of the biggest spikes are partly the second; read the marked days as
-          <em>events worth looking up</em>, not as a ranking of how much the world cared.</p>
+          <p>This dashboard shows what share of all the news articles monitored by GDELT, a free global
+          news archive, mentioned Indonesia each day from {summary.firstYear ?? "—"} to
+          {longDate(summary.apiLast)}: <b>{fmtPct(summary.volMean)}</b> on an average day. It matters
+          because this share is easy to mistake for the world’s interest: most of the coverage is
+          Indonesia’s own press, and GDELT monitoring fewer articles overall accounts for
+          <b>{rv ? `${Math.round(rv.crawl.elasticity.attributable * 100)}%` : "most"}</b> of its rise over
+          the decade. Below: the daily pulse, where a spike can mean more coverage of Indonesia or just
+          less other news, then the eras, tone, themes, who writes the coverage, and where the news
+          happened.</p>
         </div>
         <aside class="hero-figures" id="hero-figures" aria-label="Headline figures for the attention pulse">
           <div class="figs-pending" id="hero-status">
@@ -405,7 +416,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         // pending state never outlives the render it was standing in for.
         const fig = (k, v, sub) => `<div class="fig"><span class="stamp dim">${k}</span><b>${v}</b>${sub ? `<span class="fig-sub">${sub}</span>` : ""}</div>`;
         document.getElementById("hero-figures").innerHTML =
-          fig("DAYS OBSERVED", dates.length.toLocaleString(), "2017 → now, daily") +
+          fig("DAYS OBSERVED", dates.length.toLocaleString(), `${pulse.dates[0].slice(0, 4)} → ${pulse.dates[pulse.dates.length - 1].slice(0, 4)}, daily`) +
           fig("PEAK SHARE", pct(pulse.vol_peak), fDay(P(pulse.vol_peak_day))) +
           fig("DECADE MEAN", pct(pulse.vol_mean), "of all world news") +
           fig("ANCHOR EVENTS", String(anchors.length), "dated, pre-registered");

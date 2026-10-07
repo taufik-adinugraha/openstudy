@@ -78,9 +78,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </div>
       <div class="hero-copy">
         <h1>From 830&nbsp;km up, Indonesia looks like this.</h1>
-        <p>Every year since 2012, every month since 2018: satellite radiance
-        translated into a regency-level map of economic activity, refreshed monthly
-        against regional accounts that arrive once a year.</p>
+        <p>This dashboard shows how much light each of Indonesia's <b>{A.bps.n_regencies}</b>
+        regencies sends into the night sky, measured from space every month from
+        {summary.national[0].month} to {vintage}. It matters because night light is often offered as
+        a quick guide to regional economies: here it shows where activity is, but growth estimates
+        built on it were on average
+        <b>{Math.round((A.oos.annual.mae_lights / A.oos.annual.mae_naive - 1) * 100)}%</b> further off
+        than simply repeating last year's growth. Below: where the light is, how it compares with
+        official GDP, and a map you can play month by month, with any regency's history a click
+        away.</p>
         <span class="stamp dim" id="hero-prod">VJ146A3 · {vintage} · 15 ARC-SECOND COMPOSITE</span>
       </div>
       <div class="year-hud" id="hero-hud" hidden aria-live="off">

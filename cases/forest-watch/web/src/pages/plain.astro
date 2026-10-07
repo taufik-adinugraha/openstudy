@@ -304,8 +304,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
          for its slug, so the card shows the instrument itself. Absolute URL and a raster
          file, because a chat app will not rasterise SVG. -->
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="Most of Indonesia's watched forest is already inside a palm mill's sourcing circle before anything is cleared. Which is why 'an alert near a mill' is a much weaker fact than it sounds. Find your province on the map." />
-    <meta name="twitter:description" content="Most of Indonesia's watched forest is already inside a palm mill's sourcing circle before anything is cleared. Which is why 'an alert near a mill' is a much weaker fact than it sounds. Find your province on the map." />
+    <meta property="og:description" content="Much of Indonesia's watched forest is already inside a palm mill's sourcing circle before anything is cleared. Which is why 'an alert near a mill' is a much weaker fact than it sounds. Find your province on the map." />
+    <meta name="twitter:description" content="Much of Indonesia's watched forest is already inside a palm mill's sourcing circle before anything is cleared. Which is why 'an alert near a mill' is a much weaker fact than it sounds. Find your province on the map." />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -317,7 +317,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <title>A clearing alert fired near a palm oil mill. Does that mean anything?</title>
     <meta
       name="description"
-      content="Most of Indonesia's watched forest is already inside a palm mill's sourcing circle before anything is cleared. Which is why 'an alert near a mill' is a much weaker fact than it sounds. Find your province on the map."
+      content="Much of Indonesia's watched forest is already inside a palm mill's sourcing circle before anything is cleared. Which is why 'an alert near a mill' is a much weaker fact than it sounds. Find your province on the map."
     />
     <link
       rel="stylesheet"
@@ -336,11 +336,24 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="eyebrow">Indonesia's forest alerts · written for anyone</p>
         <h1>A clearing alert fired near a palm oil mill. Does that mean anything?</h1>
         <p class="standfirst">
-          Almost half the forest this radar watches is already inside some mill's
-          buying range before a single tree comes down. So "there was an alert near a
-          mill" is a much weaker sentence than it sounds — and in the provinces everyone
-          names, it is nearly an empty one. <b>Find your province.</b>
+          Much less than it sounds. Of the forest clearing that satellite radar found,
+          {S.alert_pct}% was within {S.radius_km} km of a palm oil mill, but {S.domain_pct}% of
+          the forest the radar watches was already that close before anything was cut. In
+          {S.n_chance} provinces, Riau among them, those two shares are nearly equal, so an alert
+          near a mill tells you almost nothing there.
         </p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A map that checks, province by province, whether forest
+            clearing in Indonesia sits closer to palm oil mills than the forest itself does.</dd></div>
+          <div><dt>Why it matters to you</dt><dd>Published studies put palm oil's share of
+            Indonesia's forest loss at {share(BM.austin_palm)} to {share(BM.gaveau_share)}. If you
+            read the {S.alert_pct}% near a mill as palm oil's share, you are two to three times too
+            high.</dd></div>
+          <div><dt>What you can do here</dt><dd>Search or tap a province to see whether being near
+            a mill means anything there. Look up a mill or company to see how many other mills'
+            {S.radius_km} km circles overlap it.</dd></div>
+        </dl>
+        <p class="standfirst"><b>Find your province.</b></p>
       </section>
 
       {/* The map is the page. Server-rendered paths carrying three precomputed fills;
@@ -1371,6 +1384,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         padding: 1.1rem 1.3rem; margin: 0 0 1.9rem; }
       .output p { margin: 0 0 0.75rem; font-size: 1.04rem; }
       .output p:last-child { margin-bottom: 0; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #243025); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #57B26A); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .callout { border-left: 3px solid var(--accent, #57B26A);
         background: rgba(255,255,255,0.03); padding: 1rem 1.2rem; margin: 1.9rem 0; }
       .callout.warn { border-left-color: var(--loss, #B4552A); }

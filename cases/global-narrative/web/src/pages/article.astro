@@ -568,10 +568,25 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · INDONESIA IN THE GLOBAL NARRATIVE</span>
         <h1>Whose attention? Measuring Indonesia in the world's news</h1>
-        <p class="standfirst">A stress test of a GDELT-derived attention, tone and theme index over
-        {A.days.toLocaleString()} days. The measured signal survives; three of the four things it is
-        most naturally read to mean do not. We then rebuild the headline test from the case's own
-        archive and show that it changes {word(flipped.length)} of {word(af.length)} verdicts.</p>
+        <p class="standfirst">We tested whether this case's daily index, Indonesia's share of all the
+        news GDELT monitors, measures the world's attention to Indonesia. It mostly does not: the index
+        rose {pc(A.crawl.share_change, 0)} from {first.year} to {last.year}, but GDELT monitoring fewer
+        articles overall accounts for {pc(el.attributable, 0)} of that rise. Most of what it counts is
+        Indonesia's own press; counted from foreign publishers only, Indonesia's share of the news fell
+        {pc(Math.abs(foreignChange), 0)}. That foreign measure uses machine-coded events, not articles,
+        so its level is not directly comparable with the index's.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A check of the attention, tone and theme measures on this case's
+            dashboard, {A.window.first} to {A.window.last}, against {nf(A.coverage.event_rows)}
+            machine-coded news events from the same archive and the published literature.</dd></div>
+          <div><dt>Why it matters</dt><dd>Indexes like this are routinely read as the world's attention
+            to a country. Read that way, this one would tell a ministry its reach abroad was growing
+            while it was shrinking, and over-rate events at weekends.</dd></div>
+          <div><dt>What you can use</dt><dd>Two checks for any share-of-news index: split each rise into
+            more coverage and a smaller feed, and recount it from foreign publishers only. The
+            {" "}<a href={`${CASE_BASE}/plain/`}>plain-language page</a> shows how much of each
+            country's news mentions Indonesia.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span><span>Data through {A.vintage}</span>
           <span>{nf(A.coverage.event_rows)} coded events · {A.api_timelines} timelines</span>
@@ -1312,6 +1327,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 3.1rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #2A2142); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #B26DF2); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 

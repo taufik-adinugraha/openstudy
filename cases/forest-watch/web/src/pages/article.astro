@@ -465,10 +465,26 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · FOREST &amp; COMMODITY WATCH</span>
         <h1>Does a mill catchment tell you anything?</h1>
-        <p class="standfirst">The case reports that <b>{pct(R.linked_share_ha, 1)} of alerted hectares
-        fall inside a palm-mill sourcing catchment</b>. A conditional share is only informative
-        against its base rate, and nobody had computed one. We do — and then ask the same question of
-        every other number on the page.</p>
+        <p class="standfirst">We tested whether a clearing alert inside a palm oil mill's
+        {R.mill_radius_km} km sourcing catchment says anything about palm oil. Nationally,
+        {pct(H.alert, 1)} of alerted hectares fall inside a catchment, but so does
+        {pct(H.domain_base, 1)} of the forest where an alert can be raised. That is {H.lift} times
+        what chance would give, and in Riau it is no better than chance. Catchments also overlap:
+        an alerted hectare inside one is inside {ID.mills.mean_over_alert_ha_in_catchment.toFixed(2)}
+        on average, so proximity cannot say which mill was involved.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A test of the palm oil link and other headline numbers on
+            this case's dashboard, against base rates, published studies and Global Forest Watch's
+            totals. It uses the dashboard's {num(R.events)} radar-detected clearings,
+            {R.first_date} to {R.last_date}.</dd></div>
+          <div><dt>Why it matters</dt><dd>Due-diligence teams and NGOs use the catchment flag to
+            link clearing to palm oil. It narrows the search on the Kalimantan and Papua frontier,
+            says nothing in the palm heartland, and cannot name a mill.</dd></div>
+          <div><dt>What you can use</dt><dd>A test for any "near a mill" claim: put the base rate
+            beside the share, report a {C.best_radius.km} km radius too, and count the mills sharing
+            each hectare. The <a href={`${CASE_BASE}/plain/`}>plain-language page</a> shows both
+            shares by province.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span>
           <span>RADD alerts {ver(A.vintages.radd)}</span>
@@ -1049,6 +1065,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 3.1rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #243025); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #57B26A); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.72rem; letter-spacing: 0.06em; color: var(--ink-muted); text-transform: uppercase; }
 

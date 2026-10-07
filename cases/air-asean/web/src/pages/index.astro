@@ -42,6 +42,8 @@ const ladderN = dotplot(ladderRows, SERIES, { W: 340, lw: 124, tickFmt: (v) => f
 const counts = S.counts;
 const chosenRows = L.cities.filter((c) => c.n);
 const first = S.first_run_record;
+// the same city the level sentence names (export_web.py picks Hanoi, else the first row)
+const lvl = L.level.find((x) => x.city === "Hanoi") ?? L.level[0];
 const DESC = A.desc;
 ---
 <html lang="en" data-case="airasean" data-theme="dark">
@@ -78,7 +80,12 @@ const DESC = A.desc;
       <section class="hero wrap">
         <p class="eyebrow">Daily PM2.5 · trained on Thailand's monitors · scored in {word(S.n_cities)} other cities · checks fixed in advance</p>
         <h1>{S.question}</h1>
-        <p class="lead"><b>{A.opener}</b> {A.part1}</p>
+        <p class="lead">This dashboard shows daily estimates of fine-particle pollution (PM2.5) in {word(pts.length)} Southeast
+          Asian cities up to {FR.last_estimate_label}, made by correcting NASA's GEOS-CF air model with what Thailand's monitors
+          measured. It matters because GEOS-CF alone read <b>{f(lvl.ratio, 1)} times</b> the measured level in {lvl.city} on
+          average, and with fault readings removed, the correction cut its daily error in <b>{word(L.m1_rule.cities_lower)} of
+          {" "}{word(L.m1_rule.cities)}</b> cities outside Thailand. Below: one haze season on a map you can play, the latest
+          estimates for each city, and how {word(KEYS.length)} models scored.</p>
         <p class="lead sub">{A.part2}</p>
         <HeroMap />
         {A.qualifier && (

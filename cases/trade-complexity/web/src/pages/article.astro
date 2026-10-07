@@ -474,11 +474,28 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · INDONESIA IN THE GLOBAL TRADE NETWORK</span>
         <h1>Can a complexity rank carry Indonesia's nickel argument?</h1>
-        <p class="standfirst">A replication and stress test on CEPII BACI, {A.firstYear}–{A.vintage}.
-        The pipeline reproduces the <a href="#ref-atlas">Harvard Atlas</a>'s ordering of the world
-        almost exactly — and that is precisely why the single number the case page leads with,
-        Indonesia's rank, cannot bear the weight put on it. Meanwhile the nickel story turns out to
-        be larger in tonnes than in dollars, and smaller in what a tonne is worth.</p>
+        <p class="standfirst">We tested this case's two main claims: that Indonesia's economic
+        complexity rank barely moved in a decade, and that its processed-nickel exports multiplied.
+        Rebuilt from raw trade data, the ranking orders the world's economies almost exactly as
+        <a href="#ref-atlas">Harvard's Growth Lab</a> does. But Indonesia's rank moves an average of
+        {sig(R.meanAbsYoY, 1)} places a year, more than the {Math.abs(R.decadeChange)} places it moved
+        over the whole decade, so that change tells us nothing. Processed-nickel exports grew
+        {sig(N.value, 1)} times in dollars but {sig(N.tonnes, 1)} times in tonnes, because the average
+        price per tonne fell {pct(1 - N.unitValue, 0)}.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A check of this case's dashboard, using world trade data from
+            {A.firstYear} to {A.vintage}, goods only. It rebuilds the complexity ranking, which scores
+            countries by how varied and sophisticated their exports are, and compares it with
+            Harvard's.</dd></div>
+          <div><dt>Why it matters</dt><dd>Indonesian industrial-policy documents cite economic
+            complexity to argue for processing raw materials at home. This shows its rank is too unstable to
+            support that argument, and that {pct(IN.shareOfGain, 1)} of the nickel export gain goes on imported
+            inputs like coal.</dd></div>
+          <div><dt>What you can use</dt><dd>Two checks for any claim built on this index: read a
+            country's rank as a band, not an exact place, and look at tonnes as well as dollars. The
+            <a href={`${CASE_BASE}/plain/`}>plain-language page</a> shows what Indonesia could make
+            next.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span><span>BACI release {A.release}</span>
           <span>{A.nYears} years · goods only</span>
@@ -1052,6 +1069,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #242B36); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #D9722C); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 

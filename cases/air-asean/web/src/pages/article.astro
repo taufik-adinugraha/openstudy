@@ -34,6 +34,7 @@ const SHAPE = { m0: "circle", m1: "square", m2: "diamond" };
 const SERIES = ["m0", "m2", "m1"].map((k) => ({ key: k, cls: `r-${k}`, label: `${R[k].code} ${R[k].name}`, shape: SHAPE[k], emph: k === S.chosen.rung }));
 const cityRows = L.cities.filter((c) => c.n).map((c) => ({ label: c.city, m0: c.rmse_m0, m1: c.rmse_m1, m2: c.rmse_m2 }));
 const g4 = BY["G-A4"], g5 = BY["G-A5"], g8 = BY["G-A8"];
+const m1r = BY["G-A1"].m1_judged_by_this_rule;
 const covRows = (g4.per_city || []).map((c) => ({ label: c.city, cov: c.coverage, tip: `${n(c.n)} station-days` }));
 const covOpts = { xmin: 0, xmax: 1, band: g4.threshold.city_band, fmt: (v) => pc(v), axis: `share inside the ${pct}% range`,
   aria: `Coverage of the ${pct}% range in each held-out city, with the registered band shaded` };
@@ -103,6 +104,23 @@ const DESC = AN.desc;
       <article class="col">
         <p class="eyebrow">Air across ASEAN · methods and results</p>
         <h1>{S.question}</h1>
+        <p class="standfirst">We tested whether models trained only on Thailand's reference monitors estimate daily PM2.5
+          better than NASA's GEOS-CF in {word(S.n_cities)} cities they never saw. A simple correction beat GEOS-CF in
+          {" "}{word(m1r.cities_lower)} of {word(m1r.cities)} cities, with a median RMSE cut of {pc(m1r.median_skill)}, once
+          readings at a monitor's fault value were removed. But the {pct}% ranges we tested held the measured value on only
+          {" "}{pc(g4.pooled_coverage)} of days. And the dashboard's estimate caught only {pc(A.high_days.pooled.m1.hit_rate)} of
+          {" "}{g8.plain.short}.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>The methods and results behind the <a href={`${CASE_BASE}/`}>dashboard</a>:
+            {" "}{word(Object.keys(R).length)} models scored on {n(L.scored)} station-days in {word(S.n_cities)} cities outside
+            Thailand, with {word(S.n_checks)} checks whose pass marks were fixed before any model was fitted.</dd></div>
+          <div><dt>Why it matters</dt><dd>In the open data used here, {word(S.single_monitor.n)} of the
+            {" "}{word(S.single_monitor.of)} cities have a single reference monitor, while Thailand has many. A correction that
+            carries over from Thailand could improve GEOS-CF where monitors are few.</dd></div>
+          <div><dt>What you can use</dt><dd>A test you can apply to any correction of a global air model: score it in unseen
+            cities, check its ranges, and count the high-pollution days it catches. The rules, settings and rerun commands are
+            below.</dd></div>
+        </dl>
         <p class="byline"><span>{S.author}</span> · <span>rules committed {T.registration.label} (commit <code>{S.prereg_commit}</code>)</span> · <span>code fingerprint <code>{S.freeze.short}</code></span></p>
 
         <h2 id="answer">Answer</h2>
@@ -449,6 +467,15 @@ const DESC = AN.desc;
       h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.14; margin: 0 0 0.8rem; text-wrap: balance; }
       h2 { font-size: 1.4rem; margin: 2.6rem 0 0.7rem; }
       h3 { font-size: 1.1rem; margin: 1.8rem 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; }
+      .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can use */
+      .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #FF8A65); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; color: var(--ink-muted); }
       p, li { font-size: 1.04rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
       p b, li b { color: var(--ink); }

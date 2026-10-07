@@ -385,10 +385,26 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · NIGHTTIME-LIGHTS ECONOMIC PULSE</span>
         <h1>Do night lights measure Indonesia's regional economy?</h1>
-        <p class="standfirst">A replication and stress test at kabupaten level, 2018–2025. We reproduce
-        <a href="#ref-gibson">Gibson, Olivia, Boe-Gibson &amp; Li (2021)</a> on newer data, confirm their
-        result for cities almost exactly, overturn it for rural regencies — and then show why the
-        resulting instrument still cannot be used the way it is most often wanted.</p>
+        <p class="standfirst">We tested whether night lights seen from space can stand in for official
+        regional GDP across Indonesia's {A.bps.n_regencies} regencies. For cities, we get almost the same
+        result as a published study, <a href="#ref-gibson">Gibson et al. (2021)</a>. For rural regencies we
+        do not: lights explain about {pct(mean(kabR2), 0)} of the differences in their output, where that
+        study found {pct(R.gibson.kabupaten.r2, 0)}. But they fail on growth: tested on {A.oos.annual.year},
+        a year held back from the model, its growth estimates were on average
+        {Math.round((A.oos.annual.mae_lights / A.oos.annual.mae_naive - 1) * 100)}% further off than
+        simply repeating last year's growth.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A check of the night-light index on this case's dashboard: NASA
+            Black Marble monthly images, {first.year} to {last.year}, compared with official regional GDP
+            (PDRB) from BPS. The pass marks were set before the results.</dd></div>
+          <div><dt>Why it matters</dt><dd>Official regional GDP takes time to publish, and night lights are
+            often offered as a faster stand-in. This test shows which uses of them hold up in Indonesia,
+            and which do not.</dd></div>
+          <div><dt>What you can use</dt><dd>Corrected night lights can show where activity is, and flag
+            regencies where light and official GDP disagree. They cannot give one regency's GDP, or its
+            growth. The <a href={`${CASE_BASE}/#calibration`}>dashboard</a> lists the regencies that
+            disagree most.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span><span>Data through {A.vintage}</span>
           <span>{A.bps.n_regencies} regencies · {A.levels.length} years</span>
@@ -944,6 +960,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h1 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #232B44); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #E8A33D); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 

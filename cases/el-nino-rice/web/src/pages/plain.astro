@@ -105,12 +105,21 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <h1>El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late?</h1>
           <p class="output">
             The records cannot tell yet whether the harvest will shrink or only come late. In the last El
-            Niño, in {EVENT}, the harvest in West and East Java came about a week late. It was not smaller
-            where the rains came later. This season the rains on Java are expected about
-            {Math.round(O.median_days_later)} days later than usual. The Pacific's July to September reading is
-            the highest since {first} on this measure, so that date is a stretch. This page shows when the
-            rains may start in each regency. It does not forecast the harvest.
+            Niño, in {EVENT}, the harvest in West and East Java came about a week late, but it was not smaller
+            where the rains came later. This season the rains on Java may start about
+            {Math.round(O.median_days_later)} days later than usual, later than in any year on record.
           </p>
+          <dl class="glance">
+            <div><dt>What this is</dt><dd>A study of how El Niño delays the rains on Java, and what that did to
+              the rice harvest last time. It shows when this season's rains may start, but does not forecast
+              the harvest.</dd></div>
+            <div><dt>Why it matters to you</dt><dd>Java and Bali grow {pct(g4.java_share)} of Indonesia's rice,
+              and farmers wait for the rain to plant it. Rice prices rose in the last El Niño, but this study
+              could not tell how much came from the harvest.</dd></div>
+            <div><dt>What you can do here</dt><dd>Pick your regency on the map, or from the list under it, to
+              see when its rains usually start and when they may start this season. These dates are a research
+              test, not BMKG's official outlook.</dd></div>
+          </dl>
           <HeroPacific idp="plain-hero" still />
         </section>
 
@@ -317,6 +326,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h2 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 1.5rem; line-height: 1.25; margin: 2.4rem 0 0.7rem; }
       p { margin: 0 0 1rem; font-size: 1.04rem; }
       .output { font-size: 1.2rem; line-height: 1.55; border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #222D3A); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #4DA6FF); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
 
       .chain { list-style: none; padding: 0; margin: 1rem 0 1.6rem; display: grid; gap: 10px; counter-reset: none; }
       .link { position: relative; display: grid; grid-template-columns: 2rem 1fr; gap: 2px 12px; padding: 14px 16px;

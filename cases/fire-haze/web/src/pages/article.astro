@@ -583,12 +583,28 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · FIRE &amp; HAZE EARLY WARNING</span>
         <h1>Can an ignition model beat the Fire Weather Index over Indonesian peat?</h1>
-        <p class="standfirst">A stress test of a 0.25° daily ignition-risk surface and a
-        back-trajectory attribution engine. The model's skill survives the harder test its own
-        design never ran — but the headline metric is the wrong one for a rare event, the
-        comparison that gives the case its title rested on a single season until we found and fixed
-        the download fault that had left the other seasons missing, and the attribution, replayed over every episode instead of one,
-        points somewhere the page did not.</p>
+        <p class="standfirst">We tested this case's forecast of where fires will start, and its
+        tracing of smoke back to a province. One day ahead, the forecast ranks a burned cell above an
+        unburned one {pct(FW1.like_for_like.model_auc)} of the time, against
+        {pct(FW1.like_for_like.fwi_auc)} for the Fire Weather Index used by fire services. But fire
+        is rare, so a better test is how many alerts come true: of the
+        {pct(L1.scores.model.k1 / L1.n, 0)} of cells it rates riskiest, {pct(L1.scores.model.p1, 0)}
+        burn the next day, against {pct(L1.scores.persistence.p1, 0)} for the rule "it burned here in
+        the past week". The smoke tracing failed its direction check, and cannot name a province reliably
+        beyond about a day of travel.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A check of the fire forecast and smoke tracing on this case's
+            dashboard: the forecast scored against simple rules and the Fire Weather Index, and on
+            places it never saw in training; the tracing replayed over {nf(TR.receptor_days)}
+            receptor-days.</dd></div>
+          <div><dt>Why it matters</dt><dd>Fire services decide where to send patrols before fires
+            start, and tracing haze to its source is part of a live diplomatic dispute. The forecast
+            can help with the first; the tracing cannot settle the second.</dd></div>
+          <div><dt>What you can use</dt><dd>A test for any fire forecast: count how many alerts come
+            true, refit with whole regions held out, and compare with each part of the Fire Weather
+            Index. The <a href={`${CASE_BASE}/plain/`}>plain-language page</a> maps the smoke
+            episodes.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span><span>Data through {A.vintage}</span>
           <span>{nf(A.published.panel_rows)} cell-days · {nf(A.rescore.n_cells)} land cells</span>
@@ -1692,6 +1708,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4.6vw, 3rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #2C2724); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #E2569E); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 

@@ -699,11 +699,24 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · POVERTY MAPPING FROM SPACE</span>
         <h1>Can a satellite count Indonesia's poor?</h1>
-        <p class="standfirst">This case publishes a failed out-of-sample check and blames the target:
-        a headcount against a nominal, region-specific poverty line, it argues, is not the asset index
-        the satellite-poverty literature reports high numbers for. We put that defence to the case's
-        own data, four ways. It does not survive any of them — and the real explanation is better
-        news than the one being offered.</p>
+        <p class="standfirst">We tested how well satellite data predict the official poverty rate of
+        Indonesia's {S.lopo.n} regencies and cities, in provinces the model had never seen. It explains
+        about {pct(S.lopo.r2)} of the differences between them (R² {f3(S.lopo.r2)}), short of the
+        {f2(TH.r2)} pass mark set in advance. Inside a province, where aid is targeted, it explains only
+        {pct(A.decomposition.within_province_r2)}, so it must not be used to choose who receives aid.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A check of the satellite poverty model on this case's
+            dashboard. We recomputed its published scores, ran five more tests on the same folds, and
+            compared it with other studies and Meta's wealth map.</dd></div>
+          <div><dt>Why it matters</dt><dd>Satellite maps are offered to fill the gap below the
+            regency, where aid is targeted. Their scores depend on how they are tested: this
+            model scores R² {f3(S.random.r2)} on a random split, but {f3(S.lopo.r2)} when whole provinces
+            are held out.</dd></div>
+          <div><dt>What you can use</dt><dd>The kecamatan estimates on the
+            <a href={`${CASE_BASE}/`}>dashboard</a> can guide where to survey next, not who gets aid.
+            To test any satellite poverty map, hold out whole provinces and check that it beats each
+            province's own rate.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span><span>Data through {A.vintage}</span>
           <span>{S.lopo.n} regencies · {A.folds.lopo} province folds · {A.nFeatures} features</span>
@@ -1646,6 +1659,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h1 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #332921); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #D99A4E); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 

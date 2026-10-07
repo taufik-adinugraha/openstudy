@@ -508,10 +508,24 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · JAKARTA LAND SUBSIDENCE</span>
         <h1>Is Jakarta still sinking?</h1>
-        <p class="standfirst">Yes — but roughly half as fast as the decade the famous numbers come from,
-        and not mainly where the story says. This article checks the case's Sentinel-1 field against
-        the published record and against GNSS stations in and around the city. The field reproduces the
-        published district table almost exactly. Three of the headlines built on it do not hold up.</p>
+        <p class="standfirst">Yes, but more slowly: at a GNSS station in Jakarta, the rate of sinking
+        from {D.split.toFixed(0)} was {pct(halved, 0)} lower than before. We tested the published radar
+        map this case uses for {A.window}, and the exposure counts built on it. The map holds up: it
+        matches the district table its authors published to within {repMaxErr.toFixed(3)} cm a year.
+        The counts are less firm: {n0(minP)} people live on ground below +1 m if each grid cell is read
+        at its lowest point, but {n0(meanP)} if read at its average.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A review of this case's dashboard. It checks the radar map against
+            its authors' own table, GNSS stations on Java's north coast and other studies, then tests the
+            exposure counts and clock.</dd></div>
+          <div><dt>Why it matters</dt><dd>The sinking rates usually quoted for Jakarta come from the
+            1990s and 2000s. Planners deciding groundwater permits, pipe replacement and sea-wall design
+            need to know where the ground is still moving, and how fast.</dd></div>
+          <div><dt>What you can use</dt><dd>Checks for any subsidence map: reproduce its authors' own
+            summary table, compare it with GNSS over the same years, and count exposure with more than
+            one estimate of ground height. The <a href={`${CASE_BASE}/`}>dashboard</a> has the
+            map.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span><span>Field vintage {A.window}</span>
           <span>{A.city.n_ranked} kelurahan · {n0(A.points)} radar points</span>
@@ -1196,6 +1210,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h1 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.12rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #1E2E44); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #35C6E0); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 

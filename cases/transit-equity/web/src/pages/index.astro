@@ -74,11 +74,13 @@ const A = (await import("../data/article.json").catch(() => null))?.default ?? n
       <div class="hero-copy">
         <span class="brandrow"><a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a><span class="eyebrow">Jabodetabek{A?.vintage ? ` · data ${A.vintage}` : ""}</span></span>
         <h1>The hour.</h1>
-        <p class="lede">An hour on public transport buys a Menteng resident about a tenth of
-        Greater Jakarta's job-dense floorspace. Sixty minutes from a desa in Kabupaten Bogor
-        buys a walk. This is that hour, computed door-to-door over every footpath, busway,
-        commuter rail, MRT and LRT in the region — and the hour itself is a choice, so the
-        half-hour and the three-quarter-hour are published beside it.</p>
+        <p class="lede">This dashboard shows how much of Greater Jakarta's job-dense floorspace
+        (offices, shops, warehouses, factories) and how many hospitals each neighbourhood can
+        reach in an hour by scheduled bus, minibus and train. It matters because
+        <b>{A?.scenarios?.all ? `${Math.round(A.scenarios.all.pop_share_no_hospital_60min * 100)}%` : "—"}</b>
+        of the region's people cannot reach a single hospital by public transport in an hour.
+        Below: the network, a map where you can find any neighbourhood, who is left out, what the
+        trains and buses add, and where the method is weak.</p>
         <div class="hero-hud" id="hero-hud" hidden>
           <div class="hud-main">
             <span class="hud-num" id="hud-clock">00:00</span>

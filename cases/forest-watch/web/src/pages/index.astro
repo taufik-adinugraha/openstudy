@@ -20,6 +20,9 @@ import A from "../data/article.json";
 const fmtN = (v) => (v == null ? "—" : Math.round(v).toLocaleString("en-US"));
 const num = (v, d = 2) => (v == null ? "—" : Number(v).toFixed(d));
 const prov = (name) => A.catchment.provinces.find((x) => x.province === name) ?? {};
+// A record date ("2026-08-19") as a reader says it ("August 2026"), for the hero's lead.
+const monthYear = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB",
+  { month: "long", year: "numeric", timeZone: "UTC" });
 // BASE_URL is "/<case>" with no trailing slash in these apps, so it is stripped
 // before concatenation. Used by the view switcher at the foot of the page.
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
@@ -77,14 +80,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
       <div class="hero-copy">
         <span class="brandrow"><a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a><span class="stamp">FOREST &amp; COMMODITY WATCH</span></span>
-        <h1>The forest moved last&nbsp;week.<br /><em>How close did it come to a supply chain?</em></h1>
-        <p class="lede">Radar sees through the monsoon. Every week, Sentinel-1 flags forest that
-        has just been cleared somewhere across the archipelago. Global Forest Watch shows you
-        the pixels. This page asks the question a compliance desk actually has to answer —
-        <strong>was that clearing inside an oil-palm estate, on its edge, inside a mill's
-        sourcing radius, on peat, in primary forest?</strong> — and then asks how unusual the
-        answer is, against a country where half the alertable forest already sits inside
-        somebody's 50&nbsp;km radius.</p>
+        <h1>Radar saw the forest move, week by&nbsp;week.<br /><em>How close did it come to a supply chain?</em></h1>
+        <p class="lede">This dashboard maps, week by week, the forest clearing that satellite radar
+        detected in Indonesia from {monthYear(A.record.first_date)} to
+        {monthYear(A.record.last_date)}, and checks each clearing against palm oil estates, mills,
+        peat and primary forest. It matters because traders, compliance teams and NGOs need that
+        palm oil link, but it is weaker than it looks:
+        <strong>{num(A.catchment.headline.domain_base * 100, 1)}% of the forest the radar
+        watches</strong> already lies within {A.record.mill_radius_km}&nbsp;km of a mill. Below: the
+        long record of forest loss, the weekly alerts, how much of the clearing links to palm oil,
+        the mills with the most clearing nearby, and a map where you can click any clearing.</p>
       </div>
 
       <div class="hud" id="hud" aria-live="polite">

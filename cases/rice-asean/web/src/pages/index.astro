@@ -39,6 +39,12 @@ const north = NORTH.map((r) => {
   return { r, c, started: c.region_onset != null, diff: c.region_onset_days != null && c.normal_days != null ? c.region_onset_days - c.normal_days : null };
 });
 const nStarted = north.filter((x) => x.started).length;
+// the lede: this year's start north of the equator against the usual date, in whole days per region, as the table rounds
+const lateBy = north.filter((x) => x.diff != null).map((x: any) => Math.round(x.diff));
+const [lateLo, lateHi] = [Math.min(...lateBy), Math.max(...lateBy)];
+const northVsUsual = lateLo > 0 ? `${lateLo} to ${lateHi} days later than usual`
+  : lateHi < 0 ? `${-lateHi} to ${-lateLo} days earlier than usual`
+  : `between ${-lateLo} days earlier and ${lateHi} days later than usual`;
 const J = M.java;
 const jBegun = J.available ? (J.status.onset || 0) + (J.status.onset_provisional || 0) : 0;
 const jProv = J.available ? (J.status.onset_provisional || 0) : 0;
@@ -127,7 +133,12 @@ const STATUS_WORD: Record<string, string> = { onset: "started", onset_provisiona
       <section class="hero wrap">
         <p class="eyebrow">{word(S.order.length)} rice regions of Southeast Asia · this season · dashboard</p>
         <h1>Rice Season Watch</h1>
-        <p class="lede">{C.answer}</p>
+        <p class="lede">This dashboard shows when this season's rains started in {word(S.order.length)} rice regions of
+        Southeast Asia, measured from satellite rain area by area, against each area's usual date.
+        {lateBy.length > 0 && (<>It matters because the start can shift by weeks: this year the rains started
+        {" "}{northVsUsual} in {lateBy.length === NORTH.length ? "the" : `${word(lateBy.length)} of the`} {word(NORTH.length)} regions north of the equator.</>)}
+        {" "}Below: the rains arriving on a map you can replay, radar images of {word(PILOT_ORDER.length)} rice-field
+        areas, each region beside its agency's own date, and {word(C.gates.length)} checks written in advance.</p>
         <p class="snap">As published on {day(published, { year: true })}. The dates north of the equator are a snapshot on rain
         to {day(lastRain, { year: true })}; Java's come from the daily check of {day(J.run, { year: true })}.{FC.paused_since
         ? ` The daily check of Java's rain last ran on ${day(FC.paused_since, { year: true })} and is paused, so no new start dates are being recorded.`

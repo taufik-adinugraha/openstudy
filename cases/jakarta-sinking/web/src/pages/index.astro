@@ -89,11 +89,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="hero-copy">
         <span class="eyebrow">Land subsidence + flood exposure</span>
         <h1>The ground under Jakarta is moving.</h1>
-        <p>Radar interferometry from orbit measures the city sinking — and measures it
-        <b>slower than the famous numbers</b>, in different places. Over 2017–2023 the fastest
-        ground loses a few centimetres a year, and much of it is inland in the west, not on the
-        coast. This case turns that measurement into what a city, an insurer or a utility needs:
-        <b>which kelurahan, how fast, and how much of it is still moving</b>.</p>
+        <p>This dashboard maps how fast the ground moved under each of Jakarta's
+        {S?.n_ranked ?? "—"} mainland kelurahan (neighbourhoods) from
+        {S?.window?.replace("–", " to ") ?? "—"}, using a published satellite radar dataset. It
+        matters because <b>{fmtN(S?.pop_fast2)}</b> people live on ground that sank faster than
+        2 cm a year. Below: where the ground sank fastest, how low it gets if those rates simply
+        continue, who lives on the lowest ground, and how the checks came out.</p>
         <span class="stamp dim" id="hero-status">OHENHEN ET AL. 2026 · VERTICAL VELOCITY · 2017–2023 · NEGATIVE = SUBSIDENCE</span>
       </div>
       <div class="hero-hud" id="hero-hud" aria-live="off">

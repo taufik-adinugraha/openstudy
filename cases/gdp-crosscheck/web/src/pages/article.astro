@@ -114,9 +114,23 @@ const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; RESULTS · OFFICIAL GROWTH AGAINST EVIDENCE COLLECTED SEPARATELY</span>
         <h1>{S.question}</h1>
-        <p class="standfirst">{L.lead} The checks, their pass marks and the reasons that could explain each gap were fixed
-          before any comparison ran. A disagreement is reported as one, with those reasons first; none of it says an official
-          figure is wrong.</p>
+        <p class="standfirst">We asked whether BPS's official GDP growth moves with evidence of the same activity collected
+          separately. Of {V.word(S.n_checks)} checks, {V.word(S.counts.agrees)} agree, {V.word(S.counts.disagrees)} disagree
+          ({V.join(byOutcome("disagrees").map((c) => c.plain.lead))}) and {V.word(S.counts.inconclusive)} are inconclusive.
+          Neither disagreement holds up under extra tests that do not count toward the result, and neither shows that an
+          official figure is wrong. {V.Word(L.weak_agreements.length)} of the {V.word(S.counts.agrees)} agreements come from weak
+          tests that were unlikely to find a gap.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A one-off check of official figures to {X.official_latest_label}, not a monitor.
+            Checks that pair a sector with its evidence fit a line on the years before {W.excluded[0]} and test the gap from
+            {" "}{W.test_from}.</dd></div>
+          <div><dt>Why it matters</dt><dd>For anyone who relies on official growth figures, this shows how far public data
+            can test them. The sector checks reach {pc(X.covered_share)} of GDP, and services other than sea transport,
+            {" "}{pc(X.services_unmeasured_share)}, have no separate evidence.</dd></div>
+          <div><dt>What you can use</dt><dd>A way to test official figures with public data: write down the pass marks and
+            the possible reasons for a gap before comparing, then publish every outcome. The <a href={`${CASE_BASE}/plain/`}>plain-language
+            page</a> gives the same results in plain words.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span><span>Official figures to {X.official_latest_label}</span>
           <span>Rules fixed {day(M.timeline.prereg)} (commit <span class="nocase">{S.prereg_commit}</span>)</span>
@@ -564,6 +578,14 @@ const thrText = (t) => Object.entries(t).map(([k, v]) => (THR[k] ? THR[k](v) : `
       h1 { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -0.02em;
         margin: 18px 0 20px; }
       .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 44rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #252C3A); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #9AA8FF); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data); font-size: 0.74rem;
         letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
       .byline .nocase { text-transform: none; }

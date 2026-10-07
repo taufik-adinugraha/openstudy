@@ -174,10 +174,24 @@ const __gcount = `${__glossary.length} ${__glossary.length === 1 ? "term" : "ter
         <p class="eyebrow">Fire and haze · written for anyone</p>
         <h1>When the haze arrives, can anyone tell you who caused it?</h1>
         <p class="standfirst">
-          Sometimes, and less often than the confident maps suggest. Here is every smoke
-          episode this work traced, the province it blamed, and whether that blame stood
-          up to a check. <b>Pick a city.</b>
+          No model can tell you who lit the fires, and this work can only sometimes say where
+          the smoke came from. On {pct(attribution.no_attributable_source_share)} of smoky days it
+          could not name any source. And the direction it traced checked out on
+          {pct(traj.bearing.within_30)} of days, below the {pct(A.traj.bearing_target)} it set as
+          its pass mark.
         </p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A map of {P.n_episodes} smoke episodes measured in
+            {P.receptors.length} cities, and the province each was traced to. The page also tests
+            a forecast of where fires will start.</dd></div>
+          <div><dt>Why it matters to you</dt><dd>Each dry season, land burns across Sumatra and
+            Kalimantan and the smoke spreads. When it covers your city, everyone asks where it came
+            from, and a wrong answer puts the blame on the wrong place.</dd></div>
+          <div><dt>What you can do here</dt><dd>Pick a city on the map to see its episodes and
+            whether each tracing checked out. The buttons above the map show where the peat is and
+            which provinces were named most often.</dd></div>
+        </dl>
+        <p class="standfirst"><b>Pick a city.</b></p>
       </section>
 
       <section class="mapwrap" id="viz">
@@ -801,6 +815,14 @@ const __gcount = `${__glossary.length} ${__glossary.length === 1 ? "term" : "ter
         padding: 1.1rem 1.3rem; margin: 0 0 1.8rem; }
       .output p { margin: 0 0 0.7rem; font-size: 1.04rem; }
       .output p:last-child { margin-bottom: 0; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #2C2724); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #E2569E); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .callout p { margin: 0; font-size: 1.02rem; }
       .bar .home { font-family: "IBM Plex Sans", sans-serif; font-weight: 600;
         font-size: 0.9rem; letter-spacing: 0.02em;   /* matches .brand on the site pages */

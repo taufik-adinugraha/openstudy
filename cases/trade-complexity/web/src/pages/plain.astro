@@ -139,11 +139,23 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="eyebrow">What a country can make next · written for anyone</p>
         <h1>What could Indonesia make next, and why is the shortlist bananas and T-shirts?</h1>
         <p class="standfirst">
-          Every government wants to move up: stop selling the raw thing, start selling
-          the made thing. Indonesia has already done it once, with nickel. Ask what it
-          could add next and the answer is a list of products with a shape nobody
-          planning an industry wants to see. <b>Pick one and look.</b>
+          Mostly simple things. A country usually learns to make products close to what it
+          already makes, and for Indonesia the closest are cassava, bananas, raw cocoa beans,
+          cotton T-shirts and unmilled rice. Of the {F.nCandidates} products it is nearest to
+          selling, only {F.nBoth} are both within easy reach and hard to make.
         </p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A chart of the {F.nCandidates} products Indonesia is closest
+            to selling competitively, using trade data for {F.vintage}. Each dot is placed by how many
+            similar things Indonesia already makes and how hard the product is to make.</dd></div>
+          <div><dt>Why it matters to you</dt><dd>Indonesia is trying to sell made goods instead of raw
+            materials, as it did with nickel. Its easiest next steps lead to simple products, and
+            harder ones need new skills and suppliers built first.</dd></div>
+          <div><dt>What you can do here</dt><dd>Search or tap any product to see how close it is to
+            what Indonesia already makes, how hard it is to make, and how much the world buys each
+            year. Copy the page link to share it.</dd></div>
+        </dl>
+        <p class="standfirst"><b>Pick one and look.</b></p>
       </section>
 
       {/* The plot is the page. Circles are server-rendered at build-time positions;
@@ -1015,6 +1027,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       .output p { margin: 0 0 0.75rem; font-size: 1.04rem; }
       .output p:last-child { margin-bottom: 0; }
       .output .turn { padding-top: 0.75rem; border-top: 1px solid var(--hairline, #242B36); }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #242B36); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #D9722C); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .callout { border-left: 3px solid var(--accent, #D9722C);
         background: rgba(255, 255, 255, 0.03); padding: 1rem 1.2rem; margin: 1.9rem 0; }
       .callout.warn { border-left-color: var(--alert, #E08B54); }

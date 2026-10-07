@@ -140,13 +140,24 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · EL NIÑO AND INDONESIA'S RICE</span>
         <h1>El Niño and Indonesia's rice: late rains, and what the regency records can show</h1>
-        <p class="standfirst">A warm Pacific delays the rains on Java; that link passes its pre-registered
-        check on {seasons.length} seasons of rainfall. In {EVENT}, the last strong El Niño, the typical West or
-        East Java regency's main harvest came about a week late, less than the check required and not in step
-        with the rain's delay, and within that year the regencies whose rains came later did not harvest a
-        smaller area. The harvest outlook fails its backtest. The {O.season} rain-onset outlook is published as
-        a test to be scored: this season's July–September Niño 3.4 is {fix(NB.psl.excess_over_max, 2)} °C above the
-        highest value since {first} in the index the lines were fitted on, so its dates are untested.</p>
+        <p class="standfirst">We tested whether El Niño makes Indonesia's rice harvest smaller, or only later. A
+        warm Pacific delays the rains on Java: that check passed on {seasons.length} seasons of rainfall. But in
+        {EVENT}, the last strong El Niño, the typical West or East Java regency harvested about a week late,
+        short of the {word(th("G-K2").weeks_late)} weeks the timing check required. Within that year, regencies
+        with later rains did not harvest a smaller area, but this comparison cannot see a fall shared by all of
+        Java.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>The data, method and results of {word(C.total)} checks on El Niño and
+            Indonesia's rice, each fixed before its result was seen. The January–April harvest forecast did
+            worse than a {word(g4.climatology_years)}-year average, so none is issued.</dd></div>
+          <div><dt>Why it matters</dt><dd>El Niño is back, and it is thought to delay and shrink the main rice
+            harvest on Java and Bali, which grow {pct(g4.java_share)} of Indonesia's rice. These checks show what
+            public records can and cannot confirm.</dd></div>
+          <div><dt>What you can use</dt><dd>Each check's rule as committed, and this season's rain-onset dates
+            for {O.regencies} regencies, issued {ISSUED}, as a
+            <a href={`${CASE_BASE}/data/outlook_2026_27.csv`}>table</a>. The dates go beyond the record, so they
+            are untested until the rains come.</dd></div>
+        </dl>
         <div class="byline">
           <span>Analysis: Taufik Adi Nugraha (openstudy.id)</span>
           <span>Fingerprint {S.freeze.short}, {day(S.freeze.frozen.slice(0, 10), { year: true })} (UTC)</span>
@@ -659,6 +670,14 @@ const DESC = `${Word(C.total)} pre-registered checks on El Niño and Indonesia's
       .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--accent); }
       h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4.6vw, 2.8rem); line-height: 1.12; letter-spacing: -0.02em; margin: 16px 0 18px; }
       .standfirst { font-size: 1.1rem; margin: 0 0 22px; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #222D3A); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #4DA6FF); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data); font-size: 0.74rem;
         letter-spacing: 0.06em; color: var(--ink-muted); text-transform: uppercase; }
       .abstract { margin: 32px 0; padding: 24px 26px; border: 1px solid var(--hairline); border-left: 3px solid var(--accent);

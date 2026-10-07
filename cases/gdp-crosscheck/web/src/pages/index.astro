@@ -101,7 +101,12 @@ const day = (s) => `${+s.slice(8, 10)} ${MON[+s.slice(5, 7) - 1]} ${s.slice(0, 4
       <section class="hero wrap">
         <p class="eyebrow">Official growth · evidence collected separately · checks fixed in advance</p>
         <h1>{S.question}</h1>
-        <p class="lead">{L.sentences[0]} {L.sentences[1]}</p>
+        <p class="lead">This dashboard compares BPS's figures for Indonesia's GDP growth with evidence of the same activity
+          collected separately, such as factory output, port cargo and electricity delivered. If you rely on official growth
+          figures, it shows how well they match that evidence: of {V.word(S.n_checks)} checks, {V.word(S.counts.agrees)}
+          {" "}agree, {V.word(S.counts.disagrees)} disagree ({V.join(C.filter((c) => c.outcome === "disagrees").map((c) => c.plain.lead))})
+          and {V.word(S.counts.inconclusive)} cannot tell. Below: ships calling at Indonesia's ports week by week, then each
+          check with the reasons a gap could arise, and what the data cannot show.</p>
         <PortsHero mode="full" />
         <p class="lead sub">{L.sentences[2]} {L.sentences[3]}</p>
         <p class="lead sub">{M.shared_source.text} None of these checks says an official figure is wrong.</p>

@@ -347,11 +347,25 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="eyebrow">Greater Jakarta on public transport · written for anyone</p>
         <h1>How much of the city can you reach from home in an hour?</h1>
         <p class="standfirst">
-          Not how far — how much. Every office, shop and factory floor in Greater
-          Jakarta, and the share of it you could actually get to by bus, minibus or
-          train on a weekday morning. The answer depends enormously on which front door
-          you start from. <b>Find yours.</b>
+          Very little. In an hour by bus, minibus or train, the typical resident of Greater
+          Jakarta can reach {pc(F.median_share, 2)} of the region's workplaces, measured by
+          floor space. Inside DKI Jakarta the typical share is {pc(F.dki_median, 1)}; in Bogor,
+          Depok, Tangerang and Bekasi it is {pc(F.bodetabek_median, 3)}.
         </p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A map of every neighbourhood in Greater Jakarta, coloured
+            by how much of the region's workplace floor space you could reach from it, using the
+            published bus and train timetables for a weekday morning.</dd></div>
+          <div><dt>Why it matters to you</dt><dd>On buses and trains, where you live decides what
+            you can reach. In the poorest fifth of the region,
+            {pc(QT[QT.length - 1].zero_share, 1)} of neighbourhoods reach essentially no
+            workplaces in an hour, against {pc(QT[0].zero_share, 1)} in the best-off
+            fifth.</dd></div>
+          <div><dt>What you can do here</dt><dd>Search for your neighbourhood or tap it on the map
+            to see what it reaches in {CLOCKS[0]}, {CLOCKS[1]} or {CLOCKS[2]} minutes, what the
+            trains add, and the nearest hospital. Copy the page link to share it.</dd></div>
+        </dl>
+        <p class="standfirst"><b>Find your neighbourhood below.</b></p>
       </section>
 
       {/* The map is the page. Paths are server-rendered and coloured for the opening
@@ -1617,6 +1631,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       }
       .output p { margin: 0 0 0.75rem; font-size: 1.04rem; }
       .output p:last-child { margin-bottom: 0; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #272C36); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #E4562E); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .callout {
         border-left: 3px solid var(--accent, #E4562E); background: rgba(255, 255, 255, 0.03);
         padding: 1rem 1.2rem; margin: 1.9rem 0;

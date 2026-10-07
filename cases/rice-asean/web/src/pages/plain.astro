@@ -34,6 +34,13 @@ const signed = (x: number, d = 2) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${fix(M
 const J = M.java;
 const jBegun = J.available ? (J.status.onset || 0) + (J.status.onset_provisional || 0) : 0;
 const [N0, N1] = M.normal_period;
+// the opening: this year's start north of the equator against the usual date, in whole days per region
+const lateBy = NORTH.map((r) => M.north[r].rules.country).filter((c: any) => c.region_onset != null)
+  .map((c: any) => Math.round(c.region_onset_days - c.normal_days));
+const [lateLo, lateHi] = [Math.min(...lateBy), Math.max(...lateBy)];
+const northVsUsual = lateLo > 0 ? `${lateLo} to ${lateHi} days later than usual`
+  : lateHi < 0 ? `${-lateHi} to ${-lateLo} days earlier than usual`
+  : `between ${-lateLo} days earlier and ${lateHi} days later than usual`;
 const vsUsual = (c: any) => {
   const d = Math.round(c.region_onset_days - c.normal_days);
   return d === 0 ? "on the usual date" : `${Math.abs(d)} days ${d > 0 ? "later" : "earlier"} than usual`;
@@ -114,7 +121,7 @@ const limits = [
 ];
 const opsRating = OPS.verdict === "feasibility only" ? `The site rates this case "${OPS.verdict}": it shows the method can be done, not that it is ready to guide decisions.` : `The site's readiness rating for this case is "${OPS.verdict}".`;
 
-const rendered = [C.answer, mapCaption, thaiNote, "not started", "provisional (rests on preliminary rain)",
+const rendered = [mapCaption, thaiNote, "not started", "provisional (rests on preliminary rain)",
   NORTH.map((r) => [regionLine(r), rulePlain(r), agencyLine(r)]), C.answer_parts.enso, planting, radarLine, cnnLine,
   oneSatLine, satLine, agencyLines, limits, C.plain_outcome_note, fixLine, OPS.scope, OPS.blocker, OPS.needs, opsRating];
 const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 3)), rendered),
@@ -151,7 +158,24 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
         <div class="hero">
           <p class="eyebrow">Rice and the rains · {word(S.order.length)} regions of Southeast Asia</p>
           <h1>{S.question}</h1>
-          <p class="output">{C.answer}</p>
+          <p class="output">
+            {lateBy.length > 0 && (<>This year the rains started {northVsUsual} in {lateBy.length === NORTH.length ? "the" : `${word(lateBy.length)} of the`} {word(NORTH.length)} regions north of the equator, by our measure from satellite rain.</>)}
+            {" "}{J.available && (jBegun === 0
+              ? (J.prelim_through < J.normal
+                ? (<>On Java they usually start around {day(J.normal)}, so it is too early to tell: our data end on {day(J.prelim_through, { year: true })}.</>)
+                : (<>On Java they had not started by {day(J.prelim_through, { year: true })}, later than the usual {day(J.normal)}.</>))
+              : (<>On Java, where they usually start around {day(J.normal)}, they had started in {jBegun} of {J.regencies} {R("java").unit_words} by {day(J.prelim_through, { year: true })}.</>))}
+            {" "}Planting does not clearly move with the rains.
+          </p>
+          <dl class="glance">
+            <div><dt>What this is</dt><dd>A map of how early or late this year's rains started in each district of
+              {" "}{word(S.order.length)} rice regions. It also asks whether the rains come later after a warm Pacific, and
+              whether planting follows them.</dd></div>
+            <div><dt>Why it matters to you</dt><dd>After a warm Pacific (El Niño), the rains here have tended to start
+              later. But a late start does not have to delay planting: much of this rice is irrigated.</dd></div>
+            <div><dt>What you can do here</dt><dd>Find your area on the map: its colour shows how early or late this
+              year's rains started there. On a computer, point at a district to see its start date.</dd></div>
+          </dl>
         </div>
 
         <HeroRains H={HR} idp="plain-rains" compact thaiNote={thaiNote} caption={mapCaption} />
@@ -291,6 +315,14 @@ const __glossary = localGlossary(glossaryFor(__src.slice(__src.indexOf("\n---", 
       h2 { font-family: "Newsreader", Georgia, serif; font-weight: 600; font-size: 1.5rem; line-height: 1.25; margin: 2.4rem 0 0.7rem; }
       p { margin: 0 0 1rem; font-size: 1.04rem; }
       .output { font-size: 1.12rem; line-height: 1.55; border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #242C36); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #E9C46A); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .plainlist { padding-left: 1.2rem; margin: 0 0 1rem; }
       .plainlist li { margin: 0 0 0.6rem; }
       .limits ul { padding-left: 1.2rem; margin: 0 0 1rem; }

@@ -510,13 +510,26 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       <div class="masthead">
         <span class="eyebrow">METHODS &amp; VALIDATION · TRANSIT ACCESS AND URBAN EQUITY</span>
         <h1>Does an hour of transit measure Jakarta's inequality?</h1>
-        <p class="standfirst">A stress test of a cumulative-opportunity accessibility model of
-        Jabodetabek — {nf(A.origins)} kelurahan, {nf(A.destinations)} destination cells,
-        {A.feeds.transjakarta_routes + A.feeds.rail_routes} routed transit lines. The routing is
-        sound and the ordering it produces survives everything we threw at it. Almost every
-        headline built on top of that ordering is a property of the sixty-minute boundary, the
-        study area, the footprint proxy or the reporting unit — and the one distributional claim
-        the case could not make, we make here.</p>
+        <p class="standfirst">We tested this case's measure of how much of Greater Jakarta's
+        job-dense floorspace each neighbourhood can reach by public transport in an hour. Its
+        ranking of places holds up under every test; the size of the gaps between them does not.
+        Median access in DKI Jakarta is {cut60.ratio.toFixed(0)} times that in the rest of the
+        region at {cut60.cutoff} minutes, but {cut30.ratio.toFixed(0)} times at {cut30.cutoff}.
+        All times are scheduled, not observed, and cover only buses and trains, which carry a
+        minority of the region's trips.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A check of the access measure behind this case's dashboard:
+            {PLAIN.checks.length} tests, set before they were run, on its travel times from
+            {nf(A.origins)} neighbourhoods, with published studies as benchmarks.</dd></div>
+          <div><dt>Why it matters</dt><dd>Measures like this are used to say who a transport network
+            leaves out. Here, {pct(worstQ.zero_share, 0)} of neighbourhoods in the poorest fifth
+            reach no measured job-dense floorspace in an hour, against {pct(bestQ.zero_share, 0)}
+            in the least poor.</dd></div>
+          <div><dt>What you can use</dt><dd>A reporting rule for any access figure: give it at
+            several time limits, for the city and the region, and beside what straight-line
+            distance alone predicts. The <a href={`${CASE_BASE}/plain/`}>plain-language page</a>
+            maps the neighbourhoods that are poor and cut off.</dd></div>
+        </dl>
         <div class="byline">
           <span>openstudy.id</span><span>Routed {A.window.date} {A.window.from}–{A.window.to}</span>
           <span>{nf(A.origins)} origins · {A.cutoffs.join("/")} min</span>
@@ -1250,6 +1263,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       h1 { font-family: var(--font-display); font-size: clamp(1.85rem, 5vw, 3.1rem); line-height: 1.1;
         letter-spacing: -0.02em; margin: 18px 0 20px; }
       .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #272C36); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #E4562E); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .byline { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: var(--font-data);
         font-size: 0.74rem; letter-spacing: 0.08em; color: var(--ink-muted); text-transform: uppercase; }
 

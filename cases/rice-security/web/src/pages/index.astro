@@ -415,13 +415,16 @@ const CAL = __v.calibrated?.kabupaten_r2 == null ? "—" : __v.calibrated.kabupa
             <em style="font-style:normal;color:var(--accent)">The radar watched it arrive.</em>
           </h1>
           <p class="lede" style="font-size:0.98rem">
-            Java's rice grows through the monsoon, under cloud — exactly what optical satellites
-            cannot see through. Radar can, and the crop calendar is written into the signal: the
-            field is <b style="color:var(--phen-flood)">flooded</b> and backscatter collapses; the
-            canopy <b style="color:var(--phen-veg)">tillers</b> and it climbs; it
-            <b style="color:var(--phen-peak)">peaks at heading</b>; the crop is
-            <b style="color:var(--phen-harvest)">cut</b> and it drops.
-            <b style="color:var(--ink)">Drag the probe.</b>
+            This dashboard shows the rice crop in six of Java's largest rice regencies from
+            {(S?.vintages?.sentinel1?.window?.[0] ?? "—").slice(0, 4)} to {sarLast.slice(0, 4)}, as a
+            radar satellite saw it through monsoon cloud. It matters because the official count comes
+            out about two months after the harvest: radar sees the harvest sooner, but found only
+            <b>{S?.review ? `${(S.review.recall_extent * 100).toFixed(0)}%` : "—"}</b> of the rice
+            fields in {S?.review?.year ?? "—"}, so it shows roughly when, not how much.
+            <b style="color:var(--ink)">Drag the probe</b> onto a field to see its radar signal dip
+            when it is <b style="color:var(--phen-flood)">flooded</b>, climb as the rice
+            <b style="color:var(--phen-veg)">grows</b> and drop when it is
+            <b style="color:var(--phen-harvest)">cut</b>.
           </p>
 
           <div class="curious">

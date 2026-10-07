@@ -221,6 +221,9 @@ const __glossary = glossaryFor(
 // is a 404 on all ten cases. BASE_URL carries no trailing slash in these apps, hence
 // the strip.
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August",
+  "September", "October", "November", "December"];
+const ymLong = (ym: string) => `${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 ---
 
 <html lang="en" data-case="nightlights" data-theme="dark">
@@ -269,11 +272,23 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="eyebrow">Indonesia after dark · written for anyone</p>
         <h1>Is your night getting brighter?</h1>
         <p class="standfirst">
-          A satellite photographs Indonesia on every clear night and records how much
-          light escapes upwards. That is not a guess about wealth or about power lines —
-          it is the thing itself, measured. Across the country that light has almost
-          doubled. <b>Find your regency.</b>
+          Probably, yes. Seen from space, {C.n_up} of Indonesia's {P.n_regencies} regencies are
+          getting brighter at night. Across the country, night light grew about
+          {C.national_pct.toFixed(0)}% a year from {ymLong(P.firstMonth)} to {ymLong(P.latestMonth)}, and ended
+          {C.national_ratio} times as bright as it started.
         </p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A map of the light that goes up into the night sky from every
+            regency in Indonesia, built from NASA's monthly night-light images. It measures light, not
+            wealth or who has electricity.</dd></div>
+          <div><dt>Why it matters to you</dt><dd>Light escaping into the night sky is light pollution,
+            and this satellite measures it. In {C.n_fast} regencies it is growing more than
+            {BK.change[4]}% a year, and lamps put up now will stay for decades.</dd></div>
+          <div><dt>What you can do here</dt><dd>Search for your regency, or tap it on the map, to see how
+            bright its nights are and how fast that is changing. Copy the page link to share
+            it.</dd></div>
+        </dl>
+        <p class="standfirst"><b>Find your regency.</b></p>
       </section>
 
       {/* The map is the page. Server-rendered paths, coloured by three pre-computed
@@ -1232,6 +1247,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         padding: 1.1rem 1.3rem; margin: 0 0 1.9rem; }
       .output p { margin: 0 0 0.75rem; font-size: 1.04rem; }
       .output p:last-child { margin-bottom: 0; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--rule, #1b2733); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #35C6E0); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       .callout { border-left: 3px solid var(--accent, #35C6E0);
         background: rgba(255,255,255,0.03); padding: 1rem 1.2rem; margin: 1.9rem 0; }
       .callout.warn { border-left-color: var(--alert, #F26D5B); }

@@ -11,6 +11,7 @@ import S from "../data/summary.json";
 import C from "../data/checks.json";
 import E from "../data/estimates.json";
 import H from "../data/hero.json";
+import AR from "../data/article.json";
 import Pill from "../components/Pill.astro";
 import HeroMap from "../components/HeroMap.astro";
 import { f, pc, n, word, Word, of, join, UG } from "../lib/fmt.js";
@@ -30,6 +31,10 @@ const rows = g1.per_city.filter((c) => c.n);
 const neither = rows.filter((c) => c.rmse_m1 >= c.rmse_m0 && c.rmse_m2 >= c.rmse_m0).map((c) => c.city);
 const first = S.first_run_record;
 const g1first = first?.gates.find((g) => g.id === "G-A1");
+const g8 = BY["G-A8"];
+const hdM1 = AR.high_days.pooled.m1;
+// the same city the level sentence names (export_web.py picks Hanoi, else the first row)
+const lvl = AR.level.find((x) => x.city === "Hanoi") ?? AR.level[0];
 const unscored = E.points.filter((p) => !p.monitor).map((p) => p.city);
 const rungKeys = ["m0", "m1", "m2"];
 const plainWhat = { m0: "GEOS-CF's own number at the monitor's grid cell, with no learning.", m1: R.m1.what, m2: R.m2.what };
@@ -71,8 +76,19 @@ const DESC = A.desc;
       <section class="hero">
         <p class="eyebrow">Air pollution in Southeast Asian cities · written for anyone</p>
         <h1>{S.question}</h1>
-        <p class="standfirst"><b>{A.opener}</b> {A.part1}</p>
-        <p class="standfirst sub">{A.part2} {A.tally}</p>
+        <p class="standfirst"><b>{A.opener}</b> A simple correction of NASA's air model cut its daily error in
+          {" "}{of(m1.cities_lower, m1.cities)} cities it had never seen, by {pc(m1.median_skill)} in a typical city. But it
+          cannot yet say how sure it is, and it caught only {pc(hdM1.hit_rate)} of the {g8.plain.short}.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A test of whether Thailand's air monitors can teach a model to estimate each day's
+            fine-particle pollution (PM2.5) in {word(S.n_cities)} other cities: {join(S.cities)}.</dd></div>
+          <div><dt>Why it matters to you</dt><dd>Fine particles are small enough to be breathed deep into your lungs. NASA's
+            air model, GEOS-CF, gives a number for every place, but in {lvl.city} it read {f(lvl.ratio, 1)} times what the
+            monitors measured, on average.</dd></div>
+          <div><dt>What you can do here</dt><dd>Find your city in the table below to see how far off each model's daily
+            number typically was. Words you may not know are explained at the end of the page.</dd></div>
+        </dl>
+        <p class="standfirst sub">{A.tally}</p>
         {g1first && g1first.changed && (
           <p class="standfirst sub">This answer follows a correction to the input data, <a href="#correction">explained below</a>. Before
             it, the same test {g1first.words.plain}.</p>
@@ -230,6 +246,14 @@ const DESC = A.desc;
       h2 { font-size: 1.45rem; line-height: 1.22; font-weight: 700; margin: 2.7rem 0 0.7rem; text-wrap: balance; }
       .standfirst { font-size: 1.2rem; line-height: 1.6; margin: 0 0 1rem; }
       .standfirst.sub { font-size: 1.06rem; color: var(--ink-muted); margin-bottom: 1.2rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #FF8A65); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
       p, li { font-size: 1.08rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
       p b, li b { color: var(--ink); font-weight: 600; }
       p.small { font-size: 0.9rem; color: var(--ink-muted); }
