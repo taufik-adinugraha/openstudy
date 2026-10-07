@@ -49,7 +49,7 @@ The region already forecasts floods, but in pieces. National services forecast r
 - **Flash floods are the hardest case.** Better rain forecasts have stretched flash-flood lead times to about six hours, but unknown future rain remains the largest source of error {HAPUARACHCHI11}. Flash floods have become Malaysia's most frequent natural disaster {MAQTAN22}. The Flash Flood Guidance System already serves more than 60 countries {GEORGAKAKOS22}, including Southeast Asia through the regional centre led by Viet Nam {SEAFFGS22}.
 - **AI agents are beginning to enter early warning.** A 2026 report for the UN's Early Warnings for All initiative describes China's MAZU AI agent for multi-hazard early warnings, and calls for human oversight of life-safety decisions {EW4ALLAI}.
 
-The gap is not the lack of a flood forecast: AI forecasts already cover the region, and this project builds its own only to test them against the existing ones at the agencies' gauges, keeping whichever does best at each station. The gap is integration: one system that brings the scattered pieces together, with one chain from the season ahead to the hours before a flood, tested in the open in each basin. It is also prevention, by watching the rivers and forests that shape floods, and the work that turns forecasts into action, checked, explained and signed by the agencies' own forecasters."""))
+The gap is not the lack of a flood forecast: AI forecasts already cover the region, and this project builds its own only to test them against the existing ones at the agencies' gauges, keeping whichever does best at each station. The gap is integration: one system that brings the scattered pieces together, with one chain from the season ahead to the hours before a flood, tested in the open in each basin. It is also prevention, by watching the rivers and forests that shape floods, and the work that turns forecasts into action, checked, explained and signed by the agencies' own forecasters. Section 4 explains how the project joins the pieces."""))
 
 S.append(("objectives", """## 3. Objectives and research questions
 
@@ -76,13 +76,96 @@ S.append(("objectives", """## 3. Objectives and research questions
 | RQ5. Can satellites detect the channel changes that raise flood levels, and how does forest loss change runoff and flood peaks in model experiments? | Check flagged and randomly chosen river stretches in the field; run a hydrological model with past and present land cover |
 | RQ6. Do AI agents make forecasters' work faster and more reliable? | Forecasters work through replays of past floods with and without the agents, in random order; compare errors caught and time to a signed release |"""))
 
-S.append(("framework", """## 4. Framework: from rain to harm, and where the system acts
+S.append(("framework", """## 4. How the project joins the scattered pieces
+
+The pieces of flood early warning exist, but different bodies hold them, on different terms (Section 2). This section explains how the project joins them: the chain the system acts on, where each piece comes from, how the pieces become one record, what happens if a source is closed, what the project reuses and what it builds, and how AI agents take on work that now falls on people.
+
+### 4.1 From rain to harm, and where the system acts
 
 Rain becomes harm in a chain (Figure 2). Monsoon rains, storms and typhoons fall on a catchment. What the land cannot absorb runs off into the rivers. When a river carries more than its channel can hold, water spreads past its banks and reaches homes, farms, schools and roads.
 
 @@FIG2@@
 
-The system acts on this chain in two ways. It forecasts three links: the rain (when the season starts, and the rain one to ten days ahead), the river levels (one to seven days ahead), and where and when the flood will reach. It also watches two links that people can change: the forests and land that affect how much rain runs off, and the river channels that decide how much water they can carry. Each forecast and each change it reports supports a decision by the agencies: preparing for the season, guarding forests, clearing channels, and warning and moving people before the water arrives."""))
+The system acts on this chain in two ways. It forecasts three links: the rain (when the season starts, and the rain one to ten days ahead), the river levels (one to seven days ahead), and where and when the flood will reach. It also watches two links that people can change: the forests and land that affect how much rain runs off, and the river channels that decide how much water they can carry. Each forecast and each change it reports supports a decision by the agencies: preparing for the season, guarding forests, clearing channels, and warning and moving people before the water arrives.
+
+### 4.2 Where each piece comes from
+
+Most pieces are open. Weather centres, space agencies and research groups publish them free of charge, and the project takes each one from its official service. The pieces the agencies hold are fewer but central: above all, the river levels at their warning stations, which no open source replaces. Table 1 lists each piece, who holds it, on what terms, and what the project does if it cannot get it.
+
+**Table 1. Where each piece comes from, and what we do without it**
+
+| Piece | Who holds it | Terms | If we cannot get it |
+| --- | --- | --- | --- |
+| Rain forecasts, up to 15 days ahead | ECMWF (its ensemble and its machine-learning model) and NOAA | Open and free, including for commercial use {ECMWFDATA, NOAAGFS} | Always available |
+| The season ahead | ECMWF and the EU's Copernicus Climate Change Service | Seasonal forecasts are open, under a CC BY licence since July 2025 {CDSCCBY}. ECMWF data beyond its free set may carry service charges {ECMWFDATA} | If charges apply and cannot be met, onset forecasts rely on the seasonal forecasts and sea temperatures |
+| Rain that has fallen | Satellites: NASA (IMERG) and CHIRPS. Rain gauges: the agencies | Satellite rain is free {GPMPOLICY, CHIRPSPAGE}. Gauge data come by agreement: in Indonesia, BMKG's online service gives monthly data for the last two years, and finer data are requested, with fees set by government regulation {BMKGFAQ, BMKGTARIF} | Satellite rain alone, which is weak on daily amounts (Table 4); rain forecasts are then scored against satellite rain |
+| River levels at the warning stations | The agencies | By agreement, with live feeds during the trials | No open source replaces them (Section 4.4) |
+| Global river forecasts | Copernicus (GloFAS) and Google (Flood Hub) | GloFAS is free to reproduce, adapt and combine with other data {CEMSFLOODSLIC}. Google offers Flood Hub data to researchers and experts through an API {GOOGLEFF} | GloFAS alone serves as the global benchmark |
+| Past river records | The Global Runoff Data Centre (GRDC) | Free for research only, and not to be passed on {GRDCPOLICY}. Its records for Indonesia end in 2010, and for Viet Nam in 1994 {GRDCSTATS} | The river-level model learns from the agencies' records alone |
+| Water levels from space | NASA and the French space agency CNES (the SWOT satellite) | Open, with no period of exclusive access {NASAOPEN} | Always available, but only for rivers wider than about 100 m {FU24} |
+| Dam releases | Dam operators | By agreement | No forecasts are given below the dams (Section 10) |
+| Flooded areas | Sentinel-1 radar and Copernicus Global Flood Monitoring (EU) | Free, full and open {SENTINELLEGAL} | Always available |
+| River channels and forests | Sentinel-1 and Sentinel-2 (EU), Landsat (United States), global forest-change maps | Free and open {SENTINELLEGAL, LANDSATL2, GFCDL} | Always available |
+| Terrain and soil | The Copernicus elevation model and FABDEM; ERA5-Land, which includes soil moisture. Surveyed river cross-sections: the agencies | The elevation model is free {COPDEMLIC}; FABDEM only for non-commercial use {FABDEMREADME}; ERA5-Land is open {CDSCCBY}. Surveys come by agreement | Global elevation models, which can be off by about 2.9 m under forest {HAWKER22}; flood maps there are labelled as less certain |
+| People and past floods | WorldPop population maps; the agencies' disaster records | WorldPop is open {WORLDPOPHUB}. Disaster records come by agreement | Population maps, and the events reported by the AHA Centre {AHADMA} |
+
+### 4.3 How the pieces become one record
+
+Joining the pieces is routine work, done the same way every day:
+
+1. **Collected automatically.** Each open source is fetched from its official service as soon as it is published. The agencies' data arrive through a feed agreed with each agency.
+2. **Put on one map and one clock.** Every input is tied to the same river network and basin boundaries, and each warning station to its stretch of river. Times are stored in one standard (UTC) and shown in local time, and units are converted to one set. Every value keeps its source, its version and the time it arrived.
+3. **Checked as it arrives.** The data steward (Section 5.1) flags late or missing files, stuck gauges and readings out of place. It never drops a reading.
+4. **Kept as it was known.** Forecasts are stored as issued, and every input with the time it arrived. Any past day can then be re-run with only what was known on that day. This keeps the tests on past years honest, and lets anyone trace a release back to its sources.
+
+Every part of the system, from the forecast models to the AI agents, works from this one record. The agencies' data stay where the agencies and the law require (Section 5.5).
+
+### 4.4 If a source is closed
+
+- **Most of the chain needs no one's permission.** Rain and season forecasts, satellite rain, radar flood maps, satellite images of rivers and forests, terrain and population maps are all open (Table 1). With them alone, the project can map floods, watch rivers and forests, forecast the season, and score the global forecasts.
+- **Three things need the agencies:** the river levels at their warning stations; the rain gauges, dam releases and river surveys that sharpen the forecasts; and the forecasters who sign each release. No open source replaces the station records. The global archive of river records cannot be passed on, and for these two countries it ends in 2010 and 1994 {GRDCPOLICY, GRDCSTATS}. GloFAS's data centre collects live gauge readings only for Europe; for the rest of the world it focuses on historical records {HDCC25}.
+- **Sharing is made easy, and worth it.** The agencies' data can stay in their own country, only results they approve are published, and any fees are agreed at the start. Viet Nam's law allows its public hydro-meteorological units to sign contracts and partnerships with organisations at home and abroad to provide hydro-meteorological services {VNLAW90}. In return, each agency gets its own data checked and joined with every open source, and its forecasts scored station by station.
+- **If a basin's data are not agreed by the end of June 2027,** the basin is replaced (Section 6.1).
+- **If no agency in a country agrees,** the work there goes on without station forecasts: flood maps, the river and forest watch, the season outlook, and a scorecard of the global forecasts against water levels measured from space on the larger rivers {FU24}. The project then delivers less, and the call's mid-term review on 1 April 2028 decides whether it continues {ASTIF}.
+- **Before agreements are signed,** the river-level model is trained and tested on records open to research, such as GRDC's 235 stations in Thailand, extended to 2025 in June 2026 {GRDCNEWS26}. Under GRDC's terms, the scores are published and the records are not {GRDCPOLICY}.
+
+### 4.5 What the project reuses, and what it builds
+
+The project does not rebuild what others already do well. It reuses those services, and builds only what is missing (Table 2).
+
+**Table 2. What the project reuses and what it builds**
+
+| Part | Who does it today | What the project does |
+| --- | --- | --- |
+| Global weather forecasts | ECMWF and NOAA | Reuses them, corrects them for each basin, and scores them against gauges |
+| Global river forecasts | GloFAS and Google's Flood Hub | Reuses them as inputs and as benchmarks, corrects them with local gauges, and passes on whichever forecast scores best at each station |
+| Flood maps after the event | Copernicus Global Flood Monitoring | Reuses them to check forecasts, and adds forecasts of where water will reach before it does |
+| Forest-loss maps | Global maps and radar alerts {HANSEN13, RADDWUR} | Reuses them, and estimates what loss upstream means for floods in each basin |
+| Warnings to the public | The agencies, through their own channels (Section 2) | Leaves them as they are: the system issues no warnings |
+| One chain from the season ahead to the hours before a flood, tested in each basin | We found none (Section 2) | Builds it |
+| A record, station by station, of how often warnings were right, missed or false | We found none published in ASEAN | Builds it, with the agencies' consent |
+| A satellite watch of river channels for flood risk | Thailand maps water hyacinth so that agencies can dredge {GISTDA25}. We found no service that tracks channel changes for flood risk | Builds it |
+| Recent forest loss as a sign of rising flood risk | We found no flood service in the region that uses it | Builds it |
+| Checked, explained guidance for the duty forecaster, with its record | We found no alert in the region that comes with its record | Builds it, with AI agents (Section 5) |
+| Answers to staff questions from the forecasts' own record | We found no flood service in ASEAN that offers them | Builds it |
+
+### 4.6 How AI agents ease today's work
+
+Joining the pieces is not only a data task. Today, much of the collecting, checking and comparing falls on agency staff while a flood builds. AI agents can take on that work, so that the forecaster's time goes to the decision (Table 3). Section 5 describes each agent.
+
+**Table 3. What is hard today, and what the agents do**
+
+| What is hard today | What the agents do | Who decides |
+| --- | --- | --- |
+| Data are scattered and do not match. ASEAN reports "sectoral scattered data, and data mismatch" {ASCC25}, and the UN's Early Warnings for All plan counts "fragmentation and gaps in water and climate data" among the biggest challenges {EW4ALLPLAN} | The data steward collects every source into one record, on one map and one clock (Section 4.3) | Agency staff see every source in one place |
+| Sensors fail in known ways: readings stuck at zero, sudden jumps, gaps {LEIGH19} | The data steward flags doubtful readings as they arrive, and never drops them | The forecaster sees every flag |
+| Forecasts disagree, and more forecasts do not always lead to timely action {ASEANAA22}. Satellite rain products disagreed most at typhoon peaks {ARYASTANA22} | The analyst drafts one guidance per basin: what each forecast says against the agency's warning levels, which one has scored best at that station, and how sure it is. The alert agent sends signed guidance to the designated staff | The duty forecaster signs, changes or stops it |
+| No one can see how often warnings came true. We found no service in ASEAN that publishes it station by station (Section 2). In a trial in India, trust in alerts grew as they became more accurate {JAGNANI24} | The auditor panel scores every forecast against what happened, and every release carries its record | The agency decides what is published |
+| Warnings that come too often lose their force {LECLERC15} | Each agency sets which items its staff receive, and how many | The agency |
+| AI can state things that are false | Four safeguards check every release, the last being the agency's forecaster (Section 5.4) | The forecaster |
+| Staff questions and regular reports add to the forecasting team's work | The assistant answers staff questions from signed releases, in English; the report writer drafts weekly, monthly and season reports | A person signs every report |
+
+The agents do not replace the forecasters. They take on the collecting, checking, comparing and drafting. Whether that makes the work faster and more reliable is tested with forecasters on replays of past floods (RQ6)."""))
 
 S.append(("ecosystem", """## 5. The AI ecosystem: agents that check, explain and deliver
 
@@ -180,9 +263,9 @@ Data agreements must be signed by the end of June 2027; a basin without them is 
 
 ### 6.2 Data
 
-Open data are free; the agencies' data are used under agreements, which may carry fees, and are processed where the agencies require. Global archives of river records cannot be passed on {GRDCPOLICY}, so the agencies' own records are the core of the project. Table 1 lists the main sources and what is known about their reliability in the region.
+Open data are free; the agencies' data are used under agreements, which may carry fees, and are processed where the agencies require. Global archives of river records cannot be passed on {GRDCPOLICY}, so the agencies' own records are the core of the project. Table 4 lists the main sources and what is known about their reliability in the region; Table 1 (Section 4.2) says who holds each and on what terms.
 
-**Table 1. Main data sources and how reliable they are**
+**Table 4. Main data sources and how reliable they are**
 
 | What it measures | Main sources | How often | How reliable it is in the region |
 | --- | --- | --- | --- |
@@ -229,7 +312,7 @@ Each agent runs on a language model that can reach only the shared record and it
 
 Before the past years are opened for testing, the test plan is registered and published: the locked test years, the archived and frozen benchmark forecasts, a few primary measures, the minimum number of floods needed for a verdict, and a correction for the number of comparisons. At the call's mid-term review on 1 April 2028 {ASTIF}, each part receives one of three verdicts: pass, fail, or not enough evidence. Only the parts that pass go into full trial seasons in the second year. Table 2 gives the targets; the exact thresholds are agreed with the agencies when the plan is registered.
 
-**Table 2. What success looks like at the mid-term review**
+**Table 5. What success looks like at the mid-term review**
 
 | Part | Primary measure, on locked past years | It passes if |
 | --- | --- | --- |
@@ -318,7 +401,7 @@ S.append(("risks", """## 10. Risks and how we manage them
 
 | Risk | How we manage it |
 | --- | --- |
-| Agencies cannot share data, share them late, or charge fees | Agreements covering live feeds, consent to publish scores and any fees are signed by the end of June 2027; a basin without them is replaced. The forecasts can also run on satellite and global data alone, at a measured cost in accuracy |
+| Agencies cannot share data, share them late, or charge fees | Agreements covering live feeds, consent to publish scores and any fees are signed by the end of June 2027; a basin without them is replaced. If no agency in a country agrees, the work there goes on without station forecasts, and the mid-term review decides whether it continues (Section 4.4) |
 | The law reserves forecasts and warnings to national services | The agencies' own forecasters sign and issue; the system gives them guidance and issues no warnings; any licence or permission needed for data or forecasting is arranged at set-up {VNLAW90, IDLAW31} |
 | Too few floods in the test years to judge | The verdict is "not enough evidence", not a pass; the second year adds seasons |
 | The new forecasts are no better than existing ones | At each station the system passes on whichever forecast scores best; the checking, guidance and prevention work still applies |
@@ -350,7 +433,7 @@ S.append(("qa", """## 12. Questions and answers
 
 **How accurate will it be?**
 
-We do not know yet, and we will not claim a number before the tests: no version of this flood system has been built. Research shows that AI forecasts of river flow can match or beat the best global systems where data are rich {KRATZERT19, NEARING24}, but they are weaker in the data-poor basins common in the region {NEARING24, HARRIGAN20}. So every forecast is tested on locked past years at the agencies' own warning stations, against the agencies' forecasts and the corrected global ones, under a plan registered in advance; Table 2 says what counts as success. The results are published, including where it loses.
+We do not know yet, and we will not claim a number before the tests: no version of this flood system has been built. Research shows that AI forecasts of river flow can match or beat the best global systems where data are rich {KRATZERT19, NEARING24}, but they are weaker in the data-poor basins common in the region {NEARING24, HARRIGAN20}. So every forecast is tested on locked past years at the agencies' own warning stations, against the agencies' forecasts and the corrected global ones, under a plan registered in advance; Table 5 says what counts as success. The results are published, including where it loses.
 
 **Why not just use Google's Flood Hub or GloFAS?**
 
@@ -422,7 +505,11 @@ No. Reports describe changes by river stretch, never by owner (Section 5.5). Fin
 
 **What do agencies need to provide?**
 
-River and rain gauge records and live feeds, release data for any large dam, forecasters' time on their existing shifts, consent to publish scores at their gauges, and their judgement on what helps. The system can run on satellite and global data alone, at a measured cost in accuracy (Section 10).
+River and rain gauge records and live feeds, release data for any large dam, forecasters' time on their existing shifts, consent to publish scores at their gauges, and their judgement on what helps. What each one makes possible, and what happens without it, is set out in Table 1 (Section 4.2).
+
+**What if the agencies do not share their data?**
+
+Then the project does less, but it does not stop. Most of the chain runs on open data: rain and season forecasts, satellite rain, radar flood maps, and satellite images of rivers and forests. No open source replaces the river levels at the agencies' warning stations, so without them there are no station forecasts. A basin without agreements by the end of June 2027 is replaced. If no agency in a country agrees, the work there goes on as flood maps, the river and forest watch, the season outlook and a scorecard of the global forecasts, and the mid-term review decides whether it continues (Section 4.4).
 
 **What happens at the mid-term review, and after the project?**
 
