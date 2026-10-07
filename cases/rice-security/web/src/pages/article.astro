@@ -509,7 +509,7 @@ function fig10() {
   const bL = 486, bB = 190, bT = 62, bwB = 54;
   const pair = [
     { k: "as published", v: A.timing.median_xcorr_at_zero, c: MUTED },
-    { k: `shifted ${A.timing.median_abs_xcorr_lag_months} month`, v: A.timing.median_xcorr_at_lag, c: PADDY },
+    { k: `each one's best shift`, v: A.timing.median_xcorr_at_lag, c: PADDY },
   ].map((r, i) => {
     const h = Math.max(2, r.v * (bB - bT));
     const x = bL + i * 96;
@@ -685,8 +685,9 @@ const monthYear = (iso) => (iso ? utcDate(iso, { month: "long", year: "numeric" 
         case attributed every failure to cell size and proposed a smaller cell; the evidence says the
         binding constraint is how often the satellite looks. The page has since been corrected
         (§15). The correct product is not a hectare
-        count at all — it is the harvest date, which the same detector already gets to within one
-        systematic month with a shape correlation of {A.timing.median_xcorr_at_lag.toFixed(2)}.</p>
+        count at all — it is the harvest date, which the same detector already places about a month late in
+        {modal.n} of {A.timing.n} regency-years, with a median shape correlation of
+        {A.timing.median_xcorr_at_lag.toFixed(2)} at each one's best shift.</p>
       </section>
 
       <nav class="toc">
@@ -1066,10 +1067,11 @@ const monthYear = (iso) => (iso ? utcDate(iso, { month: "long", year: "numeric" 
         <b>{modal.n} of {A.timing.n}</b> regency-years sit at a clean
         {modal.lag > 0 ? "+" : ""}{modal.lag}-month lag; {aliased} sit four or more months away, which
         on a bimodal calendar is the lobe alias the case describes. So both explanations are partly
-        right — and the dominant one is a <b>systematic, one-signed, one-month late bias</b>. Once that
-        single constant is removed, the correlation between our monthly harvest curve and the official
-        one rises from <b>{A.timing.median_xcorr_at_zero.toFixed(2)}</b> to
-        <b>{A.timing.median_xcorr_at_lag.toFixed(2)}</b>.</p>
+        right — and the dominant one is a <b>systematic, one-signed, one-month late bias</b>. Shifting
+        each regency-year by its own best lag raises the median correlation between our monthly harvest
+        curve and the official one from <b>{A.timing.median_xcorr_at_zero.toFixed(2)}</b> to
+        <b>{A.timing.median_xcorr_at_lag.toFixed(2)}</b>; a single one-month shift is that best lag in
+        {modal.n} of them.</p>
         <p class="pull">The instrument that cannot count hectares can tell you, three weeks before the
         survey can, that the harvest is arriving early or late. That is a different product, and it is
         the useful one.</p>
@@ -1092,8 +1094,9 @@ const monthYear = (iso) => (iso ? utcDate(iso, { month: "long", year: "numeric" 
           satellite content once calibrated, this cannot referee a national area figure and should not be
           offered as a second opinion on one. The independent 10 m map already does that job better and
           agrees with the survey to {Math.abs(A.benchmark.map_vs_ksa_pct).toFixed(1)}%.</li>
-          <li><b>Yes: harvest timing, with the bias removed.</b> A shape correlation of
-          {A.timing.median_xcorr_at_lag.toFixed(2)} at a fixed one-month offset is a usable early-warning signal for
+          <li><b>Yes: harvest timing, with the bias removed.</b> A median shape correlation of
+          {A.timing.median_xcorr_at_lag.toFixed(2)} at each regency-year's best shift, a one-month delay in
+          {modal.n} of {A.timing.n}, is a usable early-warning signal for
           when the peak lands, which is the input procurement scheduling actually needs and the one the
           survey delivers late. This is the product.</li>
           <li><b>Yes: a revisit-adequacy map.</b> The single most decision-relevant output of this review

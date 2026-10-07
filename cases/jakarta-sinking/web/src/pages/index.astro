@@ -12,6 +12,12 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
       OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 import "maplibre-gl/dist/maplibre-gl.css";
 const S = (await import("../data/summary.json").catch(() => null))?.default ?? null;
+// The search and social description, from the summary record, so it cannot drift.
+const DESC = S
+  ? `Satellite radar measures how fast Greater Jakarta's ground moved over ${S.window}, neighbourhood by neighbourhood: `
+    + `${S.already_below_0m} neighbourhoods are already below the tide line, and the city is sinking more slowly than the `
+    + `famous numbers say, in different places.`
+  : "Satellite radar measures how fast Greater Jakarta's ground moved, neighbourhood by neighbourhood.";
 // review findings (pipeline/review.py → pipeline/article.py). Corrections made to this
 // page after the adversarial review quote these, so page and article cannot diverge.
 const R = (await import("../data/article.json").catch(() => null))?.default ?? null;
@@ -59,8 +65,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
          for its slug, so the card shows the instrument itself. Absolute URL and a raster
          file, because a chat app will not rasterise SVG. -->
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="Radar interferometry measures Greater Jakarta's ground subsidence 2017–2023, kelurahan by kelurahan. Fourteen neighbourhoods are already below the tide line — and the city is sinking slower than the famous numbers say, in different places." />
-    <meta name="twitter:description" content="Radar interferometry measures Greater Jakarta's ground subsidence 2017–2023, kelurahan by kelurahan. Fourteen neighbourhoods are already below the tide line — and the city is sinking slower than the famous numbers say, in different places." />
+    <meta property="og:description" content={DESC} />
+    <meta name="twitter:description" content={DESC} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -69,7 +75,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
     <meta property="og:title" content="Jakarta Is Sinking" />
-    <meta name="description" content="Radar interferometry measures Greater Jakarta's ground subsidence 2017–2023, kelurahan by kelurahan. Fourteen neighbourhoods are already below the tide line — and the city is sinking slower than the famous numbers say, in different places." />
+    <meta name="description" content={DESC} />
     <title>Jakarta Is Sinking</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>

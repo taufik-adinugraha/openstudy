@@ -51,6 +51,9 @@ const spelled = (x: number) => {
 };
 
 const T = N.tally as Record<string, number>;
+// The search and social description, from the map's own tally, so it cannot drift.
+const DESC = `Jakarta is not sinking evenly. ${spelled(T["already below"])} neighbourhoods are already below the line and `
+  + `${T["rising"]} are rising. Find yours on the map.`;
 const P = N.pop_by_verdict as Record<string, number>;
 const D = N.derived;
 const clock = A.clock;
@@ -200,8 +203,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
          for its slug, so the card shows the instrument itself. Absolute URL and a raster
          file, because a chat app will not rasterise SVG. -->
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="Jakarta is not sinking evenly. Fourteen neighbourhoods are already below the line and a quarter of the city is rising. Find yours on the map." />
-    <meta name="twitter:description" content="Jakarta is not sinking evenly. Fourteen neighbourhoods are already below the line and a quarter of the city is rising. Find yours on the map." />
+    <meta property="og:description" content={DESC} />
+    <meta name="twitter:description" content={DESC} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -213,7 +216,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <title>Is your neighbourhood sinking? — Jakarta's ground, in plain language</title>
     <meta
       name="description"
-      content="Jakarta is not sinking evenly. Fourteen neighbourhoods are already below the line and a quarter of the city is rising. Find yours on the map."
+      content={DESC}
     />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" />
   </head>

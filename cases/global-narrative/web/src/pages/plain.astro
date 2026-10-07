@@ -467,7 +467,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           measurements are drawn from is not a fixed thing. In {LS.first_year} it took in
           about <b>{nf(LS.monitored_first)}</b> articles a day; by {LS.last_year} it was
           taking in <b>{nf(LS.monitored_last)}</b> — a fall of
-          {" "}<b>{LS.monitored_change_pct}%</b>. Nothing about the world changed to cause
+          {" "}<b>{Math.abs(LS.monitored_change_pct)}%</b>. Nothing about the world changed to cause
           that. The archive changed.
         </p>
         <div class="figwrap">
@@ -504,7 +504,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>
           So the same record answers "is the world paying more attention to Indonesia?"
           in two opposite ways. Counted raw, coverage fell
-          {" "}<b>{LS.idn_change_pct}%</b>. Measured as a share of what the archive
+          {" "}<b>{Math.abs(LS.idn_change_pct)}%</b>. Measured as a share of what the archive
           actually looked at, it rose <b>{LS.share_change_pct}%</b>. Ranked against each
           other day by day, the two agree at <b>{LS.rho_raw_vs_share}</b>, where 1.0 would
           be perfect agreement and 0 would be none. They are not two readings of one
@@ -909,10 +909,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>Three things follow, and the first two are usually conflated.</p>
         <ol class="acts">
           <li>
-            <b>Spend attention where attention already exists.</b> Of the
-            {" "}{P.n_countries} countries in this record, Indonesia's own press accounts
-            for {P.self.mean.toFixed(1)}% of coverage about Indonesia, while the median
-            foreign country contributes {P.median_foreign.toFixed(2)}%. A communications
+            <b>Spend attention where attention already exists.</b> In Indonesia's own press,
+            {P.self.mean.toFixed(1)}% of stories mention Indonesia; in the median foreign country,
+            {P.median_foreign.toFixed(2)}% do. A communications
             budget spread evenly across capitals is mostly spent in rooms where nobody
             was listening.
           </li>

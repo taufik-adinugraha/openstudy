@@ -154,6 +154,19 @@ def id_like(t: str) -> bool:
 
 
 
+def years_in(t: str) -> list[str]:
+    """Calendar years inside a string: a whole run of four digits starting 19 or 20, or the
+    year of an eight-digit date stamp (YYYYMMDD). "31.71.01.1001" and "ID3174060008" give none."""
+    out = []
+    for run in re.findall(r"\d+", t):
+        if len(run) == 4 and run[:2] in ("19", "20"):
+            out.append(run)
+        elif (len(run) == 8 and run[:2] in ("19", "20")
+              and 1 <= int(run[4:6]) <= 12 and 1 <= int(run[6:8]) <= 31):
+            out.append(run[:4])
+    return out
+
+
 def record_numbers(case: str) -> set[Decimal]:
     """Every number the pipeline wrote, from the extracts the page may import."""
     pool: set[Decimal] = set()
@@ -167,6 +180,12 @@ def record_numbers(case: str) -> set[Decimal]:
             except decimal.InvalidOperation:
                 pass
         elif isinstance(o, str):
+            # Calendar years are taken from every string, ids included. A date or a period is
+            # shaped like an identifier ("2026-08-30", "1991-1997", "v20260823") yet carries a
+            # year the page prints, and a page that imports it correctly was failing A5 for it.
+            # Only the year is taken, never the other digits, so codes stay out of the pool.
+            for y in years_in(o):
+                pool.add(Decimal(y))
             if id_like(o):
                 return
             for _, v, _, _ in numbers_in(o):

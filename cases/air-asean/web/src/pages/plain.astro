@@ -76,7 +76,7 @@ const DESC = A.desc;
       <section class="hero">
         <p class="eyebrow">Air pollution in Southeast Asian cities · written for anyone</p>
         <h1>{S.question}</h1>
-        <p class="standfirst"><b>{A.opener}</b> A simple correction of NASA's air model cut its daily error in
+        <p class="standfirst output"><b>{A.opener}</b> A simple correction of NASA's air model cut its daily error in
           {" "}{of(m1.cities_lower, m1.cities)} cities it had never seen, by {pc(m1.median_skill)} in a typical city. But it
           cannot yet say how sure it is, and it caught only {pc(hdM1.hit_rate)} of the {g8.plain.short}.</p>
         <dl class="glance">
@@ -167,7 +167,9 @@ const DESC = A.desc;
           on {FR.v2_last_label}. {unscored.length ? `${join(unscored)} has no reference monitor, so its estimates are shown and never scored.` : ""}</p>
 
         <h2>What this does not show</h2>
-        <ul>{S.does_not_show.map((t) => <li>{t}</li>)}</ul>
+        <ul class="limits">{S.does_not_show.map((t) => <li>{t}</li>)}</ul>
+        <p class="misuse"><b>Do not read these estimates as a health warning or a forecast.</b> They run as far behind
+          as GEOS-CF's public replay, and they caught only {pc(hdM1.hit_rate)} of the {g8.plain.short}.</p>
 
         <h2>Could it run every day?</h2>
         <p><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>. {OPS.scope[0].toUpperCase() + OPS.scope.slice(1)}{/[.!?]$/.test(OPS.scope) ? "" : "."}</p>

@@ -96,6 +96,12 @@ const __glossary = glossaryFor(
 // is a 404 on all ten cases. BASE_URL carries no trailing slash in these apps, hence
 // the strip.
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+// The timing match differs between regency-years, so the page says how many share the most
+// common shift rather than calling it a constant.
+const lagCount: Record<number, number> = {};
+for (const r of A.timing.rows) lagCount[r.xcorr_lag_months] = (lagCount[r.xcorr_lag_months] ?? 0) + 1;
+const modalLag = Object.entries(lagCount).map(([k, v]) => ({ lag: Number(k), n: v as number }))
+  .sort((a, b) => b.n - a.n)[0];
 ---
 
 <html lang="en" data-case="rice" data-theme="dark">
@@ -141,9 +147,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p class="eyebrow">Java's rice harvest · written for anyone</p>
         <h1>Indonesia counts its rice harvest two months late. Can a satellite do better?</h1>
         <p class="standfirst lede">
-          Partly: it can tell <em>when</em> the rice is cut, but not <em>how much</em>. In most
-          places and years it dates the harvest about {A.timing.median_abs_xcorr_lag_months} month
-          later than the official survey does, a steady delay you can allow for. It finds only
+          Partly: it can tell roughly <em>when</em> the rice is cut, but not <em>how much</em>. In
+          {modalLag.n} of {A.timing.n} regency-years it dates the harvest about {modalLag.lag} month
+          later than the official survey does. It finds only
           {pc(pooled.recall)} of the rice fields, so it cannot count the harvest.
         </p>
         <dl class="glance">
@@ -230,13 +236,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         <div class="output">
           <p>
-            <b>What this gives you:</b> the harvest <em>timing</em>. Across
-            {A.timing.n} regency-years the satellite's monthly rhythm tracks the official
-            one closely — a correlation of {f2(A.timing.median_xcorr_at_lag)} — once you
-            allow for its being consistently about
-            {A.timing.median_abs_xcorr_lag_months} month late. If you want to know
-            <em>when</em> the rice is coming in, this works, and it works weeks before
-            the survey reports.
+            <b>What this gives you:</b> the harvest <em>timing</em>, roughly. In {modalLag.n} of
+            {A.timing.n} regency-years, the satellite's monthly harvest pattern lines up best with the
+            official one at a {modalLag.lag}-month delay; in the others the best shift is different. At
+            each one's best shift, the two patterns match closely: a median correlation of
+            {f2(A.timing.median_xcorr_at_lag)}, against {f2(A.timing.median_xcorr_at_zero)} with no shift.
+            If you want to know <em>when</em> the rice is coming in, this helps, weeks before the survey
+            reports. But one fixed shift has not yet been tested on a season the detector has not seen.
           </p>
           <p>
             <b>What it does not give you:</b> the number of hectares. On the cells it
