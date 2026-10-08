@@ -336,6 +336,11 @@ mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-compos
 @keyframes laser{to{--laser:360deg}}
 @media (prefers-reduced-motion:reduce){.totop{transition:none}.totop::after{display:none}}
 @media print{.totop{display:none!important}}
+/* link to the slide version, opened in a new tab */
+.deck-link{display:inline-block;margin-left:.8rem;padding:.18rem .6rem;border:1px solid var(--accent);border-radius:2px;color:var(--accent);
+font-family:var(--sans);font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;vertical-align:1px}
+.deck-link:hover,.deck-link:focus-visible{background:var(--accent);color:var(--ground)}
+@media print{.deck-link{display:none}}
 @media print{
 :root{--ground:#fff;--panel:#f4f6f5;--ink:#111;--muted:#444;--faint:#777;--accent:#0b7a68;--rule:#ccc;--grid:#ddd;
 --fig-edge:#666;--locus:#8A6100;--watch:#B4532A;color-scheme:light}
@@ -394,7 +399,7 @@ def build():
 <main>
 <h1>{TITLE}</h1>
 <p class="lead">{inline(LEAD)}</p>
-<p class="meta">Draft for discussion · {DATED}</p>
+<p class="meta">Draft for discussion · {DATED}<a class="deck-link" href="slides/" target="_blank" rel="noopener">View the slides &#x2197;</a></p>
 <nav class="toc" aria-label="Contents"><span class="label">Contents</span><ul>{toc}</ul></nav>
 {chr(10).join(parts)}
 </main>
