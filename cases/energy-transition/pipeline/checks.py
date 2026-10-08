@@ -203,7 +203,8 @@ def g_t5(digest: str) -> None:
         ref = (vals["2022-09"] + vals["2024-09"]) / 2
         drop = 1 - vals["2023-09"] / ref if ref else None
         outcome = "passes" if drop is not None and drop >= th["drop"] else "fails"
-    _write("G-T5", outcome, {"source_id": sid, "excess": vals, "drop": drop},
+    _write("G-T5", outcome, {"source_id": sid, "excess": vals, "drop": drop,
+                             "change": None if drop is None else -drop},
            "A change at a single plant lasting less than a month is out of reach of monthly NO2; the pages do not "
            "read month-to-month changes at one plant as changes in its output.", digest)
 
@@ -235,10 +236,26 @@ def g_t6(digest: str) -> None:
            "Night lights are not used to stand in for electricity use by province.", digest)
 
 
-CHECKS = {"G-T1": g_t1, "G-T2": g_t2, "G-T3": g_t3, "G-T4": g_t4, "G-T5": g_t5, "G-T6": g_t6}
+def g_t8(digest: str) -> None:
+    """The ranking survives other weights: rho of the equal-weight overall ranking with each of the five
+    alternatives (definitions D10, amendment A2) is at least the threshold for every one."""
+    th = TH["G-T8"]
+    idx = pd.read_parquet(DATA / "index" / "provinces.parquet").set_index("province_code")
+    alt = pd.read_parquet(DATA / "index" / "alternatives.parquet").set_index("province_code")
+    rhos = {c: _rho(idx["overall"], alt[c]) for c in alt.columns}
+    outcome = "passes" if all(r is not None and r >= th["rho"] for r in rhos.values()) else "fails"
+    _write("G-T8", outcome, {"rho": rhos, "n_provinces": int(idx["overall"].notna().sum()),
+                             "weakest": min(rhos, key=lambda k: rhos[k] if rhos[k] is not None else -9)},
+           "The overall ranking depends on how the pillars are weighed; the pages show the three pillars and no "
+           "single ranking.", digest)
+
+
+CHECKS = {"G-T1": g_t1, "G-T2": g_t2, "G-T3": g_t3, "G-T4": g_t4, "G-T5": g_t5, "G-T6": g_t6,
+          "G-T8": g_t8}
+BEFORE_INDEX = ("G-T1", "G-T2", "G-T3", "G-T4", "G-T5", "G-T6", "G-T7")
 
 if __name__ == "__main__":
     require_thresholds()
     dg = _digest()
-    for gid in (sys.argv[1:] or list(CHECKS)):
+    for gid in (sys.argv[1:] or [g for g in BEFORE_INDEX if g in CHECKS]):
         CHECKS[gid](dg)

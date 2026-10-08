@@ -63,6 +63,15 @@ DECISIONS = [
      "text": "Provinces: the 34 that BPS's API lists. ESDM rows for the four Papua provinces created in 2022 are added "
              "into Papua Barat (Papua Barat Daya) and Papua (Papua Selatan, Papua Tengah, Papua Pegunungan). Ratios "
              "(electrification) cannot be recombined without household counts; the parent's own row is used."},
+    {"id": "D13", "when": "2026-10-08T23:06Z", "affects": ["A1", "A2", "A3", "B1", "B2", "D-2"],
+     "text": "Plant types in ESDM's tables. Renewable: hydro (PLTA, PLTM, PLTMH), wind (PLTB), bioenergy (PLT Bio), "
+             "geothermal (PLTP) and solar (PLTS). Coal: coal steam (PLTU/MT) and gasified coal (PLTGB). Gas, diesel "
+             "and 'other' (PLT Lain) are neither. The renewable share (A2) is renewable over all installed capacity."},
+    {"id": "D14", "when": "2026-10-08T23:06Z", "affects": ["B3", "index", "G-T8"],
+     "text": "B3 (change in excess NO2 over a province's sources) enters the fossil-burning pillar only if G-T1 and "
+             "G-T2 both pass. It is the sum, over the province's sources with both years usable (D4), of 2025 excess "
+             "minus 2019 excess; a province with no such source scores zero change. The index is computed after "
+             "checks G-T1 to G-T7 and before G-T8, which tests it."},
 ]
 
 AMENDMENTS: list[dict] = [
@@ -73,4 +82,12 @@ AMENDMENTS: list[dict] = [
              "times (1 - its flare share in 3 km buffers). The satellite changes in 2018, so 2015-to-2024 growth "
              "crosses it; a uniform difference between the sensors would not change the ranks G-T6 compares. Written "
              "after reading the ledger's columns and dates, before any lights value was computed or compared."},
+    {"id": "A2", "when": "2026-10-08T23:06Z", "replaces": "D10 (its count only)", "affects": ["G-T8"],
+     "text": "D10 says 'six alternatives in all'; the alternatives it lists, (a) one, (b) three and (c) one, are five. "
+             "The method is unchanged; the check needs rho of at least 0.80 for each of the five."},
+    {"id": "A3", "when": "2026-10-08T23:06Z", "replaces": "D8 (Cirata's location only)", "affects": ["G-T7"],
+     "text": "D8 takes Cirata's location from Climate TRACE or GEM's summary. Climate TRACE lists no Indonesian solar "
+             "plant and GEM's summary has no coordinates. Cirata's location is the centre of OpenStreetMap's feature "
+             "for the Cirata floating solar plant (ODbL); if OpenStreetMap has none, Cirata is left out of the list "
+             "and the pages say so. Written before any TZ-SAM polygon was read."},
 ]
