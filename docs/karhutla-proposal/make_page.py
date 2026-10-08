@@ -255,6 +255,11 @@ if (totop) {
 }
 </script>"""
 
+# The site assistant: one script that adds its own button and panel (openstudy/public/assistant.js).
+# It answers from this proposal and its slides, which ops/assistant keeps in its corpus and
+# out of the site map, so the assistant on other pages never offers this unlisted page.
+ASK = '<script src="/assistant.js" defer></script>'
+
 # ── assemble ─────────────────────────────────────────────────────────────────────────────
 FIGS = {"1": lambda: figure(open(os.path.join(HERE, "fig_integration_fire.svg"), encoding="utf-8").read(), 1,
                             "Today the pieces of fire and haze early warning are scattered; the project joins them in one system."),
@@ -393,6 +398,7 @@ page = f"""<!doctype html>
 </main>
 </div>
 {TOTOP}
+{ASK}
 </body>
 </html>
 """

@@ -368,6 +368,11 @@ if (totop) {
 }
 </script>"""
 
+# The site assistant: one script that adds its own button and panel (openstudy/public/assistant.js).
+# It answers from this proposal and its slides, which ops/assistant keeps in its corpus and
+# out of the site map, so the assistant on other pages never offers this unlisted page.
+ASK = '<script src="/assistant.js" defer></script>'
+
 
 def build():
     sections = json.load(open(os.path.join(HERE, "sections_flood.json"), encoding="utf-8"))
@@ -405,6 +410,7 @@ def build():
 </main>
 </div>
 {TOTOP}
+{ASK}
 </body>
 </html>
 """

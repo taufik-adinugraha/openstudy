@@ -284,6 +284,8 @@ text-decoration:none;border-radius:2px}
 .dots button[aria-current="true"]{background:var(--accent);box-shadow:0 0 8px var(--glow)}
 .ctrl,.dots{transition:opacity .4s ease}
 body.idle .ctrl,body.idle .dots{opacity:0;pointer-events:none}
+/* the site assistant's button (/assistant.js) fades with the controls while presenting */
+.ask-fab{transition:opacity .4s ease}body.idle .ask-fab{opacity:0;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* motion, only when allowed */
 html:not(.still) .slide.on .hydro .line{stroke-dasharray:1;animation:draw 2.8s cubic-bezier(.55,0,.2,1) .25s both}
@@ -478,6 +480,23 @@ JS = r"""
     slides.forEach(s => io.observe(s));
   }
 
+  /* For the site assistant (/assistant.js), which sends this with each question: "this slide"
+     means nothing in words alone. Stacked, the slide is the one nearest mid-screen. */
+  window.openstudyView = () => {
+    let i = at;
+    if (stacked.matches) {
+      let best = Infinity;
+      slides.forEach((s, j) => {
+        const r = s.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - innerHeight / 2);
+        if (d < best) { best = d; i = j; }
+      });
+    }
+    const s = slides[i];
+    return `The slide version of the proposal. The reader is on slide ${i + 1} of ${slides.length}: ` +
+      `${s.getAttribute("aria-label").replace(/^\d+ of \d+: /, "")}. The slide reads: ` +
+      s.innerText.replace(/\s+/g, " ").trim();
+  };
+
   if (stacked.matches) { stackMode(); return; }
   const start = parseInt(params.get("s") || location.hash.slice(1), 10);
   show(isFinite(start) ? start - 1 : 0, false);
@@ -488,8 +507,11 @@ JS = r"""
   dots.forEach((d, j) => d.addEventListener("click", () => show(j)));
   const full = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
   document.querySelector(".nb.fs").addEventListener("click", full);
+  /* keys and swipes inside the assistant's panel are the reader's, not the deck's: a space
+     typed into a question would otherwise turn the slide, and an "f" would go full screen */
+  const ours = t => t && t.closest && t.closest("input, textarea, select, [contenteditable], .ask-panel, .ask-fab, .ask-scrim");
   addEventListener("keydown", e => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || ours(e.target)) return;
     const k = e.key;
     if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "ArrowDown") { e.preventDefault(); next(); }
     else if (k === "ArrowLeft" || k === "PageUp" || k === "ArrowUp") { e.preventDefault(); prev(); }
@@ -499,7 +521,7 @@ JS = r"""
   });
   addEventListener("hashchange", () => { const n = parseInt(location.hash.slice(1), 10); if (isFinite(n) && n - 1 !== at) show(n - 1, false); });
   let x0 = null, y0 = null;
-  addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") { x0 = e.clientX; y0 = e.clientY; } });
+  addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && !ours(e.target)) { x0 = e.clientX; y0 = e.clientY; } });
   addEventListener("pointerup", e => {
     if (x0 === null) return;
     const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
@@ -549,7 +571,7 @@ def render(slides, out, *, title, description, brand, proposal, extra_css=""):
             "<button type=\"button\" class=\"nb fs\" aria-label=\"Full screen\" title=\"Full screen (F)\">&#x2922;</button>"
             f"<a class=\"nb doc\" href=\"{proposal}\" target=\"_blank\" rel=\"noopener\">Full proposal &#x2197;</a></nav>\n"
             f"<div class=\"dots\">{dots}</div>\n<p class=\"sr\" id=\"say\" aria-live=\"polite\"></p>\n"
-            f"<script>{JS}</script>\n</body>\n</html>\n")
+            f"<script>{JS}</script>\n<script src=\"/assistant.js\" defer></script>\n</body>\n</html>\n")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8").write(page)
     print(f"{out}: {len(page.encode())} bytes, {N} slides, citations resolved: {len(re.findall(r'#ref-', page))}")

@@ -62,6 +62,13 @@ CASES = list(REGISTER) or ["jakarta", "transit", "haze", "poverty", "rice", "for
 SITE_PAGES = ["", "work/", "about/", "stack/", "standards/", "rights/",
               "contribute/", "cv/", "errata/", "people/",
               "learn/", "learn/orbits/", "learn/trees/", "learn/networks/", "learn/validation/"]
+# DRAFT PROPOSALS, SHARED BY LINK AND LISTED NOWHERE. Each becomes one document in the corpus
+# together with its slide version, so a reader on the page or on the slides can ask about
+# either. They are kept out of SITE_PAGES and so out of site_index.json on purpose: the index
+# is the site map that rides in every prompt, and an unlisted page in it would be offered to
+# readers anywhere on the site. Only a reader standing on one is handed its text
+# (brain.site_key_of matches the page and its /slides/ path to the same key).
+UNLISTED = ["fire-haze-proposal/", "flood-proposal/"]
 
 
 def fetch(path: str) -> str | None:
@@ -152,6 +159,96 @@ def sections_of(h: str) -> list[dict]:
         out.append({"anchor": aid,
                     "heading": strip(hm.group(1))[:160] if hm else "",
                     "text": text})
+    return out
+
+
+# Under brain.SECTION_CAP (3,500 characters), so a long section is cut here at a paragraph or
+# table row instead of being trimmed there, which would drop the tail of a table unseen.
+PART = 3_300
+
+
+def cites(t: str) -> str:
+    """Each citation number is its own link, so the text reads "[ 1 , 2 ]"; make it "[1, 2]"."""
+    return re.sub(r"\[ ?(\d[\d ,–-]*?) ?\]",
+                  lambda m: "[" + re.sub(r" ?, ?", ", ", m.group(1)) + "]", t)
+
+
+def heading_sections(h: str, site: str) -> list[dict]:
+    """A page sectioned by <h2 id> and <h3 id> rather than <section id>: the proposals.
+
+    Each heading opens a section that runs to the next heading; an h3 carries its h2 in its
+    heading so the list of sections reads as the page's outline. A section longer than PART
+    is cut into parts at paragraphs, list items and table rows, and a part that starts inside
+    a table opens with that table's column names, which a row is meaningless without. The
+    references are cut by entry, each part named for the numbers it holds. Every section
+    carries its own address (url), and its anchor is only a key, unique within the page.
+    """
+    main = re.search(r"<main\b[^>]*>(.*)</main>", h, re.S | re.I)
+    body = main.group(1) if main else h
+    body = re.sub(r'<nav class="toc".*?</nav>', " ", body, flags=re.S)
+    body = re.sub(r"<(svg|script|style|template)\b.*?</\1>", " ", body, flags=re.S | re.I)
+    marks = list(re.finditer(r'<h([23])\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</h\1>', body, re.S | re.I))
+
+    def text_of(chunk: str) -> str:
+        return cites(strip(re.sub(r"</t[hd]>", " | ", chunk, flags=re.I)))
+
+    out: list[dict] = []
+
+    def emit(anchor: str, heading: str, chunk: str) -> None:
+        tables = [(m.start(), m.end(), text_of((re.search(r"<tr\b.*?</tr>", m.group(0), re.S | re.I)
+                                                  or m).group(0)).rstrip(" |"))
+                  for m in re.finditer(r"<table\b.*?</table>", chunk, re.S | re.I)]
+        units, at = [], 0
+        for piece in re.split(r"(?<=</p>)|(?<=</li>)|(?<=</tr>)|(?<=</figcaption>)|(?<=</h4>)", chunk):
+            t = text_of(piece)
+            if t:
+                inside = next((cols for a, b, cols in tables if a <= at < b), None)
+                rid = re.search(r'<li id="ref-(\d+)"', piece)
+                units.append((t, inside, int(rid.group(1)) if rid else None))
+            at += len(piece)
+        parts, cur, size = [], [], 0
+        for u in units:
+            if cur and size + len(u[0]) > PART:
+                parts.append(cur)
+                cur, size = [], 0
+            cur.append(u)
+            size += len(u[0]) + 1
+        if cur:
+            parts.append(cur)
+        for k, part in enumerate(parts):
+            refs = [u[2] for u in part if u[2]]
+            if refs:
+                head, link = f"References {refs[0]}–{refs[-1]}", f"ref-{refs[0]}"
+            else:
+                head, link = heading + (" (continued)" if k else ""), anchor
+            lead = (f"(Table continued. Its columns: {part[0][1]}) "
+                    if k and part[0][1] and not part[0][0].startswith(part[0][1]) else "")
+            out.append({"anchor": anchor if k == 0 else f"{anchor}~{k + 1}", "heading": head[:160],
+                        "text": lead + " ".join(u[0] for u in part), "url": f"{site}#{link}"})
+
+    title = re.search(r"<h1\b[^>]*>(.*?)</h1>", body, re.S | re.I)
+    emit("top", strip(title.group(1)) if title else "Opening", body[:marks[0].start()] if marks else body)
+    h2 = ""
+    for i, m in enumerate(marks):
+        name = strip(m.group(3))
+        if m.group(1) == "2":
+            h2 = name
+        heading = name if m.group(1) == "2" or not h2 else f"{h2} › {name}"
+        emit(m.group(2), heading, body[m.end(): marks[i + 1].start() if i + 1 < len(marks) else len(body)])
+    return [s for s in out if s["text"]]
+
+
+def slide_sections(h: str, site: str) -> list[dict]:
+    """One section per slide, headed with its number and title and addressed by its own URL
+    (the deck opens at /slides/#N), so the assistant can send a reader to the slide itself."""
+    out = []
+    for m in re.finditer(r'<section class="slide[^"]*" id="s(\d+)"[^>]*aria-label="([^"]*)"[^>]*>(.*?)'
+                         r'(?=<section class="slide|</main>)', h, re.S | re.I):
+        n, label = int(m.group(1)), html.unescape(m.group(2))
+        inner = re.sub(r'<span class="brand">.*?</span>', " ", m.group(3), flags=re.S)
+        total, _, name = label.partition(" of ")[2].partition(": ")
+        out.append({"anchor": f"slide-{n}", "slide": n, "heading": f"Slide {n} of {total}: {name}"[:160],
+                    "text": cites(strip(inner)), "url": f"{site}slides/#{n}"})
     return out
 
 
@@ -868,6 +965,32 @@ def main() -> int:
                    "site": "/" + url}
             if rec["article"]:
                 out["@" + slug] = rec
+
+        # THE UNLISTED PROPOSALS, page and slides as one document. "unlisted" keeps them out
+        # of every corpus-wide statistic in brain.py, and "about" is put in front of their
+        # text, so the model knows it is reading a draft that plans work, not a case's results.
+        for url in UNLISTED:
+            page, deck = fetch(url), fetch(url + "slides/")
+            if not page:
+                print(f"  COULD NOT FETCH {url}", file=sys.stderr)
+                continue
+            site = "/" + url
+            title = re.search(r"<h1\b[^>]*>(.*?)</h1>", page, re.S | re.I)
+            name = strip(title.group(1)) if title else url.strip("/")
+            secs = heading_sections(page, site) + (slide_sections(deck, site) if deck else [])
+            if not deck:
+                print(f"  COULD NOT FETCH {url}slides/ (the page goes in without its slides)",
+                      file=sys.stderr)
+            out["@" + url.strip("/")] = {
+                "article": " ".join(s["text"] for s in secs), "sections": secs, "site": site,
+                "unlisted": True, "title": name,
+                "about": (f'THIS PAGE IS AN UNLISTED DRAFT: a research proposal, "{name}", '
+                          f"shared with colleagues by link, with a slide version at {site}slides/. "
+                          f"It is not one of the site's published cases, and no other page links "
+                          f"to it. Answer from the proposal and its slides (the sections headed "
+                          f"Slide N). It describes planned work: say what the proposal plans, "
+                          f"proposes or will test, never that it has been done, and give results "
+                          f"so far only as the proposal states them.")}
 
         dest = ROOT / "platform" / "assistant" / "api" / "articles.json"
         dest.write_text(json.dumps(out, ensure_ascii=False))

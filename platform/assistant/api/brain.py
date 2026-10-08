@@ -566,6 +566,12 @@ def _valid_urls() -> set[str]:
                 out.add(f'{p["url"]}#{h["anchor"]}')
         for a in p.get("anchors", []):
             out.add(f'{p["url"]}#{a["anchor"]}')
+    # THE UNLISTED PROPOSALS ARE IN NO INDEX PAGE, so their addresses come from the corpus. Only
+    # a reader standing on one is ever shown them, so only there can an answer contain them.
+    for rec in articles().values():
+        if rec.get("unlisted") and rec.get("site"):
+            out.update((rec["site"], rec["site"] + "slides/"))
+            out.update(s["url"] for s in rec.get("sections") or [] if s.get("url"))
     return out
 
 
@@ -1802,6 +1808,14 @@ def _carries(section: dict, digits: set[str]) -> bool:
     return False
 
 
+def section_address(s: dict, base: str) -> str:
+    """How a section is named to the model: "#anchor", or, when the section carries its own
+    address (an unlisted proposal's sections and slides), that address relative to the page:
+    "#abstract", "slides/#7". Either way {base}/ in front of it is a link that opens it."""
+    u = s.get("url") or ""
+    return u[len(base) + 1:] if base and u.startswith(base + "/") else "#" + s["anchor"]
+
+
 def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
     """The part of an article worth sending for this question, and every section's heading.
 
@@ -1833,6 +1847,12 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         carriers = [x for x in secs if _carries(x, digits)]
         if carriers:
             ranked = carriers + [x for x in ranked if x not in carriers]
+    # "WHAT IS ON SLIDE 7?" On a proposal each slide is a section of its own (ops/assistant
+    # slide_sections), and the number names the slide, not a figure, so that slide goes first.
+    sm = re.search(r"\bslides?\s*(?:no\.?\s*|number\s*|#\s*|ke-?\s*)?(\d{1,2})\b", q, re.I)
+    if sm:
+        want = [x for x in secs if x.get("slide") == int(sm.group(1))]
+        ranked = want + [x for x in ranked if x not in want]
     chosen, used = [], 0
     for s in ranked:
         if _score(s, terms, df, n) <= 0 and chosen:
@@ -1848,12 +1868,20 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
 
     order = {s["anchor"]: i for i, s in enumerate(secs)}
     chosen.sort(key=lambda s: order[s["anchor"]])
-    names = ", ".join("#" + s["anchor"] for s in chosen)
+    names = ", ".join(section_address(s, base) for s in chosen)
 
+    # A part cut from a longer section shares its heading and address (ops/assistant marks it
+    # "~2"), so it is listed only when supplied: a proposal of a hundred sections listed whole
+    # would spend most of the budget on the list.
     listing = "\n".join(
-        f"  #{s['anchor']}  {s['heading'] or '(no heading)'}"
+        f"  {section_address(s, base)}  {s['heading'] or '(no heading)'}"
         + ("   <-- supplied below" if s in chosen else "")
-        for s in secs)
+        for s in secs if "~" not in s["anchor"] or s in chosen)
+    examples = ([section_address(s, base) for s in secs if s.get("url") and s["anchor"] != "top"][:1]
+                + [section_address(s, base) for s in secs if s.get("slide")][:1])
+    link_as = (f"{base}/ followed by its address in that list (as "
+               + " or ".join(f"{base}/{e}" for e in examples) + ")"
+               if examples else f"{base}/#<anchor>")
     def trimmed(t: str) -> str:
         if len(t) <= SECTION_CAP:
             return t
@@ -1862,7 +1890,7 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         return (head[:cut + 1] if cut > SECTION_CAP // 2 else head) + " […]"
 
     body = "\n\n".join(
-        f"[#{s['anchor']}] {s['heading']}\n{trimmed(s['text'])}" for s in chosen)
+        f"[{section_address(s, base)}] {s['heading']}\n{trimmed(s['text'])}" for s in chosen)
 
     # THE PLACE LIST, CHECKED, BECAUSE THE MODEL CANNOT SEE IT. See places_named().
     found, missing, total = places_named(q, case)
@@ -1906,7 +1934,7 @@ def sections_for(case: str, q: str) -> tuple[str, list[dict]]:
         f"YOU HAVE BEEN GIVEN THE FULL TEXT OF {names} ONLY — not the whole {lower}.\n"
         f"If the answer is not in what follows, DO NOT say the {lower} is silent on it. "
         f"Name the section from the list above where it most likely sits, and link it as "
-        f"{base}/#<anchor>. \"The {lower} does not say\" requires having read the "
+        f"{link_as}. \"The {lower} does not say\" requires having read the "
         f"whole {lower}, and you have not.\n"
         + (
             # A PERSONAL RECORD HAS AN OWNER, AND HE ANSWERS FOR IT. Instructed on
@@ -2363,7 +2391,8 @@ def grounded_in_site(q: str, site: str) -> bool:
     if not text:
         return False
     toks = [w for w in _tokens(q) if w not in ALIAS and len(w) > 3]
-    docs = [(v.get("article") or "").lower() for v in articles().values()]
+    # The unlisted proposals stay out of this count, so adding them changed no other page.
+    docs = [(v.get("article") or "").lower() for v in articles().values() if not v.get("unlisted")]
     noise = max(3, len(docs) // 4)
     for w in toks:
         pat = rf"(?<![A-Za-z]){re.escape(w)}(?![A-Za-z])"
@@ -3334,7 +3363,9 @@ def pages_in(q: str, path: str | None = None) -> list[str]:
     # night-lights article, "this panel" the air-quality one ("a panel that dissolves"), and
     # "train" would pull transit onto the model lessons. The lesson itself answers what it
     # teaches; another case comes in only when the reader names it.
-    lesson = bool(here) and here.startswith("@learn")
+    # The same on an unlisted proposal: "forecast", "fire" and "rain" are its everyday words,
+    # and a case they matched would take the budget its own sections need.
+    lesson = bool(here) and (here.startswith("@learn") or bool((articles().get(here) or {}).get("unlisted")))
     for k in (cases_named(q) if lesson else cases_in(q)):
         if k not in out:
             out.append(k)
@@ -3422,14 +3453,14 @@ PLAIN_HERE = 9_000
 # A GENERAL INDEX OF EVERY FIGURE WAS THE FIRST ATTEMPT AND IT WAS THE WRONG SHAPE: 59
 # numbers, 884 characters, and 4.85 not among them, because section 11 has five other figures
 # ahead of it. The question already names the figure. Pointing at that one costs a line.
-def figure_locations(q: str, sections: list[dict]) -> str:
+def figure_locations(q: str, sections: list[dict], base: str = "") -> str:
     want = _numerals(q)
     if not want or not sections:
         return ""
     found = []
     for sec in sections:
-        if _carries(sec, want) and sec.get("anchor"):
-            found.append("#" + sec["anchor"])
+        if _carries(sec, want) and sec.get("anchor") and section_address(sec, base) not in found:
+            found.append(section_address(sec, base))
         if len(found) >= 4:
             break
     if not found:
@@ -3486,14 +3517,20 @@ def plain_prompt(q: str, history: list | None = None, path: str | None = None,
         picked, _ = sections_for(key, q)
         picked = picked[:min(budget, here_cap if key == case else budget)]
         budget -= len(picked)
+        rec = arts.get(key) or {}
         where = doc_url(key) if key.startswith("@") else "/" + key + "/"
+        if key == case and rec.get("unlisted") and path:
+            where = path          # a proposal's slides share its record: say which the reader is on
         head = ("THE PAGE THE READER IS ON" if key == case and i == 0
                 else "ANOTHER PAGE THIS QUESTION IS ABOUT")
         block = f"{head} ({where})\n{picked}"
         if key == case:
-            where_fig = figure_locations(q, (arts.get(key) or {}).get("sections") or [])
+            where_fig = figure_locations(q, rec.get("sections") or [],
+                                         doc_url(key).rstrip("/") if rec.get("unlisted") else "")
             if where_fig:
                 block = f"{where_fig}\n\n{block}"
+        if rec.get("about"):
+            block = f"{rec['about']}\n\n{block}"
         parts.append(block)
     turns = ""
     for t in (history or [])[-4:]:
@@ -3589,6 +3626,14 @@ def split_plain(text: str) -> tuple[str, list[dict]]:
             u, ti = pg.get("url"), (pg.get("title") or "")
             if u and ti:
                 titles[u] = ti.split(" · ")[0].split(" | ")[0].strip()[:70]
+        # an unlisted proposal is in no index page: its own title, and each section's heading
+        for rec in articles().values():
+            if rec.get("unlisted") and rec.get("site"):
+                titles[rec["site"]] = (rec.get("title") or rec["site"])[:70]
+                titles[rec["site"] + "slides/"] = ((rec.get("title") or "") + ": slides")[:70]
+                for s in rec.get("sections") or []:
+                    if s.get("url") and s["url"] not in titles:
+                        titles[s["url"]] = (s.get("heading") or "").replace(" (continued)", "")[:70]
     except Exception:
         pass
     links = []
