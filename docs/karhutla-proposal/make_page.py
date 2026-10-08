@@ -387,7 +387,7 @@ page = f"""<!doctype html>
 <main>
 <h1>ASEAN Fire and Haze Early Warning</h1>
 <p class="lead">{inline(lead)}</p>
-<p class="meta">Draft for discussion · 4 October 2026<a class="deck-link" href="slides/" target="_blank" rel="noopener">View the slides &#x2197;</a></p>
+<p class="meta">Draft for discussion · 8 October 2026<a class="deck-link" href="slides/" target="_blank" rel="noopener">View the slides &#x2197;</a></p>
 <nav class="toc" aria-label="Contents"><span class="label">Contents</span><ul>{toc}</ul></nav>
 {chr(10).join(parts)}
 </main>

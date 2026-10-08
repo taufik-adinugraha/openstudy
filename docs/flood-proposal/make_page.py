@@ -22,7 +22,7 @@ TITLE = "ASEAN Flood Early Warning and Prevention"
 LEAD = ("A proposal to join the scattered pieces of flood early warning in Southeast Asia into one system: forecasts "
         "from the season ahead to the hours before a flood, a satellite watch of the rivers and forests that shape floods, "
         "and checked guidance for the forecasters who issue the warnings.")
-DATED = "6 October 2026"
+DATED = "8 October 2026"
 CAPTIONS = {
     "1": "Today the pieces of flood early warning are scattered; the project joins them in one system.",
     "2": "Framework: how rain becomes harm, and where the system forecasts and watches.",
