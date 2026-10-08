@@ -72,6 +72,11 @@ DECISIONS = [
              "G-T2 both pass. It is the sum, over the province's sources with both years usable (D4), of 2025 excess "
              "minus 2019 excess; a province with no such source scores zero change. The index is computed after "
              "checks G-T1 to G-T7 and before G-T8, which tests it."},
+    {"id": "D15", "when": "2026-10-08T23:37Z", "affects": ["B1", "B2", "A2", "D-2"],
+     "text": "The 2019 statistics book splits steam plants finer than 2024's. Its PLTU M/G (steam units fired by oil "
+             "or gas) count as gas, not coal: the 2024 book's coal class does not hold them (PLN's East Java coal is "
+             "2,790 MW in both editions, so Gresik's oil- and gas-fired steam units are outside it). This moves "
+             "2,060 MW out of 2019 coal. Decided from the two books' tables, before any index value was computed."},
 ]
 
 AMENDMENTS: list[dict] = [
@@ -90,4 +95,8 @@ AMENDMENTS: list[dict] = [
              "plant and GEM's summary has no coordinates. Cirata's location is the centre of OpenStreetMap's feature "
              "for the Cirata floating solar plant (ODbL); if OpenStreetMap has none, Cirata is left out of the list "
              "and the pages say so. Written before any TZ-SAM polygon was read."},
+    {"id": "A4", "when": "2026-10-08T23:37Z", "replaces": "D12 (its sentence on ratios)", "affects": ["C1"],
+     "text": "D12 says ratios cannot be recombined without household counts. ESDM's electrification table prints "
+             "households (by PLN, by others, and all), so a parent province with provinces carved out of it in 2022 "
+             "gets the household-weighted ratio over itself and them: 100 x electrified households / all households."},
 ]

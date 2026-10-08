@@ -54,6 +54,9 @@ FOLDED = {"Papua Barat Daya": "91", "Papua Selatan": "94", "Papua Tengah": "94",
 # the English name. Matching is on a normalised key (see key()), so case, dots and "Prov." do not matter.
 ALIASES = {
     "11": ["NAD", "Nanggroe Aceh Darussalam"],
+    "12": ["North Sumatera"],
+    "13": ["West Sumatera"],
+    "16": ["South Sumatera"],
     "19": ["Bangka Belitung", "Kep Bangka Belitung", "Babel", "Bangka-Belitung Islands"],
     "21": ["Kep Riau", "Kepri"],
     "31": ["DKI", "Jakarta Raya", "Special Capital Region of Jakarta", "Daerah Khusus Ibukota Jakarta",
@@ -79,7 +82,7 @@ for _code, (_bps, _en) in PROVINCES.items():
 for _n, _code in FOLDED.items():
     _LOOKUP[key(_n)] = _code
 _LOOKUP[key("Southwest Papua")] = "91"
-for _n in ("South Papua", "Central Papua", "Highland Papua", "Papua Highlands"):
+for _n in ("South Papua", "Central Papua", "Highland Papua", "Papua Highlands", "Papua Mountains"):
     _LOOKUP[key(_n)] = "94"
 
 
