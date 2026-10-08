@@ -1,6 +1,6 @@
 # Indonesia's energy transition, measured from space and open data: a study proposal
 
-*Draft 1, 9 October 2026. Data availability verified on 8–9 October 2026 by real requests to each
+*Draft 1.1, 9 October 2026. Data availability verified on 8–9 October 2026 by real requests to each
 source; the sample values below are what those requests returned. The research behind this plan is
 in `docs/energy-transition/research/`.*
 
@@ -14,8 +14,8 @@ them.
 
 This study measures what has actually happened, province by province:
 - clean power built;
-- coal burned, including the captive coal plants that power nickel smelters and that official
-  electricity statistics mostly leave out;
+- coal burned, including the captive coal plants that power nickel smelters. ESDM counts their
+  capacity, but no one reports their output;
 - people connected;
 - how much each region depends on fossil revenue.
 
@@ -49,9 +49,11 @@ other. The code and the derived data are published.
   - IESR puts renewables at 11.5% of on-grid generation in 2024.
 
   No one sets these side by side and explains the gaps in public.
-- **The fastest-growing part is the least reported.** Captive coal at industrial parks sits mostly
-  outside PLN's statistics. Satellites can see it: in August 2025 the air over the Morowali nickel
-  park held about eleven times the NO2 of the air around it (section 3).
+- **The fastest-growing part is the least reported.** Captive coal at industrial parks appears in
+  ESDM's statistics only as capacity. In 2024 that was 5,715 MW of non-PLN coal in Central Sulawesi
+  and 5,490 MW in North Maluku. Their output is reported nowhere, and Ember's generation data leave
+  them out. Satellites can see them: in August 2025 the air over the Morowali nickel park held about
+  eleven times the NO2 of the air around it (section 3).
 - **It can be rerun by anyone.** Every input is free and republishable, and nothing comes from
   paid microdata.
 
@@ -89,7 +91,7 @@ readiness scores (D-1), which neither study can do alone.
 |---|---|---|---|---|---|
 | Electricity distributed | BPS web API, var 859 | Province | 2014–2024 (10 years) | Free key; non-commercial use; each page must show "Layanan ini menggunakan API Badan Pusat Statistik (BPS)" | 2024: Indonesia 306,219 GWh; West Java 61,637; East Kalimantan 5,948; Central Sulawesi 1,805 |
 | Population, GDP by industry (mining share) | BPS web API (vars used in the GDP case) | Province | 2010–2025 | As above | In use in the GDP case |
-| Installed capacity by plant type, PLN and non-PLN; sales; customers; electrification ratio | ESDM, Statistik Ketenagalistrikan 2024 (PDF, 80 pages) | Province; some provinces share a row | Editions 2006–2024 | Copyright notice, no licence | 2024 national capacity 100,649 MW: PLN 47,409, non-PLN 53,240 |
+| Installed capacity by plant type, PLN and non-PLN, including captive plants (IUPTLS); sales; customers; electrification ratio | ESDM, Statistik Ketenagalistrikan 2024 (PDF, 80 pages) | Province; some provinces share a row | Editions 2006–2024 | Copyright notice, no licence | 2024 national capacity 100,649 MW: PLN 47,409, non-PLN 53,240. Non-PLN coal: Central Sulawesi 5,715 MW, North Maluku 5,490 MW |
 | Renewable capacity by technology; EV chargers | ESDM, HEESI 2025 (PDF, 172 pages) | Province | 2025 (editions back to 2010) | Copyright notice, no licence | 4,778 public EV chargers (SPKLU) and 1,936 battery-swap stations |
 | Planned additions by province and project | RUPTL 2025–2034 (PDF, 1,253 pages) | Province, project | 2025–2034 | Government document | 69.5 GW in the higher-renewables scenario (ARED); 52.8 GW in the base scenario |
 | National renewable share | ESDM press release, 9 Jan 2026 | Country | 2025 | Public | 15.75% of primary energy; 16.3% of electricity, against a 15.9% target |
