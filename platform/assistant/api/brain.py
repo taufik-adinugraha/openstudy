@@ -649,6 +649,30 @@ def _near(a: str, b: str) -> int:
         prev2, prev = prev, cur
     return prev[lb]
 
+_WORDS: tuple = (None, frozenset())
+
+
+def _site_words() -> frozenset:
+    """Every word of four letters or more that the site's own pages (the corpus) write in
+    lower case, rebuilt when the corpus is reloaded. Used only to keep the glossary's typo
+    pass off real words. Lower case because a capitalised word is usually a name, and a name
+    can share its letters with a misspelt term: "Paoy Paet", a district on the ASEAN rice
+    page, would otherwise have stopped "paet" from reaching peatland. Acronyms written in
+    capitals count, lower-cased, because readers type them that way: "nasa" was read as
+    "dasarian", "gefs" as GTFS."""
+    global _WORDS
+    arts = articles()
+    if _WORDS[0] is not arts:
+        words: set = set()
+        for rec in arts.values():
+            for k in ("article", "plain"):
+                t = rec.get(k) or ""
+                words.update(re.findall(r"(?<![A-Za-z0-9])[a-z][a-z0-9.+-]{3,}", t))
+                words.update(w.lower() for w in re.findall(r"(?<![A-Za-z0-9])[A-Z][A-Z0-9]{3,}(?![a-z])", t))
+        _WORDS = (arts, frozenset(w.rstrip(".") for w in words))
+    return _WORDS[1]
+
+
 def glossary_hit(q: str) -> tuple[str, str] | None:
     """The glossary term a question is asking about, if any.
 
@@ -734,11 +758,17 @@ def glossary_hit(q: str) -> tuple[str, str] | None:
                      "there", "thing", "things", "kasus", "situs", "halaman",
                      "study.", "read", "reading", "same", "each", "both", "more",
                      "most", "less", "than", "them", "they", "your", "mine"}
+    # AND EVERY WORD THE SITE ITSELF WRITES. The list above was never going to be finished:
+    # "what is the rain forecast?" was answered with the definition of "gain", and "the fire
+    # risk" with FIRMS, and a sweep of the proposals' own words found 65 more read as a
+    # different term ("decision" as precision, "sensor" as censored, "high" as LightGBM). A
+    # word spelled exactly as one of the site's pages spells it is not a misspelling.
+    known = _site_words()
     scored = None
     for term in index()["glossary"]:
         t = term.lower()
         for w in tokens:
-            if w in SPELLED_RIGHT:
+            if w in SPELLED_RIGHT or w in known or w.rstrip(".") in known:
                 continue
             budget = 1 if len(w) <= 6 else 2
             d = _near(w, t)
@@ -2726,6 +2756,11 @@ def definition_hit(q: str, path: str | None = None,
     """
     hit = glossary_hit(q)
     if not hit:
+        return None
+    # NOT ON A PROPOSAL, WHILE A MODEL CAN ANSWER. The glossary is written for the cases;
+    # each proposal has its own key terms, in the sense the proposal uses them, and the model
+    # is handed those with the proposal's text.
+    if model_available and (articles().get(site_key_of(path) or "") or {}).get("unlisted"):
         return None
     # A definition request is short; anything longer is asking about the instrument, and
     # is better served by the article when there is one to fall through to.
