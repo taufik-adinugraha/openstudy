@@ -178,7 +178,7 @@ A few technical terms recur in this proposal. Each is explained here in plain wo
 | Term | What it means here |
 | --- | --- |
 | **Held-out years** | Years of records kept aside while a model is built, and used only to test it, like an exam with questions the student has not seen |
-| **Ranking score** | Given one place that had fire the next day and one that did not, how often the forecast rated the place with fire as riskier. Guessing scores 50 in 100, a perfect forecast 100. Technically, the area under the ROC curve (AUC) |
+| **AUC (area under the ROC curve)** | The standard score of how well a forecast ranks places by risk, from 0 to 1: 1 is perfect, and 0.5 is no better than chance |
 | **Targets set in advance** | Pass marks for each forecast and each agent, proposed before testing and confirmed with partner agencies, so that results cannot be tuned after the fact (Section 6.7) |
 | **Trial season** | A fire season in which the system runs every day and is checked against the fires that followed, before any warning is sent out |
 | **Checkpoint** | In March 2028, the system and each agent must meet the targets set at the start; live use follows only where they do |"""))
@@ -538,7 +538,7 @@ Testing follows rules set before any result is seen.
 - **Baselines.** Every forecast is compared with the standard fire-weather index, last week's fires, past fire patterns (how often each place burned at that time of year) and guessing.
 - **Two kinds of fire, scored separately.** Fires in places that already had fire in the past week, and first fires in places that were quiet that week, whether next to a place with fire that week or with no fire nearby. Each has its own scores and its own target.
 - **Measures, in plain words and in technical terms:**
-    - *Ranking:* how often a place that burned is rated riskier than one that did not (area under the ROC curve, AUC; 0.5 is guessing, 1 is perfect).
+    - *Ranking (AUC):* how well the forecast ranks places that burned above places that did not (area under the ROC curve; from 0 to 1, where 1 is perfect and 0.5 is no better than chance).
     - *Honest percentages:* whether forecasts of 10% come true about one time in ten (calibration, and the Brier skill score).
     - *Hits and false alarms:* for the length of list each agency uses.
     - *Same-day ranking:* how well it ranks places against each other on a single day, which is what a daily list relies on.
@@ -546,8 +546,8 @@ Testing follows rules set before any result is seen.
 - **The AI agents are tested like the forecasts.** Known faults and errors, including those found in the first version, are planted in past data and briefings; question sets are written with agency staff; and each agent is scored before agencies rely on it, and again whenever its language model changes.
 - **Made-up statements are counted.** How often each agent states something its sources do not support is measured before use, after every change of model and each week in live use, and published.
 - **Targets set in advance** (proposed; to be confirmed with partner agencies before testing):
-    - The fire forecast must beat the standard fire-weather index, last week's fires and past fire patterns on ranking, with the 95% range of each difference above zero, and beat past fire patterns on honest percentages (Brier skill score above zero).
-    - For first fires in quiet places, the forecast must beat past fire patterns on ranking among quiet places, with the 95% range of the difference above zero.
+    - The fire forecast must beat the standard fire-weather index, last week's fires and past fire patterns on AUC, with the 95% range of each difference above zero, and beat past fire patterns on honest percentages (Brier skill score above zero).
+    - For first fires in quiet places, the forecast must beat past fire patterns on AUC among quiet places, with the 95% range of the difference above zero.
     - The smoke warnings must agree with air-quality stations on high-pollution days, with a rank correlation of at least 0.5. The first version reached 0.53 at Singapore over all June-to-November days {OS1}; it has not yet been scored on high-pollution days alone.
     - The peat map must follow measured water levels, with a rank correlation of at least 0.5.
     - The data steward must catch at least 9 in 10 faults planted in past data.
@@ -567,22 +567,22 @@ S.append(("results", """## 7. Results so far: the first version
 
 The first version was built for about 2,000 squares in Southern ASEAN from seven years of records (2012, 2015 to 2019, and 2026 up to late August) {OS1}. It was tested on five of those years, each time on a year it had not learned from: 2016, 2017 and 2018 in turn, and the crisis years 2015 and 2019, which it never learned from at all. On an average day, about 4 squares in 100 had fire the next day.
 
-The rows on new and continuing fires and on the daily list come from our further analysis of the same tests. In the table, "87 in 100" means: given one place that had fire the next day and one that did not, the forecast rated the place with fire as riskier 87 times in 100 (AUC 0.87). Guessing scores 50.
+The rows on new and continuing fires and on the daily list come from our further analysis of the same tests. Ranking is scored by AUC, the standard measure, from 0 to 1: 1 is perfect, and 0.5 is no better than chance.
 
 | What we checked | What we found (one day ahead unless stated) |
 | --- | --- |
-| Does it beat the standard fire-weather index? | Yes: 87 in 100, against 78 for the index (Copernicus's version), over 400,000 sampled square-days from three test years. The 95% range of the difference is 9 to 10 points, and in each test year the forecast led by 8 to 11 points. The index was taken on the day the forecast was made, which slightly favours the forecast (Section 12); its strongest part, the Build-Up Index, also scores 78 |
-| Does it beat simpler methods? | Yes: last week's fires score 74, and past fire patterns 80 |
-| Can it rank places within a single day? | Yes, a little less well: 83 in 100. This is what a daily list relies on |
-| Does it work in the worst seasons? | Yes. In 2015 and 2019, the two worst seasons since 2012 by satellite fire count, which it never learned from: 91 and 90 in 100. More of their fire was continuing, which is easier to foresee |
-| Does it work in areas it did not learn from? | Yes: 87 in 100. This does not yet tell us about the Mekong region |
-| How far ahead does it work? | Best one day ahead; three days ahead, 85 in 100; seven days ahead, 82, barely above past fire patterns (80), and its percentages then run high: its riskiest group was given 28%, and 18% burned |
+| Does it beat the standard fire-weather index? | Yes: AUC 0.87, against 0.78 for the index (Copernicus's version), over 400,000 sampled square-days from three test years. The 95% range of the difference is 0.09 to 0.10, and in each test year the forecast led by 0.08 to 0.11. The index was taken on the day the forecast was made, which slightly favours the forecast (Section 12); its strongest part, the Build-Up Index, also scores 0.78 |
+| Does it beat simpler methods? | Yes: last week's fires score 0.74, and past fire patterns 0.80 |
+| Can it rank places within a single day? | Yes, a little less well: 0.83. This is what a daily list relies on |
+| Does it work in the worst seasons? | Yes. In 2015 and 2019, the two worst seasons since 2012 by satellite fire count, which it never learned from: 0.91 and 0.90. More of their fire was continuing, which is easier to foresee |
+| Does it work in areas it did not learn from? | Yes: 0.87. This does not yet tell us about the Mekong region |
+| How far ahead does it work? | Best one day ahead; three days ahead, 0.85; seven days ahead, 0.82, barely above past fire patterns (0.80), and its percentages then run high: its riskiest group was given 28%, and 18% burned |
 | Can its percentages be trusted? | Yes, closely. Where it said about 2%, fire followed 2% of the time; for its riskiest group of places (chances above about 11%) it said 21%, and fire followed 24% of the time (Brier skill score 0.12 against past fire patterns) |
 | Where do next-day fires happen? | 59 in 100 were in places that already had fire that week; 28 were in quiet places next to one that had fire that week; 13 were new fires with no fire nearby |
-| Does it predict first fires in quiet places? | Yes. Among places with no fire that week, it ranked right 83 times in 100 (past fire patterns: 76), and, ranked across the three test years at once, the riskiest tenth of those places held 47% of their next fires. Its chances there are honest too: for isolated places it said 1.0% on average, and fire followed 0.9% of the time |
+| Does it predict first fires in quiet places? | Yes. Among places with no fire that week, its AUC was 0.83 (past fire patterns: 0.76), and, ranked across the three test years at once, the riskiest tenth of those places held 47% of their next fires. Its chances there are honest too: for isolated places it said 1.0% on average, and fire followed 0.9% of the time |
 | Does one short list catch first fires? | Rarely. A quiet place's chance is small, so a daily list of the riskiest 5% of places caught 41% of continuing fires but only 10% of first fires next to a burning place and 6% of isolated new fires; past fire patterns caught more of these two (12% and 10%). This is why the system will give quiet places their own list |
 | How much does a daily watch list catch? | Taking the riskiest 5% of places each day caught 28% of the next day's fires; past fire patterns caught 19%, and last week's fires 24%. About 1 in 5 places on the list had fire the next day (20%), against 14% and 17% |
-| And in the crisis years? | Even more of the fire was continuing (81% in 2015, 76% in 2019), and among quiet places it ranked right 84 times in 100 |
+| And in the crisis years? | Even more of the fire was continuing (81% in 2015, 76% in 2019), and among quiet places its AUC was 0.84 |
 | Can its smoke tracking trace haze to its source? | No. This check failed: run forwards from fires and backwards from cities, the two agreed on the smoke's direction on 61% of smoky days, where 70% was required |
 | Can it rank whole seasons by how bad they were? | In order, yes; the check as set, no. It put all seven seasons in the right order, including 2015 and 2019, which it never learned from. The check asked for both crisis years in the top tenth of seven seasons, where only one fits, so it failed. It orders better than it measures: it rated 2019 under 1% above 2012, where satellites saw 22% more fire |
 
@@ -590,7 +590,7 @@ The rows on new and continuing fires and on the daily list come from our further
 
 **Smoke.** Run from fires already detected, the first version's smoke tracking followed the rises and falls of smoke pollution in Singapore over 795 days with a score of 0.53 (rank correlation; 1 is a perfect match), and 0.56 at a station in West Sumatra. Palembang scored 0.44 over 112 days, below the target of 0.5, and Medan, with only 33 days of data, showed no match {OS1}. A separate study found that pollution estimates for cities without monitors read too low on the worst days {OS2}, so the system will not promise pollution levels.
 
-**Weather data.** As a test, the first version was given the weather that actually came next, which no real forecast can match. Its seven-day score rose from 82 to 86 in 100 and its three-day score from 85 to 87, with little change at one day. Real forecasts will help less than that."""))
+**Weather data.** As a test, the first version was given the weather that actually came next, which no real forecast can match. Its seven-day AUC rose from 0.82 to 0.86 and its three-day AUC from 0.85 to 0.87, with little change at one day. Real forecasts will help less than that."""))
 
 S.append(("strengths", """## 8. What is new
 
@@ -616,7 +616,7 @@ The main thing this system adds is integration. Satellite fire alerts, danger ra
 - **A person is accountable for every release.** AI agents check and draft, but a named person signs off everything that goes out, the human-in-the-loop approach that ASEAN's guide on AI asks of systems whose errors could cause serious harm {ASEANAI24}. No AI is ever accountable.
 - **It contributes to an ASEAN framework.** ASEAN's 2023 investment framework for haze-free land management, a plan to raise funding for land use without burning, lists among the approaches it could support to "harness advancement in satellite technology and AI predictive analytics to enhance national efforts to better manage fire and minimise incidents of transboundary haze pollution" {IF}. This project is designed as a contribution to that approach, and later phases could seek support under the framework.
 - **It strengthens what ASEAN already runs.** The ASEAN Fire Alert Tool already reaches land managers with hotspot alerts {FAT}; this system can add a tested chance of fire before hotspots appear.
-- **Its core is tested in Southern ASEAN before it is proposed.** On past seasons it had not learned from, the fire forecast made about 40% fewer ranking mistakes than the standard fire-weather index, taken on the day of the forecast: of every 100 pairs of place-days, one with fire and one without, it ranked 13 the wrong way round where the index ranked 22 {OS1}; comparing places on the same day, it ranked 17 the wrong way round. One day ahead, its percentages meant what they said: where it gave about a 2% chance, fire followed 2% of the time. A rating that says "high" cannot be checked this way.
+- **Its core is tested in Southern ASEAN before it is proposed.** On past seasons it had not learned from, the fire forecast scored an AUC of 0.87, against 0.78 for the standard fire-weather index taken on the day of the forecast, and 0.83 comparing places on the same day {OS1}. One day ahead, its percentages meant what they said: where it gave about a 2% chance, fire followed 2% of the time. A rating that says "high" cannot be checked this way.
 - **It publishes its misses.** A warning only helps if people trust it, and danger ratings tend to warn too often {DIGIUSEPPE25}. Targets are set before testing, and results are published even when they miss: the first version's published tests show two failed checks next to its successes {OS1}.
 - **It answers part of a stated need in Viet Nam.** In April 2025, a deputy director of Viet Nam's Department of Forestry and Forest Protection pointed out, as reported by Viet Nam News, that the national forest fire alert system still relies heavily on fixed weather stations, which are often too localised to capture the varied climate of mountain areas {VNS25}. Its forecasts cover every area, not only near stations, though squares about 28 km across cannot capture all of a mountain's variation.
 - **The timing is right.** This year's fires pushed ASEAN's haze alert to its highest level {ASMC}. Indonesia's peat sensors were reported out of action in 2024, the agency that ran them closed in 2025, and a new peat agency was announced on 24 September 2026 {JUBI,KOM}. ASEAN's haze coordination centre opened its Jakarta office in April 2026 {GAP}. Both new bodies are still being set up.
@@ -690,7 +690,7 @@ S.append(("limits", """## 12. Limitations and ethics (disclaimer)
 What this system will not do, and the limits of the evidence:
 
 - **It cannot predict a decision to start a fire.** Most fires here are lit by people {WB16,DIGIUSEPPE20}. The system shows where conditions make fire likely; it cannot know who will strike a match.
-- **First fires are harder to catch.** It ranks quiet places well (83 in 100), but a first fire in a quiet place is rare, so a short list of the riskiest places catches few of them: a daily list of the riskiest 5% caught 6% of isolated new fires, fewer than past fire patterns did (10%). Quiet places therefore get their own list.
+- **First fires are harder to catch.** It ranks quiet places well (AUC 0.83), but a first fire in a quiet place is rare, so a short list of the riskiest places catches few of them: a daily list of the riskiest 5% caught 6% of isolated new fires, fewer than past fire patterns did (10%). Quiet places therefore get their own list.
 - **It does not say who is to blame.** It must not be used to accuse a company, a province or a person. The first version's published tests also include an experiment that traces smoke back to provinces. That experiment failed its own check, is not part of this proposal, and must not be read as naming a source {OS1}.
 - **Its smoke tracking is limited.** It failed one of its own consistency checks, and that weakness limits the smoke warnings as well as tracing smoke to its source.
 - **It is not a season-ahead forecast.** Whether a bad season can be flagged weeks ahead is a research question here, not a product.
@@ -721,7 +721,7 @@ On past seasons it had not learned from, one day ahead unless stated:
 - **It caught about 1 fire in 4.** Those places held 28% of the next day's fires; most fires happened elsewhere.
 - **Its percentages held.** Where it said 2%, fire followed 2% of the time; where it said about 21%, fire followed 24% of the time.
 
-A plain "percent correct" would mislead: on an average day about 96 places in 100 have no fire, so a forecast that always said "no fire" would be 96% correct and useless. The "87 in 100" in Section 7 is a ranking score, not a percent correct. All these figures come from past seasons in Southern ASEAN; accuracy on live data is measured in the trial season (Section 10).
+A plain "percent correct" would mislead: on an average day about 96 places in 100 have no fire, so a forecast that always said "no fire" would be 96% correct and useless. The 0.87 in Section 7 is an AUC, which measures ranking, not a percent correct. All these figures come from past seasons in Southern ASEAN; accuracy on live data is measured in the trial season (Section 10).
 
 ### Does it predict where people will start fires?
 
@@ -733,7 +733,7 @@ Some, and the proposal reports how much. Most next-day fires, 59 in 100, are whe
 
 ### Can it warn of a first fire in a place that has been quiet?
 
-Partly. It ranks quiet places well, 83 times in 100 against 76 for past fire patterns, but a first fire in a quiet place is rare, so a short list catches few of them (Section 7). Quiet places therefore get their own watch list, with their own scores and targets (Sections 6.3 and 6.7), and forecasting first fires better is one of the project's research questions (RQ2).
+Partly. It ranks quiet places well, with an AUC of 0.83 against 0.76 for past fire patterns, but a first fire in a quiet place is rare, so a short list catches few of them (Section 7). Quiet places therefore get their own watch list, with their own scores and targets (Sections 6.3 and 6.7), and forecasting first fires better is one of the project's research questions (RQ2).
 
 ### Each area is about 28 km across. Can a crew act on that?
 

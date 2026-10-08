@@ -62,7 +62,7 @@ def section_link(heading, label):
 
 # Every number or date a slide states must appear in the proposal itself.
 FACTS = ["USD 16.1 billion, 1.9% of its economy", "between 12,000 and 100,000 early deaths", "113,336", "647 schools",
-         "26 August 2026", "20,928 hotspots", "1,278", "87 in 100", "78 for the index", "91 and 90 in 100", "about 1 in 5",
+         "26 August 2026", "20,928 hotspots", "1,278", "AUC 0.87", "0.78 for the index", "0.91 and 0.90", "about 1 in 5",
          "1 in 25", "fire followed 2% of the time", "61% of smoky days", "70% was required", "47% of their next fires",
          "April 2027 to March 2028", "June to October 2027", "July to December 2027",
          "trialled from January 2028", "checkpoint in March 2028", "from June 2028", "from January 2029", "up to seven days",
@@ -250,8 +250,8 @@ add("How · 4", "AI agents check, explain and deliver. People decide.",
 # 10 · proof: the first version
 add("Proof", "A first version, tested in Southern ASEAN on seasons it never learned from",
     '<div class="stats">'
-    + stat("87 in 100", "ranking score one day ahead, against 78 for the standard fire-weather index", 87, suf=" in 100")
-    + stat("91 and 90", "ranking score within 2015 and 2019, the two worst seasons since 2012, which it never learned from; more of their fire was continuing, which is easier to foresee")
+    + stat("AUC 0.87", "one day ahead, against 0.78 for the standard fire-weather index. AUC runs from 0 to 1: 1 is perfect, 0.5 is no better than chance")
+    + stat("0.91 and 0.90", "AUC in 2015 and 2019, the two worst seasons since 2012, which it never learned from; more of their fire was continuing, which is easier to foresee")
     + stat("1 in 5", "of the riskiest 5% of areas each day had fire the next day, against 1 in 6 for watching last week's fires and 1 in 25 for a random pick")
     + stat("2% → 2%", "one day ahead, on past seasons: where it said about 2%, fire followed 2% of the time. Live data are checked in the trial season")
     + '</div><p class="punch small">Two checks failed, and are published: tracing haze to its source (61% agreement, where 70% '
