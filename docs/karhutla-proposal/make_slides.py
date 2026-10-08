@@ -75,7 +75,8 @@ assert not missing, f"slide facts not found in the proposal: {missing}"
 
 # ── the title slide's illustration: a grid of squares, a few of them glowing with the chance of fire ──────────────
 def risk_grid():
-    cols, rows, cell, gap = 48, 8, 22, 3
+    cols, rows, cell, gap = 48, 7, 22, 3
+    height = rows * (cell + gap) + 4
     clusters = [(31, 3.2, 3.0, 1.0), (38.5, 5.4, 2.4, .8), (13, 2.2, 2.8, .66), (22, 6.2, 2.2, .5), (44, 1.6, 1.9, .5)]
     cells = []
     for r in range(rows):
@@ -87,7 +88,7 @@ def risk_grid():
     top = ranked[:3]
     hot = {(c, r) for _, c, r in ranked[:int(len(cells) * .03)]}             # the riskiest 3%: the watch list
     warm = {(c, r): i for i, (_, c, r) in enumerate(ranked[len(hot):len(hot) + int(len(cells) * .17)])}
-    out = ['<svg class="riskgrid" viewBox="0 0 1200 204" aria-hidden="true"><defs>'
+    out = [f'<svg class="riskgrid" viewBox="0 0 1200 {height}" aria-hidden="true"><defs>'
            '<linearGradient id="scan" x1="0" x2="1"><stop offset="0" stop-color="#4FD8C0" stop-opacity="0"/>'
            '<stop offset=".85" stop-color="#4FD8C0" stop-opacity=".16"/><stop offset="1" stop-color="#4FD8C0" stop-opacity=".5"/></linearGradient></defs>']
     for v, c, r in cells:
@@ -102,12 +103,12 @@ def risk_grid():
     for v, c, r in top:
         cx, cy = c * (cell + gap) + 1.5 + cell / 2, r * (cell + gap) + 3 + cell / 2
         out.append(f'<circle class="ping" cx="{cx}" cy="{cy}" r="9"/>')
-    out.append('<rect class="scan" x="-90" y="0" width="90" height="204" fill="url(#scan)"/></svg>')
+    out.append(f'<rect class="scan" x="-90" y="0" width="90" height="{height}" fill="url(#scan)"/></svg>')
     lead = top[0]
-    return "".join(out), (lead[1] * (cell + gap) + 1.5 + cell / 2) / 1200
+    return "".join(out), (lead[1] * (cell + gap) + 1.5 + cell / 2) / 1200, height
 
 
-GRID, LEAD_X = risk_grid()
+GRID, LEAD_X, GRID_H = risk_grid()
 
 FIRE_CSS = """
 .riskgrid{width:100%;height:100%;overflow:visible}
@@ -123,8 +124,14 @@ html:not(.still) .riskgrid .ping{animation:pulse 2.4s ease-out 1.2s infinite}
 html:not(.still) .slide.on .riskgrid .scan{animation:sweep 5.5s linear .4s infinite}
 html:not(.still) .slide.on .riskgrid .w,html:not(.still) .slide.on .riskgrid .h{animation:fade 1.4s ease .3s both}
 @keyframes sweep{from{transform:translateX(0)}to{transform:translateX(1300px)}}
-@media (max-width:820px),(max-height:500px){.gl{position:static;display:block;margin-top:6px;transform:none}.gl-watch{white-space:normal}}
+@media (max-width:820px),(max-height:500px){.gl{position:static;display:block;margin-top:6px;transform:none;font-size:10px}.gl-watch{white-space:normal}.hero .hydrowrap{aspect-ratio:auto;margin-bottom:12px}.riskgrid{height:auto;overflow:hidden}}
+.proof .stat{padding:calc(var(--u)*1.3) calc(var(--u)*2)}.proof .stat .num{font-size:calc(var(--u)*4.6)}
 """
+# The grid sits in the flow below the chips, held at the foot of the slide: a title or subtitle that wraps to more
+# lines pushes it down instead of sliding the chips over its labels.
+FIRE_CSS += ("@media (min-width:821px) and (min-height:501px){.hero .hydrowrap{position:relative;bottom:auto;flex:none;"
+             f"aspect-ratio:1200/{GRID_H};margin:auto calc(var(--u)*-4.6) calc(var(--u)*2)}}"
+             ".hero .chips{margin-bottom:calc(var(--u)*3.4)}}\n")
 
 # ── the slides ─────────────────────────────────────────────────────────────────────────────────────────
 SLIDES = []
@@ -248,15 +255,20 @@ add("How · 4", "AI agents check, explain and deliver. People decide.",
     cls="figleft", side=hud(FIG["3"]))
 
 # 10 · proof: the first version
-add("Proof", "A first version, tested in Southern ASEAN on seasons it never learned from",
+add("Proof · Southern ASEAN, on seasons it never learned from", "The first version: what works, and what does not",
     '<div class="stats">'
-    + stat("AUC 0.87", "one day ahead, against 0.78 for the standard fire-weather index. AUC runs from 0 to 1: 1 is perfect, 0.5 is no better than chance")
-    + stat("0.91 and 0.90", "AUC in 2015 and 2019, the two worst seasons since 2012, which it never learned from; more of their fire was continuing, which is easier to foresee")
-    + stat("1 in 5", "of the riskiest 5% of areas each day had fire the next day, against 1 in 6 for watching last week's fires and 1 in 25 for a random pick")
-    + stat("2% → 2%", "one day ahead, on past seasons: where it said about 2%, fire followed 2% of the time. Live data are checked in the trial season")
-    + '</div><p class="punch small">Two checks failed, and are published: tracing haze to its source (61% agreement, where 70% '
-      'was required), and a season-ranking test that seven seasons are too few to pass. It still put all seven in the right order.</p>',
-    src=sources("OS1", extra=section_link("7. Results so far: the first version", "Proposal, Section 7")))
+    + stat("AUC 0.87", "One day ahead. AUC runs from 0 to 1: 1 is perfect, 0.5 is no better than chance. "
+           "The standard fire-weather index scores 0.78", verdict=("pass", "Good"))
+    + stat("0.91 and 0.90", "AUC in 2015 and 2019, the two worst seasons since 2012, which it never learned from. "
+           "Those seasons had more continuing fire, which is easier to foresee", verdict=("pass", "Good"))
+    + stat("1 in 5", "of the riskiest 5% of areas each day had fire the next day: far better than a random pick (1 in 25), "
+           "but only a little better than watching last week's fires (1 in 6)", verdict=("none", "Mixed"))
+    + stat("2% → 2%", "Its percentages matched what happened: where it said about 2%, fire followed 2% of the time, one day ahead "
+           "on past seasons. Live data are checked in the trial season", verdict=("pass", "Good"))
+    + '</div><p class="punch small"><span class="vd fail">Failed</span>Tracing haze to its source: 61% agreement, where 70% was '
+      'required. Ranking whole seasons: it put all seven in the right order, but seven seasons are too few to pass the test as set. '
+      'Both results are published.</p>',
+    src=sources("OS1", extra=section_link("7. Results so far: the first version", "Proposal, Section 7")), cls="proof")
 
 # 11 · added value
 ROWS = [("NASA and Himawari fire detections", "Used as the inputs and the record of fire, with likely false alarms removed and counted"),
@@ -278,7 +290,8 @@ add("What is different", "Three things set it apart",
     + card("target", "Forecasts tested in the open", "A chance of fire for each area, with a public record of how often it came true, for each country")
     + card("agents", "AI agents that bring each warning to the person who acts", "They check, explain and deliver every forecast; a person signs off every release")
     + '</div><div class="banner ring"><b>And a separate watch list for quiet places.</b> Among places with no fire that week, '
-      'ranked across three test years, the riskiest tenth held 47% of their next fires; a daily list for them is still to be tested.</div>',
+      'ranked across three test years, the riskiest tenth held 47% of their next fires: nearly half, where a random pick would hold '
+      'a tenth. A daily list for them is still to be tested.</div>',
     src=section_link("8. What is new", "Proposal, Section 8"))
 
 # 13 · impact

@@ -36,11 +36,13 @@ def hud(svg, cls=""):
 ARROW = ('<svg class="flowarrow" viewBox="0 0 64 16" aria-hidden="true"><path class="dash" d="M2 8h50"/>'
          '<path d="M50 3l8 5-8 5" fill="none"/></svg>')
 
-def stat(num, label, to=None, dec=0, pre="", suf="", comma=False):
+def stat(num, label, to=None, dec=0, pre="", suf="", comma=False, verdict=None):
+    # verdict: optional (kind, word) above the number, kind one of pass / fail / none, e.g. ("pass", "Good")
+    vd = f'<div class="vd {verdict[0]}">{verdict[1]}</div>' if verdict else ""
     if to is None:
-        return f'<div class="stat"><div class="num">{num}</div><p class="lbl">{label}</p></div>'
+        return f'<div class="stat">{vd}<div class="num">{num}</div><p class="lbl">{label}</p></div>'
     attrs = f'data-to="{to}" data-dec="{dec}" data-pre="{html.escape(pre)}" data-suf="{html.escape(suf)}"' + (' data-comma' if comma else "")
-    return f'<div class="stat"><div class="num" {attrs}>{num}</div><p class="lbl">{label}</p></div>'
+    return f'<div class="stat">{vd}<div class="num" {attrs}>{num}</div><p class="lbl">{label}</p></div>'
 
 
 def tile(name, who, does):
@@ -166,7 +168,7 @@ background:color-mix(in srgb,var(--panel) 72%,transparent);-webkit-backdrop-filt
 border:1px solid var(--rule);border-radius:calc(var(--u)*.5);display:flex;flex-direction:column;justify-content:center}
 .stat .num{font-family:var(--serif);font-weight:500;font-size:var(--fs-stat);line-height:1;color:var(--ink);
 text-shadow:0 0 calc(var(--u)*2.6) var(--glow);font-variant-numeric:tabular-nums;white-space:nowrap}
-.stat .lbl{margin-top:calc(var(--u)*1)!important;color:var(--muted);font-size:calc(var(--u)*1.28);line-height:1.4;max-width:92%}
+.stat .lbl{margin-top:calc(var(--u)*1)!important;color:var(--muted);font-size:calc(var(--u)*1.28);line-height:1.4;max-width:92%;text-wrap:pretty}
 .punch{margin-top:calc(var(--u)*.4)!important;font-family:var(--serif);font-size:var(--fs-lead);font-style:italic;color:var(--ink);padding-top:calc(var(--u)*1.6)}
 .punch.small{font-size:calc(var(--u)*1.45)}
 /* live tiles */
@@ -259,6 +261,10 @@ background:linear-gradient(90deg,var(--accent),transparent)}
 .vd.pass::before{background:var(--accent);box-shadow:0 0 calc(var(--u)*.7) var(--glow)}
 .vd.fail::before{background:var(--watch);box-shadow:0 0 calc(var(--u)*.7) color-mix(in srgb,var(--watch) 50%,transparent)}
 .vd.none::before{background:var(--locus);box-shadow:0 0 calc(var(--u)*.7) color-mix(in srgb,var(--locus) 50%,transparent)}
+.stat .vd,.punch .vd{font-family:var(--mono);font-size:calc(var(--u)*.92);font-style:normal;letter-spacing:.14em;text-transform:uppercase}
+.stat .vd{margin-bottom:calc(var(--u)*.8)}
+.stat .vd.pass,.punch .vd.pass{color:var(--accent)}.stat .vd.fail,.punch .vd.fail{color:var(--watch)}.stat .vd.none,.punch .vd.none{color:var(--locus)}
+.punch .vd{display:inline-flex;margin-right:calc(var(--u)*.8);vertical-align:.1em}
 /* plan */
 .miles{list-style:none;margin:0;padding:0;display:grid;gap:calc(var(--u)*1.05);position:relative}
 .miles::before{content:"";position:absolute;left:calc(var(--u)*.3);top:calc(var(--u)*.6);bottom:calc(var(--u)*.6);width:1px;
@@ -326,6 +332,7 @@ body{overflow:auto;height:auto}
 .vshead{display:none}.vsrow,.shift{grid-template-columns:1fr;gap:6px}.flowarrow{width:40px;transform:rotate(90deg);justify-self:start}
 .pipe li:not(:last-child)::after{display:none}
 .pipe li .d{font-size:14px}
+.stat .vd,.punch .vd{font-size:11px}
 .foot{flex-wrap:wrap;font-size:10px}.foot .src{text-align:left}
 }
 /* print: one slide per page */
