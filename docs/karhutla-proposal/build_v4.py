@@ -89,6 +89,15 @@ REFS = {
     "WMOCG25": 'World Meteorological Organization. (2025, 24 October). World Meteorological Congress endorses actions to promote AI for forecasts and warnings [Press release]. https://wmo.int/news/media-centre/world-meteorological-congress-endorses-actions-promote-ai-forecasts-and-warnings',
     "ASEANAI24": 'ASEAN. (2024). ASEAN guide on AI governance and ethics. ASEAN Secretariat. https://asean.org/wp-content/uploads/2024/02/ASEAN-Guide-on-AI-Governance-and-Ethics_beautified_201223_v2.pdf',
     "ASEANAI25": 'ASEAN. (2025). Expanded ASEAN guide on AI governance and ethics: Generative AI. ASEAN Secretariat. https://asean.org/wp-content/uploads/2025/01/Expanded-ASEAN-Guide-on-AI-Governance-and-Ethics-Generative-AI.pdf',
+    "NASAOPEN": 'NASA Earthdata. (n.d.). Data and information guidance. Retrieved 7 October 2026, from https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-information-policy',
+    "CDSCCBY": 'ECMWF Support. (2025, 13 June). CC-BY licence to replace Licence to use Copernicus Products on 02 July 2025 [Forum post]. ECMWF Forum. https://forum.ecmwf.int/t/cc-by-licence-to-replace-licence-to-use-copernicus-products-on-02-july-2025/13464',
+    "NOAAGFS": 'NOAA. (n.d.). NOAA Global Forecast System (GFS). Registry of Open Data on AWS. Retrieved 7 October 2026, from https://registry.opendata.aws/noaa-gfs-bdp-pds/',
+    "CHIRPSGEFS": 'Climate Hazards Center. (n.d.). CHIRPS-GEFS. University of California, Santa Barbara. Retrieved 8 October 2026, from https://www.chc.ucsb.edu/data/chirps-gefs',
+    "CHIRPSPAGE": 'Climate Hazards Center. (n.d.). CHIRPS: Rainfall estimates from rain gauge and satellite observations. University of California, Santa Barbara. Retrieved 7 October 2026, from https://www.chc.ucsb.edu/data/chirps',
+    "BMKGFAQ": 'Badan Meteorologi, Klimatologi, dan Geofisika. (n.d.). FAQ [Data Online]. Retrieved 7 October 2026, from https://dataonline.bmkg.go.id/faq',
+    "BMKGTARIF": 'Badan Meteorologi, Klimatologi, dan Geofisika. (n.d.). Jenis layanan dan tarif [Types of service and tariffs] [PTSP]. Retrieved 7 October 2026, from https://ptsp.bmkg.go.id/show/show_halaman?halaman=27',
+    "OAQLIC": 'OpenAQ. (n.d.). Licenses [API documentation]. Retrieved 8 October 2026, from https://docs.openaq.org/resources/licenses',
+    "VNLAW90": "National Assembly of Viet Nam. (2015). Luật khí tượng thủy văn [Law on Hydro-Meteorology] (No. 90/2015/QH13). Text on Wikisource: https://vi.wikisource.org/wiki/Lu%E1%BA%ADt_kh%C3%AD_t%C6%B0%E1%BB%A3ng_th%E1%BB%A7y_v%C4%83n_n%C6%B0%E1%BB%9Bc_C%E1%BB%99ng_h%C3%B2a_x%C3%A3_h%E1%BB%99i_ch%E1%BB%A7_ngh%C4%A9a_Vi%E1%BB%87t_Nam_2015",
 }
 for k, v in apa.items():
     REFS[k] = v
@@ -110,6 +119,68 @@ A first version of the fire forecast has been tested on past seasons in Sumatra,
 The first phase lasts one year, from April 2027 to March 2028. It covers two regions, Southern ASEAN and the Mekong region, and can be extended to the rest of ASEAN if supported. It builds the system and runs every forecast and every agent through trials against targets set in advance; live use follows only where the targets are met, and all results are published.
 
 **Keywords:** forest and land fires; peat; haze; early warning; data integration; machine learning; AI agents; large language models; ASEAN"""))
+
+S.append(("glossary", """## Key terms in plain language
+
+A few technical terms recur in this proposal. Each is explained here in plain words, in the sense used in this proposal.
+
+**Forecasts and warnings**
+
+| Term | What it means here |
+| --- | --- |
+| **Forecast** | A statement, made in advance, of what is likely to happen. Here, mainly the chance of fire in each area one to three days ahead |
+| **Chance of fire** | How likely fire is in an area on a given day, as a percentage. Places given 10% should burn about one time in ten; when they do, the forecast is called well calibrated |
+| **Lead time** | How far ahead a forecast is made: one to three days, for this system's fire forecast |
+| **Fire-danger rating** | A rating such as "high" or "extreme", worked out mostly from the weather. Indonesia's, for example, describes how fierce a fire would be and how hard to control if one started, not how likely one is |
+| **Fire-weather index** | The standard weather-based measure of fire danger. Copernicus's version is the main benchmark this forecast must beat |
+| **Hotspot, or fire detection** | A spot where a satellite saw the heat of a fire. Some are gas flares or volcanoes, and cloud, smoke or tree canopy can hide a fire |
+| **Briefing, alert and public warning** | A briefing is the daily summary for a province; an alert is a message sent to a staff member about their own area. Both are signed off by a person first. Public warnings are issued only by the agencies with that duty; this system issues none |
+| **Watch list** | The day's list of the riskiest places. Quiet places, with no fire that week, get their own list |
+| **Benchmark** | A simpler forecast that a new one must beat to be worth using: the fire-weather index, last week's fires, past fire patterns, or guessing |
+
+**Fire, peat and smoke**
+
+| Term | What it means here |
+| --- | --- |
+| **Peat** | Waterlogged soil made of dead plants, often metres deep. Once drained and dry, it can smoulder underground for weeks |
+| **Peat dryness** | How dry a peat area is, which depends on how far below the surface the water sits. The drier the peat, the more easily it burns |
+| **First fire in a quiet place** | A fire in an area that had no fire that week, whether it spreads in from a neighbouring area or starts with no fire nearby |
+| **Haze** | Smoke from fires that spreads over towns and cities, often across borders |
+| **Fine particles (PM2.5)** | Particles in smoke small enough to reach deep into the lungs; the main harm in haze |
+| **El Niño** | A warming of the Pacific Ocean that brings drought to the region in some years. The Indian Ocean Dipole, a pattern of sea temperatures in the Indian Ocean, can also bring drought |
+
+**Satellites and data**
+
+| Term | What it means here |
+| --- | --- |
+| **Area, or square** | The forecast's unit: a square 0.25° across, about 28 km, roughly the size of Singapore |
+| **Weather records (ERA5)** | A complete record of past weather, built from observations and models. It arrives about six days late, so a live system needs weather data available in real time |
+| **Open data** | Data that anyone may use free of charge, usually on condition that the source is credited |
+| **Shared record** | The one database where every input, forecast, check, message and answer is kept, with its source and the time it arrived (Section 4.3) |
+
+**Artificial intelligence**
+
+| Term | What it means here |
+| --- | --- |
+| **Artificial intelligence (AI)** | Computer systems that do tasks that usually need human judgement, such as recognising patterns, forecasting or writing text |
+| **Machine learning** | A kind of AI that learns from past examples instead of following rules written by people. Shown years of fire and weather records, it learns which warning signs come before fire. In this project, machine learning makes every forecast |
+| **Gradient-boosted trees** | The kind of machine learning used now: many small sets of yes-or-no rules, each built to correct the mistakes of the ones before it (Section 6.4) |
+| **Large language model** | An AI trained on very large amounts of text, which can read and write language. It powers AI assistants such as chatbots. It is good with words and unreliable with numbers, so here it never makes a forecast |
+| **AI agent** | A program built on a large language model that can use tools: it can look things up in the shared record, run a check, draft a message, and record what it did. Each agent here has one job and reports to a person (Section 5.1) |
+| **AI assistant** | An AI agent that answers questions in plain language. Here it answers staff questions, in English, only from the system's own records, and cites them |
+| **Making things up** | When a language model states something that sounds right but is not supported by its sources, often called "hallucination". The four safeguards in Section 5.4 are there to catch it |
+| **Human gateway** | The rule that a named person reviews every release, signs it off, changes it or stops it, and is accountable for what goes out (Section 5.3) |
+| **Person on duty** | The staff member at the human gateway, who reviews the flags and signs off each release |
+
+**Testing**
+
+| Term | What it means here |
+| --- | --- |
+| **Held-out years** | Years of records kept aside while a model is built, and used only to test it, like an exam with questions the student has not seen |
+| **Ranking score** | Given one place that had fire the next day and one that did not, how often the forecast rated the place with fire as riskier. Guessing scores 50 in 100, a perfect forecast 100. Technically, the area under the ROC curve (AUC) |
+| **Targets set in advance** | Pass marks for each forecast and each agent, proposed before testing and confirmed with partner agencies, so that results cannot be tuned after the fact (Section 6.7) |
+| **Trial season** | A full fire season in which the system runs every day and is checked against the fires that followed, before any warning is sent out |
+| **Checkpoint** | In March 2028, the system and each agent must meet the targets set at the start; live use follows only where they do |"""))
 
 S.append(("background", """## 1. Background: fires are seen, not foreseen
 
@@ -134,13 +205,51 @@ Every few years, fires on Indonesia's drained peatlands send smoke across Southe
 
 S.append(("gap", """## 2. What exists today, and the gap
 
-The region already detects fires well, sends hotspot alerts and rates fire danger from the weather, but each of these comes from a different agency or service and covers one part (Figure 1 and the table below), and we found none that joins them. ASEAN's 2025 trend report on disaster risk notes that where agencies work separately, risk management suffers from "sectoral scattered data, and data mismatch" {ASCC25}. What is missing is one system that joins these pieces, a tested chance of fire, a measure of peat dryness that does not depend on ground sensors, smoke warnings that include fires not yet burning, one method that works the same across borders, and the work that turns these into action: checking the data and the forecasts, bringing each warning to the right person, and answering their questions.
+The region already detects fires well, sends hotspot alerts and rates fire danger from the weather, but each of these comes from a different agency or service and covers one part (Figure 1 and Section 2.1), and we found none that joins them. ASEAN's 2025 trend report on disaster risk notes that where agencies work separately, risk management suffers from "sectoral scattered data, and data mismatch" {ASCC25}. What is missing is one system that joins these pieces, a tested chance of fire, a measure of peat dryness that does not depend on ground sensors, smoke warnings that include fires not yet burning, one method that works the same across borders, and the work that turns these into action: checking the data and the forecasts, bringing each warning to the right person, and answering their questions.
+
+### 2.1 Live systems today, and who runs them
+
+Many fire and haze systems already run in the region. The tables below list the main ones we found: who runs each, what it does today, and what this project adds to it. The list is not complete; for example, national systems in Lao PDR, Cambodia and Myanmar are not in it.
+
+**Regional and global systems**
+
+| System | Who runs it | What it does today | What this project adds |
+| --- | --- | --- | --- |
+| FIRMS fire alerts | NASA, with detections from Japan's Himawari satellite | Free satellite fire alerts within hours {FIRMS,JAXA} | Uses them as the inputs and the record of fire, with likely false alarms, such as gas flares and volcanoes, removed and counted |
+| Haze and hotspot maps | The ASEAN Specialised Meteorological Centre | Daily haze and hotspot maps for the region {ASMCH}, and regional haze alerts: it raised its highest on 26 August 2026 {ASMC} | Adds a tested chance of fire, one to three days ahead, to the regional picture |
+| ASEAN Fire Alert Tool | An ASEAN Secretariat programme funded by IFAD, with data from ASEAN's weather centre and Malaysia's weather service | A phone app that sends hotspot alerts for land that users register; its fire-risk notices follow the existing danger rating {FAT} | Offers it a tested chance of fire before hotspots appear, for its risk notices |
+| Probability of Fire | ECMWF, Europe's weather centre | A global machine-learning forecast of fire {MCNORTON24,DIGIUSEPPE25}, distributed to Europe's Copernicus service and ECMWF's member countries {POF} | A forecast tested on ASEAN's own fire seasons and open to every ASEAN agency, compared with ECMWF's where it can be obtained |
+| Fire danger and smoke forecasts | Europe's Copernicus services | A global fire-weather index {CEMS}, and smoke forecasts driven by fires already detected {CAMS} | Uses the index as a benchmark to beat, and adds smoke warnings that include fires not yet burning |
+
+**National systems**
+
+| System | Who runs it | What it does today | What this project adds |
+| --- | --- | --- | --- |
+| Indonesia: SiPongi+ | The Ministry of Forestry | Forest and land fire monitoring {SIP}, with hotspots checked by hand on the ground {KEMENHUT26} | Adds a daily list of the riskiest places before fire, with the reasons and the record |
+| Indonesia: fire-danger rating | BMKG, the weather agency | SPARTAN danger ratings up to seven days ahead {SP}, and the Drought Code for peat {BMKGK} | Adds a chance of fire for each area, compared with the rating every day |
+| Indonesia: AI hotspot detection | BRIN, the national research agency, with the forestry ministry | Uses AI to spot hotspots early {DETIK26} | Adds a forecast of the chance of fire one to three days ahead; detection sees fires that have already started |
+| Malaysia: Fire Danger Rating System | The Malaysian Meteorological Department | Danger ratings for Malaysia and for the whole region, with a peatland layer {MM} | Adds a tested chance of fire alongside the rating |
+| Thailand: fire monitoring and weekly risk | GISTDA, Thailand's space agency | Satellite fire monitoring {GIS}, and weekly maps of fire risk from past fires {GISW} | A Mekong forecast tested on years it did not learn from |
+| Viet Nam: FireWatch Việt Nam and danger forecasts | The Forest Protection Department and its regional offices | Satellite fire data {FW}, and weekly forest-fire danger forecasts {VNB} | Forecasts for every area, not only near weather stations, and peat dryness for U Minh |
+| Fire-danger ratings elsewhere | Developed for Thailand and the Lower Mekong {FR}; the Philippines' environment department {DENR} | Weather-based danger ratings | Not in the first phase; the method and code are open for any agency to use |
+
+**What is different, in short**
+
+- **One system, end to end.** Each system above covers one part. We found none that joins them.
+- **A chance of fire, tested in the open.** We found no ASEAN agency that publishes a forecast of where fire is likely in the coming days that has been checked against the fires that followed. This project publishes its record for each country.
+- **Before fire, to the person who can act.** Most pushed alerts follow detection. This project sends each staff member the warnings for their own area, before fire, with the reason and the record.
+- **Checked before release.** We found no fire or haze service in the region that describes automated checks of its daily data, or a review of its forecasts before release.
+- **It adds; it replaces nothing.** It feeds the systems that exist, and replaces neither the national danger ratings nor the ASEAN Fire Alert Tool.
+
+### 2.2 Where the gaps are
+
+The table below sets the same systems against what agencies need, and shows what is still missing.
 
 | Need | What exists today | What is missing | What we add |
 | --- | --- | --- | --- |
-| Seeing fires | Free satellite fire alerts within hours from NASA and Japan's Himawari {FIRMS,JAXA}, and national systems such as Indonesia's SiPongi+, Thailand's GISTDA and FireWatch Việt Nam {SIP,GIS,FW}. ASEAN's weather centre maps them for the whole region {ASMCH} | Cloud and smoke hide some fires; smouldering peat is missed | Nothing: these alerts feed our forecasts |
-| Alerts to land managers and the public | The ASEAN Fire Alert Tool, a phone app built under an ASEAN Secretariat programme funded by IFAD, sends hotspot alerts for land that users register, using data from ASEAN's weather centre and Malaysia's weather service. Its fire-risk notices follow the existing danger rating {FAT} | Alerts come after fires are detected; it does not forecast fire days ahead, and we found no published accuracy | Tested forecasts of fire chance that could feed its risk notices |
-| Warning ahead of time | Fire-danger ratings up to a week ahead in Indonesia, Malaysia (which also rates the whole region), Thailand, Viet Nam and the Philippines {SP,MM,FR,VNB,DENR}. Thailand's GISTDA also maps weekly risk from past fires {GISW} | Mostly weather ratings. Europe's fire service describes its own index as "a metric related to the chances of a fire starting, its rate of spread, its intensity, and its difficulty of suppression" {CEMS}: a mix, not a chance of fire. We found none that publishes how often it was right | A percentage chance for each area, with its record of how often it came true |
+| Seeing fires | Satellite fire alerts from NASA and Himawari and from national systems, mapped for the whole region by ASEAN's weather centre (Section 2.1) | Cloud and smoke hide some fires; smouldering peat is missed | Nothing: these alerts feed our forecasts |
+| Alerts to land managers and the public | The ASEAN Fire Alert Tool's hotspot alerts for land that users register; its fire-risk notices follow the existing danger rating (Section 2.1) | Alerts come after fires are detected; it does not forecast fire days ahead, and we found no published accuracy | Tested forecasts of fire chance that could feed its risk notices |
+| Warning ahead of time | Fire-danger ratings up to a week ahead in Indonesia, Malaysia (which also rates the whole region), Thailand, Viet Nam and the Philippines, and GISTDA's weekly risk maps (Section 2.1) | Mostly weather ratings. Europe's fire service describes its own index as "a metric related to the chances of a fire starting, its rate of spread, its intensity, and its difficulty of suppression" {CEMS}: a mix, not a chance of fire. We found none that publishes how often it was right | A percentage chance for each area, with its record of how often it came true |
 | AI for fire | One global AI fire forecast, the Probability of Fire from Europe's weather centre, ECMWF {MCNORTON24,DIGIUSEPPE25}. Local systems also exist, such as one reported in Sarawak, Jambi and Brunei that uses AI to predict the next day's fire-weather index from ground sensors at a few sites {STAR26}. AI also detects fires: Indonesia's national research agency, BRIN, uses it with the forestry ministry to spot hotspots early {DETIK26}, and Viet Nam's Lai Châu province uses AI cameras that spot smoke and flame {VTV26} | The global forecast is distributed to Europe's Copernicus service and ECMWF's member countries {POF}; we found no ASEAN agency using it, and no published scores for ASEAN. The local systems cover a few sites and predict a weather index, not a chance of fire. The detection systems see fires that have already started | A forecast tested on ASEAN's own fire seasons and open to every ASEAN agency. Where ECMWF's forecasts can be obtained, we will compare the two and publish the result |
 | Peat | Weather-based peat ratings, such as Malaysia's peatland layer and the Drought Code published by Indonesia's weather agency {MM,BMKGK}, and Indonesia's peat water-level sensors | Indonesia's sensors were reported out of action after a 2024 cyber-attack {JUBI}, and the agency that ran them closed in 2025 {KOM} | A satellite peat-dryness map, checked against water-level records where available |
 | Smoke | Smoke forecasts from Europe's Copernicus service {CAMS}, ASEAN's weather centre and national agencies | Copernicus's forecasts are driven by fires already detected {CAMS} | Smoke warnings that also include fires the forecast expects |
@@ -157,7 +266,7 @@ The region already detects fires well, sends hotspot alerts and rates fire dange
 - **Small fires are missed.** In Viet Nam, a satellite-based inventory attributed about 5,600 tonnes of fine particles to farm-waste burning in 2008; a count built up from rice fields found about 76,000 tonnes {LASKO17}.
 - **Mountain fires are costly to fight.** In February 2024, a fire in Hoàng Liên National Park burned more than 10 hectares at about 1,900 metres, and nearly 400 people fought it {VNS24}.
 
-**What research has shown**
+### 2.3 What research has shown
 
 Researchers have forecast fire in Southeast Asia with machine learning, but few studies match what an agency needs: a daily forecast for each place, tested on years the model never saw, at the real rate of fire.
 
@@ -173,7 +282,7 @@ Researchers have forecast fire in Southeast Asia with machine learning, but few 
 - In California, the state fire agency runs a generative-AI chatbot that answers the public from its own website. It cannot answer questions about evacuation orders, and it once gave an out-of-date containment figure {CALFIRE25}. The lesson is to answer only from the system's own, current records.
 - AI agents are beginning to enter early-warning services. A 2026 report for the UN's Early Warnings for All initiative cites China's MAZU agent for multi-hazard early warnings, built by the Shanghai Meteorological Service and the China Meteorological Administration, and recommends keeping human oversight for life-safety decisions {EW4ALLAI}.
 
-The gap is integration: one system that joins the scattered pieces, built around a regional forecast tested in the open on ASEAN's own fire seasons, for each place and day, with its accuracy published for each country, and a set of AI agents that check it, explain it and bring it to the people who act."""))
+The gap is integration: one system that joins the scattered pieces, built around a regional forecast tested in the open on ASEAN's own fire seasons, for each place and day, with its accuracy published for each country, and a set of AI agents that check it, explain it and bring it to the people who act. Section 4 explains how the project joins the pieces."""))
 
 S.append(("objectives", """## 3. Objectives and research questions
 
@@ -201,11 +310,96 @@ S.append(("objectives", """## 3. Objectives and research questions
 | RQ6. Can a bad fire season be flagged weeks ahead? | An open test using seasonal rainfall forecasts; not a promised product |
 | RQ7. Do AI agents make the warnings more reliable and more used? | Plant known errors in past data and briefings and count how many the agents catch, alone and as a panel; score the assistant on question sets written with agency staff; and measure in the trial seasons how quickly staff read and act on alerts |"""))
 
-S.append(("framework", """## 4. Framework: from conditions to harm, and where early warning acts
+S.append(("framework", """## 4. How the project joins the scattered pieces
+
+The pieces of fire and haze early warning exist, but different bodies hold them, on different terms (Section 2). This section explains how the project joins them: the chain the system acts on, where each piece comes from, how the pieces become one record, what happens if a source is closed, what the project reuses and what it builds, and how AI agents take on work that now falls on people.
+
+### 4.1 From conditions to harm, and where early warning acts
 
 Fire becomes harm in a chain (Figure 2). Dry weather, El Niño and drained peat make land ready to burn; people light fires to clear land; the fires produce smoke; wind carries the smoke to towns and cities; people breathe it, and illness, early deaths and economic losses follow {IF,WB16,KOPLITZ16}.
 
-The system forecasts three links in this chain: how dry the peat is, where fire is likely, and where the smoke will go. Each forecast supports a decision that can break the chain earlier: re-wetting the driest peat, moving crews and aircraft before fires spread, and warning schools and clinics before the smoke arrives. A set of AI agents connects the forecasts to these decisions: they check the inputs, challenge each forecast, and bring each warning to the person who can act on it (Section 5)."""))
+The system forecasts three links in this chain: how dry the peat is, where fire is likely, and where the smoke will go. Each forecast supports a decision that can break the chain earlier: re-wetting the driest peat, moving crews and aircraft before fires spread, and warning schools and clinics before the smoke arrives. A set of AI agents connects the forecasts to these decisions: they check the inputs, challenge each forecast, and bring each warning to the person who can act on it (Section 5).
+
+### 4.2 Where each piece comes from
+
+Almost every piece is open: the first version of the fire forecast ran on free public data alone (Section 6.2) {OS1}. The agencies hold what adds checks and reach: water levels in peat, station records, reports from the ground, and above all the people who act on a warning. The table lists each piece, who holds it, on what terms, and what the project does if it cannot get it.
+
+**Where each piece comes from, and what we do without it**
+
+| Piece | Who holds it | Terms | If we cannot get it |
+| --- | --- | --- | --- |
+| Fire detections | NASA (FIRMS), including the Himawari detections it shares | NASA's data are open, with no period of exclusive access {NASAOPEN}. Japan's own Himawari product does not allow redistribution {JAXA} | Always available; cloud and smoke hide some fires (Section 6.2) |
+| Weather records and soil moisture | Europe's Copernicus service (ERA5) | Open, under a CC BY licence since July 2025 {CDSCCBY} | Always available, about six days late (Section 6.4) |
+| Weather and rain forecasts | NOAA, and the Climate Hazards Center (CHIRPS-GEFS) | Open: NOAA's can be used as desired, and CHIRPS-GEFS is in the public domain {NOAAGFS,CHIRPSGEFS} | Always available |
+| Rainfall records | CHIRPS; rain gauges held by the agencies | CHIRPS is in the public domain {CHIRPSPAGE}. Gauge data come by agreement: in Indonesia, BMKG's online service gives monthly data for the last two years, and finer data are requested, with fees set by government regulation {BMKGFAQ,BMKGTARIF} | CHIRPS alone, with its known faults checked (Section 6.2) |
+| Peat depth and land cover | PEATGRIDS; ESA WorldCover | Open: PEATGRIDS under CC BY 4.0, and WorldCover free of charge without restriction of use {PEATMAP,WC} | Always available |
+| Peat water levels | Indonesia's sensor network; records from U Minh, Viet Nam | By agreement. Indonesia's sensors were reported out of action after a 2024 cyber-attack {JUBI} | The peat map runs on satellite data and rainfall alone, and is reported as untested against water levels |
+| Air quality at ground level | Singapore's NEA; OpenAQ; national networks | Singapore's readings are under the Singapore Open Data Licence {NEA}; OpenAQ lists the licence of each provider's data {OAQLIC}. Malaysia's official readings could not be used openly (Section 6.2) | Smoke warnings are checked against open stations only |
+| Smoke forecasts | Europe's Copernicus service (CAMS) | Open, under a CC BY licence since July 2025 {CDSCCBY} | Always available |
+| Official fire-danger ratings | The national agencies (Section 2.1) | Published as ratings and maps; past ratings by agreement | The forecast is compared with Copernicus's fire-weather index instead, as the first version was (Section 7) |
+| ECMWF's Probability of Fire | ECMWF | Distributed to Europe's Copernicus service and ECMWF's member countries {POF} | No comparison with it, and the results say so |
+| Reports of fires on the ground | The agencies, such as Indonesia's forestry ministry, which checks hotspots by hand {KEMENHUT26} | By agreement | Satellite detections stand as the record of fire, with their known gaps |
+| Station records in Viet Nam | Viet Nam's hydro-meteorological services | By agreement; giving such data to foreign organisations outside international treaties needs the permission of the competent state agency {VNLAW90} | The forecast relies on ERA5 and satellite data there |
+
+### 4.3 How the pieces become one record
+
+Joining the pieces is routine work, done the same way every day:
+
+1. **Collected automatically.** Each morning, every open source is fetched from its official service as soon as it is published. The agencies' data arrive through feeds agreed with each agency.
+2. **Put on one grid and one clock.** Every input is placed on the same grid of squares 0.25° across, about 28 km (Section 6.1), and on the same days, in one time standard (UTC) and one set of units. Every value keeps its source, its version and the time it arrived.
+3. **Counted by one rule.** The same rules apply in every country, such as which fire detections count, so that numbers compare across borders: on 3 October 2026, Indonesia counted 20,928 hotspots at all confidence levels, but only 1,278 at high confidence {DB}.
+4. **Checked as it arrives.** The data steward (Section 5.1) removes and counts likely false alarms, such as gas flares and volcanoes, checks every join between datasets for gaps, and holds back anything doubtful for the person on duty. In the first version, these checks removed about 12% of detections {OS1}.
+5. **Kept as it was known.** Forecasts are stored as issued, and every input with the time it arrived. Any past day can then be re-run with only what was known on that day, which matters because weather records arrive about six days late (Section 6.4). This keeps the tests honest, and lets anyone trace a warning back to its sources.
+
+Every part of the system, from the forecast models to the AI agents, works from this one record. Agency data stay where their owners' agreements say (Section 6.8).
+
+### 4.4 If a source is closed
+
+- **The forecasts need no one's permission.** Fire detections, weather, rainfall, soil moisture, peat and land maps, and open air-quality readings are all free (Section 4.2), and the first version ran on them alone {OS1}. With them, the project can forecast fire, map peat dryness, name the towns that smoke is likely to reach, and publish how often each forecast came true.
+- **What needs the agencies:** water levels in peat, to check the peat map; station and rain-gauge records, to check the inputs; reports from the ground, to check what satellites miss; and, above all, staff who use the warnings in the trial seasons.
+- **Sharing is made easy, and worth it.** Agency data can stay on servers in the region, where their owners' agreements say (Section 11); only results the agencies approve are published; and any fees are agreed at the start. In return, each agency gets tested forecasts for its own area, with their record.
+- **If peat water levels cannot be obtained,** the peat map runs on satellite data and rainfall alone, and is published as untested against the ground.
+- **If a region's agencies do not take part,** its forecasts are still tested on past seasons and published, but there is no trial with staff there, and the checkpoint in March 2028 does not start live use there (Section 10).
+
+### 4.5 What the project reuses, and what it builds
+
+The project does not rebuild what others already do well. It reuses those services, and builds only what is missing.
+
+**What the project reuses and what it builds**
+
+| Part | Who does it today | What the project does |
+| --- | --- | --- |
+| Satellite fire detections | NASA, Japan's Himawari and national systems | Reuses them as the inputs and the record of fire |
+| Weather data and forecasts | Europe's Copernicus service (ERA5), NOAA and the Climate Hazards Center | Reuses them |
+| Fire-danger ratings | Each country's weather or forestry agency (Section 2.1) | Leaves them as they are, and compares the forecast with them |
+| Pollution forecasts | Copernicus (CAMS) and national networks | Leaves pollution levels to them, and adds which towns smoke is likely to reach, including from fires not yet burning |
+| Hotspot alerts to land users | The ASEAN Fire Alert Tool | Offers it a tested chance of fire for its risk notices |
+| Public warnings | The agencies with that duty | Leaves them as they are: the system issues no public warnings |
+| A chance of fire for each area and day, with its record of how often it came true | We found no ASEAN agency that publishes one (Section 2) | Builds it |
+| A peat-dryness map that does not depend on ground sensors | Indonesia's sensors were reported out of action {JUBI} | Builds it, checked against water levels where they exist |
+| One method for counting fires and testing forecasts, the same in every country | Each country's own satellites, rules and scales | Builds it, open to any country to run and check |
+| Automated checks of the daily data, and a review of every forecast before release | We found no fire or haze service in the region that describes them | Builds it, with AI agents (Section 5) |
+| Warnings sent before fire to each staff member for their own area, with the reason and the record | Most pushed alerts follow detection (Section 2) | Builds it |
+| Answers to staff questions from the system's own records | We found no fire or haze service in the region with such an assistant | Builds it |
+
+### 4.6 How AI agents ease today's work
+
+Joining the pieces is not only a data task. Today, much of the sifting, checking and passing on falls on agency staff (Section 1). AI agents can take on that work, so that the person on duty can spend their time on the decision. Section 5 describes each agent.
+
+**What is hard today, and what the agents do**
+
+| What is hard today | What the agents do | Who decides |
+| --- | --- | --- |
+| Data are scattered and do not match. ASEAN reports "sectoral scattered data, and data mismatch" {ASCC25} | The data steward brings every source into one record, on one grid and one clock (Section 4.3) | Agency staff see every source in one place |
+| Counts depend on the rules: on 3 October 2026, Indonesia counted 20,928 hotspots at all confidence levels, but 1,278 at high confidence {DB} | The data steward applies the same rules everywhere, and records what it removes | Agencies see what was removed, and why |
+| Detections include false alarms, such as gas flares and volcanoes, and cloud or smoke hide some fires {FIRMS} | The data steward removes and counts likely false alarms, and flags areas hidden by cloud or smoke | The person on duty sees every flag |
+| Danger ratings come without a record: we found none that publishes how often it was right (Section 2) | The auditor panel scores every forecast against the fires that satellites later detect, and every alert carries its record | The agency decides what is published |
+| Most alerts say where fire is, not why an area is at risk (Section 2) | The analyst drafts each province's briefing with the reasons; the alert agent sends each staff member the warnings for their own area, before fire | The person on duty signs off, changes or stops each release |
+| Too many alerts lose their force {LECLERC15}, and people follow automated advice even when it is wrong {PARASURAMAN10} | Each agency sets which alerts its staff receive and how many, and how often alerts are read and found useful is measured | The agency |
+| AI can state things that are false {HUANG25} | Four safeguards check every release, the last a person who is accountable (Section 5.4) | The person on duty |
+| Questions travel by websites, bulletins and calls between offices (Section 2), and reports take staff time | The assistant answers staff questions from the system's records, in English; the report writer drafts weekly, monthly and season reports | A person signs off every report |
+
+The agents do not replace the person on duty. They take on the sifting, checking, comparing and drafting. Whether that makes the warnings more reliable and more used is tested in the trial seasons (RQ7)."""))
 
 S.append(("ecosystem", """## 5. The AI ecosystem: agents that check, explain and deliver
 
@@ -291,7 +485,7 @@ The first phase does not cover every ASEAN country or area. Later phases could a
 
 ### 6.2 Data
 
-All inputs are free. The last column says how reliable each one is, and what the system does about its weak points.
+All inputs are free. The last column says how reliable each one is, and what the system does about its weak points; Section 4.2 says who holds each and on what terms.
 
 | Input | What it tells the forecast | Source | How reliable it is |
 | --- | --- | --- | --- |
@@ -481,6 +675,7 @@ S.append(("risks", """## 11. Risks
 | Most fires are lit by people, so weather explains only part of them | Forecast where conditions make fire likely; never claim to predict a decision to burn |
 | Weather records arrive about six days late | Run on real-time weather data, and measure accuracy again on it before any warning |
 | Agencies do not use it | Work with them from the first month, deliver into their own systems, and run a full trial season before live use |
+| Agencies cannot share their records | The forecasts run on free public data alone, as the first version did; checks that need agency records, such as the peat map against water levels, are reported as not done (Section 4.4) |
 | Peat sensors stay out of action | Use satellite estimates, and check them against any past sensor records we can obtain |
 | Each test of the first version learned from only three seasons | Extend its records to fifteen years (2012 to 2026) in the first months |
 | Older NASA satellites (MODIS) are being retired in 2026 and 2027 {MODIS} | Little effect: the first version uses only VIIRS data, from the Suomi NPP satellite, and two newer satellites carry the same instrument |
@@ -622,6 +817,10 @@ No. National ratings and alerts stay as they are. The system adds a tested chanc
 ### What data does it use, and does it use personal data?
 
 All its inputs are free public data: satellite fire detections, weather, rainfall, soil moisture, peat and land maps, ocean indices and air-quality readings (Section 6.2). Data requested from agencies are used under written agreements and only as agreed. The only personal data are the contact details of staff who sign up for alerts, which stay with their agency (Section 6.8).
+
+### What if the agencies do not share their data?
+
+Then the project does less, but the forecasts still run. Every input of the fire forecast is free public data, and the first version ran on it alone. What the agencies add are water levels in peat, station and ground records, and the staff who use the warnings. Without water levels, the peat map is published as untested against the ground; without a region's agencies, there is no trial with staff there, and live use does not start there after the checkpoint in March 2028 (Section 4.4).
 
 ### What will be running by the end of the first phase?
 

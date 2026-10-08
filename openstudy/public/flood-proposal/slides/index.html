@@ -356,7 +356,7 @@ html,body{height:auto;overflow:visible;background:var(--ground)}
   function flowFor(canvas) {
     if (flows.has(canvas)) return flows.get(canvas);
     const ctx = canvas.getContext("2d");
-    const f = { canvas, ctx, ps: [], run: false, t: 0, w: 0, h: 0 };
+    const f = { canvas, ctx, ps: [], run: false, t: 0, w: 0, h: 0, mode: canvas.dataset.mode || "river" };
     const size = () => {
       const r = canvas.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
       f.w = Math.max(1, Math.round(r.width * d)); f.h = Math.max(1, Math.round(r.height * d));
@@ -370,6 +370,8 @@ html,body{height:auto;overflow:visible;background:var(--ground)}
     return f;
   }
   function spawn(f, anywhere) {
+    if (f.mode === "embers") return { x: Math.random() * f.w * 1.1 - f.w * .1, y: anywhere ? Math.random() * f.h : f.h + 6 + Math.random() * 20,
+      s: .35 + Math.random() * .9, a: .14 + Math.random() * .42, life: 220 + Math.random() * 380, hot: Math.random() < .3, smoke: Math.random() < .22 };
     return { x: anywhere ? Math.random() * f.w : -10, y: Math.random() * f.h, s: .45 + Math.random() * 1.1,
              a: .1 + Math.random() * .34, life: 260 + Math.random() * 420, hot: Math.random() < .05 };
   }
@@ -385,6 +387,7 @@ html,body{height:auto;overflow:visible;background:var(--ground)}
     ctx.fillRect(0, 0, f.w, f.h);
     ctx.globalCompositeOperation = "lighter";
     ctx.lineWidth = 1.1 * f.d;
+    if (f.mode === "embers") { embers(f); f.t += 16; return; }
     for (const p of f.ps) {
       const ang = field(f, p.x, p.y), sp = p.s * f.d * 1.15;
       const nx = p.x + Math.cos(ang) * sp + sp * .9, ny = p.y + Math.sin(ang) * sp * .7;
@@ -394,6 +397,18 @@ html,body{height:auto;overflow:visible;background:var(--ground)}
       if (p.x > f.w + 10 || p.y < -10 || p.y > f.h + 10 || p.life < 0) Object.assign(p, spawn(f, false));
     }
     f.t += 16;
+  }
+  function embers(f) {
+    const { ctx } = f;
+    for (const p of f.ps) {
+      const ang = -Math.PI / 2 + field(f, p.x, p.y) * .55, sp = p.s * f.d * (p.smoke ? .6 : .95);
+      const nx = p.x + Math.cos(ang) * sp + sp * .45, ny = p.y + Math.sin(ang) * sp;
+      ctx.lineWidth = (p.smoke ? 2.2 : 1.1) * f.d;
+      ctx.strokeStyle = p.smoke ? `rgba(170,182,178,${p.a * .32})` : p.hot ? `rgba(255,200,87,${p.a})` : `rgba(255,140,105,${p.a})`;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(nx, ny); ctx.stroke();
+      p.x = nx; p.y = ny; p.life--;
+      if (p.y < -10 || p.x > f.w + 10 || p.life < 0) Object.assign(p, spawn(f, false));
+    }
   }
   function stillFrame(f) {
     f.ctx.clearRect(0, 0, f.w, f.h);

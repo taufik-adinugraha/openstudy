@@ -241,6 +241,20 @@ def fig3():
 def figure(svg_, n, caption):
     return f'<figure id="figure-{n}">{svg_}<figcaption><strong>Figure {n}.</strong> {html.escape(caption)}</figcaption></figure>'
 
+TOTOP = """<button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
+<script>
+const totop = document.querySelector(".totop");
+if (totop) {
+  const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+  addEventListener("scroll", sync, { passive: true });
+  sync();
+  totop.addEventListener("click", () => {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  });
+}
+</script>"""
+
 # ── assemble ─────────────────────────────────────────────────────────────────────────────
 FIGS = {"1": lambda: figure(open(os.path.join(HERE, "fig_integration_fire.svg"), encoding="utf-8").read(), 1,
                             "Today the pieces of fire and haze early warning are scattered; the project joins them in one system."),
@@ -319,6 +333,28 @@ ol.refs li:target{color:var(--ink);background:var(--panel);outline:1px solid var
 .table-wrap td{border:none;min-width:0;padding:.3rem .85rem}
 .table-wrap td:first-child{font-weight:600}
 .table-wrap td:not(:first-child)::before{content:attr(data-label);display:block;font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}}
+/* back to top: the same button, ring and behaviour as the rest of openstudy.id (openstudy/src/styles/tokens.css) */
+.totop{position:fixed;right:1rem;bottom:1rem;z-index:80;display:inline-flex;align-items:center;gap:.35rem;padding:.5rem .75rem;
+border:1px solid var(--accent);background:color-mix(in srgb,var(--ground) 86%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+color:var(--accent);font-family:var(--sans);font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;
+box-shadow:0 0 22px color-mix(in srgb,var(--accent) 14%,transparent);opacity:0;transform:translateY(8px);pointer-events:none;
+transition:opacity .2s ease,transform .2s ease,background .2s ease,color .2s ease;isolation:isolate}
+.totop[data-show]{opacity:1;transform:none;pointer-events:auto}
+.totop:hover,.totop:focus-visible{background:var(--accent);color:var(--ground)}
+.totop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@property --laser{syntax:"<angle>";initial-value:0deg;inherits:false}
+.totop::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+background:conic-gradient(from var(--laser),transparent 0deg 290deg,var(--accent) 332deg,transparent 360deg);
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:laser 2.9s linear infinite}
+@keyframes laser{to{--laser:360deg}}
+@media (prefers-reduced-motion:reduce){.totop{transition:none}.totop::after{display:none}}
+@media print{.totop{display:none!important}}
+/* link to the slide version, opened in a new tab */
+.deck-link{display:inline-block;margin-left:.8rem;padding:.18rem .6rem;border:1px solid var(--accent);border-radius:2px;color:var(--accent);
+font-family:var(--sans);font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;vertical-align:1px}
+.deck-link:hover,.deck-link:focus-visible{background:var(--accent);color:var(--ground)}
+@media print{.deck-link{display:none}}
 @media print{
 :root{--ground:#fff;--panel:#f4f6f5;--ink:#111;--muted:#444;--faint:#777;--accent:#0b7a68;--rule:#ccc;--grid:#ddd;
 --fig-edge:#666;--locus:#8A6100;color-scheme:light}
@@ -351,11 +387,12 @@ page = f"""<!doctype html>
 <main>
 <h1>ASEAN Fire and Haze Early Warning</h1>
 <p class="lead">{inline(lead)}</p>
-<p class="meta">Draft for discussion · 4 October 2026</p>
+<p class="meta">Draft for discussion · 4 October 2026<a class="deck-link" href="slides/" target="_blank" rel="noopener">View the slides &#x2197;</a></p>
 <nav class="toc" aria-label="Contents"><span class="label">Contents</span><ul>{toc}</ul></nav>
 {chr(10).join(parts)}
 </main>
 </div>
+{TOTOP}
 </body>
 </html>
 """
