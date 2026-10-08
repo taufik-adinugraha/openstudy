@@ -981,6 +981,11 @@ def main() -> int:
             if not deck:
                 print(f"  COULD NOT FETCH {url}slides/ (the page goes in without its slides)",
                       file=sys.stderr)
+            # THE TITLE SLIDE GOES WITH EVERY QUESTION. Asked "when does it start?", the
+            # assistant found the duration and not the dates: "start" matches no word of the
+            # work plan, which says "April 2027". The title slide states dates, length, regions
+            # and the checkpoint in a few hundred characters.
+            glance = next((s["text"] for s in secs if s.get("slide") == 1), "")
             out["@" + url.strip("/")] = {
                 "article": " ".join(s["text"] for s in secs), "sections": secs, "site": site,
                 "unlisted": True, "title": name,
@@ -990,7 +995,9 @@ def main() -> int:
                           f"to it. Answer from the proposal and its slides (the sections headed "
                           f"Slide N). It describes planned work: say what the proposal plans, "
                           f"proposes or will test, never that it has been done, and give results "
-                          f"so far only as the proposal states them.")}
+                          f"so far only as the proposal states them."
+                          + (f"\nTHE PROPOSAL AT A GLANCE, from its title slide: {glance}"
+                             if glance else ""))}
 
         dest = ROOT / "platform" / "assistant" / "api" / "articles.json"
         dest.write_text(json.dumps(out, ensure_ascii=False))
