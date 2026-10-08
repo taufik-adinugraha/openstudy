@@ -92,4 +92,6 @@ FLOOD_REFS.update({
     "GFCDL": "Global Land Analysis and Discovery, University of Maryland. (n.d.). Global Forest Change 2000–2025 data download (GFC-2025-v1.13). Retrieved 7 October 2026, from https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html",
     "COPDEMLIC": "European Space Agency. (2025). Copernicus Contributing Mission data access licence, including the licences for the Copernicus WorldDEM-30 and WorldDEM-90. https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf",
     "WORLDPOPHUB": "WorldPop. (n.d.). Population counts. University of Southampton. Retrieved 7 October 2026, from https://hub.worldpop.org/project/categories?id=3",
+    # live systems (Section 2.1); page re-checked 2026-10-08 (verify/systems_check.json)
+    "PAGASAFFWS": "PAGASA. (n.d.). Flood forecasting and warning system for river basins. Retrieved 8 October 2026, from https://www.pagasa.dost.gov.ph/information/flood-forecasting-and-warning-system-river-basins",
 })
