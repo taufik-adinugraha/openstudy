@@ -294,10 +294,10 @@ add("Impact", "From scattered forecasts to checked, trusted action",
 # 13 · proof
 STEPS = [("Register", "Tests and pass marks published first"), ("Build", "On past years only"),
          ("Test", "On locked years the models never saw"),
-         ("Verdict", '<span class="v pass">pass</span><span class="v fail">fail</span><span class="v none">not enough evidence</span>'),
+         ("Verdict", '<span class="vd pass">Pass</span><span class="vd fail">Fail</span><span class="vd none">Not enough evidence</span>'),
          ("Go on", "Only the parts that pass, after the mid-term review, 1 April 2028")]
 add("Proof", "Nothing is claimed before it is tested",
-    '<ol class="pipe">' + "".join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in STEPS) + '</ol>'
+    '<ol class="pipe">' + "".join(f'<li><b>{a}</b><div class="d">{b}</div></li>' for a, b in STEPS) + '</ol>'
     '<div class="split s-proof"><div class="col"><p class="minihead">Every forecast is compared with</p>'
     + bullets(["The agencies' own forecasts", "The global forecasts, corrected with local gauges",
                "Persistence: the river stays where it is", "Climatology: what usually happens at this time of year"])
@@ -531,12 +531,14 @@ background:color-mix(in srgb,var(--accent) 5%,var(--panel));font-size:calc(var(-
 .pipe li{position:relative;padding:calc(var(--u)*1.2) calc(var(--u)*1.1);border:1px solid color-mix(in srgb,var(--accent) 22%,var(--rule));border-radius:calc(var(--u)*.55);
 background:color-mix(in srgb,var(--panel) 76%,transparent);display:grid;gap:calc(var(--u)*.7);align-content:start;min-height:calc(var(--u)*12)}
 .pipe li b{font-family:var(--mono);font-weight:500;font-size:calc(var(--u)*1.2);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
-.pipe li span{font-size:calc(var(--u)*1.3);color:var(--muted);line-height:1.38}
+.pipe li .d{font-size:calc(var(--u)*1.3);color:var(--muted);line-height:1.38}
 .pipe li:not(:last-child)::after{content:"";position:absolute;right:calc(var(--u)*-1.4);top:50%;width:calc(var(--u)*1.4);height:1px;
 background:linear-gradient(90deg,var(--accent),transparent)}
-.v{display:inline-block;margin:0 calc(var(--u)*.35) calc(var(--u)*.35) 0;padding:calc(var(--u)*.2) calc(var(--u)*.6);border-radius:99px;
-font-family:var(--mono);font-size:calc(var(--u)*.86);letter-spacing:.06em;border:1px solid}
-.v.pass{color:var(--accent);border-color:var(--accent)}.v.fail{color:var(--watch);border-color:var(--watch)}.v.none{color:var(--locus);border-color:var(--locus)}
+.vd{display:flex;align-items:center;gap:calc(var(--u)*.7);color:var(--ink);line-height:1.55;white-space:nowrap}
+.vd::before{content:"";flex:none;width:calc(var(--u)*.62);height:calc(var(--u)*.62);border-radius:50%}
+.vd.pass::before{background:var(--accent);box-shadow:0 0 calc(var(--u)*.7) var(--glow)}
+.vd.fail::before{background:var(--watch);box-shadow:0 0 calc(var(--u)*.7) color-mix(in srgb,var(--watch) 50%,transparent)}
+.vd.none::before{background:var(--locus);box-shadow:0 0 calc(var(--u)*.7) color-mix(in srgb,var(--locus) 50%,transparent)}
 /* plan */
 .miles{list-style:none;margin:0;padding:0;display:grid;gap:calc(var(--u)*1.05);position:relative}
 .miles::before{content:"";position:absolute;left:calc(var(--u)*.3);top:calc(var(--u)*.6);bottom:calc(var(--u)*.6);width:1px;
@@ -601,6 +603,7 @@ body{overflow:auto;height:auto}
 .tile h3,.card h3{font-size:16px}.tile .who{font-size:11px}.tile .does,.card p,.pane,.note,blockquote,.stat .lbl,.honest,.was,.adds,.into,.miles span,.pipe li span,.list.who li{font-size:14px}
 .vshead{display:none}.vsrow,.shift{grid-template-columns:1fr;gap:6px}.flowarrow{width:40px;transform:rotate(90deg);justify-self:start}
 .pipe li:not(:last-child)::after{display:none}
+.pipe li .d{font-size:14px}
 .foot{flex-wrap:wrap;font-size:10px}.foot .src{text-align:left}
 }
 /* print: one slide per page */
