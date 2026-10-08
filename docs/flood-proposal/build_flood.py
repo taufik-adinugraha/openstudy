@@ -24,7 +24,7 @@ REFS = {k: re.sub(r"https?://\S+", lambda m: m.group(0).replace("<", "%3C").repl
 
 S = []                    # (name, markdown); appended by sections.py
 exec(open(os.path.join(HERE, "sections.py"), encoding="utf-8").read())
-ORDER = ["abstract", "background", "gap", "objectives", "framework", "ecosystem", "methods", "new", "impact",
+ORDER = ["abstract", "glossary", "background", "gap", "objectives", "framework", "ecosystem", "methods", "new", "impact",
          "workplan", "risks", "limits", "qa"]
 S.sort(key=lambda kv: ORDER.index(kv[0]) if kv[0] in ORDER else len(ORDER))
 

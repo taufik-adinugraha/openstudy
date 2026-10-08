@@ -8,6 +8,70 @@ Floods are Southeast Asia's most common disaster, and the pieces needed to warn 
 
 **Keywords:** flood forecasting; early warning; data integration; satellite remote sensing; river monitoring; forest loss; AI agents; human oversight; ASEAN
 
+## Key terms in plain language
+
+A few technical terms recur in this proposal. Each is explained here in plain words, in the sense used in this proposal.
+
+**Forecasts and warnings**
+
+| Term | What it means here |
+| --- | --- |
+| **Forecast** | A statement, made in advance, of what is likely to happen, such as how high a river will rise over the next three days. A useful forecast also says how sure it is |
+| **Lead time** | How far ahead a forecast is made. A forecast issued three days before a flood has a lead time of three days |
+| **Chance, or probability** | How likely something is, as a percentage. Forecasts of "a 30% chance" should come true about 30 times in 100; when they do, the forecast is called well calibrated |
+| **Ensemble forecast** | A set of forecasts run from slightly different starting points. When they agree, the forecast is more certain; when they spread apart, less so |
+| **Rainy-season onset** | The day the rainy season starts, by each agency's own definition |
+| **Guidance** | What this system gives the agency's forecaster: what is likely to happen, why, how sure it is, and how often such guidance was right before. It is not a warning |
+| **Warning** | The message an agency issues to the public or to other agencies so that they act. Only the agencies issue warnings; this system issues none |
+| **Hit, miss and false alarm** | A hit is a flood that was warned of in time; a miss is a flood that came without a warning; a false alarm is a warning when no flood came |
+| **Benchmark** | An existing forecast that a new one must beat to be worth using: the agency's own forecast, a global forecast, "the river stays where it is now", or "what usually happens at this time of year" |
+
+**Rivers and floods**
+
+| Term | What it means here |
+| --- | --- |
+| **Catchment, or river basin** | All the land that drains into a river. Rain falling anywhere in it can end up in that river |
+| **River level and river flow** | The level is the height of the water surface at a place; the flow, or discharge, is how much water passes that place each second. Agencies usually set their warning levels as water heights |
+| **Warning station, or gauge** | A place on a river where the water level is measured, often every hour, and where the agency sets its warning levels |
+| **Flood reach** | The area that floodwater covers, and when the water arrives there |
+| **Flash flood** | A flood that rises within hours of heavy rain, usually in small, steep catchments or in city streets |
+| **Channel** | The river bed and banks that carry the water. When a channel narrows, or fills with sand or plants, it carries less, and the river spills over sooner |
+
+**Satellites and data**
+
+| Term | What it means here |
+| --- | --- |
+| **Satellite radar** | A satellite that sends out microwave pulses and records their echo. It sees through cloud, by day and by night, and calm water shows dark, so floods stand out. This project uses Europe's Sentinel-1 |
+| **Optical satellite images** | Pictures taken in visible and infrared light, like photographs from space, such as those from Sentinel-2 and Landsat. Clouds block them |
+| **Satellite rain** | Estimates of rainfall made from satellite measurements, sometimes adjusted with rain gauges on the ground |
+| **Global forecasts** | Forecasts that cover the whole world, such as GloFAS from Europe's Copernicus service and Google's Flood Hub (Section 2.1) |
+| **Open data** | Data that anyone may use free of charge, usually on condition that the source is credited |
+| **Shared record** | The one database where every input, forecast, check, message and answer is kept, with its source and the time it arrived (Section 4.3) |
+
+**Artificial intelligence**
+
+| Term | What it means here |
+| --- | --- |
+| **Artificial intelligence (AI)** | Computer systems that do tasks that usually need human judgement, such as recognising patterns, forecasting or writing text |
+| **Machine learning** | A kind of AI that learns from past examples instead of following rules written by people. Shown years of rain and river records, it learns how a river responds to rain. In this project, machine learning makes every forecast |
+| **Long short-term memory network (LSTM)** | A kind of machine learning built for sequences over time, such as day-by-day rain and river levels. It is the main river-level model tested here (Section 6.5) |
+| **Large language model** | An AI trained on very large amounts of text, which can read and write language. It powers AI assistants such as chatbots. It is good with words and unreliable with numbers, so here it never makes a forecast |
+| **AI agent** | A program built on a large language model that can use tools: it can look things up in the shared record, run a check, draft a message, and record what it did. Each agent here has one job and reports to a person (Section 5.1) |
+| **AI assistant** | An AI agent that answers questions in plain language. Here it answers staff questions, in English, only from the system's signed records, and cites them |
+| **Making things up** | When a language model states something that sounds right but is not supported by its sources, often called "hallucination". The four safeguards in Section 5.4 are there to catch it |
+| **Open-weight model** | A language model whose files can be downloaded and run on an agency's own servers, so that its data need not leave the country |
+| **Human gateway** | The rule that a person signs every release: the agency's duty forecaster reviews the guidance and the auditors' doubts, then signs it off, changes it or stops it (Section 5.3) |
+| **Duty forecaster** | The agency's forecaster on shift, who signs each release |
+
+**Testing**
+
+| Term | What it means here |
+| --- | --- |
+| **Locked past years** | Years of data kept aside while a model is built, and used only to test it, like an exam with questions the student has not seen |
+| **Registered test plan** | The tests and pass marks, written down and published before the locked years are opened, so that results cannot be tuned after the fact (Section 6.9) |
+| **Shadow trial** | Running the system alongside an agency's normal work, without acting on it, to compare its guidance with what happened |
+| **Critical success index** | A score for flood maps: of all the area that either flooded or was mapped as flooded, the share the map got right. One is perfect |
+
 ## 1. Background
 
 Floods are the most common disaster on record in Southeast Asia, and 13% of ASEAN's people and USD 926 billion of its capital stock are exposed to them [1]. Losses can reach national scale. Thailand's 2011 floods affected more than 13 million people, killed more than 680 and caused USD 46.5 billion in damage and losses [2]. Their damage alone was greater than the World Bank's estimate of the damage that all ASEAN members together could expect from every hazard once in 100 years [3].
