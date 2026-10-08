@@ -1,7 +1,7 @@
 # Indonesia's energy transition: a planned study
 
-**Paused on 8 October 2026, after the first research step.** No plan is written yet, no data has been
-pulled for analysis, and no pass marks are set.
+**Resumed on 9 October 2026.** The plan, with its pass marks, is `docs/proposal-energy-transition.md`
+(draft 1, committed before any index or check was computed). Next: build the case on the research VM.
 
 The idea: compile the existing studies of Indonesia's energy transition, then find what satellite
 data and other open data can add.
@@ -45,12 +45,8 @@ were not confirmed. The search budget ran out near the end of each track.
    flare mask), the poverty-map case (features for all districts) and the GDP case (BPS tables,
    including electricity by province).
 
-## Next, when resumed
+## Next
 
-1. Review the three reports, and confirm the unverified items the plan will rest on.
-2. Write the plan, `docs/proposal-energy-transition.md`, in the format of the GDP and El Niño plans.
-3. Decide with the user:
-   - whether to work with CELIOS;
-   - a composite index or a tracker of separate indicators;
-   - province or regency as the unit;
-   - the study's name.
+1. Freeze the plan's indicators, checks and pass marks in the case's configuration (Phase 0).
+2. Build the open record and the satellite layers on the research VM.
+3. Build the three pages, then audit them with several reviewer agents and revise before publishing.
