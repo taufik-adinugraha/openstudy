@@ -1,0 +1,195 @@
+"""Derived layers: the NO2 source list and each source's monthly values, night lights by province and year,
+flares, solar farms and mine footprints by province.
+
+Computed as definitions.py says (D1-D12, amendment A1). Nothing here is compared with anything: the
+checks read these tables in checks.py, after the freeze.
+
+    uv run python pipeline/layers.py [sources|no2|lights|flares|solar|mines]...
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+from shapely.geometry import Point
+
+import config
+from provinces import code as prov_code
+from util import km
+
+OUT = config.DATA / "layers"
+
+
+# ── provinces ────────────────────────────────────────────────────────────────────────────────────────
+def provinces() -> gpd.GeoDataFrame:
+    gdf = gpd.read_file(config.RAW / "boundaries" / "geoBoundaries-IDN-ADM1.geojson")
+    gdf["province_code"] = gdf["shapeName"].map(prov_code)
+    if gdf["province_code"].isna().any():
+        raise SystemExit(f"ADM1 names not matched: {gdf.loc[gdf['province_code'].isna(), 'shapeName'].tolist()}")
+    return gdf.dissolve(by="province_code", as_index=False)[["province_code", "geometry"]]
+
+
+def assign(lat: np.ndarray, lon: np.ndarray, prov: gpd.GeoDataFrame, max_km: float = 60.0) -> list[str | None]:
+    """The province holding each point; offshore or on the coast, the nearest province within max_km."""
+    pts = gpd.GeoDataFrame(geometry=[Point(x, y) for x, y in zip(lon, lat)], crs="EPSG:4326")
+    inside = gpd.sjoin(pts, prov, how="left", predicate="within")
+    inside = inside[~inside.index.duplicated(keep="first")]
+    codes = inside["province_code"].tolist()
+    utm = prov.to_crs("EPSG:3395")
+    for i, c in enumerate(codes):
+        if isinstance(c, str):
+            continue
+        p = gpd.GeoSeries([pts.geometry.iloc[i]], crs="EPSG:4326").to_crs("EPSG:3395").iloc[0]
+        d = utm.distance(p)
+        j = int(d.values.argmin())
+        codes[i] = utm["province_code"].iloc[j] if d.iloc[j] / 1000 <= max_km else None
+    return codes
+
+
+# ── the source list (D1, D2) ─────────────────────────────────────────────────────────────────────────
+def build_sources() -> pd.DataFrame:
+    ct = pd.read_parquet(config.DATA / "trackers" / "climatetrace_power.parquet")
+    latest = ct[ct["year_asked"].isna()].copy()
+    coal = latest[latest["asset_type"].fillna("").str.contains("coal") & (latest["capacity_mw"] >= config.LISTED_MW)]
+    coal = coal.dropna(subset=["lat", "lon"]).reset_index(drop=True)
+    y22 = ct[(ct["year_asked"] == 2022) & ct["asset_type"].fillna("").str.contains("coal")]
+    ran_2022 = set(y22.loc[y22["activity_mwh"].fillna(0) > 0, "asset_id"])
+    # single-linkage clusters within CLUSTER_KM
+    n = len(coal)
+    parent = list(range(n))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for a in range(n):
+        for b in range(a + 1, n):
+            if km(coal.lat[a], coal.lon[a], coal.lat[b], coal.lon[b]) < config.CLUSTER_KM:
+                parent[find(a)] = find(b)
+    coal["cluster"] = [find(a) for a in range(n)]
+    rows = []
+    for _, g in coal.groupby("cluster"):
+        w = g["capacity_mw"]
+        rows.append({"kind": "plant", "name": " + ".join(g.sort_values("capacity_mw", ascending=False)["name"]),
+                     "lat": float((g["lat"] * w).sum() / w.sum()), "lon": float((g["lon"] * w).sum() / w.sum()),
+                     "capacity_mw": float(w.sum()), "n_assets": int(len(g)),
+                     "operating_2022": bool(set(g["asset_id"]) & ran_2022),
+                     "owners": "; ".join(sorted(set("; ".join(g["owner"].fillna("")).split("; ")) - {""})),
+                     "asset_ids": ",".join(str(x) for x in g["asset_id"])})
+    src = pd.DataFrame(rows)
+    # nickel parks: a source at CREA's coordinates; plant clusters within CLUSTER_KM join it
+    keep = np.ones(len(src), bool)
+    parks = []
+    for p in config.NICKEL_PARKS:
+        d = src.apply(lambda r: km(p["lat"], p["lon"], r.lat, r.lon), axis=1) if len(src) else pd.Series(dtype=float)
+        near = d < config.CLUSTER_KM if len(src) else pd.Series(dtype=bool)
+        joined = src[near & keep]
+        keep &= ~near.to_numpy() if len(src) else keep
+        parks.append({"kind": "park", "park_id": p["id"], "name": p["name"], "lat": p["lat"], "lon": p["lon"],
+                      "capacity_mw": float(joined["capacity_mw"].sum()), "n_assets": int(joined["n_assets"].sum()),
+                      "operating_2022": bool(joined["operating_2022"].any()),
+                      "owners": "; ".join(sorted(set("; ".join(joined["owners"]).split("; ")) - {""})),
+                      "asset_ids": ",".join(joined["asset_ids"]), "joined_plants": " | ".join(joined["name"])})
+    src = pd.concat([pd.DataFrame(parks), src[keep]], ignore_index=True)
+    src.insert(0, "source_id", [r.park_id if r.kind == "park" else f"S{i:03d}" for i, r in enumerate(src.itertuples())])
+    src["province_code"] = assign(src["lat"].to_numpy(), src["lon"].to_numpy(), provinces())
+    OUT.mkdir(parents=True, exist_ok=True)
+    src.to_parquet(OUT / "sources.parquet", index=False)
+    print(f"  [sources] {len(src)} sources ({(src.kind == 'park').sum()} parks); "
+          f"{(src.capacity_mw >= config.LARGE_MW).sum()} of {config.LARGE_MW:,} MW or more")
+    return src
+
+
+# ── NO2 at a point, each month (D3) ──────────────────────────────────────────────────────────────────
+def _no2():
+    z = np.load(config.DATA / "satellite" / "no2_temis_indonesia.npz")
+    return z["no2"], [str(m) for m in z["months"]], z["lat"], z["lon"]
+
+
+def point_series(lat0: float, lon0: float, no2, months, lat, lon) -> pd.DataFrame:
+    i0, j0 = int(np.abs(lat - lat0).argmin()), int(np.abs(lon - lon0).argmin())
+    blk = no2[:, max(i0 - 1, 0):i0 + 2, max(j0 - 1, 0):j0 + 2]
+    with np.errstate(all="ignore"):
+        source = np.where(np.isfinite(blk).any(axis=(1, 2)), np.nanmax(np.where(np.isfinite(blk), blk, -np.inf),
+                                                                       axis=(1, 2)), np.nan)
+    r0, r1 = config.NO2_SOURCE["ring_km"]
+    win = 10
+    ii = np.arange(max(i0 - win, 0), min(i0 + win + 1, len(lat)))
+    jj = np.arange(max(j0 - win, 0), min(j0 + win + 1, len(lon)))
+    ring = [(i, j) for i in ii for j in jj if r0 <= km(lat0, lon0, float(lat[i]), float(lon[j])) <= r1]
+    vals = np.stack([no2[:, i, j] for i, j in ring], axis=1)
+    ring_n = np.isfinite(vals).sum(axis=1)
+    with np.errstate(all="ignore"):
+        ring_med = np.nanmedian(np.where(ring_n[:, None] > 0, vals, 0.0), axis=1)
+    ring_med = np.where(ring_n > 0, ring_med, np.nan)
+    ok = np.isfinite(source) & (ring_n >= 10)
+    return pd.DataFrame({"month": months, "source": source, "ring_median": ring_med, "ring_n": ring_n, "counts": ok,
+                         "excess": np.where(ok, source - ring_med, np.nan)})
+
+
+def build_no2() -> None:
+    no2, months, lat, lon = _no2()
+    src = pd.read_parquet(OUT / "sources.parquet")
+    crea = pd.read_parquet(config.DATA / "trackers" / "crea_nox_hotspots.parquet")
+    frames = []
+    for r in src.itertuples():
+        s = point_series(r.lat, r.lon, no2, months, lat, lon)
+        s.insert(0, "source_id", r.source_id)
+        frames.append(s)
+    for r in crea.itertuples():          # the sensitivity in D5: our excess at CREA's own coordinates
+        s = point_series(r.lat, r.lon, no2, months, lat, lon)
+        s.insert(0, "source_id", f"CREA{int(r.rank):02d}")
+        frames.append(s)
+    monthly = pd.concat(frames, ignore_index=True)
+    monthly["year"] = monthly["month"].str[:4].astype(int)
+    monthly.to_parquet(OUT / "no2_monthly.parquet", index=False)
+    ok = monthly[monthly["counts"]]
+    annual = ok.groupby(["source_id", "year"]).agg(n_months=("excess", "size"), source=("source", "mean"),
+                                                   ring=("ring_median", "mean"), excess=("excess", "mean")).reset_index()
+    annual.to_parquet(OUT / "no2_annual.parquet", index=False)
+    print(f"  [no2] {monthly['source_id'].nunique()} points x {len(months)} months; "
+          f"{monthly['counts'].mean():.1%} of point-months count")
+
+
+# ── night lights by province and year (A1) ───────────────────────────────────────────────────────────
+def build_lights() -> None:
+    fl = pd.read_parquet(config.DATA / "existing" / "flares_regency.parquet")
+    fl = fl[fl["year"].astype(str).str.fullmatch(r"\d{4}")].copy()
+    fl["year"] = fl["year"].astype(int)
+    expected = {y: ("VNP46A4" if y <= 2017 else "VJ146A4") for y in fl["year"].unique()}
+    fl = fl[fl.apply(lambda r: r["product"] == expected[r["year"]], axis=1)]
+    fl["sol_masked"] = fl["sol_total"] * (1 - fl["share"])
+    adm2 = gpd.read_file(config.DATA / "existing" / "geoBoundaries-IDN-ADM2.geojson")[["shapeID", "geometry"]]
+    rep = adm2.geometry.representative_point()
+    adm2["province_code"] = assign(rep.y.to_numpy(), rep.x.to_numpy(), provinces(), max_km=5)
+    if adm2["province_code"].isna().any():
+        raise SystemExit(f"{adm2['province_code'].isna().sum()} regencies not placed in a province")
+    fl = fl.merge(adm2[["shapeID", "province_code"]], left_on="region_id", right_on="shapeID", how="left")
+    if fl["province_code"].isna().any():
+        raise SystemExit("regencies in the flare table without a boundary")
+    out = fl.groupby(["province_code", "year", "product"], as_index=False).agg(
+        sol_masked=("sol_masked", "sum"), sol_total=("sol_total", "sum"), n_regencies=("region_id", "nunique"))
+    OUT.mkdir(parents=True, exist_ok=True)
+    out.to_parquet(OUT / "lights_province_annual.parquet", index=False)
+    print(f"  [lights] {out['province_code'].nunique()} provinces x {out['year'].nunique()} years "
+          f"({out['year'].min()}-{out['year'].max()})")
+
+
+def _later(name: str):
+    def run() -> None:
+        raise SystemExit(f"layer '{name}' is written once its inputs' layout is read on the research VM")
+    return run
+
+
+STEPS = {"sources": build_sources, "no2": build_no2, "lights": build_lights,
+         "flares": _later("flares"), "solar": _later("solar"), "mines": _later("mines")}
+
+if __name__ == "__main__":
+    for step in (sys.argv[1:] or list(STEPS)):
+        STEPS[step]()
+    (OUT / "layers_written.json").write_text(json.dumps(sorted(p.name for p in OUT.glob("*.parquet"))))
