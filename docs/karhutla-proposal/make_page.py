@@ -415,7 +415,7 @@ FIG_TEXT = {
     "1": "> **Figure 1.** Today the pieces of fire and haze early warning are scattered; the project joins them in one system.\n>\n"
          "> Top, today: six sources, each from a different body (fire alerts from NASA and Himawari; danger ratings from each country; "
          "weather from forecast centres; peat sensors from the peat agency; smoke forecasts from Copernicus; hotspot alerts from an ASEAN "
-         "app), each reaching agency staff separately, who sift them by hand. Bottom, with this project: the same six sources flow into one "
+         "app), each reaching agency staff separately, who piece them together themselves. Bottom, with this project: open sources, and agency records where agreed (peat water levels, reports from the ground), flow into one "
          "shared record (every source in one place, checked as it arrives), one set of forecasts comes from it (chance of fire, peat dryness, "
          "smoke reach, checked by AI agents), and the person on duty receives checked warnings and signs them.",
     "2": "> **Figure 2.** Framework: how fire becomes harm, and the three links the system forecasts.\n>\n"

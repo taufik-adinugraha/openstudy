@@ -68,7 +68,7 @@ FACTS = ["USD 16.1 billion, 1.9% of its economy", "between 12,000 and 100,000 ea
          "trialled from January 2028", "checkpoint in March 2028", "from June 2028", "from January 2029", "up to seven days",
          "burn about one time in ten", "millions of past days and places", "sectoral scattered data, and data mismatch",
          "AI for Space, Earth, Ocean and Climate Intelligence", "Manggala Agni", "helicopters and water bombers",
-         "re-wet first", "no special equipment", "unreliable with numbers", "about 28 km"]
+         "re-wet first", "runs on an ordinary server", "unreliable at numerical forecasting", "about 28 km"]
 missing = [f for f in FACTS if f not in TEXT]
 assert not missing, f"slide facts not found in the proposal: {missing}"
 
@@ -137,11 +137,11 @@ def add(kicker, title, body, src="", cls="", bg="", side=""):
 # 1 · title
 add("ASTIF Call 2026 · AI for Space, Earth, Ocean and Climate Intelligence",
     "ASEAN Fire and Haze Early Warning",
-    '<p class="sub">One tested system that joins the scattered pieces of fire and haze early warning: forecasts of fire, '
+    '<p class="sub">One system, tested before it goes live, that joins the scattered pieces of fire and haze early warning: forecasts of fire, '
     'peat dryness and smoke, checked by AI agents and brought to the people who act.</p>'
     '<div class="chips">'
     '<div class="chip"><b>First phase · 1 year</b><span>April 2027 to March 2028</span></div>'
-    '<div class="chip"><b>2 regions</b><span>Southern ASEAN and the Mekong region</span></div>'
+    '<div class="chip"><b>2 regions</b><span>Parts of Southern ASEAN and the Mekong region</span></div>'
     '<div class="chip"><b>Checkpoint</b><span>March 2028: live use only where targets are met</span></div></div>'
     f'<div class="hydrowrap">{GRID}<span class="gl gl-what">Illustration · each square about 28 km across</span>'
     f'<span class="gl gl-watch" style="left:{LEAD_X * 100:.1f}%">Watch list: the riskiest squares, one to three days ahead</span></div>'
@@ -156,7 +156,7 @@ add("Why it matters", "Smoke from fires harms health, schooling and economies",
     + stat("12,000–100,000", "early deaths estimated from the 2015 smoke in Indonesia, Malaysia and Singapore, depending on the method")
     + stat("113,336", "cases of breathing infections linked to the fires by Indonesia's health ministry, by 9 September 2026", 113336, comma=True)
     + stat("647", "schools closed in Sarawak for a week, in 2026", 647)
-    + '</div><p class="punch">The region can see fires. It cannot yet say how likely fire is, with proof of how often such warnings came true.</p>',
+    + '</div><p class="punch">Fires are seen within hours, and fire danger is rated days ahead. What we found missing is a chance of fire for each place, tested on ASEAN\'s own fire seasons, with its record published.</p>',
     src=sources("WB16", "CRIPPA16", "KOPLITZ16", "ANT", "MS"))
 
 # 3 · live today
@@ -170,23 +170,23 @@ add("What exists today", "The pieces already exist, and they are live",
     + tile("SiPongi+", "Ministry of Forestry, Indonesia", "Forest and land fire monitoring")
     + tile("SPARTAN danger rating", "BMKG, Indonesia", "Fire-danger ratings up to seven days ahead")
     + tile("Fire Danger Rating System", "Malaysian Meteorological Department", "Ratings for Malaysia and for the whole region")
-    + tile("FireWatch Việt Nam · GISTDA", "Viet Nam's Forest Protection Department · Thailand's space agency", "Satellite fire data, danger forecasts and weekly risk maps")
-    + '</div><p class="note">…and danger ratings in the Philippines, and AI that detects fires in Indonesia and Viet Nam. Each '
-      'covers one part. ASEAN\'s 2025 trend report names the result: <q>sectoral scattered data, and data mismatch</q>.</p>',
+    + tile("FireWatch Việt Nam · GISTDA", "Viet Nam's forestry and forest protection department · Thailand's space agency", "Satellite fire data, danger forecasts and weekly fire-risk forecasts")
+    + '</div><p class="note">…a danger rating system commissioned in the Philippines, and AI that detects fires in Indonesia and Viet Nam. Each '
+      'covers part of the work. ASEAN\'s 2025 trend report finds a related problem where separate agencies handle disaster risk and climate adaptation: <q>sectoral scattered data, and data mismatch</q>.</p>',
     src=sources("FIRMS", "JAXA", "ASMCH", "ASMC", "FAT", "MCNORTON24", "CEMS", "CAMS", "SIP", "SP", "MM", "FW", "GIS", "GISW", "ASCC25",
                 extra=section_link("2.1 Live systems today, and who runs them", "Full list: proposal, Section 2.1")))
 
 # 4 · the gap
-add("The gap", "Each covers one part. We found none that joins them.",
+add("The gap", "Each covers part of the work. We found none that joins them all.",
     '<div class="split s-gap"><div class="col">'
     '<p class="minihead">What we found missing</p>'
-    + bullets(["A chance of fire for each place and day, checked against the fires that followed",
-               "A measure of peat dryness that does not depend on ground sensors",
+    + bullets(["A chance of fire for each place and day, tested on ASEAN's own fire seasons, with its record published",
+               "A satellite measure of peat dryness, checked against water levels",
                "Smoke warnings that include fires not yet burning",
-               "One method that works the same across borders",
-               "Checks of the data and forecasts before release, and each warning brought to the person who can act"], "list x")
+               "One forecast, scored the same way in every country",
+               "Automated checks of the data and forecasts before release, and warnings sent before fire to the person who can act"], "list x")
     + '<blockquote>On 3 October 2026 alone, Indonesia counted <b>20,928 hotspots</b> at all confidence levels, and only '
-      '1,278 at high confidence. Staff sift such lists by hand.</blockquote></div>'
+      '1,278 at high confidence. Staff must judge which of these need crews.</blockquote></div>'
     f'<div class="col fig">{hud(FIG["1"])}<p class="cap">Top: today. Bottom: with this project.</p></div></div>',
     src=sources("DB", extra=section_link("2.2 Where the gaps are", "Proposal, Section 2.2")))
 
@@ -199,7 +199,7 @@ add("What we propose", "One open system, end to end",
            "which towns smoke is likely to reach", "ring")
     + card("agents", "AI agents that check and deliver", "They check every input, challenge every briefing, and send each "
            "staff member the warnings for their own area", "ring")
-    + card("person", "A person who signs, and is accountable", "Nothing goes out until the person on duty signs it off; "
+    + card("person", "A person who signs, and is accountable", "No briefing, alert or report goes out until the person on duty signs it off; "
            "no agent issues a public warning", "ring")
     + '</div>',
     src=section_link("4. How the project joins the scattered pieces", "Proposal, Sections 3 and 4"))
@@ -230,7 +230,7 @@ add("How · 3", "Built on open data, with a plan if a source is closed",
     + bullets(["Water levels in peat", "Station and rain-gauge records", "Reports of fires on the ground", "Staff time in the trial seasons"])
     + '<p class="pnote">Agency data stay on servers in the region, where their owners\' agreements say.</p>'
     f'</div><div class="pane p-closed">{icon("route")}<p class="tag">If a source is closed</p>'
-    + bullets(["The forecasts still run: the first version ran on free public data alone",
+    + bullets(["The forecasts still run: the first version was built and tested on free public data alone",
                "Without water levels, the peat map is published as untested against the ground",
                "Without a region's agencies, there is no trial with staff there, and no live use after the checkpoint"])
     + '</div></div>',
@@ -239,7 +239,7 @@ add("How · 3", "Built on open data, with a plan if a source is closed",
 
 # 9 · how 4: agents
 add("How · 4", "AI agents check, explain and deliver. People decide.",
-    bullets(["<b>Machine learning makes every forecast.</b> Language models only explain, check and deliver it: they are unreliable with numbers.",
+    bullets(["<b>Machine learning makes every forecast.</b> Language models only explain, check and deliver it: they are unreliable at numerical forecasting.",
              "<b>Six agent roles, one job each:</b> data steward, analyst, auditor panel, alert agent, assistant, report writer.",
              "<b>Four safeguards on every release:</b> written only from the record, every figure checked by software, challenged "
              "by four AI auditors, signed off by a person who is accountable.",
@@ -248,22 +248,22 @@ add("How · 4", "AI agents check, explain and deliver. People decide.",
     cls="figleft", side=hud(FIG["3"]))
 
 # 10 · proof: the first version
-add("Proof", "A first version, tested on seasons it never learned from",
+add("Proof", "A first version, tested in Southern ASEAN on seasons it never learned from",
     '<div class="stats">'
-    + stat("87 in 100", "ranking score one day ahead, against 78 for the standard fire-weather index", 87, suf=" in 100")
-    + stat("91 and 90", "in 2015 and 2019, the two worst seasons since 2012, which it never learned from")
-    + stat("1 in 5", "of the areas it rated riskiest each day had fire the next day, against 1 in 25 for a random pick")
-    + stat("2% → 2%", "where it said about 2%, fire followed 2% of the time: its percentages can be trusted")
+    + stat("87 in 100", "ranking score one day ahead, against 80 for past fire patterns and 78 for the standard fire-weather index", 87, suf=" in 100")
+    + stat("91 and 90", "ranking score within 2015 and 2019, the two worst seasons since 2012, which it never learned from; more of their fire was continuing, which is easier to foresee")
+    + stat("1 in 5", "of the riskiest 5% of areas each day had fire the next day, against 1 in 6 for watching last week's fires and 1 in 25 for a random pick")
+    + stat("2% → 2%", "one day ahead, on past seasons: where it said about 2%, fire followed 2% of the time. Live data are checked in the trial season")
     + '</div><p class="punch small">Two checks failed, and are published: tracing haze to its source (61% agreement, where 70% '
-      'was required), and ranking whole seasons.</p>',
+      'was required), and a season-ranking test that seven seasons are too few to pass. It still put all seven in the right order.</p>',
     src=sources("OS1", extra=section_link("7. Results so far: the first version", "Proposal, Section 7")))
 
 # 11 · added value
 ROWS = [("NASA and Himawari fire detections", "Used as the inputs and the record of fire, with likely false alarms removed and counted"),
         ("National fire-danger ratings", "A percentage chance of fire for each area, with its record of how often it came true"),
-        ("ASEAN Fire Alert Tool: hotspot alerts after detection", "A tested chance of fire before hotspots appear, for its risk notices"),
+        ("ASEAN Fire Alert Tool: hotspot alerts, and risk notices from the danger rating", "A tested chance of fire before hotspots appear, for its risk notices"),
         ("Copernicus smoke forecasts, from fires already detected", "Warnings of which towns smoke is likely to reach, including from fires the forecast expects"),
-        ("Indonesia's peat sensors, reported out of action", "A satellite peat-dryness map, checked against water levels where they exist"),
+        ("Weather-based peat ratings; Indonesia's peat sensors, reported out of action", "A satellite peat-dryness map, checked against water levels where they exist"),
         ("ECMWF's global Probability of Fire", "A forecast tested on ASEAN's own seasons and open to every ASEAN agency, compared with ECMWF's where it can be obtained")]
 add("Added value", "What this adds to the systems live today",
     '<div class="vs"><div class="vshead"><span>Live today</span><span></span><span>This project adds</span></div>'
@@ -278,7 +278,7 @@ add("What is different", "Three things set it apart",
     + card("target", "Forecasts tested in the open", "A chance of fire for each area, with a public record of how often it came true, for each country")
     + card("agents", "AI agents that bring each warning to the person who acts", "They check, explain and deliver every forecast; a person signs off every release")
     + '</div><div class="banner ring"><b>And a separate watch list for quiet places.</b> Among places with no fire that week, '
-      'the riskiest tenth held 47% of their next fires, against 36% for past fire patterns.</div>',
+      'ranked across three test years, the riskiest tenth held 47% of their next fires, against 36% for past fire patterns; a daily list for them is still to be tested.</div>',
     src=section_link("8. What is new", "Proposal, Section 8"))
 
 # 13 · impact
@@ -317,7 +317,7 @@ add("What it takes", "What it takes, and what it leaves behind",
                "Training for agency staff"])
     + '</div><div class="pane"><p class="tag">What lasts</p>'
     + bullets(["Open code, agent instructions and data", "Published scores for each country, season and agent",
-               "A daily system that needs no special equipment, for a partner agency to run"])
+               "A daily system whose forecast runs on an ordinary server, for a partner agency to run"])
     + f'</div></div><p class="final">Nothing goes live untested.</p>'
       f'<p class="cta"><a href="{PROPOSAL}" target="_blank" rel="noopener">Read the full proposal ↗</a></p>',
     src=section_link("13. Questions and answers", "Proposal, Sections 9 to 13"), cls="closing",

@@ -88,13 +88,13 @@ DAY = [
 RULES = [
     "No agent issues a public warning. Only the agencies with that duty do.",
     "No message names a company, a person or a province as the cause of a fire, and smoke messages never name a source.",
-    "Each agency sets which alerts its staff receive, and how many, so that warnings keep their force.",
+    "Each agency sets which alerts its staff receive, and how many, so that staff are not flooded with alerts.",
     "Every input, check, message and answer is logged and can be replayed.",
     "The language model behind any agent can be replaced, and each replacement is tested again on the same planted errors and questions before use.",
 ]
 
 SAFEGUARDS = [
-    ("The AI does not make the forecast.", "The tested machine-learning model does. Language models only explain, check and deliver it, because they are unreliable with numbers."),
+    ("The AI does not make the forecast.", "The tested machine-learning model does. Language models only explain, check and deliver it, because they are unreliable at numerical forecasting."),
     ("Agents write only from the record.", "Every number comes from a database query, and briefings, alerts and reports follow fixed formats whose figures are filled in by the queries."),
     ("Software checks every figure.", "A program, not an AI, checks that every number, date and place matches the record, and removes any sentence without a source."),
     ("The auditor panel challenges the draft.", "Four agents with different roles look for errors, overclaiming and blame. Their doubts become flags."),

@@ -92,7 +92,7 @@ def add(kicker, title, body, src="", cls="", bg="", side=""):
 # 1 · title
 add("ASTIF Call 2026 · AI for Space, Earth, Ocean and Climate Intelligence",
     "ASEAN Flood Early Warning and Prevention",
-    '<p class="sub">One tested system that joins the scattered pieces of flood early warning, built with national '
+    '<p class="sub">One system, tested before it goes live, that joins the scattered pieces of flood early warning, built with national '
     'agencies in Viet Nam and Indonesia.</p>'
     '<div class="chips">'
     '<div class="chip"><b>24 months</b><span>April 2027 to March 2029</span></div>'
@@ -119,29 +119,29 @@ add("Why it matters", "Floods are Southeast Asia's most common disaster",
 # 3 · live today
 add("What exists today", "The pieces already exist, and they are live",
     '<div class="tiles">'
-    + tile("GloFAS", "EU Copernicus Emergency Management Service", "Global river-flow forecasts, with outlooks up to seven months ahead")
+    + tile("GloFAS", "EU Copernicus Emergency Management Service", "Global river-flow and flood-extent forecasts, with outlooks up to seven months ahead")
     + tile("Flood Hub", "Google", "AI river-flood forecasts up to seven days ahead, in every ASEAN country but Singapore")
     + tile("Global Flood Monitoring", "EU Copernicus Emergency Management Service", "Maps of flooded land from every Sentinel-1 radar image, after the fact")
     + tile("Mekong flood forecasts", "Mekong River Commission", "Daily water levels at 22 points on the Mekong in the wet season")
-    + tile("Flash Flood Guidance", "WMO, with Viet Nam as the regional centre", "Guidance on flash floods and landslides across the region")
+    + tile("Flash Flood Guidance", "WMO, with Viet Nam as the regional centre", "Flash-flood and landslide guidance for Viet Nam, Cambodia, Lao PDR and Thailand")
     + tile("Climate Outlook Forum", "ASEAN Specialised Meteorological Centre", "Seasonal rainfall outlooks, with when the monsoon starts")
-    + tile("Weather and climate forecasts", "BMKG, Indonesia", "Impact-based forecasts up to ten days ahead, and AI nowcasts")
+    + tile("Weather and climate forecasts", "BMKG, Indonesia", "Rainy-season start for each zone; impact forecasts and AI nowcasts in design, with a pilot around Jakarta")
     + tile("Hydro-meteorological forecasts", "Department of Hydro-Meteorology, Viet Nam", "Machine-learning rain forecasts; flood warnings two to three days ahead")
     + tile("Public alerts", "BMKG, Viet Nam's disaster authority, Thailand's DDPM, People in Need", "Warnings by text, app, cell broadcast, radio and village loudspeakers")
-    + '</div><p class="note">…and more in Malaysia, Thailand and the Philippines. Each covers one part. ASEAN\'s 2025 '
-      'trend report names the result: <q>sectoral scattered data, and data mismatch</q>.</p>',
-    src=sources("GLOFASMV", "FLOODHUBCOV", "GFMOPENEO", "MRCFF", "SEAFFGS22", "ASEANCOF26", "BMKGIBF26", "VNMST25",
+    + '</div><p class="note">…and more in Malaysia, Thailand and the Philippines. Most cover one part. ASEAN\'s 2025 '
+      'trend report finds a related problem where separate agencies handle disaster risk and climate adaptation: <q>sectoral scattered data, and data mismatch</q>.</p>',
+    src=sources("GLOFASMV", "FLOODHUBCOV", "GFMOPENEO", "MRCFF", "SEAFFGS22", "WMOSEAFFGS22", "ASEANCOF26", "BMKGIBF26", "VNMST25",
                 "VISTA25", "VNDMS26", "DDPMCB26", "EWS1294", "ASCC25",
                 extra=section_link("2-1-live-systems-today-and-who-runs-them", "Full list: proposal, Section 2.1")))
 
 # 4 · the gap
-add("The gap", "Each covers one part. We found none that joins them.",
+add("The gap", "Most cover one part. We found none that joins them all.",
     '<div class="split s-gap"><div class="col">'
     '<p class="minihead">What we found missing</p>'
     + bullets(["One chain from the season ahead to the hours before a flood, tested in each basin",
-               "A record, station by station, of how often warnings were right, missed or false",
-               "A watch of river channels and recent forest loss as flood risk",
-               "Guidance that reaches the forecaster with its reasons and its record"], "list x")
+               "A published record, station by station, of how often warnings were right, missed or false",
+               "A watch of channel changes and recent forest loss as signs of flood risk. Both are mapped and studied; we found no service that tracks them for flood risk",
+               "Guidance that comes with its record of how often such guidance was right"], "list x")
     + '<blockquote><q>Fragmentation and gaps in water and climate data</q>: counted among the biggest challenges by '
       'the UN\'s Early Warnings for All plan.</blockquote></div>'
     f'<div class="col fig">{hud(FIG["1"])}<p class="cap">Top: today. Bottom: with this project.</p></div></div>',
@@ -154,7 +154,7 @@ add("What we propose", "One open system, end to end",
     + card("record", "One shared record", "Every source in one place, checked as it arrives and kept as it was known", "ring")
     + card("chain", "One chain of forecasts", "Rainy-season start <span class=\"to\">→</span> rain, 1 to 10 days "
            "<span class=\"to\">→</span> river levels, hourly, 1 to 7 days <span class=\"to\">→</span> where floods will reach", "ring")
-    + card("eye", "A watch upstream", "River channels and forests, watched from space; every change checked in the field", "ring")
+    + card("eye", "A watch upstream", "River channels and forests, watched from space; flagged channel changes checked in the field", "ring")
     + card("person", "AI agents, and a person who signs", "Agents check, explain and deliver; the agency's duty "
            "forecaster signs every release", "ring")
     + '</div>',
@@ -173,7 +173,7 @@ add("How · 1", "From rain to harm, and where the system acts",
 add("How · 2", "One chain of forecasts, each scored against what happened",
     f'<div class="split s-fig"><div class="col fig">{hud(FIG["5"])}</div><div class="col">'
     + bullets(["<b>Machine learning makes every forecast.</b>",
-               "<b>Each is tested on locked past years,</b> against the agencies' own forecasts, the corrected global ones and simple benchmarks.",
+               "<b>Each is tested on locked past years,</b> against the agencies' own forecasts where archived, the corrected global ones and simple benchmarks.",
                "<b>At each warning station,</b> the system passes on whichever forecast scores best."])
     + '</div></div>',
     src=section_link("6-methods", "Proposal, Section 6"))
@@ -181,25 +181,26 @@ add("How · 2", "One chain of forecasts, each scored against what happened",
 # 8 · how 3: data
 add("How · 3", "Built mostly on open data, with a plan if a source is closed",
     '<div class="cols3">'
-    f'<div class="pane p-open">{icon("open")}<p class="tag">Open · always available</p>'
+    f'<div class="pane p-open">{icon("open")}<p class="tag">Open</p>'
     + bullets(["Rain and season forecasts from ECMWF and NOAA", "Satellite rain", "Radar maps of flooded land",
                "Satellite images of rivers and forests", "Terrain and population maps"])
     + f'</div><div class="pane p-agree">{icon("sign")}<p class="tag">By agreement with the agencies</p>'
-    + bullets(["River levels at their warning stations, with live feeds", "Rain gauges, dam releases and river surveys",
+    + bullets(["River levels at their warning stations, with live feeds", "Their archived forecasts and warnings",
+                "Rain gauges, dam releases and river surveys",
                "Forecasters' time, on their existing shifts"])
     + '<p class="pnote">Signed by the end of June 2027. Data stay where the agencies and the law require.</p>'
     f'</div><div class="pane p-closed">{icon("route")}<p class="tag">If a source is closed</p>'
     + bullets(["A basin without agreements is replaced",
                "If no agency in a country agrees, the work there goes on without station forecasts: flood maps, the "
-               "river and forest watch, the season outlook and a scorecard of the global forecasts",
-               "The mid-term review decides whether it continues"])
+               "river and forest watch, the season outlook and a limited check of the global forecasts",
+               "We propose deciding at the mid-term review whether it continues"])
     + '</div></div>',
     src=sources("ECMWFDATA", "NOAAGFS", "NASAOPEN", "SENTINELLEGAL", "VNLAW90",
                 extra=section_link("4-4-if-a-source-is-closed", "Proposal, Sections 4.2 to 4.4")))
 
 # 9 · how 4: agents
 add("How · 4", "AI agents check, explain and deliver. People decide.",
-    bullets(["<b>Machine learning makes every forecast.</b> Language models never do: they are unreliable with numbers.",
+    bullets(["<b>Machine learning makes every forecast.</b> Language models never do: they are unreliable at numerical forecasting.",
                "<b>Seven agent roles, one job each:</b> data steward, analyst, auditor panel, alert agent, assistant, "
                "river and forest watcher, report writer.",
                "<b>Four safeguards on every release:</b> written only from the record, every figure checked by "
@@ -210,8 +211,8 @@ add("How · 4", "AI agents check, explain and deliver. People decide.",
 
 # 10 · added value
 ROWS = [("GloFAS and Flood Hub", "Corrected with the agencies' live gauge readings and scored at each warning station; the best forecast at each station is passed on"),
-        ("Copernicus maps of flooded land, after the fact", "Forecasts of where water will reach, before it does"),
-        ("Flash Flood Guidance System", "Passed on to forecasters, not duplicated"),
+        ("Copernicus maps of flooded land, after the fact", "Flood-reach maps from the agencies' station forecasts, checked against these maps and the global flood-extent forecasts"),
+        ("Flash Flood Guidance System", "Shown alongside the project's guidance in Viet Nam, not duplicated"),
         ("National forecasts and warnings", "A station-by-station record of floods caught, missed and falsely warned, published with the agencies' consent"),
         ("GISTDA's maps of water hyacinth", "A watch of channel narrowing, sandbars, riverbank buildings and forest loss upstream, checked in the field"),
         ("Public alert channels", "Checked guidance for the duty forecaster, with its reasons and record; the agencies still issue every warning")]
@@ -237,7 +238,7 @@ SHIFTS = [("Scattered sources", "One checked picture"),
           ("Forecasts", "Action: checked guidance, with its reason and record"),
           ("Response", "Prevention: channel and forest changes ranked before the season"),
           ("Trust", "Evidence: every forecast scored station by station"),
-          ("Each country alone", "One open method any ASEAN member can run")]
+          ("Separate national methods", "One open method any ASEAN member can run")]
 add("Impact", "From scattered forecasts to checked, trusted action",
     '<div class="split s-impact"><div class="col"><p class="minihead">Who benefits</p>'
     + bullets(["Forecasters and staff at the disaster, water and weather agencies", "People living along the pilot rivers",
@@ -255,12 +256,12 @@ STEPS = [("Register", "Tests and pass marks published first"), ("Build", "On pas
          ("Go on", "Only the parts that pass, after the mid-term review, 1 April 2028")]
 add("Proof", "Nothing is claimed before it is tested",
     '<ol class="pipe">' + "".join(f'<li><b>{a}</b><div class="d">{b}</div></li>' for a, b in STEPS) + '</ol>'
-    '<div class="split s-proof"><div class="col"><p class="minihead">Every forecast is compared with</p>'
-    + bullets(["The agencies' own forecasts", "The global forecasts, corrected with local gauges",
-               "Persistence: the river stays where it is", "Climatology: what usually happens at this time of year"])
+    '<div class="split s-proof"><div class="col"><p class="minihead">Forecasts are compared with</p>'
+    + bullets(["The agencies' own forecasts, where archived", "The global forecasts, corrected with local gauges",
+               "Persistence, for river levels: the river stays where it is", "Climatology: what usually happens at this time of year"])
     + '</div><div class="col"><p class="minihead">And scored on</p>'
-    + bullets(["Floods caught, missed and falsely warned, at the agencies' own warning levels",
-               "Timing error, by lead time", "Every result published, failures included"])
+    + bullets(["River levels: floods caught, missed and falsely warned at the agencies' own warning levels, and timing error",
+               "Rain, the rainy season and flood maps: each by its own measure", "Every result published, failures included"])
     + '</div></div>',
     src=sources("ASTIF", extra=section_link("6-methods", "Proposal, Section 6.9")))
 
@@ -279,13 +280,14 @@ add("Work plan", "24 months. Nothing goes live untested.",
 add("What it takes", "What it takes, and what it leaves behind",
     '<div class="cols3 close">'
     '<div class="pane"><p class="tag">From the agencies</p>'
-    + bullets(["River and rain gauge records, with live feeds", "Release data for any large dam",
+    + bullets(["River and rain gauge records, with live feeds", "Archived forecasts and warnings for the test years",
+               "Release data for any large dam",
                "Forecasters' time, on their existing shifts", "Consent to publish scores at their gauges"])
     + '</div><div class="pane"><p class="tag">What they get back</p>'
     + bullets(["Their data checked and joined with every open source", "Forecasts scored station by station",
                "A tested system that their forecasters sign, and can run after the grant", "Trained staff"])
     + '</div><div class="pane"><p class="tag">What lasts</p>'
-    + bullets(["Open code, methods and results", "Data-sharing agreements", "A regional scorecard of the global forecasts"])
+    + bullets(["Open code, methods and results", "Data-sharing agreements", "A scorecard of the global forecasts"])
     + f'</div></div><p class="final">Nothing goes live untested.</p>'
       f'<p class="cta"><a href="{PROPOSAL}" target="_blank" rel="noopener">Read the full proposal ↗</a></p>',
     src=section_link("12-questions-and-answers", "Proposal, Sections 8 to 12"), cls="closing", bg='<canvas class="flow"></canvas>')

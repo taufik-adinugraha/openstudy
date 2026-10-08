@@ -5,7 +5,7 @@ import json, os
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 ROWS = [("setup", "2027-04-01", "2027-06-30", "right", "Set-up and agreements"),
-        ("tests", "2027-04-01", "2027-12-31", "inside", "Past-year tests"),
+        ("tests", "2027-07-01", "2027-12-31", "inside", "Past-year tests"),
         ("watch", "2027-05-01", "2027-10-31", "inside", "River and forest baselines"),
         ("agents", "2027-04-01", "2028-03-31", "inside", "Build AI agents"),
         ("shadow-vn", "2027-09-01", "2027-12-31", "left", "Viet Nam, shadow trial"),

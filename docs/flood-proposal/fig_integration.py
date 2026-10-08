@@ -1,6 +1,6 @@
 """Figure 1 of both proposals: today the pieces of early warning are scattered; the project joins them.
 
-Top: the same six sources each reach a person separately, who pieces them together by hand. Bottom: the
+Top: the same six sources each reach a person separately, who pieces them together. Bottom: the
 sources flow into one shared record, one chain of forecasts runs from it, and the person receives checked
 output and signs it. The figure is built once as shapes, then written two ways:
 
@@ -23,15 +23,18 @@ VARIANTS = {
         sources=[("Season outlook", "ASEAN, agencies"), ("Rain forecast", "ECMWF, agencies"),
                  ("River forecast", "agencies, GloFAS"), ("Gauges, dams", "agencies"),
                  ("Flood maps", "Copernicus"), ("Forest maps", "global data sets")],
-        today=("Duty forecaster", "pieces them together by hand"),
+        today=("Duty forecaster", "pieces them together"),
         chain=("One chain of forecasts", "season → rain → river levels → flood reach, plus river and forest watch"),
         out=("Duty forecaster", "receives checked guidance, and signs it")),
     "fire": dict(
-        subtitle="Top: how agency staff work today. Bottom: the same sources, joined end to end",
+        subtitle="Top: how agency staff work today. Bottom: open sources and agency records, joined end to end",
         sources=[("Fire alerts", "NASA, Himawari"), ("Danger ratings", "each country"),
                  ("Weather", "forecast centres"), ("Peat sensors", "peat agency"),
                  ("Smoke forecast", "Copernicus"), ("Hotspot alerts", "ASEAN app")],
-        today=("Agency staff", "sift them by hand"),
+        joined=[("Fire alerts", "NASA, Himawari"), ("Danger ratings", "each country"),
+                ("Weather", "forecast centres"), ("Peat records", "by agreement"),
+                ("Smoke forecast", "Copernicus"), ("Ground reports", "by agreement")],
+        today=("Agency staff", "piece them together"),
         chain=("One set of forecasts", "chance of fire → peat dryness → smoke reach, checked by AI agents"),
         out=("Person on duty", "receives checked warnings, and signs them")),
 }
@@ -64,8 +67,8 @@ def build(v):
     W, GAP, BH = 112, 8, 48
     xs = [24 + i * (W + GAP) for i in range(6)]
 
-    def sources(prefix, y):
-        for i, (name, who) in enumerate(v["sources"]):
+    def sources(prefix, y, items):
+        for i, (name, who) in enumerate(items):
             fits(name, "src", W - 18, f"{prefix}-{i}"); fits(who, "small", W - 20, f"{prefix}-{i}")
             rect(xs[i], y, W, BH, "edge")
             text(f"{prefix}-{i}-name", xs[i] + 10, y + 20, name, 11.5, 600)
@@ -73,7 +76,7 @@ def build(v):
 
     # today: each source reaches the person separately
     text("today-tag", 24, 88, "TODAY: SCATTERED", 10.5, 600, "quiet", spacing=0.6)
-    sources("today", 98)
+    sources("today", 98, v["sources"])
     bx, by, bw = 260, 196, 240
     for i in range(6):
         arrow(f"M{xs[i] + W // 2} {98 + BH}L{290 + i * 36} {by - 2}")
@@ -86,7 +89,7 @@ def build(v):
 
     # with the project: the same sources, joined
     text("joined-tag", 24, 292, "WITH THIS PROJECT: ONE SYSTEM", 10.5, 600, "agent", spacing=0.6)
-    sources("joined", 302)
+    sources("joined", 302, v.get("joined", v["sources"]))
     for i in range(6):
         arrow(f"M{xs[i] + W // 2} {302 + BH}V{372}")
     rect(24, 374, 712, 44, "edge", "tint")
