@@ -64,7 +64,7 @@ def section_link(heading, label):
 FACTS = ["USD 16.1 billion, 1.9% of its economy", "between 12,000 and 100,000 early deaths", "113,336", "647 schools",
          "26 August 2026", "20,928 hotspots", "1,278", "87 in 100", "78 for the index", "91 and 90 in 100", "about 1 in 5",
          "1 in 25", "fire followed 2% of the time", "61% of smoky days", "70% was required", "47% of their next fires",
-         "36% for past fire patterns", "April 2027 to March 2028", "June to October 2027", "July to December 2027",
+         "April 2027 to March 2028", "June to October 2027", "July to December 2027",
          "trialled from January 2028", "checkpoint in March 2028", "from June 2028", "from January 2029", "up to seven days",
          "burn about one time in ten", "millions of past days and places", "sectoral scattered data, and data mismatch",
          "AI for Space, Earth, Ocean and Climate Intelligence", "Manggala Agni", "helicopters and water bombers",
@@ -250,7 +250,7 @@ add("How · 4", "AI agents check, explain and deliver. People decide.",
 # 10 · proof: the first version
 add("Proof", "A first version, tested in Southern ASEAN on seasons it never learned from",
     '<div class="stats">'
-    + stat("87 in 100", "ranking score one day ahead, against 80 for past fire patterns and 78 for the standard fire-weather index", 87, suf=" in 100")
+    + stat("87 in 100", "ranking score one day ahead, against 78 for the standard fire-weather index", 87, suf=" in 100")
     + stat("91 and 90", "ranking score within 2015 and 2019, the two worst seasons since 2012, which it never learned from; more of their fire was continuing, which is easier to foresee")
     + stat("1 in 5", "of the riskiest 5% of areas each day had fire the next day, against 1 in 6 for watching last week's fires and 1 in 25 for a random pick")
     + stat("2% → 2%", "one day ahead, on past seasons: where it said about 2%, fire followed 2% of the time. Live data are checked in the trial season")
@@ -278,7 +278,7 @@ add("What is different", "Three things set it apart",
     + card("target", "Forecasts tested in the open", "A chance of fire for each area, with a public record of how often it came true, for each country")
     + card("agents", "AI agents that bring each warning to the person who acts", "They check, explain and deliver every forecast; a person signs off every release")
     + '</div><div class="banner ring"><b>And a separate watch list for quiet places.</b> Among places with no fire that week, '
-      'ranked across three test years, the riskiest tenth held 47% of their next fires, against 36% for past fire patterns; a daily list for them is still to be tested.</div>',
+      'ranked across three test years, the riskiest tenth held 47% of their next fires; a daily list for them is still to be tested.</div>',
     src=section_link("8. What is new", "Proposal, Section 8"))
 
 # 13 · impact
