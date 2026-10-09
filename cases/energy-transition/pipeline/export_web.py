@@ -243,6 +243,7 @@ def summary(checks: list, stats: dict, prov: list, meta: dict, src: list) -> dic
         "meta": meta,
         "bps_notice": config.BPS_NOTICE,
         "no2_last_month": json.loads((D / "satellite" / "no2_meta.json").read_text())["months"][1],
+        "no2_last_label": _month_label(json.loads((D / "satellite" / "no2_meta.json").read_text())["months"][1]),
         "capacity_year": config.CAPACITY_YEAR, "base_year": config.BASE_YEAR, "population_year": config.POPULATION_YEAR,
     })
 
@@ -257,6 +258,14 @@ def national() -> dict:
                                 "renewable_mw": float(t.reindex(["hydro", "wind", "bio", "geothermal", "solar"]).sum()),
                                 "total_mw": float(t.sum())}
     return out
+
+
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December"]
+
+
+def _month_label(ym: str) -> str:
+    return f"{MONTHS[int(ym[5:7]) - 1]} {ym[:4]}"
 
 
 def _n(v: float, d: int = 0) -> str:
