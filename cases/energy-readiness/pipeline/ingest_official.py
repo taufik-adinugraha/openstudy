@@ -517,10 +517,10 @@ def load_pmk() -> None:
 
 # ── BPS's village-census books (plan, section 3; definitions D2, A4, A5) ─────────────────────────
 API = "https://webapi.bps.go.id/v1/api"
-# Titles vary: "Provinsi" is sometimes left out, one is spelt "Statisitik", and executive summaries ("Ringkasan
-# Eksekutif ...") are other publications and do not match.
-BOOK_TITLE = re.compile(r"^Statis\w*tik Potensi (Desa|Kelurahan) (?:(?P<nat>Indonesia)|(?:Provinsi )?(?P<prov>.+?)) "
-                        r"(?P<wave>\d{4})$")
+# Titles vary: "Provinsi" is sometimes left out, one is spelt "Statisitik", two carry no year (amendment A8), and
+# executive summaries ("Ringkasan Eksekutif ...") are other publications and do not match.
+BOOK_TITLE = re.compile(r"^Statis\w*tik Potensi (Desa|Kelurahan) (?:(?P<nat>Indonesia)|(?:Provinsi )?(?P<prov>.+?))"
+                        r"(?: (?P<wave>\d{4}))?$")
 PODES_WAVES = (2021, 2024, 2025)
 
 
@@ -545,20 +545,29 @@ def find_books() -> list[dict]:
     provinces publish under the Papua (9400) and Papua Barat (9100) domains."""
     import podes_tables as pt
     domains = ["0000"] + sorted({f"{c}00" for c in pt.provinces_of(2024) + pt.provinces_of(2021)} | {"9100", "9400"})
-    found = {}
+    found, undated = {}, []
     for dom in domains:
         for kw in ("potensi%20desa", "potensi%20kelurahan"):
             for it in _publications(dom, kw):
                 m = BOOK_TITLE.match(" ".join(str(it.get("title", "")).split()))
-                if not m or int(m["wave"]) not in PODES_WAVES:
+                if not m or (m["wave"] and int(m["wave"]) not in PODES_WAVES):
                     continue
                 code = "ID" if m["nat"] else pt.province_code(m["prov"])
                 if code is None:
                     continue
-                key = (int(m["wave"]), code)
-                found.setdefault(key, {"wave": int(m["wave"]), "code": code, "domain": dom, "pub_id": it["pub_id"],
-                                       "title": " ".join(it["title"].split()), "pdf": it.get("pdf"),
-                                       "rl_date": it.get("rl_date")})
+                book = {"code": code, "domain": dom, "pub_id": it["pub_id"], "title": " ".join(it["title"].split()),
+                        "pdf": it.get("pdf"), "rl_date": it.get("rl_date")}
+                if m["wave"]:
+                    found.setdefault((int(m["wave"]), code), {"wave": int(m["wave"]), **book})
+                else:
+                    undated.append(book)
+    # A title without a year takes the latest census year, not after its release, for which the province has no
+    # dated book; the reader then confirms the year from the book's running heads (amendment A8)
+    for b in sorted(undated, key=lambda b: str(b["rl_date"]), reverse=True):
+        released = int(str(b["rl_date"])[:4]) if b["rl_date"] else 0
+        open_waves = [w for w in PODES_WAVES if w <= released and (w, b["code"]) not in found]
+        if open_waves:
+            found[(max(open_waves), b["code"])] = {"wave": max(open_waves), **b, "year_from": "release date"}
     return sorted(found.values(), key=lambda b: (b["wave"], b["code"]))
 
 
@@ -605,7 +614,8 @@ def load_podes() -> None:
         allu = pd.concat([nat_units[nat_units["level"] == "province"], *units], ignore_index=True)
         allc.to_parquet(out / f"podes_{wave}.parquet", index=False)
         allu.to_parquet(out / f"podes_units_{wave}.parquet", index=False)
-        # R-1's pairs: regencies summed against the national book's province row; provinces against INDONESIA
+        # R-1's pairs, each [province, sum, printed]: a province's regencies summed against the national book's row
+        # for it; 'ID', the provinces summed against the printed national total (amendment A7 reads them by province)
         sums = []
         natp = nat_counts[nat_counts["level"] == "province"]
         for (table, item), g in natp.groupby(["table", "item"]):
@@ -613,10 +623,10 @@ def load_podes() -> None:
             for prov, rc in prov_rows.items():
                 r = rc[(rc["table"] == table) & (rc["item"] == item)]
                 if len(r):
-                    pairs.append([float(r["count"].sum()), float(g.loc[g["code"] == prov, "count"].sum())])
+                    pairs.append([prov, float(r["count"].sum()), float(g.loc[g["code"] == prov, "count"].sum())])
             tot = next((v[item] for v in nat_total.values() if item in v), None)
             if tot is not None:
-                pairs.append([float(g["count"].sum()), float(tot)])
+                pairs.append(["ID", float(g["count"].sum()), float(tot)])
             sums.append({"wave": wave, "table": table, "item": item, "pairs": pairs})
         prev = json.loads((out / "podes_sums.json").read_text()) if (out / "podes_sums.json").exists() else {"tables": []}
         prev["tables"] = [t for t in prev["tables"] if t["wave"] != wave] + sums

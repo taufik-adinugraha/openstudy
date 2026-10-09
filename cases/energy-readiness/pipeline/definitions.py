@@ -121,4 +121,24 @@ AMENDMENTS = [
      "text": "Kemendesa's Indeks Desa holds two records for a few desa (75 of 72,243 for street lighting). The later "
              "record (the higher record id) is used, and every pair is listed with whether its scores differ. Written "
              "after the first full read of the API, before any check was computed."},
+    {"id": "A7", "when": "2026-10-09T12:46Z", "replaces": "R-1's consequence ('a failing table is left out of the index')",
+     "affects": ["R-1", "A1", "A3", "B1", "B2", "C1", "C2", "R-5", "R-6"],
+     "text": "R-1's pass mark and outcome are unchanged: it passes only if every table adds up in every wave. What a "
+             "failure leaves out is narrowed. Where a provincial book's regencies do not sum to the national book's row "
+             "for that province, the table is left out for that province's regencies only; where the provinces do not "
+             "sum to the printed national total, the table is left out of the wave everywhere, as registered. A "
+             "printed zero against a sum that is not zero counts as not adding up. The same exclusions apply to the "
+             "2025 tables that R-5 and R-6 use, and R-1's fixed wording for a failure says so. Written after the "
+             "readers reported that some provincial books disagree with the national book (North Sulawesi, Southeast "
+             "Sulawesi and East Nusa Tenggara in 2021; Bangka Belitung in 2025), before R-1 or the index was computed: "
+             "as registered, one province's misprint would remove a table, such as the 2021 crime table behind C2, "
+             "for every regency."},
+    {"id": "A8", "when": "2026-10-09T12:46Z", "replaces": "A5's list of missing 2024 books", "affects": ["Podes 2024"],
+     "text": "BPS's lists do hold 2024 books for West Kalimantan and Maluku, which A5 lists as missing: their titles "
+             "carry no year. A title without a year is given the latest census year, not after its release, for which "
+             "the province has no book with a year in its title (West Kalimantan, released 30 December 2024, and "
+             "Maluku, released 30 January 2025: both 2024), and the reader confirms the year from the book's running "
+             "heads and refuses a mismatch. Two more books print every page as an image (Papua Barat 2024, Southeast "
+             "Sulawesi 2025); A5's rule for DKI Jakarta applies to them. Written after the readers found the two "
+             "books, before R-1 or the index was computed."},
 ]

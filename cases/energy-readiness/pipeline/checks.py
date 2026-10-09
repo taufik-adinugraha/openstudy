@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
+import config
 from config import DATA, GATES, OUTCOME_STATUS, require_thresholds
 from freeze import fingerprint
 from wording import RULES_OUT
@@ -74,10 +75,13 @@ def r1(digest: str) -> None:
     sums = json.loads((OFF / "podes_sums.json").read_text())
     tables, per_wave = [], {}
     for t in sums["tables"]:
-        worst = max([0.0] + [abs(a - b) / b for a, b in t["pairs"] if b])
-        ok = worst <= th["tolerance"]
-        tables.append({"wave": t["wave"], "table": t["table"], "item": t.get("item"), "worst_gap": worst, "ok": ok,
-                       "n_pairs": len(t["pairs"])})
+        # each pair is [province, sum, printed]; 'ID' is the provinces against the national total. A printed zero
+        # against a sum that is not zero does not add up (amendment A7).
+        gaps = {code: (abs(a - b) / b if b else (0.0 if a == 0 else None)) for code, a, b in t["pairs"]}
+        off = sorted(c for c, g in gaps.items() if g is None or g > th["tolerance"])
+        worst = max([0.0] + [g for g in gaps.values() if g is not None])
+        tables.append({"wave": t["wave"], "table": t["table"], "item": t.get("item"), "worst_gap": worst,
+                       "ok": not off, "off": off, "n_pairs": len(t["pairs"])})
         per_wave.setdefault(t["wave"], set()).add(t["table"])
     n_min = min((len(v) for v in per_wave.values()), default=0)
     n_failed = len({(t["wave"], t["table"]) for t in tables if not t["ok"]})
@@ -86,7 +90,43 @@ def r1(digest: str) -> None:
     else:
         outcome = "passes" if n_failed == 0 else "fails"
     _write("R-1", outcome, {"tables": tables, "n_tables": len({(t["wave"], t["table"]) for t in tables}),
-                            "n_failed": n_failed, "per_wave": {str(k): len(v) for k, v in per_wave.items()}}, digest)
+                            "n_failed": n_failed, "per_wave": {str(k): len(v) for k, v in per_wave.items()},
+                            "left_out": left_out(tables)}, digest)
+
+
+def left_out(tables: list[dict]) -> list[dict]:
+    """What R-1 leaves out (amendment A7): a table for the provinces whose regencies do not add up to the national
+    book's row, or for the whole wave ('ID') if the provinces do not add up to the national total."""
+    out = {}
+    for t in tables:
+        if t["off"]:
+            out.setdefault((int(t["wave"]), t["table"]), set()).update(t["off"])
+    return [{"wave": w, "table": tb, "provinces": ["ID"] if "ID" in pr else sorted(pr)}
+            for (w, tb), pr in sorted(out.items())]
+
+
+def r1_left_out(wave: int, table: str) -> set[str]:
+    """Province codes whose regency rows R-1 leaves out for a table; {'ID'} means the whole wave."""
+    p = DATA / "check_R-1.json"
+    if not p.exists():
+        raise SystemExit("run check R-1 first: it decides which Podes tables may be used")
+    rec = json.loads(p.read_text())
+    return {c for x in rec["numbers"]["left_out"] if x["wave"] == wave and x["table"] == table for c in x["provinces"]}
+
+
+def _province(codes: pd.Index, wave: int) -> pd.Series:
+    """Each regency's province in the coding of a wave (2025 uses 2024's)."""
+    r = pd.read_parquet(OFF / "regions.parquet")
+    r = r[(r["wave"] == min(wave, 2024)) & (r["level"] == "regency")].set_index("code")["province_code"]
+    return pd.Series(codes, index=codes).map(r)
+
+
+def _usable(codes: pd.Index, wave: int, tables: list[str]) -> pd.Index:
+    """The regencies whose rows R-1 keeps for every one of these tables."""
+    off = set().union(*(r1_left_out(wave, t) for t in tables))
+    if "ID" in off:
+        return codes[:0]
+    return codes[~_province(codes, wave).isin(off).to_numpy()]
 
 
 # ── R-2: agreement with CELIOS ───────────────────────────────────────────────────────────────────
@@ -143,6 +183,8 @@ def r5(digest: str) -> None:
     units = pd.read_parquet(OFF / "podes_units_2025.parquet")
     units = units[units["level"] == "regency"].set_index("code")
     keep = units.index[(units["desa"] / units["total"].replace(0, np.nan)) >= th["desa_share"]]
+    t = config.PODES_TABLES[2025]          # regencies whose census rows R-1 leaves out are not compared (A7)
+    keep = _usable(keep, 2025, [t["street_lighting"], t["electricity"], t["income"]])
     reg = counts[counts["level"] == "regency"]
     def base(items):           # the units a 2025 table counted (amendment A4)
         return reg[reg["item"].isin(items)].groupby("code")["count"].sum()
@@ -174,6 +216,7 @@ def r6(digest: str) -> None:
     use = reg[reg["item"] == "renewables_yes"].groupby("code")["count"].sum()
     counted = reg[reg["item"].isin(["renewables_yes", "renewables_no"])].groupby("code")["count"].sum()
     share = use / counted.replace(0, np.nan)            # over the units the 2025 table counted (amendment A4)
+    share = share.reindex(_usable(share.index, 2025, [config.PODES_TABLES[2025]["renewables"]]))   # (A7)
     rho, n = _rho(ready.reindex(share.index), share)
     outcome = "not_testable" if n < th["min_regencies"] else ("passes" if rho >= th["rho"] else "fails")
     _write("R-6", outcome, {"rho": rho, "n": n}, digest)

@@ -14,9 +14,11 @@ WORDING = {
         "passes": {"verdict": "The free census books add up: in all {n_tables} tables read, regencies sum to their "
                               "provinces and provinces to the national total, within 0.5%.",
                    "plain": "The free village-census books add up: every table read matches BPS's own totals."},
-        "fails": {"verdict": "{n_failed} of {n_tables} tables do not add up to BPS's printed totals within 0.5%; they are "
-                             "left out of the index.",
-                  "plain": "Some tables in the free census books do not match BPS's own totals, so they are left out."},
+        "fails": {"verdict": "{n_failed} of {n_tables} tables do not add up to BPS's printed totals within 0.5%; each is "
+                             "left out where it does not add up: for the provinces whose books disagree with the "
+                             "national book, or everywhere if the provinces do not add up to the national total.",
+                  "plain": "Some tables in the free census books do not match BPS's own totals, so they are left out "
+                           "where they do not match."},
         "inconclusive": {"verdict": "Too few tables could be read ({n_tables} in the weakest wave) to check the books.",
                          "plain": "Too few tables could be read to check the census books against BPS's totals."},
     },
@@ -77,7 +79,7 @@ WORDING = {
 }
 
 RULES_OUT = {
-    "R-1": "Tables that do not match BPS's totals are not used.",
+    "R-1": "Tables that do not match BPS's totals are not used where they do not match.",
     "R-2": "The index is not presented as a copy or replacement of CELIOS's.",
     "R-3": "No single ranking of regencies is shown; the three parts are shown side by side.",
     "R-4": "No single regency's change from 2021 to 2024 is presented as meaningful.",

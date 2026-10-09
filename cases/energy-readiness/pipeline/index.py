@@ -22,13 +22,14 @@ OFF = DATA / "official"
 INDICATORS = [k for p in PILLARS.values() for k in p["indicators"] if k not in config.DROPPED]
 
 
-def _r1_excluded() -> set[tuple[int, str]]:
-    """(wave, table) pairs R-1 found not to add up; they are left out of the index."""
+def _r1_excluded() -> dict[tuple[int, str], set[str]]:
+    """What R-1 leaves out (amendment A7): (wave, table) to the provinces whose regency rows are not used, or
+    {'ID'} where the table is left out of the wave everywhere."""
     p = DATA / "check_R-1.json"
     if not p.exists():
         raise SystemExit("run check R-1 before the index: it decides which Podes tables may be used")
     rec = json.loads(p.read_text())
-    return {(int(t["wave"]), t["table"]) for t in rec["numbers"].get("tables", []) if not t["ok"]}
+    return {(int(x["wave"]), x["table"]): set(x["provinces"]) for x in rec["numbers"]["left_out"]}
 
 
 def podes(wave: int) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -54,7 +55,7 @@ def podes_indicators(wave: int) -> pd.DataFrame:
     out = pd.DataFrame(index=units["code"].unique())
 
     def ok(key: str) -> bool:
-        return (wave, t[key]) not in bad
+        return "ID" not in bad.get((wave, t[key]), set())
     if ok("river"):
         out["A1"] = _share(counts, units, t["river"], ["river_power"])
     if ok("courses"):
@@ -76,6 +77,15 @@ def podes_indicators(wave: int) -> pd.DataFrame:
         out["C1"] = (upd.reindex(base.index) / base.replace(0, np.nan)).reindex(out.index)
     if ok("crime"):
         out["C2"] = 1 - _share(counts, units, t["crime"], ["corruption_yes"])
+    # a table R-1 leaves out for a province: that province's regencies have no value from it (amendment A7);
+    # the province's own row comes from the national book (A5) and is kept
+    regions = pd.read_parquet(OFF / "regions.parquet")
+    prov = regions[(regions["wave"] == wave) & (regions["level"] == "regency")].set_index("code")["province_code"]
+    for col, key in (("A1", "river"), ("A3", "courses"), ("B1", "credit"), ("B2", "income"), ("C1", "finance"),
+                     ("C2", "crime")):
+        off = bad.get((wave, t[key]), set())
+        if col in out and off:
+            out.loc[out.index.isin(prov.index[prov.isin(off)]), col] = np.nan
     out.index.name = "code"
     return out
 

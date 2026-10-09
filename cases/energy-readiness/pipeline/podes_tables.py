@@ -7,28 +7,52 @@ The books
 - National: "Statistik Potensi Desa Indonesia 2021 / 2024 / 2025". One row per province, then INDONESIA.
 - Provincial: "Statistik Potensi Desa Provinsi ... 2021 / 2024 / 2025" (DKI Jakarta: "Statistik Potensi Kelurahan").
   One row per regency or city (BPS order, or not: Papua Tengah 2024 is not), then the province total, printed as the
-  province's name, "PROVINSI" (Aceh 2021) or in capitals.
-- Every cell counts villages (desa, kelurahan and transmigration units, UPT/SPT) with a feature. Zeros print as '-',
-  '–' or '0'. Numbers group thousands with '.' (1.208), with a space (6 511, national 2021) or not at all (1180).
-- Tables run over several pages; each page repeats the name column, and the column numbers '(1) (2) ...' printed
-  under the headings carry on from page to page.
-- Layouts seen: the 2021 and 2024 books (capitalised title, 'TABEL' and the number on lines of their own, continued
-  pages headed 'Lanjutan Tabel/Continued Table n' or 'TABEL : n (Sambungan - Continuation)'); the 2025 books
-  ('Tabel <title>' / 'Table n <title>' in sentence case, footnote digits glued to names such as 'Papua Tengah1').
-- DKI Jakarta 2024 prints its tables as images: there is no text to read, and no OCR is used here.
+  province's name, "PROVINSI" (also 'PRO VINSI', 'P ROV I N SI'), in capitals, or once "INDONESIA" (Sulawesi Barat
+  2024).
+- Every cell counts villages (desa, kelurahan and transmigration units, UPT/SPT) with a feature. Zeros print as a
+  dash ('-', '–', '─', 'ʹ', '-─'), '0' or a blank cell. Numbers group thousands with '.' (1.208), ',' (1,605), a
+  space (6 511) or nothing (1180), and a letter-spaced book breaks them up ('1 .5 1 1', Bengkulu 2021).
+- Tables run over several pages; each page repeats the name column. The column numbers '(1) (2) ...' printed under
+  the headings carry on from page to page, or start again at (2) on each continuation page (West Java, Kalimantan
+  Utara, Sulawesi Tenggara 2021 ...).
+- Layouts seen in the 105 books (29 for 2021, 37 for 2024, 39 for 2025; see corpus()):
+  - 2021 and 2024: capitalised titles with 'TABEL' and the number on lines of their own, continued pages headed
+    'Lanjutan Tabel/Continued Table n', 'TABEL : n (Sambungan - Continuation)' or 'TABEL: n LANJUTAN';
+  - 2025: 'Tabel <title>' / 'Table n <title>' in sentence case, footnote digits glued to names ('Papua Tengah1') or
+    set after them ('Nduga   1');
+  - titles letter-spaced ('B A N Y A K N Y A'), hyphenated over lines ('KE- BERADAAN'), interleaved with the English
+    title, or printed in a font whose glyph codes sit 29 below the letters ('%DQ\\DNQ\\D', Bengkulu 2024);
+  - names wrapped over two or three lines, above, below or around their figures ('Kota' / 'Palangka' / 'Raya');
+    bilingual names ('Kabupaten Paser' / 'Paser Regency', Kalimantan Timur 2024); 'Kabupaten/Regency' and
+    'Kota/Municipality' section lines with the cities named without 'Kota' (Kalimantan Timur 2025); row numbers
+    ('1. Paser') or regency codes ('01 Pacitan') before names;
+  - a page with a garbled copy of a table's first half beside its second (Bengkulu 2021, 3.8);
+  - tables whose columns differ from the national layout: these are ALTERNATIVES, each named in checks['layout'].
+- Not readable without OCR: Papua Barat 2024 and Sulawesi Tenggara 2025 (every page an image); DKI Jakarta 2024 (its
+  tables are images); one table printed without a text layer (Sumatera Utara 2024, 3.1).
+- Not printed: Kepulauan Riau 2024, 3.1 (3.2 is printed twice in its place); Jawa Tengah 2021, 2.1 (its first page
+  is missing and its second printed twice); Maluku Utara 2021 is a short book with the units table and families'
+  electricity use only.
 
 How every reader works
 - `pdftotext -layout -nodiag` once per book (cached). `-nodiag` drops the diagonal "https://www.bps.go.id"
   watermark, which otherwise lands inside table rows and splits them. Column headings come from word boxes
   (`pdftotext -bbox`) of the table's pages, because the layout text shifts headings sideways off their columns.
 - A table is found by its title (never by its number, which is checked against the plan's numbering and recorded),
-  and followed onto its continuation pages. Its columns are the printed column numbers, which must be exactly the
-  layout's; each column's printed heading is kept in checks['columns'] and must match a pattern for the item it is
-  read as, and group headings ('Sistem Keuangan Desa', 'Energi Baru Terbarukan') must sit over the right columns.
-- A row's figures are its trailing numbers, one per column; a row with more or fewer raises.
+  matched without spaces, and followed onto its continuation blocks. Its columns are the printed column numbers,
+  which must be exactly those of the national layout or of one ALTERNATIVES layout; each column's printed heading is
+  kept in checks['columns'] and must match a pattern for the item it is read as, and group headings ('Sistem
+  Keuangan Desa', 'Energi Baru Terbarukan') must sit over the right columns.
+- A row's figures are its trailing numbers, one per column. A row with fewer has blank cells: its figures go, in
+  order, each to its own nearest column, and the blanks read as zero (counted in checks['blank_cells_read_as_zero']);
+  a row printed with no figures at all is all blanks. A row with more is an error unless every mark is a zero.
 - Row names are matched to BPS codes: provinces to 2-digit codes, regencies to 4-digit codes, from BPS's own domain
   list (below). A provincial book must list every regency of its province exactly once; a national book every
-  province. A name the list does not know raises, naming it; REGENCY_ALIASES takes other spellings.
+  province. A name the list does not know raises, naming it; REGENCY_ALIASES takes other spellings. A name printed
+  twice in place of another is repaired only by the book's own row order (_reconcile), and listed in
+  checks['names_repaired'].
+- Printing errors that the national book or the book's own tables settle are listed, book by book, in MISPRINTS;
+  each is applied to that book only and recorded in checks['misprints'].
 - Checks, each raising CheckFailed on any mismatch (strict=True) or recording it (strict=False):
   - columns add up to the printed row total, where the table prints one ('Jumlah');
   - column groups that count the same villages add up to the same number (10.1: information system and financial
@@ -40,13 +64,20 @@ How every reader works
 - Returns tidy frames: counts (wave, level, code, name, table, item, count) and units (wave, level, code, name,
   desa, kelurahan, upt_spt, total). The INDONESIA row is not a row of either frame; its figures are in
   checks['national_total']. Printed row totals ('Jumlah') are not items either (a table's items add up to it),
-  except in units. Names are as printed, with footnote marks removed.
+  except in units. Names are as printed, with footnote marks removed. An item a book's layout does not print is
+  absent from its counts.
+- `python podes_tables.py --corpus <folder>` reads every book in <folder>/<wave>/*.pdf and prints, per wave, the
+  books read, the regency rows per table, every failure, and the province total rows that differ from the national
+  book's; without arguments it runs the self-test on the books in docs/energy-readiness/research/.
 
-Two facts the checks found, for whoever uses the counts
+Facts the checks found, for whoever uses the counts
 - The financial-system table (10.1; 6.2 in 2025) counts desa and UPT/SPT together: its three columns add up to
-  desa + upt_spt in every row of every 2021 and 2024 book read, not to desa.
+  desa + upt_spt in every row of every 2021 and 2024 book read, not to desa. Kepulauan Bangka Belitung 2025 also
+  counts its kelurahan, as 'none'.
 - The 2025 tables count enumerated units only: 152 units were not enumerated (Papua 25, Papua Tengah 38, Papua
   Pegunungan 89), so their 2025 totals fall short of table 1.2's by that much.
+- Some provincial books disagree with the national book, or with themselves; corpus() lists every province total
+  row that differs from the national book's.
 
 Codes. BPS's web API domain list (`domain/type/kab`, read 9 October 2026) has 514 regencies on 4-digit codes. BPS
 kept the Papua regencies on their pre-2022 codes (91xx, 94xx) after the split; the four provinces created in 2022 are
@@ -56,11 +87,13 @@ same API number them (var 950).
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import html
 import re
 import shutil
 import subprocess
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -225,6 +258,13 @@ REGENCY_ALIASES = {
     "OKUSELATAN": "OGANKOMERINGULUSELATAN",
     "OKUTIMUR": "OGANKOMERINGULUTIMUR",
     "MURATARA": "MUSIRAWASUTARA",
+    "MAHAKAMHULU": "MAHAKAMULU",            # Kalimantan Timur 2021
+    "PULAUTALILABU": "PULAUTALIABU",        # Maluku Utara 2024
+    "SINJUNJUNG": "SIJUNJUNG",              # Sumatera Barat 2024
+}
+# Names that only make sense inside one province: misprints in that province's books.
+PROVINCE_REGENCY_ALIASES = {
+    "13": {"SELATAN": "PESISIRSELATAN"},    # Sumatera Barat 2024 prints 'Kabupaten Selatan' for Pesisir Selatan
 }
 
 
@@ -249,8 +289,10 @@ def _key(name: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", s)
 
 
-def _forms(key: str) -> set[str]:
+def _forms(key: str, province: str | None = None) -> set[str]:
     out = {key, REGENCY_ALIASES.get(key, key), key.replace("DAN", "")}
+    if province in PROVINCE_REGENCY_ALIASES and key in PROVINCE_REGENCY_ALIASES[province]:
+        out.add(PROVINCE_REGENCY_ALIASES[province][key])
     for k in list(out):
         for prefix in ("KEPULAUAN", "PULAU"):
             if k.startswith(prefix) and len(k) > len(prefix) + 2:
@@ -273,15 +315,19 @@ def province_code(printed: str) -> str | None:
 
 
 def regency_code(printed: str, candidates: list[str]) -> str | None:
-    """BPS 4-digit code of a printed regency name among `candidates`, or None. 'Kota X' is a city (code 71 and up);
-    a name without it is a regency, except where only a regency fits ('Kota Baru', Kalimantan Selatan)."""
-    s = _clean_label(printed)
+    """BPS 4-digit code of a printed regency name among `candidates` (one province's), or None. 'Kota X' is a city
+    (code 71 and up); a name without it is a regency, except where only a regency fits ('Kota Baru', Kalimantan
+    Selatan) or only a city ('Tarakan')."""
+    s = re.sub(r"(?i)^(kota\s+)+", "Kota ", _clean_label(printed))      # 'Kota Kota Ternate' (Maluku Utara 2024)
+    if not candidates:
+        return None
+    province = candidates[0][:2]
     cities = [c for c in candidates if int(c[2:]) >= 71]
     kabs = [c for c in candidates if int(c[2:]) < 71]
     m = re.match(r"(?i)kota\s+(?:adm(?:inistrasi)?\.?\s+)?(.+)", s)
     tries = [(m.group(1), cities), (s, kabs)] if m else [(s, kabs), (s, cities)]
     for text, pool in tries:
-        f = _forms(_key(text))
+        f = _forms(_key(text), province)
         hits = [c for c in pool if _forms(_key(REGENCIES[c])) & f]
         if len(hits) == 1:
             return hits[0]
@@ -334,21 +380,73 @@ def _flat(text: str) -> str:
     return " ".join(text.split())
 
 
-def _words(line: str) -> list[tuple[int, int, str]]:
-    """(start column, end column, text) for each run of non-spaces."""
-    return [(m.start(), m.end(), m.group()) for m in re.finditer(r"\S+", line)]
+def _compact(text: str) -> str:
+    """Upper case, with line-end hyphenation joined ('KE- BERADAAN') and every space removed, so that letter-spaced
+    ('B A N Y A K N Y A'), hyphenated and wrapped titles and headings compare as their words."""
+    s = re.sub(r"(?<=\w)[-\u00ad]\s+(?=\w)", "", text.upper())
+    return re.sub(r"\s+", "", s)
 
 
-_DASHES = {"-", "\u2013", "\u2014", "\u2212"}    # hyphen, en dash, em dash, minus
-_NUM_WORD = re.compile(r"\d{1,3}(?:\.\d{3})+|\d+")
+def _matches(pattern: str, text: str) -> bool:
+    """A heading or title pattern against printed text: on the text with hyphenation joined, or (the same words
+    without spaces) on its compact form."""
+    spaced = " ".join(re.sub(r"(?<=\w)[-\u00ad]\s+(?=\w)", "", text.upper()).split())
+    return re.search(pattern, spaced) is not None or re.search(re.sub(r"\s+", "", pattern), _compact(text)) is not None
+
+
+# Zeros print as a dash; some books use other glyphs for it (box-drawing '─', modifier prime 'ʹ').
+_DASHES = {"-", "\u2013", "\u2014", "\u2212", "\u2500", "\u02b9", "\u0374", "\u2010", "\u2011", "\u2012", "\u2015"}
+_DASH_CLASS = "".join(re.escape(d) for d in sorted(_DASHES))
+_NUM_WORD = re.compile(r"\d{1,3}(?:[.,]\d{3})+|\d+")          # 1.208, 1,605 (Riau 2021), 1180
+_PIECE = re.compile(rf"\d{{1,3}}(?:[.,]\d{{3}})+|\d+|[{_DASH_CLASS}]")
+
+
+def _words(line: str, split: bool = True) -> list[tuple[int, int, str]]:
+    """(start column, end column, text) for each run of non-spaces.
+
+    - A run of dash glyphs is one zero ('-─', Jawa Tengah 2024).
+    - A figure glued to a dash ('1–') is two words; with split=False it is the figure alone, the dash a stray mark
+      (Jawa Barat 2024: 'Indramayu ... 1–' in the last column).
+    - A figure broken by single spaces around its thousands point ('1 .5 1 1', '1. 223'; Bengkulu 2021) is joined.
+    """
+    raw = [(m.start(), m.end(), m.group()) for m in re.finditer(r"\S+", line)]
+    joined: list[tuple[int, int, str]] = []
+    i = 0
+    while i < len(raw):
+        x0, x1, w = raw[i]
+        j, text = i, w
+        while j + 1 < len(raw) and raw[j + 1][0] == raw[j][1] + 1 and re.fullmatch(r"[\d.]+", raw[j + 1][2]) \
+                and re.fullmatch(r"[\d.]+", text):
+            j += 1
+            text += raw[j][2]
+        if j > i and "." in text and re.fullmatch(r"\d{1,3}(?:\.\d{3})+", text):
+            joined.append((x0, raw[j][1], text))
+            i = j + 1
+            continue
+        joined.append((x0, x1, w))
+        i += 1
+    out = []
+    for x0, x1, w in joined:
+        parts = _PIECE.findall(w)
+        if len(parts) > 1 and "".join(parts) == w and any(p in _DASHES for p in parts) \
+                and not all(p in _DASHES for p in parts):
+            if split:
+                for p in parts:
+                    out.append((x0, x0 + len(p), p))
+                    x0 += len(p)
+            else:
+                out.append((x0, x1, "".join(p for p in parts if p not in _DASHES)))
+        else:
+            out.append((x0, x1, w))
+    return out
 
 
 def _is_number(word: str) -> bool:
-    return word in _DASHES or _NUM_WORD.fullmatch(word) is not None
+    return (word != "" and all(ch in _DASHES for ch in word)) or _NUM_WORD.fullmatch(word) is not None
 
 
 def _value(word: str) -> int:
-    return 0 if word in _DASHES else int(word.replace(".", ""))
+    return 0 if all(ch in _DASHES for ch in word) else int(word.replace(".", "").replace(",", ""))
 
 
 def _groupings(words: list[tuple[int, int, str]], n: int) -> list[list[tuple[int, int, int]]]:
@@ -380,6 +478,34 @@ def _groupings(words: list[tuple[int, int, str]], n: int) -> list[list[tuple[int
     return out
 
 
+def _place(words: list[tuple[int, int, str]], centres: list[float]) -> list[int] | None:
+    """Columns for a row with blank cells: each figure to a column, in order, each figure in its own nearest column;
+    None if that is impossible."""
+    n, m = len(words), len(centres)
+    if n > m:
+        return None
+    inf = float("inf")
+    best = [[0.0] * (m + 1)] + [[inf] * (m + 1) for _ in range(n)]
+    for i in range(1, n + 1):
+        for j in range(i, m + 1):
+            mid = (words[i - 1][0] + words[i - 1][1]) / 2
+            best[i][j] = min(best[i][j - 1], best[i - 1][j - 1] + abs(mid - centres[j - 1]))
+    cols, i, j = [], n, m
+    while i > 0:
+        if j > i and best[i][j] == best[i][j - 1]:
+            j -= 1
+            continue
+        cols.append(j - 1)
+        i -= 1
+        j -= 1
+    cols = cols[::-1]
+    for (x0, x1, _w), c in zip(words, cols):
+        mid = (x0 + x1) / 2
+        if min(range(m), key=lambda k: abs(mid - centres[k])) != c:
+            return None
+    return cols
+
+
 # --------------------------------------------------------------------------------------------------
 # Table layouts (national numbering; the provincial books use the same numbers)
 # --------------------------------------------------------------------------------------------------
@@ -388,11 +514,26 @@ def _groupings(words: list[tuple[int, int, str]], n: int) -> list[list[tuple[int
 class Spec:
     key: str                               # the table's role: income, electricity, river, ...
     number: str                            # the plan's table number for this wave
-    title: str                             # regex on the page's title text (capitals, spaces collapsed)
+    title: str                             # regex on the page's title (capitals; matched without spaces)
     columns: dict                          # printed column number -> (item, regex its printed heading must match)
     total: int | None = None               # column number of a printed row total, if any
     groups: tuple = ()                     # tuples of column-number tuples whose row sums must be equal
     spans: tuple = ()                      # (column numbers, regex): a group heading printed over those columns
+    layout: str = "national"               # the layout's name, recorded in the checks
+
+
+def _variant(spec: Spec, layout: str, columns: dict, title: str | None = None, groups: tuple = (),
+             spans: tuple = ()) -> Spec:
+    """The same table with other printed columns; the row-total column is found again by its item."""
+    total = next((k for k, (item, _p) in columns.items() if item == "total"), None)
+    return Spec(spec.key, spec.number, title or spec.title, columns, total=total, groups=groups, spans=spans,
+                layout=layout)
+
+
+def _without(columns: dict, *items: str) -> dict:
+    """The columns without some items, numbered on from (2) as such a book prints them."""
+    kept = [v for _k, v in sorted(columns.items()) if v[0] not in items]
+    return {i + 2: v for i, v in enumerate(kept)}
 
 
 _UNITS = {2: ("desa", r"\bDESA\b|VILLAGE"), 3: ("kelurahan", r"KELURAHAN|SUBDISTRICT"),
@@ -401,11 +542,20 @@ _UNITS = {2: ("desa", r"\bDESA\b|VILLAGE"), 3: ("kelurahan", r"KELURAHAN|SUBDIST
 # column of their own; units() adds them to desa.
 _UNITS_NAGARI = {2: ("desa", r"\bDESA\b|VILLAGE"), 3: ("kelurahan", r"KELURAHAN|SUBDISTRICT"),
                  4: ("nagari", r"NAGARI"), 5: ("upt_spt", r"UPT|TRANSMIGRA"), 6: ("total", r"JUMLAH|TOTAL")}
+# ... and in 2024 and 2025 after UPT/SPT.
+_UNITS_NAGARI_LAST = {2: ("desa", r"\bDESA\b|VILLAGE"), 3: ("kelurahan", r"KELURAHAN|SUBDISTRICT"),
+                      4: ("upt_spt", r"UPT|TRANSMIGRA"), 5: ("nagari", r"NAGARI"), 6: ("total", r"JUMLAH|TOTAL")}
+# Jawa Tengah 2021 prints no UPT/SPT column (the province has none): desa + kelurahan = total in every row.
+_UNITS_NO_UPT = {2: ("desa", r"\bDESA\b|VILLAGE"), 3: ("kelurahan", r"KELURAHAN"), 4: ("total", r"JUMLAH|TOTAL")}
+# Maluku Utara 2021 numbers its columns (1) (2) (3) (5) (6).
+_UNITS_NO_4 = {2: ("desa", r"\bDESA\b|VILLAGE"), 3: ("kelurahan", r"KELURAHAN|SUBDISTRICT"),
+               5: ("upt_spt", r"UPT|TRANSMIGRA"), 6: ("total", r"JUMLAH|TOTAL")}
 
+_CONSTRUCTION = r"KONS?TRUKSI|CONSTRUCTION"             # 'Kontruksi' in Kalimantan Utara 2021
 _INCOME_2024 = {
     2: ("income_agriculture", r"PERTANIAN|AGRICULTURE"), 3: ("income_mining", r"PERTAMBANGAN|MINING"),
     4: ("income_manufacturing", r"INDUSTRI|MANUFACTURING"), 5: ("income_electricity_gas", r"LISTRIK|ELECTRICITY"),
-    6: ("income_water_waste", r"AIR|WATER|SAMPAH|WASTE"), 7: ("income_construction", r"KONSTRUKSI|CONSTRUCTION"),
+    6: ("income_water_waste", r"AIR|WATER|SAMPAH|WASTE"), 7: ("income_construction", _CONSTRUCTION),
     8: ("income_trade", r"PERDAGANGAN|TRADE"), 9: ("income_transport", r"PENGANGKUTAN|TRANSPORT"),
     10: ("income_accommodation_food", r"AKOMODASI|ACCOMMODATION"),
     11: ("income_information_communication", r"INFORMASI|INFORMATION"),
@@ -420,7 +570,7 @@ _INCOME_2024 = {
 _INCOME_2021 = {
     2: ("income_agriculture", r"PERTANIAN|AGRICULTURE"), 3: ("income_mining", r"PERTAMBANGAN|MINING"),
     4: ("income_manufacturing", r"INDUSTRI|MANUFACTURING"), 5: ("income_electricity_gas", r"LISTRIK|ELECTRICITY"),
-    6: ("income_water_waste", r"AIR|WATER|SAMPAH|WASTE"), 7: ("income_construction", r"KONSTRUKSI|CONSTRUCTION"),
+    6: ("income_water_waste", r"AIR|WATER|SAMPAH|WASTE"), 7: ("income_construction", _CONSTRUCTION),
     8: ("income_trade", r"PERDAGANGAN|TRADE"), 9: ("income_transport", r"TRANSPORTASI|TRANSPORT"),
     10: ("income_accommodation_food", r"AKOMODASI|ACCOMMODATION"),
     11: ("income_information_communication", r"INFORMASI|INFORMATION"),
@@ -487,45 +637,49 @@ _SPANS_31 = (((2, 3), r"PENGGUNA|CONSUMER"), ((5, 6, 7), r"PENERANGAN|ILLUMINATI
                                                                                          # fall across columns
 _SPANS_101 = (((2, 3, 4), r"INFORMASI|INFORMATION"), ((5, 6, 7), r"KEUANGAN|FINANCIAL"))
 
-_T_UNITS = r"WILAYAH ADMINISTRASI PEMERINTAHAN TERENDAH"
-_T_INCOME = r"SUMBER PENGHASILAN UTAMA"
-_T_RIVER = r"DILALUI SUNGAI MENURUT JENIS PENGGUNAAN SUNGAI"
+# Titles, matched on the page's title text in capitals with spaces removed (some books space their letters out or
+# split words over lines), so each is the shortest phrase that names the table and no other.
+# '... Wilayah Administrasi (Pemerintahan) Terendah Menurut (Kabupaten/Kota dan) Klasifikasi (Status) Pemerintahan'
+_T_UNITS = (r"ADMINISTRASI (PEMERINTAHAN )?TERENDAH"           # Kalimantan Barat 2024 prints no more of the title
+            r"|(TERENDAH|ADMINISTRASI PEMERINTAHAN) MENURUT .{0,40}(KLASIFIKASI|STATUS) PEMERINTAHAN")   # Riau 2024
+_T_INCOME = r"SUMBER PENGHASILAN"
+_T_RIVER = r"DILALUI SUNGAI"
 _T_COURSES = r"LEMBAGA KETERAMPILAN"
 _T_CREDIT = r"FASILITAS PERKREDITAN"
-_T_CRIME = r"KEJADIAN TINDAK KEJAHATAN SELAMA SETAHUN TERAKHIR MENURUT JENIS TINDAK KEJAHATAN"
+_T_CRIME = r"TINDAK KEJAHATAN SELAMA SETAHUN TERAKHIR MENURUT (KABUPATEN.{0,12}DAN )?JENIS"   # Papua Barat Daya 2024
+_T_ELECTRICITY = r"KELUARGA PENGGUNA LISTRIK (DAN )?SUMBER PENERANGAN"      # Bali 2024: 'Listrik, Sumber ...'
+_T_FINANCE = r"SISTEM INFORMASI DESA (DAN )?SISTEM KEUANGAN DESA"
 
 SPECS: dict[int, dict[str, Spec]] = {
     2021: {
         "units": Spec("units", "1.2", _T_UNITS, _UNITS, total=5),
-        "units_nagari": Spec("units", "1.2", _T_UNITS, _UNITS_NAGARI, total=6),
+        "units_nagari": Spec("units", "1.2", _T_UNITS, _UNITS_NAGARI, total=6, layout="nagari"),
         "income": Spec("income", "2.1", _T_INCOME, _INCOME_2021, total=19),
-        "electricity": Spec("electricity", "3.1", r"KELUARGA PENGGUNA LISTRIK DAN SUMBER PENERANGAN JALAN UTAMA",
-                            _ELECTRICITY_2024, spans=_SPANS_31),
+        "electricity": Spec("electricity", "3.1", _T_ELECTRICITY, _ELECTRICITY_2024, spans=_SPANS_31),
         "river": Spec("river", "3.8", _T_RIVER, _RIVER),
         "courses": Spec("courses", "4.1", _T_COURSES, _COURSES),
         "credit": Spec("credit", "9.2", _T_CREDIT, _CREDIT),
-        "finance": Spec("finance", "10.1", r"SISTEM INFORMASI DESA DAN SISTEM KEUANGAN DESA", _FINANCE_2024,
-                        groups=(((2, 3, 4), (5, 6, 7)),), spans=_SPANS_101),
+        "finance": Spec("finance", "10.1", _T_FINANCE, _FINANCE_2024, groups=(((2, 3, 4), (5, 6, 7)),),
+                        spans=_SPANS_101),
         "crime": Spec("crime", "18.4", _T_CRIME, _CRIME),
     },
     2024: {
         "units": Spec("units", "1.2", _T_UNITS, _UNITS, total=5),
-        "units_nagari": Spec("units", "1.2", _T_UNITS, _UNITS_NAGARI, total=6),
+        "units_nagari": Spec("units", "1.2", _T_UNITS, _UNITS_NAGARI, total=6, layout="nagari"),
         "income": Spec("income", "2.1", _T_INCOME, _INCOME_2024, total=23),
-        "electricity": Spec("electricity", "3.1", r"KELUARGA PENGGUNA LISTRIK DAN SUMBER PENERANGAN JALAN UTAMA",
-                            _ELECTRICITY_2024, spans=_SPANS_31),
+        "electricity": Spec("electricity", "3.1", _T_ELECTRICITY, _ELECTRICITY_2024, spans=_SPANS_31),
         "river": Spec("river", "3.8", _T_RIVER, _RIVER),
         "courses": Spec("courses", "4.2", _T_COURSES, _COURSES),
         "credit": Spec("credit", "9.5", _T_CREDIT, _CREDIT),
-        "finance": Spec("finance", "10.1", r"SISTEM INFORMASI DESA DAN SISTEM KEUANGAN DESA", _FINANCE_2024,
-                        groups=(((2, 3, 4), (5, 6, 7)),), spans=_SPANS_101),
+        "finance": Spec("finance", "10.1", _T_FINANCE, _FINANCE_2024, groups=(((2, 3, 4), (5, 6, 7)),),
+                        spans=_SPANS_101),
         "crime": Spec("crime", "18.4", _T_CRIME, _CRIME),
     },
     2025: {
         "units": Spec("units", "1.2", _T_UNITS, _UNITS, total=5),
-        "units_nagari": Spec("units", "1.2", _T_UNITS, _UNITS_NAGARI, total=6),
+        "units_nagari": Spec("units", "1.2", _T_UNITS, _UNITS_NAGARI, total=6, layout="nagari"),
         "income": Spec("income", "1.5", _T_INCOME, _INCOME_2025, total=5),
-        "electricity": Spec("electricity", "2.1", r"KELUARGA PENGGUNA LISTRIK DAN BUKAN PENGGUNA LISTRIK", _FAMILIES),
+        "electricity": Spec("electricity", "2.1", r"PENGGUNA LISTRIK DAN BUKAN PENGGUNA LISTRIK", _FAMILIES),
         "street_lighting": Spec("street_lighting", "2.2", r"SUMBER PENERANGAN JALAN UTAMA", _LIGHTING_2025, total=6),
         "renewables": Spec("renewables", "2.8", r"ADAPTASI DAN MITIGASI PERUBAHAN IKLIM", _CLIMATE_2025,
                            groups=(((2, 3), (4, 5), (6, 7), (8, 9), (10, 11)),),
@@ -535,6 +689,78 @@ SPECS: dict[int, dict[str, Spec]] = {
     },
 }
 
+# Layouts some provincial books print instead of the national one, tried in order after it. A layout is chosen only
+# if its printed column numbers are exactly its own and every heading fits its item; items keep their keys, and an
+# item the book does not print is simply absent from its counts.
+ALTERNATIVES: dict[tuple[int, str], list[Spec]] = {}
+for _w in SPECS:
+    _u = SPECS[_w]["units"]
+    ALTERNATIVES[(_w, "units")] = [SPECS[_w]["units_nagari"],
+                                   _variant(_u, "nagari after UPT/SPT", _UNITS_NAGARI_LAST),
+                                   _variant(_u, "no UPT/SPT column", _UNITS_NO_UPT),
+                                   _variant(_u, "columns numbered without (4)", _UNITS_NO_4)]
+for _w in (2021, 2024):
+    # Sulawesi Tengah 2024 prints no tourism column on its river table; Riau and Kalimantan Timur 2021 print no
+    # 'no crime' column on the crime table.
+    ALTERNATIVES[(_w, "river")] = [_variant(SPECS[_w]["river"], "no tourism column", _without(_RIVER, "river_tourism"))]
+    ALTERNATIVES[(_w, "crime")] = [_variant(SPECS[_w]["crime"], "no 'no crime' column", _without(_CRIME, "crime_none"))]
+
+# Sulawesi Tengah 2024 prints education and public administration as one income column.
+_INCOME_2024_EDU_ADMIN = {k: v for k, v in _INCOME_2024.items() if k <= 15}
+_INCOME_2024_EDU_ADMIN[16] = ("income_education_public_administration",
+                              r"PENDIDIKAN DAN ADMINISTRASI|EDUCATION AND PUBLIC")
+_INCOME_2024_EDU_ADMIN.update({k - 1: v for k, v in _INCOME_2024.items() if k >= 18})
+ALTERNATIVES[(2024, "income")] = [_variant(SPECS[2024]["income"], "education and public administration as one column",
+                                           _INCOME_2024_EDU_ADMIN)]
+# Jawa Tengah 2024 prints no 'Tidak Ada' columns on 10.1; Sulawesi Tengah 2024's 10.1 has the information system only.
+ALTERNATIVES[(2024, "finance")] = [
+    _variant(SPECS[2024]["finance"], "no 'none' columns",
+             {2: _FINANCE_2024[2], 3: _FINANCE_2024[3], 4: _FINANCE_2024[5], 5: _FINANCE_2024[6]},
+             spans=(((2, 3), r"INFORMASI|INFORMATION"), ((4, 5), r"KEUANGAN|FINANCIAL"))),
+    _variant(SPECS[2024]["finance"], "village information system only",
+             {2: _FINANCE_2024[2], 3: _FINANCE_2024[3], 4: _FINANCE_2024[4]}, title=r"KEBERADAAN SISTEM INFORMASI DESA",
+             spans=(((2, 3, 4), r"INFORMASI|INFORMATION"),)),
+]
+# Maluku Utara 2021 prints families by electricity use only ('Banyaknya Desa Menurut Keberadaan Keluarga Pengguna
+# Listrik'), without street lighting.
+ALTERNATIVES[(2021, "electricity")] = [_variant(SPECS[2021]["electricity"], "families only", _FAMILIES,
+                                                title=r"KEBERADAAN KELUARGA PENGGUNA LISTRIK")]
+
+# Printing errors in single books, each checked against the national book or the book's own tables; applied only to
+# that book and recorded in its checks. {(wave, province, table): {"headings": {column: heading as printed},
+# "cells": {(row code or 'total', column): (as printed, read as)}, "rows": {name as printed: code}, "why": ...}}
+MISPRINTS: dict[tuple[int, str, str], dict] = {
+    (2024, "75", "income"): {
+        "headings": {9: "Industri Pengolahan Manufacturing",
+                     10: "Pengangkutan dan Pergudangan Transportation and Storage",
+                     11: "Penyediaan Akomodasi dan Makan Minum Accommodation and Food Service Activities"},
+        "why": "Gorontalo 2024 heads columns (9)-(11) one sector late (Industri Pengolahan is column (4)); the figures "
+               "follow the national order: the province row equals the national book's Gorontalo row (transport 6, "
+               "accommodation 0, information 0) and the sectors add up to the printed totals"},
+    (2021, "71", "river"): {
+        "headings": {8: "Perikanan Fishery"},
+        "why": "Sulawesi Utara 2021 heads column (8) 'Perikanan' a second time; its figures are transport: the "
+               "province total, 11, is the national book's Sulawesi Utara transport figure"},
+    (2024, "33", "electricity"): {
+        "cells": {("total", 3): (152, 52)},
+        "why": "Jawa Tengah 2024 prints 152 villages with non-PLN users in its total row; its regencies add up to 52, "
+               "the national book's figure for Jawa Tengah"},
+    (2024, "32", "income"): {
+        "cells": {("3212", 7): (1, 10)},
+        "why": "Jawa Barat 2024 prints '1-' (a dash glued to the 1) in Indramayu's construction cell; Indramayu's "
+               "sectors add up to its printed total (317), and the construction column to the province's (231, the "
+               "national book's figure too), only if it is 10"},
+    (2024, "72", "finance"): {
+        "rows": {"Banggai": "7203", "Morowali": "7202"},
+        "why": "Sulawesi Tengah 2024 prints Banggai's and Morowali's rows of 10.1 under each other's names: the row "
+               "named Banggai adds up to 126 desa, Morowali's number in table 1.2, and the row named Morowali to "
+               "291, Banggai's; every other row adds up to its own regency's desa"},
+    (2024, "36", "crime"): {
+        "cells": {("3603", 2): (0, 147)},
+        "why": "Banten 2024 prints '-' for Kabupaten Tangerang's theft cell; the province total, 781 (the national "
+               "book's figure too), less the other regencies is 147"},
+}
+
 
 # --------------------------------------------------------------------------------------------------
 # Pages of a table
@@ -542,21 +768,29 @@ SPECS: dict[int, dict[str, Spec]] = {
 
 _MARKER = re.compile(r"\((\d{1,2})\)")
 _CONTINUED = re.compile(r"LANJUTAN|SAMBUNGAN|CONTINU")
-_TITLE_WORD = re.compile(r"\b(TABEL|TABLE|Tabel|Table|Lanjutan|Continued|Sambungan)\b")
-_FURNITURE = re.compile(r"(?i)statistik potensi|potential statistics")
+_FURNITURE = re.compile(r"(?i)statistik\s+potensi|potential\s+statistics")
+_NUMBER = re.compile(r"(?<![\d.,])(\d{1,2})\s?\.\s?(\d{1,2})(?![\d.,])")     # 2.1, 1. 2 (Bengkulu), 02. 1
+_SECTION = re.compile(r"(?i)^\s*(kabupaten|kota)\s*/\s*(regency|municipality)\s*$")
+_ENGLISH = re.compile(r"(?i)\b(regency|municipality|province)\s*$")     # 'Paser Regency' under 'Kabupaten Paser'
 
 
 def _is_title_line(line: str) -> bool:
     s = line.strip()
     if not s:
         return False
-    if _TITLE_WORD.search(s) or _FURNITURE.search(s) or re.fullmatch(r":?\s*\d{1,2}\.\d{1,2}", s):
+    c = _compact(s)
+    if re.search(r"TABEL|TABLE|LANJUTAN|CONTINU|SAMBUNGAN|BANYAKNYA|NUMBEROF", c) or _FURNITURE.search(s) \
+            or re.fullmatch(r":?\d{1,2}\.\d{1,2}", c):
         return True
     words = [w for w in s.split() if re.search(r"[A-Za-z]", w)]
     if words and all(w == w.upper() for w in words) and re.search(r"(?<![(A-Z])[A-Z]{4,}", s):
         return True            # 2021/2024 titles and chapter names, in capitals (not 'PLN', '(KUR)', 'UPT/SPT')
-    return bool(re.search(r"\b(Number|Banyaknya)\b|,\s*20\d\d\s*$|\b(by|Menurut)\s+(Province|Provinsi|Regency|"
-                          r"Kabupaten)", s))                 # 2025 titles
+    return bool(re.search(r",\s*20\d\d\s*$|\b(by|Menurut)\s+(Province|Provinsi|Regency|Kabupaten)", s))  # 2025
+
+
+def _looks_like_row(line: str) -> bool:
+    words = _words(line)
+    return len(words) >= 2 and _is_number(words[-1][2]) and re.search(r"[A-Za-z]{3,}", line) is not None
 
 
 @dataclass
@@ -567,6 +801,9 @@ class _Row:
     code: str | None = None
     level: str = ""            # 'province', 'regency', or 'national' (the INDONESIA row)
     total: bool = False        # the table's total row
+    blanks: int = 0            # cells printed blank, read as zero
+    stray_zeros: int = 0       # more zero marks than columns in an all-zero row
+    stray_dashes: int = 0      # a dash glued to a figure, read as a stray mark
 
 
 @dataclass
@@ -575,39 +812,52 @@ class _Page:
     head: str                  # flattened text above the column headings (running head and title)
     number: str | None         # the printed table number
     continued: bool
-    markers: dict              # column number -> x centre in the layout text
+    markers: dict              # column number -> x centre in the layout text (renumbered on restarted pages)
     first_data_line: int
     lines: list
     printed_page: str | None = None
+    offset: int = 0            # added to the printed column numbers on a page that numbers its columns from (2)
 
 
-def _page_layout(text: str, index: int) -> _Page | None:
-    """Column numbers and title of a table page, or None if the page has no '(1)' column number."""
+def _page_layout(text: str, index: int) -> list[_Page]:
+    """The blocks of columns on a page, each with its column numbers and title; none if the page has no '(1)' column
+    number. A page has two blocks where a book prints a garbled copy of a table's first half beside its second
+    (Bengkulu 2021, 3.8)."""
     lines = text.split("\n")
-    one = next((i for i, ln in enumerate(lines) if re.search(r"\(1\)", ln) and not re.search(r"[A-Za-z]{3,}.*\(1\)", ln)
-                and i > 0), None)
-    if one is None:
-        return None
+    ones = [i for i, ln in enumerate(lines) if re.search(r"\(1\)", ln) and not re.search(r"[A-Za-z]{3,}.*\(1\)", ln)
+            and i > 0]
+    blocks = []
+    for one in ones:
+        block = _block(lines, one, index, first=not blocks)
+        if block is not None:
+            blocks.append(block)
+    return blocks
+
+
+def _block(lines: list[str], one: int, index: int, first: bool = True) -> _Page | None:
     markers: dict[int, float] = {}
     last = one
-    for i in range(one, min(one + 3, len(lines))):   # '(1) (14)' then '(15) (16) ...' on the next line (2021)
-        found = [(int(m.group(1)), (m.start() + m.end()) / 2) for m in _MARKER.finditer(lines[i])]
-        if found:
-            for n, x in found:
-                markers.setdefault(n, x)
-            last = i
-        elif lines[i].strip():
+    for i in range(one, min(one + 6, len(lines))):   # '(1) (14)' then '(15) (16) ...' a line or two below (2021)
+        if i > one and _looks_like_row(lines[i]):
             break
+        found = [(int(m.group(1)), (m.start() + m.end()) / 2) for m in _MARKER.finditer(lines[i])]
+        for n, x in found:
+            markers.setdefault(n, x)
+        if found:
+            last = i
     if 1 not in markers or len(markers) < 2:
         return None
-    top = one                  # the headings run up from the column numbers to the title
-    while top > 0 and not _is_title_line(lines[top - 1]):
+    top = one                  # the headings run up from the column numbers to the title (or another block's rows)
+    while top > 0 and not _is_title_line(lines[top - 1]) and not _looks_like_row(lines[top - 1]):
         top -= 1
-    title_text = _flat("\n".join(lines[:top]))
-    number = None
-    for m in re.finditer(r"(?<![\d.,])(\d{1,2}\.\d{1,2})(?![\d.,])", title_text):
-        number = m.group(1)
-        break
+    start = 0                  # a block below another has the lines after the other's rows as its head
+    if not first:
+        start = top
+        while start > 0 and not _looks_like_row(lines[start - 1]):
+            start -= 1
+    title_text = _flat("\n".join(lines[start:top]))
+    m = _NUMBER.search(title_text)
+    number = f"{int(m.group(1))}.{int(m.group(2))}" if m else None
     # The printed page number sits beside the running head or the chapter name, at the top or the bottom.
     page_no = None
     tail = [ln for ln in lines[last + 1:] if ln.strip()][-4:]
@@ -618,7 +868,7 @@ def _page_layout(text: str, index: int) -> _Page | None:
         if m and len(re.findall(r"[A-Za-z]{3,}", text)) >= 2 and not figures:     # not a table row
             page_no = m.group(1) or m.group(4)
             break
-    return _Page(index=index, head=title_text, number=number, continued=bool(_CONTINUED.search(title_text.upper())),
+    return _Page(index=index, head=title_text, number=number, continued=bool(_CONTINUED.search(_compact(title_text))),
                  markers=markers, first_data_line=last + 1, lines=lines, printed_page=page_no)
 
 
@@ -628,21 +878,23 @@ def _headings(path: str, page: _Page) -> dict[int, str]:
     words = _bbox_page(path, page.index + 1)
     marks = []
     for x0, y0, x1, _y1, t in words:
-        m = re.fullmatch(r"\((\d{1,2})\)", t)
-        if m:
-            marks.append((int(m.group(1)), (x0 + x1) / 2, y0))
+        m = re.match(r"\((\d{1,2})\)", t)
+        if m and len(t) <= 6:                   # '(4)l' (Sulawesi Utara 2025)
+            n = int(m.group(1))
+            marks.append((n + page.offset if n > 1 else n, (x0 + x1) / 2, y0))
     ones = [y for n, _x, y in marks if n == 1 and any(abs(y2 - y) < 3 for n2, _x2, y2 in marks if n2 != 1)]
     _require(bool(ones), f"PDF page {page.index + 1}: no column numbers among the word boxes")
-    y_one = ones[0]
+    own = [y for y in ones if set(page.markers) <= {n for n, _x, y2 in marks if y - 3 <= y2 <= y + 30}]
+    y_one = (own or ones)[0]
     centres: dict[int, float] = {}
     bottom = y_one
     for n, x, y in marks:
-        if y_one - 3 <= y <= y_one + 16 and n not in centres:
+        if y_one - 3 <= y <= y_one + 30 and n not in centres:
             centres[n] = x
             bottom = max(bottom, y)
     _require(set(centres) == set(page.markers), f"PDF page {page.index + 1}: column numbers {sorted(centres)} in the "
                                                 f"word boxes, {sorted(page.markers)} in the text")
-    above = sorted((w for w in words if w[1] <= bottom + 2 and not re.fullmatch(r"\(\d{1,2}\)", w[4])),
+    above = sorted((w for w in words if w[1] <= bottom + 2 and not re.match(r"\(\d{1,2}\)", w[4])),
                    key=lambda w: (w[1], w[0]))
     lines: list[list] = []
     for w in above:
@@ -668,61 +920,111 @@ def _printed_title(head: str) -> str:
     m = re.search(r"(?i)\bbanyaknya\b", head)
     s = head[m.start():] if m else head
     s = re.sub(r"\b(TABEL|TABLE|Tabel|Table)\b\s*:?", " ", s)
-    s = re.sub(r"(?<![\d.,])\d{1,2}\.\d{1,2}(?![\d.,])", " ", s)
+    s = _NUMBER.sub(" ", s)
     s = re.sub(r"\s:\s|\(\s*Sambungan[^)]*\)", " ", f" {s} ")
     return " ".join(s.split())
 
 
-def _title_text(head: str) -> str:
-    """A page head in capitals without the 'TABEL'/'TABLE' words and the table number, for title matching."""
-    s = re.sub(r"\b(TABEL|TABLE)\b\s*:?", " ", head.upper())
-    s = re.sub(r"(?<![\d.,])\d{1,2}\.\d{1,2}(?![\d.,])", " ", s)
-    s = re.sub(r"\b(STATISTIK POTENSI (DESA|KELURAHAN)|VILLAGE POTENTIAL STATISTICS|SUBDISTRICT POTENTIAL STATISTICS)"
-               r"\b.*?\b20\d\d\b", " ", s)
-    return " ".join(s.split())
+def _unshift(text: str) -> str:
+    """Text in a font without a Unicode map whose glyph codes sit 29 below the characters ('%DQ\\DNQ\\D' is
+    'Banyaknya'; 'À' the 'fi' ligature), as some titles are printed (Bengkulu 2024, Sulawesi Selatan 2025)."""
+    return "".join("fi" if ch == "\u00c0" else chr(ord(ch) + 29) if 16 <= ord(ch) < 98 and ch != " " else ch
+                   for ch in text)
+
+
+def _title_key(head: str) -> str:
+    """A page head for title matching: capitals, no running head, no table number, no 'TABEL'/'TABLE', no spaces."""
+    s = re.sub(r"(STATISTIK\s+POTENSI\s+(DESA|KELURAHAN)|VILLAGE\s+POTENTIAL\s+STATISTICS|SUBDISTRICT\s+POTENTIAL\s+"
+               r"STATISTICS).*?\b20\d\d\b", " ", head.upper())
+    s = _NUMBER.sub(" ", s)
+    return re.sub(r"TABEL|TABLE", "", re.sub(r"[^A-Z0-9]", "", _compact(s)))
 
 
 @functools.lru_cache(maxsize=None)
 def _layouts(path: str) -> tuple:
+    """Each page's blocks of columns (a list, usually of one)."""
     return tuple(_page_layout(t, i) for i, t in enumerate(_pages_of(path)))
+
+
+def _data_text(p: _Page) -> str:
+    return _flat("\n".join(ln for ln in p.lines[p.first_data_line:] if not _FURNITURE.search(ln)))
+
+
+@functools.lru_cache(maxsize=None)
+def _table_pages_cached(path: str, title: str) -> tuple:
+    lays = _layouts(path)
+    pattern = re.sub(r"\s+", "", title)
+    starts = []                # a table's first page: its head is a table title ('Banyaknya ...', 'Tabel n')
+    for p in (b for blocks in lays for b in blocks if not b.continued):
+        for head in (p.head, _unshift(p.head)):
+            if re.search(r"TABEL|TABLE|BANYAKNYA", _compact(head)) and re.search(pattern, _title_key(head)):
+                starts.append(p)
+                break
+    if not starts:
+        return ()
+    if len(starts) > 1:        # printed twice (Kalimantan Selatan 2021, 4.1): fine if the two are the same table
+        _require(len({_data_text(p) for p in starts}) == 1, f"the title {title!r} heads different tables on PDF "
+                                                             f"pages {[p.index + 1 for p in starts]}")
+    first = starts[0]
+    pages = [first]
+    nxt = max(first.markers) + 1
+    # Continuation blocks: further down the same page, or on the pages after. A block carries on the column numbers,
+    # or (West Java, Kalimantan Utara 2021 ...) says it continues the table and numbers its columns from (2) again.
+    page_no = first.index
+    rest = lays[page_no][lays[page_no].index(first) + 1:]
+    while True:
+        p = next((b for b in rest if min(k for k in b.markers if k > 1) == nxt), None)
+        if p is None:
+            p = next((b for b in rest if min(k for k in b.markers if k > 1) == 2 and b.continued
+                      and b.number in (None, first.number)), None)
+            if p is not None:
+                p_orig = p
+                p = dataclasses.replace(p, markers={(k + nxt - 2 if k > 1 else k): x for k, x in p.markers.items()},
+                                        offset=nxt - 2)
+        else:
+            p_orig = p
+        if p is None:
+            if page_no == first.index or page_no == pages[-1].index:
+                page_no += 1                     # look on the next page
+                if page_no >= len(lays):
+                    break
+                rest = lays[page_no]
+                continue
+            break
+        _require(p.number in (None, first.number), f"PDF page {p.index + 1} continues table {p.number}, not "
+                                                   f"{first.number}")
+        pages.append(p)
+        nxt = max(p.markers) + 1
+        blocks = lays[p.index]
+        rest = blocks[blocks.index(p_orig) + 1:]
+    return tuple(pages) + tuple(("also printed on PDF page", s.index + 1) for s in starts[1:])
 
 
 def _table_pages(pdf_path, spec: Spec) -> list[_Page]:
     """The pages of one table: the page whose title matches, then its continuation pages."""
     path = str(Path(pdf_path).resolve())
     _pages(pdf_path)
-    lays = _layouts(path)
-    starts = [p for p in lays if p is not None and not p.continued and re.search(spec.title, _title_text(p.head))]
-    if not starts:
-        _require(False, _missing_table_message(pdf_path, spec))
-    _require(len(starts) == 1, f"{spec.key}: the title {spec.title!r} heads tables on PDF pages "
-                               f"{[p.index + 1 for p in starts]}")
-    first = starts[0]
-    pages = [first]
-    nxt = max(first.markers) + 1
-    i = first.index + 1
-    while i < len(lays):    # a continuation page carries on the column numbers (and usually says 'Lanjutan')
-        p = lays[i]
-        if p is None or min(k for k in p.markers if k > 1) != nxt:
-            break
-        _require(p.number in (None, first.number), f"{spec.key}: PDF page {i + 1} continues table {p.number}, "
-                                                   f"not {first.number}")
-        pages.append(p)
-        nxt = max(p.markers) + 1
-        i += 1
-    return pages
+    found = [p for p in _table_pages_cached(path, spec.title) if isinstance(p, _Page)]
+    if not found:
+        _require(False, _missing_table_message(path, spec))
+    return found
 
 
-def _missing_table_message(pdf_path, spec: Spec) -> str:
-    pages = _pages(pdf_path)
+def _also_printed(path: str, spec: Spec) -> list[int]:
+    return [p[1] for p in _table_pages_cached(path, spec.title) if not isinstance(p, _Page)]
+
+
+def _missing_table_message(path: str, spec: Spec) -> str:
+    pages = _pages_of(path)
     blank = sum(1 for t in pages if len(re.sub(r"\s|\d", "", t)) < 40)
-    in_contents = any(re.search(spec.title.split(" ")[0], _flat(t).upper()) for t in pages[:20])
+    numbered = [b.index + 1 for blocks in _layouts(path) for b in blocks if b.number == spec.number]
     msg = f"{spec.key}: no page carries the title {spec.title!r} with column numbers under it"
-    if blank > len(pages) / 4:
-        msg += (f"; {blank} of {len(pages)} pages carry no text: the tables are printed as images, which this reader "
-                "does not read (no OCR)")
-    elif in_contents:
-        msg += "; the title is in the list of tables, so the table's layout differs from those this reader knows"
+    if numbered:
+        msg += (f"; only continuation pages numbered {spec.number} are printed (PDF pages {numbered}): the table's "
+                "first page is missing")
+    elif blank:
+        msg += (f"; no page is numbered {spec.number}, and {blank} of {len(pages)} pages carry no text (printed as "
+                "images or outlines, which this reader does not read: no OCR)")
     return msg
 
 
@@ -739,9 +1041,9 @@ class _Book:
     title: str | None          # the book's title as printed on its first pages
 
 
-def _split_line(line: str) -> tuple[str, list[tuple[int, int, str]]]:
+def _split_line(line: str, split: bool = True) -> tuple[str, list[tuple[int, int, str]]]:
     """A row line's label and its trailing numeric words."""
-    words = _words(line)
+    words = _words(line, split)
     k = len(words)
     while k > 0 and _is_number(words[k - 1][2]):
         k -= 1
@@ -750,11 +1052,12 @@ def _split_line(line: str) -> tuple[str, list[tuple[int, int, str]]]:
 
 
 def _printed_code(label: str) -> tuple[str, str | None]:
-    """A label without a BPS code or a row number printed before the name ('1101 Simeulue', '1. Aceh'), and the code."""
+    """A label without a BPS code or a row number printed before the name ('1101 Simeulue', '01 Pacitan', '1. Paser'),
+    and the code."""
     m = re.match(r"(\d{4}|\d{2})\s+(?=[A-Za-z])", label)
     if m:
         return label[m.end():], m.group(1)
-    return re.sub(r"^\d{1,2}\.\s+(?=[A-Za-z])", "", label), None
+    return re.sub(r"^\d{1,2}\.\s*(?=[A-Za-z])", "", label), None
 
 
 class _Resolver:
@@ -762,12 +1065,13 @@ class _Resolver:
 
     def __init__(self, book: _Book):
         self.book = book
+        self.notes: list[str] = []
         if book.kind == "national":
             self.candidates = provinces_of(book.wave)
         else:
             self.candidates = regencies_of(book.province, book.wave)
 
-    def __call__(self, label: str) -> tuple[str, str | None] | None:
+    def __call__(self, label: str, section: str | None = None) -> tuple[str, str | None] | None:
         if not label:
             return None
         k = _key(label)
@@ -776,8 +1080,14 @@ class _Resolver:
                 return ("national", None)
             c = province_code(label)
             return ("province", c) if c in self.candidates else None
-        if k in ("", "JUMLAH", "TOTAL"):          # 'PROVINSI' alone keys to ''
+        if k in ("", "JUMLAH", "TOTAL", "PROVINSI"):     # 'PROVINSI', also printed 'PRO VINSI' and 'P ROV I N SI'
             return ("province", self.book.province)
+        if k == "INDONESIA":                             # Sulawesi Barat 2024 labels its total row INDONESIA
+            return ("province", self.book.province)
+        if section == "kota" and not re.match(r"(?i)kota\s", label):
+            c = regency_code(f"Kota {label}", self.candidates)
+            if c is not None:
+                return ("regency", c)
         c = regency_code(label, self.candidates)
         if c is not None:
             return ("regency", c)
@@ -787,69 +1097,165 @@ class _Resolver:
 
 
 def _page_rows(page: _Page, resolve: _Resolver, where: str) -> list[_Row]:
-    """The rows of a table page down to its total row, with each printed column's count."""
+    """The rows of a table page down to its total row, with each printed column's count.
+
+    Names may wrap over lines above or below their figures, or both ('Kota' / 'Palangka' / 'Raya'); a name is the
+    shortest run of neighbouring text lines that names a regency not yet listed. Footnote marks printed after a name
+    ('Nduga   1') are not figures. A row with fewer figures than columns has blank cells, placed by position (each
+    figure in its own nearest column) and read as zero; a row with more zero marks than columns is all zeros."""
     cols = sorted(k for k in page.markers if k > 1)
     n = len(cols)
+    centres = [page.markers[c] for c in cols]
+    first_left = (page.markers[1] + centres[0]) / 2
     rows: list[_Row] = []
     pending: list[tuple[int, str]] = []          # text-only lines: parts of a wrapped name
-    lines = page.lines
+    section = None                               # 'kab' or 'kota' under a 'Kabupaten/Regency' or 'Kota/...' line
+    lines = list(page.lines)
+    used: set[str] = set()
+
+    def res(text: str):
+        hit = resolve(text, section)
+        if hit and hit[0] == "regency" and hit[1] in used and province_code(text) == resolve.book.province:
+            return ("province", resolve.book.province)  # 'Gorontalo': the regency first, then the province total
+        return hit
+
+    def following_texts(i: int) -> list[tuple[int, str]]:
+        out = []
+        for j in range(i + 1, min(i + 5, len(lines))):
+            ln = lines[j]
+            if not ln.strip():
+                continue
+            if _FURNITURE.search(ln) or _SECTION.match(ln):
+                break
+            lb, nums = _split_line(ln)
+            if nums or not lb:
+                break
+            if _ENGLISH.search(lb):
+                continue
+            out.append((j, _printed_code(lb)[0]))
+        return out
+
     i = page.first_data_line
     while i < len(lines):
         line = lines[i]
-        if not line.strip():
+        if re.search(r"[\x10-\x1f]", line):    # a row in the shifted font (Bengkulu 2024, 18.4: its total row)
+            line = lines[i] = _unshift(line)
+        if not line.strip() or _FURNITURE.search(line):
             i += 1
             continue
+        sec = _SECTION.match(line)
+        if sec:
+            section = "kota" if sec.group(1).lower() == "kota" else "kab"
+            i += 1
+            continue
+        _require(not (re.search(r"\(1\)", line) and _MARKER.findall(line)[1:]),
+                 f"{where}, line {i + 1}: a second block of columns on the page")
         label, nums = _split_line(line)
         label, printed = _printed_code(label)
+        if nums and len(nums) != n and re.fullmatch(r"[1-9]", nums[0][2]) and nums[0][1] < first_left:
+            nums = nums[1:]                      # a footnote mark after the name
         if not nums:
-            pending.append((i, label))
+            if label and not _ENGLISH.search(label):
+                pending.append((i, label))
             i += 1
             continue
-        hit = resolve(label)
-        if pending:
-            # Text lines between two rows: the end of the row above's name, the start of this row's name, or both.
-            texts = [p[1] for p in pending]
-            prev = rows[-1] if rows else None
-            used = {r.code for r in rows[:-1]}
+
+        # The row's name: pending text above (part of it may end the row above's name), the label, text below.
+        texts = [p[1] for p in pending]
+        below = following_texts(i)
+        choice = fallback = None
+        for k in range(len(below) + 1):
+            tail = " ".join(t for _j, t in below[:k])
             for j in range(len(texts) + 1):
-                below, above = " ".join(texts[:j]), " ".join(texts[j:])
-                ext = resolve(f"{prev.label} {below}") if j and prev is not None else None
-                if j and (ext is None or ext[0] != prev.level or ext[1] in used):
-                    continue
-                own = resolve(f"{above} {label}".strip())
+                ext = None
+                if j:
+                    if not rows:
+                        continue
+                    prev = rows[-1]
+                    ext = res(f"{prev.label} {' '.join(texts[:j])}")
+                    if ext is None or ext[0] != prev.level or (ext[0] == "regency" and ext[1] in used - {prev.code}):
+                        continue
+                own_label = " ".join(x for x in (" ".join(texts[j:]), label, tail) if x)
+                own = res(own_label)
                 if own is None:
                     continue
-                if j:
-                    prev.label, prev.code = f"{prev.label} {below}", ext[1]
-                label, hit, pending = f"{above} {label}".strip(), own, []
+                cand = (k, j, ext, own_label, own)
+                if own[0] == "regency" and own[1] in used:
+                    fallback = fallback or cand          # a name printed twice: kept for _reconcile to judge
+                    continue
+                choice = cand
                 break
-        if hit is None:                          # name wrapped below its figures, on the next line
-            j = i + 1
-            while j < len(lines) and not lines[j].strip():
-                j += 1
-            if j < len(lines):
-                nlabel, nnums = _split_line(lines[j])
-                if not nnums and resolve(f"{label} {nlabel}".strip()) is not None:
-                    label = f"{label} {nlabel}".strip()
-                    hit = resolve(label)
-                    lines = lines[:j] + [""] + lines[j + 1:]
-        _require(hit is not None, f"{where}, line {i + 1}: row name {label!r} is not a known "
-                                  f"{'province' if resolve.book.kind == 'national' else 'regency'} "
-                                  f"(line {line.strip()!r})")
-        _require(not pending, f"{where}, line {pending[0][0] + 1 if pending else 0}: text {pending!r} is in no row")
-        _require(printed in (None, hit[1]), f"{where}, line {i + 1}: {label!r} is printed with code {printed}, "
-                                            f"BPS's list gives {hit[1]}")
-        options = _groupings(nums, n)
-        _require(len(options) >= 1, f"{where}, line {i + 1}: {len(nums)} figures for {n} columns in {line.strip()!r}")
-        if len(options) > 1:     # several readings of space-grouped thousands: the one closest to the column numbers
-            options.sort(key=lambda g: sum(abs((a + b) / 2 - page.markers[c]) for (a, b, _v), c in zip(g, cols)))
+            if choice:
+                break
+        choice = choice or fallback
+        if choice is None and texts:
+            # Rows printed with no figures at all (Bangka Belitung 2024: 'Bangka Selatan'; Kalimantan Barat 2024:
+            # the cities on 10.1): the first j pending lines each name a regency of their own, and the rest, with
+            # the label and the text below, name this row.
+            for k in range(len(below) + 1):
+                tail = " ".join(t for _j, t in below[:k])
+                for j in range(len(texts), 0, -1):
+                    hits = [res(t) for t in texts[:j]]
+                    codes = [h[1] for h in hits if h and h[0] == "regency"]
+                    if len(codes) != j or len(set(codes)) != j or set(codes) & used:
+                        continue
+                    own_label = " ".join(x for x in (" ".join(texts[j:]), label, tail) if x)
+                    own = res(own_label)
+                    if own is None or (own[0] == "regency" and own[1] in used | set(codes)):
+                        continue
+                    for t, h in zip(texts[:j], hits):
+                        rows.append(_Row(label=t, line=i, code=h[1], level=h[0], values={c: 0 for c in cols},
+                                         blanks=n))
+                        used.add(h[1])
+                    texts, choice = texts[j:], (k, 0, None, own_label, own)
+                    break
+                if choice:
+                    break
+        _require(choice is not None, f"{where}, line {i + 1}: row name {label!r} is not a known "
+                                     f"{'province' if resolve.book.kind == 'national' else 'regency'} "
+                                     f"(line {line.strip()!r}; text above {texts}, below {[t for _j, t in below]})")
+        k, j, ext, label, hit = choice
+        if j:
+            prev = rows[-1]
+            used.discard(prev.code)
+            prev.label, prev.code = f"{prev.label} {' '.join(texts[:j])}", ext[1]
+            used.add(prev.code)
+        for jj, _t in below[:k]:
+            lines[jj] = ""
+        pending = []
         level, code = hit
-        if level == "regency" and code in {r.code for r in rows} and province_code(label) == resolve.book.province:
-            level, code = "province", resolve.book.province     # 'Gorontalo': the regency, then the province total
-        is_total = level == "national" or (resolve.book.kind == "provincial" and level == "province")
-        row = _Row(label=label, line=i, values={c: v for c, (_a, _b, v) in zip(cols, options[0])}, code=code,
-                   level=level, total=is_total)
+        _require(printed in (None, code, (code or "")[2:]),
+                 f"{where}, line {i + 1}: {label!r} is printed with code {printed}, BPS's list gives {code}")
+
+        # The row's figures, one per column.
+        row = _Row(label=label, line=i, code=code, level=level,
+                   total=level == "national" or (resolve.book.kind == "provincial" and level == "province"))
+        options = _groupings(nums, n)
+        if not options and len(nums) != n:
+            unsplit = _split_line(line, split=False)[1]
+            if len(unsplit) != len(nums) and _groupings(unsplit, n):
+                nums, options = unsplit, _groupings(unsplit, n)
+                row.stray_dashes = 1
+        if options:
+            if len(options) > 1:     # several readings of space-grouped thousands: the closest to the column numbers
+                options.sort(key=lambda g: sum(abs((a + b) / 2 - page.markers[c]) for (a, b, _v), c in zip(g, cols)))
+            row.values = {c: v for c, (_a, _b, v) in zip(cols, options[0])}
+        elif len(nums) < n:
+            placed = _place(nums, centres)
+            _require(placed is not None, f"{where}, line {i + 1}: {len(nums)} figures for {n} columns in "
+                                         f"{line.strip()!r}, and their positions do not place them")
+            row.values = {c: 0 for c in cols}
+            for (_x0, _x1, w), ci in zip(nums, placed):
+                row.values[cols[ci]] = _value(w)
+            row.blanks = n - len(nums)
+        else:
+            _require(all(_value(w) == 0 for _x0, _x1, w in nums),
+                     f"{where}, line {i + 1}: {len(nums)} figures for {n} columns in {line.strip()!r}")
+            row.values = {c: 0 for c in cols}
+            row.stray_zeros = len(nums) - n
         rows.append(row)
+        if level == "regency":
+            used.add(code)
         if row.total:
             break
         i += 1
@@ -857,32 +1263,77 @@ def _page_rows(page: _Page, resolve: _Resolver, where: str) -> list[_Row]:
     return rows
 
 
+def _reconcile(rows: list[_Row], reference: list[str] | None, expected: list[str]) -> list[dict]:
+    """A name printed twice in place of another (Papua 2021, 3.1: 'Keerom' twice and no Sarmi). Repaired only when
+    the page lists as many rows as the province has regencies, every row whose name differs from the book's own row
+    order (`reference`, read from its other tables) carries a name printed twice, and the regencies missing are
+    exactly the ones that order puts in those places. Returns the repairs made."""
+    body = [r for r in rows if not r.total]
+    codes = [r.code for r in body]
+    if sorted(codes) == sorted(expected) and len(set(codes)) == len(codes):
+        return []
+    if reference is None or len(codes) != len(reference) or sorted(reference) != sorted(expected):
+        return []
+    diff = [i for i, (c, r) in enumerate(zip(codes, reference)) if c != r]
+    missing = sorted(set(expected) - set(codes))
+    if not diff or any(codes.count(codes[i]) < 2 for i in diff) or sorted(reference[i] for i in diff) != missing:
+        return []
+    fixes = []
+    for i in diff:
+        city = int(reference[i][2:]) >= 71
+        fixes.append({"printed": body[i].label, "read_as": ("Kota " if city else "") + REGENCIES[reference[i]],
+                      "code": reference[i], "row": i + 1})
+        body[i].code = reference[i]
+    return fixes
+
+
 @functools.lru_cache(maxsize=None)
 def _book(path: str, wave: int) -> _Book:
-    """Whether a book is national or provincial, and which province, from its units table (1.2)."""
-    spec = SPECS[wave]["units"]
+    """Whether a book is national or provincial, and which province, from the first table of this case found in it
+    (the units table, else the others); and that it is the wave's book with a text layer."""
+    name = Path(path).name
+    pages = _pages_of(path)
+    texty = sum(1 for t in pages if len(re.sub(r"\s", "", t)) > 200)
+    _require(texty >= 10, f"{name}: {len(pages) - texty} of {len(pages)} pages carry no text: the book is printed as "
+                          "images, which this reader does not read (no OCR)")
     title = None
-    for t in _pages_of(path)[:6]:
+    for t in pages[:6]:
         m = re.search(r"(STATISTIK POTENSI (?:DESA|KELURAHAN)[A-Z .]*?\b(?:19|20)\d\d)", _flat(t).upper())
         if m:
             title = m.group(1)
             break
-    _require(any(re.search(rf"\b{wave}\b", _flat(t)) for t in _pages_of(path)[:4]),
-             f"{Path(path).name}: the year {wave} is not on the book's first pages")
-    page = _table_pages(path, spec)[0]
-    label_head = _headings(path, page).get(1, "").upper()
+    # The wave: the year most running heads print ('Statistik Potensi Desa Provinsi X 2024'); a stray template
+    # footer ('... Provinsi Xxxx Xxxx 2018', Banten 2021) does not outvote them.
+    years = Counter(re.findall(r"(?:STATISTIK POTENSI (?:DESA|KELURAHAN)|POTENTIAL STATISTICS)[A-Z .]{0,60}?\b"
+                               r"(20\d\d)\b", "\n".join(_flat(t).upper() for t in pages)))
+    if years:
+        _require(int(years.most_common(1)[0][0]) == wave,
+                 f"{name}: the running heads name {years.most_common(1)[0][0]}, not {wave}")
+    else:
+        _require(any(re.search(rf"\b{wave}\b", _flat(t)) for t in pages[:6]),
+                 f"{name}: the year {wave} is not on the book's first pages")
+    page, label_head, last = None, "", None
+    for key in ["units", *[k for k in SPECS[wave] if k not in ("units", "units_nagari")]]:
+        try:
+            page = _table_pages(path, SPECS[wave][key])[0]
+            label_head = _headings(path, page).get(1, "").upper()
+            break
+        except CheckFailed as e:
+            page, last = None, e
+    _require(page is not None, f"{name}: none of this case's tables is found ({last})")
     if re.search(r"PROVIN", label_head):
         return _Book(path, wave, "national", None, title)
     _require(not re.search(r"KECAMATAN|SUB-?DISTRICT", label_head),
-             f"{Path(path).name}: a regency book (one row per kecamatan); this module reads the national and "
-             "provincial books only")
+             f"{name}: a regency book (one row per kecamatan); this module reads the national and provincial books "
+             "only")
     _require(re.search(r"KABUPATEN|REGENCY", label_head) is not None,
-             f"{Path(path).name}: the units table's name column is headed {label_head!r}")
+             f"{name}: the name column of PDF page {page.index + 1} is headed {label_head!r}")
     labels = []
     for line in page.lines[page.first_data_line:]:
-        label, nums = _split_line(line)
-        label = _printed_code(label)[0]
-        if nums and label:
+        if _FURNITURE.search(line) or _SECTION.match(line):
+            continue
+        label = _printed_code(_split_line(line)[0])[0]
+        if label and not _ENGLISH.search(label):
             labels.append(label)
     scores = {}
     for p in provinces_of(wave):
@@ -890,52 +1341,93 @@ def _book(path: str, wave: int) -> _Book:
         scores[p] = sum(1 for lb in labels if regency_code(lb, cands) is not None)
     best = max(scores, key=scores.get)     # every row of each table is checked against this province's list later
     _require(scores[best] >= len(regencies_of(best, wave)) / 2 and sorted(scores.values())[-2] < scores[best],
-             f"{Path(path).name}: cannot tell the province from the regency names {labels}")
+             f"{name}: cannot tell the province from the regency names {labels}")
     if title:
         named = province_code(re.sub(r".*PROVINSI\s+|\s*\d{4}$", "", title)) if "PROVINSI" in title else None
-        _require(named in (None, best), f"{Path(path).name}: the title names {named}, the regencies are {best}'s")
+        _require(named in (None, best), f"{name}: the title names {named}, the regencies are {best}'s")
     return _Book(path, wave, "provincial", best, title)
+
+
+@functools.lru_cache(maxsize=None)
+def _reference_order(path: str, wave: int) -> tuple | None:
+    """The book's own order of its regencies: the first of its tables whose first page names every regency once."""
+    book = _book(path, wave)
+    if book.kind != "provincial":
+        return None
+    expected = sorted(regencies_of(book.province, wave))
+    for key in ["units", *[k for k in SPECS[wave] if k not in ("units", "units_nagari")]]:
+        try:
+            _spec, pages, _h, _n = _layout(path, wave, key, book)
+            rows = _page_rows(pages[0], _Resolver(book), "reference")
+        except CheckFailed:
+            continue
+        codes = [r.code for r in rows if not r.total]
+        if sorted(codes) == expected and len(set(codes)) == len(codes):
+            return tuple(codes)
+    return None
 
 
 # --------------------------------------------------------------------------------------------------
 # One table
 # --------------------------------------------------------------------------------------------------
 
+def _layout(path: str, wave: int, key: str, book: _Book) -> tuple[Spec, list[_Page], dict, list[str]]:
+    """The table's layout: the national one, else the first alternative whose printed column numbers are exactly its
+    own and whose every heading fits its item. Returns the layout, the pages, each column's heading and the notes
+    on misprinted headings accepted for this book (MISPRINTS)."""
+    errors = []
+    for spec in [SPECS[wave][key], *ALTERNATIVES.get((wave, key), [])]:
+        try:
+            pages = _table_pages(path, spec)
+            found = sorted(k for p in pages for k in p.markers if k > 1)
+            _require(found == sorted(spec.columns), f"{spec.key}: printed columns {found}, expected "
+                                                    f"{sorted(spec.columns)}")
+            headers: dict[int, str] = {}
+            for p in pages:
+                h = _headings(path, p)
+                headers.update({k: h[k] for k in p.markers if k > 1})
+            known = MISPRINTS.get((wave, book.province or "ID", key), {})
+            notes = []
+            for k, (item, pattern) in spec.columns.items():
+                if _matches(pattern, headers[k]):
+                    continue
+                _require(known.get("headings", {}).get(k) == headers[k],
+                         f"{spec.key}: column ({k}) is read as {item!r}, but its heading is {headers[k]!r}")
+                notes.append(f"column ({k}) read as {item} though headed {headers[k]!r}: {known['why']}")
+            for cols, pattern in spec.spans:
+                over = " ".join(headers[k] for k in cols)
+                _require(_matches(pattern, over), f"{spec.key}: columns {cols} should sit under a heading matching "
+                                                  f"{pattern!r}; they read {over!r}")
+            return spec, pages, headers, notes
+        except CheckFailed as e:
+            if str(e) not in errors:
+                errors.append(str(e))
+    raise CheckFailed(errors[0] + (f" (other layouts tried: {'; '.join(errors[1:])})" if len(errors) > 1 else ""))
+
+
 def _read(pdf_path, wave: int, key: str, strict: bool = True) -> tuple[list[_Row], dict]:
     """Rows (one per province or regency, then the total row) with every printed column, and the checks."""
     _require(wave in SPECS, f"no layout for wave {wave}; known: {sorted(SPECS)}")
     _require(key in SPECS[wave], f"wave {wave} has no table {key!r}; it has {sorted(SPECS[wave])}")
-    spec = SPECS[wave][key]
     path = str(Path(pdf_path).resolve())
     _pages(pdf_path)
-    book = _book(path, wave)
-    pages = _table_pages(path, spec)
-    resolve = _Resolver(book)
     name = Path(path).name
-
-    # Columns: the printed column numbers must be exactly the layout's, and each heading must fit its item.
-    found = sorted(k for p in pages for k in p.markers if k > 1)
-    _require(found == sorted(spec.columns), f"{name} {spec.key}: printed columns {found}, expected "
-                                            f"{sorted(spec.columns)}")
-    headers = {}
-    for p in pages:
-        h = _headings(path, p)
-        for k in p.markers:
-            if k > 1:
-                headers[k] = h[k]
-    for k, (item, pattern) in spec.columns.items():
-        _require(re.search(pattern, headers[k].upper()) is not None,
-                 f"{name} {spec.key}: column ({k}) is read as {item!r}, but its heading is {headers[k]!r}")
-    for cols, pattern in spec.spans:
-        over = " ".join(headers[k] for k in cols)
-        _require(re.search(pattern, over.upper()) is not None,
-                 f"{name} {spec.key}: columns {cols} should sit under a heading matching {pattern!r}; "
-                 f"they read {over!r}")
+    book = _book(path, wave)
+    try:
+        spec, pages, headers, notes = _layout(path, wave, key, book)
+    except CheckFailed as e:
+        raise CheckFailed(f"{name} {e}") from None
+    resolve = _Resolver(book)
+    expected = provinces_of(wave) if book.kind == "national" else regencies_of(book.province, wave)
 
     # Rows: the same names, in the same order, on every page of the table.
     merged: list[_Row] | None = None
+    repairs = []
     for p in pages:
         rows = _page_rows(p, resolve, f"{name} {spec.key}, PDF page {p.index + 1}")
+        if book.kind == "provincial":
+            for fix in _reconcile(rows, _reference_order(path, wave), expected):
+                repairs.append({**fix, "pdf_page": p.index + 1})
         if merged is None:
             merged = rows
             continue
@@ -943,15 +1435,30 @@ def _read(pdf_path, wave: int, key: str, strict: bool = True) -> tuple[list[_Row
                  f"{name} {spec.key}: PDF page {p.index + 1} lists other rows than PDF page {pages[0].index + 1}")
         for a, b in zip(merged, rows):
             a.values.update(b.values)
+            a.blanks += b.blanks
+            a.stray_zeros += b.stray_zeros
+            a.stray_dashes += b.stray_dashes
+    known = MISPRINTS.get((wave, book.province or "ID", key), {})
+    for r in merged:
+        if r.label in known.get("rows", {}):
+            notes.append(f"row printed as {r.label!r} read as {REGENCIES[known['rows'][r.label]]} "
+                         f"({known['rows'][r.label]}): {known['why']}")
+            r.code = known["rows"][r.label]
     body = [r for r in merged if not r.total]
     total = merged[-1]
+    for (code, k), (printed, read_as) in known.get("cells", {}).items():
+        row = total if code == "total" else next((r for r in body if r.code == code), None)
+        _require(row is not None and row.values.get(k) == printed,
+                 f"{name} {spec.key}: MISPRINTS expects {printed} in row {code}, column ({k}); the book prints "
+                 f"{row.values.get(k) if row else None}")
+        row.values[k] = read_as
+        notes.append(f"row {row.label!r}, column ({k}): printed {printed}, read as {read_as}: {known['why']}")
 
     # Every province (national book) or every regency of the province (provincial book), once.
-    expected = provinces_of(wave) if book.kind == "national" else regencies_of(book.province, wave)
     got = [r.code for r in body]
     _require(sorted(got) == sorted(expected) and len(set(got)) == len(got),
-             f"{name} {spec.key}: rows {sorted(set(got) ^ set(expected))} missing or unexpected; "
-             f"{len(got)} rows for {len(expected)}")
+             f"{name} {spec.key}: rows {sorted(set(got) ^ set(expected))} missing or unexpected, or "
+             f"{sorted({c for c in got if got.count(c) > 1})} listed twice; {len(got)} rows for {len(expected)}")
 
     mismatches: list[str] = []
 
@@ -983,7 +1490,7 @@ def _read(pdf_path, wave: int, key: str, strict: bool = True) -> tuple[list[_Row
 
     checks = {
         "book": name, "book_title": book.title, "wave": wave, "kind": book.kind, "province": book.province,
-        "table": spec.number, "printed_number": pages[0].number,
+        "table": spec.number, "printed_number": pages[0].number, "layout": spec.layout,
         "title": _printed_title(pages[0].head), "pdf_pages": [p.index + 1 for p in pages],
         "printed_pages": [p.printed_page for p in pages],
         "columns": {item: {"column": k, "heading": headers[k]} for k, (item, _p) in spec.columns.items()},
@@ -993,6 +1500,25 @@ def _read(pdf_path, wave: int, key: str, strict: bool = True) -> tuple[list[_Row
     }
     if pages[0].number != spec.number:
         checks["renumbered"] = f"printed as {pages[0].number}; the plan's number {spec.number} is kept"
+    if any(p.offset for p in pages):
+        checks["columns_numbered_per_page"] = True
+    if _also_printed(path, spec):
+        checks["also_printed_on_pdf_pages"] = _also_printed(path, spec)
+    if repairs:
+        checks["names_repaired"] = repairs
+    if notes:
+        checks["misprints"] = notes
+    blanks = sum(r.blanks for r in merged)
+    if blanks:
+        checks["blank_cells_read_as_zero"] = blanks
+    stray = sum(r.stray_zeros for r in merged)
+    if stray:
+        checks["extra_zero_marks"] = stray
+    glued = [r.label for r in merged if r.stray_dashes]
+    if glued:
+        checks["stray_dash_glued_to_figure"] = glued
+    if total.level == "province" and _key(total.label) == "INDONESIA":
+        checks["total_row_labelled_indonesia"] = True
     return merged, checks
 
 
@@ -1009,19 +1535,27 @@ def _counts_frame(rows: list[_Row], spec: Spec, wave: int) -> pd.DataFrame:
     return pd.DataFrame(out, columns=["wave", "level", "code", "name", "table", "item", "count"])
 
 
+def _spec_of(checks: dict, wave: int, key: str) -> Spec:
+    """The layout a table was read with (named in its checks)."""
+    for spec in [SPECS[wave][key], *ALTERNATIVES.get((wave, key), [])]:
+        if spec.layout == checks.get("layout", "national"):
+            return spec
+    raise KeyError(checks.get("layout"))
+
+
 def read_table(pdf_path, wave: int, key: str, strict: bool = True) -> tuple[pd.DataFrame, dict]:
     """One table of a Podes book as tidy counts (wave, level, code, name, table, item, count), and its checks.
 
     `key` is the table's role in this case (config.PODES_TABLES): income, electricity, street_lighting (2025),
     river, courses, credit, finance, crime, renewables (2025). level is 'province' for the national book's rows
     and a provincial book's total row, 'regency' for a provincial book's other rows; the INDONESIA row is in
-    checks['national_total'] only. Printed row totals ('Jumlah') are left out of the items.
+    checks['national_total'] only. Printed row totals ('Jumlah') are left out of the items. checks['layout'] names
+    the layout read (an item a book's own layout does not print is absent).
     """
-    _require(key != "units", "use units() for the units table")
+    _require(key not in ("units", "units_nagari"), "use units() for the units table")
     rows, checks = _read(pdf_path, wave, key, strict)
-    spec = SPECS[wave][key]
-    book = _book(str(Path(pdf_path).resolve()), wave)
-    if book.kind == "national":
+    spec = _spec_of(checks, wave, key)
+    if checks["kind"] == "national":
         checks["national_total"] = {item: rows[-1].values[k] for k, (item, _p) in spec.columns.items()}
     return _counts_frame(rows, spec, wave), checks
 
@@ -1030,28 +1564,29 @@ def units(pdf_path, wave: int, strict: bool = True) -> tuple[pd.DataFrame, dict]
     """Table 1.2: desa, kelurahan, transmigration units (UPT/SPT) and all units, per row.
 
     Returns columns wave, level, code, name, desa, kelurahan, upt_spt, total (total = all units, UPT/SPT included).
-    Checks: the three kinds add up to the printed total in every row; rows add up to the printed total row.
+    Checks: the kinds add up to the printed total in every row; rows add up to the printed total row. Books that
+    print West Sumatra's nagari in a column of their own (before or after UPT/SPT) have them added to desa; a book
+    that prints no UPT/SPT column (Jawa Tengah 2021) has upt_spt 0, its desa and kelurahan adding up to the total.
     """
-    try:
-        rows, checks = _read(pdf_path, wave, "units", strict)
-        col = {"desa": 2, "kelurahan": 3, "upt_spt": 4, "total": 5}
-        nagari = None
-    except CheckFailed as e:
-        if "printed columns [2, 3, 4, 5, 6]" not in str(e):
-            raise
-        rows, checks = _read(pdf_path, wave, "units_nagari", strict)
-        col = {"desa": 2, "kelurahan": 3, "upt_spt": 5, "total": 6}
-        nagari = 4
-        checks["nagari_counted_as_desa"] = sum(r.values[4] for r in rows if r.level == "regency")
+    rows, checks = _read(pdf_path, wave, "units", strict)
+    col = {item: v["column"] for item, v in checks["columns"].items()}
+    nagari = col.get("nagari")
+    if nagari:
+        checks["nagari_counted_as_desa"] = sum(r.values[nagari] for r in rows if r.level == "regency")
+    if "upt_spt" not in col:
+        checks["upt_spt_not_printed"] = True
 
     def desa(r):
         return r.values[col["desa"]] + (r.values[nagari] if nagari else 0)
+
+    def upt(r):
+        return r.values[col["upt_spt"]] if "upt_spt" in col else 0
     out = [{"wave": wave, "level": r.level, "code": r.code, "name": r.label, "desa": desa(r),
-            "kelurahan": r.values[col["kelurahan"]], "upt_spt": r.values[col["upt_spt"]], "total": r.values[col["total"]]}
+            "kelurahan": r.values[col["kelurahan"]], "upt_spt": upt(r), "total": r.values[col["total"]]}
            for r in rows if r.level != "national"]
     if rows[-1].level == "national":
         checks["national_total"] = {"desa": desa(rows[-1]), "kelurahan": rows[-1].values[col["kelurahan"]],
-                                    "upt_spt": rows[-1].values[col["upt_spt"]], "total": rows[-1].values[col["total"]]}
+                                    "upt_spt": upt(rows[-1]), "total": rows[-1].values[col["total"]]}
     return pd.DataFrame(out, columns=["wave", "level", "code", "name", "desa", "kelurahan", "upt_spt", "total"]), checks
 
 
@@ -1114,17 +1649,26 @@ def read_book(pdf_path, wave: int, strict: bool = True) -> tuple[pd.DataFrame, p
     """Every table this case uses from one book: counts, units, and checks by table.
 
     With strict=False a table that cannot be read, or whose sums disagree, does not stop the others: an unreadable
-    table is left out and its error recorded in checks[key]['error']; a sum that disagrees is kept and listed in
-    checks[key]['mismatches'].
+    table (the units table included) is left out and its error recorded in checks[key]['error']; a sum that
+    disagrees is kept and listed in checks[key]['mismatches']. A book that cannot be read at all (printed as images;
+    not this wave's book) raises CheckFailed either way.
 
     Checks across tables:
     - the income table's printed row total equals the units table's total, row by row (2021, 2024). In 2025 the
       income total counts only enumerated units, and the difference is recorded;
+    - the financial-system base equals desa + UPT/SPT (2021, 2024);
     - no count exceeds its row's number of units;
     - 2025: street lighting's printed total, and each climate-activity pair, equal the income table's total.
     """
+    _book(str(Path(pdf_path).resolve()), wave)          # a book that cannot be read at all raises here
     frames, checks = [], {}
-    u, checks["units"] = units(pdf_path, wave, strict)
+    try:
+        u, checks["units"] = units(pdf_path, wave, strict)
+    except CheckFailed as e:
+        if strict:
+            raise
+        u = pd.DataFrame(columns=["wave", "level", "code", "name", "desa", "kelurahan", "upt_spt", "total"])
+        checks["units"] = {"error": str(e)}
     unit_total = {(r.level, r.code): r.total for r in u.itertuples()}
     row_totals = {}
     for key in SPECS[wave]:
@@ -1137,68 +1681,183 @@ def read_book(pdf_path, wave: int, strict: bool = True) -> tuple[pd.DataFrame, p
                 raise
             checks[key] = {"error": str(e)}
             continue
-        spec = SPECS[wave][key]
-        book = _book(str(Path(pdf_path).resolve()), wave)
-        if book.kind == "national":
+        spec = _spec_of(c, wave, key)
+        if c["kind"] == "national":
             c["national_total"] = {item: rows[-1].values[k] for k, (item, _p) in spec.columns.items()}
         df = _counts_frame(rows, spec, wave)
         checks[key] = c
         frames.append(df)
         if spec.total is not None:
             row_totals[key] = {(r.level, r.code): r.values[spec.total] for r in rows if r.level != "national"}
-        over = df.assign(units=[unit_total[(lv, cd)] for lv, cd in zip(df["level"], df["code"])])
-        over = over[over["count"] > over["units"]]
-        if len(over):
-            msg = f"{key}: counts above the row's number of units: {over.head(5).to_dict('records')}"
-            _require(not strict, msg)
-            c["mismatches"].append(msg)
+        if unit_total:
+            over = df.assign(units=[unit_total.get((lv, cd), 10 ** 9) for lv, cd in zip(df["level"], df["code"])])
+            over = over[over["count"] > over["units"]]
+            if len(over):
+                msg = f"{key}: counts above the row's number of units: {over.head(5).to_dict('records')}"
+                _require(not strict, msg)
+                c["mismatches"].append(msg)
     cross = {}
-    if "income" in row_totals:
-        diff = {k: unit_total[k] - v for k, v in row_totals["income"].items() if unit_total[k] != v}
+    if "income" in row_totals and unit_total:
+        diff = {k: unit_total[k] - v for k, v in row_totals["income"].items() if k in unit_total and unit_total[k] != v}
         cross["income_total_vs_units"] = {"rows": len(row_totals["income"]), "differences": diff}
         if wave != 2025 and diff:
             msg = f"income totals differ from the units table in rows {diff}"
             _require(not strict, msg)
             checks["income"]["mismatches"].append(msg)
         if wave == 2025:
-            _require(all(v >= 0 for v in diff.values()), f"2025 income totals exceed units in {diff}")
-            if "street_lighting" in row_totals:
-                d = {k: v for k, v in row_totals["street_lighting"].items() if v != row_totals["income"][k]}
-                cross["street_lighting_total_vs_income_total"] = d
-                if d:
-                    _require(not strict, f"street-lighting totals differ from income totals in {d}")
-                    checks["street_lighting"]["mismatches"].append(f"totals differ from income totals in {d}")
-            if "renewables" in checks and "error" not in checks["renewables"]:
-                r = pd.concat(frames)
-                r = r[r["table"] == SPECS[wave]["renewables"].number]
-                pair = r[r["item"].isin(["renewables_yes", "renewables_no"])].groupby(["level", "code"])["count"].sum()
-                d = {k: int(v) for k, v in pair.items() if v != row_totals["income"][k]}
-                cross["renewables_pair_vs_income_total"] = d
-                if d:
-                    _require(not strict, f"renewables yes + no differ from income totals in {d}")
-                    checks["renewables"]["mismatches"].append(f"yes + no differ from income totals in {d}")
-    if "finance" in checks and "error" not in checks["finance"]:
+            _require(all(v >= 0 for v in diff.values()) or not strict, f"2025 income totals exceed units in {diff}")
+    if wave == 2025 and "income" in row_totals:
+        if "street_lighting" in row_totals:
+            d = {k: v for k, v in row_totals["street_lighting"].items() if v != row_totals["income"].get(k)}
+            cross["street_lighting_total_vs_income_total"] = d
+            if d:
+                _require(not strict, f"street-lighting totals differ from income totals in {d}")
+                checks["street_lighting"]["mismatches"].append(f"totals differ from income totals in {d}")
+        if "renewables" in checks and "error" not in checks["renewables"]:
+            r = pd.concat(frames)
+            r = r[r["table"] == SPECS[wave]["renewables"].number]
+            pair = r[r["item"].isin(["renewables_yes", "renewables_no"])].groupby(["level", "code"])["count"].sum()
+            d = {k: int(v) for k, v in pair.items() if v != row_totals["income"].get(k)}
+            cross["renewables_pair_vs_income_total"] = d
+            if d:
+                _require(not strict, f"renewables yes + no differ from income totals in {d}")
+                checks["renewables"]["mismatches"].append(f"yes + no differ from income totals in {d}")
+    if "finance" in checks and "error" not in checks["finance"] and unit_total:
         # The financial-system columns count desa and transmigration units (UPT/SPT) together: in 2021 and 2024 they
-        # add up to desa + upt_spt in every row; in 2025 to that less the units not enumerated.
+        # add up to desa + upt_spt in every row; in 2025 to that less the units not enumerated. One book (Kepulauan
+        # Bangka Belitung 2025) counts its kelurahan as 'none', its columns adding up to all units in every row.
         f = pd.concat(frames)
         f = f[(f["table"] == SPECS[wave]["finance"].number) & f["item"].str.startswith("siskeudes")]
-        base = f.groupby(["level", "code"])["count"].sum()
-        du = {(r.level, r.code): r.desa + r.upt_spt for r in u.itertuples()}
-        d = {k: int(du[k] - v) for k, v in base.items() if du[k] != v}
-        cross["finance_vs_desa_plus_upt"] = {"rows": len(base), "differences": d}
-        if d and (wave != 2025 or any(v < 0 for v in d.values())):
-            msg = f"financial-system columns differ from desa + UPT/SPT in rows {d}"
-            _require(not strict, msg)
-            checks["finance"]["mismatches"].append(msg)
+        if set(f["item"]) >= {"siskeudes_updated", "siskeudes_not_updated", "siskeudes_none"}:
+            base = f.groupby(["level", "code"])["count"].sum()
+            du = {(r.level, r.code): r.desa + r.upt_spt for r in u.itertuples()}
+            d = {k: int(du[k] - v) for k, v in base.items() if k in du and du[k] != v}
+            every = {k: int(unit_total[k] - v) for k, v in base.items() if k in unit_total and unit_total[k] != v}
+            if d and not every:
+                cross["finance_base"] = "all units: the book counts kelurahan as having no financial system"
+            else:
+                cross["finance_vs_desa_plus_upt"] = {"rows": len(base), "differences": d}
+                if d and (wave != 2025 or any(v < 0 for v in d.values())):
+                    msg = f"financial-system columns differ from desa + UPT/SPT in rows {d}"
+                    _require(not strict, msg)
+                    checks["finance"]["mismatches"].append(msg)
+        else:
+            cross["finance_base"] = "not checked: the book prints no 'none' column"
     checks["cross"] = cross
     counts = pd.concat(frames, ignore_index=True) if frames else _counts_frame([], SPECS[wave]["credit"], wave)
     return counts, u, checks
 
 
 # --------------------------------------------------------------------------------------------------
+# Every book of a corpus
+# --------------------------------------------------------------------------------------------------
+
+_NOTED = ("names_repaired", "misprints", "blank_cells_read_as_zero", "stray_dash_glued_to_figure",
+          "columns_numbered_per_page", "also_printed_on_pdf_pages", "total_row_labelled_indonesia", "extra_zero_marks")
+
+
+def _corpus_book(job: tuple[str, int]) -> dict:
+    """One book of a corpus, read with strict=False: tables read, their regency rows, failures, province totals."""
+    path, wave = job
+    out = {"book": Path(path).name, "wave": wave, "tables": {}, "failures": []}
+    try:
+        counts, u, checks = read_book(path, wave, strict=False)
+    except CheckFailed as e:
+        out["book_error"] = str(e)
+        return out
+    except Exception as e:                       # a reader bug: reported, never hidden
+        out["book_error"] = f"{type(e).__name__}: {e}"
+        return out
+    out["kind"], out["province"] = checks["units"].get("kind"), checks["units"].get("province")
+    for key, c in checks.items():
+        if key == "cross":
+            continue
+        if "error" in c:
+            out["failures"].append((key, c["error"]))
+            continue
+        if out["kind"] is None:
+            out["kind"], out["province"] = c.get("kind"), c.get("province")
+        for m in c.get("mismatches", []):
+            out["failures"].append((key, m))
+        if key == "units":
+            reg = int((u["level"] == "regency").sum())
+        else:
+            t = SPECS[wave][key].number
+            reg = int(counts.loc[(counts["table"] == t) & (counts["level"] == "regency"), "code"].nunique())
+        out["tables"][key] = {"regency_rows": reg, "layout": c.get("layout"),
+                              **{k: c[k] for k in _NOTED if k in c}}
+    prov = counts[counts["level"] == "province"]
+    out["province_rows"] = {f"{t}|{i}": int(v) for t, i, v in zip(prov["table"], prov["item"], prov["count"])}
+    if checks["units"].get("national_total") is None and len(u):
+        out["province_units"] = u[u["level"] == "province"][["desa", "kelurahan", "upt_spt", "total"]].iloc[0].to_dict()
+    if out["kind"] == "national":
+        out["national_rows"] = {f"{c}|{t}|{i}": int(v) for c, t, i, v in
+                                zip(prov["code"], prov["table"], prov["item"], prov["count"])}
+    return out
+
+
+def corpus(folder, workers: int = 4) -> dict:
+    """Read every book in folder/<wave>/<code>_<pub id>.pdf ('ID_' is the national book) and print, per wave, the
+    books read, the regency rows per table, every failure, and how many province total rows differ from the
+    national book's row for the province. Returns the per-book results."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    folder = Path(folder)
+    jobs = [(str(p), int(w.name)) for w in sorted(folder.iterdir()) if w.is_dir() and w.name.isdigit()
+            for p in sorted(w.glob("*.pdf"))]
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        results = list(ex.map(_corpus_book, jobs))
+    for wave in sorted({w for _p, w in jobs}):
+        res = [r for r in results if r["wave"] == wave]
+        keys = [k for k in SPECS[wave] if k != "units_nagari"]
+        whole = [r for r in res if "book_error" not in r and not r["failures"] and set(r["tables"]) == set(keys)]
+        none = [r for r in res if "book_error" in r]
+        print(f"\n=== {wave}: {len(res)} books; {len(whole)} read in full, {len(res) - len(whole) - len(none)} in "
+              f"part, {len(none)} not at all")
+        provincial = [r for r in res if r.get("kind") == "provincial"]
+        expected = sum(len(regencies_of(r["province"], wave)) for r in provincial)
+        print(f"  regency rows per table (of {expected} regencies in the {len(provincial)} provincial books "
+              f"identified):")
+        for key in keys:
+            ok = [r for r in provincial if key in r["tables"]]
+            rows = sum(r["tables"][key]["regency_rows"] for r in ok)
+            layouts = Counter(r["tables"][key]["layout"] for r in ok)
+            other = {k: v for k, v in layouts.items() if k != "national"}
+            print(f"    {key:<16} {len(ok):>2} books, {rows:>4} regency rows"
+                  + (f"   other layouts: {other}" if other else ""))
+        nat = next((r for r in res if r.get("kind") == "national"), None)
+        if nat:
+            gaps = []
+            for r in provincial:
+                for k, v in r.get("province_rows", {}).items():
+                    t, i = k.split("|")
+                    nv = nat["national_rows"].get(f"{r['province']}|{t}|{i}")
+                    if nv is not None and nv != v:
+                        gaps.append(f"{r['book']} {t} {i}: {v} vs national {nv}")
+            print(f"  province total rows against the national book: {len(gaps)} counts differ"
+                  + ("".join(f"\n    {g}" for g in gaps[:20])))
+        notes = [(r["book"], k, n) for r in res for k, t in r.get("tables", {}).items()
+                 for n in ("names_repaired", "misprints") if n in t]
+        for book, key, n in notes:
+            print(f"  note: {book} {key}: {n}")
+        for r in res:
+            if "book_error" in r:
+                print(f"  NOT READ {r['book']}: {r['book_error'][:300]}")
+            for key, msg in r["failures"]:
+                print(f"  FAILED  {r['book']} {key}: {msg[:300]}")
+    return {"books": results}
+
+
+# --------------------------------------------------------------------------------------------------
 
 if __name__ == "__main__":
     import pprint
+    import sys
+
+    if len(sys.argv) > 2 and sys.argv[1] == "--corpus":
+        corpus(sys.argv[2])
+        sys.exit(0)
+
 
     pd.set_option("display.width", 160)
     PUB = (Path(__file__).resolve().parents[3] / "docs" / "energy-readiness" / "research" / "sources" / "bps"
@@ -1311,6 +1970,16 @@ if __name__ == "__main__":
     got = [(r.code, r.level) for r in _page_rows(page, _Resolver(_Book("", 2024, "provincial", "75", None)), "test")]
     assert got == [("7502", "regency"), ("7571", "regency"), ("75", "province")], got
     assert [g[2] for g in _groupings(_words("6 511            0     3      6 514"), 4)[0]] == [6511, 0, 3, 6514]
+
+    # Tokens and names from layouts seen in the corpus.
+    assert [w for _a, _b, w in _words("Kota Pekalongan   \u2500   \u2500   1   16   -\u2500   1")][2:] == \
+        ["\u2500", "\u2500", "1", "16", "-\u2500", "1"]                      # '-─' is one zero (Jawa Tengah 2024)
+    assert "1.511" in [w for _a, _b, w in _words("P ROV I NSI      1 .5 1 1      107")]   # Bengkulu 2021
+    assert [w for _a, _b, w in _split_line("Indramayu    249   5   1\u2013")[1]] == ["249", "5", "1", "\u2013"]
+    assert [w for _a, _b, w in _split_line("Indramayu    249   5   1\u2013", split=False)[1]] == ["249", "5", "1"]
+    assert regency_code("Kota Kota Ternate", regencies_of("82", 2024)) == "8271"
+    assert regency_code("Kabupaten Selatan", regencies_of("13", 2024)) == "1302"   # Sumatera Barat 2024's misprint
+    assert _unshift("%DQ\\DNQ\\D") == "Banyaknya"
 
     pprint.pprint(results[N24][2]["credit"]["columns"], width=150)
     print("\nAll checks and spot checks passed.")
