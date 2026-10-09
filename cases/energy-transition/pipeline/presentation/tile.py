@@ -1,7 +1,7 @@
 """Display only · the card tile: openstudy/public/tiles/energy.svg.
 
-The nickel parks of Sulawesi and Halmahera, where captive coal was built after 2019: each NO2 cell of that
-box fades between its 2019 annual mean and its 2025 annual mean (TEMIS, TROPOMI), on a loop, and the four
+The four nickel parks, in Sulawesi and North Maluku, where captive coal was built after 2019: each NO2 cell of
+that box fades between its 2019 annual mean and its 2025 annual mean (TEMIS, TROPOMI), on a loop, and the four
 parks are marked. Literal colours, CSS keyframes on per-element custom properties so it animates inside an
 <img>, a still for reduced motion, viewBox 400x240 with slice. Outside the freeze; computes nothing a check
 depends on.
@@ -57,7 +57,7 @@ def main() -> None:
     def xy(p):
         return (p["lon"] - BOX[0]) / (BOX[2] - BOX[0]) * 400, 240 - (p["lat"] - BOX[1]) / (BOX[3] - BOX[1]) * 240
     rings = "".join(f'<circle cx="{xy(p)[0]:.1f}" cy="{xy(p)[1]:.1f}" r="7"/>' for p in config.NICKEL_PARKS)
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="NO2 over the nickel parks of Sulawesi and Halmahera, {config.BASE_YEAR} and 2025">
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="NO2 over Indonesia's four nickel parks, in Sulawesi and North Maluku, {config.BASE_YEAR} and 2025">
 <style>
 rect{{fill:var(--a);animation:t 6s ease-in-out infinite alternate}}
 @keyframes t{{0%,15%{{fill:var(--a)}}85%,100%{{fill:var(--b)}}}}

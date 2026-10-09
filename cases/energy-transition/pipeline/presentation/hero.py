@@ -1,7 +1,7 @@
 """Display only · the dashboard's opening map: NO2 over Indonesia, month by month since 2019.
 
 Each frame is the mean of the 12 months ending that month (TEMIS monthly means from TROPOMI), so cloud gaps
-and seasons do not flicker and the slow change shows: the nickel parks of Sulawesi and Halmahera brightening
+and seasons do not flicker and the slow change shows: the nickel parks of Sulawesi and North Maluku brightening
 as they and their coal plants were built. A cell needs 4 valid months in its 12 to be drawn. Values are binned
 into colour classes; only the classes are published, and the lowest is left uncoloured. Coal plants and nickel
 parks from the source list are drawn on top; Indonesia's coastline comes from geoBoundaries (OpenStreetMap, ODbL)
