@@ -187,7 +187,13 @@ AMENDMENT_SUBS = [
     ("A6", " Written after a run of the lights layer stopped on that regency, before any lights value was compared "
            "with anything.", " Written when the lights layer first reached that regency, before any lights value was "
                              "compared with anything."),
+    # pages show the latest version only: the record's dates say when; who prompted a correction stays in the records
+    ("A8", " Recorded here after an independent review noticed it was not.", " Recorded here later, after the results."),
+    ("A9", " Written after an independent review, after the results.", " Written after the results."),
 ]
+# The 'replaces' field of an amendment, in reader words (no file names on pages).
+REPLACES_SUBS = [("A9", "D-2's computation (descriptive.py), not its question",
+                  "how the comparison with published renewable shares was computed, not its question")]
 CHECK_NAMES = {g["id"]: g["name"] for g in config.GATES}
 
 
@@ -202,7 +208,9 @@ def _codes(text: str, amendments: bool = False) -> str:
     text = re.sub(r"\bD(\d{1,2})\b", r"Decision \1", text)
     if amendments:
         text = re.sub(r"\bA(\d)\b", r"Amendment \1", text)
-    return text
+    # a substitution at the start of a sentence starts with a capital
+    return re.sub(r"(^|[.!?]\s+)(the comparison|check \d)", lambda m: m.group(1) + m.group(2)[0].upper() + m.group(2)[1:],
+                  text)
 DISCLOSED_SUBS = [("to confirm G-3 could be tested", "to confirm the agreement check could be run"),
                   ("(1e13 molecules/cm2)", "(10^13 molecules per cm2)"),
                   ("the research reports' summaries of CELIOS's indices", "CELIOS's published indices")]
@@ -210,9 +218,9 @@ FREEZE_NOTES = [
     "Fixed after every input was loaded and its coverage recorded, before any check or index value was computed.",
     "Fixed again after an error in the index code: it stopped on the comparison points taken from CREA's study, which "
     "belong to no province. The checks were then run again, with the same results.",
-    "Fixed again after six independent reviews: the readers of ESDM's books now also read the owner of each plant, "
-    "the households connected to PLN and the handbook's generation tables, and the fingerprint now covers the bytes of "
-    "the files taken from the night-lights case. The checks were then run again.",
+    "Fixed again when the readers of ESDM's books were extended to the owner of each plant, the households connected "
+    "to PLN and the handbook's generation tables, and the fingerprint was extended to the bytes of the files taken from "
+    "the night-lights case. The checks were then run again, with the same outcomes.",
 ]
 
 
@@ -237,7 +245,10 @@ def reader_amendments() -> list:
     out = []
     for k, a in enumerate(definitions.AMENDMENTS, 1):
         subs = [(o, n) for i, o, n in AMENDMENT_SUBS if i == a["id"]]
-        out.append({**a, "label": f"Amendment {k}", "edited_for_readers": bool(subs),
+        rsubs = [(o, n) for i, o, n in REPLACES_SUBS if i == a["id"]]
+        rep = _sub(a["replaces"], rsubs, a["id"]) if rsubs and a.get("replaces") else a.get("replaces")
+        out.append({**a, "label": f"Amendment {k}", "edited_for_readers": bool(subs or rsubs),
+                    "replaces": _codes(rep, amendments=True) if isinstance(rep, str) else rep,
                     "text": _codes(_sub(a["text"], subs, a["id"]) if subs else a["text"], amendments=True)})
     return out
 
@@ -474,6 +485,7 @@ def summary(checks: list, stats: dict, prov: list, meta: dict, src: list, after:
         "policy_context": {"text": POLICY_CONTEXT, "sources": ["nickel-ban", "perpres-112"]},
         "new_energy": NEW_ENERGY,
         "no2_versions": NO2_VERSIONS,
+        "suralaya": {"name": config.SURALAYA["name"], "cut": config.SURALAYA["cut"], "source": "suralaya"},
     })
 
 

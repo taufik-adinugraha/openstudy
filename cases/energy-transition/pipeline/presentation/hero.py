@@ -33,7 +33,7 @@ from provinces import name as prov_name  # noqa: E402
 BOX = (95.0, -11.5, 141.5, 6.5)            # west, south, east, north: the archipelago
 WINDOW = 12                                # months in each frame's mean
 MIN_VALID = 4                              # valid months a cell needs in its window
-BREAKS = [40, 70, 110, 170, 260, 400]      # 1e13 molecules/cm2; seven classes, the last 400 and above
+BREAKS = [60, 90, 130, 190, 280, 400]      # 1e13 molecules/cm2; seven classes, the lowest (under 60: the regional background) uncoloured
 MIN_MONTHS = 6                             # D4: a year's excess counts with 6 months or more
 WEB = config.ROOT / "web"
 NE_URL = "https://naciscdn.org/naturalearth/50m/cultural/ne_50m_admin_0_countries.zip"

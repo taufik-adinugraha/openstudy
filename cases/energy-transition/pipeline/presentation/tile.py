@@ -21,7 +21,7 @@ BOX = (119.0, -5.5, 129.5, 2.0)       # west, south, east, north
 STEP = 2                              # 0.25-degree cells (two TEMIS cells) keep the file small
 OUT = config.REPO / "openstudy" / "public" / "tiles" / "energy.svg"
 RAMP = ["#14100c", "#3a2210", "#6b3a12", "#a35a17", "#d98a2b", "#f5c35a", "#fff1b0"]
-BREAKS = [40, 70, 110, 170, 260, 400]
+BREAKS = [60, 90, 130, 190, 280, 400]       # as the hero map: under 60 is the regional background, left dark
 
 
 def level(v: float) -> int:
