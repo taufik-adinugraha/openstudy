@@ -74,7 +74,7 @@ def indicators() -> pd.DataFrame:
     if _check("G-T1") == "passes" and _check("G-T2") == "passes":       # D14
         src = pd.read_parquet(config.DATA / "layers" / "sources.parquet")
         a = pd.read_parquet(config.DATA / "layers" / "no2_annual.parquet")
-        a = a[a["n_months"] >= 6]
+        a = a[(a["n_months"] >= 6) & a["source_id"].isin(src["source_id"])]   # not CREA's comparison points
         w = a.pivot_table(index="source_id", columns="year", values="excess")
         ch = (w.get(2025) - w.get(config.BASE_YEAR)).dropna() if 2025 in w and config.BASE_YEAR in w else pd.Series(dtype=float)
         by = src.set_index("source_id").loc[ch.index, "province_code"]
