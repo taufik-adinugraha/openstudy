@@ -250,6 +250,21 @@
   --pass: #54B884; --fail: #E4735F; --pending: #9BA3AF; --disclosed: #D6B04E;
 }
 
+/* ── Case: Energy transition — indigo arc light over a coal-black night ────────────── */
+/* The accent is chrome and identity only, never a data series. Data colours are data-only:
+   clean power (teal-green), coal (sepia), gas (steel), access (sky), and one sequential ramp for
+   NO2, dim to bright in the dark theme so that more reads as more. */
+[data-case="energy"] {
+  --ground: #0D0F0F; --surface: #151918; --surface-raised: #1C2120;
+  --ink: #E8ECEA; --ink-muted: #9BA39F; --hairline: #262D2B;
+  --accent: #9580FF;          /* indigo arc — chrome and identity, never a data series */
+  --accent-ink: #1B1446;
+  --clean: #3CC79F; --coal: #C98A5B; --gas: #8FA3B8; --access: #6FB3E8;
+  --no2-0: #2A1D12; --no2-1: #4A2C12; --no2-2: #6E3D11; --no2-3: #965210;
+  --no2-4: #C06D16; --no2-5: #E39431; --no2-6: #F8C766;
+  --pass: #54B884; --fail: #E4735F; --pending: #9BA39F; --disclosed: #D6B04E;
+}
+
 /* ── Light fallback (accessibility/print) ───────────────────────────── */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -324,6 +339,16 @@
     --pm-4: #7D3904; --pm-5: #672804; --pm-6: #511903;
     --pass: #1E7F4E; --fail: #B8432F; --pending: #565E6C; --disclosed: #86660F;
   }
+  :root[data-case="energy"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="energy"] {
+    --ground: #F7F8F6; --surface: #EEF0EC; --surface-raised: #FFFFFF;
+    --ink: #1A201E; --ink-muted: #56605C; --hairline: #DCE0DA;
+    --accent: #4B3BC0; --accent-ink: #ECE9FD;
+    --clean: #12876A; --coal: #9A5A2C; --gas: #4D6278; --access: #2C6EA6;
+    --no2-0: #F4E7CF; --no2-1: #EACB97; --no2-2: #DDA862; --no2-3: #C98337;
+    --no2-4: #A96018; --no2-5: #81420B; --no2-6: #582A05;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #56605C; --disclosed: #86660F;
+  }
 }
 :root[data-theme="light"] {
   --ground: #FAF9F5; --surface: #F1EFE8; --surface-raised: #FFFFFF;
@@ -362,6 +387,15 @@
   --pm-0: #D0860B; --pm-1: #BB710D; --pm-2: #A65E0E; --pm-3: #924A03;
   --pm-4: #7D3904; --pm-5: #672804; --pm-6: #511903;
   --pass: #1E7F4E; --fail: #B8432F; --pending: #565E6C; --disclosed: #86660F;
+}
+:root[data-theme="light"][data-case="energy"] {
+  --ground: #F7F8F6; --surface: #EEF0EC; --surface-raised: #FFFFFF;
+  --ink: #1A201E; --ink-muted: #56605C; --hairline: #DCE0DA;
+  --accent: #4B3BC0; --accent-ink: #ECE9FD;
+  --clean: #12876A; --coal: #9A5A2C; --gas: #4D6278; --access: #2C6EA6;
+  --no2-0: #F4E7CF; --no2-1: #EACB97; --no2-2: #DDA862; --no2-3: #C98337;
+  --no2-4: #A96018; --no2-5: #81420B; --no2-6: #582A05;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #56605C; --disclosed: #86660F;
 }
 :root[data-case="gdp"][data-theme="light"] {
   --ground: #F8F8F5; --surface: #EEEFEB; --surface-raised: #FFFFFF;

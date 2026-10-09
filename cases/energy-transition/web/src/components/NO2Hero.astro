@@ -1,0 +1,231 @@
+---
+// "NO2 over Indonesia, month by month": the opening map. Each frame is the mean of the months in a rolling
+// window (src/data/hero.json `window`) of KNMI/TEMIS's monthly tropospheric NO2 from TROPOMI on Sentinel-5P, a
+// satellite measurement, drawn as colour classes (--no2-0..6). Coal-burning plants are small dots and the
+// nickel parks rings, each sized by the capacity a register (Climate TRACE) gives it; nothing modelled is drawn.
+// The frames are drawn on a canvas from public/data/hero.json (lazy-loaded; colour classes only, rows north to
+// south, 255 = no data). Every figure in the text comes from src/data/hero.json, summary.json and article.json,
+// written by the pipeline. Display only: nothing here is a check.
+import H from "../data/hero.json";
+import S from "../data/summary.json";
+import AR from "../data/article.json";
+import { int, word, join, mlabel, unit, cap } from "../lib/fmt.js";
+interface Props { still?: boolean }
+const { still = false } = Astro.props;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const UNIT = unit(H.units);
+// class k runs from lows[k] up to the next break; the last class is open-ended
+const lows = [0, ...H.breaks];
+const [lblField, lblPlants] = String(H.label).split(/;\s*/);
+const plants = H.markers.filter((m) => m.kind !== "park");
+const parks = S.parks;
+// the comparison year beside the base year, read from the parks' record keys (excess_<year>)
+const y0 = S.base_year;
+const y1 = Number(Object.keys(parks[0] ?? {}).map((k) => (k.match(/^excess_(\d{4})$/) || [])[1]).find((y) => y && Number(y) !== y0));
+const temis = AR.sources.find((s) => s.id === "temis");
+const parkProvinces = join([...new Set(parks.map((p) => p.province_name))].sort());
+const markers = JSON.stringify(H.markers.map((m) => [m.lat, m.lon, m.mw, m.kind === "park" ? 1 : 0, m.name]));
+const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${word(H.window)} months to ${mlabel(H.last)}, in ${word(lows.length)} colour classes, with ${plants.length} coal-burning plants as dots and ${word(parks.length)} nickel parks as rings, sized by their capacity in a register.`;
+---
+<figure class="hero-map" data-no2 data-src={`${CASE_BASE}/data/hero.json`} data-still={still ? "1" : "0"}
+  data-markers={markers} data-window={String(H.window)} aria-labelledby={still ? "no2-cap-still" : "no2-cap"}>
+  <div class="readout" data-readout aria-live="polite">
+    <span><b data-date>{mlabel(H.last)}</b> <span class="sub">mean of the {word(H.window)} months to this month</span></span>
+    <span class="sub" data-state></span>
+  </div>
+  <div class="stage">
+    <canvas role="img" aria-label={aria}></canvas>
+  </div>
+  <ul class="hero-key" aria-label="Key to the map">
+    <li><i class="k-field"></i>{lblField}</li>
+    <li><i class="k-plant"></i>coal-burning plant, sized by {lblPlants}</li>
+    <li><i class="k-park"></i>nickel park, sized the same way</li>
+  </ul>
+  <div class="ramp" aria-label={`Colour classes, ${UNIT}: ${lows.map((b, i) => (i < lows.length - 1 ? `${b} to ${lows[i + 1]}` : `${b} and above`)).join("; ")}`} role="img">
+    <span class="unit">NO2, {UNIT}</span>
+    <span class="ramp-scale">
+      <span class="ramp-bar">{lows.map((_, i) => <i style={`background: var(--no2-${i})`}></i>)}</span>
+      <span class="ramp-ticks">{lows.map((b, i) => <span style={`left: ${(i / lows.length) * 100}%`}>{b}</span>)}<span style="left: 100%">+</span></span>
+    </span>
+  </div>
+  {!still && (
+    <div class="controls">
+      <button type="button" data-play>Play</button>
+    </div>
+  )}
+  {!still && (
+    <div class="scrub">
+      <label class="vh" for="no2-month">Month shown</label>
+      <input id="no2-month" type="range" min="0" max={String(H.n_frames - 1)} step="1" value={String(H.n_frames - 1)} data-scrub aria-valuetext={mlabel(H.last)} />
+      <span class="ends"><span>{mlabel(H.first)}</span><span>{mlabel(H.last)}</span></span>
+    </div>
+  )}
+  <figcaption id={still ? "no2-cap-still" : "no2-cap"} class="caption">
+    <b>NO2 over Indonesia, {mlabel(H.first)} to {mlabel(H.last)}.</b>
+    {" "}Each frame is the mean of the {word(H.window)} months ending that month, so clouds and seasons do not flicker
+    and slow change shows. The colours are a satellite measurement of nitrogen dioxide in the air, from TROPOMI on the
+    Sentinel-5P satellite. They show how much NO2 sits over each place, not how much any plant emits. Dots are the
+    {" "}{plants.length} coal-burning plants in the study's source list, and rings the {word(parks.length)} nickel
+    parks, each sized by the capacity in Climate TRACE's register; its modelled output is not shown. Watch the rings
+    in {parkProvinces}.
+    {" "}Sources: {H.source}. {temis ? cap(temis.terms.split("; ").slice(1).join("; ")) : ""}{temis ? "." : ""}
+  </figcaption>
+  <details class="data">
+    <summary>The {word(parks.length)} nickel parks, {y0} against {y1}</summary>
+    <div class="tw"><table class="vals">
+      <caption>Excess NO2 over each nickel park, annual mean ({UNIT}): how much more NO2 than in the ring around it</caption>
+      <thead><tr><th scope="col">Park</th><th scope="col" class="l">Province</th><th scope="col">Capacity in the register</th><th scope="col">{y0}</th><th scope="col">{y1}</th><th scope="col">Change</th></tr></thead>
+      <tbody>{parks.map((p) => (
+        <tr><th scope="row" class="l">{p.name}</th><td class="l">{p.province_name}</td><td>{int(p.mw)} MW</td><td>{int(p[`excess_${y0}`])}</td><td>{int(p[`excess_${y1}`])}</td><td>{p[`excess_${y1}`] != null && p[`excess_${y0}`] != null ? `${p[`excess_${y1}`] >= p[`excess_${y0}`] ? "+" : "−"}${int(Math.abs(p[`excess_${y1}`] - p[`excess_${y0}`]))}` : "—"}</td></tr>
+      ))}</tbody>
+    </table></div>
+  </details>
+</figure>
+<style>
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+<script>
+  // Decode, draw, animate. Colours come from the page's tokens (--no2-0..6, --ink, --surface) and are re-read
+  // when the theme changes, so both themes work. Frames are run-length (class, run) byte pairs in base64, rows
+  // north to south; class 255 is a cell with too few months of data and is left transparent.
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const lab = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+  const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const unrle = (s: string, n: number) => {
+    const b = b64(s), out = new Uint8Array(n).fill(255);
+    let i = 0;
+    for (let k = 0; k + 1 < b.length; k += 2) { out.fill(b[k], i, Math.min(n, i + b[k + 1])); i += b[k + 1]; }
+    return out;
+  };
+  for (const fig of document.querySelectorAll<HTMLElement>("[data-no2]")) {
+    const canvas = fig.querySelector("canvas") as HTMLCanvasElement;
+    const stage = fig.querySelector<HTMLElement>(".stage")!;
+    const btn = fig.querySelector<HTMLButtonElement>("[data-play]");
+    const scrub = fig.querySelector<HTMLInputElement>("[data-scrub]");
+    const readout = fig.querySelector<HTMLElement>("[data-readout]")!;
+    const outDate = fig.querySelector<HTMLElement>("[data-date]")!;
+    const outState = fig.querySelector<HTMLElement>("[data-state]");
+    const win = fig.dataset.window || "";
+    const markers: [number, number, number, number, string][] = JSON.parse(fig.dataset.markers || "[]");
+    const still = fig.dataset.still === "1" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let D: any = null, t = 0, timer: any = null;
+    let ramp: number[][] = [], ink = "", surf = "";
+    const cache = new Map<number, Uint8Array>();
+    const frame = (k: number) => {
+      let a = cache.get(k);
+      if (!a) { a = unrle(D.frames[k], D.rows * D.cols); cache.set(k, a); }
+      return a;
+    };
+    const probe = document.createElement("canvas").getContext("2d")!;
+    const rgb = (c: string) => { probe.fillStyle = "#000"; probe.fillStyle = c; const h = String(probe.fillStyle); return [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); };
+    const readColours = () => {
+      const cs = getComputedStyle(fig);
+      ramp = [0, 1, 2, 3, 4, 5, 6].map((i) => rgb(cs.getPropertyValue(`--no2-${i}`).trim()));
+      ink = cs.getPropertyValue("--ink").trim();
+      surf = cs.getPropertyValue("--surface").trim();
+    };
+    const describe = () => {
+      const m = D.months[t];
+      outDate.textContent = lab(m);
+      canvas.setAttribute("aria-label", `Map of Indonesia: NO2 measured by satellite, the mean of the ${win} months to ${lab(m)}, with coal-burning plants as dots and nickel parks as rings, sized by their capacity in a register.`);
+      if (scrub) { scrub.value = String(t); scrub.setAttribute("aria-valuetext", lab(m)); }
+    };
+    const draw = () => {
+      if (!D) return;
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+      const ctx = canvas.getContext("2d")!;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const W = r.width, Hh = r.height;
+      const [w0, s0, e0, n0] = D.box;
+      const X = (lon: number) => ((lon - w0) / (e0 - w0)) * W;
+      const Y = (lat: number) => ((n0 - lat) / (n0 - s0)) * Hh;
+      ctx.fillStyle = surf; ctx.fillRect(0, 0, W, Hh);
+      // the field: one pixel per cell, drawn scaled with smoothing
+      const off = D._off || (D._off = document.createElement("canvas"));
+      off.width = D.cols; off.height = D.rows;
+      const octx = off.getContext("2d")!;
+      const img = octx.createImageData(D.cols, D.rows);
+      const cls = frame(t);
+      for (let i = 0; i < cls.length; i++) {
+        const v = cls[i], o = i * 4;
+        if (v === 255 || !ramp[v]) { img.data[o + 3] = 0; continue; }
+        const c = ramp[v];
+        img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+      }
+      octx.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(off, 0, 0, W, Hh);
+      // the coastline, faint, so the field has a place
+      if (D.outline) {
+        ctx.save(); ctx.globalAlpha = 0.55; ctx.lineWidth = 0.8; ctx.strokeStyle = ink; ctx.lineJoin = "round";
+        for (const ring of D.outline) {
+          ctx.beginPath();
+          for (let k = 0; k < ring.length; k += 2) {
+            const x = X(ring[k]), y = Y(ring[k + 1]);
+            if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.closePath(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // plants: ink dots over a surface halo, area by capacity
+      const base = Math.max(0.8, W / 760);
+      for (const [lat, lon, mwv, park] of markers) {
+        if (park) continue;
+        const x = X(lon), y = Y(lat), rr = base * (1.1 + 1.5 * Math.sqrt(mwv / 1000));
+        ctx.beginPath(); ctx.arc(x, y, rr + 1.3, 0, 2 * Math.PI); ctx.fillStyle = surf; ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, rr, 0, 2 * Math.PI); ctx.fillStyle = ink; ctx.fill();
+      }
+      // nickel parks: ink rings over a surface halo, open so the NO2 beneath them shows
+      for (const [lat, lon, mwv, park, name] of markers) {
+        if (!park) continue;
+        const x = X(lon), y = Y(lat), R = base * (2.4 + 1.5 * Math.sqrt(mwv / 1000));
+        ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.lineWidth = 3.8; ctx.strokeStyle = surf; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.lineWidth = 1.8; ctx.strokeStyle = ink; ctx.stroke();
+        if (W >= 560) {
+          ctx.font = '600 11px "IBM Plex Mono", ui-monospace, monospace';
+          ctx.textBaseline = "middle";
+          ctx.lineWidth = 3; ctx.strokeStyle = surf; ctx.strokeText(name, x + R + 4, y);
+          ctx.fillStyle = ink; ctx.fillText(name, x + R + 4, y);
+        }
+      }
+      describe();
+    };
+    const setLive = (on: boolean) => readout.setAttribute("aria-live", on ? "polite" : "off");
+    const stop = () => { clearInterval(timer); timer = null; setLive(true); if (btn) btn.textContent = "Play"; if (D) describe(); };
+    const play = (from?: number) => {
+      if (timer || !D) return;
+      if (from != null) t = from;
+      setLive(false);
+      if (btn) btn.textContent = "Pause";
+      draw();
+      timer = setInterval(() => {
+        if (t >= D.months.length - 1) { stop(); return; }
+        t++; draw();
+      }, 170);
+    };
+    const load = async () => {
+      readColours();
+      try {
+        D = await (await fetch(fig.dataset.src!)).json();
+      } catch {
+        if (outState) outState.textContent = "The map could not be loaded.";
+        return;
+      }
+      stage.style.aspectRatio = `${D.cols} / ${D.rows}`;
+      t = D.months.length - 1;
+      draw();
+      if (!still) play(0);
+    };
+    btn?.addEventListener("click", () => { if (!D) return; timer ? stop() : play(t >= D.months.length - 1 ? 0 : t); });
+    scrub?.addEventListener("input", () => { if (!D) return; if (timer) stop(); t = Number(scrub.value); draw(); });
+    new ResizeObserver(() => draw()).observe(canvas);
+    new MutationObserver(() => { readColours(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { readColours(); draw(); });
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "100px" });
+    io.observe(fig);
+  }
+</script>

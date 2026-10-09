@@ -1,0 +1,329 @@
+---
+// Energy Transition, Measured, in plain language. Straight sentences, answer first, then the number, then what it
+// means. No check codes and no statistics names: the checks speak through the plain sentences fixed with them
+// (checks.json `plain`). Every figure, outcome word and direction comes from the records the pipeline wrote
+// (web/src/data/*.json); nothing here is typed. Measurement only: nothing here says anyone broke a rule.
+import "../styles/tokens.css";
+import "../styles/case.css";
+import OPS from "../data/operational.json";
+import { glossaryFor } from "../data/glossary.js";
+import { caseGlossaryFor } from "../data/glossary_case.js";
+import __src from "./plain.astro?raw";
+import __hero from "../components/NO2Hero.astro?raw";
+import S from "../data/summary.json";
+import C from "../data/checks.json";
+import PV from "../data/provinces.json";
+import AR from "../data/article.json";
+import H from "../data/hero.json";
+import Pill from "../components/Pill.astro";
+import NO2Hero from "../components/NO2Hero.astro";
+import { f, pc, int, word, Word, of, join, cap } from "../lib/fmt.js";
+
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const L = S.lead;
+const N = L.numbers;
+const DESC = L.answer;
+const BY = Object.fromEntries(C.map((c) => [c.id, c]));
+const Y0 = S.base_year, YC = S.capacity_year, PY = S.population_year;
+const NP = PV.length;
+const capS = S.d2.capacity_shares;
+
+// where coal grew: the provinces the lead's share counts (see index.astro for why they are derived this way)
+const CA = N.coal_added_by_province;
+const parkProv = new Set(S.parks.map((p) => p.province_name));
+const cand = CA.filter((r) => parkProv.has(r.name) && r.added > 0);
+const nickelOk = Math.abs(cand.reduce((s, r) => s + r.added, 0) - N.nickel_provinces_coal_added_mw) < 0.5;
+const nickelNames = nickelOk ? cand.map((r) => r.name) : [];
+const coalTop = CA.slice(0, 5);
+const g1 = BY["G-T1"], g4 = BY["G-T4"], g6 = BY["G-T6"], g7 = BY["G-T7"], g8 = BY["G-T8"];
+
+// clean power: what each province added, from the capacity layer's renewable total (the dashboard's chart)
+const natRen0 = S.national[`all_${Y0}`]?.renewable_mw, natRen1 = S.national[`all_${YC}`]?.renewable_mw;
+
+// who is connected
+const byC1 = [...PV].sort((a, b) => a.indicators.C1 - b.indicators.C1);
+const byC2 = [...PV].sort((a, b) => b.indicators.C2 - a.indicators.C2);
+
+// money from coal
+const byX2 = [...PV].sort((a, b) => (b.exposure.X2 ?? -1) - (a.exposure.X2 ?? -1));
+const byX3 = [...PV].sort((a, b) => (b.exposure.X3 ?? -1) - (a.exposure.X3 ?? -1));
+const x3total = PV.reduce((s, p) => s + (p.exposure.X3 ?? 0), 0);
+const x3top = byX3.slice(0, 4);
+const x3topShare = x3total ? x3top.reduce((s, p) => s + p.exposure.X3, 0) / x3total : null;
+
+// your province: alphabetical, so it can be found
+const ADDED = Object.fromEntries(CA.map((r) => [r.code, r.added]));
+const ABC = [...PV].sort((a, b) => a.name.localeCompare(b.name));
+const tzsam = AR.sources.find((s) => s.id === "tzsam");
+const tzYear = (String(tzsam?.name ?? "").match(/\(Q\d (\d{4})\)/) || [])[1] ?? null;
+
+const passed = C.filter((c) => c.status === "pass").length;
+const failed = C.filter((c) => c.status === "fail").length;
+const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
+const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText;
+const __rendered = [L.plain_open, L.answer, C.map((c) => [c.name, c.plain]), [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs], H.source, H.label];
+const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
+---
+<html lang="en" data-case="energy" data-theme="dark">
+    <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content={DESC} />
+    <meta name="twitter:description" content={DESC} />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content={`${S.question} — in plain language`} />
+    <title>{S.question} — in plain language</title>
+    <meta name="description" content={DESC} />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp">PLAIN LANGUAGE</span>
+    </header>
+
+
+    <main id="content">
+      <section class="hero">
+        <p class="eyebrow">Indonesia's energy transition · written for anyone</p>
+        <h1>{S.question}</h1>
+        <p class="standfirst output">{L.plain_open}</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>A measure of where Indonesia's move from coal to clean power is actually happening, in
+            each of its {NP} provinces, built only from open data and satellite measurements: clean power built, coal burned,
+            and people connected to electricity.</dd></div>
+          <div><dt>Why it matters to you</dt><dd>More than half of Indonesia's power capacity still burns coal
+            ({pc(capS.all.coal_share)} in {YC}), and much of the newest coal runs nickel smelters rather than homes. Where the
+            change happens decides which places live beside the coal plants, and which depend on coal money.</dd></div>
+          <div><dt>What you can do here</dt><dd>Find your province in the table of four numbers after the five short
+            sections. Open the table under the map to see how the air over each nickel park changed. Words you may not know
+            are explained at the end of the page.</dd></div>
+        </dl>
+        <NO2Hero still />
+      </section>
+
+      <article class="col">
+        <h2>Where coal grew</h2>
+        <p>Coal is still being added far faster than clean power. From {Y0} to {YC}, Indonesia added {int(N.coal_added_mw)} MW
+          of coal power capacity{nickelNames.length ? <>, and {pc(N.nickel_provinces_share)} of it was in {join(nickelNames)}, where nickel
+          ore is smelted with power from coal plants built for the purpose</> : null}.</p>
+        <div class="tw"><table class="vals">
+          <caption>Where the most coal power capacity was added, {Y0} to {YC}</caption>
+          <thead><tr><th scope="col">Province</th><th scope="col">Added, MW</th><th scope="col">Share of all coal added</th></tr></thead>
+          <tbody>{coalTop.map((r) => (<tr><th scope="row" class="l">{r.name}</th><td>{int(r.added)}</td><td>{pc(r.added / N.coal_added_mw)}</td></tr>))}</tbody>
+        </table></div>
+        <p>Satellites can see this coal burn. {g1.plain} That was true of {of(g1.numbers.n_seen, g1.numbers.n_with_data)} of them.
+          {" "}{g4.plain}</p>
+        <p>What the satellite measures is NO2, nitrogen dioxide, a gas made when fuel burns hot. More NO2 over a plant shows
+          that the plant adds to the air. It does not tell you how much the plant emits.</p>
+
+        <h2>Clean power</h2>
+        <p>Clean power grew far more slowly. From {Y0} to {YC}, renewable capacity grew from {int(natRen0)} MW to {int(natRen1)} MW,
+          an increase of {int(N.renewable_added_mw)} MW, while coal grew by {int(N.coal_added_mw)} MW. In {YC}, {pc(N.renewable_share)}
+          {" "}of Indonesia's power capacity was renewable: hydro, geothermal, bioenergy, solar and wind.</p>
+        <p>Most solar panels in Indonesia are on rooftops, too small for satellites to see, so solar capacity here comes from the
+          energy ministry's statistics. Satellites can see solar farms. {g7.plain} It found {of(g7.numbers.found, g7.numbers.known)}
+          {" "}known solar farms it was checked against.</p>
+
+        <h2>Who is connected</h2>
+        <p>Almost every household has electricity. The lowest shares are in {byC1[0].name} ({f(byC1[0].indicators.C1, 2)}%) and
+          {" "}{byC1[1].name} ({f(byC1[1].indicators.C1, 2)}%).</p>
+        <p>How much electricity people use differs far more. In {byC2[0].name}, {int(byC2[0].indicators.C2)} kWh of electricity
+          was distributed per person in {YC}; in {byC2[byC2.length - 1].name}, {int(byC2[byC2.length - 1].indicators.C2)} kWh.</p>
+        <p>Satellite pictures of lights at night were tested as a way to track electricity use. {g6.plain}</p>
+        <p class="bps" lang="id">{S.bps_notice}</p>
+
+        <h2>Money from coal</h2>
+        <p>Some provinces lean heavily on mining. Mining is {join(byX2.slice(0, 3).map((p, i) => `${pc(p.exposure.X2)}${i ? "" : " of the economy"} in ${p.name}`))}.</p>
+        <p>Coal mines are concentrated in a few provinces: {join(x3top.map((p) => p.name))} together hold {pc(x3topShare)} of the
+          coal mining capacity in operation.</p>
+        <p>A third measure, the money provinces receive from oil, gas, coal and minerals, could not be collected: the finance
+          ministry's website that publishes it could not be reached.</p>
+        <p class="bps" lang="id">{S.bps_notice}</p>
+
+        <h2>What the checks found</h2>
+        <p>Before analysing any data, we wrote down {word(S.n_checks)} checks, each with the result that would count as a pass,
+          and the sentence that would report each result. {Word(passed)} passed and {word(failed)} failed.</p>
+        <p class="note"><b>Why there is no league table of provinces.</b> {g8.plain} {g8.status === "fail" ? "A province can lead on one part and trail on another, and how the parts are weighed decides who comes first." : ""}</p>
+        <ol class="checks">
+          {C.map((c) => (
+            <li>
+              <span class="cname">{c.name}</span>
+              <Pill status={c.status} words={{ label: c.words, gloss: "" }} />
+              <span class="cwhat">{c.plain}</span>
+            </li>
+          ))}
+        </ol>
+
+        <h2 id="your-province">Your province in four numbers</h2>
+        <p>Four numbers for each province, in alphabetical order. None of them ranks the provinces overall.</p>
+        <div class="tw"><table class="vals fit">
+          <caption>Each province: renewable share of power capacity ({YC}), coal capacity added ({Y0} to {YC}), electricity per person ({YC}) and households with electricity ({YC})</caption>
+          <thead><tr><th scope="col">Province</th><th scope="col">Renewable share</th><th scope="col">Coal added, MW</th><th scope="col">Electricity per person, kWh</th><th scope="col">Households with electricity</th></tr></thead>
+          <tbody>{ABC.map((p) => (<tr><th scope="row" class="l">{p.name}</th><td>{pc(p.indicators.A2, 1)}</td><td>{int(ADDED[p.code])}</td><td>{int(p.indicators.C2)}</td><td>{f(p.indicators.C1, 2)}%</td></tr>))}</tbody>
+        </table></div>
+        <p class="tw-hint">Scroll the table sideways for more columns.</p>
+        <p class="bps" lang="id">{S.bps_notice}</p>
+
+        <h2>What this does not show</h2>
+        <ul class="limits">
+          <li>Power plants are counted in the province where they stand, not where their electricity is used. Java's provinces
+            share one grid.</li>
+          <li>The satellite sees NO2 over a wide area, month by month. It cannot split a nickel park's NO2 between its power
+            plants and its furnaces, and clouds hide some months in the wet season.</li>
+          <li>A change at one plant lasting a few weeks does not show in monthly satellite data.</li>
+          <li>Solar panels on rooftops are too small for satellites to see{tzYear ? `, and the open satellite map of solar farms stops early in ${tzYear}` : ""}.</li>
+          <li>Electricity per person divides {YC}'s electricity by the {PY} population, the only recent year with figures for every province.</li>
+          <li>The money provinces receive from oil, gas, coal and minerals is missing.</li>
+        </ul>
+        <p class="misuse"><b>Do not read these numbers as a league table of provinces, or the NO2 over a plant as its
+          emissions.</b> The order of provinces depends on how the parts are weighed, and NO2 seen from space mixes plants,
+          smelters and towns that stand close together.</p>
+
+        <h2 id="operations">Could this run in daily operations?</h2>
+        <p>{OPS.preamble}</p>
+        <p><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>. {OPS.scope[0].toUpperCase() + OPS.scope.slice(1)}{/[.!?]$/.test(OPS.scope) ? "" : "."}</p>
+        <p><b>What stops it.</b> {OPS.blocker}</p>
+        <p><b>What it would need.</b> {OPS.needs}</p>
+
+        <h2>If you want the detail</h2>
+        <p>The <a href={`${CASE_BASE}/`}>dashboard</a> has the map you can play month by month, a chart for every number here
+          and the full tables. The <a href={`${CASE_BASE}/article/`}>technical article</a> has every rule as it was written down,
+          the data, the method and the full results. All three pages read from the same records.</p>
+
+        <details class="glossary">
+          <summary>
+            <span>Words on this page, in plain language</span>
+            <span class="gcount">{__glossary.length} terms</span>
+          </summary>
+          <dl>
+            {__glossary.map((g) => (
+              <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+            ))}
+          </dl>
+        </details>
+
+        <p class="onward">
+          <a href={`${CASE_BASE}/`}>The dashboard</a> ·
+          <a href={`${CASE_BASE}/article/`}>The technical article</a> ·
+          <a href="/work/">All questions</a>
+        </p>
+        <p class="foot">{AR.author_line}. Power capacity and electrification from the energy ministry (ESDM); electricity,
+          population and the economy from BPS; NO2 from KNMI/TEMIS, measured by the TROPOMI instrument (contains modified
+          Copernicus Sentinel data); plant locations from Climate TRACE, coal mines from Global Energy Monitor, solar farms from
+          TransitionZero. The checks were written down before any data were loaded for analysis, and a digital fingerprint of the
+          code and data was taken before they ran. Figures are rounded for reading; every result was decided on unrounded numbers.</p>
+      </article>
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </main>
+
+        <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
+    <script>
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        const el = a as HTMLAnchorElement;
+        if (!el.host || el.host === location.host) continue;
+        el.target = "_blank";
+        const rels = new Set((el.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        el.rel = [...rels].join(" ");
+        const label = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+      }
+    </script>
+    <script src="/assistant.js" defer></script>
+
+    <style is:global>
+      body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Newsreader", Georgia, serif; }
+      *, *::before, *::after { box-sizing: border-box; }
+      header.bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px);
+        display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--hairline);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem;
+        padding-left: max(1.4rem, calc((100% - 44rem) / 2)); padding-right: max(1.4rem, calc((100% - 44rem) / 2)); }
+      header.bar a { color: var(--accent); text-decoration: none; }
+      header.bar .home { font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; margin-right: auto; padding-right: 1rem;
+        display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); }
+      header.bar .home .mark { display: block; flex: 0 0 auto; }
+      header.bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { header.bar .home .words { display: none; } }
+      .stamp { color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; line-height: 1; }
+      main { padding: 1.7rem 1rem 5rem; }
+      .hero { max-width: 44rem; margin: 0 auto; padding-top: clamp(12px, 3vh, 32px); }
+      .col { max-width: 40rem; margin: 0 auto; }
+      /* the correction line is main's last child; it takes the column's measure */
+      main > .fixme { max-width: 40rem; padding-left: 0; padding-right: 0; }
+      .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+      h1, h2, h3 { font-family: var(--font-display); }
+      h1 { font-size: clamp(1.85rem, 4.2vw, 2.6rem); line-height: 1.14; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 1rem; text-wrap: balance; }
+      h2 { font-size: 1.45rem; line-height: 1.22; font-weight: 700; margin: 2.7rem 0 0.7rem; text-wrap: balance; }
+      .standfirst { font-size: 1.2rem; line-height: 1.6; margin: 0 0 1rem; }
+      .standfirst.sub { font-size: 1.06rem; color: var(--ink-muted); margin-bottom: 1.2rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can do here */
+      .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 44rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #FF8A65); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+      p, li { font-size: 1.08rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
+      p b, li b { color: var(--ink); font-weight: 600; }
+      p.small { font-size: 0.9rem; color: var(--ink-muted); }
+      p.bps { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); margin-top: 0.4rem; }
+      p.note { padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; }
+      a { color: var(--accent); }
+      table.vals { font-size: 0.8rem; margin: 0.4rem 0 0.8rem; }
+      ol.checks { list-style: none; padding: 0; margin: 1.4rem 0; display: grid; gap: 0.7rem; }
+      ol.checks li { display: grid; grid-template-columns: 1fr auto; gap: 0.3rem 0.8rem; align-items: center; padding: 0.8rem 1rem;
+        border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      ol.checks .cname { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.98rem; }
+      ol.checks .cwhat { grid-column: 1 / -1; font-size: 0.96rem; color: var(--ink-muted); line-height: 1.55; }
+      ul.limits li { margin-bottom: 0.4rem; }
+      .misuse { padding: 0.8rem 1rem; border: 1px solid var(--hairline); border-radius: var(--radius); }
+      .hero-map .caption, .hero-map .readout { font-family: "IBM Plex Sans", sans-serif; }
+      .glossary { border: 1px solid var(--hairline); margin: 2.4rem 0 0; }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.95rem; font-weight: 600; list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.96rem; line-height: 1.6; color: var(--ink-muted); }
+      .onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; margin: 2.4rem 0 0; }
+      .foot { margin-top: 2.6rem; padding-top: 1.1rem; border-top: 1px solid var(--hairline); font-family: "IBM Plex Sans", sans-serif; font-size: 0.84rem; color: var(--ink-muted); }
+      @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+    </style>
+  </body>
+</html>
