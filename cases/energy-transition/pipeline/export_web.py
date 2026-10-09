@@ -110,6 +110,13 @@ POLICY_CONTEXT = ("Since January 2020 Indonesia has not allowed nickel ore to be
                   "home. Presidential Regulation 112/2022, which bans new coal power plants, allows ones built into "
                   "industries that add value to natural resources, if they cut their emissions by 35% within ten years "
                   "and close by 2050 at the latest.")
+# What the NO2 record rests on, from TEMIS's data-version page (checked 9 October 2026).
+NO2_VERSIONS = {"text": "The NO2 maps rest on one consistent reprocessing of TROPOMI's record (processor version 2.4.0) "
+                        "from May 2018 to July 2022, and on routine processing after that, which has had several minor "
+                        "updates (versions 2.5 to 2.9). Part of a change between years after mid-2022 can come from those "
+                        "updates; a comparison within one year, a source against the countryside around it, is not "
+                        "affected.",
+                "url": "https://temis.nl/airpollution/no2col/tropomi_no2_data_versions.php"}
 NEW_ENERGY = ("ESDM reports new and renewable energy together. Under the Energy Law (30/2007), new energy includes "
               "nuclear, hydrogen, coal-bed methane, liquefied coal and gasified coal.")
 
@@ -466,6 +473,7 @@ def summary(checks: list, stats: dict, prov: list, meta: dict, src: list, after:
         "capacity_year": config.CAPACITY_YEAR, "base_year": config.BASE_YEAR, "population_year": config.POPULATION_YEAR,
         "policy_context": {"text": POLICY_CONTEXT, "sources": ["nickel-ban", "perpres-112"]},
         "new_energy": NEW_ENERGY,
+        "no2_versions": NO2_VERSIONS,
     })
 
 
