@@ -556,6 +556,7 @@ def coal_added_by_province() -> pd.DataFrame:
 
 
 NICKEL_PROVINCES = ("72", "82")       # Central Sulawesi and North Maluku: Morowali, Weda Bay and Obi
+JAVA_PROVINCES = ("31", "32", "33", "34", "35", "36")     # Java's six provinces, on one grid
 FRACTIONS = [(1 / 4, "a quarter"), (1 / 3, "a third"), (1 / 2, "half"), (2 / 3, "two-thirds"), (3 / 4, "three-quarters")]
 
 
@@ -658,6 +659,9 @@ def lead(summ: dict, nat: dict, checks: list, after: dict) -> dict:
                     "parks_up": up, "parks": len(parks), "captive_share_of_coal_added": cap_share,
                     "renewable_top3_share": top_ren_share, "renewable_top3": top_ren_names,
                     "captive_share_of_nickel_provinces_coal_added": cap_in_nickel,
+                    "java_codes": list(JAVA_PROVINCES),
+                    "java_coal_added_mw": float(coal["added"].reindex(list(JAVA_PROVINCES)).fillna(0).sum()),
+                    "java_coal_added_share": float(coal["added"].reindex(list(JAVA_PROVINCES)).fillna(0).sum()) / coal_added,
                     "basis": a24.get("basis"),
                     "coal_added_by_province": _rows(coal), "renewable_added_by_province": _rows(ren)},
     }
