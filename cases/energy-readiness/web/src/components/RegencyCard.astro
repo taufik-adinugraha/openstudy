@@ -1,0 +1,123 @@
+---
+// One regency or city at a time: its three part scores in 2021 and 2024 as bars from 0 to 100 in the parts' colours,
+// and, on the dashboard, the measures behind each part (each value with its unit and its scaled 0 to 100 bar), its
+// villages' renewable use in 2025, and plain notes where a census book was missing or a table was left out. No
+// overall score and no rank: check 3 failed. The card opens on the regency the page names (`initial`), written here
+// at build time so it reads without JavaScript; the script only swaps in another regency's values from the page's
+// data block (#rg-data) when one is chosen anywhere on the page.
+import { PARTS } from "../lib/defs.js";
+import { WAVES, indicatorCodes, withUnit } from "../lib/regions.js";
+interface Row { c: string; n: string; p: string; k: number; v: (number | null)[]; l: string[]; q: string[]; m?: Record<string, string[] | null>; s?: Record<string, (number | null)[] | null> }
+interface Props { id: string; rows: Row[]; S: any; initial: string; full?: boolean; picker?: boolean; renLabel: string }
+const { id, rows, S, initial, full = false, picker = false, renLabel } = Astro.props;
+const R0 = rows.find((r) => r.c === initial) ?? rows[0];
+const P = S.parts;
+const IC = indicatorCodes(S);
+const UNITS = IC.map((c) => S.indicators[c].unit);
+// the views in the data block: 2021 parts at 0 to 2, 2024 parts at 3 to 5, renewable use at 6
+const at = (w: string, k: string) => WAVES.indexOf(w) * 3 + PARTS.indexOf(k);
+const w0 = (w: string, k: string) => { const v = R0.v[at(w, k)]; return "width: " + (v == null ? 0 : Math.max(0, Math.min(100, v))).toFixed(1) + "%"; };
+const lab = (w: string, k: string) => R0.l[at(w, k)] || "—";
+const LAST = WAVES[WAVES.length - 1], FIRST = WAVES[0];
+const mv = (w: string, i: number) => withUnit(R0.m?.[w]?.[i] ?? "", UNITS[i]) || "—";
+const mv0 = (w: string, i: number) => { const v = R0.m?.[w]?.[i] ?? ""; return v === "" ? "—" : /^%/.test(UNITS[i]) ? v + "%" : v; };
+const sw = (i: number) => { const v = R0.s?.[LAST]?.[i]; return "width: " + (v == null ? 0 : v) + "%"; };
+const kind = (r: Row) => (r.k ? "City" : "Regency");
+const meta = JSON.stringify({ units: UNITS, waves: WAVES, parts: PARTS });
+---
+<div class="rcard" data-rcard={id} data-meta={meta}>
+  {picker && (
+    <div class="rc-pick">
+      <label for={id + "-find"}>Find your regency or city</label>
+      <input id={id + "-find"} type="search" list="rg-names" placeholder="Type a name" autocomplete="off" data-rc-find />
+    </div>
+  )}
+  <div aria-live="polite" data-rc-body>
+    <div class="rc-head">
+      <h3 class="rc-name" data-rc="name">{R0.n}</h3>
+      <span class="rc-sub" data-rc="sub">{kind(R0)} · {R0.p}</span>
+    </div>
+    <div class="rc-parts">
+      {PARTS.map((k) => (
+        <div class="rc-part">
+          <span class="rc-k"><i class={"sw-" + k}></i>{P[k].name}</span>
+          <div class="rc-bars">
+            {WAVES.map((w) => (
+              <div class="rc-bar"><span>{w}</span><span class="rc-track"><i class={(w === LAST ? "" : "old ") + "k-" + k} data-rc-bar={w + k} style={w0(w, k)}></i></span><span class="rc-v" data-rc-v={w + k}>{lab(w, k)}</span></div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+    <p class="rc-note">Each score runs from 0 to 100 and places the regency among all regencies and cities in both census years; the lighter bar is {FIRST}. The parts are not added up.</p>
+    {full && (
+      <div class="rc-meas">
+        {PARTS.map((k) => (
+          <div class="rc-col">
+            <h4><i class={"sw-" + k}></i>{P[k].name}</h4>
+            <dl>
+              {P[k].indicators.map((c: string) => { const i = IC.indexOf(c); return (
+                <div>
+                  <dt>{S.indicators[c].name}</dt>
+                  <dd>
+                    <span class="rc-mv"><span data-rc-m={String(i)}>{mv(LAST, i)}</span> <span class="old">{FIRST}: <span data-rc-m0={String(i)}>{mv0(FIRST, i)}</span></span></span>
+                    <span class="rc-track" title={"Scaled score, " + LAST}><i class={"k-" + k} data-rc-s={String(i)} style={sw(i)}></i></span>
+                  </dd>
+                </div>
+              ); })}
+            </dl>
+          </div>
+        ))}
+      </div>
+    )}
+    <p class="rc-ren"><span>{renLabel}</span> <b data-rc="ren">{R0.l[6] || "—"}</b></p>
+    <ul class="rc-notes" data-rc-notes>{R0.q.map((t) => <li>{t}</li>)}</ul>
+  </div>
+</div>
+
+<script>
+  // Fill the card from the data block (text only) when a regency is chosen anywhere on the page; a name typed in the
+  // card's own picker is announced the same way.
+  import { regencyData, findCode } from "../lib/rgdata.js";
+  interface Row { c: string; n: string; p: string; k: number; v: (number | null)[]; l: string[]; q: string[]; m?: Record<string, string[] | null>; s?: Record<string, (number | null)[] | null> }
+  for (const root of document.querySelectorAll<HTMLElement>("[data-rcard]")) {
+    const M = JSON.parse(root.dataset.meta || "{}");
+    const units: string[] = M.units ?? [], waves: string[] = M.waves ?? [], parts: string[] = M.parts ?? [];
+    const last = waves[waves.length - 1], first = waves[0];
+    const by: Map<string, Row> = regencyData().by;
+    const unit = (lab: string, u: string) => (!lab ? "—" : /^%/.test(u) ? lab + u : `${lab} ${u}`);
+    const set = (sel: string, text: string) => { const el = root.querySelector<HTMLElement>(sel); if (el) el.textContent = text; };
+    const fill = (code: string) => {
+      const r = by.get(code);
+      if (!r) return;
+      set('[data-rc="name"]', r.n);
+      set('[data-rc="sub"]', `${r.k ? "City" : "Regency"} · ${r.p}`);
+      waves.forEach((w, wi) => parts.forEach((k, ki) => {
+        const i = wi * 3 + ki, v = r.v[i];
+        const bar = root.querySelector<HTMLElement>(`[data-rc-bar="${w}${k}"]`);
+        if (bar) bar.style.width = `${v == null ? 0 : Math.max(0, Math.min(100, v))}%`;
+        set(`[data-rc-v="${w}${k}"]`, r.l[i] || "—");
+      }));
+      units.forEach((u, i) => {
+        set(`[data-rc-m="${i}"]`, unit(r.m?.[last]?.[i] ?? "", u));
+        const o = r.m?.[first]?.[i] ?? "";
+        set(`[data-rc-m0="${i}"]`, !o ? "—" : /^%/.test(u) ? o + "%" : o);
+        const s = root.querySelector<HTMLElement>(`[data-rc-s="${i}"]`);
+        if (s) s.style.width = `${r.s?.[last]?.[i] ?? 0}%`;
+      });
+      set('[data-rc="ren"]', r.l[6] || "—");
+      const notes = root.querySelector<HTMLElement>("[data-rc-notes]");
+      if (notes) {
+        notes.replaceChildren();
+        for (const t of r.q ?? []) { const li = document.createElement("li"); li.textContent = t; notes.appendChild(li); }
+      }
+    };
+    document.addEventListener("regency-select", (e) => fill(String((e as CustomEvent).detail ?? "")));
+    const input = root.querySelector<HTMLInputElement>("[data-rc-find]");
+    if (input) {
+      const go = (c: string | null) => { if (c) document.dispatchEvent(new CustomEvent("regency-select", { detail: c })); };
+      input.addEventListener("input", () => go(findCode(input.value)));
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const c = findCode(input.value, true); if (c) { go(c); const r = by.get(c); if (r) input.value = `${r.n}, ${r.p}`; } } });
+    }
+  }
+</script>

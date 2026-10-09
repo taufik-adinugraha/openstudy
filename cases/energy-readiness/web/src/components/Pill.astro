@@ -1,0 +1,7 @@
+---
+// A check's registered outcome as a pill: the word, an icon, and a border colour that repeats both.
+interface Props { status: string; words: { label: string; gloss: string } }
+const { status, words } = Astro.props;
+const ICON = { pass: "✓", fail: "✕", disclosed: "◐", pending: "…" };
+---
+<span class:list={["pill", status]} title={words.gloss}><span class="ic" aria-hidden="true">{ICON[status] ?? ""}</span>{words.label}</span>

@@ -1,0 +1,198 @@
+---
+// Every regency and city, one view at a time: pick a part (or renewable use in 2025) and a census year, and the map,
+// its key and the list beside it change together; type a name, or click one on the map or in the list, and the card
+// under the map (this component's child) shows it. The list is one part's own order, highest first, with no rank
+// numbers: no overall score or ranking exists (check 3 failed). Every class, label, order and key for the first view
+// is written here at build time, so the view reads in full without JavaScript; for the other views the script looks
+// up the bins and labels the page's data block (#rg-data) already holds.
+import { legend, fillOf } from "../lib/maps.js";
+import RegencyMap from "./RegencyMap.astro";
+interface State { id: string; part: string; wave: string; title: string; ramp: string; tab: string; note?: string }
+interface Row { c: string; n: string; p: string; v: (number | null)[]; l: string[]; b: number[]; x: string[] }
+interface Props {
+  rows: Row[]; states: State[]; initial: string; sel: string; edges: number[]; rbr: number[];
+  tabs: { id: string; label: string }[]; aria: string;
+}
+const { rows, states, initial, sel, edges, rbr, tabs, aria } = Astro.props;
+const I0 = Math.max(0, states.findIndex((s) => s.id === initial));
+const S0 = states[I0];
+const BY = new Map(rows.map((r) => [r.c, r]));
+const cls0 = (code: string) => { const r = BY.get(code); return r ? fillOf(r.b[I0], S0.ramp) : "f-na"; };
+const LEG = states.map((s) => ({ s, items: s.part === "R" ? legend(rbr, "a", (b: number) => `${b}%`) : legend(edges, s.ramp, (b: number) => String(b)) }));
+const waves = [...new Set(states.filter((s) => s.part !== "R").map((s) => s.wave))];
+const rWave = states.find((s) => s.part === "R")?.wave ?? "";
+// the first view's list: highest first, regencies without a value last, by name
+const sorted = [...rows].sort((a, b) => (b.v[I0] ?? -Infinity) - (a.v[I0] ?? -Infinity) || a.n.localeCompare(b.n));
+const barCls = (part: string, v: number | null) => (v == null ? "b-na" : `b-${part}`);
+const width = (v: number | null) => (v == null ? 0 : Math.max(0, Math.min(100, v)));
+const stateMeta = JSON.stringify(states.map((s) => ({ id: s.id, part: s.part, wave: s.wave, title: s.title, ramp: s.ramp })));
+---
+<div class="rx" data-rx data-states={stateMeta} data-part={S0.part} data-wave={S0.wave}>
+  <div class="rx-ctl">
+    <div class="rx-tabs" role="tablist" aria-label="What the map and the list show">
+      {tabs.map((t) => (
+        <button type="button" role="tab" id={"rx-tab-" + t.id} aria-selected={t.id === S0.part ? "true" : "false"} tabindex={t.id === S0.part ? "0" : "-1"}
+          aria-controls="rx-panel" data-part={t.id}><i class={"sw-" + t.id} aria-hidden="true"></i>{t.label}</button>
+      ))}
+    </div>
+    <div class="rx-year" role="group" aria-label="Census year">
+      <span class="rx-ylab" aria-hidden="true">Year</span>
+      {waves.map((w) => <button type="button" aria-pressed={w === S0.wave ? "true" : "false"} data-wave={w} disabled={S0.part === "R"}>{w}</button>)}
+      <button type="button" aria-pressed={S0.part === "R" ? "true" : "false"} data-wave-r disabled hidden={S0.part !== "R"}>{rWave}</button>
+    </div>
+    <div class="rx-find">
+      <label for="rx-search">Find</label>
+      <input id="rx-search" type="search" list="rg-names" placeholder="A regency or city" autocomplete="off" data-rx-search />
+    </div>
+  </div>
+  <div class="rx-body" id="rx-panel" role="tabpanel" aria-labelledby={"rx-tab-" + S0.part}>
+    <div class="rx-left">
+      <RegencyMap id="explorer" aria={aria} cls={cls0} live keys sel={sel}>
+        {LEG.map(({ s, items }, i) => (
+          <div class="lg" data-rx-legend={String(i)} hidden={i !== I0}>
+            <p class="lg-title">{s.title}</p>
+            <ul aria-label={"Colour key: " + s.title}>{items.map((it) => <li><i class={"sw " + it.cls}></i>{it.text}</li>)}</ul>
+            {s.note && <p class="lg-note">{s.note}</p>}
+          </div>
+        ))}
+      </RegencyMap>
+      <slot />
+    </div>
+    <div class="rx-side">
+      <p class="rx-lhead" data-rx-lhead>{S0.title}: highest first</p>
+      <div class="rx-scroll">
+        <ul class="rx-list" aria-label={S0.title + ", every regency and city, highest first"} data-rx-list>
+          {sorted.map((r) => (
+            <li data-code={r.c} class={r.c === sel ? "sel" : undefined} style={"--w: " + width(r.v[I0]).toFixed(1) + "%"}>
+              <button type="button" class="rx-row">
+                <span class="rx-name">{r.n}</span><span class="rx-bar"><i class={barCls(S0.part, r.v[I0])}></i></span><span class="rx-val">{r.l[I0] || "—"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Views: swap fills, tooltips, the key, the list's order, bars and labels from the page's data block. A choice
+  // (map, list or search) is announced to the page as "regency-select", so the card and the dot strips follow.
+  import { regencyData, findCode } from "../lib/rgdata.js";
+  interface Row { c: string; n: string; p: string; v: (number | null)[]; l: string[]; b: number[]; x: string[] }
+  interface St { id: string; part: string; wave: string; title: string; ramp: string }
+  for (const root of document.querySelectorAll<HTMLElement>("[data-rx]")) {
+    const states: St[] = JSON.parse(root.dataset.states || "[]");
+    const by: Map<string, Row> = regencyData().by;
+    const svg = root.querySelector<SVGSVGElement>(".rmap-svg");
+    const uses = [...root.querySelectorAll<SVGElement>("use.rg")];
+    const dots = [...root.querySelectorAll<SVGElement>(".rg-dot")];
+    const hits = [...root.querySelectorAll<SVGCircleElement>(".rg-hit")];
+    const small = new Map(hits.map((h) => [h.dataset.code ?? "", [h.getAttribute("cx"), h.getAttribute("cy")]]));
+    const hl = root.querySelector<SVGElement>("[data-hl]");
+    const hlRing = root.querySelector<SVGElement>("[data-hl-ring]");
+    const selUse = root.querySelector<SVGElement>("[data-sel]");
+    const selRing = root.querySelector<SVGElement>("[data-sel-ring]");
+    const list = root.querySelector<HTMLUListElement>("[data-rx-list]");
+    const scroller = root.querySelector<HTMLElement>(".rx-scroll");
+    const lhead = root.querySelector<HTMLElement>("[data-rx-lhead]");
+    const legends = [...root.querySelectorAll<HTMLElement>("[data-rx-legend]")];
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const years = [...root.querySelectorAll<HTMLButtonElement>("[data-wave]")];
+    const yearR = root.querySelector<HTMLButtonElement>("[data-wave-r]");
+    const panel = root.querySelector<HTMLElement>("[role=tabpanel]");
+    const search = root.querySelector<HTMLInputElement>("[data-rx-search]");
+    let part = root.dataset.part || "A", wave = root.dataset.wave || "2024", chosen = list?.querySelector<HTMLElement>("li.sel")?.dataset.code ?? "";
+    const idx = () => Math.max(0, states.findIndex((s) => s.part === part && (part === "R" || s.wave === wave)));
+    const tipOf = (r: Row, i: number) => `${r.n}, ${r.p}\n${states[i].title}: ${r.l[i] || "no data: " + r.x[i]}`;
+    const fillCls = (r: Row | undefined, i: number) => (r && r.b[i] ? `f-${states[i].ramp}-${r.b[i]}` : "f-na");
+    const reveal = (code: string) => {
+      const li = list?.querySelector<HTMLElement>(`li[data-code="${code}"]`);
+      if (!li || !scroller || scroller.scrollHeight <= scroller.clientHeight) return;
+      const top = li.offsetTop - scroller.offsetTop, h = scroller.clientHeight;
+      if (top < scroller.scrollTop || top + li.offsetHeight > scroller.scrollTop + h) scroller.scrollTop = Math.max(0, top - h / 3);
+    };
+    const apply = () => {
+      const i = idx(), st = states[i];
+      root.dataset.part = part; root.dataset.wave = wave;
+      for (const u of uses) {
+        const r = by.get(u.dataset.code ?? "");
+        u.setAttribute("class", `rg ${fillCls(r, i)}`);
+        if (r && !small.has(r.c)) u.setAttribute("data-tip", tipOf(r, i));
+      }
+      for (const d of dots) d.setAttribute("class", `rg-dot ${fillCls(by.get(d.dataset.code ?? ""), i)}`);
+      for (const h of hits) { const r = by.get(h.dataset.code ?? ""); if (r) h.setAttribute("data-tip", tipOf(r, i)); }
+      legends.forEach((l, j) => { l.hidden = j !== i; });
+      svg?.setAttribute("aria-label", `Map of Indonesia's regencies and cities: ${st.title}. Arrow keys read each one.`);
+      for (const t of tabs) {
+        const on = t.dataset.part === part;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        if (on && panel) panel.setAttribute("aria-labelledby", t.id);
+      }
+      for (const y of years) { y.disabled = part === "R"; y.setAttribute("aria-pressed", part !== "R" && y.dataset.wave === wave ? "true" : "false"); }
+      if (yearR) { yearR.hidden = part !== "R"; yearR.setAttribute("aria-pressed", part === "R" ? "true" : "false"); }
+      if (lhead) lhead.textContent = `${st.title}: highest first`;
+      if (list) {
+        list.setAttribute("aria-label", `${st.title}, every regency and city, highest first`);
+        const items = [...list.children] as HTMLElement[];
+        const val = (li: HTMLElement) => by.get(li.dataset.code ?? "")?.v[i] ?? null;
+        items.sort((a, b) => ((val(b) ?? -Infinity) - (val(a) ?? -Infinity)) || (by.get(a.dataset.code ?? "")?.n ?? "").localeCompare(by.get(b.dataset.code ?? "")?.n ?? ""));
+        for (const li of items) {
+          const r = by.get(li.dataset.code ?? ""), v = r?.v[i] ?? null;
+          li.style.setProperty("--w", `${v == null ? 0 : Math.max(0, Math.min(100, v)).toFixed(1)}%`);
+          const bar = li.querySelector(".rx-bar i");
+          if (bar) bar.className = v == null ? "b-na" : `b-${st.part}`;
+          const lab = li.querySelector(".rx-val");
+          if (lab) lab.textContent = r?.l[i] || "—";
+          list.appendChild(li);
+        }
+        if (scroller) scroller.scrollTop = 0;
+      }
+    };
+    const place = (useEl: SVGElement | null, ring: SVGElement | null, code: string | null) => {
+      const sm = code ? small.get(code) : null;
+      if (useEl) { if (code && !sm) useEl.setAttribute("href", `#r${code}`); else useEl.removeAttribute("href"); }
+      if (ring) { ring.setAttribute("cx", sm?.[0] ?? "-50"); ring.setAttribute("cy", sm?.[1] ?? "-50"); }
+    };
+    const mark = (code: string | null) => {
+      place(hl, hlRing, code);
+      for (const li of list?.children ?? []) (li as HTMLElement).classList.toggle("hl", !!code && (li as HTMLElement).dataset.code === code);
+    };
+    const select = (code: string) => { if (by.has(code)) document.dispatchEvent(new CustomEvent("regency-select", { detail: code })); };
+    document.addEventListener("regency-select", (e) => {
+      const code = String((e as CustomEvent).detail ?? "");
+      const r = by.get(code);
+      if (!r) return;
+      chosen = code;
+      place(selUse, selRing, code);
+      for (const li of list?.children ?? []) (li as HTMLElement).classList.toggle("sel", (li as HTMLElement).dataset.code === code);
+      reveal(code);
+      if (search && document.activeElement !== search) search.value = `${r.n}, ${r.p}`;
+    });
+    const codeOf = (e: Event) => ((e.target as Element | null)?.closest?.("[data-code]") as HTMLElement | null)?.dataset.code ?? null;
+    root.addEventListener("pointerover", (e) => mark(codeOf(e)));
+    root.addEventListener("pointerleave", () => mark(null));
+    root.addEventListener("focusin", (e) => mark(codeOf(e)));
+    root.addEventListener("click", (e) => { const c = codeOf(e); if (c) select(c); });
+    tabs.forEach((t, j) => {
+      t.addEventListener("click", () => { part = t.dataset.part || part; apply(); });
+      t.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        const n = tabs[(j + d + tabs.length) % tabs.length];
+        n.focus(); part = n.dataset.part || part; apply();
+      });
+    });
+    for (const y of years) y.addEventListener("click", () => { if (part === "R") return; wave = y.dataset.wave || wave; apply(); });
+    // search: an exact pick from the list selects at once; Enter takes the first name that contains what was typed
+    search?.addEventListener("input", () => { const c = findCode(search.value); if (c) select(c); });
+    search?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const c = findCode(search.value, true); if (c) { select(c); search.value = `${by.get(c)?.n}, ${by.get(c)?.p}`; } } });
+    // a link elsewhere on the page can open a view: <a href="#map" data-rx-view="R">
+    for (const a of document.querySelectorAll<HTMLAnchorElement>("[data-rx-view]")) {
+      a.addEventListener("click", () => { part = a.dataset.rxView || part; apply(); });
+    }
+    apply();
+  }
+</script>

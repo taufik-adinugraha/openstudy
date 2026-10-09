@@ -1,0 +1,161 @@
+---
+// The three parts side by side: one strip per part, one dot per regency or city at its 2024 score (0 to 100), each
+// strip in its part's colour, the dots spread up and down a little so they can be told apart. One regency is
+// followed across the three strips by a line through its three dots: where the line zigzags, the regency is strong
+// on one part and weak on another. Hover finds the nearest dot and follows that regency too, and on the dashboard a
+// regency chosen anywhere on the page is followed here. Positions are written at build time from the page's rows;
+// the script only moves the line and writes the tooltip from the page's data block. The SVG has no viewBox: x is in
+// per cent of the width and y in pixels, so dots stay round and labels stay readable at every width.
+import { PARTS } from "../lib/defs.js";
+interface Row { c: string; n: string; p: string; v: (number | null)[]; l: string[] }
+interface Props { id: string; rows: Row[]; S: any; sel: string; interactive?: boolean; aria: string; year: string; caption?: string }
+const { id, rows, S, sel, interactive = false, aria, year, caption = "Followed" } = Astro.props;
+const P = S.parts;
+// the 2024 parts are views 3, 4 and 5 in the data block
+const AT = { A: 3, B: 4, C: 5 };
+const R = rows.filter((r) => PARTS.every((k) => r.v[AT[k]] != null));
+const PAD = 1.2, SPAN = 100 - 2 * PAD;
+const xp = (v) => +(PAD + (v * SPAN) / 100).toFixed(1);
+const GAP = 86, LAB = 14, TOP = 24, BH = 50;
+const H = TOP + 2 * GAP + BH + 34;
+const AXIS = TOP + 2 * GAP + BH + 10;
+// a steady pseudo-random spread for each regency, from its code, so the dots sit the same way on every build
+const jit = (code, k) => { let h = 2166136261; for (const ch of code + k) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
+const yOf = (code, i) => Math.round(TOP + i * GAP + 4 + jit(code, PARTS[i]) * (BH - 8));
+const TICKS = [0, 50, 100];
+const S0 = R.find((r) => r.c === sel);
+const pos0 = S0 ? PARTS.map((k, i) => [xp(S0.v[AT[k]]), yOf(S0.c, i)]) : null;
+const SHORT = Object.fromEntries(PARTS.map((k) => [k, P[k].short]));
+const line = (r) => (r ? PARTS.map((k) => `${P[k].short} ${r.l[AT[k]]}`).join(", ") : "");
+const meta = JSON.stringify({ short: SHORT, at: AT, interactive, caption, year });
+---
+<figure class="strips" data-strips={id} data-meta={meta}>
+  <svg class="st-svg" width="100%" height={H} role="img" aria-label={aria} tabindex="0" data-own-keys>
+    {PARTS.map((k, i) => (
+      <g>
+        <line class="st-axis" x1={PAD + "%"} x2={100 - PAD + "%"} y1={TOP + i * GAP + BH + 2} y2={TOP + i * GAP + BH + 2} />
+        <g class={"st-dots k-" + k} data-part={k} data-codes={R.map((r) => r.c).join(",")}>
+          {R.map((r) => <circle cx={xp(r.v[AT[k]]) + "%"} cy={yOf(r.c, i)} r="3.2" />)}
+        </g>
+      </g>
+    ))}
+    {TICKS.map((t, j) => <text class="st-tick" x={xp(t) + "%"} y={AXIS + 14} text-anchor={j === 0 ? "start" : j === TICKS.length - 1 ? "end" : "middle"}>{t}</text>)}
+    <g class="st-sel" data-st-sel visibility={pos0 ? "visible" : "hidden"}>
+      {[0, 1].map((j) => <line class="st-link halo" x1={(pos0?.[j][0] ?? 0) + "%"} y1={pos0?.[j][1] ?? 0} x2={(pos0?.[j + 1][0] ?? 0) + "%"} y2={pos0?.[j + 1][1] ?? 0} />)}
+      {[0, 1].map((j) => <line class="st-link" x1={(pos0?.[j][0] ?? 0) + "%"} y1={pos0?.[j][1] ?? 0} x2={(pos0?.[j + 1][0] ?? 0) + "%"} y2={pos0?.[j + 1][1] ?? 0} />)}
+      {[0, 1, 2].map((j) => <circle class="st-ring" cx={(pos0?.[j][0] ?? 0) + "%"} cy={pos0?.[j][1] ?? 0} r="5.5" />)}
+    </g>
+    <g class="st-hover" data-st-hover visibility="hidden">
+      {[0, 1].map(() => <line class="st-link halo" />)}
+      {[0, 1].map(() => <line class="st-link" />)}
+      {[0, 1, 2].map(() => <circle class="st-ring" r="5.5" />)}
+    </g>
+    {PARTS.map((k, i) => <rect class="st-kbg" x="-2" y={i * GAP + LAB - 12} width={[...P[k].name].length * 7.8 + 8} height="17" rx="3" />)}
+    {PARTS.map((k, i) => <text class="st-k" x="0" y={i * GAP + LAB}>{P[k].name}</text>)}
+  </svg>
+  <p class="st-caption" aria-live="polite" data-st-cap>{S0 ? <>{caption}: <b>{S0.n}</b>, {S0.p}: {line(S0)} (scores from 0 to 100, {year}).</> : null}</p>
+  <slot />
+</figure>
+
+<script>
+  // Nearest dot under the pointer, the line through one regency's three dots, and keys: Left and Right move along a
+  // strip in the order of its scores, Up and Down change strip, Enter chooses the regency (on the dashboard).
+  import { showTip, hideTip } from "../lib/tip.js";
+  import { regencyData } from "../lib/rgdata.js";
+  interface Row { c: string; n: string; p: string; v: (number | null)[]; l: string[] }
+  for (const fig of document.querySelectorAll<HTMLElement>("[data-strips]")) {
+    const M = JSON.parse(fig.dataset.meta || "{}");
+    const svg = fig.querySelector<SVGSVGElement>("svg")!;
+    const cap = fig.querySelector<HTMLElement>("[data-st-cap]");
+    const by: Map<string, Row> = regencyData().by;
+    const bands = [...fig.querySelectorAll<SVGGElement>("g.st-dots")];
+    const parts = bands.map((b) => b.dataset.part || "");
+    // every regency's three positions: x in per cent, y in pixels
+    const pos = new Map<string, [number, number][]>();
+    const order: string[][] = [];
+    bands.forEach((b, i) => {
+      const codes = (b.dataset.codes || "").split(",");
+      const dots = [...b.querySelectorAll("circle")];
+      codes.forEach((c, j) => {
+        const p = pos.get(c) ?? [];
+        p[i] = [parseFloat(dots[j].getAttribute("cx") || "0"), parseFloat(dots[j].getAttribute("cy") || "0")];
+        pos.set(c, p);
+      });
+      order[i] = [...codes].sort((a, b2) => (pos.get(a)![i][0] - pos.get(b2)![i][0]) || a.localeCompare(b2));
+    });
+    const text = (code: string) => {
+      const r = by.get(code);
+      if (!r) return "";
+      return `${r.n}, ${r.p}\n${parts.map((k) => `${M.short[k]} ${r.l[M.at[k]]}`).join(" · ")}`;
+    };
+    const draw = (g: SVGGElement | null, code: string | null) => {
+      if (!g) return;
+      const p = code ? pos.get(code) : null;
+      if (!p) { g.setAttribute("visibility", "hidden"); return; }
+      const lines = [...g.querySelectorAll("line")], rings = [...g.querySelectorAll("circle")];
+      lines.forEach((ln, i) => { const j = i % 2; ln.setAttribute("x1", `${p[j][0]}%`); ln.setAttribute("y1", String(p[j][1])); ln.setAttribute("x2", `${p[j + 1][0]}%`); ln.setAttribute("y2", String(p[j + 1][1])); });
+      rings.forEach((c, i) => { c.setAttribute("cx", `${p[i][0]}%`); c.setAttribute("cy", String(p[i][1])); });
+      g.setAttribute("visibility", "visible");
+    };
+    const selG = fig.querySelector<SVGGElement>("[data-st-sel]");
+    const hovG = fig.querySelector<SVGGElement>("[data-st-hover]");
+    let hover: string | null = null, kb: [number, number] | null = null;
+    const caption = (code: string) => {
+      const r = by.get(code);
+      if (!r || !cap) return;
+      cap.replaceChildren(`${M.caption}: `);
+      const b = document.createElement("b"); b.textContent = r.n; cap.appendChild(b);
+      cap.append(`, ${r.p}: ${parts.map((k) => `${M.short[k]} ${r.l[M.at[k]]}`).join(", ")} (scores from 0 to 100, ${M.year}).`);
+    };
+    const near = (ev: PointerEvent) => {
+      const rect = svg.getBoundingClientRect();
+      const px = ev.clientX - rect.left, py = ev.clientY - rect.top;
+      let best: string | null = null, bd = 196;
+      bands.forEach((_, i) => {
+        for (const [c, p] of pos) {
+          const q = p[i]; if (!q) continue;
+          const dx = (q[0] / 100) * rect.width - px, dy = q[1] - py, d = dx * dx + dy * dy;
+          if (d < bd) { bd = d; best = c; }
+        }
+      });
+      return { best, x: ev.clientX, y: ev.clientY };
+    };
+    svg.addEventListener("pointermove", (ev) => {
+      const { best, x, y } = near(ev);
+      hover = best;
+      if (best) { draw(hovG, best); showTip(text(best), x, y); svg.style.cursor = M.interactive ? "pointer" : "crosshair"; }
+      else { draw(hovG, null); hideTip(); svg.style.cursor = ""; }
+    });
+    svg.addEventListener("pointerleave", () => { hover = null; draw(hovG, null); hideTip(); });
+    svg.addEventListener("click", () => { if (M.interactive && hover) document.dispatchEvent(new CustomEvent("regency-select", { detail: hover })); });
+    document.addEventListener("regency-select", (e) => {
+      const code = String((e as CustomEvent).detail ?? "");
+      if (!pos.has(code)) return;
+      draw(selG, code); caption(code);
+    });
+    const kbShow = () => {
+      if (!kb) return;
+      const code = order[kb[0]][kb[1]];
+      draw(hovG, code);
+      const rect = svg.getBoundingClientRect(), p = pos.get(code)![kb[0]];
+      showTip(text(code), rect.left + (p[0] / 100) * rect.width, rect.top + p[1]);
+    };
+    svg.addEventListener("keydown", (e) => {
+      const k = e.key;
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Enter", "Escape"].includes(k)) return;
+      e.preventDefault();
+      if (k === "Escape") { kb = null; draw(hovG, null); hideTip(); return; }
+      if (!kb) { kb = [0, 0]; kbShow(); return; }
+      const code = order[kb[0]][kb[1]];
+      if (k === "Enter") { if (M.interactive) document.dispatchEvent(new CustomEvent("regency-select", { detail: code })); return; }
+      if (k === "ArrowUp" || k === "ArrowDown") {
+        const b = (kb[0] + (k === "ArrowDown" ? 1 : bands.length - 1)) % bands.length;
+        kb = [b, order[b].indexOf(code)];
+      } else if (k === "Home") kb[1] = 0;
+      else if (k === "End") kb[1] = order[kb[0]].length - 1;
+      else kb[1] = Math.max(0, Math.min(order[kb[0]].length - 1, kb[1] + (k === "ArrowRight" ? 1 : -1)));
+      kbShow();
+    });
+    svg.addEventListener("blur", () => { kb = null; draw(hovG, null); hideTip(); });
+  }
+</script>

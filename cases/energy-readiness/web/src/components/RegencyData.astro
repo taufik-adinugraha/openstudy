@@ -1,0 +1,14 @@
+---
+// The page's one data block: every regency and city with its part scores in each census year and its renewable use
+// in 2025, each value with its colour bin, its printed label and, where missing, the plain reason the records give;
+// with `full`, also the measures and scaled values the card shows and the card's notes. The maps, the list, the card
+// and the dot strips read it, so a choice made in one shows in all. Built at build time (lib/regions.js); a script
+// only looks things up in it (lib/rgdata.js unpacks it). The datalist gives every regency to the pickers, by name
+// and province.
+import { jsonBlock, pack } from "../lib/regions.js";
+interface Props { rows: any[]; states: any[] }
+const { rows, states } = Astro.props;
+const names = [...rows].sort((a, b) => a.n.localeCompare(b.n));
+---
+<script type="application/json" is:inline id="rg-data" set:html={jsonBlock(pack(rows, states))}></script>
+<datalist id="rg-names">{names.map((r) => <option value={r.n + ", " + r.p} />)}</datalist>

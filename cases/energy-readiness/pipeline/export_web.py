@@ -89,6 +89,7 @@ CHECK_NAMES = {g["id"]: g["name"] for g in config.GATES}
 # Frozen texts keep their codes and file names; readers get words. Each substitution refuses to run if its frozen
 # string is missing, so a later edit of the frozen text cannot silently drop it.
 READER_SUBS = [
+    ("D6", "before the freeze", "before the inputs were fingerprinted"),
     ("D5", "for the two years in config.AUDIT_YEARS", "for the two years before each census (2020 and 2021; 2023 and "
                                                       "2024)"),
     ("D10", " (config.CELIOS_SET)", ""),
@@ -97,7 +98,17 @@ READER_SUBS = [
 AMENDMENT_SUBS = [
     ("A5", " The loader records every book found, read or missing (podes_readers.json).",
      " Every book found, read or missing is recorded."),
+    ("A5", "Check R-1 compares", "R-1 compares"),
+    ("A7", "Written after the readers reported that", "Written after the books were read and showed that"),
+    ("A7", "one province's misprint would remove", "one province's disagreement would remove"),
+    ("A8", "and the reader confirms the year from the book's running heads and refuses a mismatch",
+     "and the year is confirmed from the book's running heads; a book whose heads name another year is not used"),
+    ("A8", "Written after the readers found the two books", "Written after the two books were found"),
 ]
+# Reasons an indicator was left out of the index, in reader words where the registered wording is a note to ourselves
+LEFT_OUT_SHOWN = {"SKTM poverty letters": "its direction is unclear: more letters can mean more poor households or "
+                                          "better access to support",
+                  "resource potential": "it is an opportunity, not readiness; CELIOS leaves it out too"}
 FREEZE_NOTES = ["Fixed after every input was loaded and its coverage recorded, before any check or index value was "
                 "computed."]
 
@@ -139,7 +150,14 @@ def _codes(text: str, amendments: bool = False) -> str:
     by number, the comparisons by what they compare, indicators by their names."""
     text = re.sub(r"\bR-(\d)'s\b", r"check \1's", text)
     text = re.sub(r"\bR-(\d) to R-(\d)\b", r"checks \1 to \2", text)
-    text = re.sub(r"\bR-(\d)\b", lambda m: f"check {m.group(1)} (“{CHECK_NAMES[m.group(0)]}”)", text)
+    named = set()
+
+    def name_once(m):          # a check's name at its first mention in a text, its number after that
+        if m.group(0) in named:
+            return f"check {m.group(1)}"
+        named.add(m.group(0))
+        return f"check {m.group(1)} (“{CHECK_NAMES[m.group(0)]}”)"
+    text = re.sub(r"\bR-(\d)\b", name_once, text)
     text = text.replace("D-1", "the comparison with CELIOS's province scores")
     text = text.replace("D-2", "the comparison with the energy case")
     text = text.replace("D-3", "the comparison of change")
@@ -293,7 +311,7 @@ def article_base(stats: dict, checks: list, after: dict) -> dict:
                   for p in config.PILLARS},
         "dropped": {k: {"registered": config.PILLARS[k[0]]["indicators"][k], "by": _codes(f"A{a[1:]}", amendments=True)}
                     for k, a in config.DROPPED.items()},
-        "left_out_of_index": config.LEFT_OUT,
+        "left_out_of_index": {k: LEFT_OUT_SHOWN.get(k, v) for k, v in config.LEFT_OUT.items()},
         "overall_rule": "the mean of the three parts, equal weights; shown, with a ranking, only if check 3 passed",
         "winsor": list(config.WINSOR),
         "r1": {"left_out": after["left_out"], "n_tables": by["R-1"]["numbers"]["n_tables"],

@@ -1,0 +1,809 @@
+---
+// Ready for the Energy Transition?: the dashboard. Which of Indonesia's regencies and cities are ready for the energy
+// transition, part by part: the lead and five headline tiles, the opening map of the three parts and the regencies
+// that are strong on one and weak on another, a map of every regency to explore by part and year with a card for any
+// one, the three parts side by side as dot strips, readiness against renewable use in 2025, the comparison with
+// CELIOS's index, the six checks against their pass marks, and the data and method.
+//
+// Every figure, outcome word and fixed sentence comes from the records in web/src/data/*.json; nothing on this page
+// is typed. No overall score and no ranking of regencies appears anywhere: check 3 failed. Measurement only: a low
+// score marks a need, not a failing, and no sentence says a regency, a government, an agency or CELIOS did wrong.
+import "../styles/tokens.css";
+import "../styles/case.css";
+import OPS from "../data/operational.json";
+import { glossaryFor } from "../data/glossary.js";
+import { caseGlossaryFor } from "../data/glossary_case.js";
+import __src from "./index.astro?raw";
+import __hero from "../components/PartsHero.astro?raw";
+import S from "../data/summary.json";
+import C from "../data/checks.json";
+import R from "../data/regencies.json";
+import AR from "../data/article.json";
+import H from "../data/hero.json";
+import Pill from "../components/Pill.astro";
+import RegencyDefs from "../components/RegencyDefs.astro";
+import RegencyData from "../components/RegencyData.astro";
+import RegencyMap from "../components/RegencyMap.astro";
+import PartsHero from "../components/PartsHero.astro";
+import RegencyExplorer from "../components/RegencyExplorer.astro";
+import RegencyCard from "../components/RegencyCard.astro";
+import PartStrips from "../components/PartStrips.astro";
+import { bullet, refbars, dumbbell, stack, hbars } from "../lib/charts.js";
+import { f, pc, int, rho, word, Word, join, cap, tlabel, ruleFig, nth } from "../lib/fmt.js";
+import { PARTS, PCLS, RAMP, STATUS_WORD, ICON, byCode } from "../lib/defs.js";
+import { needed, found, context, altShort, rho3 } from "../lib/checks.js";
+import { credits } from "../lib/credits.js";
+import { rgRows, STATES } from "../lib/regions.js";
+import { ladderBreaks } from "../lib/maps.js";
+
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const L = S.lead;
+const N = L.numbers;
+const DESC = L.answer;
+const P = S.parts;
+const A = S.after ?? {};
+const lc = (s) => String(s ?? "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase());
+const CK = Object.fromEntries(C.map((c) => [c.number, c]));
+const RR = Object.fromEntries(AR.rules_registered.map((r) => [r.number, r]));
+const TH = (n) => RR[n]?.threshold ?? {};
+const DEC = Object.fromEntries(AR.decisions.map((d) => [d.label, d]));
+const SRCS = Object.fromEntries(AR.sources.map((s) => [s.id, s]));
+const W8 = (c) => ({ label: STATUS_WORD[c.status] ?? c.words, gloss: c.verdict ?? "" });
+const cred = (ids) => credits(AR.sources, ids);
+const passed = C.filter((c) => c.status === "pass"), failed = C.filter((c) => c.status === "fail");
+const WAVES = S.waves.map(String);
+const Y24 = String(H.year), YR = String(S.check_wave);
+const E = H.edges;
+const WIN = AR.winsor;
+const lowCap = nth(WIN[0] * 100), highCap = nth(WIN[1] * 100);
+const COV = A.coverage ?? {};
+
+// the sections, for the chips that follow the reader down the page
+const SECTIONS = [["map", "Map"], ["parts", "Three parts"], ["renewables", "Renewables"], ["celios", "CELIOS"], ["checks", "Checks"], ["method", "Data and method"]];
+
+// ── every regency: the data block, the explorer's views and the card ────────────────────────────────────────────
+const RBR = ladderBreaks(R.map((r) => (r.renewables_2025 == null ? null : r.renewables_2025 * 100)).filter((v) => v != null && v > 0));
+const minInd = ruleFig(DEC["Decision 7"]?.text, /when at least (\w+) are present/) ?? "two";
+const ROWS = rgRows(R, S, { edges: E, rbr: RBR, full: true, minInd });
+const renWhat = ruleFig(DEC["Decision 12"]?.text, /renewable energy \(([^)]+)\)/);
+const partNote = `Each measure is scaled from 0 to 100 between the ${lowCap} and ${highCap} percentiles of all regencies' values in ${join(WAVES)}; a part's score is the mean of its measures.`;
+const renNote = `The share of a regency's villages using new and renewable energy${renWhat ? ` (${renWhat})` : ""}, in BPS's ${YR} census update. It is what check 6 compared readiness with, not a part of readiness.`;
+const STATE_META = STATES.map((st) => ({ ...st,
+  title: st.part === "R" ? `Villages using renewable energy, ${st.wave}` : `${P[st.part].name}, ${st.wave}`,
+  ramp: st.part === "R" ? "a" : RAMP[st.part], tab: st.part, note: st.part === "R" ? renNote : partNote }));
+const TABS = [...PARTS.map((k) => ({ id: k, label: P[k].name })), { id: "R", label: `Renewable use, ${YR}` }];
+const SEL = H.examples?.[0]?.code ?? ROWS[0].c;
+const exAria = `Map of Indonesia's ${int(N.regencies)} regencies and cities, each shaded by the part and year chosen above it. Arrow keys read each one.`;
+
+// ── the headline tiles ──────────────────────────────────────────────────────────────────────────────────────────
+const SPLIT = A.parts?.split_2024 ?? {};
+const splitSet = new Set(SPLIT.codes ?? H.split ?? []);
+const splitCls = (code) => (splitSet.has(code) ? "f-on" : (H.bins[code] ?? [0]).every((b) => !b) ? "f-na" : "f-off");
+const C2 = CK[2], C3 = CK[3], C6 = CK[6];
+const pct = (v, lo = 0, hi = 1) => `${(Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 100).toFixed(1)}%`;
+
+// ── the three parts side by side ─────────────────────────────────────────────────────────────────────────────────
+const PAIRS = [["A", "B"], ["A", "C"], ["B", "C"]];
+const PW = A.parts ?? {};
+const pairName = (a, b) => `${P[a].short} and ${P[b].short}`;
+const EXAMPLES = (H.examples ?? []).slice(0, 4);
+const atHighC = SPLIT.at_highest?.C;
+const topList = (k) => S.top[k].map((t) => ({ ...t, label: `${t.name}, ${t.province_name}` }));
+const stripsAria = `Three strips of dots, one per part, each dot a regency or city at its ${Y24} score from 0 to 100; a line follows one regency across the three. Arrow keys move along a strip, up and down change strip.`;
+
+// ── renewables ───────────────────────────────────────────────────────────────────────────────────────────────────
+const RBP = A.renewables_by_part ?? {};
+const R25 = A.renewables_2025 ?? {};
+const th6 = TH(6).rho;
+const renRows = PARTS.map((k) => ({ label: P[k].name, v: RBP[k]?.rho, cls: PCLS[k],
+  tip: `${P[k].name}, ${WAVES[0]}\nrank correlation with renewable use in ${YR}: ${rho(RBP[k]?.rho)}, across ${int(RBP[k]?.n)} regencies` }));
+const renAria = `Rank correlation between each part in ${WAVES[0]} and the share of villages using renewable energy in ${YR}, with check 6's pass mark for comparison`;
+const renW = refbars(renRows, { W: 560, lw: 180, r: 44, rh: 40, bh: 18, xmin: 0, xmax: 1, tickValues: [0, 0.25, 0.5, 0.75, 1], ref: th6, refLabel: `${rho(th6)}: check 6's pass mark, set for readiness as a whole`, fmt: rho, axis: "rank correlation, from 0 (no relation) to 1 (the same order)", aria: renAria });
+const renN = refbars(renRows.map((r, i) => ({ ...r, label: P[PARTS[i]].short })), { W: 360, lw: 96, r: 40, xmin: 0, xmax: 1, tickValues: [0, 0.5, 1], ref: th6, refLabel: `check 6's mark, ${rho(th6)}`, fmt: rho, small: true, aria: renAria });
+
+// ── CELIOS ───────────────────────────────────────────────────────────────────────────────────────────────────────
+const D = S.descriptive ?? {};
+const D1 = D.d1 ?? {};
+const dyrs = Object.keys(D1).sort();
+const d1Rows = PARTS.map((k) => ({ label: P[k].name, a: D1[dyrs[0]]?.[k]?.rho, b: D1[dyrs[dyrs.length - 1]]?.[k]?.rho, cls: PCLS[k],
+  lab: `${rho(D1[dyrs[0]]?.[k]?.rho)} → ${rho(D1[dyrs[dyrs.length - 1]]?.[k]?.rho)}`,
+  tip: `${P[k].name}\n${dyrs.map((y) => `${y}: ${rho(D1[y]?.[k]?.rho)} across ${D1[y]?.[k]?.n} provinces`).join("\n")}` }));
+const d1Aria = `Rank correlation between each part and CELIOS's province scores, ${dyrs[0]} (open dot) and ${dyrs[dyrs.length - 1]} (filled dot)`;
+const d1W = dumbbell(d1Rows, { W: 560, lw: 180, r: 100, rh: 36, xmin: 0, xmax: 1, tickValues: [0, 0.25, 0.5, 0.75, 1], fmt: rho, label: true, axis: "rank correlation with CELIOS, by province", aria: d1Aria });
+const d1N = dumbbell(d1Rows.map((r, i) => ({ ...r, label: P[PARTS[i]].short, lab: rho(r.b) })), { W: 360, lw: 96, r: 40, xmin: 0, xmax: 1, tickValues: [0, 0.5, 1], fmt: rho, label: true, small: true, aria: d1Aria });
+const dN = dyrs.map((y) => D1[y]?.A?.n);
+
+// ── the six checks, each against its pass mark ───────────────────────────────────────────────────────────────────
+const rhoAx = { min: 0, max: 1, fmt: rho };
+const n1 = CK[1].numbers, n2 = C2.numbers, n3 = C3.numbers, n5 = CK[5].numbers;
+const alts = AR.r3?.alternatives ?? [];
+const BUL = {
+  1: { o: { min: 0, max: n1.n_tables, fmt: (v) => f(v, 0) }, rows: [{ title: "Tables that add up", v: n1.n_tables - n1.n_failed, lab: `${n1.n_tables - n1.n_failed} of ${n1.n_tables}`, ref: n1.n_tables, dir: ">=", status: CK[1].status }] },
+  2: { o: rhoAx, rows: WAVES.map((y) => ({ label: y, title: `Rank correlation with CELIOS, ${y}`, v: n2[`rho_${y}`], ref: TH(2).rho, dir: ">=", status: n2[`rho_${y}`] >= TH(2).rho ? "pass" : "fail" })) },
+  3: { o: { min: 0.5, max: 1, fmt: (v) => f(v, 2) }, rows: [{ title: "Weakest alternative", v: n3.weakest_rho, lab: rho3(n3.weakest_rho), ref: TH(3).rho, dir: ">=", status: C3.status,
+    others: alts.filter((a) => a.id !== n3.weakest).map((a) => ({ v: a.rho, label: a.name })) }] },
+  4: { o: rhoAx, rows: [{ title: "Rank correlation, 2021 with 2024", v: CK[4].numbers.rho, ref: TH(4).rho, dir: ">=", status: CK[4].status }] },
+  5: { o: { min: -1, max: 1, fmt: rho }, rows: [
+    { label: "street lighting", title: "Street lighting", v: n5.rho_lighting, ref: TH(5).rho_lighting, dir: ">=", status: n5.rho_lighting >= TH(5).rho_lighting ? "pass" : "fail" },
+    { label: "electricity", title: "Electricity", v: n5.rho_electricity, ref: TH(5).rho_electricity, dir: "<=", status: n5.rho_electricity <= TH(5).rho_electricity ? "pass" : "fail" }] },
+  6: { o: rhoAx, rows: [{ title: "Rank correlation, readiness 2021 with renewable use 2025", v: C6.numbers.rho, ref: TH(6).rho, dir: ">=", status: C6.status }] },
+};
+const bulletOf = (c) => (BUL[c.number] ? bullet(BUL[c.number].rows, { W: 300, ...BUL[c.number].o, aria: `Check ${c.number}, ${c.name}: the result against its pass mark` }) : "");
+const altRows = alts.map((a) => ({ label: altShort(a.id, S), v: a.rho, cls: a.rho < TH(3).rho ? "k-X" : "k-X dim", strong: a.rho < TH(3).rho, lab: rho3(a.rho),
+  tip: `${cap(a.name)}\nrank correlation with the registered order: ${rho3(a.rho)}${a.rho < TH(3).rho ? ", below the pass mark" : ", at or above the pass mark"}` }));
+const altAria = `Check 3: rank correlation between the registered order of regencies and each of the ${word(alts.length)} other ways of weighing, with the pass mark`;
+const altW = refbars(altRows, { W: 350, lw: 172, r: 44, rh: 26, bh: 12, xmin: 0, xmax: 1, tickValues: [0, 0.5, 1], ref: TH(3).rho, refLabel: `pass mark ${rho(TH(3).rho)}`, fmt: (v) => f(v, 1), small: true, aria: altAria });
+// check 5: each village source as it reports itself
+const CEN = A.r5_census ?? {}, SC = A.r5_scores ?? {};
+const cenRows = [{ label: "electric street lighting", v: CEN.lighting_electric * 100, emph: true, lab: pc(CEN.lighting_electric), tip: `BPS's village census, ${YR}\nvillages whose main street lighting is electric: ${pc(CEN.lighting_electric, 1)}` },
+  { label: "families not using electricity", v: CEN.families_not_using * 100, emph: true, lab: pc(CEN.families_not_using), tip: `BPS's village census, ${YR}\nvillages with families not using electricity: ${pc(CEN.families_not_using, 1)}` }];
+const cenAria = `BPS's village census, ${YR}: the share of villages with electric street lighting and the share with families not using electricity`;
+const cenW = hbars(cenRows, { W: 350, lw: 206, r: 40, rh: 30, bh: 14, cls: "k-X", small: true, fmt: (v) => `${f(v, 0)}%`, tickFmt: (v) => `${f(v, 0)}%`, ticks: 2, aria: cenAria });
+const SCORE_SEGS = Object.keys(SC.street_lighting?.scores ?? {}).sort().map((k) => ({ key: k, name: `score ${k}`, cls: `sc-${k}` }));
+const scRows = [["street_lighting", "street lighting"], ["electricity_service", "electricity"]].map(([k, label]) => ({ label, values: SC[k]?.scores ?? {} }));
+const scAria = `The village ministry's Indeks Desa, ${YR}: desa by the score they gave themselves for street lighting and for electricity service`;
+const scW = stack(scRows, SCORE_SEGS, { W: 350, lw: 118, rh: 44, bh: 20, inside: true, fmt: (v) => int(v), unit: "desa", ticks: 2, tickFmt: (v) => int(v), axis: "desa", aria: scAria });
+// a record's text with any file reference taken out: pages name no files
+const noFiles = (t) => String(t ?? "").replace(/\s*\([^()]*\b[\w-]+\.(?:md|py|json|csv|parquet|txt)\b[^()]*\)/g, "");
+
+// ── data and method ──────────────────────────────────────────────────────────────────────────────────────────────
+const FP = AR.fingerprints ?? [];
+const TL = AR.prereg_timeline ?? [];
+const covWords = (w) => {
+  const c = COV[w];
+  if (!c) return "";
+  const bits = [];
+  if ((c.missing_books ?? []).length) bits.push(`BPS's publications hold no provincial census book for ${join(c.missing_books)}`);
+  if ((c.unreadable_books ?? []).length) bits.push(`the ${(c.unreadable_books.length === 1 ? "book" : "books")} for ${join(c.unreadable_books)} ${(c.unreadable_books.length === 1 ? "prints its" : "print their")} tables as images`);
+  return bits.join("; ");
+};
+const COV_ROWS = Object.keys(COV).sort().map((w) => ({ w, n: COV[w].regencies, words: covWords(w) }));
+const dropped = Object.entries(AR.dropped ?? {});
+const leftIdx = Object.entries(AR.left_out_of_index ?? {});
+// Sentences with nested template strings are built here: Astro's template parser misreads them inline.
+const droppedNote = dropped.length ? ` ${join(dropped.map(([, d]) => `The ${d.registered} was dropped (${d.by})`))}.` : "";
+const OVERALL = AR.overall_rule;
+const CRED_ALL = cred(AR.sources.map((s) => s.id));
+// the operational verdict, written by the case register; a missing or unwritten field renders nothing
+const ok = (v) => typeof v === "string" && v.trim() !== "" && !/\bTODO\b/.test(v);
+const sentence = (v) => (ok(v) ? `${v.trim()[0].toUpperCase()}${v.trim().slice(1)}${/[.!?]$/.test(v.trim()) ? "" : "."}` : "");
+const TABLE = byCode(R);
+
+// the glossary: terms this page uses, case terms first in meaning, shared ones beside them
+const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
+const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText;
+const __rendered = [[...new Set(ROWS.flatMap((r) => r.q))], L.sentences, C.map((c) => [c.name, c.verdict, c.rules_out]), P, S.indicators, AR.sources.map((s) => [s.name, s.terms, s.what]),
+  D.notes?.d1, A.left_out, STATE_META.map((s) => [s.title, s.note]), [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), AR.left_out_of_index];
+const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
+---
+<html lang="en" data-case="readiness" data-theme="dark">
+    <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content={DESC} />
+    <meta name="twitter:description" content={DESC} />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content={S.title} />
+    <meta name="description" content={DESC} />
+    <title>{S.title}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+
+    <header class="stamp-bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp">{S.title.toUpperCase()}</span>
+      <span class="stamp dim">VILLAGE CENSUS {WAVES.join(" · ")}<span class="hash"> · {int(N.regencies)} REGENCIES AND CITIES</span></span>
+    </header>
+
+
+    <main id="content">
+      <RegencyDefs />
+      <RegencyData rows={ROWS} states={STATE_META.map((s) => ({ id: s.id, part: s.part, wave: s.wave, title: s.title, ramp: s.ramp }))} />
+      <section class="hero wrap">
+        <p class="eyebrow">Indonesia, regency by regency · free government data · checks fixed in advance</p>
+        <h1>{S.question}</h1>
+        <p class="lead">{L.sentences.join(" ")}</p>
+
+        <div class="kpis" role="list">
+          <a class="kpi" role="listitem" href="#map">
+            <span class="kl">Regencies and cities scored, {Y24}</span>
+            <span class="kv">{int(N.regencies_scored_2024)} <small>of {int(N.regencies)}</small></span>
+            <span class="meter" aria-hidden="true"><i style={"width: " + pct(N.regencies_scored_2024 / N.regencies)}></i></span>
+            <span class="ks">on all three parts; {int(COV[WAVES[0]]?.regencies)} have {WAVES[0]} data</span>
+          </a>
+          <a class="kpi" role="listitem" href="#parts">
+            <span class="kl">Strong on one part, weak on another</span>
+            <span class="kv">{int(N.split)} <small>of {int(N.split_of)}</small></span>
+            <div class="kmap"><RegencyMap id="kpi-split" aria="" cls={splitCls} decorative /></div>
+            <span class="ks">top fifth on one part, bottom half on another <span class="tag-nt">shown, not tested</span></span>
+          </a>
+          <div class="kpi" role="listitem">
+            <a class="kl" href="#checks">Checks set in advance</a>
+            <span class="kv">{int(N.checks_passed)} <small>of {int(N.checks)}</small></span>
+            <span class="kmarks">{C.map((c) => <a class={"km " + c.status} href={"#check-card-" + c.number} title={"Check " + c.number + ": " + c.name + " (" + STATUS_WORD[c.status] + ")"} aria-label={"Check " + c.number + ", " + c.name + ": " + STATUS_WORD[c.status]}><span aria-hidden="true">{ICON[c.status] ?? ""}</span></a>)}</span>
+            <span class="ks">passed; {word(failed.length)} failed, each published with what it rules out</span>
+          </div>
+          <a class="kpi" role="listitem" href="#celios">
+            <span class="kl">Same order as CELIOS's index?</span>
+            <span class="kv kv-two">{WAVES.map((y) => <span><b>{rho(N["r2_rho_" + y])}</b><small>{y}</small></span>)}</span>
+            <span class="mb" aria-hidden="true">
+              <span class="mb-zone" style={"left: " + pct(TH(2).rho)}></span>
+              <span class="mb-mark" style={"left: " + pct(TH(2).rho)}></span>
+              {WAVES.map((y, i) => <span class={"mb-dot " + C2.status + (i ? "" : " hollow")} style={"left: " + pct(N["r2_rho_" + y])}></span>)}
+            </span>
+            <span class="ks">rank correlation, {rho(TH(2).rho)} needed (tick): <b>{STATUS_WORD[C2.status].toLowerCase()}</b></span>
+          </a>
+          <a class="kpi" role="listitem" href="#renewables">
+            <span class="kl">Readiness {WAVES[0]} and renewable use {YR}</span>
+            <span class="kv">{rho(N.r6_rho)}</span>
+            <span class="mb" aria-hidden="true">
+              <span class="mb-zone" style={"left: " + pct(TH(6).rho)}></span>
+              <span class="mb-mark" style={"left: " + pct(TH(6).rho)}></span>
+              <span class={"mb-dot " + C6.status} style={"left: " + pct(N.r6_rho)}></span>
+            </span>
+            <span class="ks">rank correlation, {rho(TH(6).rho)} needed (tick): <b>{STATUS_WORD[C6.status].toLowerCase()}</b></span>
+          </a>
+        </div>
+
+        <PartsHero />
+        <p class="lead sub">Words you may not know are explained in the <a href="#glossary">glossary</a> at the end of the page.</p>
+      </section>
+
+      <nav class="secnav" aria-label="Sections of this page">
+        <div class="secnav-in">{SECTIONS.map(([id, label]) => <a href={"#" + id} data-sec={id}>{label}</a>)}</div>
+      </nav>
+
+      <section class="wrap" id="map" aria-labelledby="h-map">
+        <h2 id="h-map">Every regency and city, part by part</h2>
+        <p class="deck">Pick a part and a census year, or renewable use in {YR}: the map, its key and the list change together. Type a
+          name, or click a regency on the map or in the list, for its card.</p>
+        <p class="callout tight"><b>No single ranking.</b> The order of regencies changed too much with how the three parts are weighed,
+          so the parts are shown side by side and never added up. <span class="nb"><Pill status={C3.status} words={W8(C3)} /></span> <a href="#check-card-3">Check {C3.number}</a></p>
+        <div class="viz">
+          <RegencyExplorer rows={ROWS} states={STATE_META} initial={"A" + Y24.slice(2)} sel={SEL} edges={E} rbr={RBR} tabs={TABS} aria={exAria}>
+            <RegencyCard id="dash" rows={ROWS} S={S} initial={SEL} full renLabel={"Villages using renewable energy, " + YR + ":"} />
+          </RegencyExplorer>
+        </div>
+        <p class="src">Sources: {cred(["podes", "bps", "bpk", "esdm", "codab"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? " (" + s.terms + ")" : ""}</>)}.</p>
+        <p class="bps" lang="id">{S.bps_notice}</p>
+        <details class="data"><summary>Every regency and city, as a table</summary>
+          <div class="tw tall"><table class="vals">
+            <caption>The three part scores (0 to 100) in {join(WAVES)}, and the share of villages using renewable energy in {YR}, by regency and city in BPS code order; no overall score is shown</caption>
+            <thead><tr><th scope="col">Regency or city</th><th scope="col" class="l">Province</th>{WAVES.map((w) => PARTS.map((k) => <th scope="col">{P[k].short}, {w}</th>))}<th scope="col">Renewable use, {YR}</th></tr></thead>
+            <tbody>{TABLE.map((r) => (<tr><th scope="row" class="l">{r.name}</th><td class="l">{r.province_name}</td>{WAVES.map((w) => PARTS.map((k) => <td>{f(r.parts?.[w]?.[k], 0)}</td>))}<td>{pc(r.renewables_2025, 1)}</td></tr>))}</tbody>
+          </table></div>
+          <p class="tw-hint">Scroll the table sideways for more columns.</p>
+          <p class="bps" lang="id">{S.bps_notice}</p>
+        </details>
+      </section>
+
+      <section class="wrap" id="parts" aria-labelledby="h-parts">
+        <h2 id="h-parts">The three parts rarely line up</h2>
+        <p class="deck">{int(SPLIT.n)} of {int(SPLIT.of)} regencies and cities are in the top fifth on one part and the bottom half on another.
+          Follow any one across the three strips: where its line zigzags, it is strong on one part and weak on another.</p>
+        <div class="parts-grid">
+          <div>
+            <ul class="legend" aria-label="Key">{PARTS.map((k) => <li><i class={PCLS[k]}></i>{P[k].name}</li>)}<li><i class="k-link"></i>one regency, followed across the parts</li></ul>
+            <div class="viz">
+              <PartStrips id="dash" rows={ROWS} S={S} sel={SEL} interactive aria={stripsAria} year={Y24} caption="Followed" />
+            </div>
+            <p class="picks"><span>Follow:</span>{EXAMPLES.map((e) => <button type="button" class="pick" data-pick={e.code}>{e.name}</button>)}<a href="#map">or pick any on the map</a></p>
+          </div>
+          <div class="chips">
+            <p class="chips-h">Rank correlation between the parts, across regencies (1 is the same order, 0 no relation) <span class="tag-nt">shown, not tested</span></p>
+            {PAIRS.map(([a, b]) => { const r24 = PW[Y24]?.[a + b], r21 = PW[WAVES[0]]?.[a + b]; return (
+              <div class="chip">
+                <span class="chip-k"><i class={"sw-" + a}></i><i class={"sw-" + b}></i>{cap(pairName(a, b))}</span>
+                <span class="chip-v">{rho(r24?.rho)}</span>
+                <span class="chip-bar" aria-hidden="true"><i style={"width: " + pct(r24?.rho)}></i></span>
+                <span class="chip-s">{Y24}, {int(r24?.n)} regencies; {WAVES[0]}: {rho(r21?.rho)} ({int(r21?.n)})</span>
+              </div>); })}
+            <p class="small">The rule for strong on one, weak on another: {SPLIT.rule}.{atHighC ? ` On ${lc(P.C.name)}, ${int(atHighC)} regencies share the highest score, more than a fifth of all, so none of them counts as in its top fifth.` : ""}</p>
+          </div>
+        </div>
+        <h3 class="sub">Highest scores in {Y24}, part by part</h3>
+        <p class="small">Each list is one part's own; no list combines them.</p>
+        <div class="tops">
+          {PARTS.map((k) => (
+            <div class="top">
+              <p class="top-h"><i class={"sw-" + k}></i>{P[k].name}</p>
+              {k === "C" && atHighC
+                ? <p class="small">{int(atHighC)} regencies and cities share the highest score, {f(S.top.C[0]?.score, 0)}, so no short list can be drawn. They include {join(S.top.C.map((t) => t.name))}.</p>
+                : <ul>{topList(k).map((t) => <li><span>{t.label}</span><b>{f(t.score, 0)}</b></li>)}</ul>}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="wrap" id="renewables" aria-labelledby="h-renewables">
+        <h2 id="h-renewables">Readiness in {WAVES[0]} did not predict renewable use in {YR}</h2>
+        <p class="verdict"><span class="cnum">Check {C6.number} · {C6.name}</span> <Pill status={C6.status} words={W8(C6)} /> {C6.verdict}
+          {" "}<span class="pm">Needed: {needed(C6, TH(6))}; found: {found(C6, AR)}.</span></p>
+        {C6.rules_out && <p class="small"><b>What this rules out.</b> {C6.rules_out}</p>}
+        <div class="two">
+          <div>
+            <h3 class="sub">Each part on its own <span class="tag-nt">shown, not tested</span></h3>
+            <p class="small">Rank correlation between each part in {WAVES[0]} and the share of a regency's villages using renewable energy in {YR}.</p>
+            <div class="chartbox boxed viz"><div class="cw"><Fragment set:html={renW} /></div><div class="cn"><Fragment set:html={renN} /></div></div>
+          </div>
+          <div class="notes">
+            {context(C6, S, AR, TH(6)).map((t) => <p class="context"><span class="tag-nt">shown, not tested</span> {t}</p>)}
+            <p class="context">See where villages used renewable energy in {YR}: <a href="#map" data-rx-view="R">the map, set to renewable use</a>.</p>
+          </div>
+        </div>
+        <p class="src">Source: {cred(["podes"]).map((s) => <a href={s.href}>{s.text}</a>)}, the {YR} update round.</p>
+      </section>
+
+      <section class="wrap" id="celios" aria-labelledby="h-celios">
+        <h2 id="h-celios">Free data, much the same order as CELIOS's index</h2>
+        <p class="verdict"><span class="cnum">Check {C2.number} · {C2.name}</span> <Pill status={C2.status} words={W8(C2)} /> {C2.verdict}
+          {" "}<span class="pm">Needed: {needed(C2, TH(2))}; found: {found(C2, AR)}.</span></p>
+        <p class="intro">CELIOS, a research institute in Jakarta, builds its Energy Transition Readiness Index from BPS's village microdata with its
+          own weights. This index has the same aim and uses only free published tables. The two are built differently and complement each other;
+          the check asked only whether they put regencies in a similar order. A rank correlation runs from −1 to 1: 1 means the same order, 0 no
+          relation.</p>
+        <div class="two">
+          <div>
+            <h3 class="sub">Part by part, province by province</h3>
+            <ul class="legend" aria-label="Key"><li><i class="k-hollow-X"></i>{dyrs[0]}</li><li><i class="k-dot-X"></i>{dyrs[dyrs.length - 1]}</li></ul>
+            <div class="chartbox boxed viz"><div class="cw"><Fragment set:html={d1W} /></div><div class="cn"><Fragment set:html={d1N} /></div></div>
+          </div>
+          <div class="notes">
+            <p class="context">Each part's province values against CELIOS's province scores: {join(dyrs.map((y, i) => `${dN[i]} provinces in ${y}`))}. A comparison
+              registered with no pass mark; it decides nothing.</p>
+            {D.notes?.d1 && <p class="context">{D.notes.d1}</p>}
+          </div>
+        </div>
+        <p class="src">Source: <a href={SRCS.celios?.url}>{SRCS.celios?.name}</a> ({SRCS.celios?.terms}).</p>
+      </section>
+
+      <section class="wrap" id="checks" aria-labelledby="h-checks">
+        <h2 id="h-checks">{Word(passed.length)} of {word(C.length)} checks passed</h2>
+        <p class="deck">Each rule and its pass mark were set before any check was run, and so was the sentence that reports each outcome. A
+          failed check is published with what it rules out.</p>
+        <ul class="legend" aria-label="Key"><li><i class="k-passzone"></i>where a result passes</li><li><i class="k-passmark"></i>pass mark</li><li><i class="k-pass"></i>result, passed</li><li><i class="k-fail"></i>result, failed</li><li><i class="k-dot-X"></i>check 3: the other alternatives</li></ul>
+        <div class="ccards">
+          {C.map((c) => (
+            <article class:list={["ccard", [1, 3, 5].includes(c.number) && "wide"]} id={"check-card-" + c.number}>
+              <div class="cc-main">
+                <div class="ccard-h"><span class="cid">Check {c.number}</span><Pill status={c.status} words={W8(c)} /></div>
+                <h3 class="cname">{c.name}</h3>
+                <p class="ckey">{c.verdict}</p>
+                <div class="viz bul"><Fragment set:html={bulletOf(c)} /></div>
+                <p class="pm">Needed: {needed(c, TH(c.number))}. Found: {found(c, AR)}.</p>
+                {c.rules_out && <p class="ctx"><b>What this rules out.</b> {c.rules_out}</p>}
+                {![1, 6].includes(c.number) && context(c, S, AR, TH(c.number)).map((t) => <p class="ctx"><span class="tag-nt">shown, not tested</span> {t}</p>)}
+                <a class="more" href={CASE_BASE + "/article/#check-" + c.number}>The rule and the data in the article</a>
+              </div>
+              {c.number === 1 && (
+                <div class="cc-side">
+                  <p class="cc-h">What was left out, table by table <span class="tag-nt">shown, not tested</span></p>
+                  <ul class="lo">{(A.left_out ?? []).map((r) => <li><b>{r.wave}</b> {cap(r.what)}: {join(r.provinces)}</li>)}</ul>
+                  <p class="small">Each table is left out only for the provinces whose books do not add up to BPS's national book; their regencies
+                    have no value for that measure in that year.</p>
+                </div>
+              )}
+              {c.number === 3 && (
+                <div class="cc-side">
+                  <p class="cc-h">The {word(alts.length)} other ways of weighing, against the pass mark</p>
+                  <div class="viz"><Fragment set:html={altW} /></div>
+                  <p class="small">The bars drawn stronger, with bold names, fall below the mark. Values are to three decimals, so one just under the mark does not read as on it.</p>
+                </div>
+              )}
+              {c.number === 5 && (
+                <div class="cc-side">
+                  <p class="cc-h">The village view: each source as it reports itself, {YR} <span class="tag-nt">shown, not tested</span></p>
+                  <p class="cc-sub">BPS's village census: share of {int(CEN.villages)} villages</p>
+                  <div class="viz"><Fragment set:html={cenW} /></div>
+                  <p class="cc-sub">The village ministry's Indeks Desa: desa by the score they gave themselves</p>
+                  <ul class="legend" aria-label="Key">{SCORE_SEGS.map((g) => <li><i class={g.cls}></i>{g.name}</li>)}</ul>
+                  <div class="viz"><Fragment set:html={scW} /></div>
+                  <p class="small">{pc(SC.electricity_service?.share_top)} of desa give themselves the top electricity score, and {pc(SC.street_lighting?.share_top)} the
+                    top street-lighting score. The census counts all villages, desa and kelurahan; Indeks Desa counts desa only.</p>
+                  <details class="data"><summary>Both sources, as a table</summary>
+                    <div class="tw"><table class="vals fit">
+                      <caption>Indeks Desa, {YR}: desa by score</caption>
+                      <thead><tr><th scope="col" class="l">Item</th>{SCORE_SEGS.map((g) => <th scope="col">{cap(g.name)}</th>)}<th scope="col">Desa</th></tr></thead>
+                      <tbody>{scRows.map((r, i) => <tr><th scope="row" class="l">{cap(r.label)}</th>{SCORE_SEGS.map((g) => <td>{int(r.values[g.key])}</td>)}<td>{int(SC[i ? "electricity_service" : "street_lighting"]?.desa)}</td></tr>)}</tbody>
+                    </table></div>
+                    <div class="tw"><table class="vals fit">
+                      <caption>BPS's village census, {YR}: share of {int(CEN.villages)} villages</caption>
+                      <tbody>{cenRows.map((r) => <tr><th scope="row" class="l">{cap(r.label)}</th><td>{pc(r.v / 100, 1)}</td></tr>)}</tbody>
+                    </table></div>
+                  </details>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+        <p class="src">Sources: {cred(["podes", "kemendesa", "celios"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? " (" + s.terms + ")" : ""}</>)}.</p>
+      </section>
+
+      <section class="wrap" id="method" aria-labelledby="h-method">
+        <h2 id="h-method">Data and method</h2>
+        <h3 class="sub">What the parts measure</h3>
+        <dl class="defs three">
+          {PARTS.map((k) => (
+            <div><dt><i class={"sw-" + k}></i>{P[k].name}</dt><dd><ul class="inds">{P[k].indicators.map((c) => <li>{S.indicators[c].name} <span class="u">({S.indicators[c].unit})</span></li>)}</ul></dd></div>
+          ))}
+        </dl>
+        <div class="notes-two">
+          <p class="small">Each measure is capped at the {lowCap} and {highCap} percentiles of all regencies' values in {join(WAVES)} together and
+            scaled from 0 to 100 between them; a part's score is the mean of its scaled measures, and needs at least {minInd} of them. A score
+            places a regency among the others; it is not a grade.</p>
+          <p class="small">The plan's overall score was {OVERALL}. Check {C3.number} failed, so neither an overall score nor a ranking is shown, on
+            this page or any other.{droppedNote}</p>
+        </div>
+        <h3 class="sub">Coverage</h3>
+        <ul class="cov">{COV_ROWS.map((r) => <li><b>{r.w}:</b> {int(r.n)} regencies and cities{r.words ? "; " + r.words : ""}.</li>)}</ul>
+        <p class="small">Left out of the index by design: {join(leftIdx.map(([k]) => k))}; the <a href={CASE_BASE + "/article/#method"}>technical article</a> gives the reason for each.</p>
+
+        <h3 class="sub" id="limits">Limits</h3>
+        <ul class="limits">
+          <li>A score places a regency among all regencies in both census years, between caps at the {lowCap} and {highCap} percentiles; it is
+            not an absolute level, and a low score marks a need, not a failing.</li>
+          <li>The measures are those free government tables give. Several things readiness depends on have no open source here, and the
+            fiscal-capacity ratio was dropped because its two editions measure different things.</li>
+          <li>Some regencies have no score for a year because their province's census book is missing or printed as images, and some census
+            tables are left out where they do not add up to BPS's national book (check {CK[1].number}).</li>
+          <li>Solar street lights are counted per village by regency, from ESDM's map; no light's location is shown.</li>
+          <li>Renewable use in {YR} counts villages where any of it is used, not how much energy, and it comes from a different census round.</li>
+          <li>The comparison with CELIOS is by order only; CELIOS's own scores are not reproduced.</li>
+        </ul>
+
+        <h3 class="sub">What was fixed, and when</h3>
+        <div class="fixed-grid">
+          <div>
+            <h4>Rules</h4>
+            <p class="small">The plan with its indicators, method, six checks and pass marks, then the code's reading of the checks and the
+              sentence for every outcome, were committed in {word(TL.length)} steps: {join(TL.map((t) => tlabel(t.time_utc)))}, all before any check
+              was run.</p>
+          </div>
+          <div>
+            <h4>How each is computed</h4>
+            <p class="small">The plan left some choices open; {AR.decisions.length} dated decisions settle them, each before the result it affects,
+              and {word(AR.amendments.length)} dated amendments correct or add to them; none changes a pass mark.</p>
+          </div>
+          <div>
+            <h4>Fingerprint</h4>
+            <p class="small">The code and inputs were fingerprinted {FP.length === 1 ? "once" : `${word(FP.length)} times`}, {tlabel(FP[0]?.frozen)},
+              after every input was loaded and before any check or score was computed. If anyone changes the code or data after it, the results
+              are no longer accepted. Fingerprint <span class="mono">{FP[0]?.digest}</span>.</p>
+          </div>
+          <div>
+            <h4>Seen before the rules were written</h4>
+            <ul class="small seen">{AR.disclosed.map((d) => <li>{noFiles(d)}</li>)}</ul>
+          </div>
+        </div>
+
+        <h3 class="sub" id="sources">Sources</h3>
+        <ul class="srclist">
+          {AR.sources.map((s) => <li><a href={s.url}>{s.name}</a><span class="st">{s.what}. {s.terms}{s.licence_url ? <> · <a href={s.licence_url}>licence</a></> : null}</span></li>)}
+        </ul>
+        <p class="small">{S.codab}.</p>
+        <p class="bps" lang="id">{S.bps_notice}</p>
+
+        <h3 class="sub" id="operations">Could this run in daily operations?</h3>
+        {ok(OPS.preamble) && <p class="small">{OPS.preamble}</p>}
+        {ok(OPS.verdict) && <p class="ops"><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>. {sentence(OPS.scope)}</p>}
+        {ok(OPS.blocker) && <p class="small"><b>What stops it.</b> {OPS.blocker}</p>}
+        {ok(OPS.needs) && <p class="small"><b>What it would need.</b> {OPS.needs}</p>}
+
+        <p class="onward">Every rule as registered, each decision and amendment, and every result in full are in
+          {" "}<a href={CASE_BASE + "/article/"}>the technical article</a>. The same results in plain words are on
+          {" "}<a href={CASE_BASE + "/plain/"}>the plain-language page</a>.</p>
+      </section>
+
+      <section class="wrap" id="words" aria-labelledby="h-words">
+        <details class="glossary" id="glossary">
+          <summary><span id="h-words">Words on this page, in plain language</span><span class="gcount">{__glossary.length} terms</span></summary>
+          <dl>{__glossary.map((g) => (<div><dt>{g.term}</dt><dd>{g.plain}</dd></div>))}</dl>
+        </details>
+      </section>
+
+      <section class="colophon">
+        <div>
+          <h3>Analysis</h3>
+          <p><b>{AR.author_line.replace(/^Analysis:\s*/, "")}</b></p>
+          <p class="sm">The checks and their pass marks were set before any check was run, and every check is published with its outcome,
+            including the ones that fail. Implementation was AI-assisted (Claude), under the author's direction.</p>
+        </div>
+        <div>
+          <h3>Data</h3>
+          <p class="sm">Credits: {CRED_ALL.map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? " (" + s.terms + ")" : ""}</>)}. The
+            province outcomes compared once come from this site's <a href="/energy/">energy-transition case</a>.</p>
+          <p class="bps" lang="id">{S.bps_notice}</p>
+        </div>
+      </section>
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </main>
+
+        <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <div id="tip" role="status" aria-live="polite" hidden></div>
+    <button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
+    <script>
+      import "../lib/tip.js";
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        const el = a as HTMLAnchorElement;
+        if (!el.host || el.host === location.host) continue;
+        el.target = "_blank";
+        const rels = new Set((el.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        el.rel = [...rels].join(" ");
+        const label = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      // a link to the glossary opens it
+      for (const a of document.querySelectorAll('a[href="#glossary"]')) {
+        a.addEventListener("click", () => { const d = document.getElementById("glossary") as HTMLDetailsElement | null; if (d) d.open = true; });
+      }
+      // the example buttons follow a regency everywhere on the page
+      for (const b of document.querySelectorAll<HTMLButtonElement>("[data-pick]")) {
+        b.addEventListener("click", () => document.dispatchEvent(new CustomEvent("regency-select", { detail: b.dataset.pick })));
+      }
+      // the section chips sit under the site's bar and mark the section in view
+      const bar = document.querySelector<HTMLElement>(".stamp-bar");
+      const setBar = () => { if (bar) document.documentElement.style.setProperty("--hdr", `${bar.offsetHeight}px`); };
+      setBar();
+      addEventListener("resize", setBar, { passive: true });
+      const chips = new Map([...document.querySelectorAll<HTMLAnchorElement>(".secnav a[data-sec]")].map((a) => [a.dataset.sec ?? "", a]));
+      const strip = document.querySelector<HTMLElement>(".secnav-in");
+      if ("IntersectionObserver" in window && chips.size) {
+        const seen = new Map<string, boolean>();
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) seen.set(e.target.id, e.isIntersecting);
+          const cur = [...chips.keys()].find((id) => seen.get(id));
+          for (const [id, a] of chips) {
+            if (id === cur) {
+              a.setAttribute("aria-current", "true");
+              if (strip) strip.scrollTo({ left: a.offsetLeft - 16, behavior: "auto" });
+            } else a.removeAttribute("aria-current");
+          }
+        }, { rootMargin: "-30% 0px -60% 0px" });
+        for (const id of chips.keys()) { const el = document.getElementById(id); if (el) io.observe(el); }
+      }
+      // marks fade or grow in once, when their chart first comes into view; never under reduced motion
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+        const vizzes = [...document.querySelectorAll<HTMLElement>(".viz")];
+        const below = vizzes.filter((v) => v.getBoundingClientRect().top > innerHeight);
+        if (below.length) {
+          document.documentElement.classList.add("anim-ready");
+          for (const v of vizzes) if (!below.includes(v)) v.classList.add("in");
+          const io = new IntersectionObserver((entries) => {
+            for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+          }, { rootMargin: "0px 0px -12% 0px" });
+          for (const v of below) io.observe(v);
+        }
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => {
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        });
+      }
+    </script>
+    <script src="/assistant.js" defer></script>
+
+    <style is:global>
+      body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); line-height: 1.6; -webkit-font-smoothing: antialiased; }
+      *, *::before, *::after { box-sizing: border-box; }
+      html { scroll-padding-top: calc(var(--hdr, 45px) + 3.6rem); }
+      a { color: var(--accent); }
+      .wrap { max-width: var(--content-width); margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px); }
+      .stamp-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+        padding: 10px max(clamp(16px, 4vw, 32px), calc((100% - var(--content-width)) / 2 + clamp(16px, 4vw, 32px)));
+        background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .stamp-bar .home { font-family: "IBM Plex Sans", var(--font-body); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
+        margin-right: auto; padding-right: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; }
+      .stamp-bar .home .mark { display: block; flex: 0 0 auto; }
+      .stamp-bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .stamp-bar .home .words { display: none; } }
+      .stamp { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.12em; color: var(--accent); }
+      .stamp.dim { color: var(--ink-muted); }
+      .nb { white-space: nowrap; }
+      .mono { font-family: var(--font-data); font-size: 0.92em; overflow-wrap: anywhere; }
+      @media (max-width: 40rem) { .stamp-bar .stamp:not(.dim), .stamp-bar .hash { display: none; } .stamp { font-size: 0.66rem; } }
+      .hero { padding-top: clamp(32px, 6vh, 72px); padding-bottom: 8px; }
+      .eyebrow { font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+      h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4.4vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 18px; max-width: 30ch; }
+      .lead { font-size: clamp(1.04rem, 1.7vw, 1.22rem); line-height: 1.55; max-width: 48rem; margin: 0 0 12px; }
+      .lead.sub { font-size: 0.92rem; color: var(--ink-muted); margin-top: 10px; }
+
+      /* the five headline tiles */
+      .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 24px 0 6px; }
+      @media (max-width: 72rem) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (max-width: 48rem) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 30rem) { .kpis { grid-template-columns: minmax(0, 1fr); } }
+      .kpi { display: grid; align-content: start; gap: 8px; padding: 16px 16px 14px; border: 1px solid var(--hairline); border-radius: calc(var(--radius) + 2px);
+        background: linear-gradient(180deg, var(--surface-raised), var(--surface)); color: var(--ink); text-decoration: none; min-width: 0; transition: border-color .15s ease; }
+      a.kpi:hover, a.kpi:focus-visible { border-color: var(--accent); }
+      .kl { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); text-decoration: none; }
+      a.kl:hover { color: var(--accent); }
+      .kv { font-family: var(--font-body); font-size: clamp(1.9rem, 3vw, 2.5rem); font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+      .kv small { font-size: 0.42em; font-weight: 500; color: var(--ink-muted); letter-spacing: 0; }
+      .kv-two { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: clamp(1.5rem, 2.2vw, 1.9rem); }
+      .kv-two span { display: inline-flex; align-items: baseline; gap: 5px; }
+      .kv-two b { font-weight: 600; }
+      .kv-two small { font-size: 0.5em; }
+      .ks { font-size: 0.8rem; line-height: 1.45; color: var(--ink-muted); }
+      .ks b { color: var(--ink); font-weight: 600; }
+      .kpi .kmap .rmap { padding: 0; border: 0; background: transparent; }
+      .kpi .kmap svg { max-height: 84px; }
+      .meter { position: relative; display: block; height: 10px; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--ink-muted) 16%, var(--surface)); margin: 6px 0 2px; }
+      .meter i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink-muted); border-radius: 0 4px 4px 0; }
+      .kmarks { display: flex; flex-wrap: wrap; gap: 5px; }
+      .km { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; font-family: var(--font-data); font-size: 0.8rem; font-weight: 600;
+        text-decoration: none; color: var(--ground); }
+      .km.pass { background: var(--pass); } .km.fail { background: var(--fail); } .km.disclosed { background: var(--disclosed); } .km.pending { background: var(--pending); }
+      .km:hover, .km:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+      /* a micro bullet: the track from 0 to 1, the side that passes shaded, the pass mark as a tick, the result as a dot */
+      .mb { position: relative; display: block; height: 14px; margin: 6px 6px 2px; }
+      .mb::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--hairline); }
+      .mb-zone { position: absolute; right: 0; top: 2px; height: 10px; background: color-mix(in srgb, var(--pass) 22%, transparent); border-radius: 2px; }
+      .mb-mark { position: absolute; top: 0; height: 14px; width: 2px; margin-left: -1px; background: var(--ink); }
+      .mb-dot { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+      .mb-dot.pass { background: var(--pass); } .mb-dot.fail { background: var(--fail); }
+      .mb-dot.hollow { background: var(--surface); border: 2px solid var(--pass); }
+
+      /* the section chips */
+      .secnav { position: sticky; top: var(--hdr, 45px); z-index: 25; margin: 28px 0 0; background: color-mix(in srgb, var(--ground) 90%, transparent);
+        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+      .secnav-in { max-width: var(--content-width); margin: 0 auto; padding: 8px clamp(16px, 4vw, 32px); display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+      .secnav-in::-webkit-scrollbar { display: none; }
+      .secnav a { flex: 0 0 auto; font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.02em; padding: 0.35rem 0.75rem; border-radius: 999px;
+        border: 1px solid var(--hairline); color: var(--ink-muted); text-decoration: none; background: var(--surface); }
+      .secnav a:hover { color: var(--ink); border-color: var(--ink-muted); }
+      .secnav a[aria-current="true"] { color: var(--ink); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+      section.wrap { margin-top: clamp(48px, 8vh, 84px); }
+      h2 { font-family: var(--font-display); font-size: clamp(1.45rem, 2.7vw, 2rem); line-height: 1.18; letter-spacing: -0.01em; margin: 0 0 10px; max-width: 34ch; }
+      h3 { font-family: var(--font-display); font-size: 1.1rem; margin: 0; }
+      h3.sub { font-size: 1.2rem; margin: 34px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+      .deck { font-size: clamp(1.02rem, 1.5vw, 1.12rem); line-height: 1.5; color: var(--ink); max-width: 48rem; margin: 0 0 12px; }
+      .intro, .finding { max-width: 48rem; margin: 0 0 12px; }
+      .small, p.small { font-size: 0.88rem; color: var(--ink-muted); max-width: 48rem; }
+      .small b { color: var(--ink); }
+      .callout { max-width: 48rem; margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; }
+      .callout.tight { font-size: 0.9rem; }
+      .callout .pill { vertical-align: 0.1em; }
+      .context { max-width: 48rem; margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: var(--radius); font-size: 0.9rem; color: var(--ink-muted); }
+      .src { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); max-width: 60rem; margin: 8px 0 0; }
+      .pm { display: block; font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); margin-top: 4px; }
+      .ctx { display: block; font-size: 0.84rem; color: var(--ink-muted); margin: 0; }
+      .ctx b { color: var(--ink); }
+      .cnum { font-family: var(--font-data); font-size: 0.76rem; letter-spacing: 0.06em; color: var(--ink-muted); margin-right: 4px; }
+      .verdict { max-width: 52rem; margin: 10px 0; font-size: 1.04rem; }
+      .verdict .pill { margin-right: 6px; vertical-align: 0.1em; }
+      .chartbox.boxed { padding: 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); margin: 8px 0 10px; }
+      .chartbox .cw svg { max-width: 100%; }
+      .chartbox .cn { max-width: 40rem; }
+      .two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 8px; }
+      .two .chartbox .cw svg { max-width: 40rem; }
+      @media (max-width: 56rem) { .two { grid-template-columns: minmax(0, 1fr); } }
+      .notes { display: grid; gap: 10px; margin-top: 10px; align-content: start; }
+      .two .notes { margin-top: 52px; }
+      @media (max-width: 56rem) { .two .notes { margin-top: 0; } }
+      .notes .context { margin: 0; }
+      dl.defs { display: grid; gap: 8px; margin: 0 0 10px; }
+      dl.defs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      dl.defs div { padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      dl.defs dt { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+      dl.defs dd { margin: 4px 0 0; font-size: 0.84rem; color: var(--ink); }
+      ul.inds { margin: 0; padding-left: 1.05rem; display: grid; gap: 3px; }
+      ul.inds .u { color: var(--ink-muted); font-family: var(--font-data); font-size: 0.74rem; }
+      .notes-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; }
+      .notes-two .small { max-width: none; margin: 0; }
+      @media (max-width: 56rem) { dl.defs.three, .notes-two { grid-template-columns: minmax(0, 1fr); } }
+
+      /* the three parts side by side */
+      .parts-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr); gap: 22px; align-items: start; margin-top: 12px; }
+      @media (max-width: 56rem) { .parts-grid { grid-template-columns: minmax(0, 1fr); } }
+      .picks { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 10px 0 0; font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); }
+      .pick { font: inherit; font-size: 0.76rem; padding: 0.35rem 0.7rem; min-height: 2.2rem; border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
+      .pick:hover { border-color: var(--ink-muted); }
+      .chips { display: grid; gap: 10px; align-content: start; }
+      .chips-h { font-family: var(--font-data); font-size: 0.74rem; color: var(--ink-muted); margin: 0; }
+      .chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      .chip-k { display: flex; align-items: center; gap: 4px; font-family: var(--font-display); font-weight: 600; font-size: 0.92rem; }
+      .chip-k i:last-of-type { margin-right: 6px; }
+      .chip-v { font-size: 1.5rem; font-weight: 600; line-height: 1; }
+      .chip-bar { grid-column: 1 / -1; height: 6px; border-radius: 0 3px 3px 0; background: color-mix(in srgb, var(--ink-muted) 16%, var(--surface)); position: relative; }
+      .chip-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink-muted); border-radius: 0 3px 3px 0; }
+      .chip-s { grid-column: 1 / -1; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); }
+      .tops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      @media (max-width: 56rem) { .tops { grid-template-columns: minmax(0, 1fr); } }
+      .top { padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      .top-h { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 600; margin: 0 0 8px; }
+      .top ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.86rem; }
+      .top li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--hairline); padding: 0 0 4px; }
+      .top li b { font-family: var(--font-data); font-weight: 600; }
+      .top .small { margin: 0; }
+
+      /* the six check cards */
+      .ccards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; }
+      .ccard { display: grid; gap: 16px; align-content: start; padding: 16px; border: 1px solid var(--hairline); border-radius: calc(var(--radius) + 2px); background: var(--surface); min-width: 0; }
+      .ccard.wide { grid-column: span 2; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      @media (max-width: 64rem) { .ccards { grid-template-columns: minmax(0, 1fr); } .ccard.wide { grid-column: auto; } }
+      @media (max-width: 44rem) { .ccard.wide { grid-template-columns: minmax(0, 1fr); } }
+      .ccard:target { border-color: var(--accent); }
+      .cc-main, .cc-side { display: grid; gap: 8px; align-content: start; min-width: 0; }
+      .cc-side { padding-left: 16px; border-left: 1px solid var(--hairline); }
+      @media (max-width: 44rem) { .cc-side { padding-left: 0; border-left: 0; padding-top: 12px; border-top: 1px solid var(--hairline); } }
+      .cc-h { font-family: var(--font-display); font-weight: 600; font-size: 0.92rem; margin: 0; }
+      .cc-sub { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin: 6px 0 0; }
+      .cc-side .chart { max-width: 26rem; }
+      .ccard-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .cid { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.1em; color: var(--ink-muted); }
+      .cname { font-family: var(--font-display); font-size: 1.04rem; font-weight: 600; }
+      .bul { margin: 2px 0; max-width: 22rem; }
+      .ckey { font-size: 0.92rem; line-height: 1.5; color: var(--ink); margin: 0; }
+      .ccard .pm { margin: 0; }
+      .ccard .more { font-family: var(--font-data); font-size: 0.74rem; margin-top: 2px; }
+      ul.lo { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 0.86rem; }
+      ul.lo li { padding: 5px 8px; border-left: 3px solid var(--hairline); background: var(--surface-raised); }
+      ul.lo b { font-family: var(--font-data); font-size: 0.78rem; margin-right: 6px; }
+
+      ul.cov { max-width: 50rem; padding-left: 1.2rem; font-size: 0.92rem; }
+      ul.cov li { margin: 0 0 6px; }
+      ul.limits { max-width: 50rem; padding-left: 1.2rem; }
+      ul.limits li { margin: 0 0 8px; }
+      .fixed-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 14px; margin-top: 8px; align-items: start; }
+      .fixed-grid > div { padding: 16px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+      .fixed-grid h4 { font-family: var(--font-display); font-size: 0.98rem; margin: 0 0 8px; }
+      ul.seen { padding-left: 1.1rem; margin: 0; }
+      ul.seen li { margin: 0 0 4px; }
+      ul.srclist { list-style: none; padding: 0; margin: 10px 0 0; columns: 2 26rem; column-gap: 28px; font-size: 0.86rem; }
+      ul.srclist li { break-inside: avoid; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--hairline); }
+      ul.srclist .st { display: block; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin-top: 3px; }
+      .ops { font-size: 0.95rem; max-width: 48rem; }
+      .ops .stamp { color: var(--ink); }
+      .colophon .bps { font-size: 0.72rem; }
+      .onward { margin-top: 22px; }
+      .glossary { border: 1px solid var(--hairline); max-width: 56rem; }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+        font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); font-family: var(--font-body); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.92rem; line-height: 1.6; color: var(--ink-muted); }
+      .colophon { max-width: var(--content-width); margin: 3rem auto 0; padding: 2.4rem clamp(16px, 4vw, 32px) 1rem; border-top: 1px solid var(--hairline);
+        display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+      .colophon h3 { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 0.6rem; color: var(--accent); }
+      .colophon p { margin: 0 0 0.5rem; font-size: 0.88rem; line-height: 1.55; color: var(--ink-muted); }
+      .colophon b { color: var(--ink); font-weight: 600; }
+      .colophon .sm { font-size: 0.82rem; }
+      @media (prefers-reduced-motion: reduce) { .kpi { transition: none; } }
+    </style>
+  </body>
+</html>

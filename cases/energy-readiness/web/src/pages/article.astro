@@ -1,0 +1,540 @@
+---
+// Ready for the Energy Transition?, technical article: what was tested, the data and their terms, the parts and
+// their indicators with their caps, the scaling and why no overall score is shown, the decisions and amendments that
+// fix how each step is computed (quoted from the record, dated, and marked where edited for readers), the rules as
+// registered and when each part was committed, every check's result with what it needed and found and what it rules
+// out, the three registered comparisons, the figures added after the results (shown, not tested), coverage, limits,
+// the fingerprint, how to reproduce it, and sources. Every figure comes from web/src/data/*.json; nothing is typed.
+// No overall score and no ranking of regencies appears anywhere: check 3 failed.
+import "../styles/tokens.css";
+import "../styles/case.css";
+import OPS from "../data/operational.json";
+import { glossaryFor } from "../data/glossary.js";
+import __src from "./article.astro?raw";
+import { caseGlossaryFor } from "../data/glossary_case.js";
+import S from "../data/summary.json";
+import C from "../data/checks.json";
+import AR from "../data/article.json";
+import Pill from "../components/Pill.astro";
+import { refbars } from "../lib/charts.js";
+import { f, pc, int, num, rho, word, Word, join, cap, tlabel, nth } from "../lib/fmt.js";
+import { PARTS, STATUS_WORD, IND_DEC } from "../lib/defs.js";
+import { needed, found, context, altShort, rho3, leftOutWords } from "../lib/checks.js";
+import { credits } from "../lib/credits.js";
+
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
+const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const L = S.lead;
+const N = L.numbers;
+const DESC = L.answer;
+const P = S.parts;
+const AP = AR.parts;
+const A = S.after ?? {};
+const D = S.descriptive ?? {};
+const lc = (s) => String(s ?? "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase());
+const CK = Object.fromEntries(C.map((c) => [c.number, c]));
+const RR = Object.fromEntries(AR.rules_registered.map((r) => [r.number, r]));
+const TH = (n) => RR[n]?.threshold ?? {};
+const W8 = (c) => ({ label: STATUS_WORD[c.status] ?? c.words, gloss: c.verdict ?? "" });
+const SRCS = Object.fromEntries(AR.sources.map((s) => [s.id, s]));
+const passing = C.filter((c) => c.status === "pass");
+const failing = C.filter((c) => c.status === "fail");
+const unsettled = C.filter((c) => c.status !== "pass" && c.status !== "fail");
+const WAVES = S.waves.map(String);
+const YR = String(S.check_wave);
+const Y24 = WAVES[WAVES.length - 1];
+const WIN = AR.winsor;
+const lowCap = nth(WIN[0] * 100), highCap = nth(WIN[1] * 100);
+const TL = AR.prereg_timeline ?? [];
+const FP = AR.fingerprints ?? [];
+const C3 = CK[3];
+// a record's text with any file reference taken out: pages name no files
+const noFiles = (t) => String(t ?? "").replace(/\s*\([^()]*\b[\w-]+\.(?:md|py|json|csv|parquet|txt)\b[^()]*\)/g, "");
+
+// Decision and amendment texts as the record holds them, each marked where the record says it was edited for
+// readers after it was written; anchors by label, times written out.
+const ALL = [...AR.decisions, ...AR.amendments].map((d) => ({ ...d, anchor: d.label.toLowerCase().replace(/\s+/g, "-") }));
+const BYL = Object.fromEntries(ALL.map((d) => [d.label, d]));
+const pick = (labels) => labels.map((l) => BYL[l]).filter(Boolean);
+const GROUPS = [
+  { id: "m-regions", title: "Regencies, provinces and the census books", labels: ["Decision 1", "Decision 2", "Amendment 4", "Amendment 5", "Amendment 8", "Decision 8"] },
+  { id: "m-inds", title: "The indicators from other sources", labels: ["Decision 3", "Amendment 2", "Decision 4", "Decision 5", "Amendment 3", "Decision 6", "Amendment 1"] },
+  { id: "m-scale", title: "Scaling and the parts", labels: ["Decision 7"] },
+  { id: "m-checks", title: "How the checks are computed", labels: ["Amendment 7", "Decision 9", "Decision 10", "Decision 11", "Amendment 6", "Decision 12"] },
+];
+const placed = new Set(GROUPS.flatMap((g) => g.labels));
+const rest = ALL.filter((d) => !placed.has(d.label));
+if (rest.length) GROUPS.push({ id: "m-other", title: "Other decisions", labels: rest.map((d) => d.label) });
+const register = [...ALL].sort((a, b) => a.when.localeCompare(b.when) || a.label.localeCompare(b.label, "en", { numeric: true }));
+
+// the indicators, with their caps
+const IND = PARTS.flatMap((k) => Object.entries(AP[k].indicators).map(([code, ind]) => ({ code, k, ...ind })));
+const capFmt = (code, v) => num(v, IND_DEC[code] === 0 ? 1 : Math.max(1, IND_DEC[code] ?? 1));
+const dropped = Object.entries(AR.dropped ?? {});
+const leftIdx = Object.entries(AR.left_out_of_index ?? {});
+
+// the checks' extra tables
+const R1 = AR.r1 ?? {};
+const alts = AR.r3?.alternatives ?? [];
+const th3 = TH(3).rho;
+const altRows = alts.map((a) => ({ label: altShort(a.id, S), v: a.rho, cls: a.rho < th3 ? "k-X" : "k-X dim", strong: a.rho < th3, lab: rho3(a.rho),
+  tip: `${cap(a.name)}\nρ with the registered order: ${rho3(a.rho)}${a.rho < th3 ? ", below the pass mark" : ", at or above the pass mark"}` }));
+const altAria = `Check 3: rank correlation between the registered order of regencies and each alternative, with the pass mark`;
+const altW = refbars(altRows, { W: 640, lw: 220, r: 60, xmin: 0, xmax: 1, tickValues: [0, 0.25, 0.5, 0.75, 1], ref: th3, refLabel: `pass mark ${rho(th3)}`, fmt: (v) => f(v, 2), axis: "Spearman's ρ with the registered order", aria: altAria });
+const altN = refbars(altRows, { W: 360, lw: 156, r: 44, xmin: 0, xmax: 1, tickValues: [0, 0.5, 1], ref: th3, refLabel: `pass mark ${rho(th3)}`, fmt: (v) => f(v, 1), small: true, aria: altAria });
+const SC = A.r5_scores ?? {}, CEN = A.r5_census ?? {};
+const SCORE_KEYS = Object.keys(SC.street_lighting?.scores ?? {}).sort();
+const RBP = A.renewables_by_part ?? {}, R25 = A.renewables_2025 ?? {};
+
+// comparisons and the figures added after the results
+const D1 = D.d1 ?? {};
+const dyrs = Object.keys(D1).sort();
+const D2 = D.d2 ?? [];
+const outcomes = [...new Set(D2.map((r) => r.outcome))];
+const d2 = (k, o) => D2.find((r) => r.part === k && r.outcome === o);
+const D3 = D.d3 ?? {}, D3C = D.d3_celios;
+const DR = Object.values(AR.descriptive_registered ?? {});
+const PW = A.parts ?? {};
+const SPLIT = PW.split_2024 ?? {};
+const PAIRS = [["A", "B"], ["A", "C"], ["B", "C"]];
+const A2C = A.a2_cities;
+const COV = A.coverage ?? {};
+const covWords = (w) => {
+  const c = COV[w];
+  if (!c) return "";
+  const bits = [];
+  if ((c.missing_books ?? []).length) bits.push(`BPS's publication lists hold no provincial census book for ${join(c.missing_books)}`);
+  if ((c.unreadable_books ?? []).length) bits.push(`the ${c.unreadable_books.length === 1 ? "book" : "books"} for ${join(c.unreadable_books)} ${c.unreadable_books.length === 1 ? "prints its" : "print their"} tables as images`);
+  return bits.join("; ");
+};
+
+const CRED = credits(AR.sources, AR.sources.map((s) => s.id));
+const __text = __src.slice(__src.indexOf("\n---", 3));
+const __rendered = [C.map((c) => [c.name, c.rule, c.verdict, c.rules_out]), ALL.map((d) => [d.text, d.replaces]), AR.disclosed.map(noFiles), AR.sources,
+  DR, P, S.indicators, IND.map((i) => i.registered), D.notes, A.left_out, leftIdx, FP.map((z) => z.note), TL.map((t) => t.what), AR.overall_rule];
+const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
+---
+<html lang="en" data-case="readiness" data-theme="dark">
+    <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content={DESC} />
+    <meta name="twitter:description" content={DESC} />
+    <meta property="og:site_name" content="openstudy.id" />
+    <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
+    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:image:width" content="720" />
+    <meta property="og:image:height" content="404" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
+    <meta property="og:title" content={`${S.question} — technical article`} />
+    <title>{S.question} — technical article</title>
+    <meta name="description" content={DESC} />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="bar">
+      <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
+      <span class="stamp">TECHNICAL ARTICLE</span>
+    </header>
+
+
+    <main id="content">
+      <article class="col">
+        <p class="eyebrow">Readiness for the energy transition · methods and results</p>
+        <h1>{S.question}</h1>
+        <p class="standfirst">We scored {int(N.regencies_scored_2024)} of Indonesia's {int(N.regencies)} regencies and cities on three parts of readiness for
+          the energy transition, {lc(P.A.name)}, {lc(P.B.name)} and {lc(P.C.name)}, for {join(WAVES)}, from free government data only, and
+          tested the index with {word(C.length)} checks whose rules and pass marks were committed before any check was run; {word(passing.length)}
+          passed. The parts rarely go together: {int(N.split)} of {int(N.split_of)} regencies are in the top fifth on one part and the bottom half
+          on another, and readiness in {WAVES[0]} did not predict renewable use in villages in {YR}. The order of regencies depended on how the parts
+          were weighed, so no overall score or ranking is reported.</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>The methods and results behind the <a href={CASE_BASE + "/"}>dashboard</a>: three part scores for every
+            regency and city, built from BPS's village census books, BPS's web API, BPK's audit opinions and ESDM's map of government solar street
+            lights, and {word(C.length)} checks whose rules were committed before any check was run.</dd></div>
+          <div><dt>Why it matters</dt><dd>{L.glance?.why}</dd></div>
+          <div><dt>What you can use</dt><dd>A readiness index anyone can rebuild from published tables, every rule, decision and command needed to
+            reproduce each figure, and all {word(C.length)} checks' results, the {word(failing.length)} that failed included, with what each rules out.
+            Terms are explained in the <a href="#glossary">glossary</a> at the end.</dd></div>
+        </dl>
+        <p class="byline"><span>{AR.author_line}</span> · <span>rules committed in {word(TL.length)} steps, {tlabel(TL[0]?.time_utc)} to {tlabel(TL[TL.length - 1]?.time_utc)} (<a href="#prereg">timeline</a>)</span>
+          {" "}· <span>fingerprint {S.freeze.digest.slice(0, 16)}, {tlabel(S.freeze.frozen)}</span></p>
+
+        <h2 id="abstract">Abstract</h2>
+        <p>{S.question} CELIOS's Energy Transition Readiness Index scores Indonesia's regencies on it from BPS's village microdata. This study has the same aim and builds its index only from free data: the provincial books of BPS's village census
+          (Potensi Desa) for {join(WAVES)}, BPS's web API, BPK's audit opinions and ESDM's map of government solar street lights. Each regency and city
+          gets a score from 0 to 100 on three parts: {lc(P.A.name)} ({word(P.A.indicators.length)} indicators), {lc(P.B.name)}
+          ({word(P.B.indicators.length)}) and {lc(P.C.name)} ({word(P.C.indicators.length)}). {Word(passing.length)} of the {word(C.length)} checks passed
+          ({passing.map((c) => `${c.number}, ${lc(c.name)}`).join("; ")}); {word(failing.length)} failed ({failing.map((c) => `${c.number}, ${lc(c.name)}`).join("; ")}),
+          and each failure limits what the pages claim.{unsettled.length ? ` ${Word(unsettled.length)} could not be settled.` : ""} The index orders
+          regencies much as CELIOS's does: rank correlation (Spearman's ρ) {rho(N.r2_rho_2021)} in {WAVES[0]} and {rho(N.r2_rho_2024)} in {Y24}, on a
+          scale from −1 to 1, where 1 is the same order. It keeps much the same order between the two census years, but the order moves with the
+          weights given to the parts, so no overall score is published; and readiness in {WAVES[0]} does not predict the share of villages using
+          renewable energy in {YR} (ρ {rho(N.r6_rho)}).</p>
+
+        <h2 id="question">Question</h2>
+        <p><b>{S.question}</b> Readiness here has three parts: {lc(P.A.name)} already under way in villages, {lc(P.B.name)} and
+          {" "}{lc(P.C.name)}. The question is whether free government data can measure
+          them well enough to compare regencies, and whether the result agrees with CELIOS's index, holds under other weights, stays steady between
+          census years and comes before renewable energy use.</p>
+
+        <h2 id="data">Data</h2>
+        <p>Every input is free to read. Where a source's terms ask for a notice, a credit or a licence, it is given here and on each page that
+          shows the data.</p>
+        <div class="tw"><table class="vals fit">
+          <caption>The sources, what each gives, and its terms</caption>
+          <thead><tr><th scope="col" class="l">Source</th><th scope="col" class="l">What it gives</th><th scope="col" class="l">Terms</th></tr></thead>
+          <tbody>{AR.sources.map((s) => (<tr><th scope="row" class="l wrap"><a href={s.url}>{s.name}</a></th><td class="l wrap">{s.what}</td><td class="l wrap">{s.terms}{s.licence_url ? <> (<a href={s.licence_url}>licence</a>)</> : null}</td></tr>))}</tbody>
+        </table></div>
+        <p class="bps" lang="id">{S.bps_notice}</p>
+        <h3 id="coverage">Coverage</h3>
+        <div class="tw"><table class="vals fit">
+          <caption>Regencies and cities with data, by census round, and the books that could not be used</caption>
+          <thead><tr><th scope="col" class="l">Round</th><th scope="col">Regencies and cities</th><th scope="col" class="l">Not used</th></tr></thead>
+          <tbody>{Object.keys(COV).sort().map((w) => <tr><th scope="row" class="l">{w}</th><td>{int(COV[w].regencies)}</td><td class="l wrap">{covWords(w) || "—"}</td></tr>)}</tbody>
+        </table></div>
+        <p class="small">The {YR} round is used only for checks 5 and 6. A regency without a census book for a round has no census-based value for it;
+          the province keeps its value from BPS's national book.</p>
+
+        <h2 id="method">Method</h2>
+        <h3 id="m-parts">The parts and their indicators</h3>
+        <p>Each indicator is capped at the {lowCap} and {highCap} percentiles of the pooled {join(WAVES)} regency values and scaled from 0 to 100
+          between the caps; a part is the mean of its scaled indicators. A score therefore places a regency among all regencies in both census
+          years; it is not an absolute level. The plan's overall score was {AR.overall_rule}. Check {C3.number} failed, so neither is shown.</p>
+        <div class="tw"><table class="vals fit">
+          <caption>The indicators by part: the name used on the pages, the wording registered in the plan, the unit, and the caps (the {lowCap} and {highCap} percentiles)</caption>
+          <thead><tr><th scope="col">Code</th><th scope="col" class="l">Part</th><th scope="col" class="l">Indicator</th><th scope="col" class="l">As registered</th><th scope="col" class="l">Unit</th><th scope="col">Low cap</th><th scope="col">High cap</th></tr></thead>
+          <tbody>{IND.map((i) => (<tr><th scope="row" class="l">{i.code}</th><td class="l">{P[i.k].name}</td><td class="l wrap">{i.name}</td><td class="l wrap">{i.registered}</td><td class="l">{i.unit}</td><td>{capFmt(i.code, i.caps[0])}</td><td>{capFmt(i.code, i.caps[1])}</td></tr>))}</tbody>
+        </table></div>
+        <p class="tw-hint">Scroll the table sideways for more columns.</p>
+        {dropped.length > 0 && <p>Dropped after registration: {join(dropped.map(([code, d]) => `${code}, the ${d.registered} (${d.by})`))}.</p>}
+        <div class="tw"><table class="vals fit">
+          <caption>Left out of the index by design, and why</caption>
+          <thead><tr><th scope="col" class="l">Measure</th><th scope="col" class="l">Reason</th></tr></thead>
+          <tbody>{leftIdx.map(([k, v]) => <tr><th scope="row" class="l wrap">{cap(k)}</th><td class="l wrap">{cap(String(v).split(":")[0])}</td></tr>)}</tbody>
+        </table></div>
+        <p>How each step is computed was fixed in dated decisions, written before the data were loaded, and later changes are dated amendments;
+          times are UTC. Each text is quoted from the record under the step it governs, and marked where it was edited for readers after it was
+          written. <a href="#register">Decisions and amendments, in order</a> lists them by time.</p>
+        {GROUPS.map((g) => (
+          <Fragment>
+            <h3 id={g.id}>{g.title}</h3>
+            <ul class="rules">{pick(g.labels).map((d) => <li id={d.anchor}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.replaces ? " · replaces " + d.replaces : ""}{d.edited_for_readers ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
+          </Fragment>
+        ))}
+
+        <h2 id="prereg">The rules as registered</h2>
+        <p>The rules were committed in {word(TL.length)} steps, both before the fingerprint, {tlabel(FP[0]?.frozen)}: "{FP[0]?.note}"</p>
+        <div class="tw"><table class="vals fit">
+          <caption>When each part of the rules was committed (UTC)</caption>
+          <thead><tr><th scope="col" class="l">Commit</th><th scope="col" class="l">Committed</th><th scope="col" class="l">What it fixed</th></tr></thead>
+          <tbody>{TL.map((t) => (<tr><th scope="row" class="l mono">{t.commit}</th><td class="l">{tlabel(t.time_utc)}</td><td class="l wrap">{t.what}</td></tr>))}</tbody>
+        </table></div>
+        <p>Each rule below is the text as the code runs it. Most use a rank correlation (Spearman's ρ), on a scale from −1 to 1, where 1 is the
+          same order, 0 no relation and −1 the reverse order.</p>
+        {AR.rules_registered.map((r) => (
+          <div class="reg">
+            <p class="regname"><b>Check {r.number}</b> {r.name}</p>
+            <pre class="quote">{r.rule}</pre>
+          </div>
+        ))}
+        <p>{cap(word(DR.length))} descriptive comparisons were registered with no pass mark; they decide nothing.</p>
+        <ul>{DR.map((v, i) => <li><b>Comparison {i + 1}.</b> {cap(v)}.</li>)}</ul>
+
+        <h2 id="results">Results, check by check</h2>
+        <p><b>{Word(passing.length)} of {word(C.length)} checks passed and {word(failing.length)} failed.</b> Each verdict below is the sentence fixed
+          before the checks ran, filled with the result, followed by what the check needed and found. Lines marked "shown, not tested" were added
+          once the results were known; they decide nothing.</p>
+
+        {C.map((c) => (
+          <section class="check" id={"check-" + c.number}>
+            <h3>Check {c.number} · {c.name} <Pill status={c.status} words={W8(c)} /></h3>
+            <blockquote class="rule"><p>{c.rule}</p></blockquote>
+            <p class="finding">{c.verdict}</p>
+            <p class="pm">Needed: {needed(c, TH(c.number))}. Found: {found(c, AR)}.</p>
+            {c.rules_out && <p class="small"><b>What this rules out.</b> {c.rules_out}</p>}
+            {c.number !== 1 && context(c, S, AR, TH(c.number)).map((t) => <p class="after"><span class="tag">Shown, not tested</span> {t}</p>)}
+
+            {c.number === 1 && (
+              <Fragment>
+                <p class="small">Tables read: {join(Object.entries(R1.per_wave ?? {}).map(([w, n]) => n + " for " + w))}. Under Amendment 7, a table that
+                  does not add up is left out only for the provinces whose books disagree with the national book.</p>
+                <div class="tw"><table class="vals fit">
+                  <caption>What was left out, by round and BPS table</caption>
+                  <thead><tr><th scope="col" class="l">Round</th><th scope="col" class="l">BPS table</th><th scope="col" class="l">What it counts</th><th scope="col" class="l">Left out for</th></tr></thead>
+                  <tbody>{(R1.left_out ?? []).map((r) => <tr><th scope="row" class="l">{r.wave}</th><td class="l">{r.table}</td><td class="l">{r.what}</td><td class="l wrap">{join(r.provinces)}</td></tr>)}</tbody>
+                </table></div>
+              </Fragment>
+            )}
+
+            {c.number === 2 && (
+              <div class="tw"><table class="vals fit">
+                <caption>Spearman's ρ between this index's overall order of regencies and CELIOS's, with the regencies matched</caption>
+                <thead><tr><th scope="col" class="l">Year</th><th scope="col">ρ</th><th scope="col">Regencies matched</th></tr></thead>
+                <tbody>{WAVES.map((y) => <tr><th scope="row" class="l">{y}</th><td>{rho(c.numbers["rho_" + y])}</td><td>{int(c.numbers["n_" + y])}</td></tr>)}</tbody>
+              </table></div>
+            )}
+
+            {c.number === 3 && (
+              <Fragment>
+                <ul class="legend" aria-label="Key"><li><i class="k-X"></i>below the pass mark</li><li><i class="k-ref"></i>pass mark</li></ul>
+                <div class="chartbox"><div class="cw"><Fragment set:html={altW} /></div><div class="cn"><Fragment set:html={altN} /></div></div>
+                <div class="tw"><table class="vals fit">
+                  <caption>Spearman's ρ between the registered overall order of the {int(AR.r3?.n)} regencies and each alternative, to three decimals</caption>
+                  <thead><tr><th scope="col" class="l">Alternative</th><th scope="col">ρ</th><th scope="col" class="l">Against {rho(th3)}</th></tr></thead>
+                  <tbody>{alts.map((a) => <tr class={a.rho < th3 ? "emph" : ""}><th scope="row" class="l wrap">{cap(a.name)}</th><td>{rho3(a.rho)}</td><td class="l">{a.rho < th3 ? "below" : "at or above"}</td></tr>)}</tbody>
+                </table></div>
+                <p class="small">The registered overall order itself is not shown, on this page or any other.</p>
+              </Fragment>
+            )}
+
+
+            {c.number === 5 && (
+              <Fragment>
+                <div class="tw"><table class="vals fit">
+                  <caption>The two correlations, over the {int(c.numbers.n)} regencies where desa are at least {pc(TH(5).desa_share)} of units</caption>
+                  <thead><tr><th scope="col" class="l">Pair</th><th scope="col">ρ</th><th scope="col" class="l">Needed</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row" class="l wrap">Villages with electric street lighting (BPS) and the mean street-lighting score (Indeks Desa)</th><td>{rho(c.numbers.rho_lighting)}</td><td class="l">{rho(TH(5).rho_lighting)} or more</td></tr>
+                    <tr><th scope="row" class="l wrap">Villages with families not using electricity (BPS) and the mean electricity-service score (Indeks Desa)</th><td>{rho(c.numbers.rho_electricity)}</td><td class="l">{rho(TH(5).rho_electricity)} or less</td></tr>
+                  </tbody>
+                </table></div>
+                <div class="tw"><table class="vals fit">
+                  <caption>Shown, not tested: Indeks Desa {YR}, desa by the score they gave themselves</caption>
+                  <thead><tr><th scope="col" class="l">Item</th>{SCORE_KEYS.map((k) => <th scope="col">Score {k}</th>)}<th scope="col">Desa</th><th scope="col">Top score</th></tr></thead>
+                  <tbody>{[["street_lighting", "Street lighting"], ["electricity_service", "Electricity service"]].map(([k, lab]) => <tr><th scope="row" class="l">{lab} (item {SC[k]?.item})</th>{SCORE_KEYS.map((s) => <td>{int(SC[k]?.scores?.[s])}</td>)}<td>{int(SC[k]?.desa)}</td><td>{pc(SC[k]?.share_top, 1)}</td></tr>)}</tbody>
+                </table></div>
+              </Fragment>
+            )}
+
+            {c.number === 6 && (
+              <div class="tw"><table class="vals fit">
+                <caption>Shown, not tested: Spearman's ρ between each part in {WAVES[0]} and the share of villages using renewable energy in {YR}</caption>
+                <thead><tr><th scope="col" class="l">Part</th><th scope="col">ρ</th><th scope="col">Regencies</th></tr></thead>
+                <tbody>{PARTS.map((k) => <tr><th scope="row" class="l">{P[k].name}</th><td>{rho(RBP[k]?.rho)}</td><td>{int(RBP[k]?.n)}</td></tr>)}</tbody>
+              </table></div>
+            )}
+          </section>
+        ))}
+
+        <h2 id="descriptive">Descriptive comparisons</h2>
+        <p>Registered with no pass mark; they decide nothing. Province values are scaled with the regencies' caps.</p>
+        <h3 id="d-1">Comparison 1 · The parts against CELIOS's province scores</h3>
+        <div class="tw"><table class="vals fit">
+          <caption>Spearman's ρ between each part's province values and CELIOS's province scores, by year (provinces in brackets)</caption>
+          <thead><tr><th scope="col" class="l">Part</th>{dyrs.map((y) => <th scope="col">{y}</th>)}</tr></thead>
+          <tbody>{PARTS.map((k) => <tr><th scope="row" class="l">{P[k].name}</th>{dyrs.map((y) => <td>{rho(D1[y]?.[k]?.rho)} ({D1[y]?.[k]?.n})</td>)}</tr>)}</tbody>
+        </table></div>
+        {D.notes?.d1 && <p class="small">{D.notes.d1}</p>}
+        <h3 id="d-2">Comparison 2 · Province readiness against the energy case's outcomes</h3>
+        <p class="small">The outcomes are the three scores of this site's <a href={SRCS.energy?.url}>{SRCS.energy?.name.replace(/^openstudy\.id,\s*/, "")}</a> case, by province.</p>
+        <div class="tw"><table class="vals fit">
+          <caption>Spearman's ρ between each part in {Y24} and each outcome, across {D2[0]?.n} provinces</caption>
+          <thead><tr><th scope="col" class="l">Part</th>{outcomes.map((o) => <th scope="col">{o}</th>)}</tr></thead>
+          <tbody>{PARTS.map((k) => <tr><th scope="row" class="l">{P[k].name}</th>{outcomes.map((o) => <td>{rho(d2(k, o)?.rho)}</td>)}</tr>)}</tbody>
+        </table></div>
+        {D.notes?.d2 && <p class="small">{D.notes.d2}</p>}
+        <h3 id="d-3">Comparison 3 · Change from {WAVES[0]} to {Y24}</h3>
+        <div class="tw"><table class="vals fit">
+          <caption>Provinces whose part score rose or fell from {WAVES[0]} to {Y24}, and the median change in points</caption>
+          <thead><tr><th scope="col" class="l">Part</th><th scope="col">Rose</th><th scope="col">Fell</th><th scope="col">Median change</th></tr></thead>
+          <tbody>{PARTS.map((k) => <tr><th scope="row" class="l">{P[k].name}</th><td>{D3[k]?.rose}</td><td>{D3[k]?.fell}</td><td>{f(D3[k]?.median, 1)}</td></tr>)}</tbody>
+        </table></div>
+        {D3C && <p class="small">CELIOS's index, in the direction its two editions publish: it rose in {D3C.rose} and fell in {D3C.fell} of the {D3C.compared} provinces compared.</p>}
+        {D.notes?.d3 && <p class="small">{D.notes.d3}</p>}
+
+        <h2 id="after">Shown, not tested</h2>
+        <p>Figures added after the results to help read them. They were computed outside the fingerprint and no check reads them.</p>
+        <h3 id="a-split">Strong on one part, weak on another</h3>
+        <p>{int(SPLIT.n)} of {int(SPLIT.of)} regencies and cities in {Y24} are {SPLIT.rule}. On {lc(P.C.name)}, {int(SPLIT.at_highest?.C)} regencies share the
+          highest score, more than a fifth, so under that rule none counts as in its top fifth; the top fifth holds {int(SPLIT.top_fifth?.A)} regencies on
+          {" "}{lc(P.A.name)} and {int(SPLIT.top_fifth?.B)} on {lc(P.B.name)}.</p>
+        <div class="tw"><table class="vals fit">
+          <caption>Spearman's ρ between the parts, across regencies (regencies in brackets)</caption>
+          <thead><tr><th scope="col" class="l">Parts</th>{WAVES.map((w) => <th scope="col">{w}</th>)}</tr></thead>
+          <tbody>{PAIRS.map(([a, b]) => <tr><th scope="row" class="l">{P[a].name} and {lc(P[b].name)}</th>{WAVES.map((w) => <td>{rho(PW[w]?.[a + b]?.rho)} ({int(PW[w]?.[a + b]?.n)})</td>)}</tr>)}</tbody>
+        </table></div>
+        {A2C && <p><b>Solar street lights per village.</b> Of the {A2C.top} regencies with the most government solar street lights per village in {Y24}, {A2C.cities_in_top} are
+          cities; cities are {A2C.cities_overall} of all {A2C.regencies}. {int(A2C.zero)} regencies have none counted.</p>}
+        <p><b>Renewable use in {YR}.</b> Across {int(R25.n)} regencies, the median share of villages using renewable energy is {pc(R25.median, 1)};
+          in {pc(R25.share_zero, 1)} of regencies none did.</p>
+
+        <h2 id="limits">Limits</h2>
+        <ul>
+          <li>A score places a regency among all regencies in both census years, between caps at the {lowCap} and {highCap} percentiles; it is not
+            an absolute level, and a low score marks a need, not a failing of any government.</li>
+          <li>The indicators are what free tables give. {cap(join(leftIdx.map(([k]) => k)))} are not in the index, for the reasons above.</li>
+          <li>Provincial census books are missing for some provinces and rounds, and some print their tables as images; their regencies have no
+            census-based values for that round (see <a href="#coverage">Coverage</a>).</li>
+          <li>Check 1 failed: some provincial books do not add up to BPS's national book, and those tables are left out where they do not.</li>
+          <li>The overall order of regencies moves with the weights (check 3), so only the three parts are published.</li>
+          <li>Indeks Desa gives almost every desa its top electricity score (check 5), so its electricity score varies little between villages.</li>
+          <li>Renewable use in {YR} counts villages where any of it is used, not how much energy; and readiness in {WAVES[0]} does not predict it
+            (check 6).</li>
+          <li>Solar street lights are counted from ESDM's map by regency and divided by villages; no light's location is fetched or shown.</li>
+          <li>The comparison with CELIOS is by order only; CELIOS's scores are not reproduced.</li>
+        </ul>
+
+        <h2 id="fixed">What was fixed, and when</h2>
+        <p>The rules were committed in the {word(TL.length)} steps under <a href="#prereg">The rules as registered</a>. The plan left some choices open;
+          {" "}{AR.decisions.length} dated decisions settle them, and {word(AR.amendments.length)} dated amendments correct or add to them. None changes a
+          pass mark. Their texts are under <a href="#method">Method</a>.</p>
+        <h3 id="freeze">Fingerprint</h3>
+        <p class="small">A fingerprint is a code computed from every code file and input. Results are refused if the code or inputs change after it.</p>
+        <ol class="fps">{FP.map((z) => <li><span class="when">{tlabel(z.frozen)}</span> · <span class="mono">{z.digest}</span> · {z.n_code} code files, {int(z.n_inputs)} inputs. {z.note}</li>)}</ol>
+        <h3 id="register">Decisions and amendments, in order</h3>
+        <div class="tw"><table class="vals fit">
+          <caption>Each decision and amendment, when it was written (UTC), and what it replaces</caption>
+          <thead><tr><th scope="col" class="l">Text</th><th scope="col" class="l">Written</th><th scope="col" class="l">Replaces</th></tr></thead>
+          <tbody>{register.map((d) => <tr><th scope="row" class="l"><a href={"#" + d.anchor}>{d.label}</a></th><td class="l">{tlabel(d.when)}</td><td class="l wrap">{d.replaces ?? ""}</td></tr>)}</tbody>
+        </table></div>
+        <h3 id="disclosed">Seen before the rules were written</h3>
+        <ul>{AR.disclosed.map((d) => <li>{noFiles(d)}</li>)}</ul>
+
+        <h2 id="reproduce">Reproduce</h2>
+        <p>The case's code is in the openstudy repository under <code>{AR.reproduce.dir}</code>, at commit {AR.code_commit}. On a machine with it,
+          run these in order:</p>
+        <ol class="cmds">{AR.reproduce.commands.map((c) => <li><code>{c}</code></li>)}</ol>
+        <p class="small">Every input is public: BPS's web API needs a free key; the rest are downloads or open services listed under Data.</p>
+
+        <h2 id="sources">Sources and licences</h2>
+        <ol class="refs">{AR.sources.map((s) => <li><b>{s.name}</b>. {s.what}. <a href={s.url}>{s.url}</a>. {s.terms}.{s.licence_url ? <> <a href={s.licence_url}>Licence</a>.</> : null}</li>)}</ol>
+        <p class="small">{S.codab}.</p>
+        <p class="bps" lang="id">{S.bps_notice}</p>
+        <p class="small">Figures are rounded for reading; every result was decided on unrounded numbers.</p>
+
+        <details class="glossary" id="glossary">
+          <summary><span>Terms used in this article</span><span class="gcount">{__glossary.length} terms</span></summary>
+          <dl>{__glossary.map((g) => (<div><dt>{g.term}</dt><dd>{g.plain}</dd></div>))}</dl>
+        </details>
+
+        <p class="onward"><a href={`${CASE_BASE}/`}>The dashboard</a> · <a href={`${CASE_BASE}/plain/`}>In plain language</a> · <a href="/work/">All cases</a></p>
+        <p class="foot">{AR.author_line}. Implementation was AI-assisted (Claude), under the author's direction. The checks and
+          their pass marks were committed before any check was run, and every check is published with its outcome.
+          {" "}Credits in short: {CRED.filter((s) => s.terms).map((s, i) => <>{i ? "; " : ""}{s.text} ({s.terms})</>)}.</p>
+      </article>
+      <p class="fixme">
+        <b>Found something wrong on this page?</b>
+        <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
+        {" "}<a href={`mailto:${OPS.report.email}`}>{OPS.report.email}</a>. Corrections are
+        credited by name in the <a href={OPS.report.errata}>errata</a>, and one that changes
+        a finding says so on the page.
+      </p>
+    </main>
+
+        <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a class="" href={`${CASE_BASE}/`}>Dashboard</a>
+      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <div id="tip" role="status" aria-live="polite" hidden></div>
+    <button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
+    <script>
+      import "../lib/tip.js";
+      for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
+        const el = a as HTMLAnchorElement;
+        if (!el.host || el.host === location.host) continue;
+        el.target = "_blank";
+        const rels = new Set((el.rel || "").split(/\s+/).filter(Boolean));
+        rels.add("noopener");
+        el.rel = [...rels].join(" ");
+        const label = (el.textContent || "").replace(/\s+/g, " ").trim();
+        if (label && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      // a link to the glossary opens it
+      for (const a of document.querySelectorAll('a[href="#glossary"]')) {
+        a.addEventListener("click", () => { const d = document.getElementById("glossary") as HTMLDetailsElement | null; if (d) d.open = true; });
+      }
+      const totop = document.querySelector(".totop");
+      if (totop) {
+        const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
+        addEventListener("scroll", sync, { passive: true });
+        sync();
+        totop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+      }
+    </script>
+    <script src="/assistant.js" defer></script>
+
+    <style is:global>
+      body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Source Serif 4", Georgia, serif; }
+      *, *::before, *::after { box-sizing: border-box; }
+      .bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px);
+        display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--hairline);
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem;
+        padding-left: max(1.4rem, calc((100% - 50rem) / 2)); padding-right: max(1.4rem, calc((100% - 50rem) / 2)); }
+      .bar .home { font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em; margin-right: auto; padding-right: 1rem;
+        display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink); text-decoration: none; }
+      .bar .home .mark { display: block; flex: 0 0 auto; }
+      .bar .home .tld { color: var(--accent); }
+      @media (max-width: 700px) { .bar .home .words { display: none; } }
+      .stamp { color: var(--ink-muted); letter-spacing: 0.08em; text-transform: uppercase; font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem; line-height: 1; }
+      main { padding: 1.7rem 1rem 5rem; }
+      .col { max-width: 50rem; margin: 0 auto; }
+      /* the correction line is main's last child; it takes the column's measure */
+      main > .fixme { max-width: 50rem; padding-left: 0; padding-right: 0; }
+      .eyebrow { font-family: "IBM Plex Sans", sans-serif; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+      h1, h2, h3 { font-family: var(--font-display); }
+      h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.14; margin: 0 0 0.8rem; text-wrap: balance; }
+      h2 { font-size: 1.4rem; margin: 2.6rem 0 0.7rem; }
+      h3 { font-size: 1.1rem; margin: 1.8rem 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; }
+      .standfirst { font-size: 1.1rem; color: var(--ink); margin: 0 0 26px; max-width: 42rem; }
+
+      /* the first-minute summary: what this is, why it matters, what you can use */
+      .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);
+        padding: 1rem 1.3rem; margin: 0 0 1.6rem; display: grid; gap: 0.85rem; max-width: 42rem; }
+      .glance div { display: grid; gap: 0.2rem; }
+      .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #FF8A65); }
+      .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+      .byline { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; color: var(--ink-muted); }
+      p, li { font-size: 1.04rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
+      p b, li b { color: var(--ink); }
+      p.small, .small { font-size: 0.9rem; color: var(--ink-muted); }
+      p.bps { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
+      p.pm { font-family: var(--font-data); font-size: 0.82rem; color: var(--ink-muted); margin: 0.3rem 0 0.6rem; }
+      p.after { font-size: 0.94rem; color: var(--ink-muted); margin: 0.3rem 0 0.6rem; }
+      .tag { font-family: var(--font-data); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
+        border: 1px dashed var(--ink-muted); border-radius: 3px; padding: 0.05em 0.4em; margin-right: 0.3em; white-space: nowrap; }
+      .mono { font-family: var(--font-data); font-size: 0.9em; overflow-wrap: anywhere; }
+      table.vals th.mono { white-space: nowrap; overflow-wrap: normal; }
+      a { color: var(--accent); overflow-wrap: anywhere; }
+      code { font-family: var(--font-data); font-size: 0.86em; color: var(--accent); overflow-wrap: anywhere; }
+      pre.quote { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-data); font-size: 0.8rem; line-height: 1.55; color: var(--ink);
+        background: var(--surface); border-left: 3px solid var(--accent); padding: 0.8rem 1rem; margin: 0 0 0.5rem; border-radius: 0 var(--radius) var(--radius) 0; }
+      .reg { margin: 0 0 1.2rem; }
+      .reg .regname { margin: 0 0 0.3rem; font-family: "IBM Plex Sans", sans-serif; font-size: 0.95rem; }
+      blockquote.rule { margin: 0.4rem 0 0.8rem; padding: 0.6rem 1rem; border-left: 3px solid var(--ink-muted); background: var(--surface); }
+      blockquote.rule p { font-family: var(--font-data); font-size: 0.82rem; line-height: 1.55; margin: 0; }
+      ul.rules { list-style: none; padding: 0; margin: 0.6rem 0 1rem; display: grid; gap: 0.6rem; }
+      ul.rules li { font-size: 0.95rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--hairline); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; }
+      ul.rules li b { font-family: "IBM Plex Sans", sans-serif; }
+      ul.rules li:target { border-left-color: var(--accent); }
+      .when { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); margin-right: 0.3rem; }
+      ol.fps li, ol.cmds li { font-size: 0.95rem; margin-bottom: 0.5rem; }
+      section.check { border-top: 1px solid var(--hairline); margin-top: 1.6rem; }
+      .chartbox { margin: 0.6rem 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+      .chartbox .cw svg { max-width: 40rem; }
+      table.vals { font-size: 0.78rem; }
+      ol.refs li { font-size: 0.95rem; }
+      .glossary { border: 1px solid var(--hairline); margin: 2.4rem 0 0; }
+      .glossary > summary { cursor: pointer; padding: 0.85rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+        font-family: "IBM Plex Sans", sans-serif; font-size: 0.95rem; font-weight: 600; list-style: none; }
+      .glossary > summary::-webkit-details-marker { display: none; }
+      .glossary > summary::before { content: "\25B8"; color: var(--accent); }
+      .glossary[open] > summary::before { content: "\25BE"; }
+      .glossary .gcount { font-size: 0.8rem; font-weight: 400; color: var(--ink-muted); }
+      .glossary dl { margin: 0; padding: 0 1.1rem 1.1rem; display: grid; gap: 0.9rem; }
+      .glossary dt { font-weight: 600; font-size: 0.92rem; font-family: "IBM Plex Sans", sans-serif; }
+      .glossary dd { margin: 0.2rem 0 0; font-size: 0.95rem; line-height: 1.6; color: var(--ink-muted); }
+      .onward { font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; margin: 2.4rem 0 0; }
+      .foot { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--hairline); font-family: "IBM Plex Sans", sans-serif; font-size: 0.84rem; color: var(--ink-muted); }
+    </style>
+  </body>
+</html>

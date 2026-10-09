@@ -127,6 +127,25 @@ def main() -> None:
                        "missing_books": [prov_names.get(m["code"], m["code"]) for m in readers["missing"]
                                          if m["wave"] == w],
                        "unreadable_books": [prov_names.get(c, c) for c in unread.get(str(w), [])]}
+    # measures a read book does not give for any of its regencies (a table missing from the book or printed in a way
+    # that could not be read), apart from what check 1 left out
+    left = {(x["wave"], x["table"]): set(x["provinces"]) for x in
+            json.loads((D / "check_R-1.json").read_text())["numbers"]["left_out"]}
+    podes_inds = {"A1": "river", "A3": "courses", "B1": "credit", "B2": "income", "C1": "finance", "C2": "crime"}
+    regs = pd.read_parquet(OFF / "regions.parquet")
+    for w in config.WAVES:
+        sw = reg[reg["wave"] == w].set_index("code")
+        prov_of = regs[(regs["wave"] == w) & (regs["level"] == "regency")].set_index("code")["province_code"]
+        units = pd.read_parquet(OFF / f"podes_units_{w}.parquet").set_index("code")
+        desa = units["desa"].groupby(prov_of.reindex(units.index)).sum()
+        unread = {}
+        for k, key in podes_inds.items():
+            g = sw[k].groupby(prov_of.reindex(sw.index))
+            absent = [pc for pc, v in g if v.isna().all() and pc not in left.get((w, config.PODES_TABLES[w][key]), set())
+                      and not (k == "C1" and desa.get(pc, 0) == 0)]      # C1 counts desa: none, nothing to read
+            if absent:
+                unread[k] = [prov_names.get(pc, pc) for pc in sorted(absent)]
+        cov[str(w)]["measures_unread"] = unread
     out["coverage"] = cov
 
     r1 = json.loads((D / "check_R-1.json").read_text())["numbers"]

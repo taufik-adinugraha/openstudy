@@ -1,0 +1,209 @@
+---
+// The opening map: Indonesia's regencies and cities in 2024, frame by frame. The first three frames shade each
+// regency by one part of readiness, in the same 0 to 100 bins (hero.json `edges`), each in its own part's ramp:
+// clean-energy initiatives (aqua), economic resilience (blue), government capacity (orange). The last frame marks
+// the regencies that are in the top fifth on one part and the bottom half on another (hero.json `split`), a figure
+// added after the results: shown, not tested. Between frames the map dims briefly while the colours change (a fill
+// eased on each <use> does not repaint reliably, so the whole map fades instead), a
+// tab list scrubs them with the arrow keys, Play and Pause control the run, and under reduced motion the map holds
+// still on the first frame. Every class and sentence is computed here at build time from hero.json and
+// summary.json; the script only swaps classes and writes each regency's tooltip from the page's data block.
+import H from "../data/hero.json";
+import S from "../data/summary.json";
+import AR from "../data/article.json";
+import RegencyMap from "./RegencyMap.astro";
+import { fillOf, legend } from "../lib/maps.js";
+import { int, f, word, join, cap } from "../lib/fmt.js";
+import { credits } from "../lib/credits.js";
+
+const E = H.edges;
+const HS = H.summary;
+const SPLIT = new Set(H.split);
+const YEAR = H.year;
+const P = S.parts;
+const RAMPS = { A: "a", B: "b", C: "c" };
+const lcw = (s) => String(s ?? "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase());
+const step = E[1] - E[0];
+// each regency's class in each frame, in frame order
+const classesOf = (code) => {
+  const b = H.bins[code] ?? [0, 0, 0];
+  return [fillOf(b[0], "a"), fillOf(b[1], "b"), fillOf(b[2], "c"), SPLIT.has(code) ? "f-on" : b.every((x) => !x) ? "f-na" : "f-off"];
+};
+// the same, packed for the page: the three bins as digits, then s (strong on one, weak on another), o (not) or n (no data)
+const packed = (code) => { const b = H.bins[code] ?? [0, 0, 0]; return b.join("") + (SPLIT.has(code) ? "s" : b.every((x) => !x) ? "n" : "o"); };
+const SUB = {
+  A: `${int(HS.A_under_20)} of ${int(HS.of)} score under ${E[0]}`,
+  B: `${int(HS.B_middle)} of ${int(HS.of)} score from ${E[0]} to ${E[E.length - 1]}`,
+  C: `${int(HS.C_80_plus)} of ${int(HS.of)} score ${E[E.length - 1]} or more`,
+  S: `${int(HS.split)} of ${int(HS.of)} are in the top fifth on one part and the bottom half on another`,
+};
+const FRAMES = H.frames.map((fr) => ({
+  id: fr.id, label: fr.label, sub: SUB[fr.id] ?? "",
+  legend: fr.id === "S"
+    ? [{ cls: "f-on", text: "top fifth on one part, bottom half on another" }, { cls: "f-off", text: "the other regencies and cities" }, { cls: "f-na", text: "no data" }]
+    : legend(E, RAMPS[fr.id], (v) => String(v)),
+  title: fr.id === "S" ? `${fr.label}, ${YEAR}` : `${fr.label}, score from 0 to 100, ${YEAR}`,
+}));
+const F0 = FRAMES[0];
+const SHORT = Object.fromEntries(["A", "B", "C"].map((k) => [k, P[k].short]));
+const noData = H.counts?.A?.no_data ?? 0;
+const unreadable = S.after?.coverage?.[String(YEAR)]?.unreadable_books ?? [];
+const missing = S.after?.coverage?.[String(YEAR)]?.missing_books ?? [];
+const outline = credits(AR.sources, ["codab"])[0];
+const aria = `Map of Indonesia's regencies and cities in ${YEAR}, shaded by ${lcw(F0.label)} in ${word(E.length + 1)} bands of ${step} points on a score from 0 to 100; the map then shows the other parts in turn`;
+const frameData = JSON.stringify({ year: YEAR, short: SHORT, frames: FRAMES.map((fr) => ({ id: fr.id, label: fr.label, sub: fr.sub, title: fr.title })),
+  split: "in the top fifth on one part and the bottom half on another" });
+// Sentences with nested template strings are built here: Astro's template parser misreads them inline.
+const noDataNote = noData
+  ? ` ${cap(word(noData))} regencies and cities have no ${YEAR} scores${unreadable.length ? `: the ${YEAR} census books for ${join(unreadable)} print their tables as images` : ""}${missing.length ? `; none is published for ${join(missing)}` : ""}.`
+  : "";
+const strong = (e) => `strong on ${lcw(P[e.strong]?.name)}, weak on ${lcw(P[e.weak]?.name)}`;
+---
+<figure class="ph" data-ph data-frames={frameData} aria-labelledby="ph-cap">
+  <div class="ph-top">
+    <div class="ph-read" aria-live="polite" data-ph-read>
+      <b data-ph-label>{F0.label}, {YEAR}</b>
+      <span class="sub"><span data-ph-sub>{F0.sub}</span> <span class="tag-nt" data-ph-nt hidden>shown, not tested</span></span>
+    </div>
+    <div class="ph-ctl">
+      <div class="ph-tabs" role="tablist" aria-label="Frame shown on the map; arrow keys move between frames">
+        {FRAMES.map((fr, i) => (
+          <button type="button" role="tab" id={"ph-tab-" + fr.id} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? "0" : "-1"}
+            aria-controls="ph-map" data-frame={String(i)}><i class={"sw-" + fr.id} aria-hidden="true"></i>{fr.label}</button>
+        ))}
+      </div>
+      <button type="button" class="ph-play" data-ph-play hidden>Play</button>
+    </div>
+  </div>
+  <div id="ph-map">
+    <RegencyMap id="hero" aria={aria} cls={(c) => classesOf(c)[0]} attrs={(c) => ({ "data-h": packed(c) })} keys>
+      {FRAMES.map((fr, i) => (
+        <div class="lg" data-ph-legend={String(i)} hidden={i !== 0}>
+          <p class="lg-title">{fr.title}{fr.id === "S" ? <> <span class="tag-nt">shown, not tested</span></> : null}</p>
+          <ul aria-label={"Colour key: " + fr.title}>{fr.legend.map((it) => <li><i class={"sw " + it.cls}></i>{it.text}</li>)}</ul>
+        </div>
+      ))}
+    </RegencyMap>
+  </div>
+  <figcaption id="ph-cap" class="ph-caption">
+    <b>Three parts of readiness, regency by regency, {YEAR}.</b> On {lcw(P.A.name)}, {int(HS.A_under_20)} of the {int(HS.of)} regencies and
+    cities score under {E[0]}; on {lcw(P.C.name)}, {int(HS.C_80_plus)} score {E[E.length - 1]} or more; {lcw(P.B.name)} sits between, with
+    {" "}{int(HS.B_middle)} from {E[0]} to {E[E.length - 1]}. The last frame marks the {int(HS.split)} that are in the top fifth on one part and the
+    bottom half on another, a figure added after the checks: shown, not tested. Each colour is a band of {step} points on the score from 0 to 100,
+    the same bands for every part.{noDataNote}
+    {" "}Outlines: <a href={outline?.href}>{outline?.text}</a>{outline?.terms ? ` (${outline.terms})` : ""}.
+  </figcaption>
+  <details class="data">
+    <summary>The bands and the examples, as tables</summary>
+    <div class="tw"><table class="vals fit">
+      <caption>Regencies and cities in each band of each part's score, {YEAR}</caption>
+      <thead><tr><th scope="col" class="l">Score</th>{["A", "B", "C"].map((k) => <th scope="col">{P[k].name}</th>)}</tr></thead>
+      <tbody>
+        {FRAMES[0].legend.filter((it) => it.cls !== "f-na").map((it, i) => (
+          <tr><th scope="row" class="l">{it.text}</th>{["A", "B", "C"].map((k) => <td>{int(H.counts[k].bins[i])}</td>)}</tr>
+        ))}
+        <tr><th scope="row" class="l">no data</th>{["A", "B", "C"].map((k) => <td>{int(H.counts[k].no_data)}</td>)}</tr>
+      </tbody>
+    </table></div>
+    <div class="tw"><table class="vals">
+      <caption>Regencies and cities strong on one part and weak on another: the {word(H.examples.length)} with the widest gap between their parts, {YEAR} (shown, not tested)</caption>
+      <thead><tr><th scope="col">Regency or city</th><th scope="col" class="l">Province</th>{["A", "B", "C"].map((k) => <th scope="col">{P[k].name}</th>)}<th scope="col" class="l">Pattern</th></tr></thead>
+      <tbody>{H.examples.map((e) => (<tr><th scope="row" class="l">{e.name}</th><td class="l">{e.province_name}</td>{["A", "B", "C"].map((k) => <td>{f(e.parts[k], 0)}</td>)}<td class="l">{strong(e)}</td></tr>))}</tbody>
+    </table></div>
+    <p class="tw-hint">Scroll the table sideways for more columns.</p>
+  </details>
+</figure>
+
+<script>
+  // Frames: swap each regency's class to the frame's (the map dims for a moment while it changes), swap the key, the
+  // read-out and every tooltip. Tooltips are written from the page's data block. Play runs the frames once and
+  // stops on the last; reduced motion never starts it.
+  import { regencyData } from "../lib/rgdata.js";
+  const RAMP = ["a", "b", "c"];
+  const LAST: Record<string, string> = { s: "f-on", o: "f-off", n: "f-na" };
+  // a regency's class in frame k, from its packed bins ("125o": bins 1, 2, 5; not strong on one and weak on another)
+  const clsOf = (h: string, k: number) => (k < 3 ? (Number(h[k]) ? `f-${RAMP[k]}-${h[k]}` : "f-na") : LAST[h[3]] ?? "f-na");
+  for (const fig of document.querySelectorAll<HTMLElement>("[data-ph]")) {
+    const D = JSON.parse(fig.dataset.frames || "{}");
+    const frames: { id: string; label: string; sub: string; title: string }[] = D.frames ?? [];
+    const marks = [...fig.querySelectorAll<SVGElement>("[data-h]")];
+    const hits = [...fig.querySelectorAll<SVGElement>(".rg-hit")];
+    const small = new Set(hits.map((h) => h.dataset.code));
+    const packedOf = new Map(marks.map((m) => [m.dataset.code ?? "", m.dataset.h ?? ""]));
+    const tabs = [...fig.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const legends = [...fig.querySelectorAll<HTMLElement>("[data-ph-legend]")];
+    const btn = fig.querySelector<HTMLButtonElement>("[data-ph-play]");
+    const lab = fig.querySelector<HTMLElement>("[data-ph-label]");
+    const sub = fig.querySelector<HTMLElement>("[data-ph-sub]");
+    const nt = fig.querySelector<HTMLElement>("[data-ph-nt]");
+    const read = fig.querySelector<HTMLElement>("[data-ph-read]");
+    const { by } = regencyData();
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let k = 0, timer: number | null = null;
+    // in the data block, the 2024 parts are views 3, 4 and 5 (A, B, C)
+    const AT: Record<string, number> = { A: 3, B: 4, C: 5 };
+    const tipFor = (code: string, fr: { id: string; label: string }, cls: string) => {
+      const r = by.get(code);
+      if (!r) return "";
+      const head = `${r.n}, ${r.p}`;
+      if (fr.id === "S") {
+        const parts = ["A", "B", "C"].map((p) => `${D.short[p]} ${r.l[AT[p]] || "no data"}`).join(" · ");
+        return `${head}\n${cls === "f-on" ? D.split : cls === "f-na" ? "no data for " + D.year : "not " + D.split}\n${parts}`;
+      }
+      const i = AT[fr.id];
+      return `${head}\n${fr.label}, ${D.year}: ${r.l[i] || "no data: " + r.x[i]}`;
+    };
+    const svg = fig.querySelector<SVGElement>(".rmap svg");
+    let swapTimer: number | null = null;
+    const show = (i: number) => {
+      k = (i + frames.length) % frames.length;
+      const fr = frames[k];
+      const paint = () => { swapTimer = null; paintMarks(fr); if (svg) svg.style.opacity = ""; };
+      if (swapTimer) clearTimeout(swapTimer);
+      if (svg && !reduce && started) { svg.style.opacity = "0.25"; swapTimer = window.setTimeout(paint, 180); } else paint();
+      started = true;
+      tabs.forEach((t, j) => { t.setAttribute("aria-selected", j === k ? "true" : "false"); t.tabIndex = j === k ? 0 : -1; });
+      legends.forEach((l, j) => { l.hidden = j !== k; });
+      if (lab) lab.textContent = `${fr.label}, ${D.year}`;
+      if (sub) sub.textContent = fr.sub;
+      if (nt) nt.hidden = fr.id !== "S";
+    };
+    let started = false;
+    function paintMarks(fr: { id: string; label: string }) {
+      for (const m of marks) {
+        const cls = clsOf(m.dataset.h || "", k);
+        const base = m.classList.contains("rg-dot") ? "rg-dot" : "rg";
+        m.setAttribute("class", `${base} ${cls}`);
+        if (base === "rg" && !small.has(m.dataset.code)) m.setAttribute("data-tip", tipFor(m.dataset.code || "", fr, cls));
+      }
+      for (const h of hits) h.setAttribute("data-tip", tipFor(h.dataset.code || "", fr, clsOf(packedOf.get(h.dataset.code ?? "") ?? "", k)));
+    }
+    const stop = () => { if (timer) clearInterval(timer); timer = null; if (btn) btn.textContent = "Play"; read?.setAttribute("aria-live", "polite"); };
+    const play = () => {
+      if (timer) return;
+      if (k === frames.length - 1) show(0);
+      if (btn) btn.textContent = "Pause";
+      read?.setAttribute("aria-live", "off");
+      timer = window.setInterval(() => {
+        if (k >= frames.length - 1) { stop(); return; }
+        show(k + 1);
+        if (k >= frames.length - 1) stop();
+      }, 3400);
+    };
+    show(0);
+    if (btn) { btn.hidden = false; btn.addEventListener("click", () => (timer ? stop() : play())); }
+    tabs.forEach((t, j) => {
+      t.addEventListener("click", () => { stop(); show(j); });
+      t.addEventListener("keydown", (e) => {
+        const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (e.key === "Home" || e.key === "End") { e.preventDefault(); stop(); show(e.key === "Home" ? 0 : frames.length - 1); tabs[k].focus(); return; }
+        if (!d) return;
+        e.preventDefault(); stop(); show(k + d); tabs[k].focus();
+      });
+    });
+    if (!reduce && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); window.setTimeout(play, 1200); } }, { threshold: 0.35 });
+      io.observe(fig);
+    }
+  }
+</script>

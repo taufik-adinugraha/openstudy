@@ -1,0 +1,41 @@
+---
+// One map of Indonesia's 514 regencies and cities, drawn from the page's hidden outlines (RegencyDefs) with one <use>
+// per regency, each with its own fill class, tooltip and data attributes, all computed by the page at build time.
+// The smallest regencies (most of them cities) also get a round mark and hover target at their label point, so none
+// is lost at map scale. Province outlines are one thin overlay. A live map adds an outline for the regency under the
+// pointer and one for the regency chosen; the page's script moves them, and writes each mark's tooltip from the
+// page's data block. Without JavaScript the map's colours and key show in full.
+import RS from "../data/regency_shapes.json";
+import { smallOnes } from "../lib/maps.js";
+interface Props {
+  id: string; aria: string; cls: (code: string) => string; tip?: (code: string) => string;
+  attrs?: (code: string) => Record<string, string>; live?: boolean; fade?: boolean; sel?: string; decorative?: boolean; keys?: boolean;
+}
+const { id, aria, cls, tip, attrs = () => ({}), live = false, fade = false, sel = "", decorative = false, keys = false } = Astro.props;
+const [, , VW, VH] = RS.viewBox;
+const SMALL = smallOnes(RS);
+const isSmall = new Set(SMALL.map((r) => r.code));
+const selSmall = SMALL.find((r) => r.code === sel);
+const f = fade ? " fade" : "";
+---
+<figure class:list={["rmap", live && "live"]} data-rmap={id}>
+  <svg class:list={[!decorative && "chart", "rmap-svg"]} viewBox={`0 0 ${VW} ${VH}`} role={decorative ? undefined : "img"}
+    aria-label={decorative ? undefined : aria} aria-hidden={decorative ? "true" : undefined} tabindex={!decorative && (tip || keys) ? "0" : undefined}>
+    {RS.regencies.map((r) => (
+      <use href={"#r" + r.code} class={"rg " + cls(r.code) + f} data-code={decorative ? undefined : r.code}
+        data-tip={tip && !isSmall.has(r.code) ? tip(r.code) : undefined} {...attrs(r.code)} />
+    ))}
+    <use href="#pv-all" class="pv-lines" />
+    {SMALL.map((r) => (
+      <circle class={"rg-dot " + cls(r.code) + f} cx={r.label[0]} cy={r.label[1]} r="2.4" data-code={decorative ? undefined : r.code} {...attrs(r.code)} />
+    ))}
+    {!decorative && SMALL.map((r) => (
+      <circle class="rg-hit" cx={r.label[0]} cy={r.label[1]} r="5" data-code={r.code} data-tip={tip ? tip(r.code) : undefined} />
+    ))}
+    {live && <use class="rg-hl" data-hl />}
+    {live && <circle class="rg-ring hl" data-hl-ring r="4.5" cx="-50" cy="-50" />}
+    {live && <use class="rg-sel" data-sel href={sel && !selSmall ? "#r" + sel : undefined} />}
+    {live && <circle class="rg-ring" data-sel-ring r="4.5" cx={selSmall ? selSmall.label[0] : -50} cy={selSmall ? selSmall.label[1] : -50} />}
+  </svg>
+  <slot />
+</figure>
