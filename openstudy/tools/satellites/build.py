@@ -37,14 +37,17 @@ edit:
     a catalogue number are instruments on one spacecraft (the ISS, GEO-KOMPSAT-2B) and become
     ONE object listing them; an instrument whose data are not yet public rides along on its
     host's card, marked so. An entry at L1 (DSCOVR) is listed, not drawn.
-  - DATA LINK: the first link in the inventory's portal text that is not an API endpoint,
-    named by its host.
-  - LOOK SIDE: offset_km is measured to one side of the track. A structured `look` field wins
-    if the inventory has one; otherwise the entry's own words decide ("looks LEFT", "either
-    side", "right of the track"), and failing those the right, the side offset_km is measured
-    to. The side drives the drawing only. --notes lists every satellite whose side was not
-    stated.
-  - ENDED (retired): the inventory's end date, when it is a plain date.
+  - DATA LINK: the inventory's `data.link` when it chose one (the route that matches the
+    access badge), otherwise the first link in its portal text that is not an API endpoint or a
+    DOI. Named from LINK_NAMES; a link without a name stops the run.
+  - LOOK SIDE: the inventory's `look` field, set from a source for every radar and lidar
+    ("left", "right", "both", "down"; null for the rest). An entry with offset_km and no side
+    stops the run: nothing is guessed from free text.
+  - NOT DRAWN: an operating entry at L1, without a catalogue number, or whose orbit carries
+    `no_elements` (CelesTrak publishes no element set for it) is listed, not drawn, and is
+    left out of ops/orbits-want.json.
+  - DATA STOPPED (retired): the inventory's `stopped_date`, when it is a plain date.
+  - AS OF: the inventory's `as_of`, exported once as AS_OF.
   - ORDER: by family, then low orbits before high ones, then by name.
 
 Stdlib only.
@@ -95,13 +98,88 @@ PALETTE_RESULT = [
     "  [PASS] Contrast vs surface    all 6 >= 3:1",
     "  → ALL CHECKS PASS  (exit 0)",
 ]
-ACCESS_WORDS = {"open": "Free, no account", "registration": "Free account",
-                "conditions": "Free with conditions", "partial": "Partly free"}
+# The one wording set for access: the four badges. Every page says a satellite's access level
+# in these words and no others; a reader line (access_line) adds only the details.
+ACCESS_WORDS = {"open": "Free, no account", "registration": "Free, with an account",
+                "conditions": "Free, with conditions", "partial": "Only some data free"}
 STATUS_LABELS = ("operating", "extended mission", "standby", "commissioning", "partly working", "retired")
 READER_FIELDS = {"status_label": "statusLabel", "status_line": "statusLine", "end_line": "endLine",
                  "access_line": "accessLine", "orbit_line": "orbitLine",
-                 "owner_line": "owner", "operator_line": "operator"}
+                 "owner_line": "owner", "operator_line": "operator",
+                 "type_line": "type_line", "for_line": "for_line"}
+# Which way an instrument looks: "left" or "right" of the track (side-looking imaging radar),
+# "both" (an interferometer with a strip either side), "down" (altimeters, rain and cloud
+# radars, lidars), or null (everything else: scanners whose strip is centred on the track).
+LOOKS = ("left", "right", "both", "down")
 PLAIN_DATE = re.compile(r"^\d{4}(?:-\d{2}(?:-\d{2})?)?$")
+
+# Readable names for data links (presentation, not facts): the first prefix that matches a
+# link's URL names it. A link with no name here stops the run, so no page shows a bare host
+# name or a doi.org address.
+LINK_NAMES = [
+    ("https://registry.opendata.aws/noaa-goes", "NOAA GOES data on AWS"),
+    ("https://registry.opendata.aws/noaa-himawari", "NOAA Himawari data on AWS"),
+    ("https://registry.opendata.aws/noaa-gk2a", "NOAA GEO-KOMPSAT-2A data on AWS"),
+    ("https://registry.opendata.aws/noaa-jpss", "NOAA JPSS data on AWS"),
+    ("https://registry.opendata.aws/radarsat-1", "RADARSAT-1 data on AWS"),
+    ("https://noaa-cdr-microwave-imager-brit-temp", "NOAA microwave climate records on AWS"),
+    ("https://dataspace.copernicus.eu", "Copernicus Data Space Ecosystem"),
+    ("https://data.eumetsat.int", "EUMETSAT Data Store"),
+    ("https://search.earthdata.nasa.gov", "NASA Earthdata Search"),
+    ("https://www.earthdata.nasa.gov/data/catalog/larc-cloud-dscovr-epic", "NASA Earthdata: DSCOVR EPIC"),
+    ("https://www.earthdata.nasa.gov/data/platforms/space-based-platforms/calipso", "NASA Earthdata: CALIPSO"),
+    ("https://www.earthdata.nasa.gov", "NASA Earthdata"),
+    ("https://cmr.earthdata.nasa.gov", "NASA Earthdata"),
+    ("https://asdc.larc.nasa.gov", "NASA Atmospheric Science Data Center"),
+    ("https://disc.gsfc.nasa.gov", "NASA GES DISC"),
+    ("https://gpm.nasa.gov", "NASA GPM data sources"),
+    ("https://jsimpsonhttps.pps.eosdis.nasa.gov", "NASA Precipitation Processing System"),
+    ("https://podaac.jpl.nasa.gov", "NASA PO.DAAC"),
+    ("https://nsidc.org", "NASA NSIDC DAAC"),
+    ("https://search.asf.alaska.edu", "Alaska Satellite Facility (ASF) Vertex"),
+    ("https://earthexplorer.usgs.gov", "USGS EarthExplorer"),
+    ("https://www.class.noaa.gov", "NOAA CLASS"),
+    ("https://www.ncei.noaa.gov", "NOAA NCEI archive"),
+    ("https://earth.esa.int", "ESA Earth Online"),
+    ("https://swarm-diss.eo.esa.int", "ESA Swarm data access"),
+    ("https://gportal.jaxa.jp", "JAXA G-Portal"),
+    ("https://www.eorc.jaxa.jp", "JAXA EORC"),
+    ("https://data2.gosat.nies.go.jp", "NIES GOSAT Data Archive Service"),
+    ("https://prdct.gosat-2.nies.go.jp", "NIES GOSAT-2 Product Archive"),
+    ("https://satellite.nsmc.org.cn", "FENGYUN Satellite Data Service"),
+    ("https://data.nsmc.org.cn", "FENGYUN Satellite Data Service"),
+    ("https://www.mosdac.gov.in", "ISRO MOSDAC"),
+    ("https://bhoonidhi.nrsc.gov.in", "ISRO Bhoonidhi"),
+    ("https://www.aviso.altimetry.fr", "CNES AVISO+"),
+    ("https://aviso-data-center.cnes.fr", "CNES AVISO+ data center"),
+    ("https://geodes-portal.cnes.fr", "CNES GEODES"),
+    ("https://microcarb.aeris-data.fr", "AERIS MicroCarb portal"),
+    ("https://www.hydrognss.org", "HydroGNSS data portal"),
+    ("https://hydrognss.org", "HydroGNSS data portal"),
+    ("https://data.inpe.br", "INPE Brazil Data Cube"),
+    ("https://planning.enmap.org", "EnMAP Instrument Planning Portal"),
+    ("https://prisma.asi.it", "ASI PRISMA portal"),
+    ("https://phisat2.insula.earth", "CGI Insula: Φsat-2"),
+    ("https://www.sdgsat.ac.cn", "SDGSAT-1 Open Science Program"),
+    ("https://data.carbonmapper.org", "Carbon Mapper data portal"),
+    ("https://www.methanesat.org", "MethaneSAT data portal"),
+    ("https://databace.scisat.ca", "DatabACE (ACE science team)"),
+    ("https://research-groups.usask.ca/osiris", "University of Saskatchewan: OSIRIS data"),
+    ("https://data.cosmic.ucar.edu", "UCAR COSMIC data archive"),
+    ("https://tacc.cwa.gov.tw", "TACC: TRITON data"),
+    ("https://isdc.gfz.de", "GFZ ISDC"),
+    ("https://isdc-data.gfz.de", "GFZ ISDC"),
+    ("https://terrascope.be", "VITO Terrascope"),
+    ("https://www.cloudsat.cira.colostate.edu", "CloudSat Data Processing Center"),
+    ("https://data.kma.go.kr", "KMA Open MET Data Portal"),
+    ("https://nesc.nier.go.kr", "Korea Environmental Satellite Center"),
+    ("https://www.nosc.go.kr", "Korea Ocean Satellite Center"),
+    ("https://electro.ntsomz.ru", "Roscosmos Elektro-L website"),
+    ("https://arctic.ntsomz.ru", "Roscosmos Arktika-M website"),
+    ("https://mss.must.edu.mo", "MUST MSS-1 data site"),
+    ("https://www.eodms-sgdot.nrcan-rncan.gc.ca", "Natural Resources Canada EODMS"),
+    ("ftp://ftp.space.dtu.dk", "DTU Space FTP archive"),
+]
 REGIME_RANK = {"sun-synchronous": 0, "low Earth orbit": 0, "iss": 0, "highly elliptical": 1, "geostationary": 2}
 NOT_DRAWN_REGIMES = {"l1"}
 
@@ -169,19 +247,34 @@ def gate_patterns():
 
 
 # ── small parsers ───────────────────────────────────────────────────────────────────────────
-URL_RE = re.compile(r"https?://[^\s;,()'\"]+")
-API_RE = re.compile(r"/stac\b|/api/|//api\.")
+URL_RE = re.compile(r"(?:https?|ftp)://[^\s;,()'\"]+")
+API_RE = re.compile(r"/stac\b|/api/|//api\.|//doi\.org/")
 
 
-def data_link(text) -> dict | None:
-    """The first human-facing link in the portal text, named by its host."""
+def link_name(url: str) -> str:
+    for prefix, name in LINK_NAMES:
+        if url.startswith(prefix):
+            return name
+    raise SystemExit(f"no readable name for the data link {url}: add one to LINK_NAMES")
+
+
+def data_link(data) -> dict | None:
+    """The data link a page shows: the inventory's chosen `data.link` when it has one (the route
+    that matches the access badge), otherwise the first human-facing link in the portal text.
+    Named by LINK_NAMES, never by its bare host."""
+    if not isinstance(data, dict):
+        return None
+    chosen = data.get("link")
+    if isinstance(chosen, dict) and chosen.get("url"):
+        return {"url": chosen["url"], "label": chosen.get("label") or link_name(chosen["url"])}
+    text = data.get("portal")
     if not isinstance(text, str):
         return None
     for m in URL_RE.finditer(text):
         url = m.group(0).rstrip(".")
         if API_RE.search(url):
             continue
-        return {"url": url, "label": re.sub(r"^www\.", "", url.split("/")[2])}
+        return {"url": url, "label": link_name(url)}
     return None
 
 
@@ -211,48 +304,56 @@ def orbit_numbers(e: dict) -> dict:
     return out
 
 
-def look_side(e: dict, notes: list[str]) -> str | None:
-    if not e.get("offset_km"):
-        return None
-    if e.get("look") in ("left", "right", "both"):
-        return e["look"]
-    blob = " ".join(str(x) for x in (
-        e.get("instrument"), (e.get("confidence") or {}).get("note"),
-        (e.get("orbit") or {}).get("note"), json.dumps(e.get("sensors") or [])))
-    if re.search(r"(?i)\b(?:both sides|either side)\b", blob):
-        return "both"
-    if re.search(r"(?i)\blooks? (?:to the )?left\b|\bleft[- ]looking\b|\bleft of (?:its|the) track\b", blob):
-        return "left"
-    if re.search(r"(?i)\blooks? (?:to the )?right\b|\bright[- ]looking\b|\bright of (?:its|the) track\b", blob):
-        return "right"
-    notes.append(f"{e['id']}: look side not stated; drawn to the right, the side offset_km is measured to")
-    return "right"
+def look_side(e: dict) -> str | None:
+    """The inventory's own `look` field, set from a source for every radar and lidar. A strip
+    measured to one side (offset_km) must say which side: no guessing from free text."""
+    look = e.get("look")
+    if look is not None and look not in LOOKS:
+        raise SystemExit(f"inventory: {e['id']}: look {look!r} is not one of {', '.join(LOOKS)} or null")
+    if e.get("offset_km") and look not in ("left", "right", "both"):
+        raise SystemExit(f"inventory: {e['id']}: has offset_km but no look side (left, right or both)")
+    return look
+
+
+def has_no_elements(e: dict) -> bool:
+    """CelesTrak publishes no element set for it, so it cannot be drawn (orbit.no_elements)."""
+    return bool((e.get("orbit") or {}).get("no_elements"))
 
 
 # ── one entry, as a page sees it ────────────────────────────────────────────────────────────
 def part_of(e: dict, reader: dict, cases: dict, notes: list[str]) -> dict:
     w = e["id"]
+    r = reader.get(w) or {}
     p: dict = {"id": w, "name": e["name"], "list": e["list"], "family": e["family"]}
     if isinstance(e.get("launched"), str) and re.match(r"^\d{4}-\d{2}-\d{2}$", e["launched"]):
         p["launched"] = e["launched"]
     if e.get("access") in ACCESS_WORDS:
         p["access"] = e["access"]
-    link = data_link((e.get("data") or {}).get("portal")) if e["list"] != "upcoming" else None
+    # the badge: one of the four access wordings; none for a satellite whose data are not out yet
+    # and none where no source says the data are free (`free_unstated`): its access line says what the source says
+    p["access_badge"] = (ACCESS_WORDS.get(e.get("access"))
+                         if e["list"] != "upcoming" and not e.get("free_unstated") else None)
+    link = data_link(e.get("data")) if e["list"] != "upcoming" else None
     if link:
         p["data"] = link
     for src, dst in READER_FIELDS.items():
-        v = (reader.get(w) or {}).get(src)
+        v = r.get(src)
         if isinstance(v, str) and v.strip():
             p[dst] = " ".join(v.split())
+    p.setdefault("type_line", None)
+    p.setdefault("for_line", None)
+    p["uses"] = [" ".join(u.split()) for u in (r.get("uses") or []) if isinstance(u, str) and u.strip()]
     if p.get("statusLabel") and p["statusLabel"] not in STATUS_LABELS:
         notes.append(f"reader.json {w}: status_label {p['statusLabel']!r} is not one of {', '.join(STATUS_LABELS)}")
     if e.get("swath_km"):
         p["swath"] = e["swath_km"]
+    p["look"] = look_side(e)
     if e.get("offset_km") and e["list"] != "retired":
         p["offset"] = list(e["offset_km"])
-        p["look"] = look_side(e, notes)
-    if e.get("daylight_only"):
-        p["daylightOnly"] = True
+    p["tasked"] = bool(e.get("tasked"))
+    p["daylight_only"] = bool(e.get("daylight_only"))
+    if p["daylight_only"]:
+        p["daylightOnly"] = True                      # the older name, kept for existing readers
     p.update(orbit_numbers(e))
     lon = number((e.get("orbit") or {}).get("lon_deg"))
     if e.get("geostationary") and lon is not None:
@@ -260,6 +361,12 @@ def part_of(e: dict, reader: dict, cases: dict, notes: list[str]) -> dict:
     end = (e.get("end") or {}).get("date")
     if isinstance(end, str) and PLAIN_DATE.match(end.strip()):
         p["endDate"] = end.strip()
+    if e["list"] == "retired":
+        stop = e.get("stopped_date")
+        if isinstance(stop, str) and PLAIN_DATE.match(stop.strip()):
+            p["data_stopped"] = stop.strip()
+        else:
+            notes.append(f"{w}: retired without a plain stopped_date; no data_stopped shown")
     c = cases.get(w, {}).get("cases") or []
     if c:
         p["cases"] = c
@@ -301,12 +408,15 @@ def build(inv: dict, reader: dict, cases_doc: dict, notes: list[str]):
         if e["list"] != "operating":
             continue
         regime = (e.get("orbit") or {}).get("regime")
-        if regime in NOT_DRAWN_REGIMES or not isinstance(e.get("norad"), int):
+        if regime in NOT_DRAWN_REGIMES or not isinstance(e.get("norad"), int) or has_no_elements(e):
             nd = part_of(e, reader, case_map, notes)
             nd["regime"] = regime
             nd.pop("endDate", None)
             if not isinstance(e.get("norad"), int):
                 nd["noCatalogue"] = True
+            elif has_no_elements(e):
+                nd["norad"] = e["norad"]
+                nd["noElements"] = True
             not_drawn.append(nd)
             continue
         groups.setdefault(e["norad"], []).append(e)
@@ -343,11 +453,15 @@ def build(inv: dict, reader: dict, cases_doc: dict, notes: list[str]):
             if geo:
                 o["geostationary"] = True
             if strip:
-                for k in ("swath", "offset", "look", "daylightOnly"):
+                for k in ("swath", "offset", "look", "daylightOnly", "daylight_only", "tasked"):
                     if k in strip:
                         o[k] = strip[k]
                 if len(ops) > 1:
                     o["stripOf"] = strip["id"]
+            # what the drawn strip does: taken from the instrument whose strip is drawn
+            o.setdefault("look", None)
+            o.setdefault("daylight_only", False)
+            o.setdefault("tasked", False)
             o.update(orbit_numbers(es[0]))
             if geo and number((es[0].get("orbit") or {}).get("lon_deg")) is not None:
                 o["lonDeg"] = es[0]["orbit"]["lon_deg"]
@@ -384,7 +498,7 @@ def build(inv: dict, reader: dict, cases_doc: dict, notes: list[str]):
         r = part_of(e, reader, case_map, notes)
         if e.get("host"):
             r["host"] = e["host"]
-        for k in ("swath", "offset", "look", "daylightOnly", "cases", "altKm", "incDeg", "periodMin"):
+        for k in ("swath", "offset", "daylightOnly", "cases", "altKm", "incDeg", "periodMin"):
             r.pop(k, None)
         retired.append(r)
     retired.sort(key=lambda r: (list(FAMILIES).index(r["family"]), natural(r["name"])))
@@ -395,7 +509,7 @@ def build(inv: dict, reader: dict, cases_doc: dict, notes: list[str]):
         u = part_of(e, reader, case_map, notes)
         if e.get("host"):
             u["host"] = e["host"]
-        for k in ("swath", "offset", "look", "daylightOnly", "cases", "access", "altKm", "incDeg", "periodMin", "endDate", "lonDeg"):
+        for k in ("swath", "offset", "daylightOnly", "cases", "access", "altKm", "incDeg", "periodMin", "endDate", "lonDeg"):
             u.pop(k, None)
         upcoming.append(u)
     upcoming.sort(key=lambda r: (list(FAMILIES).index(r["family"]), natural(r["name"])))
@@ -404,7 +518,10 @@ def build(inv: dict, reader: dict, cases_doc: dict, notes: list[str]):
     sha = hashlib.sha256(raw).hexdigest()[:12]
     rsha = hashlib.sha256(json.dumps(reader, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12] if reader else None
     srcs = {u for e in S for u in (e.get("sources") or []) if isinstance(u, str)}
-    meta = {"built": inv.get("built"), "sha256": sha, "entries": len(S), "sources": len(srcs),
+    as_of = inv.get("as_of")
+    if not (isinstance(as_of, str) and re.match(r"^\d{4}-\d{2}-\d{2}$", as_of)):
+        raise SystemExit("inventory: as_of (the date its statuses describe, YYYY-MM-DD) is missing")
+    meta = {"built": inv.get("built"), "as_of": as_of, "sha256": sha, "entries": len(S), "sources": len(srcs),
             "operating": sum(e["list"] == "operating" for e in S),
             "retired": len(retired), "upcoming": len(upcoming),
             "reader": {"entries": sum(1 for k in reader if k in byid), "sha256": rsha} if reader else None}
@@ -436,7 +553,7 @@ def leaves(v, path=""):
 # "<Name> says/lists/gives" pattern applies to research-derived strings only. Database names
 # (OSCAR, CEOS, CelesTrak, SATCAT, CMR) stay banned everywhere: they are where we looked, not who said it.
 ATTRIBUTION = r"\b[A-Z][A-Za-z.+]{2,} (?:also )?(?:describes|says|lists|gives|notes|reports)\b"
-READER_KEYS = ("Line", "uses")
+READER_KEYS = ("Line", "_line", "uses")
 
 
 def scan(data) -> list[str]:
@@ -483,11 +600,35 @@ def render_js(sats, order, not_drawn, retired, upcoming, CASE, meta) -> str:
 // reason for each link) and, in build.py, the family names, blurbs and colours and the words
 // for each access level.
 //
-// WHAT A PAGE MAY SHOW. Structured fields (name, list, family, access level, launched, a
-// retired satellite's endDate, a geostationary one's lonDeg, numbers) and reader.json's lines
-// (statusLabel, statusLine, endLine, accessLine, orbitLine, and owner and operator from its
-// owner_line and operator_line). The inventory's research text never comes here; build.py
-// scans every string below with ops/gates' internal-note patterns and fails on a hit.
+// WHAT A PAGE MAY SHOW. Structured fields (name, list, family, access level and its badge,
+// launched, a retired satellite's data_stopped, a geostationary one's lonDeg, numbers) and
+// reader.json's lines (statusLabel, statusLine, endLine, accessLine, orbitLine, type_line,
+// for_line, uses, and owner and operator from its owner_line and operator_line). The
+// inventory's research text never comes here; build.py scans every string below with
+// ops/gates' internal-note patterns and fails on a hit.
+//
+// STATUS AS OF. Every status, end and access line describes the satellite on AS_OF (also
+// INVENTORY.as_of); a page shows that date once instead of each line saying how fresh it is.
+//
+// ON EVERY ENTRY (SATELLITES, each of their `parts`, NOT_DRAWN, RETIRED, UPCOMING):
+//   type_line      what it is, in a few words (string or null)
+//   for_line       what its data are used for, one sentence (string or null)
+//   uses           short use phrases, for search and tags (array, possibly empty)
+//   access_badge   one of ACCESS's four wordings; null for UPCOMING (no data out yet) and where
+//                  no source says the data are free (TRITON: its access line says what TACC says)
+//   accessLine     the details only (where the conditions are, what part is free); it never
+//                  repeats the badge, and is absent when the badge and the data link say it all
+//   tasked         true when it records only scenes or target areas it is commanded to, not
+//                  everything beneath it (PRISMA, EnMAP, Tanager-1, Φsat-2, EMIT, ECOSTRESS)
+//   daylight_only  true when the instrument whose strip is drawn records only in daylight
+//                  (daylightOnly, the older name, is also set when true)
+//   look           "left" or "right" of the track (side-looking imaging radar), "both"
+//                  (SWOT's interferometer: a strip either side), "down" (altimeters, rain and
+//                  cloud radars, lidars), or null (scanners whose strip is centred on the track)
+//   data_stopped   RETIRED only: the date its data stopped (not a later break-up, re-entry or
+//                  decommissioning), "YYYY", "YYYY-MM" or "YYYY-MM-DD"
+// On a SATELLITES object with `parts`, look, tasked and daylight_only describe the drawn strip
+// (`stripOf`); type_line, for_line, uses and access_badge are on each part.
 //
 // Where each satellite IS comes from orbits.json, which ops/orbits refreshes daily for the
 // catalogue numbers listed in ops/orbits-want.json (also written by build.py).
@@ -509,8 +650,10 @@ def render_js(sats, order, not_drawn, retired, upcoming, CASE, meta) -> str:
 """
     parts = [head,
              f"export const FAMILIES = {j(FAMILIES)};\n",
-             "// Data access in plain words, for an entry without its own accessLine.\n"
+             "// The four access badges, by access level: the only words a page uses for a level.\n"
              f"export const ACCESS = {j(ACCESS_WORDS)};\n",
+             "// The date the status, end and access lines describe.\n"
+             f"export const AS_OF = {json.dumps(meta['as_of'])};\n",
              "// Case links go to each case's plain-language page: the reader who arrives here is the\n"
              "// reader that page was written for.\n"
              f"const CASE = {j(CASE)};\n"]
@@ -518,9 +661,12 @@ def render_js(sats, order, not_drawn, retired, upcoming, CASE, meta) -> str:
     parts.append(f"export const SATELLITES = {{\n{body},\n}};\n")
     parts.append("// Display order: by family, then low orbits before high ones, then by name.\n"
                  f"export const ORDER = {json.dumps(order)};\n")
-    parts.append("// Operating, but not on the globe: at L1 (`regime` \"l1\"), or with no catalogue number.\n"
+    parts.append("// Operating, but not on the globe: at L1 (`regime` \"l1\"), with no catalogue number\n"
+                 "// (`noCatalogue`), or with no published element set to place it by (`noElements`).\n"
                  f"export const NOT_DRAWN = {j(not_drawn)};\n")
-    parts.append("// Stopped, with a public archive. `endDate` is when, where the inventory gives a plain date.\n"
+    parts.append("// No longer sending data, with a public archive: retired, lost, or a backup in storage\n"
+                 "// (statusLabel \"standby\"). `data_stopped` is when its data stopped; `endDate` is the\n"
+                 "// inventory's end date, which can be a later break-up or decommissioning.\n"
                  f"export const RETIRED = {j(retired)};\n")
     parts.append("// Launched, with data not yet public.\n"
                  f"export const UPCOMING = {j(upcoming)};\n")

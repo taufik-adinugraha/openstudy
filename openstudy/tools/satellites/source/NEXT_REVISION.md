@@ -96,3 +96,32 @@ rice-case sentence generalised, typed Terra/Aqua times removed, the smoke captio
 - cloudsat access: the data centre's 27 Sep 2026 cutoff has passed, but there is no Earthdata Cloud collection yet.
   Re-check and switch the link.
 - dmsp-f13 fragments: GCAT 120 in orbit vs CelesTrak 122 (relayed); fine as is.
+
+## APPLIED 2026-10-10 (content and data; revise_2026_10_10.py, logged in revision_2026-10-10.md)
+Facts re-checked against primary sources: HydroGNSS-1/2 operating (data public 31 Jul 2026; hydrognss.org registration,
+ESA terms, no sharing outside your organisation; SSTL flies them for ESA); Biomass one sub-swath (swath 2, about 304 to
+359 km, 55 km wide); look side set for every radar and lidar with a source (left, right, both, down); GOES-19 and GOES-18
+35,786 km (NOAA's 22,236 miles); crossing times "planned X, now about Y" where they differ by 10 minutes or more (Suomi NPP,
+S5P, FY-3H, FY-3E, FY-3D, GOSAT-GW, Resourcesat-2, CBERS-4, CBERS-4A, Terra, Aqua, Aura); COWVR data stopped 27 Jul 2025, no
+label; FY-4A to "no longer sending data" as a backup (public data end 19 Jan 2025; NSMC still lists it as operational);
+MicroCarb operating per CNES, still not public (products from Q1 2027); CBERS-4A 628.6 km and past its 5-year design life
+(INPE gives no "extended mission"); Terra 693 km; Sentinel owners per CEOS (ESA and the European Commission, with EUMETSAT
+or the Netherlands Space Agency where CEOS lists them; Sentinel-6 led by EUMETSAT); SDGSAT-1 "drifting" removed; GEDI no
+swath; TRITON no badge (TACC neither says free nor mentions a fee); MSS-1A/1B "freely accessible" per MUST's data policy;
+Jason-3 refiled as no account (NOAA NCEI), SARAL and CFOSAT as conditions (AVISO+ licence 3.2; NASA's SARAL route ended);
+CYGNSS, WSF-M1 and Suomi NPP statuses confirmed; CloudSat link kept (no NASA collection yet); SWOT link fine; GRACE-FO link
+to isdc.gfz.de; EnMAP, PRISMA, PREFIRE, SAGE III and WSF-M1 links replaced (redirect, loop, 404, DOI, 401).
+Retired list: data_stopped from the data stop (DMSP F13's 2009 tape-recorder failure, Meteosat-7's last images of 4 Apr
+2017, GOES-16 a working backup in on-orbit storage).
+Inclusion rule written in README.md and applied (see the log); access badges and access lines; plain-language pass (one job
+per line, one freshness wording, AS_OF 2026-10-02); exports type_line, for_line, uses, access_badge, tasked, daylight_only,
+look, data_stopped, AS_OF; Arktika-M No.2 (58584 is right) listed, not drawn, as CelesTrak publishes no elements;
+bookkeeping (counts, by_family, by_access, excluded); check_reader.py stricter (owner/operator/uses, full dates, exact
+numbers with one stated rounding rule).
+
+Still for the page (orbits.astro and its scripts, not this folder): show AS_OF once; section "No longer sending data" with
+"Data stopped <date>" from data_stopped; show type_line, for_line and uses and match search on whole words; show
+access_badge beside the data link and accessLine; tasked and daylight_only in pass counts; heights from TLEs with the
+equatorial radius 6378.137 km (orbits.astro uses 6371 at its `R` and in its apogee/perigee helper), or altKm where given;
+re-embed orbits.json (MSS-1A/1B, HydroGNSS-1/2 and Arktika-M No.1 now have CelesTrak elements); the design and
+accessibility findings above.

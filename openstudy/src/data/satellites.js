@@ -3,18 +3,42 @@
 // Regenerate with:
 //   python3 openstudy/tools/satellites/build.py --inventory <inventory.json> [--reader <reader.json>]
 // and check it is current with --check. Built from the checked satellite inventory (built
-// 2026-10-02, sha256 abbd89ec4eaf, 192 entries citing 1307 distinct sources: the agencies' own
-// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 0ea9e6a96def, lines for 192 entries).
+// 2026-10-02, sha256 3afd1797088c, 196 entries citing 1330 distinct sources: the agencies' own
+// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 a7b414a30b2c, lines for 196 entries).
 // Corrections go into those files, then this is re-run. The only hand-kept inputs are
 // openstudy/tools/satellites/cases.json (which of our cases read which satellite, with the
 // reason for each link) and, in build.py, the family names, blurbs and colours and the words
 // for each access level.
 //
-// WHAT A PAGE MAY SHOW. Structured fields (name, list, family, access level, launched, a
-// retired satellite's endDate, a geostationary one's lonDeg, numbers) and reader.json's lines
-// (statusLabel, statusLine, endLine, accessLine, orbitLine, and owner and operator from its
-// owner_line and operator_line). The inventory's research text never comes here; build.py
-// scans every string below with ops/gates' internal-note patterns and fails on a hit.
+// WHAT A PAGE MAY SHOW. Structured fields (name, list, family, access level and its badge,
+// launched, a retired satellite's data_stopped, a geostationary one's lonDeg, numbers) and
+// reader.json's lines (statusLabel, statusLine, endLine, accessLine, orbitLine, type_line,
+// for_line, uses, and owner and operator from its owner_line and operator_line). The
+// inventory's research text never comes here; build.py scans every string below with
+// ops/gates' internal-note patterns and fails on a hit.
+//
+// STATUS AS OF. Every status, end and access line describes the satellite on AS_OF (also
+// INVENTORY.as_of); a page shows that date once instead of each line saying how fresh it is.
+//
+// ON EVERY ENTRY (SATELLITES, each of their `parts`, NOT_DRAWN, RETIRED, UPCOMING):
+//   type_line      what it is, in a few words (string or null)
+//   for_line       what its data are used for, one sentence (string or null)
+//   uses           short use phrases, for search and tags (array, possibly empty)
+//   access_badge   one of ACCESS's four wordings; null for UPCOMING (no data out yet) and where
+//                  no source says the data are free (TRITON: its access line says what TACC says)
+//   accessLine     the details only (where the conditions are, what part is free); it never
+//                  repeats the badge, and is absent when the badge and the data link say it all
+//   tasked         true when it records only scenes or target areas it is commanded to, not
+//                  everything beneath it (PRISMA, EnMAP, Tanager-1, Φsat-2, EMIT, ECOSTRESS)
+//   daylight_only  true when the instrument whose strip is drawn records only in daylight
+//                  (daylightOnly, the older name, is also set when true)
+//   look           "left" or "right" of the track (side-looking imaging radar), "both"
+//                  (SWOT's interferometer: a strip either side), "down" (altimeters, rain and
+//                  cloud radars, lidars), or null (scanners whose strip is centred on the track)
+//   data_stopped   RETIRED only: the date its data stopped (not a later break-up, re-entry or
+//                  decommissioning), "YYYY", "YYYY-MM" or "YYYY-MM-DD"
+// On a SATELLITES object with `parts`, look, tasked and daylight_only describe the drawn strip
+// (`stripOf`); type_line, for_line, uses and access_badge are on each part.
 //
 // Where each satellite IS comes from orbits.json, which ops/orbits refreshes daily for the
 // catalogue numbers listed in ops/orbits-want.json (also written by build.py).
@@ -74,13 +98,16 @@ export const FAMILIES = {
   }
 };
 
-// Data access in plain words, for an entry without its own accessLine.
+// The four access badges, by access level: the only words a page uses for a level.
 export const ACCESS = {
   "open": "Free, no account",
-  "registration": "Free account",
-  "conditions": "Free with conditions",
-  "partial": "Partly free"
+  "registration": "Free, with an account",
+  "conditions": "Free, with conditions",
+  "partial": "Only some data free"
 };
+
+// The date the status, end and access lines describe.
+export const AS_OF = "2026-10-02";
 
 // Case links go to each case's plain-language page: the reader who arrives here is the
 // reader that page was written for.
@@ -145,6 +172,9 @@ export const SATELLITES = {
     ],
     "regime": "iss",
     "swath": 384,
+    "look": null,
+    "daylight_only": false,
+    "tasked": true,
     "stripOf": "ecostress",
     "incDeg": 51.6,
     "periodMin": 93,
@@ -156,18 +186,30 @@ export const SATELLITES = {
         "family": "light",
         "launched": "2018-06-29",
         "access": "registration",
+        "access_badge": "Free, with an account",
         "data": {
           "url": "https://search.earthdata.nasa.gov/",
-          "label": "search.earthdata.nasa.gov"
+          "label": "NASA Earthdata Search"
         },
         "statusLabel": "extended mission",
-        "statusLine": "In an extended mission approved through September 2026; new data were still arriving on 2 October 2026.",
         "endLine": "Approved through September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
-        "accessLine": "Free with an account at NASA Earthdata.",
+        "accessLine": "Sign in with a NASA Earthdata login.",
         "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
         "owner": "NASA",
         "operator": "NASA's Jet Propulsion Laboratory",
+        "type_line": "Thermal infrared radiometer on the International Space Station",
+        "for_line": "Measures the temperature of plants and land from the space station at different times of day, to see how much water plants use and when they are stressed, as well as urban heat and wildfires.",
+        "uses": [
+          "plant water use and stress",
+          "evaporation from plants and soil",
+          "urban heat",
+          "wildfire mapping",
+          "water quality"
+        ],
         "swath": 384,
+        "look": null,
+        "tasked": true,
+        "daylight_only": false,
         "incDeg": 51.6,
         "periodMin": 93
       },
@@ -178,18 +220,29 @@ export const SATELLITES = {
         "family": "light",
         "launched": "2022-07-15",
         "access": "registration",
+        "access_badge": "Free, with an account",
         "data": {
           "url": "https://search.earthdata.nasa.gov/",
-          "label": "search.earthdata.nasa.gov"
+          "label": "NASA Earthdata Search"
         },
         "statusLabel": "extended mission",
-        "statusLine": "In an extended mission since early 2024; the newest data are from 30 September 2026.",
+        "statusLine": "In an extended mission since early 2024.",
         "endLine": "Approved through September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
-        "accessLine": "Free with an account at NASA Earthdata.",
+        "accessLine": "Sign in with a NASA Earthdata login.",
         "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
         "owner": "NASA",
         "operator": "NASA's Jet Propulsion Laboratory",
+        "type_line": "Imaging spectrometer on the International Space Station",
+        "for_line": "Measures hundreds of colours of sunlight reflected from the ground to map the minerals in the world's dust-producing deserts, and now other regions too.",
+        "uses": [
+          "minerals in dust-source regions",
+          "how dust warms or cools the climate",
+          "studies of air, life, ice, land and water"
+        ],
         "swath": 72,
+        "look": null,
+        "tasked": true,
+        "daylight_only": true,
         "daylightOnly": true,
         "incDeg": 51.6,
         "periodMin": 93
@@ -201,18 +254,31 @@ export const SATELLITES = {
         "family": "air",
         "launched": "2019-05-04",
         "access": "registration",
+        "access_badge": "Free, with an account",
         "data": {
           "url": "https://disc.gsfc.nasa.gov/",
-          "label": "disc.gsfc.nasa.gov"
+          "label": "NASA GES DISC"
         },
         "statusLabel": "operating",
-        "statusLine": "Working on the space station, back in normal science since 1 November 2024; Caltech runs it for NASA from 14 August 2026, and new data run to 26 September 2026.",
+        "statusLine": "Back in normal science on the space station since 1 November 2024.",
         "endLine": "No end date announced; Caltech's agreement runs up to five years from 14 August 2026, but NASA's latest budget request proposes ending it.",
-        "accessLine": "Free with an account at NASA Earthdata.",
+        "accessLine": "Sign in with a NASA Earthdata login.",
         "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
         "owner": "NASA",
         "operator": "Caltech, under an agreement with NASA from 14 August 2026",
+        "type_line": "Carbon-dioxide instrument on the International Space Station",
+        "for_line": "Measures carbon dioxide and plant fluorescence at changing times of day from the space station, and maps whole cities and power plants in single passes.",
+        "uses": [
+          "carbon dioxide over cities",
+          "power-plant emissions",
+          "plant fluorescence for drought monitoring",
+          "checks for Japan's GOSAT-GW",
+          "how carbon uptake changes through the day"
+        ],
         "swath": 13,
+        "look": null,
+        "tasked": false,
+        "daylight_only": true,
         "daylightOnly": true,
         "incDeg": 51.63,
         "periodMin": 93
@@ -224,17 +290,30 @@ export const SATELLITES = {
         "family": "air",
         "launched": "2017-02-19",
         "access": "registration",
+        "access_badge": "Free, with an account",
         "data": {
-          "url": "https://doi.org/10.5067/ISS/SAGEIII/SOLAR_HDF5_L2-V6.0",
-          "label": "doi.org"
+          "url": "https://www.earthdata.nasa.gov/data/catalog/larc-cloud-g3bssp-6",
+          "label": "NASA Earthdata: SAGE III/ISS"
         },
         "statusLabel": "extended mission",
-        "statusLine": "In an extended mission and performing strongly, NASA reported in September 2026; quick-release data run to 30 September 2026.",
+        "statusLine": "Performing strongly, NASA reported in September 2026.",
         "endLine": "No end date announced; its future depends on NASA's 2026 review of extended missions, whose results are not yet published.",
-        "accessLine": "Free with an account at NASA Earthdata.",
+        "accessLine": "Sign in with a NASA Earthdata login.",
         "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
         "owner": "NASA",
         "operator": "NASA's Langley Research Center",
+        "type_line": "Ozone and aerosol instrument on the International Space Station",
+        "for_line": "Measures vertical profiles of ozone, aerosols and water vapour in the stratosphere, a long-term record of the ozone layer's recovery.",
+        "uses": [
+          "ozone-layer recovery",
+          "volcanic aerosol in the stratosphere",
+          "wildfire smoke in the stratosphere",
+          "upper-air water vapour",
+          "checking other ozone instruments"
+        ],
+        "look": null,
+        "tasked": false,
+        "daylight_only": false,
         "incDeg": 51.63,
         "periodMin": 93
       },
@@ -245,17 +324,29 @@ export const SATELLITES = {
         "family": "light",
         "launched": "2017-12-15",
         "access": "registration",
+        "access_badge": "Free, with an account",
         "data": {
           "url": "https://disc.gsfc.nasa.gov/datacollection/TSIS_TSI_L3_24HR_05.html",
-          "label": "disc.gsfc.nasa.gov"
+          "label": "NASA GES DISC"
         },
         "statusLabel": "extended mission",
-        "statusLine": "Still delivering data after its approved extension ended on 30 September 2026: total solar irradiance runs to 26 September 2026. Its successor, TSIS-2, is due to be ready for launch in January 2027.",
+        "statusLine": "Still delivering data. Its successor, TSIS-2, is due to be ready for launch in January 2027.",
         "endLine": "Approved through 30 September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
-        "accessLine": "Free with an account at NASA Earthdata.",
+        "accessLine": "Sign in with a NASA Earthdata login.",
         "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
         "owner": "NASA",
         "operator": "NASA's Goddard Space Flight Center, with the University of Colorado's LASP gathering the science data",
+        "type_line": "Solar-irradiance instrument on the International Space Station",
+        "for_line": "Measures how much energy the Sun delivers to Earth, and at which wavelengths, a basic input to climate models.",
+        "uses": [
+          "Earth's energy budget",
+          "solar changes over the 11-year cycle",
+          "the Sun's effects on ozone and air circulation",
+          "climate models"
+        ],
+        "look": null,
+        "tasked": false,
+        "daylight_only": true,
         "daylightOnly": true,
         "incDeg": 51.63,
         "periodMin": 93
@@ -267,18 +358,29 @@ export const SATELLITES = {
         "family": "laser",
         "launched": "2018-12-05",
         "access": "registration",
+        "access_badge": "Free, with an account",
         "data": {
           "url": "https://search.earthdata.nasa.gov",
-          "label": "search.earthdata.nasa.gov"
+          "label": "NASA Earthdata Search"
         },
         "statusLabel": "extended mission",
-        "statusLine": "Listed as operating on the space station, but the public data so far end on 10 July 2025; newer observations are due in later releases.",
+        "statusLine": "The newest public data are from 10 July 2025; newer observations are due in later releases.",
         "endLine": "Approved through September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
-        "accessLine": "Free with an account at NASA Earthdata.",
+        "accessLine": "Sign in with a NASA Earthdata login.",
         "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
         "owner": "NASA",
         "operator": "NASA",
-        "swath": 4.2,
+        "type_line": "Forest-structure lidar on the International Space Station",
+        "for_line": "Measures the height and layered structure of forests, which is used to estimate how much carbon they hold.",
+        "uses": [
+          "forest height and canopy structure",
+          "above-ground biomass and carbon",
+          "forest management",
+          "topography"
+        ],
+        "look": "down",
+        "tasked": false,
+        "daylight_only": false,
         "altKm": 420,
         "incDeg": 51.63,
         "periodMin": 92.98
@@ -290,14 +392,25 @@ export const SATELLITES = {
         "family": "light",
         "launched": "2026-05-15",
         "access": "registration",
+        "access_badge": null,
         "statusLabel": "commissioning",
         "statusLine": "Launched on 15 May 2026 and in its first phase of commissioning, with science and instrument tests over several months; no data are public yet.",
         "endLine": "No end date announced; expected to last until January 2028.",
-        "accessLine": "Not released yet; NASA will release the data after checkout, free with an account at NASA Earthdata.",
+        "accessLine": "Not released yet; NASA will release the data after checkout, with a NASA Earthdata login.",
         "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
         "owner": "NASA",
         "operator": "NASA",
+        "type_line": "Calibration spectrometer on the International Space Station",
+        "for_line": "A calibration reference: measures reflected sunlight so accurately that other satellites can be cross-calibrated against it.",
+        "uses": [
+          "cross-calibrating other satellites",
+          "long-term changes in sunlight reflected by Earth",
+          "benchmark climate records"
+        ],
         "swath": 70,
+        "look": null,
+        "tasked": false,
+        "daylight_only": true,
         "daylightOnly": true,
         "incDeg": 51.63,
         "periodMin": 93
@@ -315,18 +428,33 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "1999-12-18",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://search.earthdata.nasa.gov/",
-      "label": "search.earthdata.nasa.gov"
+      "label": "NASA Earthdata Search"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission and drifting; NASA expects its science to end in February 2027. MODIS still works, but MOPITT is off, ASTER's thermal channels are off for good and one of its two CERES sensors no longer works.",
+    "statusLine": "MODIS still works, but MOPITT is off, ASTER's thermal channels are off for good and one of its two CERES sensors no longer works.",
     "endLine": "NASA expects science activities to end in February 2027, because of fuel and power limits.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Sun-synchronous but drifting: about 690 km up and crossing the equator at about 08:38 local time heading south, against 705 km and 10:30 as built.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Sun-synchronous but drifting, now about 693 km up (705 km as built), crossing the equator heading south: planned 10:30 local time, now about 08:37.",
     "owner": "NASA, with instruments from Japan and Canada",
     "operator": "NASA",
+    "type_line": "Multi-instrument Earth-observing satellite for land, atmosphere and ocean",
+    "for_line": "Its MODIS camera images the whole planet every one to two days, used to track fires, vegetation, snow, smoke and clouds; ASTER adds 15-metre pictures and elevation maps.",
+    "uses": [
+      "vegetation health",
+      "land-cover change",
+      "fires and natural hazards",
+      "ocean biology and sea temperature",
+      "clouds, aerosols and water vapour",
+      "elevation models"
+    ],
     "swath": 2330,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": 693,
     "periodMin": 99
   },
   27424: {
@@ -340,18 +468,31 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2002-05-04",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://search.earthdata.nasa.gov/",
-      "label": "search.earthdata.nasa.gov"
+      "label": "NASA Earthdata Search"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission, drifting freely since its last orbit-keeping manoeuvres in December 2021; NASA expects its science to end in September 2027.",
+    "statusLine": "Drifting freely since its last orbit-keeping manoeuvres in December 2021.",
     "endLine": "NASA expects science activities to end in September 2027, because of fuel and power limits.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Sun-synchronous but drifting later: about 686 km up and crossing the equator at about 15:43 local time heading north, against 705 km and 13:30 as built.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Sun-synchronous but drifting later, now about 686 km up (705 km as built), crossing the equator heading north: planned 13:30 local time, now about 15:44.",
     "owner": "NASA",
     "operator": "NASA",
+    "type_line": "Multi-instrument Earth-observing satellite for the water cycle, land and atmosphere",
+    "for_line": "Its MODIS camera images the whole planet every one to two days in the afternoon, used to track fires, vegetation, snow, clouds and ocean plankton.",
+    "uses": [
+      "vegetation health",
+      "land-cover change",
+      "fires and natural hazards",
+      "ocean biology and sea temperature",
+      "clouds, aerosols and water vapour"
+    ],
     "swath": 2330,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "periodMin": 98.8
   },
   27858: {
@@ -365,17 +506,30 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2003-08-13",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://databace.scisat.ca/",
-      "label": "databace.scisat.ca"
+      "label": "DatabACE (ACE science team)"
     },
     "statusLabel": "operating",
-    "statusLine": "Working far beyond its 2-year design life, with measurements up to 25 September 2026; its MAESTRO spectrometer is degraded.",
+    "statusLine": "Working far beyond its 2-year design life; its MAESTRO spectrometer is degraded.",
     "endLine": "No end date announced; expected to last until 2027 or later.",
-    "accessLine": "Free with an account at DatabACE, the ACE science team's archive, after a short sign-up form describing your project.",
+    "accessLine": "After a short sign-up form describing your project.",
     "orbitLine": "About 625 km up, in an orbit tilted 74° to the equator that is not sun-synchronous.",
     "owner": "Canadian Space Agency",
     "operator": "Canadian Space Agency, with the University of Waterloo running science operations",
+    "type_line": "Atmospheric-chemistry satellite",
+    "for_line": "Measures dozens of gases through the stratosphere, including ozone-destroying chemicals and their replacements, to check that the Montreal Protocol is working.",
+    "uses": [
+      "ozone-depleting chemicals",
+      "replacement gases such as HFC-23",
+      "methane in the stratosphere",
+      "air-pollution tracers",
+      "long-term trends of more than 46 molecules"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 625,
     "incDeg": 73.9,
@@ -392,18 +546,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2003-10-18",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "operating",
-    "statusLine": "Listed as a backup, but still sending microwave data: public files run to 26 September 2026. The military's pledge to share these data ran through September 2026; from 1 October 2026 they reach NOAA by a new route.",
+    "statusLine": "A backup, but still sending microwave data. The military's pledge to share these data ran through September 2026; from 1 October 2026 they reach NOAA by a new route.",
     "endLine": "No end date announced; the Space Force expects the DMSP satellites to keep working until at least 2028.",
-    "accessLine": "Free with an account at NASA Earthdata, as the processed microwave files of NASA's GPM mission.",
+    "accessLine": "As the processed microwave files of NASA's GPM mission. Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 848 km up, and drifting: it now crosses the equator at about 07:15 local time, heading south.",
     "owner": "U.S. Department of Defense",
     "operator": "U.S. Space Force",
+    "type_line": "Military polar-orbiting weather satellite in the early-morning orbit",
+    "for_line": "Its microwave radiometer sees through cloud to map sea ice, rain, snow and ocean wind speed; until 2025 its data also extended the sea-ice records that go back to 1978.",
+    "uses": [
+      "sea-ice concentration and extent",
+      "rain rate",
+      "ocean wind speed",
+      "snow cover",
+      "atmospheric temperature and humidity"
+    ],
     "swath": 1700,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 848,
     "incDeg": 98.98,
     "periodMin": 101.8
@@ -419,18 +586,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2004-07-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In good health in an extended mission, with data up to 1 October 2026. NASA's 2027 budget request has no line for Aura, which the Planetary Society reads as a proposed end; NASA has not said so. With no orbit-keeping burns since early 2023, its equator crossing is drifting later.",
+    "statusLine": "In good health. NASA's 2027 budget request has no line for Aura, which the Planetary Society reads as a proposed end; NASA has not said so. It has made no orbit-keeping burns since early 2023.",
     "endLine": "NASA expects solar power to limit its life by mid-2028, perhaps later; its future also depends on the budget and on NASA's 2026 review of extended missions, whose results are not yet published.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Sun-synchronous, now about 689 km up and drifting: built to cross the equator at about 13:45 local time heading north, it now crosses at about 14:47.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Sun-synchronous, now about 689 km up, crossing the equator heading north: planned about 13:45 local time, now about 14:47, and drifting later.",
     "owner": "NASA; its OMI instrument came from the Netherlands with the Finnish Meteorological Institute",
     "operator": "NASA's Goddard Space Flight Center",
+    "type_line": "Atmospheric-chemistry satellite",
+    "for_line": "Keeps long records of the ozone layer, of air pollutants such as nitrogen dioxide and sulphur dioxide, and of gases and temperature through the upper atmosphere.",
+    "uses": [
+      "the ozone layer",
+      "nitrogen dioxide pollution",
+      "sulphur dioxide from volcanoes and industry",
+      "aerosols and the UV index",
+      "upper-air temperature, water vapour and ozone"
+    ],
     "swath": 2600,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 689,
     "incDeg": 98.35,
@@ -448,17 +628,29 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2005-12-21",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.eumetsat.int",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "operating",
     "statusLine": "It has covered the Indian Ocean since mid-2022; EUMETSAT runs this service on a best-effort basis.",
     "endLine": "EUMETSAT says it will operate until 2027.",
-    "accessLine": "Free from the EUMETSAT Data Store with an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
+    "accessLine": "With an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
     "orbitLine": "Over the equator at 45.5° E, about 35,800 km up, with its orbit now tilted about 9.6°.",
     "owner": "EUMETSAT, developed with ESA",
     "operator": "EUMETSAT",
+    "type_line": "Geostationary weather satellite of the Meteosat Second Generation",
+    "for_line": "Images the Indian Ocean every 15 minutes for the safety of island nations and East Africa and for forecasts in the Middle East and Central Asia.",
+    "uses": [
+      "weather warnings for Indian Ocean islands and eastern Africa",
+      "forecasts for the Middle East and Central Asia",
+      "winds from cloud motion",
+      "Earth's radiation budget"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35793,
       "perigee": 35782
@@ -478,18 +670,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2006-11-04",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "operating",
     "statusLine": "The primary DMSP satellite since F19 was lost in February 2016, though two of its microwave channels have failed. The military's pledge to share these data ran through September 2026; from 1 October 2026 they reach NOAA by a new route.",
     "endLine": "No end date announced; the Space Force expects the DMSP satellites to keep working until at least 2028.",
-    "accessLine": "Free with an account at NASA Earthdata, as the processed microwave files of NASA's GPM mission.",
+    "accessLine": "As the processed microwave files of NASA's GPM mission. Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 848 km up, and drifting: it now crosses the equator at about 05:55 local time, heading south.",
     "owner": "U.S. Department of Defense",
     "operator": "U.S. Space Force",
+    "type_line": "Military polar-orbiting weather satellite in the early-morning orbit",
+    "for_line": "Its microwave radiometer sees through cloud to map sea ice, rain, snow and ocean wind speed; until 2025 its data also extended the sea-ice records that go back to 1978.",
+    "uses": [
+      "sea-ice concentration and extent",
+      "rain rate",
+      "ocean wind speed",
+      "snow cover",
+      "atmospheric temperature and humidity"
+    ],
     "swath": 1700,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 848,
     "incDeg": 98.74,
     "periodMin": 101.77
@@ -505,17 +710,30 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2009-01-23",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://data2.gosat.nies.go.jp/",
-      "label": "data2.gosat.nies.go.jp"
+      "label": "NIES GOSAT Data Archive Service"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission, long past its 5-year design life. Its main spectrometer stopped on 18 December 2025 after an unexplained event and resumed on 4 February 2026.",
+    "statusLine": "Long past its 5-year design life. Its main spectrometer stopped on 18 December 2025 after an unexplained event and resumed on 4 February 2026.",
     "endLine": "No end date announced.",
-    "accessLine": "Free with an account at the GOSAT Data Archive Service of NIES; standard products may be passed on.",
+    "accessLine": "Standard products may be passed on.",
     "orbitLine": "Sun-synchronous, about 666 km up, crossing the equator at 13:00 local time, heading south.",
     "owner": "JAXA, Japan's Ministry of the Environment and the National Institute for Environmental Studies (NIES), jointly",
     "operator": "JAXA flies it; NIES processes and distributes the data",
+    "type_line": "Greenhouse-gas satellite",
+    "for_line": "Has measured carbon dioxide and methane from orbit since 2009, a record used to track how fast both gases are rising worldwide.",
+    "uses": [
+      "carbon dioxide",
+      "methane",
+      "monthly global means of both gases",
+      "regional carbon sources and sinks",
+      "clouds and aerosols"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 666,
     "incDeg": 98.06,
@@ -532,18 +750,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2009-10-18",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "operating",
     "statusLine": "Working, but its microwave sensor is degraded: only 10 channels have worked since 28 July 2015. The military's pledge to share these data ran through September 2026; from 1 October 2026 they reach NOAA by a new route.",
     "endLine": "No end date announced; the Space Force expects the DMSP satellites to keep working until at least 2028.",
-    "accessLine": "Free with an account at NASA Earthdata, as the processed microwave files of NASA's GPM mission.",
-    "orbitLine": "Sun-synchronous, about 850 km up, crossing the equator at about 04:30 local time, heading south, and drifting.",
+    "accessLine": "As the processed microwave files of NASA's GPM mission. Sign in with a NASA Earthdata login.",
+    "orbitLine": "Sun-synchronous, about 850 km up, and drifting: it now crosses the equator at about 04:20 local time, heading south.",
     "owner": "U.S. Department of Defense",
     "operator": "U.S. Space Force",
+    "type_line": "Military polar-orbiting weather satellite in the early-morning orbit",
+    "for_line": "Its microwave radiometer sees through cloud to map sea ice, rain, snow and ocean wind speed; until 2025 its data also extended the sea-ice records that go back to 1978.",
+    "uses": [
+      "sea-ice concentration and extent",
+      "rain rate",
+      "ocean wind speed",
+      "snow cover",
+      "atmospheric temperature and humidity"
+    ],
     "swath": 1700,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 850,
     "incDeg": 98.92,
     "periodMin": 101.77
@@ -559,18 +790,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2009-11-02",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://earth.esa.int/eogateway/missions/smos",
-      "label": "earth.esa.int"
+      "label": "ESA Earth Online"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission and still adding to its long-term record, with salinity data up to 29 September 2026. ESA's last published extension ran to the end of 2025.",
+    "statusLine": "Still adding to its long-term record. ESA's last published extension ran to the end of 2025.",
     "endLine": "No end date announced; expected to last until 2028 or later.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous dawn–dusk orbit, about 759 km up, crossing the equator at 06:00 local time, heading north.",
     "owner": "ESA, with France's CNES and Spain's CDTI as partners",
     "operator": "ESA; CNES flies it from Toulouse",
+    "type_line": "Soil-moisture and ocean-salinity satellite with an L-band radiometer",
+    "for_line": "Measures how wet the soil is and how salty the sea surface is, worldwide every few days.",
+    "uses": [
+      "soil moisture",
+      "sea-surface salinity",
+      "soil freeze and thaw",
+      "the water cycle",
+      "forest carbon"
+    ],
     "swath": 1000,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 759,
     "incDeg": 98.44,
     "periodMin": 100.02
@@ -587,17 +831,29 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2010-03-04",
     "access": "partial",
+    "access_badge": "Only some data free",
     "data": {
       "url": "https://search.earthdata.nasa.gov",
-      "label": "search.earthdata.nasa.gov"
+      "label": "NASA Earthdata Search"
     },
     "statusLabel": "operating",
-    "statusLine": "In service over the Indian Ocean since 3 December 2023. Its sounder is degraded and its solar X-ray imager no longer works.",
+    "statusLine": "In service since 3 December 2023. Its sounder is degraded and its solar X-ray imager no longer works.",
     "endLine": "No end date announced; Air & Space Forces Magazine says it will provide coverage through 2030 or beyond.",
-    "accessLine": "Only a sea-surface temperature product made from its images is free, with an account at NASA Earthdata.",
+    "accessLine": "Only a sea-surface temperature product made from its images. Sign in with a NASA Earthdata login.",
     "orbitLine": "Fixed over the Indian Ocean near 63.3° E, about 35,800 km up.",
     "owner": "U.S. Space Force, which took it over from NOAA in 2023",
     "operator": "U.S. Space Force, with NOAA's Wallops station",
+    "type_line": "Military geostationary weather satellite, formerly NOAA's GOES-15",
+    "for_line": "Gives the US military cloud images over the Indian Ocean; the public can use a sea-surface temperature product made from it.",
+    "uses": [
+      "military weather images over the Indian Ocean",
+      "sea surface temperature, day and night",
+      "space weather",
+      "search-and-rescue beacon relay"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35807,
       "perigee": 35766
@@ -617,17 +873,29 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2010-04-08",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://earth.esa.int/eogateway/missions/cryosat/data",
-      "label": "earth.esa.int"
+      "label": "ESA Earth Online"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission and still producing data, including new ice products since 4 August 2026. ESA's last published extension ran to 2025; an extension to 2028 has been proposed.",
+    "statusLine": "Producing data, including new ice products since 4 August 2026. ESA's last published extension ran to 2025.",
     "endLine": "No end date announced; an extension to 2028 has been proposed, and it is expected to last until December 2028.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "About 717 km up, in an orbit tilted 92° to the equator that reaches 88° N and S; it is not sun-synchronous.",
     "owner": "ESA",
     "operator": "ESA",
+    "type_line": "Polar ice radar altimetry satellite",
+    "for_line": "Measures changes in the thickness of the ice sheets and of floating sea ice, showing how fast polar ice is being lost.",
+    "uses": [
+      "ice-sheet thickness change",
+      "sea-ice thickness",
+      "polar ice topography",
+      "ocean surface height"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 717,
     "incDeg": 92.0,
     "periodMin": 99.18
@@ -643,18 +911,32 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2011-04-20",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://bhoonidhi.nrsc.gov.in/",
-      "label": "bhoonidhi.nrsc.gov.in"
+      "label": "ISRO Bhoonidhi"
     },
     "statusLabel": "operating",
-    "statusLine": "Still working 15 years after launch, well past its 5-year mission life, with images at 5.8 to 24 m listed up to the present.",
+    "statusLine": "Still working 15 years after launch.",
     "endLine": "No end date announced; its planned mission life was 5 years.",
-    "accessLine": "Free with an account at ISRO's Bhoonidhi portal, but the licence covers a single user, the data may not be hosted online, and downloads are capped at 100 products a day.",
-    "orbitLine": "Sun-synchronous, about 817 km up. Planned to cross the equator at 10:30 local time heading south, it now crosses at about 10:04.",
+    "accessLine": "The licence covers a single user, the data may not be hosted online, and downloads are capped at 100 products a day.",
+    "orbitLine": "Sun-synchronous, about 817 km up, crossing the equator heading south: planned 10:30 local time, now about 10:04.",
     "owner": "ISRO (India)",
     "operator": "ISRO; its National Remote Sensing Centre distributes the data",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Its cameras map crops, forests and water across India and its surroundings at 5.8 to 24 m detail.",
+    "uses": [
+      "crop monitoring",
+      "crop area and yield estimates",
+      "precision farming",
+      "water resources",
+      "forest mapping",
+      "disaster management"
+    ],
     "swath": 740,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 817,
     "incDeg": 98.78,
@@ -671,18 +953,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2011-10-28",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-jpss/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA JPSS data on AWS"
     },
     "statusLabel": "operating",
-    "statusLine": "NOAA stops delivering its data at 13:00 UTC on 2 November 2026 and points users to NOAA-21 and NOAA-20. Its infrared sounder stopped on 23 December 2025, and spacecraft faults interrupted data several times in 2026.",
+    "statusLine": "Its infrared sounder stopped on 23 December 2025, and spacecraft faults interrupted data several times in 2026. NOAA points users to NOAA-21 and NOAA-20.",
     "endLine": "NOAA ends data delivery at 13:00 UTC on 2 November 2026; no date for switching off the spacecraft has been given.",
-    "accessLine": "Free, no account: NOAA's open data on Amazon Web Services, Google Cloud and Azure. Some products are kept there only 90 days; NOAA CLASS keeps the full archive.",
-    "orbitLine": "Sun-synchronous, about 824 km up; built to cross the equator at 13:25 local time heading north, it now crosses at about 13:38.",
+    "accessLine": "Also on Google Cloud and Azure. Some products are kept there only 90 days; NOAA CLASS keeps the full archive.",
+    "orbitLine": "Sun-synchronous, about 824 km up, crossing the equator heading north: planned 13:25 local time, now about 13:38.",
     "owner": "NASA and NOAA",
     "operator": "NOAA",
+    "type_line": "Polar-orbiting weather satellite in the afternoon orbit, the prototype of NOAA's JPSS series",
+    "for_line": "Its imager maps fires, clouds, snow and sea temperature by day and night, and its microwave sounder feeds weather forecasts.",
+    "uses": [
+      "fires and smoke",
+      "clouds, rain, snow and ice",
+      "sea and land surface temperature",
+      "vegetation",
+      "temperature, water vapour and ozone for forecasts"
+    ],
     "swath": 3000,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 824,
     "incDeg": 98.8,
     "periodMin": 101.44,
@@ -706,18 +1001,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2012-05-17",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://gportal.jaxa.jp/",
-      "label": "gportal.jaxa.jp"
+      "label": "JAXA G-Portal"
     },
     "statusLabel": "extended mission",
     "statusLine": "Working well past its 5-year design life. Since 2 September 2026 JAXA delivers its Level 1 products, and its snow-depth and soil-moisture products, 4 times a day instead of 14 to 15; its other products are unchanged. NOAA switched to the newer AMSR3 that day.",
     "endLine": "No end date announced; its design life was 5 years.",
-    "accessLine": "Free with an account at JAXA's G-Portal, for any use including commercial, with credit to JAXA.",
+    "accessLine": "For any use, including commercial, with credit to JAXA.",
     "orbitLine": "Sun-synchronous, about 700 km up, crossing the equator at 13:30 local time, heading north.",
     "owner": "JAXA (Japan)",
     "operator": "JAXA",
+    "type_line": "Polar-orbiting water-cycle satellite carrying a microwave radiometer",
+    "for_line": "Its microwave radiometer measures rain, water vapour, sea temperature, sea ice and snow through cloud, day and night.",
+    "uses": [
+      "rain and water vapour",
+      "sea temperature and wind speed",
+      "sea ice",
+      "snow depth",
+      "soil moisture"
+    ],
     "swath": 1450,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 699.6,
     "incDeg": 98.186,
     "periodMin": 98.83
@@ -734,17 +1042,30 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2012-07-05",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.eumetsat.int",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "operating",
-    "statusLine": "Still runs the full-disc service at 0° alongside Meteosat-12, until the end of March 2027; then it becomes the backup.",
+    "statusLine": "Still runs the full-disc service alongside Meteosat-12.",
     "endLine": "Routine service ends at the end of March 2027, when it becomes the backup; it is expected to last until 2030 or later.",
-    "accessLine": "Free from the EUMETSAT Data Store with an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
+    "accessLine": "With an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
     "orbitLine": "Over the equator at 0° longitude, about 35,800 km up; its orbit is now tilted about 4.9°, so each day it swings that far north and south of the equator.",
     "owner": "EUMETSAT, developed with ESA",
     "operator": "EUMETSAT",
+    "type_line": "Geostationary weather satellite of the Meteosat Second Generation",
+    "for_line": "Images Europe, Africa and the Atlantic every 15 minutes, continuing a record that the newer Meteosat-12 is taking over.",
+    "uses": [
+      "weather forecasting",
+      "winds from cloud motion",
+      "cloud and fog",
+      "climate records",
+      "Earth's radiation budget"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35791,
       "perigee": 35782
@@ -764,18 +1085,30 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2012-09-17",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://data.eumetsat.int/",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "operating",
     "statusLine": "EUMETSAT's prime morning satellite. Its HIRS sounder was switched off for good on 21 January 2025, some imager and microwave channels are degraded, and its GOME-2 ozone instrument is producing data again after a fault on 21 July 2026.",
     "endLine": "EUMETSAT has extended its life to 2030.",
-    "accessLine": "Free with an account at the EUMETSAT Data Store.",
     "orbitLine": "Sun-synchronous, about 830 km up, crossing the equator at 09:00 local time, heading south.",
     "owner": "EUMETSAT, developed with ESA",
     "operator": "EUMETSAT",
+    "type_line": "Polar-orbiting weather satellite in the mid-morning orbit",
+    "for_line": "Europe's morning weather satellite: its sounders give the temperature and humidity profiles forecasts start from, and its radar measures winds over the sea.",
+    "uses": [
+      "temperature and humidity profiles for forecasts",
+      "winds over the sea",
+      "clouds, sea ice and snow",
+      "ozone and other trace gases",
+      "radio-occultation profiles"
+    ],
     "swath": 2900,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 830,
     "incDeg": 98.64,
     "periodMin": 101.3,
@@ -794,18 +1127,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2013-02-11",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://earthexplorer.usgs.gov/",
-      "label": "earthexplorer.usgs.gov"
+      "label": "USGS EarthExplorer"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working in an extended mission. It was built for 5 years, with supplies for 10, and has passed both.",
+    "statusLine": "Built for 5 years, with supplies for 10, it has passed both.",
     "endLine": "No end date announced; expected to last until February 2028.",
-    "accessLine": "Free with an account at USGS EarthExplorer, with no limits on use or sharing.",
+    "accessLine": "No limits on use or sharing.",
     "orbitLine": "Sun-synchronous, about 705 km up, crossing the equator at 10:12 local time, heading south.",
     "owner": "NASA and USGS",
     "operator": "USGS",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Its 30-metre pictures and surface temperatures continue the Landsat record and are used to track changes in farms, forests, water, ice and cities.",
+    "uses": [
+      "glaciers and ice",
+      "water use",
+      "cities",
+      "coastal water quality",
+      "crop fields to global land change"
+    ],
     "swath": 185,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 705,
     "incDeg": 98.2,
@@ -824,18 +1170,29 @@ export const SATELLITES = {
     ],
     "regime": "sun-synchronous",
     "launched": "2013-02-25",
-    "access": "registration",
+    "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://www.aviso.altimetry.fr/en/missions/current-missions/saral.html",
-      "label": "aviso.altimetry.fr"
+      "label": "CNES AVISO+"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, with its altimeter performing normally, though reaction-wheel problems mean it has flown a drifting orbit since July 2016. It was designed for three years.",
+    "statusLine": "Its altimeter performs normally, though reaction-wheel problems have kept it in a drifting orbit since July 2016.",
     "endLine": "No end date announced; it was designed for three years.",
-    "accessLine": "Free with an account at CNES's AVISO+, whose licence bars re-sharing the original files in bulk without CNES's permission.",
-    "orbitLine": "Sun-synchronous, about 800 km up in the former Envisat orbit and drifting since July 2016; it crosses the equator at about 05:56 local time, heading north.",
+    "accessLine": "With an account at CNES's AVISO+, whose licence bars passing on the original files through web portals or other mass-distribution platforms without CNES's permission; ISRO's MOSDAC also has it, for registered users who do not pass it on.",
+    "orbitLine": "Sun-synchronous, about 800 km up in the former Envisat orbit, crossing the equator at about 05:56 local time, heading north.",
     "owner": "ISRO and CNES, jointly",
     "operator": "ISRO and CNES",
+    "type_line": "Ka-band ocean altimetry satellite",
+    "for_line": "Measures the height of the sea surface and waves for ocean forecasting and climate records.",
+    "uses": [
+      "sea-surface height for ocean forecasting",
+      "climate research",
+      "input to weather services"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 800,
     "incDeg": 98.56,
     "periodMin": 100.49
@@ -851,17 +1208,27 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2013-11-22",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://swarm-diss.eo.esa.int",
-      "label": "swarm-diss.eo.esa.int"
+      "label": "ESA Swarm data access"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working, with magnetic data up to 28 September 2026; ESA has extended the mission to 2028 and is considering further extensions.",
     "endLine": "Extended to 2028, with further extensions being considered. Swarm B flies higher with more fuel, and no re-entry date has been given for it.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
-    "orbitLine": "About 478 km up, in a near-polar orbit tilted 87.7° to the equator; its orbit slowly turns relative to Swarm A and C.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
+    "orbitLine": "About 478 km up, in a near-polar orbit tilted about 87.7° to the equator; its orbit slowly turns relative to Swarm A and C.",
     "owner": "ESA, with instruments from France's CNES and the Canadian Space Agency",
     "operator": "ESA",
+    "type_line": "Magnetic-field satellite, one of the three in ESA's Swarm constellation",
+    "for_line": "Maps Earth's magnetic field and the electric fields and charged gas high above the planet, and how they change over time.",
+    "uses": [
+      "Earth's magnetic field and its changes",
+      "electric fields and plasma in the ionosphere",
+      "help with gravity-field measurement"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 478,
     "incDeg": 87.74,
     "periodMin": 94.17
@@ -877,17 +1244,28 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2013-11-22",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://swarm-diss.eo.esa.int",
-      "label": "swarm-diss.eo.esa.int"
+      "label": "ESA Swarm data access"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working, with magnetic data up to 28 September 2026. ESA has extended the mission to 2028 and raised Swarm A and C by about 5 km in July 2026 to lower the risk of their falling out of orbit early.",
+    "statusLine": "ESA raised Swarm A and C by about 5 km in July 2026 to lower the risk of their falling out of orbit early.",
     "endLine": "ESA has extended the mission to 2028. Before the July 2026 orbit raise, it expected Swarm A and C to fall out of orbit in 2027, 2028 or 2034, depending on solar activity.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
-    "orbitLine": "About 414 km up, in a near-polar orbit tilted 87.3° to the equator, flying side by side with Swarm C.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
+    "orbitLine": "About 414 km up, in a near-polar orbit tilted about 87.3° to the equator, flying side by side with Swarm C.",
     "owner": "ESA, with instruments from France's CNES and the Canadian Space Agency",
     "operator": "ESA",
+    "type_line": "Magnetic-field satellite, one of the three in ESA's Swarm constellation",
+    "for_line": "Maps Earth's magnetic field and the electric fields and charged gas high above the planet, and how they change over time.",
+    "uses": [
+      "Earth's magnetic field and its changes",
+      "electric fields and plasma in the ionosphere",
+      "help with gravity-field measurement"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 414,
     "incDeg": 87.34,
     "periodMin": 92.84
@@ -903,17 +1281,28 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2013-11-22",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://swarm-diss.eo.esa.int",
-      "label": "swarm-diss.eo.esa.int"
+      "label": "ESA Swarm data access"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working, with magnetic data up to 28 September 2026, though its absolute scalar magnetometer is inactive. ESA has extended the mission to 2028 and raised Swarm A and C by about 5 km in July 2026 to lower the risk of their falling out of orbit early.",
+    "statusLine": "Its absolute scalar magnetometer is inactive. ESA raised Swarm A and C by about 5 km in July 2026 to lower the risk of their falling out of orbit early.",
     "endLine": "ESA has extended the mission to 2028. Before the July 2026 orbit raise, it expected Swarm A and C to fall out of orbit in 2027, 2028 or 2034, depending on solar activity.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
-    "orbitLine": "About 414 km up, in a near-polar orbit tilted 87.3° to the equator, flying side by side with Swarm A.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
+    "orbitLine": "About 414 km up, in a near-polar orbit tilted about 87.3° to the equator, flying side by side with Swarm A.",
     "owner": "ESA, with instruments from France's CNES and the Canadian Space Agency",
     "operator": "ESA",
+    "type_line": "Magnetic-field satellite, one of the three in ESA's Swarm constellation",
+    "for_line": "Maps Earth's magnetic field and the electric fields and charged gas high above the planet, and how they change over time.",
+    "uses": [
+      "Earth's magnetic field and its changes",
+      "electric fields and plasma in the ionosphere",
+      "help with gravity-field measurement"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 414,
     "incDeg": 87.34,
     "periodMin": 92.84
@@ -929,24 +1318,82 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2014-02-27",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://gpm.nasa.gov/data/sources",
-      "label": "gpm.nasa.gov"
+      "label": "NASA GPM data sources"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission. It raised its orbit on 7-8 November 2023, from 407 to 442 km, because high solar activity was shortening its life; the aim is to last into the early 2030s.",
+    "statusLine": "It raised its orbit from 407 to 442 km in November 2023, because high solar activity was shortening its life.",
     "endLine": "No end date announced; the 2023 orbit raise aims to keep it working into the early 2030s.",
-    "accessLine": "Free with an account at NASA Earthdata or by e-mail registration with NASA's Precipitation Processing System; also at JAXA's G-Portal.",
+    "accessLine": "With a NASA Earthdata login, or by e-mail registration with NASA's Precipitation Processing System; also at JAXA's G-Portal.",
     "orbitLine": "About 442 km up, in an orbit tilted 65° to the equator, so it covers 65° S to 65° N; it is not sun-synchronous.",
     "owner": "NASA and JAXA, jointly",
     "operator": "NASA's Goddard Space Flight Center",
+    "type_line": "Precipitation radar and microwave imager satellite",
+    "for_line": "Measures rain and snow inside storms in three dimensions; its data feed global rainfall maps (IMERG) used for floods, landslides and weather.",
+    "uses": [
+      "weather forecasting",
+      "floods and other disasters",
+      "landslides",
+      "water resources and farming",
+      "public health"
+    ],
     "swath": 278,
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 442,
     "incDeg": 64.97,
     "periodMin": 93.19,
     "cases": [
       "riceasean"
     ]
+  },
+  39766: {
+    "id": "alos-2",
+    "name": "ALOS-2",
+    "list": "operating",
+    "family": "radar",
+    "families": [
+      "radar"
+    ],
+    "regime": "sun-synchronous",
+    "launched": "2014-05-24",
+    "access": "partial",
+    "access_badge": "Only some data free",
+    "data": {
+      "url": "https://www.eorc.jaxa.jp/ALOS/en/dataset/palsar2_l22_e.htm",
+      "label": "JAXA EORC: PALSAR-2 ScanSAR"
+    },
+    "statusLabel": "extended mission",
+    "statusLine": "In its late phase of operation, working alongside ALOS-4.",
+    "endLine": "No end date announced; it was designed for 5 years, with a target of 7.",
+    "accessLine": "Only its wide-area ScanSAR images, as 25 m analysis-ready radar backscatter, and its yearly 25 m global mosaics; JAXA's finer products are sold. The free data need a G-Portal account and may be used for any purpose with credit to JAXA, but commercial users must tell JAXA in advance.",
+    "orbitLine": "Sun-synchronous, about 628 km up, crossing the equator at 12:00 local time, heading south.",
+    "owner": "JAXA (Japan)",
+    "operator": "JAXA",
+    "type_line": "L-band radar imaging satellite",
+    "for_line": "Its L-band radar sees through cloud and into forests, to map disaster damage, tropical forests, farmland and ground movement.",
+    "uses": [
+      "disaster damage mapping",
+      "tropical forests and carbon",
+      "farmland",
+      "ground deformation",
+      "wetlands and deforestation",
+      "polar ice"
+    ],
+    "swath": 350,
+    "look": "right",
+    "offset": [
+      204,
+      554
+    ],
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": 628,
+    "incDeg": 97.9,
+    "periodMin": 97.33
   },
   40059: {
     "id": "oco-2",
@@ -959,18 +1406,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2014-07-02",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission, now run by Caltech for NASA. A fault left a permanent data gap from 28 July to 13 August 2026, and data have been back at normal quality since 17 September 2026.",
+    "statusLine": "A fault left a permanent data gap from 28 July to 13 August 2026; data have been back at normal quality since mid-September.",
     "endLine": "No fixed end: Caltech's agreement with NASA runs up to five years from 14 August 2026, but NASA's latest budget request proposes ending the mission.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 705 km up, crossing the equator at about 13:30 local time, heading north.",
     "owner": "NASA",
     "operator": "Caltech, under an agreement with NASA from 14 August 2026",
+    "type_line": "Carbon-dioxide satellite",
+    "for_line": "Measures carbon dioxide in the air column, and the faint glow of photosynthesis, to find where carbon dioxide is released and absorbed.",
+    "uses": [
+      "carbon dioxide sources and sinks",
+      "how much carbon land absorbs each year",
+      "plant productivity from fluorescence",
+      "early warning of flash drought",
+      "a benchmark for other carbon satellites"
+    ],
     "swath": 10.6,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 705,
     "incDeg": 98.2,
@@ -987,18 +1447,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2014-12-07",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://data.inpe.br/bdc/explorer/",
-      "label": "data.inpe.br"
+      "label": "INPE Brazil Data Cube"
     },
     "statusLabel": "operating",
-    "statusLine": "Working far beyond its three-year design life, with images up to 28 September 2026.",
+    "statusLine": "Working far beyond its three-year design life.",
     "endLine": "No end date announced.",
-    "accessLine": "Free, no account: INPE's Brazil Data Cube catalogue, under a CC BY 4.0 licence.",
-    "orbitLine": "Sun-synchronous, about 773 km up. Planned to cross the equator at 10:30 local time heading south, it has drifted to about 09:11.",
+    "accessLine": "Under a CC BY 4.0 licence.",
+    "orbitLine": "Sun-synchronous, about 773 km up, crossing the equator heading south: planned 10:30 local time, now about 09:10.",
     "owner": "China and Brazil jointly",
     "operator": "Brazil's INPE and China, taking turns",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Its cameras are used for environmental monitoring in Brazil, including disasters such as the 2015 Fundão dam collapse.",
+    "uses": [
+      "environmental monitoring",
+      "disaster mapping",
+      "time series of images for Brazil"
+    ],
     "swath": 866,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "incDeg": 98.5,
     "periodMin": 100.3
@@ -1015,17 +1486,29 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2014-12-31",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://satellite.nsmc.org.cn/DataPortal/en/home/index.html",
-      "label": "satellite.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "operating",
-    "statusLine": "In service at 99.5° E since 16 April 2018, with images up to 2 October 2026 in the archive.",
+    "statusLine": "In service since 16 April 2018.",
     "endLine": "No end date announced.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "Over the equator at 99.5° E, about 35,800 km up, with its orbit tilted about 5.9°.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Images the Earth disc below 99.5° E every 30 minutes with an older spinning imager.",
+    "uses": [
+      "cloud images",
+      "winds from cloud and water-vapour motion",
+      "weather forecasting",
+      "space environment monitoring"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35807,
       "perigee": 35770
@@ -1045,18 +1528,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2015-01-31",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://nsidc.org/data/smap",
-      "label": "nsidc.org"
+      "label": "NASA NSIDC DAAC"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission, working on its radiometer alone since its radar failed on 7 July 2015; data run to 1 October 2026. Its standard products from 14 May to 28 July 2026 had a location error and are being reprocessed.",
+    "statusLine": "Working on its radiometer alone since its radar failed on 7 July 2015. Its standard products from 14 May to 28 July 2026 had a location error and are being reprocessed.",
     "endLine": "No end date announced; its future depends on NASA's 2026 review of extended missions, whose results are not yet published.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 685 km up, crossing the equator at 6 a.m. local time heading south and 6 p.m. heading north.",
     "owner": "NASA",
     "operator": "NASA's Jet Propulsion Laboratory",
+    "type_line": "Soil-moisture satellite with an L-band radiometer",
+    "for_line": "Maps soil moisture worldwide every two to three days, and whether the ground is frozen.",
+    "uses": [
+      "soil moisture",
+      "frozen or thawed ground",
+      "sea-surface salinity"
+    ],
     "swath": 1000,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 685,
     "incDeg": 98.12,
     "periodMin": 98.4
@@ -1072,18 +1566,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2015-06-23",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu/",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Replaced by Sentinel-2C on 21 January 2025, it now flies an extension campaign until 31 December 2026, adding extra passes over Europe and cloudy tropical regions.",
+    "statusLine": "Replaced by Sentinel-2C on 21 January 2025, it now flies an extension campaign, adding extra passes over Europe and cloudy tropical regions.",
     "endLine": "Its extension campaign ends on 31 December 2026.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
     "orbitLine": "Sun-synchronous, about 786 km up, crossing the equator at 10:30 local time, heading south, 36° along the orbit from Sentinel-2B.",
-    "owner": "European Union (Copernicus programme)",
+    "owner": "ESA and the European Commission (Copernicus programme)",
     "operator": "ESA",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Adds extra pictures in 13 colours, at up to 10 m detail, alongside Sentinel-2B and 2C, so Europe and cloudy parts of tropical Africa and South America are seen more often.",
+    "uses": [
+      "crop and vegetation condition",
+      "snow, ice and cloud detection",
+      "vegetation water stress",
+      "land and coastal waters"
+    ],
     "swath": 290,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 786,
     "incDeg": 98.62,
@@ -1105,17 +1610,28 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2015-07-15",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.eumetsat.int",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "operating",
     "statusLine": "Runs the rapid-scan service, imaging Europe and North Africa every 5 minutes. MTG-I2, launched on 27 August 2026, is due to take this over from late 2027, with Meteosat-11 as its backup.",
     "endLine": "No end date announced; expected to last until 2033 or later.",
-    "accessLine": "Free from the EUMETSAT Data Store with an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
+    "accessLine": "With an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
     "orbitLine": "Over the equator at 9.5° E, about 35,800 km up; its orbit is now tilted about 3.5°, so each day it swings that far north and south of the equator.",
     "owner": "EUMETSAT, developed with ESA",
     "operator": "EUMETSAT",
+    "type_line": "Geostationary weather satellite of the Meteosat Second Generation",
+    "for_line": "Re-images Europe and North Africa every 5 minutes so forecasters can follow fast-growing thunderstorms.",
+    "uses": [
+      "thunderstorm warnings",
+      "flood warnings from local heavy rain",
+      "winds from cloud motion"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35787,
       "perigee": 35783
@@ -1136,17 +1652,30 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2015-12-11",
     "access": "partial",
+    "access_badge": "Only some data free",
     "data": {
       "url": "https://electro.ntsomz.ru/",
-      "label": "electro.ntsomz.ru"
+      "label": "Roscosmos Elektro-L website"
     },
     "statusLabel": "operating",
-    "statusLine": "Still working at 14.5° W past its 10-year design life, though its imager is degraded. Roscosmos may later move Elektro-L No.3 into this slot.",
+    "statusLine": "Working, though its imager is degraded. Roscosmos may later move Elektro-L No.3 into its slot.",
     "endLine": "No end date announced; it is already past its 10-year design life.",
-    "accessLine": "Only full-disc colour pictures are free, as JPEG files from the Roscosmos Elektro-L website; the calibrated measurements are not posted.",
+    "accessLine": "Only full-disc colour pictures, as JPEG files; the calibrated measurements are not posted.",
     "orbitLine": "Over the equator at 14.5° W, about 35,800 km up, with its orbit tilted about 7°.",
     "owner": "Roscosmos and Roshydromet (Russia)",
     "operator": "Roscosmos and Roshydromet",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Photographs the whole Earth disc below 14.5° W every 30 minutes for Russian weather services.",
+    "uses": [
+      "weather forecasting",
+      "sea and ocean conditions",
+      "aviation weather",
+      "climate monitoring",
+      "emergencies"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35797,
       "perigee": 35776
@@ -1165,18 +1694,31 @@ export const SATELLITES = {
     ],
     "regime": "low Earth orbit",
     "launched": "2016-01-17",
-    "access": "registration",
+    "access": "open",
+    "access_badge": "Free, no account",
     "data": {
-      "url": "https://www.aviso.altimetry.fr",
-      "label": "aviso.altimetry.fr"
+      "url": "https://www.ncei.noaa.gov/data/oceans/jason3/",
+      "label": "NOAA NCEI: Jason-3"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission, no longer the reference satellite. It went into safe mode on 26 August 2026 and lost about a week of data; near-real-time products were flowing again by 1 October 2026.",
+    "statusLine": "No longer the reference satellite. It went into safe mode on 26 August 2026 and lost about a week of data; its near-real-time products are flowing again.",
     "endLine": "No end date announced; expected to last until December 2027.",
-    "accessLine": "Free with a NASA Earthdata account, or with an account at CNES's AVISO+, whose licence bars re-sharing the original files in bulk without CNES's permission.",
+    "accessLine": "NOAA NCEI's archive; also from NASA PO.DAAC with a NASA Earthdata login, and from CNES's AVISO+ with an account.",
     "orbitLine": "About 1,311 km up, in an orbit tilted 66° to the equator; since June 2025 it has flown a long repeat orbit instead of its original track.",
     "owner": "NOAA, EUMETSAT, CNES and NASA together",
     "operator": "NOAA and EUMETSAT, with CNES coordinating",
+    "type_line": "Ocean altimetry satellite",
+    "for_line": "Measures sea-surface height, wave height and wind speed along its track, continuing the sea-level record that began in 1992.",
+    "uses": [
+      "global sea-level rise",
+      "wave height and wind speed",
+      "El Niño and La Niña forecasts",
+      "hurricane intensity forecasts",
+      "seasonal forecasts and ocean heat"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 1311,
     "incDeg": 66.05,
     "periodMin": 111.83
@@ -1192,18 +1734,32 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2016-02-16",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu/",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "operating",
     "statusLine": "Working. Sentinel-3C, launched on 15 September 2026, will fly alongside it at first and later take over from it.",
     "endLine": "No end date announced; expected to last until 2027 or later.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
     "orbitLine": "Sun-synchronous, about 815 km up, crossing the equator at 10:00 local time, heading south.",
-    "owner": "European Union (Copernicus programme)",
+    "owner": "ESA, the European Commission and EUMETSAT (Copernicus programme)",
     "operator": "EUMETSAT, with ESA handling the land products",
+    "type_line": "Ocean and land colour and temperature satellite",
+    "for_line": "Measures the colour and temperature of oceans and land every day or two, used for ocean forecasting, vegetation, fires and sea ice.",
+    "uses": [
+      "ocean colour and water quality",
+      "vegetation state",
+      "land and sea surface temperature",
+      "active fires",
+      "sea ice",
+      "sea-surface and wave height"
+    ],
     "swath": 1270,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "daylightOnly": true,
     "altKm": 814.5,
     "incDeg": 98.65,
     "periodMin": 101
@@ -1220,17 +1776,30 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2016-09-08",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://www.mosdac.gov.in",
-      "label": "mosdac.gov.in"
+      "label": "ISRO MOSDAC"
     },
     "statusLabel": "operating",
-    "statusLine": "In service at 74° E; its images are used in real time together with INSAT-3DS.",
+    "statusLine": "Its images are used in real time together with INSAT-3DS's.",
     "endLine": "No end date announced. A successor, INSAT-4, is planned for 2030 or later.",
-    "accessLine": "Free, but you need an account at ISRO's MOSDAC portal, approved by email; products may not be resold or passed on, and general users get a limited set of data with a 3-day delay.",
+    "accessLine": "The account must be approved by email; products may not be resold or passed on, and general users get a limited set of data with a 3-day delay.",
     "orbitLine": "Fixed over the equator at 74° E, about 35,800 km up.",
     "owner": "ISRO",
     "operator": "ISRO; its Space Applications Centre serves the data",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Images India and the Indian Ocean every 30 minutes for cyclone watch and weather forecasts, and measures temperature and humidity profiles.",
+    "uses": [
+      "cyclone monitoring",
+      "weather forecasting and disaster warning",
+      "sea surface temperature",
+      "temperature and humidity profiles",
+      "search-and-rescue relay"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35840,
       "perigee": 35734
@@ -1251,17 +1820,29 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2016-11-02",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-himawari/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA Himawari data on AWS"
     },
     "statusLabel": "operating",
     "statusLine": "Japan's main weather satellite. After imaging faults, Himawari-8 stood in between 12 October and 26 November 2025; the faults have been fixed.",
     "endLine": "JMA schedules its observations to end in Japan's 2030 fiscal year, which runs from April 2030 to March 2031. Its successor, Himawari-10, is due in 2030 at the earliest.",
-    "accessLine": "Free, no account: NOAA's Himawari archive on Amazon Web Services.",
     "orbitLine": "Fixed over the equator at 140.7° E, about 35,800 km up.",
     "owner": "Japan Meteorological Agency",
     "operator": "Japan Meteorological Agency",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Photographs East Asia and the western and central Pacific every 10 minutes to track typhoons, volcanoes and weather systems.",
+    "uses": [
+      "typhoon tracking",
+      "volcanic eruptions",
+      "weather forecasting",
+      "winds from cloud motion",
+      "environment monitoring"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35795,
       "perigee": 35777
@@ -1281,53 +1862,35 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2016-12-07",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://bhoonidhi.nrsc.gov.in/",
-      "label": "bhoonidhi.nrsc.gov.in"
+      "label": "ISRO Bhoonidhi"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, with images at 5.8 to 56 m listed up to the present.",
     "endLine": "No end date announced.",
-    "accessLine": "Free with an account at ISRO's Bhoonidhi portal, but the licence covers a single user, the data may not be hosted online, and downloads are capped at 100 products a day.",
+    "accessLine": "The licence covers a single user, the data may not be hosted online, and downloads are capped at 100 products a day.",
     "orbitLine": "Sun-synchronous, about 817 km up, crossing the equator at about 10:30 local time, heading south.",
     "owner": "ISRO (India)",
     "operator": "ISRO; its National Remote Sensing Centre distributes the data",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Its three cameras map crops, forests and water across India and its surroundings, from 740 km-wide views down to 5.8-metre detail.",
+    "uses": [
+      "crop monitoring",
+      "crop area and yield estimates",
+      "precision farming",
+      "water resources",
+      "forest mapping",
+      "disaster management"
+    ],
     "swath": 740,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 817,
     "incDeg": 98.78,
     "periodMin": 101.35
-  },
-  41882: {
-    "id": "fy-4a",
-    "name": "FY-4A",
-    "list": "operating",
-    "family": "light",
-    "families": [
-      "light"
-    ],
-    "regime": "geostationary",
-    "geostationary": true,
-    "launched": "2016-12-10",
-    "access": "partial",
-    "data": {
-      "url": "https://satellite.nsmc.org.cn/DataPortal/en/home/index.html",
-      "label": "satellite.nsmc.org.cn"
-    },
-    "statusLabel": "standby",
-    "statusLine": "A backup in reduced mode since 1 May 2024, after FY-4B took over its main role on 5 March 2024. The public archive holds its data only up to 19 January 2025.",
-    "endLine": "Its main service ended on 5 March 2024; it is past its design life, and no final end date has been announced.",
-    "accessLine": "Only its archive up to 19 January 2025 is free, and it needs a real-name account at China's FENGYUN Satellite Data Service.",
-    "orbitLine": "Over the equator at 123.5° E, about 35,800 km up, with its orbit tilted about 2.6°.",
-    "owner": "China Meteorological Administration",
-    "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
-    "altKm": {
-      "apogee": 35825,
-      "perigee": 35750
-    },
-    "incDeg": 2.58,
-    "periodMin": 1436.15,
-    "lonDeg": 123.5
   },
   41884: {
     "id": "cygnss-fm05",
@@ -1340,17 +1903,29 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2016-12-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/CYGNSS",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "operating",
-    "statusLine": "Data were still flowing on 30 September 2026, although NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
+    "statusLine": "NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
     "endLine": "No end date announced; with no propulsion, the satellites are expected to fall out of orbit naturally between May and August 2027.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "About 384 km up and slowly falling, in an orbit tilted 35° to the equator that is not sun-synchronous.",
     "owner": "NASA",
     "operator": "University of Michigan, with Southwest Research Institute running mission operations",
+    "type_line": "Microsatellite that reads GPS signals reflected off the Earth; seven of the eight launched remain",
+    "for_line": "Measures wind speed over the tropical oceans, including inside hurricanes, from GPS signals reflected off the sea; over land it maps soil moisture and flooding.",
+    "uses": [
+      "ocean wind speed, even inside hurricanes",
+      "soil moisture",
+      "flooding and inland water",
+      "ocean heat flux"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 384,
     "incDeg": 34.96,
     "periodMin": 92.23
@@ -1366,17 +1941,29 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2016-12-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/CYGNSS",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "operating",
-    "statusLine": "Data were still flowing on 30 September 2026, although NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
+    "statusLine": "NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
     "endLine": "No end date announced; with no propulsion, the satellites are expected to fall out of orbit naturally between May and August 2027.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "About 365 km up and slowly falling, in an orbit tilted 35° to the equator that is not sun-synchronous.",
     "owner": "NASA",
     "operator": "University of Michigan, with Southwest Research Institute running mission operations",
+    "type_line": "Microsatellite that reads GPS signals reflected off the Earth; seven of the eight launched remain",
+    "for_line": "Measures wind speed over the tropical oceans, including inside hurricanes, from GPS signals reflected off the sea; over land it maps soil moisture and flooding.",
+    "uses": [
+      "ocean wind speed, even inside hurricanes",
+      "soil moisture",
+      "flooding and inland water",
+      "ocean heat flux"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 365,
     "incDeg": 34.93,
     "periodMin": 91.85
@@ -1392,17 +1979,29 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2016-12-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/CYGNSS",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "operating",
-    "statusLine": "Data were still flowing on 30 September 2026, although NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
+    "statusLine": "NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
     "endLine": "No end date announced; with no propulsion, the satellites are expected to fall out of orbit naturally between May and August 2027.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "About 350 km up and slowly falling, in an orbit tilted 35° to the equator that is not sun-synchronous.",
     "owner": "NASA",
     "operator": "University of Michigan, with Southwest Research Institute running mission operations",
+    "type_line": "Microsatellite that reads GPS signals reflected off the Earth; seven of the eight launched remain",
+    "for_line": "Measures wind speed over the tropical oceans, including inside hurricanes, from GPS signals reflected off the sea; over land it maps soil moisture and flooding.",
+    "uses": [
+      "ocean wind speed, even inside hurricanes",
+      "soil moisture",
+      "flooding and inland water",
+      "ocean heat flux"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 350,
     "incDeg": 34.94,
     "periodMin": 91.55
@@ -1418,17 +2017,29 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2016-12-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/CYGNSS",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "operating",
-    "statusLine": "Data were still flowing on 30 September 2026, although NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
+    "statusLine": "NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
     "endLine": "No end date announced; with no propulsion, the satellites are expected to fall out of orbit naturally between May and August 2027.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "About 382 km up and slowly falling, in an orbit tilted 35° to the equator that is not sun-synchronous.",
     "owner": "NASA",
     "operator": "University of Michigan, with Southwest Research Institute running mission operations",
+    "type_line": "Microsatellite that reads GPS signals reflected off the Earth; seven of the eight launched remain",
+    "for_line": "Measures wind speed over the tropical oceans, including inside hurricanes, from GPS signals reflected off the sea; over land it maps soil moisture and flooding.",
+    "uses": [
+      "ocean wind speed, even inside hurricanes",
+      "soil moisture",
+      "flooding and inland water",
+      "ocean heat flux"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 382,
     "incDeg": 34.94,
     "periodMin": 92.18
@@ -1444,17 +2055,29 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2016-12-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/CYGNSS",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "operating",
-    "statusLine": "Data were still flowing on 30 September 2026, although NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
+    "statusLine": "NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
     "endLine": "No end date announced; with no propulsion, the satellites are expected to fall out of orbit naturally between May and August 2027.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "About 370 km up and slowly falling, in an orbit tilted 35° to the equator that is not sun-synchronous.",
     "owner": "NASA",
     "operator": "University of Michigan, with Southwest Research Institute running mission operations",
+    "type_line": "Microsatellite that reads GPS signals reflected off the Earth; seven of the eight launched remain",
+    "for_line": "Measures wind speed over the tropical oceans, including inside hurricanes, from GPS signals reflected off the sea; over land it maps soil moisture and flooding.",
+    "uses": [
+      "ocean wind speed, even inside hurricanes",
+      "soil moisture",
+      "flooding and inland water",
+      "ocean heat flux"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 370,
     "incDeg": 34.94,
     "periodMin": 91.97
@@ -1470,17 +2093,29 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2016-12-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/CYGNSS",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "operating",
-    "statusLine": "Data were still flowing on 30 September 2026, although NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
+    "statusLine": "NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
     "endLine": "No end date announced; with no propulsion, the satellites are expected to fall out of orbit naturally between May and August 2027.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "About 370 km up and slowly falling, in an orbit tilted 35° to the equator that is not sun-synchronous.",
     "owner": "NASA",
     "operator": "University of Michigan, with Southwest Research Institute running mission operations",
+    "type_line": "Microsatellite that reads GPS signals reflected off the Earth; seven of the eight launched remain",
+    "for_line": "Measures wind speed over the tropical oceans, including inside hurricanes, from GPS signals reflected off the sea; over land it maps soil moisture and flooding.",
+    "uses": [
+      "ocean wind speed, even inside hurricanes",
+      "soil moisture",
+      "flooding and inland water",
+      "ocean heat flux"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 370,
     "incDeg": 34.94,
     "periodMin": 91.96
@@ -1496,17 +2131,29 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2016-12-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/CYGNSS",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "operating",
-    "statusLine": "Data were still flowing on 30 September 2026, although NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
+    "statusLine": "NASA planned to close the mission in its 2026 fiscal year and asked outside partners to take over; no outcome has been announced.",
     "endLine": "No end date announced; with no propulsion, the satellites are expected to fall out of orbit naturally between May and August 2027.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "About 370 km up and slowly falling, in an orbit tilted 35° to the equator that is not sun-synchronous.",
     "owner": "NASA",
     "operator": "University of Michigan, with Southwest Research Institute running mission operations",
+    "type_line": "Microsatellite that reads GPS signals reflected off the Earth; seven of the eight launched remain",
+    "for_line": "Measures wind speed over the tropical oceans, including inside hurricanes, from GPS signals reflected off the sea; over land it maps soil moisture and flooding.",
+    "uses": [
+      "ocean wind speed, even inside hurricanes",
+      "soil moisture",
+      "flooding and inland water",
+      "ocean heat flux"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 370,
     "incDeg": 34.94,
     "periodMin": 91.96
@@ -1522,18 +2169,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2017-03-07",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu/",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "operating",
     "statusLine": "Working, flying opposite Sentinel-2C in the same orbit so the pair revisits every 5 days at the equator. Sentinel-2D is to succeed it.",
     "endLine": "No end date announced; expected to last until April 2027.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
     "orbitLine": "Sun-synchronous, about 786 km up, crossing the equator at 10:30 local time, heading south.",
-    "owner": "European Union (Copernicus programme)",
+    "owner": "ESA and the European Commission (Copernicus programme)",
     "operator": "ESA",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Photographs nearly all land, from 56° S to 83° N, and coastal waters in 13 colours at up to 10 m detail, to monitor vegetation and crops, water, snow and land change every few days.",
+    "uses": [
+      "crop and vegetation condition",
+      "snow, ice and cloud detection",
+      "vegetation water stress",
+      "land and coastal waters"
+    ],
     "swath": 290,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 786,
     "incDeg": 98.62,
@@ -1554,18 +2212,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2017-10-13",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu/",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, with new data up to 2 October 2026 and only short gaps in 2026. Its methane product uses cloud data from Suomi NPP, which flies 3.5 minutes ahead of it and whose data NOAA ends on 2 November 2026.",
+    "statusLine": "Working, with only short gaps in 2026. Its methane product uses cloud data from Suomi NPP, which flies 3.5 minutes ahead of it and whose data NOAA ends on 2 November 2026.",
     "endLine": "No end date announced; designed for seven years and expected to last until September 2027.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
-    "orbitLine": "Sun-synchronous, about 824 km up; built to cross the equator at 13:30 local time heading north, it now crosses at about 13:43.",
-    "owner": "European Union (Copernicus programme), developed by ESA with the Netherlands",
+    "orbitLine": "Sun-synchronous, about 824 km up, crossing the equator heading north: planned 13:30 local time, now about 13:43.",
+    "owner": "ESA and the European Commission (Copernicus programme), with the Netherlands Space Agency",
     "operator": "ESA",
+    "type_line": "Atmospheric-composition satellite",
+    "for_line": "Makes daily global maps of air pollutants and greenhouse gases such as nitrogen dioxide, ozone, carbon monoxide, methane and sulphur dioxide.",
+    "uses": [
+      "air quality from nitrogen dioxide",
+      "the ozone layer and UV",
+      "methane and carbon monoxide",
+      "volcanic sulphur dioxide",
+      "smoke and dust",
+      "cloud height and amount"
+    ],
     "swath": 2600,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 824,
     "incDeg": 98.742,
@@ -1582,18 +2253,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2017-11-14",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.nsmc.org.cn/",
-      "label": "data.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "partly working",
-    "statusLine": "Working beyond its design life, with sounder and microwave data up to 1 October 2026, but no imager products published since 10 August 2026. FY-3H is taking over its role.",
+    "statusLine": "Its sounders and microwave imager still deliver data, but no imager products have been published since 10 August 2026.",
     "endLine": "No end date announced; it has outlived its design life, and FY-3H is set to take over.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
-    "orbitLine": "Sun-synchronous, about 836 km up. It was set to cross the equator at 14:00 local time heading north, but has drifted to about 16:00.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "orbitLine": "Sun-synchronous, about 836 km up, crossing the equator heading north: planned 14:00 local time, now about 16:04.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Polar-orbiting weather satellite in the afternoon orbit",
+    "for_line": "China's long-serving afternoon weather satellite: its sounders and microwave imager feed global forecasts and track rain, sea ice and storms.",
+    "uses": [
+      "temperature and humidity soundings for forecasts",
+      "rain, water vapour and cloud water",
+      "sea ice, sea temperature and ocean winds",
+      "fires and vegetation",
+      "snow water equivalent"
+    ],
     "swath": 2900,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 836,
     "incDeg": 99.03,
     "periodMin": 101.43
@@ -1609,18 +2293,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2017-11-18",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-jpss/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA JPSS data on AWS"
     },
     "statusLabel": "operating",
     "statusLine": "NOAA's secondary afternoon satellite since 20 March 2024, with all five instruments working; it keeps that role after Suomi NPP stops on 2 November 2026.",
     "endLine": "No end date announced; expected to last until 2032 or later.",
-    "accessLine": "Free, no account: NOAA's open data on Amazon Web Services, Google Cloud and Azure. Some products are kept there only 90 days; NOAA CLASS keeps the full archive.",
+    "accessLine": "Also on Google Cloud and Azure. Some products are kept there only 90 days; NOAA CLASS keeps the full archive.",
     "orbitLine": "Sun-synchronous, about 824 km up, crossing the equator at 13:25 local time, heading north.",
     "owner": "NOAA",
     "operator": "NOAA",
+    "type_line": "Polar-orbiting weather satellite in the afternoon orbit",
+    "for_line": "Its imager and sounders give day-and-night pictures of clouds, fires, snow and ice and the temperature and moisture profiles that weather forecasts start from.",
+    "uses": [
+      "fires and smoke",
+      "clouds, rain, snow and ice",
+      "sea and land surface temperature",
+      "vegetation",
+      "temperature, water vapour and ozone for forecasts"
+    ],
     "swath": 3000,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 824,
     "incDeg": 98.7,
     "periodMin": 101.44,
@@ -1641,18 +2338,32 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2017-12-23",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://gportal.jaxa.jp/",
-      "label": "gportal.jaxa.jp"
+      "label": "JAXA G-Portal"
     },
     "statusLabel": "operating",
-    "statusLine": "Working past its 5-year design life; JAXA lists it as in operation.",
+    "statusLine": "Working past its 5-year design life.",
     "endLine": "No end date announced by JAXA; its expected end of life is December 2026.",
-    "accessLine": "Free with an account at JAXA's G-Portal, for any use including commercial, with credit to JAXA.",
+    "accessLine": "For any use, including commercial, with credit to JAXA.",
     "orbitLine": "Sun-synchronous, about 798 km up, crossing the equator at 10:30 local time, heading south.",
     "owner": "JAXA (Japan)",
     "operator": "JAXA",
+    "type_line": "Imaging satellite for global climate observation",
+    "for_line": "Its 19-channel imager tracks vegetation, ocean colour, aerosols, snow, fires and surface temperature over the whole planet every two days or so.",
+    "uses": [
+      "vegetation and evaporation",
+      "ocean colour and red tides",
+      "aerosols and yellow dust",
+      "fires, also at night",
+      "volcanic activity",
+      "land surface temperature"
+    ],
     "swath": 1150,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 798,
     "incDeg": 98.6,
     "periodMin": 101
@@ -1668,18 +2379,32 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2018-04-25",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu/",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "operating",
     "statusLine": "Working, apart from short planned breaks such as the routine manoeuvres and instrument tests of late September 2026.",
     "endLine": "No end date announced; expected to last until March 2028.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
     "orbitLine": "Sun-synchronous, about 815 km up, crossing the equator at 10:00 local time, heading south.",
-    "owner": "European Union (Copernicus programme)",
+    "owner": "ESA, the European Commission and EUMETSAT (Copernicus programme)",
     "operator": "EUMETSAT, with ESA handling the land products",
+    "type_line": "Ocean and land colour and temperature satellite",
+    "for_line": "Measures the colour and temperature of oceans and land every day or two, used for ocean forecasting, vegetation, fires and sea ice.",
+    "uses": [
+      "ocean colour and water quality",
+      "vegetation state",
+      "land and sea surface temperature",
+      "active fires",
+      "sea ice",
+      "sea-surface and wave height"
+    ],
     "swath": 1270,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "daylightOnly": true,
     "altKm": 814.5,
     "incDeg": 98.65,
     "periodMin": 101
@@ -1695,17 +2420,27 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2018-05-22",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
-      "url": "https://podaac.jpl.nasa.gov/GRACE-FO",
-      "label": "podaac.jpl.nasa.gov"
+      "url": "https://isdc.gfz.de/grace-fo-isdc/",
+      "label": "GFZ ISDC: GRACE-FO"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working in an extended mission; GFZ posted the August 2026 monthly gravity field on 2 October 2026. GFZ plans operations to the end of 2029 to overlap with the successor GRACE-C, but NASA has approved funding only through its 2026 fiscal year.",
     "endLine": "GFZ plans the mission to the end of 2029; NASA's share beyond its 2026 fiscal year depends on its 2026 review of extended missions.",
-    "accessLine": "Free, no account: GFZ's ISDC archive; also from NASA with a free Earthdata account.",
+    "accessLine": "Also from NASA PO.DAAC, with a NASA Earthdata login.",
     "orbitLine": "About 446 km up, in a near-polar orbit tilted 89° to the equator; the two satellites fly about 220 km apart in the same orbit.",
     "owner": "NASA and Germany's GFZ, in partnership",
     "operator": "DLR's German Space Operations Center runs mission control; JPL and GFZ process the data",
+    "type_line": "One of a pair of gravity-measuring satellites",
+    "for_line": "Measures month-to-month changes in Earth's gravity, which show how much water moves on land and in the oceans, including groundwater.",
+    "uses": [
+      "monthly maps of Earth's gravity",
+      "water stored on land, including groundwater",
+      "ocean bottom pressure"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 446,
     "incDeg": 89.0,
     "periodMin": 93.5
@@ -1721,17 +2456,27 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2018-05-22",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
-      "url": "https://podaac.jpl.nasa.gov/GRACE-FO",
-      "label": "podaac.jpl.nasa.gov"
+      "url": "https://isdc.gfz.de/grace-fo-isdc/",
+      "label": "GFZ ISDC: GRACE-FO"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working in an extended mission; GFZ posted the August 2026 monthly gravity field on 2 October 2026. GFZ plans operations to the end of 2029 to overlap with the successor GRACE-C, but NASA has approved funding only through its 2026 fiscal year.",
     "endLine": "GFZ plans the mission to the end of 2029; NASA's share beyond its 2026 fiscal year depends on its 2026 review of extended missions.",
-    "accessLine": "Free, no account: GFZ's ISDC archive; also from NASA with a free Earthdata account.",
+    "accessLine": "Also from NASA PO.DAAC, with a NASA Earthdata login.",
     "orbitLine": "About 446 km up, in a near-polar orbit tilted 89° to the equator; the two satellites fly about 220 km apart in the same orbit.",
     "owner": "NASA and Germany's GFZ, in partnership",
     "operator": "DLR's German Space Operations Center runs mission control; JPL and GFZ process the data",
+    "type_line": "One of a pair of gravity-measuring satellites",
+    "for_line": "Measures month-to-month changes in Earth's gravity, which show how much water moves on land and in the oceans, including groundwater.",
+    "uses": [
+      "monthly maps of Earth's gravity",
+      "water stored on land, including groundwater",
+      "ocean bottom pressure"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 446,
     "incDeg": 89.0,
     "periodMin": 93.5
@@ -1748,17 +2493,29 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2018-06-05",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://satellite.nsmc.org.cn/DataPortal/en/home/index.html",
-      "label": "satellite.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "operating",
-    "statusLine": "In service at 79° E, with images up to 2 October 2026 in the archive, though WMO rates its imager as degraded, with only limited access.",
+    "statusLine": "Working, though its imager is degraded.",
     "endLine": "No end date announced.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "Over the equator at 79° E, about 35,800 km up, with its orbit tilted about 3.3°.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Images the Earth disc below 79° E, on the Indian Ocean side, every 30 minutes.",
+    "uses": [
+      "cloud images",
+      "winds from cloud and water-vapour motion",
+      "weather forecasting",
+      "space environment monitoring"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35800,
       "perigee": 35774
@@ -1778,17 +2535,30 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2018-09-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://nsidc.org/data/icesat-2",
-      "label": "nsidc.org"
+      "label": "NASA NSIDC DAAC"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission; standard products appear about two months after collection, and the newest cover 20 July 2026.",
+    "statusLine": "Standard products appear about two months after collection; the newest public data are from 20 July 2026.",
     "endLine": "No end date announced. NASA's approval ran through September 2026; its 2027 budget request supports continuing the mission, with funding set by NASA's 2026 review of extended missions.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "About 481 km up, in an orbit tilted 92° to the equator that reaches 88° N and S; it is not sun-synchronous.",
     "owner": "NASA",
     "operator": "NASA's Goddard Space Flight Center",
+    "type_line": "Laser altimetry satellite for ice, sea ice, forest and water heights",
+    "for_line": "Measures the height of ice sheets, sea ice, forests and water surfaces by timing laser light reflected from the ground.",
+    "uses": [
+      "ice-sheet height change",
+      "sea-ice thickness",
+      "forest canopy and land height",
+      "lake, river and ocean heights",
+      "shallow coastal water depth"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 481,
     "incDeg": 92.0,
     "periodMin": 94.22
@@ -1804,14 +2574,26 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2018-10-24",
     "access": "partial",
+    "access_badge": "Only some data free",
     "statusLabel": "operating",
     "statusLine": "Working; its winds have had repeated multi-day gaps from ground-segment faults, most recently on 28-29 September 2026.",
     "endLine": "No end date announced.",
-    "accessLine": "Only products made from it by others are free: its winds from EUMETSAT's OSI SAF, with credit, and its sea-surface heights from Copernicus Marine, with an account; China's own archive serves only Chinese citizens.",
+    "accessLine": "Only products made from it by others: its winds from EUMETSAT's OSI SAF, with credit, and its sea-surface heights from Copernicus Marine, with an account; China's own archive serves only Chinese citizens.",
     "orbitLine": "Sun-synchronous, about 972 km up, crossing the equator at 06:00 local time, heading south.",
     "owner": "China's National Satellite Ocean Application Service (NSOAS)",
     "operator": "National Satellite Ocean Application Service",
+    "type_line": "Ocean dynamics satellite with a scatterometer, an altimeter and a microwave imager",
+    "for_line": "Maps winds over the oceans and the height of the sea surface, as part of China's ocean-dynamics constellation.",
+    "uses": [
+      "ocean surface winds",
+      "sea surface height",
+      "sea surface temperature",
+      "weather services and ocean models"
+    ],
     "swath": 1300,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 972,
     "incDeg": 99.33,
     "periodMin": 104.4
@@ -1826,19 +2608,30 @@ export const SATELLITES = {
     ],
     "regime": "sun-synchronous",
     "launched": "2018-10-29",
-    "access": "registration",
+    "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://www.aviso.altimetry.fr/en/data/products/wind/wave-products/wave-wind-cfosat-products.html",
-      "label": "aviso.altimetry.fr"
+      "label": "CNES AVISO+"
     },
     "statusLabel": "partly working",
     "statusLine": "Working on its wave radar alone: the Chinese wind scatterometer failed, and no winds have come from it since 7 September 2022.",
     "endLine": "No end date announced; it was designed for three years.",
-    "accessLine": "Free with an account at CNES's AVISO+ or at EUMETSAT, under a licence that bars re-sharing the original files in bulk without CNES's permission.",
+    "accessLine": "With an account at CNES's AVISO+, opened after its service desk approves you; the licence bars passing on the original files through web portals or other mass-distribution platforms, and publications must be sent to CNSA and CNES.",
     "orbitLine": "Sun-synchronous, about 520 km up, crossing the equator at about 05:45 local time, heading south.",
     "owner": "China's CNSA and France's CNES, jointly",
     "operator": "China's NSOAS and CNSA, with CNES",
+    "type_line": "Ocean wave-measuring radar satellite",
+    "for_line": "Measures the height, length and direction of ocean waves, for marine weather and wave forecasts.",
+    "uses": [
+      "ocean wave height",
+      "wave length and direction",
+      "marine weather and wave forecasts"
+    ],
     "swath": 180,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 520,
     "incDeg": 97.37,
     "periodMin": 94.96
@@ -1854,17 +2647,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2018-10-29",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://prdct.gosat-2.nies.go.jp/",
-      "label": "prdct.gosat-2.nies.go.jp"
+      "label": "NIES GOSAT-2 Product Archive"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission. Its main spectrometer paused twice in 2026 and has been observing again since 27 September 2026.",
+    "statusLine": "Its main spectrometer paused twice in 2026 and has been observing again since 27 September 2026.",
     "endLine": "No end date announced.",
-    "accessLine": "Free with an account at the GOSAT-2 Product Archive of NIES.",
     "orbitLine": "Sun-synchronous, about 613 km up, crossing the equator at 13:00 local time, heading south.",
     "owner": "JAXA, Japan's Ministry of the Environment and NIES, jointly",
     "operator": "JAXA, the Ministry of the Environment and NIES; NIES runs the product archive",
+    "type_line": "Greenhouse-gas satellite",
+    "for_line": "Continues GOSAT's carbon dioxide and methane record and adds carbon monoxide.",
+    "uses": [
+      "carbon dioxide",
+      "methane",
+      "carbon monoxide",
+      "plant fluorescence",
+      "regional methane estimates"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 613,
     "incDeg": 97.8
@@ -1880,18 +2685,30 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2018-11-07",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://data.eumetsat.int/",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "operating",
     "statusLine": "Working, though some microwave sounder channels have been noisy or out of specification since 2018 and 2020. Orbit manoeuvres stop most instruments for a few hours at a time.",
     "endLine": "No end date announced; expected to last until 2033 or later.",
-    "accessLine": "Free with an account at the EUMETSAT Data Store.",
     "orbitLine": "Sun-synchronous, about 827 km up, crossing the equator at 09:31 local time, heading south.",
     "owner": "EUMETSAT, developed with ESA",
     "operator": "EUMETSAT",
+    "type_line": "Polar-orbiting weather satellite in the mid-morning orbit",
+    "for_line": "Europe's morning weather satellite: its sounders give the temperature and humidity profiles forecasts start from, and its radar measures winds over the sea.",
+    "uses": [
+      "temperature and humidity profiles for forecasts",
+      "winds over the sea",
+      "clouds, sea ice and snow",
+      "ozone and other trace gases",
+      "radio-occultation profiles"
+    ],
     "swath": 2900,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 827,
     "incDeg": 98.73,
     "periodMin": 101.3,
@@ -1911,17 +2728,27 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2018-12-04",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-gk2a-pds/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA GEO-KOMPSAT-2A data on AWS"
     },
     "statusLabel": "operating",
-    "statusLine": "In service; new images were arriving on 2 October 2026.",
     "endLine": "No end date announced; expected to last until 2029 or later. Its successor, GEO-KOMPSAT-5, is planned for 2031 or later.",
-    "accessLine": "Free, no account: NOAA's open data on Amazon Web Services.",
     "orbitLine": "Fixed over the equator at 128.2° E, about 35,800 km up.",
     "owner": "Korea Meteorological Administration",
     "operator": "National Meteorological Satellite Center of the Korea Meteorological Administration",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Images Asia and the Pacific every 10 minutes and the Korean Peninsula every 2 minutes, to watch typhoons and severe weather.",
+    "uses": [
+      "typhoon and severe-weather watch",
+      "volcanic eruptions",
+      "clouds, rain and winds",
+      "space weather"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35793,
       "perigee": 35781
@@ -1941,22 +2768,173 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2019-03-22",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
-      "url": "https://prisma.asi.it/",
-      "label": "prisma.asi.it"
+      "url": "https://www.asi.it/en/earth-science/prisma/",
+      "label": "ASI: PRISMA"
     },
     "statusLabel": "extended mission",
     "statusLine": "In extended operations, taking images on request between 70° S and 70° N.",
     "endLine": "No end date announced; its expected end of life is December 2026.",
-    "accessLine": "Free, but only for the purposes you declare when registering at ASI's PRISMA portal; the original data may not be passed on or used commercially.",
+    "accessLine": "Only for the purposes you declare when registering; the original data may not be passed on or used commercially.",
     "orbitLine": "Sun-synchronous, about 615 km up, crossing the equator at 10:30 local time, heading south.",
     "owner": "Italian Space Agency (ASI)",
     "operator": "Italian Space Agency",
+    "type_line": "Hyperspectral imaging satellite",
+    "for_line": "Records about 240 narrow colours of reflected sunlight to study soils, geology, crops, forests, water and pollution.",
+    "uses": [
+      "geology and soils",
+      "agriculture and forestry",
+      "water and coasts",
+      "vegetation",
+      "pollution and environmental change"
+    ],
     "swath": 30,
+    "look": null,
+    "tasked": true,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 615,
     "incDeg": 97.9,
     "periodMin": 97
+  },
+  44322: {
+    "id": "rcm-1",
+    "name": "RCM-1",
+    "list": "operating",
+    "family": "radar",
+    "families": [
+      "radar"
+    ],
+    "regime": "sun-synchronous",
+    "launched": "2019-06-12",
+    "access": "partial",
+    "access_badge": "Only some data free",
+    "data": {
+      "url": "https://www.eodms-sgdot.nrcan-rncan.gc.ca/index-en.html",
+      "label": "Natural Resources Canada EODMS"
+    },
+    "statusLabel": "operating",
+    "statusLine": "Working past its 7-year design life; a replenishment satellite is due to launch in the early 2030s.",
+    "endLine": "No end date announced; each satellite was designed to last seven years.",
+    "accessLine": "Only products at 16 m resolution or coarser over land and inland waters, and at 100 m over the oceans, below 50 to 70° of latitude, with an account at Natural Resources Canada's EODMS; the licence allows commercial use but not selling the imagery.",
+    "orbitLine": "Sun-synchronous dawn–dusk orbit, about 600 km up, crossing the equator at 18:00 local time heading north and 06:00 heading south; the three satellites share the orbit, equally spaced.",
+    "owner": "Government of Canada (Canadian Space Agency)",
+    "operator": "Canadian Space Agency",
+    "type_line": "C-band radar imaging satellite, one of the three of Canada's RADARSAT Constellation Mission",
+    "for_line": "Watches Canada's oceans, ice, coasts and land through cloud and darkness, for maritime surveillance, disaster management and ecosystem monitoring.",
+    "uses": [
+      "ships and oil pollution",
+      "sea ice",
+      "disaster management",
+      "agriculture",
+      "wetlands",
+      "forestry",
+      "coastal change"
+    ],
+    "swath": 500,
+    "look": "right",
+    "offset": [
+      188,
+      703
+    ],
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": 600,
+    "incDeg": 97.74,
+    "periodMin": 96.4
+  },
+  44323: {
+    "id": "rcm-3",
+    "name": "RCM-3",
+    "list": "operating",
+    "family": "radar",
+    "families": [
+      "radar"
+    ],
+    "regime": "sun-synchronous",
+    "launched": "2019-06-12",
+    "access": "partial",
+    "access_badge": "Only some data free",
+    "data": {
+      "url": "https://www.eodms-sgdot.nrcan-rncan.gc.ca/index-en.html",
+      "label": "Natural Resources Canada EODMS"
+    },
+    "statusLabel": "operating",
+    "statusLine": "Working past its 7-year design life; a replenishment satellite is due to launch in the early 2030s.",
+    "endLine": "No end date announced; each satellite was designed to last seven years.",
+    "accessLine": "Only products at 16 m resolution or coarser over land and inland waters, and at 100 m over the oceans, below 50 to 70° of latitude, with an account at Natural Resources Canada's EODMS; the licence allows commercial use but not selling the imagery.",
+    "orbitLine": "Sun-synchronous dawn–dusk orbit, about 600 km up, crossing the equator at 18:00 local time heading north and 06:00 heading south; the three satellites share the orbit, equally spaced.",
+    "owner": "Government of Canada (Canadian Space Agency)",
+    "operator": "Canadian Space Agency",
+    "type_line": "C-band radar imaging satellite, one of the three of Canada's RADARSAT Constellation Mission",
+    "for_line": "Watches Canada's oceans, ice, coasts and land through cloud and darkness, for maritime surveillance, disaster management and ecosystem monitoring.",
+    "uses": [
+      "ships and oil pollution",
+      "sea ice",
+      "disaster management",
+      "agriculture",
+      "wetlands",
+      "forestry",
+      "coastal change"
+    ],
+    "swath": 500,
+    "look": "right",
+    "offset": [
+      188,
+      703
+    ],
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": 600,
+    "incDeg": 97.74,
+    "periodMin": 96.4
+  },
+  44324: {
+    "id": "rcm-2",
+    "name": "RCM-2",
+    "list": "operating",
+    "family": "radar",
+    "families": [
+      "radar"
+    ],
+    "regime": "sun-synchronous",
+    "launched": "2019-06-12",
+    "access": "partial",
+    "access_badge": "Only some data free",
+    "data": {
+      "url": "https://www.eodms-sgdot.nrcan-rncan.gc.ca/index-en.html",
+      "label": "Natural Resources Canada EODMS"
+    },
+    "statusLabel": "operating",
+    "statusLine": "Working past its 7-year design life; a replenishment satellite is due to launch in the early 2030s.",
+    "endLine": "No end date announced; each satellite was designed to last seven years.",
+    "accessLine": "Only products at 16 m resolution or coarser over land and inland waters, and at 100 m over the oceans, below 50 to 70° of latitude, with an account at Natural Resources Canada's EODMS; the licence allows commercial use but not selling the imagery.",
+    "orbitLine": "Sun-synchronous dawn–dusk orbit, about 600 km up, crossing the equator at 18:00 local time heading north and 06:00 heading south; the three satellites share the orbit, equally spaced.",
+    "owner": "Government of Canada (Canadian Space Agency)",
+    "operator": "Canadian Space Agency",
+    "type_line": "C-band radar imaging satellite, one of the three of Canada's RADARSAT Constellation Mission",
+    "for_line": "Watches Canada's oceans, ice, coasts and land through cloud and darkness, for maritime surveillance, disaster management and ecosystem monitoring.",
+    "uses": [
+      "ships and oil pollution",
+      "sea ice",
+      "disaster management",
+      "agriculture",
+      "wetlands",
+      "forestry",
+      "coastal change"
+    ],
+    "swath": 500,
+    "look": "right",
+    "offset": [
+      188,
+      703
+    ],
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": 600,
+    "incDeg": 97.74,
+    "periodMin": 96.4
   },
   44349: {
     "id": "cosmic-2-formosat-7-fm1",
@@ -1969,17 +2947,28 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2019-06-25",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://data.cosmic.ucar.edu/gnss-ro/cosmic2/",
-      "label": "data.cosmic.ucar.edu"
+      "label": "UCAR COSMIC data archive"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working in an extended mission: on 30 September 2026 it produced 1,134 atmospheric profiles. Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
+    "statusLine": "Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
     "endLine": "No end date announced; expected to last until December 2026.",
-    "accessLine": "Free, no account: UCAR's COSMIC data archive, updated daily.",
     "orbitLine": "About 576 km up, in a low orbit tilted 24° to the equator that is not sun-synchronous.",
     "owner": "Taiwan Space Agency and NOAA, with the US Air Force",
     "operator": "NOAA and the Taiwan Space Agency; UCAR processes the data",
+    "type_line": "Radio-occultation weather satellite, one of six in the COSMIC-2 constellation",
+    "for_line": "Measures temperature and humidity profiles through the atmosphere from how GPS signals bend, which improves weather forecasts, and also tracks the ionosphere for space weather.",
+    "uses": [
+      "temperature and humidity profiles for forecasts",
+      "tropical weather and cyclones",
+      "ionosphere and space weather",
+      "climate records of the upper atmosphere"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 576,
     "incDeg": 24.0,
     "periodMin": 96.2
@@ -1995,17 +2984,28 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2019-06-25",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://data.cosmic.ucar.edu/gnss-ro/cosmic2/",
-      "label": "data.cosmic.ucar.edu"
+      "label": "UCAR COSMIC data archive"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working in an extended mission: on 30 September 2026 it produced 963 atmospheric profiles. Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
+    "statusLine": "Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
     "endLine": "No end date announced; expected to last until December 2026.",
-    "accessLine": "Free, no account: UCAR's COSMIC data archive, updated daily.",
     "orbitLine": "About 576 km up, in a low orbit tilted 24° to the equator that is not sun-synchronous.",
     "owner": "Taiwan Space Agency and NOAA, with the US Air Force",
     "operator": "NOAA and the Taiwan Space Agency; UCAR processes the data",
+    "type_line": "Radio-occultation weather satellite, one of six in the COSMIC-2 constellation",
+    "for_line": "Measures temperature and humidity profiles through the atmosphere from how GPS signals bend, which improves weather forecasts, and also tracks the ionosphere for space weather.",
+    "uses": [
+      "temperature and humidity profiles for forecasts",
+      "tropical weather and cyclones",
+      "ionosphere and space weather",
+      "climate records of the upper atmosphere"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 576,
     "incDeg": 24.0,
     "periodMin": 96.2
@@ -2021,17 +3021,28 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2019-06-25",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://data.cosmic.ucar.edu/gnss-ro/cosmic2/",
-      "label": "data.cosmic.ucar.edu"
+      "label": "UCAR COSMIC data archive"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working in an extended mission: on 30 September 2026 it produced 976 atmospheric profiles. Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
+    "statusLine": "Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
     "endLine": "No end date announced; expected to last until December 2026.",
-    "accessLine": "Free, no account: UCAR's COSMIC data archive, updated daily.",
     "orbitLine": "About 576 km up, in a low orbit tilted 24° to the equator that is not sun-synchronous.",
     "owner": "Taiwan Space Agency and NOAA, with the US Air Force",
     "operator": "NOAA and the Taiwan Space Agency; UCAR processes the data",
+    "type_line": "Radio-occultation weather satellite, one of six in the COSMIC-2 constellation",
+    "for_line": "Measures temperature and humidity profiles through the atmosphere from how GPS signals bend, which improves weather forecasts, and also tracks the ionosphere for space weather.",
+    "uses": [
+      "temperature and humidity profiles for forecasts",
+      "tropical weather and cyclones",
+      "ionosphere and space weather",
+      "climate records of the upper atmosphere"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 576,
     "incDeg": 24.0,
     "periodMin": 96.2
@@ -2047,17 +3058,28 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2019-06-25",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://data.cosmic.ucar.edu/gnss-ro/cosmic2/",
-      "label": "data.cosmic.ucar.edu"
+      "label": "UCAR COSMIC data archive"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working in an extended mission: on 30 September 2026 it produced 914 atmospheric profiles. Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
+    "statusLine": "Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
     "endLine": "No end date announced; expected to last until December 2026.",
-    "accessLine": "Free, no account: UCAR's COSMIC data archive, updated daily.",
     "orbitLine": "About 576 km up, in a low orbit tilted 24° to the equator that is not sun-synchronous.",
     "owner": "Taiwan Space Agency and NOAA, with the US Air Force",
     "operator": "NOAA and the Taiwan Space Agency; UCAR processes the data",
+    "type_line": "Radio-occultation weather satellite, one of six in the COSMIC-2 constellation",
+    "for_line": "Measures temperature and humidity profiles through the atmosphere from how GPS signals bend, which improves weather forecasts, and also tracks the ionosphere for space weather.",
+    "uses": [
+      "temperature and humidity profiles for forecasts",
+      "tropical weather and cyclones",
+      "ionosphere and space weather",
+      "climate records of the upper atmosphere"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 576,
     "incDeg": 24.0,
     "periodMin": 96.2
@@ -2073,17 +3095,28 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2019-06-25",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://data.cosmic.ucar.edu/gnss-ro/cosmic2/",
-      "label": "data.cosmic.ucar.edu"
+      "label": "UCAR COSMIC data archive"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working in an extended mission: on 30 September 2026 it produced 960 atmospheric profiles. Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
+    "statusLine": "Five of the six satellites deliver data; FM3 has been in safe mode since May 2025.",
     "endLine": "No end date announced; expected to last until December 2026.",
-    "accessLine": "Free, no account: UCAR's COSMIC data archive, updated daily.",
     "orbitLine": "About 576 km up, in a low orbit tilted 24° to the equator that is not sun-synchronous.",
     "owner": "Taiwan Space Agency and NOAA, with the US Air Force",
     "operator": "NOAA and the Taiwan Space Agency; UCAR processes the data",
+    "type_line": "Radio-occultation weather satellite, one of six in the COSMIC-2 constellation",
+    "for_line": "Measures temperature and humidity profiles through the atmosphere from how GPS signals bend, which improves weather forecasts, and also tracks the ionosphere for space weather.",
+    "uses": [
+      "temperature and humidity profiles for forecasts",
+      "tropical weather and cyclones",
+      "ionosphere and space weather",
+      "climate records of the upper atmosphere"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 576,
     "incDeg": 24.0,
     "periodMin": 96.2
@@ -2099,19 +3132,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2019-12-20",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://data.inpe.br/bdc/explorer/",
-      "label": "data.inpe.br"
+      "label": "INPE Brazil Data Cube"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, with images up to 30 September 2026.",
+    "statusLine": "Working past its 5-year design life.",
     "endLine": "No end date announced.",
-    "accessLine": "Free, no account: INPE's Brazil Data Cube catalogue, under a CC BY 4.0 licence.",
-    "orbitLine": "Sun-synchronous, about 625 km up, crossing the equator at about 10:07 local time heading south, against 10:30 planned.",
+    "accessLine": "Under a CC BY 4.0 licence.",
+    "orbitLine": "Sun-synchronous, about 629 km up, crossing the equator heading south: planned 10:30 local time, now about 10:07.",
     "owner": "China and Brazil jointly",
     "operator": "Brazil's INPE and China, taking turns",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Gives Brazil free 2-metre pictures and wide 55-metre views for environmental monitoring, such as tracking urban expansion.",
+    "uses": [
+      "environmental monitoring",
+      "mapping urban growth",
+      "time series of images for Brazil"
+    ],
     "swath": 684,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
+    "altKm": 628.6,
     "incDeg": 97.9,
     "periodMin": 97.3
   },
@@ -2127,7 +3172,10 @@ export const SATELLITES = {
     "regime": "geostationary",
     "geostationary": true,
     "swath": 5000,
+    "look": null,
     "daylightOnly": true,
+    "daylight_only": true,
+    "tasked": false,
     "stripOf": "gems-on-geo-kompsat-2b",
     "altKm": {
       "apogee": 35795,
@@ -2144,18 +3192,31 @@ export const SATELLITES = {
         "family": "air",
         "launched": "2020-02-18",
         "access": "open",
+        "access_badge": "Free, no account",
         "data": {
           "url": "https://nesc.nier.go.kr/en/html/datasvc/index.do",
-          "label": "nesc.nier.go.kr"
+          "label": "Korea Environmental Satellite Center"
         },
         "statusLabel": "operating",
         "statusLine": "In service since May 2020.",
         "endLine": "No end date announced; expected to last until 2030 or later.",
-        "accessLine": "Free, no account: the Environmental Satellite Center of Korea's National Institute of Environmental Research. Web downloads are limited to 20 GB and 40 files at a time.",
+        "accessLine": "Web downloads are limited to 20 GB and 40 files at a time.",
         "orbitLine": "Fixed over the equator at 128.2° E, about 35,800 km up.",
         "owner": "Republic of Korea; GEMS was developed by the National Institute of Environmental Research",
         "operator": "Environmental Satellite Center of the National Institute of Environmental Research",
+        "type_line": "Geostationary air-quality spectrometer, one of two missions on GEO-KOMPSAT-2B",
+        "for_line": "Measures nitrogen dioxide, ozone, sulphur dioxide, formaldehyde and aerosols over East and Southeast Asia every daylight hour, to follow air pollution.",
+        "uses": [
+          "nitrogen dioxide",
+          "ozone",
+          "sulphur dioxide",
+          "formaldehyde",
+          "aerosols and estimated surface particulate matter"
+        ],
         "swath": 5000,
+        "look": null,
+        "tasked": false,
+        "daylight_only": true,
         "daylightOnly": true,
         "altKm": {
           "apogee": 35795,
@@ -2172,18 +3233,30 @@ export const SATELLITES = {
         "family": "light",
         "launched": "2020-02-18",
         "access": "open",
+        "access_badge": "Free, no account",
         "data": {
           "url": "https://www.nosc.go.kr/eng/program/actionGociDownload.do",
-          "label": "nosc.go.kr"
+          "label": "Korea Ocean Satellite Center"
         },
         "statusLabel": "operating",
-        "statusLine": "In service, imaging every daylight hour.",
         "endLine": "No end date announced; expected to last until 2030 or later.",
-        "accessLine": "Free, no account: Korea's National Ocean Satellite Center, after a short one-time form.",
+        "accessLine": "After a short one-time form.",
         "orbitLine": "Fixed over the equator at 128.2° E, about 35,800 km up.",
         "owner": "Republic of Korea",
         "operator": "National Ocean Satellite Center, Korea Hydrographic and Oceanographic Agency",
+        "type_line": "Geostationary ocean-colour camera, one of two missions on GEO-KOMPSAT-2B",
+        "for_line": "Photographs the seas around Korea every daylight hour to map algae blooms, sediment, sea fog and ocean colour.",
+        "uses": [
+          "chlorophyll and red tides",
+          "sediment and water clarity",
+          "sea fog and sea ice",
+          "floating algae and surface currents",
+          "land vegetation"
+        ],
         "swath": 2500,
+        "look": null,
+        "tasked": false,
+        "daylight_only": true,
         "daylightOnly": true,
         "altKm": {
           "apogee": 35795,
@@ -2206,14 +3279,25 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2020-09-21",
     "access": "partial",
+    "access_badge": "Only some data free",
     "statusLabel": "operating",
     "statusLine": "Working; its winds have had repeated multi-day gaps from ground-segment faults, most recently on 28-29 September 2026, and a satellite fault interrupted them from 29 April to 2 May 2026.",
     "endLine": "No end date announced.",
-    "accessLine": "Only the wind products made from it by EUMETSAT's OSI SAF are free, with credit; China's own archive serves only Chinese citizens.",
+    "accessLine": "Only the wind products made from it by EUMETSAT's OSI SAF, with credit; China's own archive serves only Chinese citizens.",
     "orbitLine": "About 950 km up, in an orbit tilted 66° to the equator that is not sun-synchronous.",
     "owner": "China's National Satellite Ocean Application Service (NSOAS)",
     "operator": "National Satellite Ocean Application Service",
+    "type_line": "Ocean dynamics satellite with a scatterometer and an altimeter",
+    "for_line": "Maps winds over the oceans and the height of the sea surface, as part of China's ocean-dynamics constellation.",
+    "uses": [
+      "ocean surface winds",
+      "sea surface height",
+      "weather services and ocean models"
+    ],
     "swath": 1300,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 950,
     "incDeg": 66.0,
     "periodMin": 104.09
@@ -2229,17 +3313,31 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2020-11-21",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://data.eumetsat.int",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "operating",
     "statusLine": "Still the reference altimetry mission. Since 16 December 2025 it has flown 30 seconds ahead of Sentinel-6B; it will move to a different orbit no earlier than October 2026, possibly by January 2027, when Sentinel-6B takes over as reference.",
     "endLine": "No end date announced; EUMETSAT says the Sentinel-6 satellites will provide data until at least 2030.",
-    "accessLine": "Free with an account at the EUMETSAT Data Store, or with a NASA Earthdata account.",
+    "accessLine": "Also from NASA PO.DAAC, with a NASA Earthdata login.",
     "orbitLine": "About 1,336 km up, in an orbit tilted 66° to the equator that is not sun-synchronous.",
-    "owner": "European Union (Copernicus), EUMETSAT, ESA, NASA and NOAA together, with support from CNES",
+    "owner": "EUMETSAT, with the European Commission (Copernicus programme), ESA, NASA and NOAA",
     "operator": "EUMETSAT",
+    "type_line": "Ocean altimetry satellite, the sea-level reference mission",
+    "for_line": "Measures the height of the sea surface along its track and is the reference against which other altimeters are calibrated, tracking global sea-level rise.",
+    "uses": [
+      "global sea-level rise",
+      "wave height",
+      "wind speed over the oceans",
+      "ocean and seasonal forecasts",
+      "radio-occultation profiles for weather",
+      "river and lake levels"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 1336,
     "incDeg": 66.04,
     "periodMin": 112.42
@@ -2255,18 +3353,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2021-02-28",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://data.inpe.br/bdc/explorer/",
-      "label": "data.inpe.br"
+      "label": "INPE Brazil Data Cube"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, with images up to 30 September 2026.",
     "endLine": "No end date announced.",
-    "accessLine": "Free, no account: INPE's Brazil Data Cube catalogue, under a CC BY 4.0 licence.",
-    "orbitLine": "Sun-synchronous, about 752 km up, crossing the equator at about 10:22 local time heading south, close to the planned 10:30.",
+    "accessLine": "Under a CC BY 4.0 licence.",
+    "orbitLine": "Sun-synchronous, about 752 km up, crossing the equator at about 10:22 local time, heading south.",
     "owner": "INPE (Brazil)",
     "operator": "INPE",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Built to watch deforestation in the Amazon and Brazil's farming every five days; it has also recorded fires such as those in the Yanomami territory in 2024.",
+    "uses": [
+      "Amazon deforestation",
+      "farm mapping",
+      "fire and burn monitoring",
+      "land use and land cover"
+    ],
     "swath": 850,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "incDeg": 98.4,
     "periodMin": 99.9
@@ -2282,17 +3391,29 @@ export const SATELLITES = {
     "regime": "highly elliptical",
     "launched": "2021-02-28",
     "access": "partial",
+    "access_badge": "Only some data free",
     "data": {
       "url": "https://arctic.ntsomz.ru/",
-      "label": "arctic.ntsomz.ru"
+      "label": "Roscosmos Arktika-M website"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, and new images are still being posted. Its design life is 7 years.",
     "endLine": "No end date announced; it was designed to last 7 years.",
-    "accessLine": "Only full-disc colour pictures are free, as JPEG files from the Roscosmos Arktika-M website; the calibrated measurements are not posted.",
+    "accessLine": "Only full-disc colour pictures, as JPEG files; the calibrated measurements are not posted.",
     "orbitLine": "A long, looping 12-hour orbit tilted 63.3° to the equator, rising to about 39,600 km over the northern hemisphere and dipping to about 760 km.",
     "owner": "Roscosmos and Roshydromet (Russia)",
     "operator": "Roscosmos and Roshydromet",
+    "type_line": "Weather satellite for high northern latitudes, on a highly elliptical orbit",
+    "for_line": "Photographs high northern latitudes every 30 minutes from a long, looping 12-hour orbit, for weather forecasting.",
+    "uses": [
+      "weather forecasting at high latitudes",
+      "sea and ocean conditions",
+      "aviation weather",
+      "climate monitoring",
+      "emergencies"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 39592,
       "perigee": 760
@@ -2312,17 +3433,28 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2021-06-02",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://satellite.nsmc.org.cn/DataPortal/en/home/index.html",
-      "label": "satellite.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "operating",
     "statusLine": "Its main imager is producing data again after a pause from 30 July 2026; its rapid-scan imager and sounder kept working.",
     "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "Fixed over the equator at 105° E, about 35,800 km up.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "China's main geostationary weather satellite: it images the Earth disc below 105° E every 15 minutes, re-scans chosen storm areas every minute and measures temperature and humidity at different heights.",
+    "uses": [
+      "rapid-scan imaging of storms and typhoons",
+      "temperature and humidity sounding",
+      "winds from water-vapour motion"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35822,
       "perigee": 35752
@@ -2342,18 +3474,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2021-07-04",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.nsmc.org.cn/",
-      "label": "data.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, with products from all its Earth-observing instruments up to 1 October 2026.",
+    "statusLine": "All its Earth-observing instruments are delivering products.",
     "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
-    "orbitLine": "Sun-synchronous, about 831 km up, crossing the equator at 05:30 local time, heading south.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "orbitLine": "Sun-synchronous, about 831 km up, crossing the equator heading south: planned 05:30 local time, now about 05:46.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Polar-orbiting weather satellite in the early-morning orbit",
+    "for_line": "Flying a dawn–dusk orbit, it fills the early-morning gap left by the mid-morning and afternoon weather satellites with data for forecasts, and its radar measures winds over the sea.",
+    "uses": [
+      "early-morning soundings for forecasts",
+      "ocean winds and sea ice",
+      "cloud properties and cloud-motion winds",
+      "land and sea surface temperature",
+      "space weather and solar irradiance"
+    ],
     "swath": 2900,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 831,
     "incDeg": 98.76,
     "periodMin": 101.41
@@ -2369,18 +3514,30 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2021-09-27",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://earthexplorer.usgs.gov/",
-      "label": "earthexplorer.usgs.gov"
+      "label": "USGS EarthExplorer"
     },
     "statusLabel": "operating",
     "statusLine": "Working normally since 24 October 2025, after a safehold stopped imaging from 17 to 22 October 2025.",
     "endLine": "No end date announced; expected to last until September 2031.",
-    "accessLine": "Free with an account at USGS EarthExplorer, with no limits on use or sharing.",
+    "accessLine": "No limits on use or sharing.",
     "orbitLine": "Sun-synchronous, about 705 km up, crossing the equator at 10:12 local time, heading south.",
     "owner": "USGS",
     "operator": "USGS",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Flies with Landsat 8 so the pair revisits every eight days, giving near-weekly 30-metre pictures for forest, water and crop monitoring.",
+    "uses": [
+      "tropical deforestation alerts",
+      "water quality",
+      "crop condition",
+      "surface temperature, even in the polar night"
+    ],
     "swath": 185,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 705,
     "incDeg": 98.2,
@@ -2400,18 +3557,31 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2021-11-05",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://www.sdgsat.ac.cn/",
-      "label": "sdgsat.ac.cn"
+      "label": "SDGSAT-1 Open Science Program"
     },
     "statusLabel": "operating",
-    "statusLine": "Working; by July 2025 more than 450,000 of its images had gone to scientists in 106 countries. Its orbit is drifting.",
+    "statusLine": "By July 2025 more than 450,000 of its images had gone to scientists in 106 countries.",
     "endLine": "No end date announced.",
-    "accessLine": "Free, but only for scientific research: the data may not be passed on without permission, and new accounts at the SDGSAT-1 Open Science Program start with a quota of 20 images.",
-    "orbitLine": "About 505 km up, at 97.5° to the equator; its orbit drifts, and it now crosses the equator at about 08:28 local time, heading south.",
+    "accessLine": "Only for scientific research: the data may not be passed on without permission, and new accounts start with a quota of 20 images.",
+    "orbitLine": "About 505 km up, in an orbit tilted 97.5° to the equator, crossing the equator at about 08:28 local time, heading south.",
     "owner": "CBAS, a Chinese Academy of Sciences centre for the Sustainable Development Goals",
     "operator": "CBAS",
-    "swath": 300
+    "type_line": "Night-light, thermal and multispectral science satellite",
+    "for_line": "Records night lights, surface heat and colour to track human activity, such as cities, settlements, energy use and coastal ecology, for the UN Sustainable Development Goals.",
+    "uses": [
+      "cities and settlements",
+      "energy use and night lights",
+      "coastal ecology",
+      "power outages at night",
+      "surface heat"
+    ],
+    "swath": 300,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false
   },
   51850: {
     "id": "goes-18",
@@ -2425,21 +3595,31 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2022-03-01",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-goes/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA GOES data on AWS"
     },
     "statusLabel": "operating",
     "statusLine": "NOAA's GOES-West satellite since 4 January 2023, with all instruments working.",
     "endLine": "No end date announced; expected to last until 2041 or later.",
-    "accessLine": "Free, no account: NOAA's open data on Amazon Web Services.",
-    "orbitLine": "Fixed over the equator at 137° W, about 35,800 km up.",
+    "orbitLine": "Fixed over the equator at 137° W, 35,786 km up.",
     "owner": "NOAA, with NASA building and launching the satellites",
     "operator": "NOAA",
-    "altKm": {
-      "apogee": 35790,
-      "perigee": 35784
-    },
+    "type_line": "Geostationary weather satellite of NOAA's GOES-R series",
+    "for_line": "Watches hurricanes, storms, fog, fires and smoke over the Americas and the Pacific every few minutes, day and night.",
+    "uses": [
+      "hurricane tracking",
+      "thunderstorm and tornado warnings",
+      "lightning",
+      "flash-flood risk",
+      "fire, smoke and dust",
+      "fog and low cloud"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": 35786,
     "incDeg": 0.04,
     "periodMin": 1436.1,
     "lonDeg": -137.0
@@ -2455,18 +3635,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2022-04-01",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
-      "url": "https://planning.enmap.org",
-      "label": "planning.enmap.org"
+      "url": "https://www.enmap.org/data_access/",
+      "label": "EnMAP data access"
     },
     "statusLabel": "operating",
-    "statusLine": "In its operational phase and still imaging, with images as recent as 1 October 2026.",
+    "statusLine": "In its operational phase, taking images on request.",
     "endLine": "No end date announced; DLR planned at least five years of operation from its launch in April 2022.",
-    "accessLine": "Free, for commercial and non-commercial use, with an account at the EnMAP Instrument Planning Portal, but the data may not be sold, passed to anyone outside your own affiliated users, or posted online in a form others can work with.",
+    "accessLine": "For commercial and non-commercial use, but the data may not be sold, passed to anyone outside your own affiliated users, or posted online in a form others can work with.",
     "orbitLine": "Sun-synchronous, about 653 km up, crossing the equator at 11:00 local time, heading south.",
     "owner": "Germany, with DLR administering the ownership",
     "operator": "DLR's German Space Operations Center",
+    "type_line": "Hyperspectral imaging satellite",
+    "for_line": "Splits reflected sunlight into about 230 narrow colours to study soils and geology, crops, forests, and coastal and inland waters.",
+    "uses": [
+      "farming",
+      "forestry",
+      "soils and geology",
+      "coastal and inland waters",
+      "fire severity"
+    ],
     "swath": 30,
+    "look": null,
+    "tasked": true,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 653,
     "incDeg": 97.96,
@@ -2483,18 +3676,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2022-11-10",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-jpss/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA JPSS data on AWS"
     },
     "statusLabel": "operating",
     "statusLine": "NOAA's main afternoon satellite since 20 March 2024, with all instruments working. NOAA recommends it in place of Suomi NPP from 2 November 2026.",
     "endLine": "No end date announced; expected to last until 2030 or later.",
-    "accessLine": "Free, no account: NOAA's open data on Amazon Web Services, Google Cloud and Azure. Some products are kept there only 90 days; NOAA CLASS keeps the full archive.",
+    "accessLine": "Also on Google Cloud and Azure. Some products are kept there only 90 days; NOAA CLASS keeps the full archive.",
     "orbitLine": "Sun-synchronous, about 824 km up, crossing the equator at 13:25 local time, heading north.",
     "owner": "NOAA",
     "operator": "NOAA",
+    "type_line": "Polar-orbiting weather satellite in the afternoon orbit",
+    "for_line": "NOAA's main afternoon weather satellite: it images clouds, fires and sea ice and measures temperature and moisture through the atmosphere for forecasts.",
+    "uses": [
+      "fires and smoke",
+      "clouds, rain, snow and ice",
+      "sea and land surface temperature",
+      "vegetation",
+      "temperature, water vapour and ozone for forecasts"
+    ],
     "swath": 3000,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 824,
     "incDeg": 98.7,
     "periodMin": 101.44,
@@ -2513,18 +3719,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2022-11-26",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://www.mosdac.gov.in",
-      "label": "mosdac.gov.in"
+      "label": "ISRO MOSDAC"
     },
     "statusLabel": "operating",
     "statusLine": "Its wind scatterometer and ocean-colour camera work; its sea-surface temperature monitor is out of service after a scan-mechanism fault.",
     "endLine": "No end date announced; expected to last until 2027 or later.",
-    "accessLine": "Free, but ISRO's MOSDAC portal needs an account, and its products may not be resold or passed on; wind products made from it are also free from EUMETSAT's OSI SAF.",
+    "accessLine": "ISRO's MOSDAC products may not be resold or passed on; wind products made from it are also free from EUMETSAT's OSI SAF.",
     "orbitLine": "Sun-synchronous, about 740 km up, crossing the equator at about 12:00 local time, heading south.",
     "owner": "ISRO (India)",
     "operator": "ISRO",
+    "type_line": "Ocean satellite with a wind scatterometer and an ocean-colour camera",
+    "for_line": "Maps wind speed and direction over the oceans; its colour camera measures ocean colour.",
+    "uses": [
+      "ocean wind speed and direction",
+      "weather forecasts and ocean models",
+      "ocean colour"
+    ],
     "swath": 1400,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 740,
     "incDeg": 98.36,
     "periodMin": 99.52
@@ -2541,17 +3758,30 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2022-12-13",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.eumetsat.int",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "operating",
     "statusLine": "EUMETSAT's main satellite over 0°, with its imager and lightning mapper both in routine service.",
     "endLine": "No end date announced; expected to last until 2033 or later.",
-    "accessLine": "Free from the EUMETSAT Data Store with an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
+    "accessLine": "With an account. Hourly images and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
     "orbitLine": "Fixed over the equator at 0° longitude, about 35,800 km up.",
     "owner": "EUMETSAT, developed with ESA",
     "operator": "EUMETSAT",
+    "type_line": "Geostationary weather satellite of the Meteosat Third Generation",
+    "for_line": "Images Europe, Africa and the Atlantic every 10 minutes and maps lightning, for storm warnings and forecasts.",
+    "uses": [
+      "severe-storm warnings",
+      "lightning detection",
+      "winds from cloud motion",
+      "fire detection",
+      "sea surface temperature"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35799,
       "perigee": 35773
@@ -2571,23 +3801,35 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2022-12-16",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/SWOT",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC: SWOT"
     },
     "statusLabel": "operating",
     "statusLine": "In its science phase since July 2023. It was designed for three years, and its continuation is part of NASA's 2026 review of extended missions.",
     "endLine": "No end date announced; expected to last until December 2029.",
-    "accessLine": "Free with a NASA Earthdata account, or with an account at CNES's AVISO+.",
+    "accessLine": "With a NASA Earthdata login, or with an account at CNES's AVISO+.",
     "orbitLine": "About 891 km up, in an orbit tilted 77.6° to the equator, covering 78° S to 78° N on a 21-day repeat.",
     "owner": "NASA and CNES, jointly, with the Canadian and UK space agencies",
     "operator": "CNES runs the control centre; CNES and NASA co-lead the mission",
+    "type_line": "Wide-swath radar altimetry satellite for oceans and surface water",
+    "for_line": "Maps the height of the sea, rivers, lakes and reservoirs across a wide swath, revealing small ocean features and changes in surface water.",
+    "uses": [
+      "sea-surface height and eddies",
+      "river levels",
+      "lake and reservoir levels",
+      "coastal water levels",
+      "water management"
+    ],
     "swath": 120,
+    "look": "both",
     "offset": [
       10,
       60
     ],
-    "look": "both",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 891,
     "incDeg": 77.6,
     "periodMin": 102.8
@@ -2604,17 +3846,30 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2023-02-05",
     "access": "partial",
+    "access_badge": "Only some data free",
     "data": {
       "url": "https://electro.ntsomz.ru/electro/electrol4/",
-      "label": "electro.ntsomz.ru"
+      "label": "Roscosmos Elektro-L website"
     },
     "statusLabel": "operating",
-    "statusLine": "Working normally at 165.8° E, one of four Elektro-L satellites in service.",
+    "statusLine": "Working normally; one of four Elektro-L satellites in service.",
     "endLine": "No end date announced; expected to last until 2033 or later.",
-    "accessLine": "Only colour JPEG images are free from the Roscosmos Elektro-L website: 1080-pixel images from its download button, and full-resolution originals, 11136 pixels across, from its image archive, whose shared login is printed on the page; the calibrated measurements are not posted.",
+    "accessLine": "Only colour JPEG images: 1080-pixel images from the download button, and full-resolution originals, 11136 pixels across, from the image archive, whose shared login is printed on the page; the calibrated measurements are not posted.",
     "orbitLine": "Fixed over the equator at 165.8° E, about 35,800 km up.",
     "owner": "Roscosmos and Roshydromet (Russia)",
     "operator": "Roscosmos and Roshydromet",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Photographs the whole Earth disc below 165.8° E every 30 minutes for Russian weather services.",
+    "uses": [
+      "weather forecasting",
+      "sea and ocean conditions",
+      "aviation weather",
+      "climate monitoring",
+      "emergencies"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35796,
       "perigee": 35777
@@ -2636,17 +3891,29 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2023-04-07",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://search.earthdata.nasa.gov",
-      "label": "search.earthdata.nasa.gov"
+      "label": "NASA Earthdata Search"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Working in an extended mission that ran through at least September 2026; data were still arriving on 2 October 2026.",
     "endLine": "Extended through at least September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Fixed over the equator at 91° W, about 35,800 km up, on the Intelsat 40e satellite.",
     "owner": "NASA",
     "operator": "Smithsonian Astrophysical Observatory; the host satellite belongs to Intelsat",
+    "type_line": "Air-quality spectrometer carried on a commercial geostationary communications satellite",
+    "for_line": "Measures nitrogen dioxide, formaldehyde and ozone over North America every daylight hour, to track air pollution.",
+    "uses": [
+      "nitrogen dioxide",
+      "formaldehyde",
+      "ozone",
+      "aerosols and clouds",
+      "wildfire smoke and pollution events"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": {
       "apogee": 35799,
@@ -2667,18 +3934,31 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2023-04-16",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.nsmc.org.cn/",
-      "label": "data.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "operating",
-    "statusLine": "Working: its rain radar, imager and radio-occultation products run to 1 October 2026, but its microwave imager has had no products since 3 August 2024.",
+    "statusLine": "Its rain radar, imager and radio-occultation receiver deliver products, but its microwave imager has had none since 3 August 2024.",
     "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "About 407 km up, in an orbit tilted 50° to the equator, so it passes over latitudes between 50° S and 50° N.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Rain-measuring radar satellite in a 50° inclined orbit, part of China's FY-3 series",
+    "for_line": "China's rain-measuring satellite: its radar slices through storms to show how hard, and at what height, it is raining.",
+    "uses": [
+      "3-D rain structure and rain rate",
+      "heat released inside storms",
+      "cloud type",
+      "rainfall estimates between 50° S and 50° N",
+      "climate records of rainfall"
+    ],
     "swath": 300,
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 407,
     "incDeg": 50,
     "periodMin": 92.65
@@ -2694,13 +3974,23 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2023-05-21",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "statusLabel": "operating",
-    "statusLine": "Working, with data up to 27 September 2026 on MUST's download site.",
     "endLine": "No end date announced; designed to last more than five years.",
-    "accessLine": "Free, but you need a real-name account with MUST, the data may not be passed to anyone else without MUST's permission, and each month's data come out at the end of the following month.",
+    "accessLine": "MUST's data policy calls its Level 2 and 3 products freely accessible to all, but downloads need a real-name account, the data may not be passed to anyone else without MUST's permission, and each month's data come out at the end of the following month.",
     "orbitLine": "About 437 km up, in an orbit tilted 41° to the equator that is not sun-synchronous.",
     "owner": "China National Space Administration and the Macau SAR Government",
     "operator": "Macau University of Science and Technology (MUST)",
+    "type_line": "Geomagnetic-field satellite",
+    "for_line": "Maps Earth's magnetic field from a 41-degree orbit, especially over the South Atlantic Anomaly, to study the field from the core to near-Earth space.",
+    "uses": [
+      "Earth's magnetic field",
+      "the South Atlantic Anomaly",
+      "the field from Earth's core to near-Earth space"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 437,
     "incDeg": 40.99,
     "periodMin": 93.31
@@ -2716,13 +4006,23 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2023-05-21",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "statusLabel": "operating",
-    "statusLine": "Working, with data up to 1 October 2026 on MUST's download site.",
     "endLine": "No end date announced; designed to last more than five years.",
-    "accessLine": "Free, but you need a real-name account with MUST, the data may not be passed to anyone else without MUST's permission, and each month's data come out at the end of the following month.",
+    "accessLine": "MUST's data policy calls its Level 2 and 3 products freely accessible to all, but downloads need a real-name account, the data may not be passed to anyone else without MUST's permission, and each month's data come out at the end of the following month.",
     "orbitLine": "About 532 km up, in an orbit tilted 41° to the equator that is not sun-synchronous.",
     "owner": "China National Space Administration and the Macau SAR Government",
     "operator": "Macau University of Science and Technology (MUST)",
+    "type_line": "Space-environment satellite with particle and X-ray detectors, partner of MSS-1A",
+    "for_line": "Monitors solar activity and its effects on charged particles around Earth, with particle and X-ray detectors.",
+    "uses": [
+      "solar activity",
+      "charged particles around Earth",
+      "the space environment"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 532,
     "incDeg": 41.01,
     "periodMin": 95.28
@@ -2738,18 +4038,32 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2023-08-03",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.nsmc.org.cn/",
-      "label": "data.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, except its microwave imager, which has failed: its data stop on 9 August 2024. Data from its downward-looking ozone sensor stop on 10 August 2026.",
+    "statusLine": "Its microwave imager has failed, with no data after 9 August 2024, and the newest data from its downward-looking ozone sensor are from 10 August 2026.",
     "endLine": "No end date announced; expected to last until 2031 or later.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "Sun-synchronous, about 836 km up, crossing the equator between 10:00 and 10:20 local time, heading south.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Polar-orbiting weather satellite in the morning orbit",
+    "for_line": "China's morning-orbit weather satellite: it images clouds, fires and the ocean and measures temperature and humidity for forecasts.",
+    "uses": [
+      "clouds and aerosols",
+      "sea temperature and ocean colour",
+      "snow, ice and vegetation",
+      "ozone profiles",
+      "Earth's radiation budget",
+      "temperature and humidity soundings for forecasts"
+    ],
     "swath": 2900,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 836,
     "incDeg": 98.67,
     "periodMin": 101.41
@@ -2765,49 +4079,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2023-10-09",
     "access": "conditions",
+    "access_badge": null,
     "data": {
       "url": "https://tacc.cwa.gov.tw/v2/en/triton_download.html",
-      "label": "tacc.cwa.gov.tw"
+      "label": "TACC: TRITON data"
     },
     "statusLabel": "operating",
-    "statusLine": "Listed as operational. Its data centre said that from 1 July 2024 it would add one month of data on the 1st of each month.",
+    "statusLine": "One month of data is added on the 1st of each month.",
     "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Free, but you must register with Taiwan's TACC data centre, the Taiwan Space Agency can refuse an application, and the data may not be modified or passed on.",
+    "accessLine": "Register with Taiwan's TACC data centre, which neither says the data are free nor mentions a fee; the Taiwan Space Agency can refuse an application, and the data may not be modified or passed on.",
     "orbitLine": "Sun-synchronous, about 593 km up, crossing the equator at about 11:00 local time, heading south.",
     "owner": "Taiwan Space Agency (TASA)",
     "operator": "Taiwan Space Agency; Taiwan's Central Weather Administration distributes the data",
+    "type_line": "Ocean-wind satellite that uses GPS signals reflected off the sea",
+    "for_line": "Measures ocean surface wind speed from GPS signals reflected off the sea.",
+    "uses": [
+      "ocean surface wind speed",
+      "sea surface roughness and wave height",
+      "input to weather forecasts"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 593,
     "incDeg": 97.92,
     "periodMin": 96.56
-  },
-  58584: {
-    "id": "arktika-m-no-2",
-    "name": "Arktika-M No.2",
-    "list": "operating",
-    "family": "light",
-    "families": [
-      "light"
-    ],
-    "regime": "highly elliptical",
-    "launched": "2023-12-16",
-    "access": "partial",
-    "data": {
-      "url": "https://arctic.ntsomz.ru/arctic/arcticm2/",
-      "label": "arctic.ntsomz.ru"
-    },
-    "statusLabel": "operating",
-    "statusLine": "Working, and new images are still being posted. Its design life is 7 years.",
-    "endLine": "No end date announced; it was designed to last 7 years and is expected to work until 2028 or later.",
-    "accessLine": "Only full-disc colour pictures are free, as JPEG files from the Roscosmos Arktika-M website; the calibrated measurements are not posted.",
-    "orbitLine": "A long, looping 12-hour orbit tilted 63.2° to the equator, rising to about 38,500 km over the northern hemisphere and dipping to about 1,850 km.",
-    "owner": "Roscosmos and Roshydromet (Russia)",
-    "operator": "Roscosmos and Roshydromet",
-    "altKm": {
-      "apogee": 38509,
-      "perigee": 1850
-    },
-    "incDeg": 63.21,
-    "periodMin": 717.87
   },
   58928: {
     "id": "pace",
@@ -2820,18 +4116,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2024-02-08",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://search.earthdata.nasa.gov/",
-      "label": "search.earthdata.nasa.gov"
+      "label": "NASA Earthdata Search"
     },
     "statusLabel": "operating",
-    "statusLine": "In its prime mission, with data from all three instruments up to 2 October 2026; NASA plans to complete prime operations in 2027. It was designed for 3 years and carries propellant for 10 or more.",
+    "statusLine": "All three instruments are working.",
     "endLine": "Its 3-year prime mission ends in May 2027; it has propellant for more than 10 years, and no end date has been announced.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Sun-synchronous, about 676 km up, crossing the equator at 13:00 local time, heading north.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Sun-synchronous, about 677 km up, crossing the equator at 13:00 local time, heading north.",
     "owner": "NASA, with polarimeters from the Netherlands and the University of Maryland",
     "operator": "NASA's Goddard Space Flight Center",
+    "type_line": "Ocean-colour, aerosol and cloud satellite",
+    "for_line": "Measures the colour of the ocean to track plankton, and the particles and clouds in the air above it.",
+    "uses": [
+      "phytoplankton and ocean colour",
+      "smoke and dust",
+      "cloud properties",
+      "air-quality forecasts",
+      "land vegetation"
+    ],
     "swath": 2663,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 676.5,
     "incDeg": 98,
@@ -2849,17 +4158,29 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2024-02-17",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://www.mosdac.gov.in",
-      "label": "mosdac.gov.in"
+      "label": "ISRO MOSDAC"
     },
     "statusLabel": "operating",
-    "statusLine": "In service at 82° E.",
     "endLine": "No end date announced; expected to last until 2034 or later.",
-    "accessLine": "Free, but you need an account at ISRO's MOSDAC portal, approved by email; products may not be resold or passed on, and general users get a limited set of data with a 3-day delay.",
+    "accessLine": "The account must be approved by email; products may not be resold or passed on, and general users get a limited set of data with a 3-day delay.",
     "orbitLine": "Fixed over the equator at 82° E, about 35,800 km up.",
     "owner": "ISRO, funded by India's Ministry of Earth Sciences",
     "operator": "ISRO; its Space Applications Centre serves the data",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Images India and the Indian Ocean every 30 minutes for cyclone watch and weather forecasts, and measures temperature and humidity profiles.",
+    "uses": [
+      "cyclone monitoring",
+      "weather forecasting and disaster warning",
+      "sea surface temperature",
+      "temperature and humidity profiles",
+      "search-and-rescue relay"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": {
       "apogee": 35794,
       "perigee": 35781
@@ -2879,17 +4200,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2024-04-11",
     "access": "partial",
+    "access_badge": "Only some data free",
     "data": {
-      "url": "https://jsimpsonhttps.pps.eosdis.nasa.gov/",
-      "label": "jsimpsonhttps.pps.eosdis.nasa.gov"
+      "url": "https://gpm.nasa.gov/data/sources/pps-research",
+      "label": "NASA Precipitation Processing System"
     },
     "statusLabel": "operating",
-    "statusLine": "In service since 2025. NASA has offered public near-real-time microwave and rain data since 12 August 2026, but NOAA stopped receiving its data at 22:19 UTC on 29 August 2026, and no fix has been announced.",
+    "statusLine": "NASA has offered public near-real-time data since 12 August 2026, but NOAA stopped receiving its data on 29 August 2026, and no fix has been announced.",
     "endLine": "No end date announced; expected to last until 2030 or later. A second WSF-M satellite is due in early 2027.",
-    "accessLine": "Only a reduced near-real-time version made for rain estimates is free, after e-mail registration with NASA's Precipitation Processing System.",
+    "accessLine": "Only a reduced near-real-time version made for rain estimates, after e-mail registration with NASA's Precipitation Processing System.",
     "orbitLine": "Sun-synchronous, about 823 km up, crossing the equator at 06:00 local time, heading south.",
     "owner": "U.S. Department of Defense",
     "operator": "U.S. Space Force",
+    "type_line": "Military polar-orbiting microwave weather satellite, successor to DMSP",
+    "for_line": "The US military's successor to DMSP's microwave sensors: it measures ocean winds, rain and tropical-cyclone structure through cloud.",
+    "uses": [
+      "ocean wind speed and direction",
+      "tropical-cyclone intensity",
+      "rainfall estimates",
+      "energetic charged particles"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 823,
     "incDeg": 98.72,
     "periodMin": 101.35
@@ -2905,18 +4238,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2024-05-25",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
-      "url": "https://asdc.larc.nasa.gov/project/PREFIRE",
-      "label": "asdc.larc.nasa.gov"
+      "url": "https://www.earthdata.nasa.gov/data/catalog/larc-cloud-prefire-sat2-1b-rad-r01",
+      "label": "NASA Earthdata: PREFIRE"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission that ran through at least September 2026. Raw data were still arriving on 1 October 2026, and processed data run to 29 August 2026.",
+    "statusLine": "The newest processed data are from 29 August 2026.",
     "endLine": "Approved through at least September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
-    "accessLine": "Free with an account at NASA Earthdata, from NASA's Atmospheric Science Data Center.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 493-509 km up and slowly sinking, crossing the equator between 07:55 and 08:03 local time, heading north.",
     "owner": "NASA",
     "operator": "NASA's Jet Propulsion Laboratory, with the University of Wisconsin-Madison processing the data",
+    "type_line": "Far-infrared climate CubeSat",
+    "for_line": "Measures the far-infrared heat Earth gives off to space, especially from the poles, to improve climate and weather models.",
+    "uses": [
+      "heat lost to space from the Arctic and Antarctic",
+      "how ice and snow give off heat",
+      "how clouds and water vapour trap heat",
+      "ice particle sizes in clouds",
+      "inputs to weather models"
+    ],
     "swath": 264,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "incDeg": 97.39,
     "periodMin": 94.63
   },
@@ -2931,17 +4277,30 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2024-05-28",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://earth.esa.int/eogateway/missions/earthcare/data",
-      "label": "earth.esa.int"
+      "label": "ESA Earth Online"
     },
     "statusLabel": "operating",
     "statusLine": "Working. To save its moving parts, the broadband radiometer has observed only about 5 days in every 20 since mid-December 2025, which should keep it going until about May 2029.",
     "endLine": "No end date announced; ESA says its fuel could last to 2034 or beyond, though its instruments may not: the radar is expected to last until at least 2030.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous, about 393 km up, crossing the equator at 14:00 local time, heading south.",
     "owner": "ESA and JAXA, jointly",
     "operator": "ESA; JAXA processes the cloud-radar products",
+    "type_line": "Cloud, aerosol and radiation satellite",
+    "for_line": "Profiles clouds and aerosol layers and measures how they reflect sunlight and trap heat, to improve climate models and weather forecasts.",
+    "uses": [
+      "the vertical structure of clouds",
+      "aerosol layers such as wildfire smoke",
+      "air motion inside clouds",
+      "how clouds and aerosols heat or cool the planet",
+      "climate models and forecasts"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 393,
     "incDeg": 97,
     "periodMin": 92.5
@@ -2957,18 +4316,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2024-06-05",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
-      "url": "https://asdc.larc.nasa.gov/project/PREFIRE",
-      "label": "asdc.larc.nasa.gov"
+      "url": "https://www.earthdata.nasa.gov/data/catalog/larc-cloud-prefire-sat1-1b-rad-r01",
+      "label": "NASA Earthdata: PREFIRE"
     },
     "statusLabel": "extended mission",
-    "statusLine": "In an extended mission that ran through at least September 2026. Raw data were still arriving on 1 October 2026, and processed data run to 29 August 2026.",
+    "statusLine": "The newest processed data are from 29 August 2026.",
     "endLine": "Approved through at least September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
-    "accessLine": "Free with an account at NASA Earthdata, from NASA's Atmospheric Science Data Center.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 485-499 km up and slowly sinking, crossing the equator between 15:45 and 15:58 local time, heading south.",
     "owner": "NASA",
     "operator": "NASA's Jet Propulsion Laboratory, with the University of Wisconsin-Madison processing the data",
+    "type_line": "Far-infrared climate CubeSat",
+    "for_line": "Measures the far-infrared heat Earth gives off to space, especially from the poles, to improve climate and weather models.",
+    "uses": [
+      "heat lost to space from the Arctic and Antarctic",
+      "how ice and snow give off heat",
+      "how clouds and water vapour trap heat",
+      "ice particle sizes in clouds",
+      "inputs to weather models"
+    ],
     "swath": 264,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "incDeg": 97.54,
     "periodMin": 94.46
   },
@@ -2984,21 +4356,31 @@ export const SATELLITES = {
     "geostationary": true,
     "launched": "2024-06-25",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-goes/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA GOES data on AWS"
     },
     "statusLabel": "operating",
     "statusLine": "NOAA's GOES-East satellite since 7 April 2025, with all instruments working.",
     "endLine": "No end date announced; expected to last until 2043 or later.",
-    "accessLine": "Free, no account: NOAA's open data on Amazon Web Services.",
-    "orbitLine": "Fixed over the equator at 75.2° W, about 35,800 km up.",
+    "orbitLine": "Fixed over the equator at 75.2° W, 35,786 km up.",
     "owner": "NOAA, with NASA building and launching the satellites",
     "operator": "NOAA",
-    "altKm": {
-      "apogee": 35790,
-      "perigee": 35783
-    },
+    "type_line": "Geostationary weather satellite of NOAA's GOES-R series",
+    "for_line": "Watches hurricanes, storms, fog, fires and smoke over the Americas and the Atlantic every few minutes, day and night.",
+    "uses": [
+      "hurricane tracking",
+      "thunderstorm and tornado warnings",
+      "lightning",
+      "flash-flood risk",
+      "fire, smoke and dust",
+      "fog and low cloud"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": 35786,
     "incDeg": 0.04,
     "periodMin": 1436.11,
     "lonDeg": -75.2
@@ -3014,18 +4396,31 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2024-08-16",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://phisat2.insula.earth/",
-      "label": "phisat2.insula.earth"
+      "label": "CGI Insula: Φsat-2"
     },
     "statusLabel": "operating",
-    "statusLine": "Operating past its minimum design life of 14 months; its data have been open on CGI's Insula platform since June 2025, and CGI described the mission as ongoing on 23 June 2026.",
+    "statusLine": "Working past its minimum design life of 14 months; its data have been open on CGI's Insula platform since June 2025.",
     "endLine": "No end date announced; expected to last until 2028 or later.",
-    "accessLine": "Free with an account on CGI's Insula platform, but for your own research and applications, and anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "With an account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous, about 469 km up and sinking slowly from 510 km at launch, crossing the equator at about 10:52 local time, heading south.",
     "owner": "ESA",
     "operator": "Open Cosmos, for ESA",
+    "type_line": "Small AI test satellite (a 6U CubeSat) with a multispectral camera",
+    "for_line": "A small test satellite whose on-board AI discards cloudy pictures and spots ships, fires and roads before sending images down.",
+    "uses": [
+      "on-board cloud screening",
+      "street maps for emergency response",
+      "ship detection",
+      "wildfire detection",
+      "marine anomaly detection"
+    ],
     "swath": 20,
+    "look": null,
+    "tasked": true,
+    "daylight_only": true,
     "daylightOnly": true
   },
   60507: {
@@ -3039,18 +4434,30 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2024-08-16",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.carbonmapper.org/",
-      "label": "data.carbonmapper.org"
+      "label": "Carbon Mapper data portal"
     },
     "statusLabel": "operating",
-    "statusLine": "Working; Carbon Mapper's public catalogue has plume detections from it dated 2 September 2026.",
+    "statusLine": "The newest public plume detections are from 2 September 2026; Carbon Mapper publishes them 30 days after detection.",
     "endLine": "No end date announced; expected to last until December 2029.",
-    "accessLine": "Free, but only for non-commercial work that helps cut greenhouse-gas emissions, with credit, under a revocable licence from Carbon Mapper; its other data are sold by Planet.",
+    "accessLine": "Only for non-commercial work that helps cut greenhouse-gas emissions, with credit, under a revocable licence from Carbon Mapper; its other data are sold by Planet.",
     "orbitLine": "Sun-synchronous, about 435 km up, crossing the equator at about 11:50 local time, heading south.",
     "owner": "Carbon Mapper Coalition; built and operated by Planet Labs",
     "operator": "Planet Labs",
+    "type_line": "Methane and carbon-dioxide plume-imaging satellite",
+    "for_line": "Finds and measures methane and carbon dioxide plumes from individual 'super-emitter' sites so operators and regulators can act on them.",
+    "uses": [
+      "finding methane super-emitters",
+      "carbon dioxide plumes from large sources",
+      "emission rates of single facilities",
+      "data for cutting emissions"
+    ],
     "swath": 18.6,
+    "look": null,
+    "tasked": true,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 435,
     "incDeg": 97.23
@@ -3066,18 +4473,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2024-08-16",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://data.eumetsat.int/",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, with data up to 1 October 2026; it is the prototype for EUMETSAT's planned EPS-Sterna constellation, whose first launches are aimed at 2029. Data gaps can occur without notice.",
+    "statusLine": "The prototype for EUMETSAT's planned EPS-Sterna constellation, whose first launches are aimed at 2029; its data can have gaps without notice.",
     "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Free with an account at the EUMETSAT Data Store.",
     "orbitLine": "Sun-synchronous, about 600 km up, crossing the equator at 10:00 local time, heading south.",
     "owner": "ESA",
     "operator": "ESA, with EUMETSAT distributing the data",
+    "type_line": "Prototype small polar-orbiting weather satellite carrying a microwave sounder",
+    "for_line": "A small prototype that measures atmospheric humidity and temperature through cloud; the European Centre for Medium-Range Weather Forecasts already uses its data in forecasts.",
+    "uses": [
+      "water-vapour profiles",
+      "temperature profiles",
+      "ice clouds",
+      "rain and snow (expected)"
+    ],
     "swath": 1870,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 600,
     "incDeg": 97.67,
     "periodMin": 97
@@ -3093,18 +4511,29 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2024-09-05",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu/",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "operating",
     "statusLine": "Working; it replaced Sentinel-2A on 21 January 2025. With Sentinel-2B it revisits every 5 days at the equator.",
     "endLine": "No end date announced; expected to last until September 2034.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
     "orbitLine": "Sun-synchronous, about 786 km up, crossing the equator at 10:30 local time, heading south.",
-    "owner": "European Union (Copernicus programme)",
+    "owner": "ESA and the European Commission (Copernicus programme)",
     "operator": "ESA",
+    "type_line": "Land-imaging satellite",
+    "for_line": "Photographs nearly all land, from 56° S to 83° N, and coastal waters in 13 colours at up to 10 m detail, to monitor vegetation and crops, water, snow and land change every few days.",
+    "uses": [
+      "crop and vegetation condition",
+      "snow, ice and cloud detection",
+      "vegetation water stress",
+      "land and coastal waters"
+    ],
     "swath": 290,
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 786,
     "incDeg": 98.62,
@@ -3124,23 +4553,35 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2024-12-05",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "operating",
     "statusLine": "Working; since Sentinel-1A stopped on 29 June 2026, it and Sentinel-1D are the whole Sentinel-1 constellation, flying 180° apart.",
     "endLine": "No end date announced; expected to last until 2034 or later.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
     "orbitLine": "Sun-synchronous, about 693 km up, crossing the equator at 18:00 local time heading north and 06:00 heading south.",
-    "owner": "European Union (Copernicus programme)",
+    "owner": "ESA and the European Commission (Copernicus programme)",
     "operator": "ESA",
+    "type_line": "C-band radar imaging satellite",
+    "for_line": "Maps floods, crops, sea ice, oil spills and ground movement, day or night, through cloud.",
+    "uses": [
+      "ground motion and subsidence",
+      "floods",
+      "crops and forests",
+      "sea ice and ships",
+      "oil spills",
+      "earthquake, landslide and volcano deformation"
+    ],
     "swath": 250,
+    "look": "right",
     "offset": [
       350,
       600
     ],
-    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 693,
     "incDeg": 98.18,
     "periodMin": 98.68,
@@ -3160,23 +4601,35 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2025-04-29",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://earth.esa.int/eogateway/missions/biomass/biomass-data",
-      "label": "earth.esa.int"
+      "label": "ESA Earth Online"
     },
     "statusLabel": "operating",
     "statusLine": "Fully commissioned, with science operations announced on 26 January 2026. Its first observing phase began on 21 November 2025 and lasts about 18 months, followed by nine-month global coverages.",
     "endLine": "No end date announced; ESA planned it as a five-year mission.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous dawn–dusk orbit, about 666 km up, crossing the equator at 06:00 local time, heading north.",
     "owner": "ESA",
     "operator": "ESA",
-    "swath": 55,
-    "offset": [
-      255,
-      395
+    "type_line": "P-band radar satellite for mapping forests",
+    "for_line": "Measures how much wood, and so carbon, forests hold and how tall they are; its radar must stay off within sight of US space-tracking radars, which mainly excludes North America and Europe.",
+    "uses": [
+      "forest biomass and carbon",
+      "forest height",
+      "deforestation and disturbance",
+      "flooded forests",
+      "land and glacier topography"
     ],
+    "swath": 55,
     "look": "left",
+    "offset": [
+      304,
+      359
+    ],
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 666,
     "incDeg": 98.08,
     "periodMin": 98.12
@@ -3192,18 +4645,32 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2025-06-28",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://gportal.jaxa.jp/",
-      "label": "gportal.jaxa.jp"
+      "label": "JAXA G-Portal"
     },
     "statusLabel": "operating",
     "statusLine": "Its microwave data have been public since 30 June 2026 and became NOAA's main microwave-imager source on 2 September 2026. Its greenhouse-gas spectrometer's first public data came out on 23 July 2026, covering observations from 24 June 2026 on.",
     "endLine": "No end date announced; JAXA designed it for 7 years, and it is expected to last until 2032 or later.",
-    "accessLine": "Free with an account at JAXA's G-Portal; the greenhouse-gas data are free from the NIES TANSO-3 archive. Near-real-time microwave data need JAXA's approval.",
-    "orbitLine": "Sun-synchronous, about 666 km up, crossing the equator at 13:30 local time, heading north.",
+    "accessLine": "The greenhouse-gas data come from the NIES TANSO-3 archive. Near-real-time microwave data need JAXA's approval.",
+    "orbitLine": "Sun-synchronous, about 666 km up, crossing the equator heading north: planned 13:30 local time, now about 13:19.",
     "owner": "JAXA, with Japan's Ministry of the Environment and the National Institute for Environmental Studies",
     "operator": "JAXA",
+    "type_line": "Polar-orbiting greenhouse-gas and water-cycle satellite",
+    "for_line": "Takes over from AMSR2 on GCOM-W: it measures rain, sea temperature, sea ice and snow through cloud, and its second instrument maps greenhouse gases.",
+    "uses": [
+      "heavy-rain forecasting",
+      "sea surface temperature for fisheries and shipping",
+      "sea ice",
+      "tropical-cyclone tracking",
+      "carbon dioxide and methane",
+      "nitrogen dioxide from burning"
+    ],
     "swath": 1535,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 666,
     "incDeg": 98.08,
     "periodMin": 98.2
@@ -3218,6 +4685,9 @@ export const SATELLITES = {
     ],
     "regime": "geostationary",
     "geostationary": true,
+    "look": null,
+    "daylight_only": false,
+    "tasked": false,
     "altKm": {
       "apogee": 35804,
       "perigee": 35768
@@ -3233,17 +4703,29 @@ export const SATELLITES = {
         "family": "air",
         "launched": "2025-07-01",
         "access": "conditions",
+        "access_badge": "Free, with conditions",
         "data": {
           "url": "https://data.eumetsat.int",
-          "label": "data.eumetsat.int"
+          "label": "EUMETSAT Data Store"
         },
         "statusLabel": "commissioning",
         "statusLine": "Its infrared sounder's data have been free to all users since 30 July 2026, but are still pre-operational; temperature and humidity profiles are due from April 2027 at the earliest.",
         "endLine": "No end date announced; expected to last until 2036 or later.",
-        "accessLine": "Free from the EUMETSAT Data Store with an account. Hourly data and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
+        "accessLine": "With an account. Hourly data and derived products are open to all, but the full-rate original data may not be passed on, and data under an hour old are free only for personal, educational and research use.",
         "orbitLine": "Fixed over the equator at 0° longitude, about 35,800 km up.",
         "owner": "EUMETSAT, developed with ESA",
         "operator": "EUMETSAT",
+        "type_line": "Geostationary weather sounding satellite of the Meteosat Third Generation",
+        "for_line": "Measures temperature and humidity at different heights over Europe every 30 minutes, to spot unstable air before storms form.",
+        "uses": [
+          "temperature and humidity profiles",
+          "unstable air before severe storms",
+          "winds from water-vapour motion",
+          "trace gases"
+        ],
+        "look": null,
+        "tasked": false,
+        "daylight_only": false,
         "altKm": {
           "apogee": 35804,
           "perigee": 35768
@@ -3259,13 +4741,26 @@ export const SATELLITES = {
         "family": "air",
         "launched": "2025-07-01",
         "access": "registration",
+        "access_badge": null,
         "statusLabel": "commissioning",
         "statusLine": "Its first data go only to calibration and validation teams. Data for all users are due in the second quarter of 2027 at the earliest.",
         "endLine": "No end date announced; its host satellite is expected to last until 2036 or later.",
-        "accessLine": "Not released yet; it will be free with an account at EUMETSAT, under the Copernicus data policy.",
+        "accessLine": "Not released yet; it will need a EUMETSAT account, under the Copernicus data policy.",
         "orbitLine": "On MTG-S1, fixed over the equator at 0° longitude, about 35,800 km up.",
-        "owner": "European Union (Copernicus programme)",
+        "owner": "ESA, the European Commission and EUMETSAT (Copernicus programme)",
         "operator": "EUMETSAT, taking over from ESA",
+        "type_line": "Air-quality spectrometer carried on the geostationary weather satellite MTG-S1",
+        "for_line": "Will map ozone, nitrogen dioxide, sulphur dioxide, formaldehyde and aerosols over Europe every daylight hour.",
+        "uses": [
+          "nitrogen dioxide",
+          "ozone",
+          "sulphur dioxide",
+          "formaldehyde",
+          "aerosols and cloud height"
+        ],
+        "look": null,
+        "tasked": false,
+        "daylight_only": true,
         "daylightOnly": true,
         "altKm": {
           "apogee": 35804,
@@ -3288,23 +4783,36 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2025-07-30",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://search.asf.alaska.edu",
-      "label": "search.asf.alaska.edu"
+      "label": "Alaska Satellite Facility (ASF) Vertex"
     },
     "statusLabel": "operating",
     "statusLine": "In science operations since early January 2026. Calibrated L-band data have been public since 20 July 2026, for observations from 17 June 2026 on; earlier data are to follow, with the full record expected by the end of 2026, and ISRO publishes S-band data daily.",
     "endLine": "No end date announced; NASA plans a three-year mission, with possible extensions.",
-    "accessLine": "Free with a NASA Earthdata account from the Alaska Satellite Facility for L-band data; S-band data are free with an account at ISRO's Bhoonidhi portal.",
+    "accessLine": "L-band data from the Alaska Satellite Facility, with a NASA Earthdata login; S-band data from ISRO's Bhoonidhi portal, with an account there.",
     "orbitLine": "Sun-synchronous dawn–dusk orbit, about 747 km up, crossing the equator at 6 a.m. local time heading north and 6 p.m. heading south.",
     "owner": "NASA and ISRO, jointly",
     "operator": "ISRO flies it; ISRO and NASA's Jet Propulsion Laboratory manage the project together",
+    "type_line": "L- and S-band radar imaging satellite",
+    "for_line": "Measures how the ground, ice and forests move and change, through cloud and darkness, every 12 days.",
+    "uses": [
+      "ground deformation",
+      "glaciers and ice sheets",
+      "ecosystems and forests",
+      "crops",
+      "soil moisture",
+      "disasters"
+    ],
     "swath": 242,
+    "look": "left",
     "offset": [
       440,
       680
     ],
-    "look": "left",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 747,
     "incDeg": 98.4,
     "periodMin": 99.83
@@ -3319,6 +4827,9 @@ export const SATELLITES = {
     ],
     "regime": "sun-synchronous",
     "swath": 2670,
+    "look": null,
+    "daylight_only": false,
+    "tasked": false,
     "altKm": 817,
     "incDeg": 98.7,
     "periodMin": 101.3,
@@ -3330,18 +4841,29 @@ export const SATELLITES = {
         "family": "light",
         "launched": "2025-08-13",
         "access": "registration",
+        "access_badge": "Free, with an account",
         "data": {
           "url": "https://data.eumetsat.int/",
-          "label": "data.eumetsat.int"
+          "label": "EUMETSAT Data Store"
         },
         "statusLabel": "commissioning",
         "statusLine": "In commissioning, with data released instrument by instrument: the radio-occultation receiver has been operational since 5 May 2026, the microwave sounder since 27 August 2026, and the imager is out in a pre-operational release. The microwave sounder's humidity channels 19 to 23 have been out of specification since March 2026.",
         "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years and are then deliberately brought out of orbit.",
-        "accessLine": "Free with an account at the EUMETSAT Data Store.",
         "orbitLine": "Sun-synchronous, about 817 km up, crossing the equator at 09:30 local time, heading south.",
         "owner": "EUMETSAT; ESA designed and built the satellite",
         "operator": "EUMETSAT",
+        "type_line": "Second-generation European polar-orbiting weather satellite, in the mid-morning orbit",
+        "for_line": "Europe's new morning weather satellite: its microwave sounder and radio-occultation receiver already deliver operational data for forecasts, and its other instruments are being released one by one.",
+        "uses": [
+          "temperature and humidity profiles for forecasts",
+          "clouds, wind, aerosols and surface properties",
+          "radio-occultation profiles",
+          "air pollutants, ozone and climate gases, once released"
+        ],
         "swath": 2670,
+        "look": null,
+        "tasked": false,
+        "daylight_only": false,
         "altKm": 817,
         "incDeg": 98.7,
         "periodMin": 101.3
@@ -3353,13 +4875,26 @@ export const SATELLITES = {
         "family": "air",
         "launched": "2025-08-13",
         "access": "registration",
+        "access_badge": null,
         "statusLabel": "commissioning",
         "statusLine": "Not yet public. A first, pre-operational data release is planned for April 2027, and routine data from the third quarter of 2027.",
         "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
-        "accessLine": "Not released yet; it will be free with an account at the EUMETSAT Data Store, under the Copernicus data policy.",
+        "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, under the Copernicus data policy.",
         "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
-        "owner": "European Union (Copernicus programme), developed by ESA",
+        "owner": "ESA, the European Commission and EUMETSAT (Copernicus programme)",
         "operator": "EUMETSAT",
+        "type_line": "Copernicus air-quality spectrometer on the polar weather satellite Metop-SGA1",
+        "for_line": "Will map air pollutants and trace gases such as nitrogen dioxide, ozone, sulphur dioxide, methane and carbon monoxide worldwide every day.",
+        "uses": [
+          "nitrogen dioxide",
+          "ozone",
+          "sulphur dioxide",
+          "methane",
+          "carbon monoxide"
+        ],
+        "look": null,
+        "tasked": false,
+        "daylight_only": false,
         "altKm": 820,
         "incDeg": 98.74,
         "periodMin": 101.3
@@ -3371,13 +4906,26 @@ export const SATELLITES = {
         "family": "air",
         "launched": "2025-08-13",
         "access": "registration",
+        "access_badge": null,
         "statusLabel": "commissioning",
-        "statusLine": "Not yet public: a first release was scheduled for 24 September 2026 but had not appeared by 2 October 2026. Routine data are planned from the second quarter of 2027.",
+        "statusLine": "Not yet public: a first release planned for 24 September 2026 has not appeared. Routine data are planned from the second quarter of 2027.",
         "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
-        "accessLine": "Not released yet; it will be free with an account at the EUMETSAT Data Store, for any use with credit.",
+        "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, for any use with credit.",
         "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
         "owner": "EUMETSAT, with CNES responsible for the instrument",
         "operator": "EUMETSAT",
+        "type_line": "Infrared sounder for temperature, humidity and trace gases, on the polar weather satellite Metop-SGA1",
+        "for_line": "Will measure temperature and humidity through the atmosphere and gases such as ozone, methane and carbon monoxide, mainly for weather forecasts.",
+        "uses": [
+          "temperature and humidity profiles",
+          "ozone",
+          "methane",
+          "carbon monoxide",
+          "weather forecasts"
+        ],
+        "look": null,
+        "tasked": false,
+        "daylight_only": false,
         "altKm": 820,
         "incDeg": 98.74,
         "periodMin": 101.3
@@ -3389,13 +4937,24 @@ export const SATELLITES = {
         "family": "air",
         "launched": "2025-08-13",
         "access": "conditions",
+        "access_badge": null,
         "statusLabel": "commissioning",
-        "statusLine": "Not yet public: a first release was scheduled for 22 September 2026 but had not appeared by 2 October 2026.",
+        "statusLine": "Not yet public: a first release planned for 22 September 2026 has not appeared.",
         "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
-        "accessLine": "Not released yet; it will be free from the EUMETSAT Data Store with an account, but the original data may not be passed on.",
+        "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, and the original data may not be passed on.",
         "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
         "owner": "EUMETSAT, with the instrument provided by ESA",
         "operator": "EUMETSAT",
+        "type_line": "Multi-angle imager for aerosols and clouds, measuring polarised light, on the polar weather satellite Metop-SGA1",
+        "for_line": "Will measure aerosols and thin clouds by viewing each spot from many angles and in polarised light, once a day in daylight.",
+        "uses": [
+          "aerosols",
+          "thin clouds",
+          "daily daylight views of clouds and aerosols"
+        ],
+        "look": null,
+        "tasked": false,
+        "daylight_only": false,
         "altKm": 820,
         "incDeg": 98.74,
         "periodMin": 101.3
@@ -3413,18 +4972,31 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2025-09-26",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.nsmc.org.cn/",
-      "label": "data.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "operating",
-    "statusLine": "Delivering public data: basic data from all nine instruments are available from 1 June 2026, and it is taking over from FY-3D.",
+    "statusLine": "Basic data from all nine of its instruments are available from 1 June 2026; it is taking over from FY-3D.",
     "endLine": "No end date announced; expected to last until 2033 or later.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
-    "orbitLine": "Sun-synchronous, about 836 km up, crossing the equator at about 14:00 local time, heading north.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "orbitLine": "Sun-synchronous, about 836 km up, crossing the equator heading north: planned 14:00 local time, now about 13:32.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Polar-orbiting weather satellite in the afternoon orbit",
+    "for_line": "China's newest afternoon weather satellite: it images clouds and the surface and measures temperature and humidity for forecasts, and its spectrometer maps carbon dioxide and methane.",
+    "uses": [
+      "temperature and humidity soundings for forecasts",
+      "aerosols, sea temperature, vegetation and snow",
+      "carbon dioxide and methane",
+      "rain and water vapour",
+      "aurora and ionosphere"
+    ],
     "swath": 2900,
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 836,
     "incDeg": 98.68,
     "periodMin": 101.41
@@ -3440,23 +5012,35 @@ export const SATELLITES = {
     "regime": "sun-synchronous",
     "launched": "2025-11-04",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "operating",
     "statusLine": "In full service since 1 May 2026; it replaced Sentinel-1A, which stopped on 29 June 2026, and flies 180° apart from Sentinel-1C.",
     "endLine": "No end date announced; expected to last until 2035 or later.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
     "orbitLine": "Sun-synchronous, about 693 km up, crossing the equator at 18:00 local time heading north and 06:00 heading south.",
-    "owner": "European Union (Copernicus programme)",
+    "owner": "ESA and the European Commission (Copernicus programme)",
     "operator": "ESA",
+    "type_line": "C-band radar imaging satellite",
+    "for_line": "Maps floods, crops, sea ice, oil spills and ground movement, day or night, through cloud.",
+    "uses": [
+      "ground motion and subsidence",
+      "floods",
+      "crops and forests",
+      "sea ice and ships",
+      "oil spills",
+      "earthquake, landslide and volcano deformation"
+    ],
     "swath": 250,
+    "look": "right",
     "offset": [
       350,
       600
     ],
-    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 693,
     "incDeg": 98.18,
     "periodMin": 98.68,
@@ -3476,28 +5060,163 @@ export const SATELLITES = {
     "regime": "low Earth orbit",
     "launched": "2025-11-17",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://data.eumetsat.int",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "operating",
     "statusLine": "Flying 30 seconds behind Sentinel-6 Michael Freilich since 16 December 2025 so the two can be cross-calibrated; its altimetry data have been public since 16 July 2026. It takes over as the reference mission after this tandem phase, which ends no earlier than October 2026.",
     "endLine": "No end date announced; EUMETSAT expects data until at least 2030, and it is expected to last until 2032 or later.",
-    "accessLine": "Free with an account at the EUMETSAT Data Store, or with a NASA Earthdata account.",
+    "accessLine": "Also from NASA PO.DAAC, with a NASA Earthdata login.",
     "orbitLine": "About 1,336 km up, in an orbit tilted 66° to the equator, 30 seconds behind Sentinel-6 Michael Freilich.",
-    "owner": "European Union (Copernicus), EUMETSAT, ESA, NASA and NOAA together, with support from CNES",
+    "owner": "EUMETSAT, with the European Commission (Copernicus programme), ESA, NASA and NOAA",
     "operator": "EUMETSAT",
+    "type_line": "Ocean altimetry satellite, the incoming sea-level reference mission",
+    "for_line": "Will take over the measurement of sea level from its twin as the reference satellite, extending a record that began in 1992.",
+    "uses": [
+      "global sea-level rise",
+      "wave height",
+      "wind speed over the oceans",
+      "ocean and seasonal forecasts",
+      "radio-occultation profiles for weather",
+      "river and lake levels"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
     "altKm": 1336,
     "incDeg": 66.04,
     "periodMin": 112.42
   },
+  66762: {
+    "id": "hydrognss-1",
+    "name": "HydroGNSS-1",
+    "list": "operating",
+    "family": "gravity",
+    "families": [
+      "gravity"
+    ],
+    "regime": "sun-synchronous",
+    "launched": "2025-11-28",
+    "access": "conditions",
+    "access_badge": "Free, with conditions",
+    "data": {
+      "url": "https://www.hydrognss.org/data-products/user-registration/",
+      "label": "HydroGNSS data portal"
+    },
+    "statusLabel": "operating",
+    "statusLine": "Commissioning ended, and its data have been public since 31 July 2026.",
+    "endLine": "No end date announced; expected to last until 2029 or later.",
+    "accessLine": "Register with an e-mail address of your institution or company and accept ESA's terms; the data may not be shared outside your organisation.",
+    "orbitLine": "Sun-synchronous, about 530 km up, crossing the equator at about 10:14 local time, heading south.",
+    "owner": "ESA, with the UK Space Agency; built by SSTL",
+    "operator": "SSTL, which built it and flies it for ESA",
+    "type_line": "Microsatellite that measures GPS and Galileo signals reflected off the surface, one of a pair",
+    "for_line": "Maps soil moisture, flooded land and wetlands, frozen or thawed ground and forest biomass from GPS and Galileo signals reflected off the surface; it also measures ocean wind speed and sea-ice extent.",
+    "uses": [
+      "soil moisture",
+      "flooded land and wetlands",
+      "frozen or thawed ground",
+      "forest biomass",
+      "ocean wind speed",
+      "sea-ice extent"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": 530,
+    "incDeg": 97.41,
+    "periodMin": 95.24
+  },
+  66763: {
+    "id": "hydrognss-2",
+    "name": "HydroGNSS-2",
+    "list": "operating",
+    "family": "gravity",
+    "families": [
+      "gravity"
+    ],
+    "regime": "sun-synchronous",
+    "launched": "2025-11-28",
+    "access": "conditions",
+    "access_badge": "Free, with conditions",
+    "data": {
+      "url": "https://www.hydrognss.org/data-products/user-registration/",
+      "label": "HydroGNSS data portal"
+    },
+    "statusLabel": "operating",
+    "statusLine": "Commissioning ended, and its data have been public since 31 July 2026.",
+    "endLine": "No end date announced; expected to last until 2029 or later.",
+    "accessLine": "Register with an e-mail address of your institution or company and accept ESA's terms; the data may not be shared outside your organisation.",
+    "orbitLine": "Sun-synchronous, about 530 km up, crossing the equator at about 10:14 local time, heading south.",
+    "owner": "ESA, with the UK Space Agency; built by SSTL",
+    "operator": "SSTL, which built it and flies it for ESA",
+    "type_line": "Microsatellite that measures GPS and Galileo signals reflected off the surface, one of a pair",
+    "for_line": "Maps soil moisture, flooded land and wetlands, frozen or thawed ground and forest biomass from GPS and Galileo signals reflected off the surface; it also measures ocean wind speed and sea-ice extent.",
+    "uses": [
+      "soil moisture",
+      "flooded land and wetlands",
+      "frozen or thawed ground",
+      "forest biomass",
+      "ocean wind speed",
+      "sea-ice extent"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": 530,
+    "incDeg": 97.41,
+    "periodMin": 95.24
+  },
 };
 
 // Display order: by family, then low orbits before high ones, then by name.
-export const ORDER = [47699, 27424, 40336, 44883, 52159, 43010, 49008, 57490, 65815, 43065, 25544, 39084, 49260, 38771, 43689, 65159, 43013, 54234, 58928, 59965, 59881, 44072, 37387, 41877, 49387, 40697, 42063, 60989, 41335, 43437, 37849, 25994, 60470, 47719, 58584, 41105, 55506, 36411, 40367, 43491, 41882, 48808, 43823, 45246, 51850, 60133, 41836, 41752, 58990, 28912, 38552, 40732, 54743, 63772, 43662, 36508, 54361, 56232, 39574, 43655, 46469, 41240, 65053, 39086, 62261, 66315, 46984, 66514, 54754, 60543, 28054, 29522, 35951, 38337, 64694, 40376, 36036, 59481, 28376, 33492, 43672, 40059, 27858, 42969, 60507, 64723, 56174, 59908, 43613, 44349, 44351, 44350, 44358, 44353, 41887, 41886, 41891, 41885, 41884, 41890, 41888, 43476, 43477, 56731, 56732, 39452, 39451, 39453, 58017];
+export const ORDER = [47699, 27424, 40336, 44883, 52159, 43010, 49008, 57490, 65815, 43065, 25544, 39084, 49260, 38771, 43689, 65159, 43013, 54234, 58928, 59965, 59881, 44072, 37387, 41877, 49387, 40697, 42063, 60989, 41335, 43437, 37849, 25994, 60470, 47719, 41105, 55506, 36411, 40367, 43491, 48808, 43823, 45246, 51850, 60133, 41836, 41752, 58990, 28912, 38552, 40732, 54743, 39766, 63772, 43662, 36508, 54361, 56232, 39574, 43655, 46469, 41240, 65053, 44322, 44324, 44323, 39086, 62261, 66315, 46984, 66514, 54754, 60543, 28054, 29522, 35951, 38337, 64694, 40376, 36036, 59481, 28376, 33492, 43672, 40059, 27858, 42969, 60507, 64723, 56174, 59908, 43613, 44349, 44351, 44350, 44358, 44353, 41887, 41886, 41891, 41885, 41884, 41890, 41888, 43476, 43477, 66762, 66763, 56731, 56732, 39452, 39451, 39453, 58017];
 
-// Operating, but not on the globe: at L1 (`regime` "l1"), or with no catalogue number.
+// Operating, but not on the globe: at L1 (`regime` "l1"), with no catalogue number
+// (`noCatalogue`), or with no published element set to place it by (`noElements`).
 export const NOT_DRAWN = [
+  {
+    "id": "arktika-m-no-2",
+    "name": "Arktika-M No.2",
+    "list": "operating",
+    "family": "light",
+    "launched": "2023-12-16",
+    "access": "partial",
+    "access_badge": "Only some data free",
+    "data": {
+      "url": "https://arctic.ntsomz.ru/arctic/arcticm2/",
+      "label": "Roscosmos Arktika-M website"
+    },
+    "statusLabel": "operating",
+    "endLine": "No end date announced; it was designed to last 7 years and is expected to work until 2028 or later.",
+    "accessLine": "Only full-disc colour pictures, as JPEG files; the calibrated measurements are not posted.",
+    "orbitLine": "A long, looping 12-hour orbit tilted 63.2° to the equator, rising to about 38,500 km over the northern hemisphere and dipping to about 1,850 km.",
+    "owner": "Roscosmos and Roshydromet (Russia)",
+    "operator": "Roscosmos and Roshydromet",
+    "type_line": "Weather satellite for high northern latitudes, on a highly elliptical orbit",
+    "for_line": "Photographs high northern latitudes every 30 minutes from a long, looping 12-hour orbit, for weather forecasting.",
+    "uses": [
+      "weather forecasting at high latitudes",
+      "sea and ocean conditions",
+      "aviation weather",
+      "climate monitoring",
+      "emergencies"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "altKm": {
+      "apogee": 38509,
+      "perigee": 1850
+    },
+    "incDeg": 63.21,
+    "periodMin": 717.87,
+    "regime": "highly elliptical",
+    "norad": 58584,
+    "noElements": true
+  },
   {
     "id": "dscovr",
     "name": "DSCOVR",
@@ -3505,17 +5224,30 @@ export const NOT_DRAWN = [
     "family": "light",
     "launched": "2015-02-11",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://www.earthdata.nasa.gov/data/catalog/larc-cloud-dscovr-epic-l1b-4",
-      "label": "earthdata.nasa.gov"
+      "label": "NASA Earthdata: DSCOVR EPIC"
     },
     "statusLabel": "operating",
-    "statusLine": "Its EPIC camera is working, with images up to 28 September 2026, after an outage from 15 July to 9 October 2025. The newest public data from its NISTAR radiometer are from 2 July 2025, and its calibrated NISTAR data end on 23 April 2025.",
+    "statusLine": "Its EPIC camera is working again after an outage from 15 July to 9 October 2025. The newest public data from its NISTAR radiometer are from 2 July 2025, and its calibrated NISTAR data end on 23 April 2025.",
     "endLine": "No end date announced; expected to last until December 2029.",
-    "accessLine": "Free with an account at NASA Earthdata; EPIC's colour images are also open without an account on NASA's EPIC website.",
+    "accessLine": "Sign in with a NASA Earthdata login. EPIC's colour images are also open without an account on NASA's EPIC website.",
     "orbitLine": "1.5 million km away, between Earth and the Sun.",
     "owner": "NOAA, with NASA's Earth-viewing instruments",
     "operator": "NOAA",
+    "type_line": "Deep-space Earth-imaging and space-weather satellite",
+    "for_line": "Photographs the whole sunlit face of Earth every couple of hours, yielding ozone, aerosol and cloud maps.",
+    "uses": [
+      "total ozone",
+      "volcanic sulphur dioxide",
+      "smoke and dust",
+      "cloud cover and height",
+      "vegetation"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "daylightOnly": true,
     "altKm": 1500000,
     "periodMin": 259200,
@@ -3523,7 +5255,9 @@ export const NOT_DRAWN = [
   }
 ];
 
-// Stopped, with a public archive. `endDate` is when, where the inventory gives a plain date.
+// No longer sending data, with a public archive: retired, lost, or a backup in storage
+// (statusLabel "standby"). `data_stopped` is when its data stopped; `endDate` is the
+// inventory's end date, which can be a later break-up or decommissioning.
 export const RETIRED = [
   {
     "id": "coms-1",
@@ -3532,19 +5266,30 @@ export const RETIRED = [
     "family": "light",
     "launched": "2010-06-26",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://data.kma.go.kr/data/rmt/rmtList.do?code=20",
-      "label": "data.kma.go.kr"
+      "label": "KMA Open MET Data Portal"
     },
     "statusLabel": "retired",
-    "statusLine": "Retired: its weather mission ended on 31 March 2020 and its ocean-colour camera on 31 March 2021. It now sits about 270 to 350 km above geostationary height.",
-    "endLine": "Weather data stopped on 31 March 2020; ocean-colour data stopped on 31 March 2021.",
-    "accessLine": "Free with an account: weather images at the KMA Open MET Data Portal, ocean-colour images at NASA's Ocean Biology archive with an Earthdata login.",
+    "statusLine": "Its weather imager stopped on 31 March 2020; its ocean-colour camera worked for one more year.",
+    "accessLine": "Weather images at the KMA Open MET Data Portal; ocean-colour images at NASA's Ocean Biology archive, with a NASA Earthdata login.",
     "orbitLine": "Was fixed over the equator at 128.2° E; now about 270 to 350 km above geostationary height.",
     "owner": "Republic of Korea, led by the Korea Meteorological Administration; developed by KARI",
     "operator": "Korea Meteorological Administration, for the weather mission",
+    "type_line": "Geostationary weather and ocean-colour satellite",
+    "for_line": "Korea's first geostationary satellite: weather images from 2010 to 2020 and, from its GOCI camera, ocean-colour images of the seas around Korea from 2011 to 2021.",
+    "uses": [
+      "coastal ocean colour",
+      "weather images",
+      "history of operational meteorology"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "lonDeg": 128.2,
-    "endDate": "2021-03-31"
+    "endDate": "2021-03-31",
+    "data_stopped": "2021-03-31"
   },
   {
     "id": "dmsp-f13",
@@ -3553,18 +5298,30 @@ export const RETIRED = [
     "family": "light",
     "launched": "1995-03-24",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://noaa-cdr-microwave-imager-brit-temp-csu-pds.s3.amazonaws.com/index.html",
-      "label": "noaa-cdr-microwave-imager-brit-temp-csu-pds.s3.amazonaws.com"
+      "label": "NOAA microwave climate records on AWS"
     },
     "statusLabel": "retired",
-    "statusLine": "Broke up in orbit on 3 February 2015; the main body and 122 of its 241 catalogued fragments are still in orbit.",
-    "endLine": "Data stopped on 19 November 2009, when its tape recorder failed.",
-    "accessLine": "Free, no account: NOAA's microwave records on Amazon Web Services and NCEI's archive.",
+    "statusLine": "Its data stopped when its tape recorder failed. It broke up in orbit on 3 February 2015; the main body and 122 of its 241 catalogued fragments are still in orbit.",
+    "accessLine": "Also in NCEI's archive.",
     "orbitLine": "Flew a sun-synchronous orbit about 850 km up, crossing the equator at about 05:51 local time, heading south.",
     "owner": "U.S. Department of Defense",
     "operator": "U.S. Department of Defense, then NOAA from June 1998",
-    "endDate": "2015-02-03"
+    "type_line": "Military polar-orbiting weather satellite (DMSP)",
+    "for_line": "Its SSM/I microwave imager measured ocean wind speed, water vapour, rain and sea ice from 1995 to 2009; NSIDC's long sea-ice record uses its data.",
+    "uses": [
+      "sea-ice concentration and extent",
+      "rain and water vapour over the ocean",
+      "ocean wind speed",
+      "snow cover"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2015-02-03",
+    "data_stopped": "2009-11-19"
   },
   {
     "id": "eo-1",
@@ -3573,18 +5330,61 @@ export const RETIRED = [
     "family": "light",
     "launched": "2000-11-21",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://earthexplorer.usgs.gov/",
-      "label": "earthexplorer.usgs.gov"
+      "label": "USGS EarthExplorer"
     },
     "statusLabel": "retired",
-    "statusLine": "Powered off on 30 March 2017 and still in orbit; NASA expected it to re-enter in 2056.",
-    "endLine": "Data stopped in late February 2017, after its decommissioning took effect on 22 February 2017.",
-    "accessLine": "Free with an account at USGS EarthExplorer; its data are in the public domain.",
+    "statusLine": "Its decommissioning took effect on 22 February 2017, and it was powered off on 30 March 2017; it is still in orbit, and NASA expected it to re-enter in 2056.",
+    "accessLine": "Its data are in the public domain.",
     "orbitLine": "Flew a sun-synchronous orbit about 690 km up, crossing the equator at 10:00 local time, heading south.",
     "owner": "NASA",
     "operator": "NASA; USGS keeps the archive",
-    "endDate": "2017-03-30"
+    "type_line": "Technology test satellite with hyperspectral and multispectral imagers",
+    "for_line": "Tested new Earth-observing technology: its Advanced Land Imager shaped the design of Landsat 8's main camera, and its Hyperion spectrometer recorded 220 narrow channels used to identify minerals, track vegetation and monitor volcanoes.",
+    "uses": [
+      "identifying minerals",
+      "vegetation type and forest health",
+      "volcano monitoring",
+      "testing technology for later Landsats"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2017-03-30",
+    "data_stopped": "2017-02"
+  },
+  {
+    "id": "fy-4a",
+    "name": "FY-4A",
+    "list": "retired",
+    "family": "light",
+    "launched": "2016-12-10",
+    "access": "conditions",
+    "access_badge": "Free, with conditions",
+    "data": {
+      "url": "https://satellite.nsmc.org.cn/DataPortal/en/home/index.html",
+      "label": "FENGYUN Satellite Data Service"
+    },
+    "statusLabel": "standby",
+    "statusLine": "A backup since FY-4B took over its main role on 5 March 2024. Its real-time data service stopped for its move to 123.5° E in January 2025, and no newer data have reached the public archive, although NSMC still lists its instruments as operational.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "orbitLine": "Over the equator at 123.5° E, about 35,800 km up, with its orbit tilted about 2.6°.",
+    "owner": "China Meteorological Administration",
+    "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Its public archive holds its cloud images, soundings and lightning maps from before its move in January 2025.",
+    "uses": [
+      "cloud images and winds from cloud motion",
+      "temperature and humidity sounding",
+      "lightning"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "lonDeg": 123.5,
+    "data_stopped": "2025-01-19"
   },
   {
     "id": "goes-16",
@@ -3593,19 +5393,29 @@ export const RETIRED = [
     "family": "light",
     "launched": "2016-11-19",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-goes/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA GOES data on AWS"
     },
     "statusLabel": "standby",
-    "statusLine": "A backup in storage at 104.7° W since June 2025, sending no data; its propulsion and magnetometer work only with limitations.",
-    "endLine": "Data stopped on 7 April 2025, when GOES-19 replaced it as GOES-East; it is kept as a backup.",
-    "accessLine": "Free, no account: NOAA's open data on Amazon Web Services.",
+    "statusLine": "Replaced by GOES-19 as GOES-East; since June 2025 it has been NOAA's working backup in on-orbit storage, ready to replace GOES-18 or GOES-19. Its propulsion and magnetometer work only with limitations.",
     "orbitLine": "Parked over the equator at 104.7° W, about 35,800 km up.",
     "owner": "NOAA",
     "operator": "NOAA",
+    "type_line": "Geostationary weather satellite of NOAA's GOES-R series",
+    "for_line": "Its GOES-East record from 2017 to 2025 is openly archived on Amazon Web Services.",
+    "uses": [
+      "hurricanes and severe storms",
+      "lightning",
+      "fire and smoke"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "lonDeg": -104.7,
-    "endDate": "2025-04-07"
+    "endDate": "2025-04-07",
+    "data_stopped": "2025-04-07"
   },
   {
     "id": "goes-17",
@@ -3614,19 +5424,29 @@ export const RETIRED = [
     "family": "light",
     "launched": "2018-03-01",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-goes/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA GOES data on AWS"
     },
     "statusLabel": "standby",
-    "statusLine": "In storage at 89.5° W as a backup, sending no data; its main imager works only with limitations.",
-    "endLine": "Data stopped on 10 January 2023, after GOES-18 took over as GOES-West on 4 January 2023.",
-    "accessLine": "Free, no account: NOAA's open data on Amazon Web Services.",
+    "statusLine": "Replaced by GOES-18 as GOES-West on 4 January 2023; now a backup in storage, sending no data, with its main imager working only with limitations.",
     "orbitLine": "Parked over the equator at 89.5° W, about 35,800 km up.",
     "owner": "NOAA",
     "operator": "NOAA",
+    "type_line": "Geostationary weather satellite of NOAA's GOES-R series",
+    "for_line": "Its GOES-West record from 2019 to 2023, plus check-out data from August 2018, is openly archived on Amazon Web Services.",
+    "uses": [
+      "storms",
+      "lightning",
+      "fire and smoke"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "lonDeg": -89.5,
-    "endDate": "2023-01-04"
+    "endDate": "2023-01-04",
+    "data_stopped": "2023-01-10"
   },
   {
     "id": "himawari-8",
@@ -3635,18 +5455,28 @@ export const RETIRED = [
     "family": "light",
     "launched": "2014-10-07",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/noaa-himawari/",
-      "label": "registry.opendata.aws"
+      "label": "NOAA Himawari data on AWS"
     },
     "statusLabel": "standby",
-    "statusLine": "A standby spare at 140.7° E, sending no data. It stood in for Himawari-9 between 12 October and 26 November 2025.",
-    "endLine": "Data stopped on 26 November 2025, when Himawari-9 took over again; it remains the backup.",
-    "accessLine": "Free, no account: NOAA's Himawari archive on Amazon Web Services.",
+    "statusLine": "A standby spare, sending no data. It last stood in for Himawari-9 from 12 October 2025 until Himawari-9 took over again.",
     "orbitLine": "Fixed over the equator at 140.7° E, about 35,800 km up.",
     "owner": "Japan Meteorological Agency",
     "operator": "Japan Meteorological Agency",
-    "lonDeg": 140.7
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Its full-disk archive from July 2015 to December 2022, and its stand-in images of October and November 2025, are openly available on Amazon Web Services.",
+    "uses": [
+      "typhoons",
+      "volcanoes",
+      "weather systems"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "lonDeg": 140.7,
+    "data_stopped": "2025-11-26"
   },
   {
     "id": "insat-3d",
@@ -3655,19 +5485,30 @@ export const RETIRED = [
     "family": "light",
     "launched": "2013-07-25",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://www.mosdac.gov.in",
-      "label": "mosdac.gov.in"
+      "label": "ISRO MOSDAC"
     },
     "statusLabel": "standby",
-    "statusLine": "Listed as a backup at 129.5° E, but its imager data stop on 18 June 2024, and its sounder failed in 2020.",
-    "endLine": "Imager data stopped on 18 June 2024; its official end of life, 1 October 2024, is an estimate.",
-    "accessLine": "Free, but you need an account at ISRO's MOSDAC portal, approved by email, and downloaded products may not be resold or passed on.",
+    "statusLine": "Kept as a backup, sending no imager data; its sounder failed in 2020.",
+    "accessLine": "The account must be approved by email, and downloaded products may not be resold or passed on.",
     "orbitLine": "Over the equator at 129.5° E, about 35,800 km up, with its orbit tilted about 2.2°.",
     "owner": "ISRO",
     "operator": "ISRO",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "ISRO's MOSDAC archive holds its imager record from October 2013 to June 2024 and its sounder record to May 2020.",
+    "uses": [
+      "cyclone monitoring (archive)",
+      "weather, land and ocean records",
+      "temperature and humidity profiles to 2020"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "lonDeg": 129.5,
-    "endDate": "2024-10-01"
+    "endDate": "2024-10-01",
+    "data_stopped": "2024-06-18"
   },
   {
     "id": "landsat-4",
@@ -3676,18 +5517,29 @@ export const RETIRED = [
     "family": "light",
     "launched": "1982-07-16",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://earthexplorer.usgs.gov/",
-      "label": "earthexplorer.usgs.gov"
+      "label": "USGS EarthExplorer"
     },
     "statusLabel": "retired",
-    "statusLine": "Decommissioned on 15 June 2001; it re-entered the atmosphere on 8 October 2025.",
-    "endLine": "Data stopped in 1993, when its last data downlink failed.",
-    "accessLine": "Free with an account at USGS EarthExplorer, with no limits on use or sharing.",
-    "orbitLine": "Flew a sun-synchronous orbit about 705 km up, crossing the equator at about 09:45 local time, heading south; it re-entered in 2025.",
+    "statusLine": "Its last data downlink failed; it was decommissioned on 15 June 2001 and re-entered the atmosphere on 8 October 2025.",
+    "accessLine": "No limits on use or sharing.",
+    "orbitLine": "Flew a sun-synchronous orbit about 705 km up, crossing the equator at about 09:45 local time, heading south.",
     "owner": "United States: a NASA mission, archived by USGS",
     "operator": "NASA, then NOAA and private operators; USGS keeps the archive",
-    "endDate": "2001-06-15"
+    "type_line": "Land-imaging satellite",
+    "for_line": "Carried the first Thematic Mapper, which gave the first natural-colour Landsat images and new uses such as mapping shallow water and reefs.",
+    "uses": [
+      "natural-colour land images",
+      "shallow water and reef mapping",
+      "land-cover change"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2001-06-15",
+    "data_stopped": "1993"
   },
   {
     "id": "landsat-5",
@@ -3696,18 +5548,30 @@ export const RETIRED = [
     "family": "light",
     "launched": "1984-03-01",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://earthexplorer.usgs.gov/",
-      "label": "earthexplorer.usgs.gov"
+      "label": "USGS EarthExplorer"
     },
     "statusLabel": "retired",
     "statusLine": "Decommissioned on 5 June 2013 after nearly 29 years; its main camera failed in November 2011, and its older camera took the last images.",
-    "endLine": "Data stopped on 7 January 2013.",
-    "accessLine": "Free with an account at USGS EarthExplorer, with no limits on use or sharing; the copy on Amazon Web Services is not free to download.",
+    "accessLine": "No limits on use or sharing; the copy on Amazon Web Services is not free to download.",
     "orbitLine": "Flew a sun-synchronous orbit about 705 km up, crossing the equator at about 09:45 local time, heading south.",
     "owner": "United States: developed by NASA, archived by USGS",
     "operator": "USGS and NASA",
-    "endDate": "2013-06-05"
+    "type_line": "Land-imaging satellite",
+    "for_line": "Its nearly 29-year record is used to track farming expansion, water resources, natural disasters and urban growth since 1984.",
+    "uses": [
+      "farming expansion",
+      "water resources",
+      "natural disasters",
+      "urban growth"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2013-06-05",
+    "data_stopped": "2013-01-07"
   },
   {
     "id": "landsat-7",
@@ -3716,18 +5580,30 @@ export const RETIRED = [
     "family": "light",
     "launched": "1999-04-15",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://earthexplorer.usgs.gov/",
-      "label": "earthexplorer.usgs.gov"
+      "label": "USGS EarthExplorer"
     },
     "statusLabel": "retired",
-    "statusLine": "Decommissioned on 4 June 2025. Science imaging stopped on 19 January 2024 to protect its batteries; its scan line corrector had failed in 2003.",
-    "endLine": "Data stopped on 19 January 2024.",
-    "accessLine": "Free with an account at USGS EarthExplorer, with no limits on use or sharing; the copy on Amazon Web Services is not free to download.",
+    "statusLine": "Science imaging stopped to protect its batteries, and it was decommissioned on 4 June 2025; its scan line corrector had failed in 2003.",
+    "accessLine": "No limits on use or sharing; the copy on Amazon Web Services is not free to download.",
     "orbitLine": "Flew a sun-synchronous orbit about 705 km up, crossing the equator at about 09:45 local time heading south, until it was lowered for its extended mission.",
     "owner": "NASA and USGS",
     "operator": "USGS, with NASA Goddard's flight operations team",
-    "endDate": "2025-06-04"
+    "type_line": "Land-imaging satellite",
+    "for_line": "Its 25-year image record, from 1999 to 2024, is used to study land-use change, wildfire impacts and forest carbon; during its mission, in 2008, all Landsat data became free.",
+    "uses": [
+      "land-use change",
+      "wildfire impacts",
+      "forest carbon",
+      "disaster response"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2025-06-04",
+    "data_stopped": "2024-01-19"
   },
   {
     "id": "lis-on-iss",
@@ -3736,18 +5612,29 @@ export const RETIRED = [
     "family": "light",
     "launched": "2017-02-19",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://search.earthdata.nasa.gov/search/granules?p=C3838944284-GHRC_DAAC",
-      "label": "search.earthdata.nasa.gov"
+      "label": "NASA Earthdata Search"
     },
     "statusLabel": "retired",
-    "statusLine": "Decommissioned in November 2023; its full record is public.",
-    "endLine": "Data stopped on 16 November 2023.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "statusLine": "Decommissioned; its full record is public.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Flew on the International Space Station, about 405-407 km up, 51.6° to the equator.",
     "owner": "NASA",
     "operator": "NASA",
+    "type_line": "Lightning instrument on the International Space Station",
+    "for_line": "Measured the amount, rate and energy of lightning, day and night, from the space station between 2017 and 2023.",
+    "uses": [
+      "lightning flash rates",
+      "lightning energy, day and night",
+      "thunderstorm climatology"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "endDate": "2023-11-16",
+    "data_stopped": "2023-11-16",
     "host": "International Space Station"
   },
   {
@@ -3757,19 +5644,30 @@ export const RETIRED = [
     "family": "light",
     "launched": "1997-09-02",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.eumetsat.int",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "retired",
-    "statusLine": "Retired on 31 March 2017, the last of the first-generation Meteosats; it was moved out of geostationary orbit in early April 2017.",
-    "endLine": "Retired on 31 March 2017; its last images are from 4 April 2017.",
-    "accessLine": "Free from the EUMETSAT Data Store with an account, but the original image data may not be passed on; the derived climate records are open to all.",
+    "statusLine": "Retired on 31 March 2017, the last of the first-generation Meteosats.",
+    "accessLine": "With an account; the original image data may not be passed on, and the derived climate records are open to all.",
     "orbitLine": "Was fixed over the equator at 57° E; now above geostationary height.",
     "owner": "EUMETSAT",
     "operator": "EUMETSAT",
+    "type_line": "Geostationary weather satellite of the first Meteosat generation",
+    "for_line": "Its images from 1998 to 2017, over 0° until 2006 and then over the Indian Ocean from 57° E, are in EUMETSAT's recalibrated climate data record.",
+    "uses": [
+      "climate data records",
+      "winds from cloud motion",
+      "surface albedo"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "lonDeg": 57.0,
-    "endDate": "2017-03-31"
+    "endDate": "2017-03-31",
+    "data_stopped": "2017-04-04"
   },
   {
     "id": "meteosat-8",
@@ -3778,19 +5676,30 @@ export const RETIRED = [
     "family": "light",
     "launched": "2002-08-28",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.eumetsat.int",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "retired",
-    "statusLine": "Retired on 1 July 2022 and moved later that year to a graveyard orbit above geostationary height.",
-    "endLine": "Data stopped on 1 June 2022, when Meteosat-9 took over the Indian Ocean service.",
-    "accessLine": "Free from the EUMETSAT Data Store with an account, but the original image data may not be passed on; derived products are open to all.",
-    "orbitLine": "Was fixed over the equator at 41.5° E; now in a graveyard orbit above geostationary height.",
+    "statusLine": "Retired on 1 July 2022, after Meteosat-9 took over its Indian Ocean service.",
+    "accessLine": "With an account; the original image data may not be passed on, and derived products are open to all.",
+    "orbitLine": "Was fixed over the equator at 41.5° E; moved later in 2022 to a graveyard orbit above geostationary height.",
     "owner": "EUMETSAT",
     "operator": "EUMETSAT",
+    "type_line": "Geostationary weather satellite of the Meteosat Second Generation",
+    "for_line": "Its Indian Ocean images from February 2017 to June 2022, and its earlier images over 0° from 2004 to 2016 and rapid scans from 2008 to 2016, are in EUMETSAT's Data Store.",
+    "uses": [
+      "weather over the Indian Ocean (archive)",
+      "winds from cloud motion",
+      "climate records"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "lonDeg": 41.5,
-    "endDate": "2022-07-01"
+    "endDate": "2022-07-01",
+    "data_stopped": "2022-06-01"
   },
   {
     "id": "proba-v",
@@ -3799,18 +5708,30 @@ export const RETIRED = [
     "family": "light",
     "launched": "2013-05-07",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://terrascope.be/en",
-      "label": "terrascope.be"
+      "label": "VITO Terrascope"
     },
     "statusLabel": "retired",
-    "statusLine": "Its operational phase ended on 30 June 2020; an experimental phase over Europe and Africa followed until its instruments were switched off on 31 October 2021.",
-    "endLine": "Data stopped on 31 October 2021; the main archive covers 16 October 2013 to 30 June 2020.",
-    "accessLine": "Free with an account at VITO's Terrascope.",
+    "statusLine": "Its operational phase ended on 30 June 2020; an experimental phase over Europe and Africa followed until its instruments were switched off.",
     "orbitLine": "Flew a sun-synchronous orbit about 820 km up, crossing the equator between 10:30 and 11:30 local time as it drifted.",
     "owner": "ESA, with Belgium and Luxembourg",
     "operator": "ESA, with VITO processing and archiving the data",
-    "endDate": "2021-10-31"
+    "type_line": "Small vegetation-monitoring satellite",
+    "for_line": "Mapped plant growth across the globe every day or two from 2013 to 2020, bridging SPOT-VEGETATION and Sentinel-3.",
+    "uses": [
+      "plant and forest growth",
+      "crop condition",
+      "inland water",
+      "burn scars",
+      "early drought warning"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2021-10-31",
+    "data_stopped": "2021-10-31"
   },
   {
     "id": "resourcesat-1",
@@ -3819,18 +5740,28 @@ export const RETIRED = [
     "family": "light",
     "launched": "2003-10-17",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://bhoonidhi.nrsc.gov.in/",
-      "label": "bhoonidhi.nrsc.gov.in"
+      "label": "ISRO Bhoonidhi"
     },
     "statusLabel": "retired",
-    "statusLine": "ISRO lists it as not operational; its archive runs to 18 November 2023.",
-    "endLine": "Data stopped on 18 November 2023, the date of its last archived image.",
-    "accessLine": "Free with an account at ISRO's Bhoonidhi portal, but the licence covers a single user, the data may not be hosted online, and downloads are capped at 100 products a day.",
+    "accessLine": "The licence covers a single user, the data may not be hosted online, and downloads are capped at 100 products a day.",
     "orbitLine": "Flew a sun-synchronous orbit about 817 km up, crossing the equator at 10:30 local time, heading south.",
     "owner": "ISRO (India)",
     "operator": "ISRO",
-    "endDate": "2023-11-18"
+    "type_line": "Land-imaging satellite",
+    "for_line": "The predecessor of Resourcesat-2; its archive of 5.8 to 56 m images covers 2003 to 2023.",
+    "uses": [
+      "land images from 2003 to 2023",
+      "detailed 5.8 m imaging",
+      "wide 56 m views"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2023-11-18",
+    "data_stopped": "2023-11-18"
   },
   {
     "id": "sorce",
@@ -3839,18 +5770,29 @@ export const RETIRED = [
     "family": "light",
     "launched": "2003-01-25",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/datacollection/SOR3TSID_019.html",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "retired",
-    "statusLine": "Switched off as planned on 25 February 2020 after 17 years; it is still in orbit, and NASA expects it to re-enter in 2032.",
-    "endLine": "Data stopped on 25 February 2020.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Flew about 640 km up, in an orbit tilted 40° to the equator; it is now about 543-565 km up and slowly sinking, with re-entry expected in 2032.",
+    "statusLine": "Switched off as planned after 17 years; it is still in orbit, and NASA expects it to re-enter in 2032.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Flew about 640 km up, in an orbit tilted 40° to the equator; it is now about 543-565 km up and slowly sinking.",
     "owner": "NASA",
     "operator": "LASP at the University of Colorado, for NASA",
-    "endDate": "2020-02-25"
+    "type_line": "Solar-irradiance satellite",
+    "for_line": "Measured the Sun's total and spectral energy reaching Earth for seventeen years.",
+    "uses": [
+      "solar energy reaching Earth from 2003 to 2020",
+      "changes over the solar cycle",
+      "a record adjusted to the TSIS-1 scale"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2020-02-25",
+    "data_stopped": "2020-02-25"
   },
   {
     "id": "venus",
@@ -3859,18 +5801,28 @@ export const RETIRED = [
     "family": "light",
     "launched": "2017-08-02",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://geodes-portal.cnes.fr/",
-      "label": "geodes-portal.cnes.fr"
+      "label": "CNES GEODES"
     },
     "statusLabel": "retired",
-    "statusLine": "Image acquisition ended at the end of July 2024; the satellite was then to be lowered, passivated and left to burn up, and it is still in orbit at 517 by 521 km.",
-    "endLine": "Data stopped on 18 July 2024, the date of its last archived image.",
-    "accessLine": "Free with an account at CNES's GEODES portal.",
+    "statusLine": "After imaging ended, it was to be lowered, passivated and left to burn up; it is still in orbit, at 517 by 521 km.",
     "orbitLine": "Flew sun-synchronous orbits at 720 km, then 400 km and 560 km, crossing the equator at about 10:30 local time.",
     "owner": "CNES (France) and the Israel Space Agency",
     "operator": "Israel Space Agency and CNES",
-    "endDate": "2024-07"
+    "type_line": "Super-spectral vegetation-monitoring microsatellite",
+    "for_line": "Tested an ion engine and imaged about 100 chosen sites every one or two days in 12 narrow colour bands, to study vegetation, farming and water and to test frequent high-resolution monitoring.",
+    "uses": [
+      "vegetation state",
+      "aerosol and water-vapour correction",
+      "coasts and inland waters"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2024-07",
+    "data_stopped": "2024-07-18"
   },
   {
     "id": "alos",
@@ -3879,14 +5831,28 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2006-01-24",
     "access": "partial",
+    "access_badge": "Only some data free",
     "statusLabel": "retired",
     "statusLine": "Failed on 22 April 2011 with a power fault; JAXA ended operations on 12 May 2011, after five years against a three-year design life.",
-    "endLine": "Data stopped on 21 April 2011.",
-    "accessLine": "Only some products are fully open: the Alaska Satellite Facility's terrain-corrected radar images, with a free Earthdata account, and JAXA's 25 m forest mosaics. JAXA keeps the rights to its other products.",
+    "accessLine": "Only some products are fully open: the Alaska Satellite Facility's terrain-corrected radar images, with a NASA Earthdata login, and JAXA's 25 m forest mosaics. JAXA keeps the rights to its other products.",
     "orbitLine": "Flew a sun-synchronous orbit about 692 km up, crossing the equator at 10:30 local time, heading south.",
     "owner": "JAXA",
     "operator": "JAXA",
-    "endDate": "2011-04-21"
+    "type_line": "Land-observation satellite with an L-band imaging radar and two optical cameras",
+    "for_line": "Its L-band radar, which sees through cloud and is sensitive to vegetation structure, mapped forests, land cover and ground movement from 2006 to 2011.",
+    "uses": [
+      "forest mapping and deforestation",
+      "emergency mapping after disasters",
+      "ground movement",
+      "geology",
+      "soil moisture",
+      "oil slicks"
+    ],
+    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2011-04-21",
+    "data_stopped": "2011-04-21"
   },
   {
     "id": "cloudsat",
@@ -3895,18 +5861,31 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2006-04-28",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://www.cloudsat.cira.colostate.edu/",
-      "label": "cloudsat.cira.colostate.edu"
+      "label": "CloudSat Data Processing Center"
     },
     "statusLabel": "retired",
-    "statusLine": "Its radar stopped as planned on 20 December 2023, after 17 years and 8 months instead of the planned 22 months; the spacecraft was then lowered and passivated in 2024.",
-    "endLine": "Data stopped on 20 December 2023.",
-    "accessLine": "Free with an account at the CloudSat Data Processing Center; the archive is moving to NASA Earthdata.",
+    "statusLine": "Its radar was switched off as planned after 17 years and 8 months, against the 22 months planned; the spacecraft was then lowered and passivated in 2024.",
+    "accessLine": "Ordering needs an account at the CloudSat Data Processing Center, whose archive is due to move to NASA Earthdata.",
     "orbitLine": "Flew a sun-synchronous orbit about 705 km up in the A-Train until February 2018, then about 688 km, crossing the equator at about 13:30 local time, heading north.",
     "owner": "NASA, with radar hardware from the Canadian Space Agency",
     "operator": "Flown for NASA from a U.S. Air Force (later Space Force) facility; NASA's Jet Propulsion Laboratory managed the mission, and Colorado State University processes the data",
-    "endDate": "2023-12-20"
+    "type_line": "Cloud radar satellite",
+    "for_line": "Its radar sliced through clouds to show their vertical structure, ice and water content, and how often they produce rain and snow, from 2006 to 2023.",
+    "uses": [
+      "cloud structure and layers",
+      "ice and water in clouds",
+      "rain and snow from clouds",
+      "tropical cyclones",
+      "testing weather and climate models"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2023-12-20",
+    "data_stopped": "2023-12-20"
   },
   {
     "id": "envisat",
@@ -3915,18 +5894,32 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2002-03-01",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://earth.esa.int/eogateway/missions/envisat/data",
-      "label": "earth.esa.int"
+      "label": "ESA Earth Online"
     },
     "statusLabel": "retired",
-    "statusLine": "Lost on 8 April 2012 after a sudden loss of contact; ESA declared the mission over on 9 May 2012. The 8-tonne satellite, which had served twice its planned life, is uncontrolled and still in orbit.",
-    "endLine": "Data stopped on 8 April 2012.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
-    "orbitLine": "Flew a sun-synchronous orbit about 800 km up, crossing the equator at 10:00 local time, heading south; it is still in orbit.",
+    "statusLine": "Contact was suddenly lost, and ESA declared the mission over on 9 May 2012. The 8-tonne satellite, which had served twice its planned life, is uncontrolled and still in orbit.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
+    "orbitLine": "Flew a sun-synchronous orbit about 800 km up, crossing the equator at 10:00 local time, heading south.",
     "owner": "ESA",
     "operator": "ESA",
-    "endDate": "2012-04-08"
+    "type_line": "Multi-instrument environmental satellite with an imaging radar and a radar altimeter",
+    "for_line": "Its radar images and radar altimeter recorded sea ice, ocean waves, sea level and ground movement from 2002 to 2012.",
+    "uses": [
+      "sea ice",
+      "ocean waves",
+      "sea level",
+      "ice-stream speed",
+      "ground movement from earthquakes and eruptions",
+      "air pollutants and ozone"
+    ],
+    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2012-04-08",
+    "data_stopped": "2012-04-08"
   },
   {
     "id": "ers-1",
@@ -3935,14 +5928,27 @@ export const RETIRED = [
     "family": "radar",
     "launched": "1991-07-17",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "statusLabel": "retired",
-    "statusLine": "Ended on 10 March 2000 after an attitude-control failure, nine years into a three-year design life; it is still in orbit.",
-    "endLine": "Data stopped on 10 March 2000.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
-    "orbitLine": "Flew a sun-synchronous orbit about 785 km up, crossing the equator at 10:30 local time, heading south; it is still in orbit.",
+    "statusLine": "Ended by an attitude-control failure, nine years into a three-year design life; it is still in orbit.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
+    "orbitLine": "Flew a sun-synchronous orbit about 785 km up, crossing the equator at 10:30 local time, heading south.",
     "owner": "ESA",
     "operator": "ESA",
-    "endDate": "2000-03-10"
+    "type_line": "Radar imaging, wind and altimetry satellite",
+    "for_line": "Its radar, wind sensor and altimeter measured sea ice, ocean winds and waves, sea height and changes on land from 1991 to 2000.",
+    "uses": [
+      "sea ice",
+      "ocean waves and winds",
+      "oil spills and ships",
+      "land use and farming",
+      "ground movement by radar interferometry"
+    ],
+    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2000-03-10",
+    "data_stopped": "2000-03-10"
   },
   {
     "id": "ers-2",
@@ -3951,14 +5957,28 @@ export const RETIRED = [
     "family": "radar",
     "launched": "1995-04-21",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "statusLabel": "retired",
     "statusLine": "Retired in 2011 while still working, because its fuel was low; its instruments were switched off on 5 September 2011, and it re-entered over the North Pacific on 21 February 2024.",
-    "endLine": "Data stopped on 4 July 2011.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
-    "orbitLine": "Flew a sun-synchronous orbit about 785 km up, crossing the equator at 10:30 local time, heading south; it re-entered in 2024.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
+    "orbitLine": "Flew a sun-synchronous orbit about 785 km up, crossing the equator at 10:30 local time, heading south.",
     "owner": "ESA",
     "operator": "ESA",
-    "endDate": "2011-07-04"
+    "type_line": "Radar imaging, wind and altimetry satellite",
+    "for_line": "Its radar, wind sensor and altimeter continued ERS-1's record of sea ice, ocean winds and waves, sea height and ground movement from 1995 to 2011.",
+    "uses": [
+      "sea ice",
+      "ocean waves and winds",
+      "oil spills and ships",
+      "floods and deforestation",
+      "ground movement by radar interferometry",
+      "ocean and ice heights"
+    ],
+    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2011-07-04",
+    "data_stopped": "2011-07-04"
   },
   {
     "id": "hy-2a",
@@ -3967,18 +5987,31 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2011-08-15",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://aviso-data-center.cnes.fr/",
-      "label": "aviso-data-center.cnes.fr"
+      "label": "CNES AVISO+ data center"
     },
     "statusLabel": "retired",
-    "statusLine": "Its mission ended on 14 September 2020, when its orbit receiver stopped working; all its instruments have been degraded since November 2020, and it is presumably inactive.",
-    "endLine": "Data stopped on 14 September 2020.",
-    "accessLine": "Free with an account at CNES's AVISO+ data center, but the original files may not be re-shared in bulk without CNES's permission; China's own archive serves only Chinese citizens.",
+    "statusLine": "Its mission ended when its orbit receiver stopped working; all its instruments have been degraded since November 2020.",
+    "accessLine": "The original files may not be re-shared in bulk without CNES's permission; China's own archive serves only Chinese citizens.",
     "orbitLine": "Flew a sun-synchronous orbit about 971 km up, crossing the equator at 06:00 local time, heading south.",
     "owner": "China's NSOAS, with the China Academy of Space Technology",
     "operator": "National Satellite Ocean Application Service",
-    "endDate": "2020-09-14"
+    "type_line": "Ocean altimetry and wind satellite",
+    "for_line": "The first of China's HY-2 ocean-dynamics satellites, it measured sea-surface height, winds, waves and sea temperature from 2011 to 2020.",
+    "uses": [
+      "sea-surface height",
+      "ocean winds",
+      "wave height",
+      "sea-surface temperature",
+      "water vapour over the ocean"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2020-09-14",
+    "data_stopped": "2020-09-14"
   },
   {
     "id": "jason-1",
@@ -3987,18 +6020,31 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2001-12-07",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/JASON1",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "retired",
-    "statusLine": "Contact was lost on 21 June 2013, and it was passivated and decommissioned on 1 July 2013; it remains in orbit.",
-    "endLine": "Data stopped on 21 June 2013.",
-    "accessLine": "Free with a NASA Earthdata account, or with an account at CNES's AVISO+, whose licence bars re-sharing the original files in bulk without CNES's permission.",
+    "statusLine": "Contact was lost, and it was passivated and decommissioned on 1 July 2013; it remains in orbit.",
+    "accessLine": "With a NASA Earthdata login, or with an account at CNES's AVISO+, whose licence bars passing on the original files through web portals or other mass-distribution platforms without CNES's permission.",
     "orbitLine": "Flew about 1,336 km up, in an orbit tilted 66° to the equator, until it was lowered to a 1,324 km mapping orbit in 2012.",
     "owner": "CNES and NASA, jointly",
     "operator": "CNES and NASA",
-    "endDate": "2013-07-01"
+    "type_line": "Ocean altimetry satellite",
+    "for_line": "Continued the TOPEX/Poseidon sea-surface height record from 2002 to 2013, also measuring wave height and wind speed under its track.",
+    "uses": [
+      "sea-surface height and sea-level change",
+      "wave height",
+      "wind speed over the sea",
+      "ocean forecasting",
+      "the marine gravity field"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2013-07-01",
+    "data_stopped": "2013-06-21"
   },
   {
     "id": "oceansat-2",
@@ -4007,14 +6053,26 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2009-09-23",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "statusLabel": "retired",
-    "statusLine": "Its scatterometer failed on 20 February 2014; its ocean-colour camera worked on until May 2023, and ISRO now lists the satellite as not operational.",
-    "endLine": "Data stopped on 3 May 2023, where its ocean-colour archive ends.",
-    "accessLine": "Free with an account: wind data from NASA Earthdata or the EUMETSAT Data Centre, and other data at ISRO's MOSDAC.",
+    "statusLine": "Its scatterometer failed on 20 February 2014; its ocean-colour camera worked on for nine more years.",
+    "accessLine": "Wind data from NASA Earthdata or the EUMETSAT Data Centre; other data at ISRO's MOSDAC.",
     "orbitLine": "Flew a sun-synchronous orbit about 720 km up, crossing the equator at about 12:00 local time; it is now higher, at 884 by 905 km.",
     "owner": "ISRO",
     "operator": "ISRO, with its National Remote Sensing Centre distributing data",
-    "endDate": "2023-05-31"
+    "type_line": "Ocean observation satellite with a wind scatterometer and an ocean-colour camera",
+    "for_line": "Its scatterometer measured wind speed and direction over the oceans from late 2009 until it failed in February 2014; its Ocean Colour Monitor kept imaging until May 2023.",
+    "uses": [
+      "ocean wind speed and direction",
+      "near-real-time ocean winds",
+      "a climate record of ocean winds",
+      "cross-calibration with QuikSCAT"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2023-05-31",
+    "data_stopped": "2023-05-03"
   },
   {
     "id": "ostm-jason-2",
@@ -4023,18 +6081,31 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2008-06-20",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://www.ncei.noaa.gov/data/oceans/jason2/",
-      "label": "ncei.noaa.gov"
+      "label": "NOAA NCEI archive"
     },
     "statusLabel": "retired",
-    "statusLine": "Ageing problems ended its science data at 06:48 UTC on 1 October 2019; the mission formally ended on 10 October 2019, and it remains in orbit.",
-    "endLine": "Data stopped on 1 October 2019.",
-    "accessLine": "Free, no account: NOAA NCEI's Jason-2 archive; also at CNES's AVISO+ with an account.",
+    "statusLine": "Ageing problems ended its science data; the mission formally ended on 10 October 2019, and it remains in orbit.",
+    "accessLine": "Also at CNES's AVISO+, with an account.",
     "orbitLine": "Flew about 1,336 km up, in an orbit tilted 66° to the equator; from July 2017 it flew a long-repeat mapping orbit at about 1,309.5 km.",
     "owner": "CNES, EUMETSAT, NASA and NOAA together",
     "operator": "CNES, EUMETSAT, NASA and NOAA",
-    "endDate": "2019-10-10"
+    "type_line": "Ocean altimetry satellite",
+    "for_line": "Carried the sea-level record on from 2008 to 2019, measuring sea-surface height, wave height and wind speed under its track.",
+    "uses": [
+      "sea-surface height and sea-level rise",
+      "wave height and wind speed",
+      "fast data for ocean forecasters",
+      "water levels near coasts and inland",
+      "marine geodesy"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2019-10-10",
+    "data_stopped": "2019-10-01"
   },
   {
     "id": "quikscat",
@@ -4043,18 +6114,31 @@ export const RETIRED = [
     "family": "radar",
     "launched": "1999-06-20",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/QuikSCAT",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "retired",
-    "statusLine": "Its antenna stalled on 23 November 2009, ending routine wind measurements; with the antenna fixed, it kept cross-calibrating other scatterometers until NASA ended the mission on 30 August 2018. It is still in orbit.",
-    "endLine": "Routine wind data stopped on 23 November 2009; the mission ended on 30 August 2018.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Flew a sun-synchronous orbit about 803 km up, crossing the equator at 06:00 local time heading north; it is still in orbit.",
+    "statusLine": "Its antenna stalled, ending routine wind measurements; with the antenna fixed, it kept cross-calibrating other scatterometers until NASA ended the mission on 30 August 2018. It is still in orbit.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Flew a sun-synchronous orbit about 803 km up, crossing the equator at 06:00 local time heading north.",
     "owner": "NASA",
     "operator": "NASA's Jet Propulsion Laboratory",
-    "endDate": "2018-08-30"
+    "type_line": "Ocean wind scatterometer satellite",
+    "for_line": "Measured wind speed and direction over more than 90% of the ice-free oceans every day from 1999 to 2009.",
+    "uses": [
+      "ocean wind speed and direction",
+      "weather forecasting",
+      "wind stress on the ocean",
+      "sea-ice extent",
+      "calibrating later scatterometers"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2018-08-30",
+    "data_stopped": "2009-11-23"
   },
   {
     "id": "radarsat-1",
@@ -4063,18 +6147,32 @@ export const RETIRED = [
     "family": "radar",
     "launched": "1995-11-04",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://registry.opendata.aws/radarsat-1/",
-      "label": "registry.opendata.aws"
+      "label": "RADARSAT-1 data on AWS"
     },
     "statusLabel": "retired",
-    "statusLine": "Stopped after a technical fault on 29 March 2013, and the Canadian Space Agency ended the mission on 9 May 2013, after about 17 years against a 5-year design life. It is still in orbit.",
-    "endLine": "Data stopped on 29 March 2013.",
-    "accessLine": "Free, no account: about 570,000 processed images from 1996 to 2013 on Amazon Web Services, under the Open Government Licence – Canada; the full archive, raw data included, is at Natural Resources Canada's EODMS.",
-    "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 798 km up, crossing the equator at 06:00 local time heading south; it is still in orbit.",
+    "statusLine": "A technical fault stopped it, and the Canadian Space Agency ended the mission on 9 May 2013, after about 17 years against a 5-year design life. It is still in orbit.",
+    "accessLine": "About 570,000 processed images from 1996 to 2013, under the Open Government Licence – Canada; the full archive, raw data included, is at Natural Resources Canada's EODMS.",
+    "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 798 km up, crossing the equator at 06:00 local time heading south.",
     "owner": "Government of Canada (Canadian Space Agency)",
     "operator": "Canadian Space Agency",
-    "endDate": "2013-03-29"
+    "type_line": "Radar imaging satellite",
+    "for_line": "Its radar imaged sea ice, floods, farmland, forests and ships from 1995 to 2013, and produced the first complete radar mosaic of Antarctica.",
+    "uses": [
+      "Arctic sea-ice charts",
+      "disaster response",
+      "floods, river ice and snowmelt",
+      "geology",
+      "farming and forestry",
+      "ships and coasts"
+    ],
+    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2013-03-29",
+    "data_stopped": "2013-03-29"
   },
   {
     "id": "scatsat-1",
@@ -4083,18 +6181,30 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2016-09-26",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://www.mosdac.gov.in",
-      "label": "mosdac.gov.in"
+      "label": "ISRO MOSDAC"
     },
     "statusLabel": "retired",
-    "statusLine": "An instrument failure on 28 February 2021 ended all its wind services; it is still in orbit.",
-    "endLine": "Data stopped on 28 February 2021.",
-    "accessLine": "Free, but ISRO's full archive at MOSDAC needs an approved account and may not be passed on; NASA's and EUMETSAT's processed wind records need only a free account.",
-    "orbitLine": "Flew a sun-synchronous orbit about 720 km up, tilted 98.1° to the equator; it is still in orbit, now lower.",
+    "statusLine": "An instrument failure ended all its wind services; it is still in orbit.",
+    "accessLine": "ISRO's full archive at MOSDAC needs an approved account and may not be passed on; NASA's and EUMETSAT's processed wind records need only an account.",
+    "orbitLine": "Flew a sun-synchronous orbit about 720 km up, tilted 98.1° to the equator; it is now lower.",
     "owner": "ISRO",
     "operator": "ISRO",
-    "endDate": "2021-02-28"
+    "type_line": "Ocean wind scatterometer satellite",
+    "for_line": "Measured wind speed and direction over the oceans from 2016 to 2021 for weather forecasts and cyclone tracking.",
+    "uses": [
+      "ocean wind speed and direction",
+      "weather forecasting",
+      "cyclone tracking",
+      "wind stress on the ocean"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2021-02-28",
+    "data_stopped": "2021-02-28"
   },
   {
     "id": "seasat",
@@ -4103,14 +6213,27 @@ export const RETIRED = [
     "family": "radar",
     "launched": "1978-06-27",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "statusLabel": "retired",
-    "statusLine": "Failed after 106 days, on 10 October 1978, from a power fault. With no on-board recorder, its radar sent about 42 hours of data live to ground stations; a digital archive was made from the tapes in 2013.",
-    "endLine": "Data stopped on 10 October 1978.",
-    "accessLine": "Free with an account at NASA Earthdata, from the Alaska Satellite Facility.",
-    "orbitLine": "Flew about 800 km up, in an orbit tilted 108° to the equator that was not sun-synchronous; it is still in orbit.",
+    "statusLine": "A power fault ended it after 106 days. With no on-board recorder, its radar sent about 42 hours of data live to ground stations; a digital archive was made from the tapes in 2013. It is still in orbit.",
+    "accessLine": "From the Alaska Satellite Facility. Sign in with a NASA Earthdata login.",
+    "orbitLine": "Flew about 800 km up, in an orbit tilted 108° to the equator that was not sun-synchronous.",
     "owner": "NASA",
     "operator": "NASA",
-    "endDate": "1978-10-10"
+    "type_line": "Ocean-observing satellite that carried the first imaging radar in Earth orbit",
+    "for_line": "In 106 days in 1978 its radar, the first imaging radar flown in Earth orbit, recorded ocean waves, sea ice and coasts.",
+    "uses": [
+      "ocean waves",
+      "sea ice",
+      "volcanoes",
+      "forest cover",
+      "glaciers"
+    ],
+    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "1978-10-10",
+    "data_stopped": "1978-10-10"
   },
   {
     "id": "sentinel-1a",
@@ -4119,18 +6242,31 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2014-04-03",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "retired",
-    "statusLine": "Retired on 29 June 2026, after Sentinel-1C and 1D took over the mission. ESA expected its disposal to begin in summer 2026, but on 1 October 2026 it was still in its working orbit.",
-    "endLine": "Data stopped on 29 June 2026.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
-    "orbitLine": "Sun-synchronous, about 693 km up, crossing the equator at 18:00 local time heading north and 06:00 heading south; it was still in this orbit on 1 October 2026.",
-    "owner": "European Union (Copernicus programme)",
+    "statusLine": "Retired after Sentinel-1C and 1D took over the mission. ESA expected its disposal to begin in summer 2026, but it is still in its working orbit.",
+    "orbitLine": "Sun-synchronous, about 693 km up, crossing the equator at 18:00 local time heading north and 06:00 heading south.",
+    "owner": "ESA and the European Commission (Copernicus programme)",
     "operator": "ESA",
-    "endDate": "2026-06-29"
+    "type_line": "Radar imaging satellite",
+    "for_line": "Its radar images, taken day or night and through cloud, were used to map floods, sea ice, oil spills and ground movement from 2014 to 2026.",
+    "uses": [
+      "sea ice and Arctic ice tracking",
+      "glacier movement",
+      "oil spills",
+      "flood mapping",
+      "ground movement",
+      "land-use change"
+    ],
+    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2026-06-29",
+    "data_stopped": "2026-06-29"
   },
   {
     "id": "sentinel-1b",
@@ -4139,18 +6275,30 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2016-04-25",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://dataspace.copernicus.eu",
-      "label": "dataspace.copernicus.eu"
+      "label": "Copernicus Data Space Ecosystem"
     },
     "statusLabel": "retired",
-    "statusLine": "Failed on 23 December 2021; ESA and the European Commission declared the end of its mission on 3 August 2022. After its orbit was lowered it was passivated on 12 September 2024, and ESA expects it to re-enter in about 24 years.",
-    "endLine": "Data stopped on 23 December 2021, when the radar's power supply failed.",
-    "accessLine": "Free with an account at the Copernicus Data Space Ecosystem.",
+    "statusLine": "Its radar's power supply failed; ESA and the European Commission declared the end of its mission on 3 August 2022. After its orbit was lowered it was passivated on 12 September 2024, and ESA expects it to re-enter in about 24 years.",
     "orbitLine": "Flew a sun-synchronous orbit about 693 km up, crossing the equator at 18:00 local time heading north, 180° from Sentinel-1A; it was lowered to about 558 by 579 km for disposal.",
-    "owner": "European Union (Copernicus programme)",
+    "owner": "ESA and the European Commission (Copernicus programme)",
     "operator": "ESA",
-    "endDate": "2021-12-23"
+    "type_line": "Radar imaging satellite",
+    "for_line": "Its radar images from 2016 to 2021 are used, together with Sentinel-1A's, to measure ground sinking, map sea ice and floods, and spot oil spills and ships.",
+    "uses": [
+      "ground deformation",
+      "sea ice and icebergs",
+      "glacier speed",
+      "oil spills and ships",
+      "disaster maps"
+    ],
+    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2021-12-23",
+    "data_stopped": "2021-12-23"
   },
   {
     "id": "smap-radar",
@@ -4159,14 +6307,25 @@ export const RETIRED = [
     "family": "radar",
     "launched": "2015-01-31",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "statusLabel": "retired",
-    "statusLine": "Its transmitter failed on 7 July 2015 after about three months of science data; SMAP carries on with its radiometer, and the radar's receiver still records in listening-only mode.",
-    "endLine": "Radar data stopped on 7 July 2015.",
-    "accessLine": "Free with an account at NASA Earthdata, from NSIDC and the Alaska Satellite Facility.",
+    "statusLine": "Its transmitter failed after about three months of science data; SMAP carries on with its radiometer, and the radar's receiver still records in listening-only mode.",
+    "accessLine": "From NSIDC and the Alaska Satellite Facility. Sign in with a NASA Earthdata login.",
     "orbitLine": "On SMAP: sun-synchronous, about 685 km up, crossing the equator at 18:00 local time heading north and 06:00 heading south.",
     "owner": "NASA",
     "operator": "NASA's Jet Propulsion Laboratory",
-    "endDate": "2015-07-07"
+    "type_line": "Radar instrument on a soil-moisture satellite",
+    "for_line": "For almost three months in 2015 its radar sharpened SMAP's maps, to about 9 km for soil moisture and 3 km for frozen or thawed ground, against about 40 km from the radiometer alone.",
+    "uses": [
+      "soil moisture at 3 and 9 km",
+      "frozen or thawed ground at 3 km",
+      "testing radar-radiometer methods"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2015-07-07",
+    "data_stopped": "2015-07-07"
   },
   {
     "id": "topex-poseidon",
@@ -4175,18 +6334,31 @@ export const RETIRED = [
     "family": "radar",
     "launched": "1992-08-10",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/TOPEX-POSEIDON",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "retired",
-    "statusLine": "Science ended on 9 October 2005, when a reaction wheel that kept it pointed stalled; the mission formally ended on 18 January 2006. It is still in orbit.",
-    "endLine": "Data stopped on 9 October 2005.",
-    "accessLine": "Free with a NASA Earthdata account, or with an account at CNES's AVISO+, whose licence bars re-sharing the original files in bulk without CNES's permission.",
+    "statusLine": "Science ended when a reaction wheel that kept it pointed stalled; the mission formally ended on 18 January 2006. It is still in orbit.",
+    "accessLine": "With a NASA Earthdata login, or with an account at CNES's AVISO+, whose licence bars passing on the original files through web portals or other mass-distribution platforms without CNES's permission.",
     "orbitLine": "Flew about 1,336 km up, in an orbit tilted 66° to the equator, repeating its track every 9.9 days.",
     "owner": "NASA and CNES, jointly",
     "operator": "NASA and CNES",
-    "endDate": "2006-01-18"
+    "type_line": "Ocean altimetry satellite",
+    "for_line": "Measured the height of the sea surface every ten days from 1992 to 2005, starting the satellite record of global sea level.",
+    "uses": [
+      "global and regional sea-level change",
+      "ocean currents",
+      "El Niño and La Niña",
+      "large ocean waves",
+      "wave height and wind speed"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2006-01-18",
+    "data_stopped": "2005-10-09"
   },
   {
     "id": "trmm",
@@ -4195,14 +6367,27 @@ export const RETIRED = [
     "family": "radar",
     "launched": "1997-11-27",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "statusLabel": "retired",
-    "statusLine": "Ended when its fuel ran out: the radar was switched off on 1 April 2015 and the mission ended on 15 April 2015. It re-entered over the South Indian Ocean in June 2015, after 17 years against a planned 3.",
-    "endLine": "Data stopped on 8 April 2015.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "statusLine": "Ended when its fuel ran out: its radar was switched off on 1 April 2015, and it re-entered over the South Indian Ocean in June 2015, after 17 years against a planned 3.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Flew about 350 km up until August 2001, then about 402 km, in an orbit tilted 35° to the equator over the tropics and subtropics.",
     "owner": "NASA and JAXA, jointly",
     "operator": "NASA",
-    "endDate": "2015-04-08"
+    "type_line": "Rain-measuring satellite carrying the first precipitation radar in space",
+    "for_line": "Its radar measured the three-dimensional structure of rain and storms across the tropics from 1997 to 2015.",
+    "uses": [
+      "tropical rainfall",
+      "storm structure",
+      "rain type and melting height",
+      "heat released by rain",
+      "rainfall climatology"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2015-04-08",
+    "data_stopped": "2015-04-08"
   },
   {
     "id": "amsr-e",
@@ -4211,18 +6396,32 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2002-05-04",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://nsidc.org/data/amsre",
-      "label": "nsidc.org"
+      "label": "NASA NSIDC DAAC"
     },
     "statusLabel": "retired",
-    "statusLine": "Retired: on 4 October 2011 its antenna could no longer spin at normal speed. It ran slowly from 4 December 2012 to 4 December 2015 to cross-calibrate its successor, and NASA powered it off in March 2016; Aqua still flies.",
-    "endLine": "Science data stopped on 4 October 2011.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "statusLine": "Its antenna could no longer spin at normal speed. It ran slowly from 4 December 2012 to 4 December 2015 to cross-calibrate its successor, and NASA powered it off in March 2016; Aqua still flies.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "On Aqua: sun-synchronous, about 705 km up, crossing the equator in the early afternoon, heading north.",
     "owner": "JAXA provided the instrument; NASA owns Aqua",
     "operator": "JAXA operated the instrument; NASA operates Aqua",
-    "endDate": "2015-12-04"
+    "type_line": "Microwave radiometer on NASA's Aqua satellite",
+    "for_line": "Measured microwave emission from Earth to map sea ice, sea temperature, soil moisture, snow and rain from 2002 to 2011.",
+    "uses": [
+      "sea ice and the snow on it",
+      "sea-surface temperature",
+      "soil moisture",
+      "snow water on land",
+      "rainfall",
+      "ocean winds, water vapour and cloud water"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2015-12-04",
+    "data_stopped": "2011-10-04"
   },
   {
     "id": "aquarius-sac-d",
@@ -4231,18 +6430,31 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2011-06-10",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://podaac.jpl.nasa.gov/aquarius",
-      "label": "podaac.jpl.nasa.gov"
+      "label": "NASA PO.DAAC"
     },
     "statusLabel": "retired",
-    "statusLine": "A hardware failure at 12:53 UTC on 7 June 2015 ended the mission and stopped all data; it is still in orbit.",
-    "endLine": "Data stopped on 7 June 2015.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "statusLine": "A hardware failure ended the mission and stopped all data; it is still in orbit.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Flew a sun-synchronous orbit about 657 km up, crossing the equator at 18:00 local time, heading north.",
     "owner": "Argentina's CONAE, which provided the satellite, and NASA, which provided the Aquarius instrument",
     "operator": "CONAE, from Córdoba; NASA managed the Aquarius instrument",
-    "endDate": "2015-06-07"
+    "type_line": "Ocean-salinity satellite: a NASA instrument on an Argentine satellite",
+    "for_line": "Measured how salty the sea surface is, worldwide, from 2011 to 2015.",
+    "uses": [
+      "sea-surface salinity",
+      "the water cycle and climate",
+      "ocean circulation and mixing",
+      "ocean wind speed",
+      "soil moisture"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2015-06-07",
+    "data_stopped": "2015-06-07"
   },
   {
     "id": "cowvr",
@@ -4251,18 +6463,29 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2021-12-21",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://search.earthdata.nasa.gov",
-      "label": "search.earthdata.nasa.gov"
+      "label": "NASA Earthdata Search"
     },
-    "statusLabel": "retired",
-    "statusLine": "No data after 27 July 2025 have appeared in NASA's archive, though NASA and WMO still list it as operational.",
-    "endLine": "Data stopped on 27 July 2025, the end of its archived record.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "statusLine": "No newer data have reached NASA's archive, and no end of the mission has been announced.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
     "owner": "Built by NASA's Jet Propulsion Laboratory; flown by the US Space Force",
     "operator": "US Space Force, Space Systems Command",
+    "type_line": "Test ocean-wind microwave radiometer on the International Space Station",
+    "for_line": "Measured wind speed and direction over the oceans, and water vapour and cloud water, from a low-cost radiometer on the space station.",
+    "uses": [
+      "ocean surface winds",
+      "water vapour",
+      "cloud water",
+      "testing low-cost microwave radiometers"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "endDate": "2025-07-27",
+    "data_stopped": "2025-07-27",
     "host": "International Space Station"
   },
   {
@@ -4272,18 +6495,30 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "1997-04-04",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://noaa-cdr-microwave-imager-brit-temp-csu-pds.s3.amazonaws.com/index.html",
-      "label": "noaa-cdr-microwave-imager-brit-temp-csu-pds.s3.amazonaws.com"
+      "label": "NOAA microwave climate records on AWS"
     },
     "statusLabel": "retired",
-    "statusLine": "No longer working and still in orbit; WMO gives its end of life as 11 February 2020.",
-    "endLine": "Global data stopped on 23 August 2008, when its tape recorder failed.",
-    "accessLine": "Free, no account: NOAA's microwave records on Amazon Web Services and NCEI's archive.",
+    "statusLine": "Its global data stopped when its tape recorder failed; it is still in orbit.",
+    "accessLine": "Also in NCEI's archive.",
     "orbitLine": "Flew a sun-synchronous orbit about 852 km up, crossing the equator at 05:00 local time, heading south.",
     "owner": "U.S. Department of Defense",
     "operator": "U.S. Department of Defense, then NOAA from June 1998",
-    "endDate": "2020-02-11"
+    "type_line": "Military polar-orbiting weather satellite (DMSP)",
+    "for_line": "Its SSM/I microwave imager measured ocean wind speed, water vapour and rain from 1997 to 2008.",
+    "uses": [
+      "sea-ice concentration and extent",
+      "rain and water vapour over the ocean",
+      "ocean wind speed",
+      "snow cover"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2020-02-11",
+    "data_stopped": "2008-08-23"
   },
   {
     "id": "dmsp-f15",
@@ -4292,18 +6527,30 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "1999-12-12",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://noaa-cdr-microwave-imager-brit-temp-csu-pds.s3.amazonaws.com/index.html",
-      "label": "noaa-cdr-microwave-imager-brit-temp-csu-pds.s3.amazonaws.com"
+      "label": "NOAA microwave climate records on AWS"
     },
     "statusLabel": "retired",
-    "statusLine": "Ended on 9 August 2021, when it lost its lock on Earth and controllers ran its end-of-life procedure; it remains in orbit.",
-    "endLine": "Data stopped on 9 August 2021.",
-    "accessLine": "Free, no account: NOAA's microwave records on Amazon Web Services and NCEI's archive.",
+    "statusLine": "It lost its lock on Earth, and controllers ran its end-of-life procedure that day; it remains in orbit.",
+    "accessLine": "Also in NCEI's archive.",
     "orbitLine": "Flew a sun-synchronous orbit about 850 km up, crossing the equator at about 14:50 local time, heading north.",
     "owner": "U.S. Department of Defense",
     "operator": "NOAA, flying it for the Department of Defense",
-    "endDate": "2021-08-09"
+    "type_line": "Military polar-orbiting weather satellite (DMSP)",
+    "for_line": "Its SSM/I microwave imager measured ocean wind speed, water vapour and rain from 2000 to 2021, though its data after August 2006 are not recommended for climate studies.",
+    "uses": [
+      "sea-ice concentration and extent",
+      "rain and water vapour over the ocean",
+      "ocean wind speed",
+      "snow cover"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2021-08-09",
+    "data_stopped": "2021-08-09"
   },
   {
     "id": "fy-3a",
@@ -4312,18 +6559,29 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2008-05-27",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.nsmc.org.cn/",
-      "label": "data.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "retired",
-    "statusLine": "Retired; China's satellite centre ended its service on 11 February 2018, and several instruments had stopped years earlier.",
-    "endLine": "Data stopped on 6 March 2018, the date of its last archived images.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "statusLine": "China's satellite centre ended its service on 11 February 2018; several instruments had stopped years earlier.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "Flew a sun-synchronous orbit about 834 km up, crossing the equator at 09:05 local time, heading south.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
-    "endDate": "2018-02-11"
+    "type_line": "Polar-orbiting weather satellite of China's FY-3 series",
+    "for_line": "China's first FY-3 polar weather satellite; its archive holds imagery and ozone data from 2008 to 2018.",
+    "uses": [
+      "imagery of vegetation and ocean colour",
+      "temperature and humidity sounding",
+      "total ozone"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2018-02-11",
+    "data_stopped": "2018-03-06"
   },
   {
     "id": "fy-3b",
@@ -4332,18 +6590,30 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2010-11-04",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.nsmc.org.cn/",
-      "label": "data.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "retired",
-    "statusLine": "Retired; its global data service ended on 1 June 2020, and after that only direct-readout data were available, until 9 December 2021.",
-    "endLine": "Global data stopped on 31 May 2020.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "statusLine": "Its global data service ended in 2020; after that only direct-readout data were available, until 9 December 2021.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "Flew a sun-synchronous orbit about 836 km up, crossing the equator at about 13:40 local time, heading north.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
-    "endDate": "2020-06-01"
+    "type_line": "Polar-orbiting weather satellite of China's FY-3 series",
+    "for_line": "The second FY-3 polar weather satellite, in an afternoon orbit; its archive holds imagery, soundings and ozone data from November 2010 to May 2020.",
+    "uses": [
+      "imagery of vegetation and ocean colour",
+      "temperature and humidity sounding",
+      "precipitation",
+      "total ozone"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2020-06-01",
+    "data_stopped": "2020-05-31"
   },
   {
     "id": "fy-3c",
@@ -4352,18 +6622,29 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2013-09-23",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://data.nsmc.org.cn/",
-      "label": "data.nsmc.org.cn"
+      "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "retired",
     "statusLine": "Retired on 28 November 2024. Power limits had switched most instruments off earlier, and from 25 May 2020 its direct broadcasts were not provided outside China.",
-    "endLine": "Data stopped on 27 November 2024, the day before its service ended.",
-    "accessLine": "Free, but the account at China's FENGYUN Satellite Data Service needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
+    "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "Flew a sun-synchronous orbit about 836 km up, crossing the equator at about 10:15 local time, heading south.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
-    "endDate": "2024-11-28"
+    "type_line": "Polar-orbiting weather satellite of China's FY-3 series",
+    "for_line": "The third FY-3 polar weather satellite; its archive holds imagery to 2020 and microwave humidity soundings and ozone data to November 2024.",
+    "uses": [
+      "imagery of vegetation and ocean colour",
+      "humidity sounding",
+      "total ozone"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2024-11-28",
+    "data_stopped": "2024-11-28"
   },
   {
     "id": "noaa-15",
@@ -4372,18 +6653,30 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "1998-05-13",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://www.class.noaa.gov/",
-      "label": "class.noaa.gov"
+      "label": "NOAA CLASS"
     },
     "statusLabel": "retired",
     "statusLine": "Decommissioned on 19 August 2025 and left in orbit, where NOAA expects it to stay for roughly 150 years.",
-    "endLine": "Data to users stopped at 18:00 UTC on 16 June 2025; NCEI's microwave record has data up to 19 August 2025.",
-    "accessLine": "Free with an account at NOAA CLASS for imager data; NCEI's microwave records need no account.",
-    "orbitLine": "Flew a sun-synchronous orbit about 813 km up, crossing the equator at about 07:29 local time, heading south; it remains in orbit.",
+    "accessLine": "Imager data need a NOAA CLASS account; NCEI's microwave records need none.",
+    "orbitLine": "Flew a sun-synchronous orbit about 813 km up, crossing the equator at about 07:29 local time, heading south.",
     "owner": "NOAA",
     "operator": "NOAA; in its last years Parsons flew it for NOAA",
-    "endDate": "2025-08-19"
+    "type_line": "Polar-orbiting weather satellite of NOAA's POES series",
+    "for_line": "Its AVHRR images and microwave soundings fed NOAA's weather forecasts from 1998 to 2025 and extend the POES record that began in 1978.",
+    "uses": [
+      "clouds, sea temperature and vegetation",
+      "temperature sounding",
+      "humidity and precipitation",
+      "climate records back to 1978"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2025-08-19",
+    "data_stopped": "2025-06-16"
   },
   {
     "id": "noaa-18",
@@ -4392,18 +6685,30 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2005-05-20",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://www.class.noaa.gov/",
-      "label": "class.noaa.gov"
+      "label": "NOAA CLASS"
     },
     "statusLabel": "retired",
-    "statusLine": "Decommissioned in an emergency at 17:40 UTC on 6 June 2025, after its last transmitter failed; it remains in orbit.",
-    "endLine": "Data stopped on 6 June 2025; NOAA had told users on 2 June 2025 to stop using its products.",
-    "accessLine": "Free with an account at NOAA CLASS for imager data; NCEI's microwave records need no account.",
-    "orbitLine": "Flew a sun-synchronous orbit about 854 km up; its equator crossing drifted from about 13:30 heading north at launch to about 10:47 heading south by January 2024. It remains in orbit.",
+    "statusLine": "Decommissioned in an emergency after its last transmitter failed; NOAA had told users on 2 June 2025 to stop using its products. It remains in orbit.",
+    "accessLine": "Imager data need a NOAA CLASS account; NCEI's microwave records need none.",
+    "orbitLine": "Flew a sun-synchronous orbit about 854 km up; its equator crossing drifted from about 13:30 heading north at launch to about 10:47 heading south by January 2024.",
     "owner": "NOAA",
     "operator": "NOAA; in its last years Parsons flew it for NOAA",
-    "endDate": "2025-06-06"
+    "type_line": "Polar-orbiting weather satellite of NOAA's POES series",
+    "for_line": "Its AVHRR images and microwave soundings fed NOAA's weather forecasts from 2005 to 2025 and extend the POES record that began in 1978.",
+    "uses": [
+      "clouds, sea temperature and vegetation",
+      "temperature sounding",
+      "humidity and precipitation",
+      "climate records back to 1978"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2025-06-06",
+    "data_stopped": "2025-06-06"
   },
   {
     "id": "noaa-19",
@@ -4412,18 +6717,29 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2009-02-06",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://www.class.noaa.gov/",
-      "label": "class.noaa.gov"
+      "label": "NOAA CLASS"
     },
     "statusLabel": "retired",
     "statusLine": "Decommissioned on 13 August 2025 after a battery cell failed; it remains in orbit.",
-    "endLine": "Data to users stopped at 18:00 UTC on 16 June 2025.",
-    "accessLine": "Free with an account at NOAA CLASS for imager data; NCEI's microwave records need no account.",
-    "orbitLine": "Flew a sun-synchronous orbit about 870 km up, crossing the equator at about 08:22 local time, heading south; it remains in orbit.",
+    "accessLine": "Imager data need a NOAA CLASS account; NCEI's microwave records need none.",
+    "orbitLine": "Flew a sun-synchronous orbit about 870 km up, crossing the equator at about 08:22 local time, heading south.",
     "owner": "NOAA",
     "operator": "NOAA; in its last years Parsons flew it for NOAA",
-    "endDate": "2025-08-13"
+    "type_line": "Polar-orbiting weather satellite of NOAA's POES series",
+    "for_line": "The last POES satellite: its AVHRR images and microwave soundings fed NOAA's weather forecasts from 2009 to 2025.",
+    "uses": [
+      "clouds, sea temperature and vegetation",
+      "temperature sounding",
+      "humidity and precipitation"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2025-08-13",
+    "data_stopped": "2025-06-16"
   },
   {
     "id": "tropics-pathfinder",
@@ -4432,14 +6748,25 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2021-06-30",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "statusLabel": "retired",
-    "statusLine": "A fault that NASA's data centre linked to a solar radiation event stopped its data on 17 December 2023, after almost two and a half years; it re-entered the atmosphere on 26 July 2024.",
-    "endLine": "Data stopped on 17 December 2023.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Flew a sun-synchronous orbit about 535 km up, crossing the equator at 02:00 local time heading north; it re-entered in 2024.",
+    "statusLine": "A fault that NASA's data centre linked to a solar radiation event stopped its data after almost two and a half years; it re-entered the atmosphere on 26 July 2024.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Flew a sun-synchronous orbit about 535 km up, crossing the equator at 02:00 local time heading north.",
     "owner": "NASA",
     "operator": "NASA, with MIT Lincoln Laboratory leading the mission",
-    "endDate": "2023-12-17"
+    "type_line": "Test smallsat for the TROPICS tropical-storm mission",
+    "for_line": "A test satellite that tried out the whole TROPICS system in orbit before the constellation launched, then kept measuring storm temperature and moisture.",
+    "uses": [
+      "tropical-cyclone monitoring",
+      "temperature and moisture profiles",
+      "testing the TROPICS system"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2023-12-17",
+    "data_stopped": "2023-12-17"
   },
   {
     "id": "tropics-03",
@@ -4448,18 +6775,29 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2023-05-26",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/datacollection/TROPICS03BRTTL1B_1.0.html",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "retired",
     "statusLine": "Powered down as planned on 12 November 2025, together with TROPICS-05, and re-entered the atmosphere on 11 December 2025.",
-    "endLine": "Data stopped on 11 November 2025.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Flew about 550 km up, in an orbit tilted about 33° to the equator; it re-entered in 2025.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Flew about 550 km up, in an orbit tilted about 33° to the equator.",
     "owner": "NASA",
     "operator": "NASA, with MIT Lincoln Laboratory leading the mission",
-    "endDate": "2025-11-11"
+    "type_line": "Small microwave satellite for tropical storms",
+    "for_line": "One of four small satellites that together measured the temperature, moisture and rain inside tropical storms about once an hour.",
+    "uses": [
+      "tropical-cyclone intensity",
+      "rain rates",
+      "temperature and humidity profiles"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2025-11-11",
+    "data_stopped": "2025-11-11"
   },
   {
     "id": "tropics-05",
@@ -4468,18 +6806,29 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2023-05-08",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/datacollection/TROPICS05BRTTL1B_0.2.html",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "retired",
     "statusLine": "Powered down as planned on 12 November 2025, together with TROPICS-03, and re-entered the atmosphere on 4 December 2025.",
-    "endLine": "Data stopped on 5 November 2025.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Flew about 550 km up, in an orbit tilted about 33° to the equator; it re-entered in 2025.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Flew about 550 km up, in an orbit tilted about 33° to the equator.",
     "owner": "NASA",
     "operator": "NASA, with MIT Lincoln Laboratory leading the mission",
-    "endDate": "2025-11-05"
+    "type_line": "Small microwave satellite for tropical storms",
+    "for_line": "One of four small satellites that together measured the temperature, moisture and rain inside tropical storms about once an hour.",
+    "uses": [
+      "tropical-cyclone intensity",
+      "rain rates",
+      "temperature and humidity profiles"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2025-11-05",
+    "data_stopped": "2025-11-05"
   },
   {
     "id": "tropics-06",
@@ -4488,18 +6837,29 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2023-05-08",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/datacollection/TROPICS06BRTTL1B_1.0.html",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "retired",
-    "statusLine": "Its payload failed on 15 March 2025, after about 21 months of data; it re-entered the atmosphere on 25 October 2025.",
-    "endLine": "Data stopped on 15 March 2025.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Flew about 550 km up, in an orbit tilted about 33° to the equator; it re-entered in 2025.",
+    "statusLine": "Its payload failed after about 21 months of data; it re-entered the atmosphere on 25 October 2025.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Flew about 550 km up, in an orbit tilted about 33° to the equator.",
     "owner": "NASA",
     "operator": "NASA, with MIT Lincoln Laboratory leading the mission",
-    "endDate": "2025-03-15"
+    "type_line": "Small microwave satellite for tropical storms",
+    "for_line": "One of four small satellites that together measured the temperature, moisture and rain inside tropical storms about once an hour.",
+    "uses": [
+      "tropical-cyclone intensity",
+      "rain rates",
+      "temperature and humidity profiles"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2025-03-15",
+    "data_stopped": "2025-03-15"
   },
   {
     "id": "tropics-07",
@@ -4508,18 +6868,29 @@ export const RETIRED = [
     "family": "microwave",
     "launched": "2023-05-26",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://disc.gsfc.nasa.gov/datacollection/TROPICS07BRTTL1B_0.2.html",
-      "label": "disc.gsfc.nasa.gov"
+      "label": "NASA GES DISC"
     },
     "statusLabel": "retired",
-    "statusLine": "A fault stopped its science data on 1 August 2023, about six weeks after they began; it re-entered the atmosphere on 5 September 2025.",
-    "endLine": "Data stopped on 1 August 2023.",
-    "accessLine": "Free with an account at NASA Earthdata.",
-    "orbitLine": "Flew about 550 km up, in an orbit tilted about 33° to the equator; it re-entered in 2025.",
+    "statusLine": "A fault stopped its science data about six weeks after they began; it re-entered the atmosphere on 5 September 2025.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
+    "orbitLine": "Flew about 550 km up, in an orbit tilted about 33° to the equator.",
     "owner": "NASA",
     "operator": "NASA, with MIT Lincoln Laboratory leading the mission",
-    "endDate": "2023-08-01"
+    "type_line": "Small microwave satellite for tropical storms",
+    "for_line": "One of the four TROPICS small satellites built to measure temperature, moisture and rain inside tropical storms; it returned data for only about six weeks in mid-2023.",
+    "uses": [
+      "tropical-cyclone intensity",
+      "rain rates",
+      "temperature and humidity profiles"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2023-08-01",
+    "data_stopped": "2023-08-01"
   },
   {
     "id": "methanesat",
@@ -4528,18 +6899,29 @@ export const RETIRED = [
     "family": "air",
     "launched": "2024-03-04",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://www.methanesat.org/data/",
-      "label": "methanesat.org"
+      "label": "MethaneSAT data portal"
     },
     "statusLabel": "retired",
-    "statusLine": "Lost: contact failed on 20 June 2025 and the satellite lost power. Its data from May 2024 to mid-June 2025 are available as a public preview on Google Earth Engine and Google Cloud.",
-    "endLine": "Data stopped on 20 June 2025, when contact was lost.",
-    "accessLine": "Free on request for research and non-commercial users, but MethaneSAT decides who gets access and the raw maps may not be passed on; commercial users pay for Earth Engine, and Google Cloud downloads carry egress fees. Its web viewer is open to all.",
+    "statusLine": "Lost: contact failed and the satellite lost power. Its data from May 2024 to mid-June 2025 are a public preview on Google Earth Engine and Google Cloud.",
+    "accessLine": "On request, for research and non-commercial users; MethaneSAT decides who gets access and the raw maps may not be passed on. Commercial users pay for Earth Engine, and Google Cloud downloads carry egress fees. Its web viewer is open to all.",
     "orbitLine": "Flew a sun-synchronous orbit about 590 km up, crossing the equator in the early afternoon, heading south.",
     "owner": "MethaneSAT LLC, a subsidiary of the Environmental Defense Fund",
     "operator": "MethaneSAT LLC",
-    "endDate": "2025-06-20"
+    "type_line": "Methane-mapping satellite",
+    "for_line": "Measured methane emissions over oil and gas regions, including many small dispersed sources.",
+    "uses": [
+      "methane concentration maps",
+      "emissions from dispersed sources",
+      "oil and gas basins"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2025-06-20",
+    "data_stopped": "2025-06-20"
   },
   {
     "id": "metop-a",
@@ -4548,18 +6930,30 @@ export const RETIRED = [
     "family": "air",
     "launched": "2006-10-19",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://data.eumetsat.int/",
-      "label": "data.eumetsat.int"
+      "label": "EUMETSAT Data Store"
     },
     "statusLabel": "retired",
     "statusLine": "Retired on 30 November 2021 after 15 years of service; its orbit was lowered at the end of 2021, and it still circles Earth, between 519 and 763 km up.",
-    "endLine": "Data stopped on 15 November 2021.",
-    "accessLine": "Free with an account at the EUMETSAT Data Store.",
     "orbitLine": "Flew a sun-synchronous orbit about 827 km up, crossing the equator at 09:30 local time heading south, until its crossing time drifted earlier after 2017.",
     "owner": "EUMETSAT, with ESA, CNES and NOAA as development partners",
     "operator": "EUMETSAT",
-    "endDate": "2021-11-30"
+    "type_line": "Polar-orbiting weather satellite in the mid-morning orbit",
+    "for_line": "Its fifteen-year record holds global ozone and trace-gas maps alongside weather soundings.",
+    "uses": [
+      "temperature and humidity profiles",
+      "sea-surface winds",
+      "ozone and trace gases",
+      "clouds, ice and land",
+      "long climate records"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2021-11-30",
+    "data_stopped": "2021-11-15"
   },
   {
     "id": "odin",
@@ -4568,18 +6962,31 @@ export const RETIRED = [
     "family": "air",
     "launched": "2001-02-20",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://research-groups.usask.ca/osiris/data-products.php",
-      "label": "research-groups.usask.ca"
+      "label": "University of Saskatchewan: OSIRIS data"
     },
     "statusLabel": "retired",
-    "statusLine": "Ended on 30 April 2026 after 25 years and re-entered the atmosphere on 3 August 2026.",
-    "endLine": "Data stopped on 30 April 2026.",
-    "accessLine": "Free, no account: its OSIRIS data from the University of Saskatchewan, with a shared login printed on the data page.",
-    "orbitLine": "Flew a sun-synchronous orbit that started about 610 km up and had sunk to about 450 km by 2025, crossing the equator at 18:00 local time heading north; it re-entered in 2026.",
+    "statusLine": "Ended after 25 years and re-entered the atmosphere on 3 August 2026.",
+    "accessLine": "Its OSIRIS data, with a shared login printed on the data page.",
+    "orbitLine": "Flew a sun-synchronous orbit that started about 610 km up and had sunk to about 450 km by 2025, crossing the equator at 18:00 local time heading north.",
     "owner": "Sweden, with Canada, France and Finland; ESA supported it",
     "operator": "Swedish Space Corporation (SSC)",
-    "endDate": "2026-04-30"
+    "type_line": "Atmospheric-chemistry satellite",
+    "for_line": "Measured ozone and other chemistry of the stratosphere and mesosphere from 2001 to 2026, building 25-year records of ozone, aerosol and nitrogen dioxide profiles; it also made astronomical observations.",
+    "uses": [
+      "stratospheric ozone trends",
+      "volcanic and smoke aerosol",
+      "nitrogen dioxide",
+      "noctilucent clouds",
+      "merged ozone records"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
+    "endDate": "2026-04-30",
+    "data_stopped": "2026-04-30"
   },
   {
     "id": "aeolus",
@@ -4588,14 +6995,27 @@ export const RETIRED = [
     "family": "laser",
     "launched": "2018-08-22",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "statusLabel": "retired",
     "statusLine": "Retired on 30 April 2023 and guided down in the first assisted re-entry of its kind; it re-entered above Antarctica on 28 July 2023.",
-    "endLine": "Data stopped on 5 July 2023, at the end of its end-of-life tests.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms. Registration needs an institutional e-mail address.",
-    "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 320 km up, crossing the equator at 06:00 local time heading south; it re-entered in 2023.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms. Registration needs an institutional e-mail address.",
+    "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 320 km up, crossing the equator at 06:00 local time heading south.",
     "owner": "ESA",
     "operator": "ESA",
-    "endDate": "2023-04-30"
+    "type_line": "Wind lidar satellite",
+    "for_line": "Its laser measured winds from the ground up to 30 km altitude around the globe, improving weather forecasts, from 2018 to 2023.",
+    "uses": [
+      "wind profiles for forecasts",
+      "atmospheric dynamics",
+      "cloud and aerosol layers",
+      "dust, smoke and volcanic ash",
+      "climate model checks"
+    ],
+    "look": "right",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2023-04-30",
+    "data_stopped": "2023-07-05"
   },
   {
     "id": "calipso",
@@ -4604,18 +7024,31 @@ export const RETIRED = [
     "family": "laser",
     "launched": "2006-04-28",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://www.earthdata.nasa.gov/data/platforms/space-based-platforms/calipso",
-      "label": "earthdata.nasa.gov"
+      "label": "NASA Earthdata: CALIPSO"
     },
     "statusLabel": "retired",
     "statusLine": "NASA and CNES declared the mission over on 1 August 2023, after its fuel ran out and its power margins shrank; the platform was passivated on 15 December 2023.",
-    "endLine": "Data stopped on 30 June 2023.",
-    "accessLine": "Free with an account at NASA Earthdata; a copy is also kept by France's AERIS/ICARE data centre.",
+    "accessLine": "Sign in with a NASA Earthdata login. A copy is also kept by France's AERIS/ICARE data centre.",
     "orbitLine": "Flew a sun-synchronous orbit about 705 km up in the A-Train satellite formation until 2018, then about 688 km, crossing the equator in the early afternoon, heading north.",
     "owner": "NASA and CNES",
     "operator": "CNES and NASA, jointly",
-    "endDate": "2023-06-30"
+    "type_line": "Cloud and aerosol lidar satellite",
+    "for_line": "Its laser measured the height and type of clouds and airborne particles such as dust, smoke and volcanic ash from 2006 to 2023.",
+    "uses": [
+      "height of cloud and aerosol layers",
+      "aerosol type",
+      "volcanic ash height for aviation",
+      "polar stratospheric clouds",
+      "plankton below the ocean surface"
+    ],
+    "look": "down",
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2023-06-30",
+    "data_stopped": "2023-06-30"
   },
   {
     "id": "icesat",
@@ -4624,18 +7057,30 @@ export const RETIRED = [
     "family": "laser",
     "launched": "2003-01-13",
     "access": "registration",
+    "access_badge": "Free, with an account",
     "data": {
       "url": "https://nsidc.org/data/icesat",
-      "label": "nsidc.org"
+      "label": "NASA NSIDC DAAC"
     },
     "statusLabel": "retired",
     "statusLine": "The science mission ended in February 2010 when the last of its three lasers failed; it was decommissioned on 14 August 2010 and re-entered on 30 August 2010.",
-    "endLine": "Laser data stopped on 11 October 2009.",
-    "accessLine": "Free with an account at NASA Earthdata.",
+    "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Flew about 600 km up, in an orbit tilted 94° to the equator that was not sun-synchronous.",
     "owner": "NASA",
     "operator": "NASA's Goddard Space Flight Center",
-    "endDate": "2009-10-11"
+    "type_line": "Laser altimetry satellite",
+    "for_line": "Its laser measured the height of ice sheets, sea ice, land and vegetation, and of cloud and aerosol layers, from 2003 to 2009.",
+    "uses": [
+      "ice-sheet and glacier height",
+      "sea-ice height",
+      "cloud and aerosol layer heights",
+      "land and vegetation height"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2009-10-11",
+    "data_stopped": "2009-10-11"
   },
   {
     "id": "champ",
@@ -4644,18 +7089,29 @@ export const RETIRED = [
     "family": "gravity",
     "launched": "2000-07-15",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://isdc-data.gfz.de/champ/",
-      "label": "isdc-data.gfz.de"
+      "label": "GFZ ISDC"
     },
     "statusLabel": "retired",
-    "statusLine": "The mission ended on 19 September 2010 after 58,277 orbits, when air drag brought it down into the ocean; its GPS atmosphere profiling had ended in October 2008.",
-    "endLine": "Data stopped on 19 September 2010.",
-    "accessLine": "Free, no account: GFZ's ISDC archive.",
-    "orbitLine": "Flew a near-polar orbit tilted 87° to the equator, starting near 470 km and sinking with air drag until it re-entered in 2010.",
+    "statusLine": "The mission ended after 58,277 orbits, when air drag brought it down into the ocean; its GPS atmosphere profiling had ended in October 2008.",
+    "orbitLine": "Flew a near-polar orbit tilted 87° to the equator, starting near 470 km and sinking with air drag.",
     "owner": "Germany: GFZ managed the mission, with DLR as the space agency",
     "operator": "GFZ (German Research Centre for Geosciences)",
-    "endDate": "2010-09-19"
+    "type_line": "Gravity and magnetic-field satellite",
+    "for_line": "Measured Earth's gravity and magnetic fields from a low orbit for ten years and profiled the atmosphere using GPS signals.",
+    "uses": [
+      "Earth's gravity field",
+      "Earth's magnetic field",
+      "temperature and humidity profiles for weather prediction",
+      "the ionosphere and space weather"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2010-09-19",
+    "data_stopped": "2010-09-19"
   },
   {
     "id": "goce",
@@ -4664,18 +7120,32 @@ export const RETIRED = [
     "family": "gravity",
     "launched": "2009-03-17",
     "access": "conditions",
+    "access_badge": "Free, with conditions",
     "data": {
       "url": "https://earth.esa.int/eogateway/missions/goce/data",
-      "label": "earth.esa.int"
+      "label": "ESA Earth Online"
     },
     "statusLabel": "retired",
-    "statusLine": "Ran out of fuel on 21 October 2013, ending the mission, and re-entered the atmosphere on 11 November 2013.",
-    "endLine": "Data stopped on 21 October 2013.",
-    "accessLine": "Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
-    "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 263 km up, crossing the equator at 18:00 local time heading north; it re-entered in 2013.",
+    "statusLine": "Ran out of fuel, ending the mission, and re-entered the atmosphere on 11 November 2013.",
+    "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
+    "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 263 km up, crossing the equator at 18:00 local time heading north.",
     "owner": "ESA",
     "operator": "ESA",
-    "endDate": "2013-10-21"
+    "type_line": "Gravity-gradiometer satellite",
+    "for_line": "Mapped Earth's gravity field and geoid in fine detail, giving the reference surface needed to measure ocean currents and heights.",
+    "uses": [
+      "the geoid",
+      "ocean currents",
+      "Earth's interior structure",
+      "a global height reference",
+      "polar ice-sheet thickness",
+      "upper-atmosphere density and winds"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2013-10-21",
+    "data_stopped": "2013-10-21"
   },
   {
     "id": "grace-1",
@@ -4684,18 +7154,30 @@ export const RETIRED = [
     "family": "gravity",
     "launched": "2002-03-17",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://isdc.gfz.de/grace-isdc/",
-      "label": "isdc.gfz.de"
+      "label": "GFZ ISDC"
     },
     "statusLabel": "retired",
     "statusLine": "The mission ended in October 2017 because of battery problems and fuel running out; GRACE-1 re-entered the atmosphere on 10 March 2018.",
-    "endLine": "Science data stopped in June 2017; 29 June 2017 is the last day in the final monthly gravity fields.",
-    "accessLine": "Free, no account: GFZ's ISDC archive; also from NASA with a free Earthdata account.",
+    "accessLine": "Also from NASA PO.DAAC, with a NASA Earthdata login.",
     "orbitLine": "Flew a near-polar orbit tilted 89° to the equator, about 485 km up at launch and sinking to about 337 km by 2017, about 220 km from its twin.",
     "owner": "NASA and Germany's DLR",
     "operator": "DLR's German Space Operations Center, with JPL managing the project",
-    "endDate": "2017-10-27"
+    "type_line": "One of a pair of gravity-measuring satellites",
+    "for_line": "Together with its twin, measured month-to-month changes in Earth's gravity, which show where water and ice gained or lost mass.",
+    "uses": [
+      "water stored on land, including groundwater",
+      "ice loss in Greenland and Antarctica",
+      "ocean bottom pressure and sea level",
+      "Earth's changing gravity field"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2017-10-27",
+    "data_stopped": "2017-06-29"
   },
   {
     "id": "grace-2",
@@ -4704,18 +7186,30 @@ export const RETIRED = [
     "family": "gravity",
     "launched": "2002-03-17",
     "access": "open",
+    "access_badge": "Free, no account",
     "data": {
       "url": "https://isdc.gfz.de/grace-isdc/",
-      "label": "isdc.gfz.de"
+      "label": "GFZ ISDC"
     },
     "statusLabel": "retired",
     "statusLine": "The mission ended in October 2017 because of battery problems and fuel running out; GRACE-2 re-entered the atmosphere on 24 December 2017, before its twin.",
-    "endLine": "Science data stopped in June 2017; 29 June 2017 is the last day in the final monthly gravity fields.",
-    "accessLine": "Free, no account: GFZ's ISDC archive; also from NASA with a free Earthdata account.",
+    "accessLine": "Also from NASA PO.DAAC, with a NASA Earthdata login.",
     "orbitLine": "Flew a near-polar orbit tilted 89° to the equator, about 485 km up at launch and sinking to about 337 km by 2017, about 220 km from its twin.",
     "owner": "NASA and Germany's DLR",
     "operator": "DLR's German Space Operations Center, with JPL managing the project",
-    "endDate": "2017-10-27"
+    "type_line": "One of a pair of gravity-measuring satellites",
+    "for_line": "Together with its twin, measured month-to-month changes in Earth's gravity, which show where water and ice gained or lost mass.",
+    "uses": [
+      "water stored on land, including groundwater",
+      "ice loss in Greenland and Antarctica",
+      "ocean bottom pressure and sea level",
+      "Earth's changing gravity field"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2017-10-27",
+    "data_stopped": "2017-06-29"
   },
   {
     "id": "orsted",
@@ -4724,14 +7218,28 @@ export const RETIRED = [
     "family": "gravity",
     "launched": "1999-02-23",
     "access": "open",
+    "access_badge": "Free, no account",
+    "data": {
+      "url": "ftp://ftp.space.dtu.dk/data/magnetic-satellites/Oersted/",
+      "label": "DTU Space FTP archive"
+    },
     "statusLabel": "retired",
     "statusLine": "Regular operations stopped in January 2014, with occasional contact until November 2014; it is still in orbit.",
-    "endLine": "The last archived data are from 25 June 2013.",
-    "accessLine": "Free, no account: DTU Space's anonymous FTP archive.",
     "orbitLine": "Flies a near-polar orbit tilted 96.5° to the equator, now 627 by 812 km up; it is not sun-synchronous.",
     "owner": "Denmark, with France's CNES",
     "operator": "Terma A/S ran its control centre in Denmark; the Danish Meteorological Institute received and processed the data",
-    "endDate": "2014-01"
+    "type_line": "Magnetic-field satellite",
+    "for_line": "Mapped Earth's magnetic field from 1999 to early 2014, filling the gap left after NASA's Magsat of 1979-80; from about 2005 it could measure only the field's strength, not its direction.",
+    "uses": [
+      "mapping Earth's magnetic field",
+      "space weather",
+      "the field from Earth's interior"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "endDate": "2014-01",
+    "data_stopped": "2013-06-25"
   }
 ];
 
@@ -4743,13 +7251,25 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "light",
     "launched": "2026-07-07",
+    "access_badge": null,
     "statusLabel": "commissioning",
     "statusLine": "Launched on 7 July 2026 and in initial operations, due to finish within 2026; its full mission starts in 2027.",
     "endLine": "No end date announced; expected to last until December 2031.",
     "accessLine": "Not released yet. From 2027 only basic products, such as surface reflectance and vegetation indices, are to be free; a wider portal is planned from 2028.",
     "orbitLine": "Sun-synchronous, about 890 km up, crossing the equator at about 10:52 local time, heading north.",
     "owner": "Republic of Korea: the Ministry of Science and ICT and KASA, with the Rural Development Administration and the Korea Forest Service",
-    "operator": "KASA's National Satellite Operation Center, after initial operations"
+    "operator": "KASA's National Satellite Operation Center, after initial operations",
+    "type_line": "Agriculture and forestry imaging satellite",
+    "for_line": "Will photograph Korea's farmland and forests every three days at 5-metre detail to check crops, forecast harvests, watch reservoirs and assess disasters.",
+    "uses": [
+      "farmland surveys",
+      "crop area and growth forecasts",
+      "reservoir and soil-moisture monitoring",
+      "flood and wildfire damage"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true
   },
   {
     "id": "clarreo-pathfinder",
@@ -4757,13 +7277,24 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "light",
     "launched": "2026-05-15",
+    "access_badge": null,
     "statusLabel": "commissioning",
     "statusLine": "Launched on 15 May 2026 and in its first phase of commissioning, with science and instrument tests over several months; no data are public yet.",
     "endLine": "No end date announced; expected to last until January 2028.",
-    "accessLine": "Not released yet; NASA will release the data after checkout, free with an account at NASA Earthdata.",
+    "accessLine": "Not released yet; NASA will release the data after checkout, with a NASA Earthdata login.",
     "orbitLine": "On the International Space Station, about 420 km up, 51.6° to the equator.",
     "owner": "NASA",
     "operator": "NASA",
+    "type_line": "Calibration spectrometer on the International Space Station",
+    "for_line": "A calibration reference: measures reflected sunlight so accurately that other satellites can be cross-calibrated against it.",
+    "uses": [
+      "cross-calibrating other satellites",
+      "long-term changes in sunlight reflected by Earth",
+      "benchmark climate records"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "host": "International Space Station"
   },
   {
@@ -4772,13 +7303,24 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "light",
     "launched": "2026-09-15",
+    "access_badge": null,
     "statusLabel": "commissioning",
     "statusLine": "Launched on 15 September 2026 and in commissioning; only test products exist, for authorised users on request. Its instrument is expected in service from about January 2027.",
     "endLine": "No end date announced; ESA designed it for a 3.5-year mission.",
-    "accessLine": "Not released yet. Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
+    "accessLine": "Not released yet. It will need an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "Sun-synchronous, about 814 km up, crossing the equator at 10:00 local time heading south, in tandem with Sentinel-3A.",
     "owner": "ESA",
-    "operator": "ESA"
+    "operator": "ESA",
+    "type_line": "Vegetation-fluorescence research satellite, one of ESA's Earth Explorers",
+    "for_line": "Will measure the faint glow plants give off while photosynthesising, to show how well vegetation works and when it is stressed.",
+    "uses": [
+      "plant health and photosynthesis",
+      "ecosystem productivity",
+      "vegetation stress from drought and climate change"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true
   },
   {
     "id": "fy-4c",
@@ -4786,13 +7328,24 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "light",
     "launched": "2025-12-26",
+    "access_badge": null,
     "statusLabel": "commissioning",
     "statusLine": "Still in testing: the public can get only sample datasets, by an emailed application that China's National Satellite Meteorological Center must approve.",
     "endLine": "No end date announced; expected to last until 2033 or later.",
-    "accessLine": "Free, but so far only sample datasets, sent after an emailed application is approved by China's National Satellite Meteorological Center.",
+    "accessLine": "So far only sample datasets, sent after an emailed application is approved by China's National Satellite Meteorological Center.",
     "orbitLine": "Fixed over the equator at 133° E, about 35,800 km up.",
     "owner": "China Meteorological Administration",
-    "operator": "National Satellite Meteorological Center of the China Meteorological Administration"
+    "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Will image the Earth disc below 133° E every 10 minutes and measure temperature and humidity at different heights, once its data are released.",
+    "uses": [
+      "clouds, rain and lightning",
+      "temperature and humidity in three dimensions",
+      "ionosphere and solar activity"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false
   },
   {
     "id": "mtg-i2",
@@ -4800,13 +7353,24 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "light",
     "launched": "2026-08-27",
+    "access_badge": null,
     "statusLabel": "commissioning",
     "statusLine": "Launched on 27 August 2026 and now being tested at 3.5° E; its data are not yet released. It is due to take over the rapid-scan service at 9.5° E from Meteosat-11 in late 2027, a date not yet confirmed.",
     "endLine": "No end date announced; expected to last until 2037 or later.",
-    "accessLine": "Not released yet. It will be free from the EUMETSAT Data Store with an account; hourly images and derived products will be open to all, but the full-rate original data may not be passed on, and data under an hour old will be free only for personal, educational and research use.",
+    "accessLine": "Not released yet. It will need a EUMETSAT Data Store account; hourly images and derived products will be open to all, but the full-rate original data may not be passed on, and data under an hour old will be free only for personal, educational and research use.",
     "orbitLine": "Fixed over the equator at 3.5° E while being tested, about 35,800 km up; it will move to 9.5° E.",
     "owner": "EUMETSAT, developed with ESA",
-    "operator": "EUMETSAT"
+    "operator": "EUMETSAT",
+    "type_line": "Geostationary weather satellite of the Meteosat Third Generation, to be renamed Meteosat-14",
+    "for_line": "Will re-image Europe every 2.5 minutes for storm warnings once commissioned.",
+    "uses": [
+      "severe-storm warnings",
+      "lightning",
+      "fire and pollution tracking"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false
   },
   {
     "id": "sentinel-3c",
@@ -4814,13 +7378,27 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "light",
     "launched": "2026-09-15",
+    "access_badge": null,
     "statusLabel": "commissioning",
     "statusLine": "Launched on 15 September 2026 and in several months of commissioning and calibration; its data are not yet released. It will fly alongside Sentinel-3A and 3B before taking over from Sentinel-3A.",
     "endLine": "No end date announced; expected to last until October 2036.",
-    "accessLine": "Not released yet; it will be free with an account at the Copernicus Data Space Ecosystem or EUMETSAT.",
+    "accessLine": "Not released yet; it will need an account at the Copernicus Data Space Ecosystem or EUMETSAT.",
     "orbitLine": "Sun-synchronous, about 808 km up, crossing the equator at 10:00 local time, heading south.",
-    "owner": "European Union (Copernicus programme)",
-    "operator": "ESA during commissioning, then EUMETSAT with ESA"
+    "owner": "ESA, the European Commission and EUMETSAT (Copernicus programme)",
+    "operator": "ESA during commissioning, then EUMETSAT with ESA",
+    "type_line": "Ocean and land colour and temperature satellite",
+    "for_line": "Will continue measuring the colour and temperature of oceans and land every day or two, and later replace Sentinel-3A.",
+    "uses": [
+      "ocean colour and water quality",
+      "vegetation state",
+      "land and sea surface temperature",
+      "active fires",
+      "sea ice",
+      "clouds and air quality"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true
   },
   {
     "id": "uvsq-sat-ng",
@@ -4828,13 +7406,24 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "light",
     "launched": "2025-03-15",
+    "access_badge": null,
     "statusLabel": "commissioning",
     "statusLine": "No data are public yet: the LATMOS data portal describes it but offers datasets only for the earlier UVSQ-SAT.",
     "endLine": "No end date announced; expected to last until March 2030.",
     "accessLine": "Not public yet, but you can ask LATMOS for data.",
     "orbitLine": "Sun-synchronous, about 580 km up, crossing the equator at about 10:14 local time, heading north.",
     "owner": "LATMOS, University of Versailles Saint-Quentin (France)",
-    "operator": "LATMOS, University of Versailles Saint-Quentin"
+    "operator": "LATMOS, University of Versailles Saint-Quentin",
+    "type_line": "Radiation-budget and greenhouse-gas CubeSat",
+    "for_line": "A small pathfinder to measure Earth's outgoing energy and greenhouse gases.",
+    "uses": [
+      "Earth's outgoing energy",
+      "carbon dioxide",
+      "methane"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false
   },
   {
     "id": "3mi",
@@ -4842,13 +7431,24 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "air",
     "launched": "2025-08-13",
+    "access_badge": null,
     "statusLabel": "commissioning",
-    "statusLine": "Not yet public: a first release was scheduled for 22 September 2026 but had not appeared by 2 October 2026.",
+    "statusLine": "Not yet public: a first release planned for 22 September 2026 has not appeared.",
     "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
-    "accessLine": "Not released yet; it will be free from the EUMETSAT Data Store with an account, but the original data may not be passed on.",
+    "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, and the original data may not be passed on.",
     "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
     "owner": "EUMETSAT, with the instrument provided by ESA",
     "operator": "EUMETSAT",
+    "type_line": "Multi-angle imager for aerosols and clouds, measuring polarised light, on the polar weather satellite Metop-SGA1",
+    "for_line": "Will measure aerosols and thin clouds by viewing each spot from many angles and in polarised light, once a day in daylight.",
+    "uses": [
+      "aerosols",
+      "thin clouds",
+      "daily daylight views of clouds and aerosols"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "host": "Metop-SGA1"
   },
   {
@@ -4857,13 +7457,26 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "air",
     "launched": "2025-07-01",
+    "access_badge": null,
     "statusLabel": "commissioning",
     "statusLine": "Its first data go only to calibration and validation teams. Data for all users are due in the second quarter of 2027 at the earliest.",
     "endLine": "No end date announced; its host satellite is expected to last until 2036 or later.",
-    "accessLine": "Not released yet; it will be free with an account at EUMETSAT, under the Copernicus data policy.",
+    "accessLine": "Not released yet; it will need a EUMETSAT account, under the Copernicus data policy.",
     "orbitLine": "On MTG-S1, fixed over the equator at 0° longitude, about 35,800 km up.",
-    "owner": "European Union (Copernicus programme)",
+    "owner": "ESA, the European Commission and EUMETSAT (Copernicus programme)",
     "operator": "EUMETSAT, taking over from ESA",
+    "type_line": "Air-quality spectrometer carried on the geostationary weather satellite MTG-S1",
+    "for_line": "Will map ozone, nitrogen dioxide, sulphur dioxide, formaldehyde and aerosols over Europe every daylight hour.",
+    "uses": [
+      "nitrogen dioxide",
+      "ozone",
+      "sulphur dioxide",
+      "formaldehyde",
+      "aerosols and cloud height"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true,
     "host": "MTG-S1"
   },
   {
@@ -4872,13 +7485,26 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "air",
     "launched": "2025-08-13",
+    "access_badge": null,
     "statusLabel": "commissioning",
-    "statusLine": "Not yet public: a first release was scheduled for 24 September 2026 but had not appeared by 2 October 2026. Routine data are planned from the second quarter of 2027.",
+    "statusLine": "Not yet public: a first release planned for 24 September 2026 has not appeared. Routine data are planned from the second quarter of 2027.",
     "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
-    "accessLine": "Not released yet; it will be free with an account at the EUMETSAT Data Store, for any use with credit.",
+    "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, for any use with credit.",
     "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
     "owner": "EUMETSAT, with CNES responsible for the instrument",
     "operator": "EUMETSAT",
+    "type_line": "Infrared sounder for temperature, humidity and trace gases, on the polar weather satellite Metop-SGA1",
+    "for_line": "Will measure temperature and humidity through the atmosphere and gases such as ozone, methane and carbon monoxide, mainly for weather forecasts.",
+    "uses": [
+      "temperature and humidity profiles",
+      "ozone",
+      "methane",
+      "carbon monoxide",
+      "weather forecasts"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "host": "Metop-SGA1"
   },
   {
@@ -4887,13 +7513,24 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "air",
     "launched": "2025-07-26",
-    "statusLabel": "commissioning",
-    "statusLine": "Launched on 26 July 2025, with first data on 28 August 2025, but no data are public yet: routine release depends on the satellite reaching acceptable performance.",
+    "access_badge": null,
+    "statusLabel": "operating",
+    "statusLine": "In operation, CNES says, but no data are public yet: ice on its detectors delayed calibration, and CNES plans partial products and samples in the first quarter of 2027 and full products in mid-2028.",
     "endLine": "No end date announced; CNES gives it a 5-year lifetime, to about 2030.",
     "accessLine": "Not released yet; it will be free for any purpose, with credit, from the AERIS MicroCarb portal, with an AERIS account or an ORCID or eduGAIN login.",
     "orbitLine": "Sun-synchronous, about 650 km up, crossing the equator at 10:30 local time, heading south.",
     "owner": "CNES (France)",
-    "operator": "CNES, with EUMETSAT processing and AERIS distributing the data"
+    "operator": "CNES, with EUMETSAT processing and AERIS distributing the data",
+    "type_line": "Carbon-dioxide satellite",
+    "for_line": "Measures carbon dioxide in the air worldwide, to about 1 part per million, to show where it is released and absorbed.",
+    "uses": [
+      "carbon dioxide sources and sinks",
+      "city-scale carbon dioxide",
+      "global carbon dioxide maps"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": true
   },
   {
     "id": "sentinel-5a",
@@ -4901,56 +7538,42 @@ export const UPCOMING = [
     "list": "upcoming",
     "family": "air",
     "launched": "2025-08-13",
+    "access_badge": null,
     "statusLabel": "commissioning",
     "statusLine": "Not yet public. A first, pre-operational data release is planned for April 2027, and routine data from the third quarter of 2027.",
     "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
-    "accessLine": "Not released yet; it will be free with an account at the EUMETSAT Data Store, under the Copernicus data policy.",
+    "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, under the Copernicus data policy.",
     "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
-    "owner": "European Union (Copernicus programme), developed by ESA",
+    "owner": "ESA, the European Commission and EUMETSAT (Copernicus programme)",
     "operator": "EUMETSAT",
+    "type_line": "Copernicus air-quality spectrometer on the polar weather satellite Metop-SGA1",
+    "for_line": "Will map air pollutants and trace gases such as nitrogen dioxide, ozone, sulphur dioxide, methane and carbon monoxide worldwide every day.",
+    "uses": [
+      "nitrogen dioxide",
+      "ozone",
+      "sulphur dioxide",
+      "methane",
+      "carbon monoxide"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
     "host": "Metop-SGA1"
-  },
-  {
-    "id": "hydrognss-1",
-    "name": "HydroGNSS-1",
-    "list": "upcoming",
-    "family": "gravity",
-    "launched": "2025-11-28",
-    "statusLabel": "commissioning",
-    "statusLine": "Launched on 28 November 2025 with its twin, the two 180° apart in the same orbit, and still in commissioning; no data have been released yet.",
-    "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Not released yet. Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
-    "orbitLine": "Sun-synchronous, about 530 km up, crossing the equator at about 10:14 local time, heading south.",
-    "owner": "ESA, with the UK Space Agency; built by SSTL",
-    "operator": "ESA and SSTL"
-  },
-  {
-    "id": "hydrognss-2",
-    "name": "HydroGNSS-2",
-    "list": "upcoming",
-    "family": "gravity",
-    "launched": "2025-11-28",
-    "statusLabel": "commissioning",
-    "statusLine": "Launched on 28 November 2025 with its twin, the two 180° apart in the same orbit, and still in commissioning; no data have been released yet.",
-    "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Not released yet. Free with an ESA account, but only for your own research and applications; anyone you pass the data to must accept ESA's terms.",
-    "orbitLine": "Sun-synchronous, about 530 km up, crossing the equator at about 10:14 local time, heading south.",
-    "owner": "ESA, with the UK Space Agency; built by SSTL",
-    "operator": "ESA and SSTL"
   }
 ];
 
 export const INVENTORY = {
   "built": "2026-10-02",
-  "sha256": "abbd89ec4eaf",
-  "entries": 192,
-  "sources": 1307,
-  "operating": 116,
-  "retired": 62,
-  "upcoming": 14,
+  "as_of": "2026-10-02",
+  "sha256": "3afd1797088c",
+  "entries": 196,
+  "sources": 1330,
+  "operating": 121,
+  "retired": 63,
+  "upcoming": 12,
   "reader": {
-    "entries": 192,
-    "sha256": "0ea9e6a96def"
+    "entries": 196,
+    "sha256": "a7b414a30b2c"
   }
 };
 
