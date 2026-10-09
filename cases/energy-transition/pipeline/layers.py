@@ -209,14 +209,21 @@ def build_solar() -> None:
                           "year": known["thnopr"], "lat": known["lat"], "lon": known["lon"], "source": "ESDM geoportal"})
     cirata = config.RAW / "osm" / "cirata.json"
     if cirata.exists():
-        els = json.loads(cirata.read_text()).get("elements", [])
-        pts = [(e.get("center") or {"lat": e.get("lat"), "lon": e.get("lon")}) for e in els]
-        pts = [p for p in pts if p.get("lat") is not None]
-        if pts:
-            known = pd.concat([known, pd.DataFrame([{"name": "Cirata floating solar", "mw": 145.0, "year": 2023,
-                                                     "lat": float(np.mean([p["lat"] for p in pts])),
-                                                     "lon": float(np.mean([p["lon"] for p in pts])),
-                                                     "source": "OpenStreetMap"}])], ignore_index=True)
+        # The floating plant is the solar feature named Cirata with the largest stated output; the search also
+        # returns the hydro dam (PLTA Cirata) and a small separate solar array (amendment A3: its feature only).
+        def mw(t: dict) -> float:
+            v = str(t.get("plant:output:electricity") or t.get("generator:output:electricity") or "")
+            num = "".join(ch for ch in v.split()[0] if ch.isdigit() or ch == ".") if v.split() else ""
+            return float(num) * (1000 if "GW" in v else 1) if num else 0.0
+        solar = [e for e in json.loads(cirata.read_text()).get("elements", [])
+                 if (e.get("tags", {}).get("plant:source") or e.get("tags", {}).get("generator:source")) == "solar"]
+        if solar:
+            e = max(solar, key=lambda x: mw(x.get("tags", {})))
+            c = e.get("center") or {"lat": e.get("lat"), "lon": e.get("lon")}
+            known = pd.concat([known, pd.DataFrame([{"name": "Cirata floating solar", "mw": mw(e["tags"]),
+                                                     "year": 2023, "lat": float(c["lat"]), "lon": float(c["lon"]),
+                                                     "source": f"OpenStreetMap ({e['type']} {e['id']})"}])],
+                              ignore_index=True)
     # points within 1 km of each other are one plant (D8)
     keep, rows = [], known.reset_index(drop=True)
     for i, r in rows.iterrows():
