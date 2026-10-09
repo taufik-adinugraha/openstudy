@@ -236,6 +236,26 @@ def g_t6(digest: str) -> None:
            "Night lights are not used to stand in for electricity use by province.", digest)
 
 
+def g_t7(digest: str) -> None:
+    th = TH["G-T7"]
+    known = pd.read_parquet(L / "solar_known.parquet")
+    tz = pd.read_parquet(L / "solar_tzsam.parquet")
+    rows = []
+    for k in known.itertuples():
+        d = [km(k.lat, k.lon, t.lat, t.lon) for t in tz.itertuples()]
+        near = min(d) if d else None
+        rows.append({"name": k.name, "mw": float(k.mw), "source": k.source, "nearest_km": near,
+                     "found": near is not None and near <= th["within_km"]})
+    n, found = len(rows), sum(r["found"] for r in rows)
+    if n < th["min_known"]:
+        outcome = "inconclusive"
+    else:
+        outcome = "passes" if found / n >= th["share"] else "fails"
+    _write("G-T7", outcome, {"known": n, "found": found, "share": found / n if n else None, "plants": rows,
+                             "tzsam_polygons": int(len(tz))},
+           "Satellite maps of solar farms are not used to count Indonesia's solar; official capacity is.", digest)
+
+
 def g_t8(digest: str) -> None:
     """The ranking survives other weights: rho of the equal-weight overall ranking with each of the five
     alternatives (definitions D10, amendment A2) is at least the threshold for every one."""
@@ -251,7 +271,7 @@ def g_t8(digest: str) -> None:
 
 
 CHECKS = {"G-T1": g_t1, "G-T2": g_t2, "G-T3": g_t3, "G-T4": g_t4, "G-T5": g_t5, "G-T6": g_t6,
-          "G-T8": g_t8}
+          "G-T7": g_t7, "G-T8": g_t8}
 BEFORE_INDEX = ("G-T1", "G-T2", "G-T3", "G-T4", "G-T5", "G-T6", "G-T7")
 
 if __name__ == "__main__":

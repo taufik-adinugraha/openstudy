@@ -95,7 +95,7 @@ def load_no2() -> None:
 def load_mines() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     rec = util.get_json(f"https://zenodo.org/api/records/{config.XU_MINES['zenodo']}",
-                        config.RAW / "mines" / "zenodo_record.json")
+                        config.RAW / "mines" / f"zenodo_{config.XU_MINES['zenodo']}.json")
     f = next(x for x in rec["files"] if x["key"] == config.XU_MINES["file"])
     z = util.download(f["links"]["self"], config.RAW / "mines" / config.XU_MINES["file"], headers=ZENODO_UA,
                       min_bytes=1_000_000)
@@ -109,7 +109,7 @@ def load_mines() -> None:
 def load_solar() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     rec = util.get_json(f"https://zenodo.org/api/records/{config.TZSAM['zenodo']}",
-                        config.RAW / "tzsam" / "zenodo_record.json")
+                        config.RAW / "tzsam" / f"zenodo_{config.TZSAM['zenodo']}.json")
     f = next(x for x in rec["files"] if x["key"] == config.TZSAM["file"])
     dest = util.download(f["links"]["self"], config.RAW / "tzsam" / config.TZSAM["file"], headers=ZENODO_UA,
                          min_bytes=1_000_000)

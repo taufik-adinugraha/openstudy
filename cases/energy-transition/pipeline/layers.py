@@ -180,6 +180,60 @@ def build_lights() -> None:
           f"({out['year'].min()}-{out['year'].max()})")
 
 
+# ── flares by province and year (D11) ─────────────────────────────────────────────────────────────────
+def build_flares() -> None:
+    f = pd.read_parquet(config.DATA / "satellite" / "flaring_indonesia.parquet")
+    f["year"] = pd.to_numeric(f["Year"], errors="coerce").astype(int)
+    f["volume_mcm"] = pd.to_numeric(f["Flaring Vol (million m3)"], errors="coerce")
+    sites = f.drop_duplicates("id")[["id", "lat", "lon", "Location"]].reset_index(drop=True)
+    sites["province_code"] = assign(sites["lat"].to_numpy(), sites["lon"].to_numpy(), provinces(), max_km=500)
+    if sites["province_code"].isna().any():
+        raise SystemExit(f"flare sites not placed: {sites[sites['province_code'].isna()]['id'].tolist()}")
+    f = f.merge(sites[["id", "province_code"]], on="id")
+    out = f.groupby(["province_code", "year"], as_index=False).agg(volume_mcm=("volume_mcm", "sum"),
+                                                                  n_sites=("id", "nunique"))
+    OUT.mkdir(parents=True, exist_ok=True)
+    out.to_parquet(OUT / "flares_province_annual.parquet", index=False)
+    sites.to_parquet(OUT / "flare_sites.parquet", index=False)
+    last = out[out["year"] == out["year"].max()]
+    print(f"  [flares] {len(sites)} sites in {out['province_code'].nunique()} provinces; "
+          f"{out['year'].max()}: {last['volume_mcm'].sum():,.0f} million m3")
+
+
+# ── solar farms: the known list (D16, A3) and TZ-SAM's polygons ────────────────────────────────────────
+def build_solar() -> None:
+    pp = pd.read_parquet(config.DATA / "trackers" / "geoportal_power_plants.parquet")
+    known = pp[(pp["jnspls"].astype(str).str.strip() == "PLTS") & (pd.to_numeric(pp["daya"], errors="coerce") >= 5)]
+    known = known[~known["namobj"].astype(str).str.strip().isin({"PLTS Gili Air", "PLTS Gili Meno"})]
+    known = pd.DataFrame({"name": known["namobj"].str.strip(), "mw": known["daya"].astype(float),
+                          "year": known["thnopr"], "lat": known["lat"], "lon": known["lon"], "source": "ESDM geoportal"})
+    cirata = config.RAW / "osm" / "cirata.json"
+    if cirata.exists():
+        els = json.loads(cirata.read_text()).get("elements", [])
+        pts = [(e.get("center") or {"lat": e.get("lat"), "lon": e.get("lon")}) for e in els]
+        pts = [p for p in pts if p.get("lat") is not None]
+        if pts:
+            known = pd.concat([known, pd.DataFrame([{"name": "Cirata floating solar", "mw": 145.0, "year": 2023,
+                                                     "lat": float(np.mean([p["lat"] for p in pts])),
+                                                     "lon": float(np.mean([p["lon"] for p in pts])),
+                                                     "source": "OpenStreetMap"}])], ignore_index=True)
+    # points within 1 km of each other are one plant (D8)
+    keep, rows = [], known.reset_index(drop=True)
+    for i, r in rows.iterrows():
+        if all(km(r.lat, r.lon, rows.lat[j], rows.lon[j]) > next(g for g in config.GATES if g["id"] == "G-T7")["threshold"]["within_km"] for j in keep):
+            keep.append(i)
+    known = rows.loc[keep].reset_index(drop=True)
+    known["province_code"] = assign(known["lat"].to_numpy(), known["lon"].to_numpy(), provinces())
+    tz = pd.read_parquet(config.DATA / "satellite" / "tzsam_indonesia.parquet")
+    tz = tz.rename(columns={"latitude": "lat", "longitude": "lon"})
+    tz["province_code"] = assign(tz["lat"].to_numpy(), tz["lon"].to_numpy(), provinces())
+    OUT.mkdir(parents=True, exist_ok=True)
+    known.to_parquet(OUT / "solar_known.parquet", index=False)
+    tz.to_parquet(OUT / "solar_tzsam.parquet", index=False)
+    print(f"  [solar] {len(known)} known farms of 5 MW or more (Cirata {'in' if cirata.exists() else 'out'}); "
+          f"{len(tz)} TZ-SAM polygons")
+
+
 def _later(name: str):
     def run() -> None:
         raise SystemExit(f"layer '{name}' is written once its inputs' layout is read on the research VM")
@@ -187,7 +241,7 @@ def _later(name: str):
 
 
 STEPS = {"sources": build_sources, "no2": build_no2, "lights": build_lights,
-         "flares": _later("flares"), "solar": _later("solar"), "mines": _later("mines")}
+         "flares": build_flares, "solar": build_solar, "mines": _later("mines")}
 
 if __name__ == "__main__":
     for step in (sys.argv[1:] or list(STEPS)):

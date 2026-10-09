@@ -132,8 +132,37 @@ def load_geoportal() -> None:
         print(f"  [geoportal] permits layer {l['id']} ({l['name']}): {len(feats):,} features")
 
 
+OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter")
+CIRATA_QUERY = ('[out:json][timeout:90];nwr["name"~"Cirata",i]["power"~"plant|generator"]'
+                '(-7.0,107.0,-6.4,107.7);out center tags;')
+
+
+def load_osm() -> None:
+    """Cirata floating solar's location from OpenStreetMap (ODbL), as amendment A3 says; the answer is kept as
+    served. If no server answers, the file is not written and G-T7 leaves Cirata out, as A3 says."""
+    import requests
+    dest = config.RAW / "osm" / "cirata.json"
+    if dest.exists():
+        return
+    for url in OVERPASS:
+        try:
+            r = requests.post(url, data={"data": CIRATA_QUERY}, headers=util.UA, timeout=120)
+            if r.ok and r.headers.get("content-type", "").startswith("application/json"):
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_text(r.text)
+                util.record(dest, url)
+                n = len(r.json().get("elements", []))
+                print(f"  [osm] Cirata: {n} features from {url}")
+                return
+            print(f"  [osm] {url}: HTTP {r.status_code}")
+        except requests.RequestException as e:
+            print(f"  [osm] {url}: {type(e).__name__}")
+    print("  [osm] no Overpass server answered; Cirata stays out of G-T7's list (amendment A3)")
+
+
 STEPS = {"climatetrace": load_climatetrace, "gem": load_gem, "crea": load_crea, "celios": load_celios,
-         "geoportal": load_geoportal}
+         "geoportal": load_geoportal, "osm": load_osm}
 
 if __name__ == "__main__":
     for step in (sys.argv[1:] or list(STEPS)):
