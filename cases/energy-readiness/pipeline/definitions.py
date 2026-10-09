@@ -117,4 +117,8 @@ AMENDMENTS = [
              "and Maluku, as the lists stood on 9 October 2026), or a book prints its tables as images (DKI Jakarta), "
              "the province has values from the national book and its regencies have no Podes values for that wave. "
              "The loader records every book found, read or missing (podes_readers.json)."},
+    {"id": "A6", "when": "2026-10-09T12:20Z", "replaces": "nothing (a reading rule for D11)", "affects": ["R-5"],
+     "text": "Kemendesa's Indeks Desa holds two records for a few desa (75 of 72,243 for street lighting). The later "
+             "record (the higher record id) is used, and every pair is listed with whether its scores differ. Written "
+             "after the first full read of the API, before any check was computed."},
 ]

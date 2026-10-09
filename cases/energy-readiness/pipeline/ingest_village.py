@@ -55,14 +55,20 @@ def load_indeks_desa(max_pages: int | None = None) -> None:
         if bad:
             raise SystemExit(f"Indeks Desa item {item}: {len(bad)} rows of another item or year, e.g. {bad[0]}")
         df = pd.DataFrame({"kode_desa": [str(r["kodedesa"]).zfill(10) for r in raw],
+                           "record_id": [r.get("idrumusan") for r in raw],
                            "item_id": item,
                            "score": pd.to_numeric([r.get("skor") for r in raw], errors="coerce"),
                            "text": [(r.get("hasil") or "").strip() for r in raw]})
         if complete and len(df) != meta["total"]:
             raise SystemExit(f"Indeks Desa item {item}: {len(df):,} rows read, the API reports {meta['total']:,}")
-        if df["kode_desa"].duplicated().any():
-            raise SystemExit(f"Indeks Desa item {item}: a desa appears twice: "
-                             f"{df.loc[df.kode_desa.duplicated(), 'kode_desa'].head().tolist()}")
+        # The source holds two records for a few desa (75 for item 159 on 9 October 2026): the later record (higher
+        # record id) is kept and every pair is listed, with whether its scores differ (amendment A6)
+        dup = df[df["kode_desa"].duplicated(keep=False)].sort_values(["kode_desa", "record_id"])
+        pairs = [{"kode_desa": k, "scores": g["score"].tolist(), "differ": g["score"].nunique(dropna=False) > 1}
+                 for k, g in dup.groupby("kode_desa")]
+        if len(pairs) > 0.01 * len(df):
+            raise SystemExit(f"Indeks Desa item {item}: {len(pairs)} desa appear more than once; too many to settle")
+        df = df.sort_values("record_id").drop_duplicates("kode_desa", keep="last").drop(columns="record_id")
         if not df["kode_desa"].str.fullmatch(r"\d{10}").all():
             raise SystemExit(f"Indeks Desa item {item}: codes that are not 10 digits")
         # a score outside the 1-5 scale (seen: 111 with 'Tidak Teridentifikasi') is not a score: kept as missing,
@@ -79,6 +85,7 @@ def load_indeks_desa(max_pages: int | None = None) -> None:
                    .reset_index().head(12).values.tolist())
         rec["items"][name] = {
             "item_id": item, "complete": complete, **meta, "desa": int(len(df)),
+            "desa_with_two_records": pairs, "pairs_whose_scores_differ": sum(p["differ"] for p in pairs),
             "desa_matched": int(df["regency_code"].notna().sum()),
             "regencies_matched": int(df["regency_code"].nunique()),
             "kemendagri_regencies_unmatched": unmatched,
