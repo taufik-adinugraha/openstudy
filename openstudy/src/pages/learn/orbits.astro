@@ -3,39 +3,59 @@
 //
 // Built so anyone can play with the top and anyone curious can keep scrolling: the
 // globe needs no reading; each section below goes one step deeper, and the page ends
-// where every lesson here ends -- the cases that used this, and where it fails.
+// with the cases that used these satellites -- a list, never a discussion of them.
 //
 // Numbers on this page are computed, not typed. Orbits come from src/data/orbits.json
 // (ops/orbits --embed) and, when the API is up, the fresher copy ops/orbits writes daily.
-// What each satellite is, who owns it and how to get its data come from
-// src/data/satellites.js, generated from the researched inventory by
-// openstudy/tools/satellites/build.py. The crossing times, Jakarta looks and strip widths
-// are derived from those in the browser. The raw radar tile, the aerosol grid and the
-// volcano calendar are real downloads, each reproducible from the script named beside it.
+// Crossing times, repeat cycles and which orbits are sun-synchronous are worked out from
+// those element sets (scripts/learn/orbit-math.js). What each satellite is, who owns it and
+// how to get its data come from src/data/satellites.js, generated from the researched
+// inventory by openstudy/tools/satellites/build.py. The radar tile, the aerosol grid and
+// the volcano calendar are real downloads; their dates and values come from their records.
 //
 // THE GLOBE DRAWS EVERY SATELLITE; THE LESSON TEACHES WITH A FEW. The figures below that
 // need one row per satellite (crossing times, looks at Jakarta) use the satellites our
-// cases read, plus Himawari-9 as the lesson's example of a geostationary satellite. The
-// owners table lists every one.
+// cases read, plus Terra and Aqua (drifting orbits) and Himawari-9 (a geostationary one).
+// The owners table lists every one.
+//
+// Passes over the pin are worked out in a Web Worker (scripts/learn/pass-worker.js), one
+// satellite at a time, cached per satellite: the named ones first, the rest after.
 import Page from "../../layouts/Page.astro";
 import ORBITS from "../../data/orbits.json";
 import VOLC from "../../data/volcano-passes-2025.json";
 import COAST from "../../data/indonesia-coast.json";
 import AERO from "../../data/aerosol-2026-09-05.json";
+import RADAR from "../../data/radar-jakarta-bay.json";
+import * as SATDATA from "../../data/satellites.js";
 import { SATELLITES, FAMILIES, CASE, ORDER, NOT_DRAWN, RETIRED, UPCOMING, INVENTORY } from "../../data/satellites.js";
+import { glossaryFor } from "../../data/glossary.js";
+import PAGE_SRC from "./orbits.astro?raw";
 import { stripSpan } from "../../scripts/learn/strip.js";
-import { partsOf, accessText, statusText, dateText, awayText } from "../../scripts/learn/sat-text.js";
+import { partsOf, statusText, dateText, awayText } from "../../scripts/learn/sat-text.js";
+import { typeLine, badgeOf, badgeLevel, accessDetail, lookOf } from "../../scripts/learn/sat-fields.js";
+import { meanOrbit, isSunSync, descendingNodeTime, repeatCycle, clock, fractionWords } from "../../scripts/learn/orbit-math.js";
+
+// ── the page's own settings ──
+const LOOK_DAYS = 16;            // the window every count of passes on this page uses
+const LABEL_MAX = 20;            // above this many shown, only the satellites our cases read carry a name
+const TABLE_FIRST = 12;          // owners-table rows shown before "Show all"
+const LIST_FIRST = 6;            // entries of the longer lists shown before "Show the rest"
+const CLEAR = 20;                // a pass is "clear" with at most this % of the scene under cloud
+// The status date of the whole inventory: one line says it, instead of a date on every entry.
+// Read by name so the page still builds while the data carries no AS_OF.
+const AS_OF = Object.entries(SATDATA).find(([k]) => k === "AS_OF")?.[1] ?? INVENTORY.built;
 
 // ── height and speed from mean motion (near-circular orbits, so a is enough) ──
-const MU = 398600.4418, R = 6371;
-// the aerosol figure's caption quotes the grid it draws
+// Heights are measured from the equatorial radius, as the agencies quote them (NOAA: GOES at
+// 35,786 km); R, the mean radius, is for distances along the ground and the basketball scale.
+const MU = 398600.4418, R = 6371, RE = 6378.137;
 const AER_MAX = Math.max(...AERO.grid.flat().filter((v) => typeof v === "number"));
 const tleOf = (id) => ORBITS.sats.find((x) => x.id === id);
 function orbitOf(id) {
   const s = tleOf(id);
   const n = parseFloat(s.tle2.slice(52, 63)) * 2 * Math.PI / 86400;   // rad/s
   const a = Math.cbrt(MU / (n * n));
-  return { alt: a - R, v: Math.sqrt(MU / a), periodMin: 2 * Math.PI / n / 60, ground: Math.sqrt(MU / a) * R / a,
+  return { alt: a - RE, v: Math.sqrt(MU / a), periodMin: 2 * Math.PI / n / 60, ground: Math.sqrt(MU / a) * R / a,
     inc: parseFloat(s.tle2.slice(8, 16)) };
 }
 // What the globe can draw from the built-in copy of the orbits: every satellite with an
@@ -44,9 +64,11 @@ const HAVE = new Set(ORBITS.sats.map((s) => s.id));
 const DRAWN = ORDER.filter((id) => HAVE.has(id));
 const N_DRAWN = DRAWN.length;
 const high = (s) => !!s.geostationary || s.regime === "highly elliptical";
-const CASE_IDS = DRAWN.filter((id) => SATELLITES[id].cases?.length);
-const S2 = orbitOf(42063), HIMA = orbitOf(41836), GPM = HAVE.has(39574) ? orbitOf(39574) : null;
-const LOWS = DRAWN.filter((id) => !high(SATELLITES[id])).map(orbitOf);
+const usedByCases = (id) => !!SATELLITES[id]?.cases?.length;
+const CASE_IDS = DRAWN.filter(usedByCases);
+const S2 = orbitOf(42063), HIMA = orbitOf(41836);
+const LOW_IDS = DRAWN.filter((id) => !high(SATELLITES[id]));
+const LOWS = LOW_IDS.map(orbitOf);
 const LEO = LOWS.map((o) => o.alt);
 const LEO_MIN = Math.min(...LEO), LEO_MAX = Math.max(...LEO);
 const median = (a) => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
@@ -63,6 +85,35 @@ function km(a, b) {
 const JKT_SBY = km([-6.2, 106.85], [-7.25, 112.75]);
 const BALL = 12;                                   // cm: radius of a size-7 basketball
 const fmt = (x, d = 0) => x.toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
+const NUM = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
+const andList = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+// ── what the orbits say, in words ──
+const MEAN = Object.fromEntries(DRAWN.map((id) => { const t = tleOf(id); return [id, meanOrbit(t.tle1, t.tle2)]; }));
+const SSO_N = LOW_IDS.filter((id) => isSunSync(MEAN[id])).length;
+const S2_DN = descendingNodeTime(MEAN[42063]);
+const S2_TIME = clock(S2_DN, 5);
+const partOfDay = (h) => (h < 12 ? "in the morning" : h < 18 ? "in the afternoon" : "in the evening");
+const LANDSAT_REPEAT = HAVE.has(39084) ? repeatCycle(MEAN[39084]) : null;
+const HIMA_LON = typeof SATELLITES[41836]?.lonDeg === "number" ? SATELLITES[41836].lonDeg : null;
+// The week of crossing times: the satellites our cases read, with Terra and Aqua.
+const LESSON_EXAMPLES = [25994, 27424];
+const CHART_IDS = LOW_IDS.filter((id) => usedByCases(id) || LESSON_EXAMPLES.includes(id));
+const BREAKERS = CHART_IDS.filter((id) => !isSunSync(MEAN[id]));
+const DRIFTERS = BREAKERS.filter((id) => MEAN[id].incDeg > 80);          // near-polar, no longer held
+const TILTED = BREAKERS.filter((id) => MEAN[id].incDeg <= 80);           // never sun-synchronous
+const TERRA_AQUA = LESSON_EXAMPLES.every((id) => DRIFTERS.includes(id));
+const OTHER_DRIFTERS = DRIFTERS.filter((id) => !LESSON_EXAMPLES.includes(id) || !TERRA_AQUA);
+
+// ── the radar tile and the aerosol grid: dates and values from their records ──
+const RADAR_LOCAL = new Date(Date.parse(RADAR.when) + 7 * 3600000);      // Jakarta keeps UTC+7
+const hm = (d) => `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+const RADAR_TIME = hm(RADAR_LOCAL), RADAR_DATE = dateText(RADAR_LOCAL.toISOString().slice(0, 10));
+const sig1 = (x) => { const p = 10 ** Math.floor(Math.log10(x)); return Math.round(x / p) * p; };
+const RADAR_RATIO = sig1(10 ** ((RADAR.max_db - RADAR.sea_db) / 10));
+const dB = (x) => `${x < 0 ? "−" : "+"}${fmt(Math.abs(x), 1)}`;
+const AER_DATE = dateText(AERO.when.slice(0, 10)), AER_TIME = AERO.when.slice(11, 16);
 
 // ── the strip map: true-width strips across Java, on one typical daytime pass ──
 const BB = { w: 93, s: -12.5, e: 142.5, n: 8 };
@@ -95,28 +146,52 @@ const line = (pts) => "M" + pts.map(([la, lo]) => `${X(lo).toFixed(1)},${Y(la).t
 // Each strip at its true width and on its true side (strip.js). For a side-looking radar's
 // strip to cover Jakarta, the satellite itself passes the middle of its strip away, on the
 // other side.
+const STRIP_CAP = "The dashed line is the satellite's path on one typical daytime pass.";
 const STRIPS = [["landsat", 39084, "Landsat"], ["s1", 62261, "Sentinel-1"], ["s2", 42063, "Sentinel-2"],
   ["modis", 25994, "MODIS"], ["s5p", 42969, "Sentinel-5P"], ["viirs", 37849, "VIIRS"]]
   .filter(([, id]) => stripSpan(SATELLITES[id]))
   .map(([key, id, label]) => {
     const sp = stripSpan(SATELLITES[id]), mid = (sp.lo + sp.hi) / 2, centre = off(JKT, -mid);
+    const standoff = Math.abs(mid) > 1 ? Math.round(Math.abs(mid)) : 0;
     return { key, label, width: SATELLITES[id].swath, path: strip(sp.lo, sp.hi, centre), trackPath: line(track(centre)),
-      fam: SATELLITES[id].family, standoff: Math.abs(mid) > 1 ? Math.round(Math.abs(mid)) : 0 };
+      fam: SATELLITES[id].family, standoff,
+      note: standoff ? `${label}'s own path is the dashed line, ${fmt(standoff)} km away. The strip it records, off to one side, covers Jakarta.` : STRIP_CAP };
   });
-const L8_SWATH = SATELLITES[39084]?.swath;
+const L8_SWATH = SATELLITES[39084]?.swath, VIIRS_SWATH = SATELLITES[37849]?.swath;
+// Indonesia runs from about 95° E to 141° E; its width measured along 2.5° S.
+const INDONESIA_W = km([-2.5, 95], [-2.5, 141]);
+const L8_WORDS = L8_SWATH ? fractionWords(L8_SWATH / JKT_SBY) : null;
+const VIIRS_WORDS = VIIRS_SWATH ? fractionWords(VIIRS_SWATH / INDONESIA_W) : null;
+// Only a side-looking radar has a side ("both", "down" and null say something else).
+const sideOf = (s) => (["left", "right"].includes(lookOf(s)) ? lookOf(s) : null);
+const LOOK_S1 = sideOf(SATELLITES[62261]), LOOK_NISAR = sideOf(SATELLITES[65053]);
 
-// ── the volcano calendar, 2025 ──
-const doy = (d) => Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(2025, 0, 1)) / 86400000);
+// ── the volcano calendar ──
+const YEAR = Object.values(VOLC)[0]?.landsat?.[0]?.[0]?.slice(0, 4) ?? "";
+const doy = (d) => Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(+YEAR, 0, 1)) / 86400000);
 const VOLCS = Object.entries(VOLC).map(([name, v]) => ({
   name,
   landsat: v.landsat.map(([d, c]) => ({ d: doy(d), c, date: d })),
   s2: v.sentinel2.map(([d, c]) => ({ d: doy(d), c, date: d })),
 })).map((v) => ({ ...v,
-  lClear: v.landsat.filter((p) => p.c <= 20).length,
-  sClear: v.s2.filter((p) => p.c <= 20).length,
+  lClear: v.landsat.filter((p) => p.c <= CLEAR).length,
+  sClear: v.s2.filter((p) => p.c <= CLEAR).length,
 }));
+const share = (v) => (v ? (v.lClear + v.sClear) / Math.max(1, v.landsat.length + v.s2.length) : 0);
+const LEWO = VOLCS.find((v) => v.name.startsWith("Lewotobi")), KRAKATAU = VOLCS.find((v) => v.name === "Anak Krakatau");
+const DRY_RATIO = LEWO && KRAKATAU ? share(LEWO) / Math.max(1e-9, share(KRAKATAU)) : 0;
+const CLEAR_WORDS = (fractionWords(CLEAR / 100) ?? `${CLEAR}%`).replace(/^about /, "");
 const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+// The Copernicus credit names the years of the Sentinel data the page draws.
+const COP = [YEAR, RADAR.when.slice(0, 4), AERO.when.slice(0, 4)].filter(Boolean).map(Number);
+const COP_YEARS = Math.min(...COP) === Math.max(...COP) ? `${Math.min(...COP)}` : `${Math.min(...COP)}–${Math.max(...COP)}`;
 const MSTART = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+
+// ── the pin's cities, with their clock zones, so the panel can say how far sun time strays ──
+const CITIES = [["Jakarta", -6.2, 106.85, 7], ["Medan", 3.59, 98.67, 7], ["Pontianak", -0.03, 109.34, 7],
+  ["Surabaya", -7.25, 112.75, 7], ["Denpasar", -8.65, 115.22, 8], ["Makassar", -5.15, 119.43, 8],
+  ["Ambon", -3.7, 128.18, 9], ["Jayapura", -2.53, 140.72, 9], ["Anak Krakatau", -6.1, 105.42, 7]];
+const CLOCK_OFF = Math.round(Math.max(...CITIES.map(([, , lo, tz]) => Math.abs(lo / 15 - tz) * 60)));
 
 // ── where this leads: cases, each with the satellites that fed it ──
 const caseRows = Object.entries(CASE).map(([k, c]) => ({ ...c,
@@ -124,6 +199,8 @@ const caseRows = Object.entries(CASE).map(([k, c]) => ({ ...c,
   .filter((r) => r.sats.length);
 
 // ── who owns and flies each one, and how to get its data: every operating entry ──
+// Listed but not drawn: too far out (DSCOVR), or no published orbit to place it by.
+const awayWords = (n) => (n.noElements ? "there is no published orbit to draw it from" : awayText(n) ?? "it is not in Earth orbit");
 const ROWS = [];
 for (const fk of Object.keys(FAMILIES)) {
   for (const id of ORDER) {
@@ -131,15 +208,34 @@ for (const fk of Object.keys(FAMILIES)) {
     for (const p of partsOf(s)) if (p.list === "operating" && p.family === fk)
       ROWS.push({ ...p, norad: id, onHost: s.parts && p.name !== s.name ? s.name : null, drawn: HAVE.has(id), elsewhere: null });
   }
-  for (const nd of NOT_DRAWN) if (nd.family === fk) ROWS.push({ ...nd, drawn: false, elsewhere: awayText(nd) ?? "" });
+  for (const nd of NOT_DRAWN) if (nd.family === fk) ROWS.push({ ...nd, drawn: false, elsewhere: awayWords(nd) });
 }
 const BY_ACCESS = (lvl) => ROWS.filter((r) => r.access === lvl).length;
 const FAM_ROWS = Object.entries(FAMILIES).map(([k, f]) => ({ k, ...f, n: ROWS.filter((r) => r.family === k).length }));
 const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
 const N_FAM = (k) => DRAWN.filter((id) => SATELLITES[id].families.includes(k)).length;
-// The owner and operator columns show only once the reader text for them exists.
-const HAS_OWNER = ROWS.some((r) => r.owner), HAS_OPERATOR = ROWS.some((r) => r.operator);
-const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
+const LEGEND = FAM_ROWS.filter((f) => N_FAM(f.k) > 0);
+const HAS_OWNER = ROWS.some((r) => r.owner);
+// The operator only when it says something the owner does not ("INPE (Brazil)" is flown by INPE).
+const flownBy = (p) => (p.operator && !(p.owner ?? "").toLowerCase().includes(p.operator.toLowerCase()) ? p.operator : null);
+const whoCell = (r) => [r.owner, flownBy(r) && `flown by ${flownBy(r)}`].filter(Boolean).join("; ");
+const whatCell = (r) => typeLine(r) ?? FAMILIES[r.family].label;
+const linkLabel = (d) => d?.label || "Get the data";
+
+// ── the page's glossary: shared definitions for the words the page uses, and its own two ──
+// The lesson explains these two in its own words; the glossary keeps a short version.
+const OWN_TERMS = [
+  { term: "sun-synchronous",
+    plain: "An orbit tilted just enough that the Earth's bulge swings it round once a year, keeping pace with the sun. A satellite on it passes over any one place at about the same local time on every pass, so the light is alike from one picture to the next." },
+  { term: "geostationary",
+    plain: "An orbit over the equator so high that one lap takes exactly as long as one turn of the Earth. A satellite there stays above the same spot and watches the same half of the planet all the time, from so far away that it sees far less detail than a low satellite." },
+];
+const PROSE = PAGE_SRC.slice(PAGE_SRC.indexOf("\n---", 3));
+const gid = (t) => `g-${t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+const SHARED_TERMS = glossaryFor(PROSE);
+const GL = [...OWN_TERMS.filter((o) => !SHARED_TERMS.some((g) => g.term.toLowerCase() === o.term)), ...SHARED_TERMS]
+  .map((g) => ({ ...g, id: gid(g.term) }));
+const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]));
 ---
 
 <Page
@@ -149,7 +245,9 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
 >
   <section class="sim" id="sim" aria-label="Satellite simulation"
     data-leo-min={Math.floor(LEO_MIN / 10) * 10} data-leo-max={Math.ceil(LEO_MAX / 10) * 10}
-    data-leo-period={LEO_PERIOD} data-most-polar={MOST_POLAR ? "1" : "0"}>
+    data-leo-period={LEO_PERIOD} data-most-polar={MOST_POLAR ? "1" : "0"}
+    data-look-days={LOOK_DAYS} data-label-max={LABEL_MAX} data-table-first={TABLE_FIRST}
+    data-as-of={AS_OF} data-s2-time={S2_TIME} data-cities={JSON.stringify(CITIES)}>
     <div class="stage" id="stage">
       <div class="labels" id="labels"></div>
       <aside class="selcard" id="sel-card" aria-live="off" aria-label="Selected satellite" hidden></aside>
@@ -176,6 +274,14 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
         <button type="button" class="pill filt" id="pill-filter" hidden><span id="pill-filter-t"></span><b>Show all</b></button>
       </div>
 
+      <div class="legend" id="legend" role="group" aria-label="Colours on the globe">
+        <p class="lg-k">Colours</p>
+        <ul>
+          {LEGEND.map((f) => <li><i style={`background:${f.color}`} aria-hidden="true"></i>{f.label}</li>)}
+          <li><i class="pin" aria-hidden="true"></i>Your place</li>
+        </ul>
+      </div>
+
       <div class="zoom" role="group" aria-label="Zoom">
         <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
         <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
@@ -184,7 +290,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
         </button>
       </div>
       <p class="toast" id="hint" hidden>Pinch, or hold ⌘ or Ctrl and scroll, to zoom. Scrolling alone moves the page.</p>
-      <p class="toast ride" id="ride-note" hidden>The satellite is drawn about 7,000 times its real size, and its shape is simplified. Everything else is to scale.</p>
+      <p class="toast ride" id="ride-note" hidden>The satellite is drawn far larger than its real size, and its shape is simplified. Everything else is to scale.</p>
 
       <div class="chooser" id="chooser" role="dialog" aria-label="Choose which satellites to show" hidden>
         <div class="ch-head">
@@ -193,8 +299,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
           <button type="button" class="ch-close" id="ch-close">Done</button>
         </div>
         <label class="ch-search">
-          <span class="vh">Search the satellites</span>
-          <input id="ch-q" type="search" placeholder="Search: a name, an owner, what it measures" autocomplete="off" spellcheck="false" />
+          <span class="vh">Search the satellites by name, owner, or what they are for</span>
+          <input id="ch-q" type="search" placeholder="Search: a name, an owner, a use such as fire or flood" autocomplete="off" spellcheck="false" />
         </label>
         <div class="ch-fams" role="group" aria-label="Show these kinds">
           {FAM_ROWS.map((f) => (
@@ -206,13 +312,13 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
           <button type="button" id="ch-all">Show all</button>
         </div>
         <div class="ch-groups" id="ch-groups"></div>
-        <p class="ch-note">Click a name to select it; “only” shows that one alone. Double-click any satellite on the globe to show only that one, and again to bring the rest back. Hidden satellites leave the globe, the sky plot and every list and count in the panel. With more than twenty shown, only those our cases read carry a name on the globe; the rest are dots, and the selected one is always named.</p>
+        <p class="ch-note">Click a name to select it; “only” shows that one alone. Search matches whole words, so “fire” finds satellites used for fires. Double-click any satellite on the globe to show only that one, and again to bring the rest back. Hidden satellites leave the globe, the sky plot and every list and count in the panel. With more than {LABEL_MAX} shown, only those our cases read carry a name on the globe; the rest are dots, and the selected one is always named.</p>
       </div>
 
       <div class="caption" id="caption" aria-live="polite">
         <p class="cap-k" id="cap-k">The idea</p>
         <p class="cap-h" id="cap-h">A satellite doesn't fly over Jakarta. Jakarta turns underneath it.</p>
-        <p class="cap-s" id="cap-s">Every dot is a real satellite, where it is right now: {N_DRAWN} whose data anyone can get free, at least in part. The {CASE_IDS.length} our cases read are named. Take the tour for a two-minute walk through, or explore on your own.</p>
+        <p class="cap-s" id="cap-s">Every dot is a real satellite, where it is right now: {N_DRAWN} whose data anyone can get free, at least in part. The {CASE_IDS.length} our cases read are named. Take the tour, or explore on your own.</p>
         <div class="cap-nav" id="cap-nav" hidden>
           <button type="button" id="tour-back">Back</button>
           <span class="dots" id="tour-dots"></span>
@@ -247,9 +353,9 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
           <button type="button" data-speed="3600" role="radio" aria-checked="false">1 h/s</button>
           <button type="button" id="now" title="Back to now">Now</button>
         </div>
-        <button type="button" class="reset" id="reset" title="Back to how the page opened: all satellites, Jakarta, the time now">
+        <button type="button" class="reset" id="reset" title="Back to how the page opened: all satellites, Jakarta, the time now" aria-label="Reset">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 1 0 1.8-4.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /><path d="M5.6 2.6v3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          Reset</button>
+          <span class="reset-t">Reset</span></button>
         <button type="button" class="tour" id="tour">
           <span class="tri" aria-hidden="true"></span><span id="tour-t">Tour</span>
         </button>
@@ -261,8 +367,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
         <p class="pp-k">Your place</p>
         <h2 id="place-name">Jakarta</h2>
         <p class="pp-sub" id="place-sub">—</p>
-        <div class="cities" id="cities"></div>
-        <p class="pp-note">Or click anywhere on the Earth to move the pin. Times here are local time by the sun at the pin, which anywhere in Indonesia is within about half an hour of the clock.</p>
+        <div class="cities" id="cities" role="group" aria-label="Move the pin to a city"></div>
+        <p class="pp-note">Or click anywhere on the Earth to move the pin. Times here are local time by the sun at the pin; for the cities listed, that is never more than {CLOCK_OFF} minutes from the clock.</p>
       </section>
       <section class="pp sky">
         <div>
@@ -279,9 +385,10 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
         <p class="pp-note" id="next-note">Calculating from the orbits…</p>
       </section>
       <section class="pp">
-        <p class="pp-k">How often, over 16 days</p>
+        <p class="pp-k">How often, over {LOOK_DAYS} days</p>
         <div class="bars" id="bars"></div>
         <button type="button" class="more" id="more-bars" hidden></button>
+        <p class="pp-note" id="bars-note"></p>
         <button type="button" class="line-btn mode" data-mode="often">Watch the passes build up</button>
       </section>
     </aside>
@@ -290,43 +397,47 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   <section class="lesson-intro">
     <p class="eyebrow">The lesson, one step deeper</p>
     <p class="lead">
-      Everything above is computed from the same orbits. Below: why the timing never
-      changes, how high they fly, how wide a strip each one records, what the data looks
-      like when it arrives, where cloud defeats it, and who owns each satellite and how to
-      get its data.
+      Everything above is computed from the same orbits. Below: why many satellites pass at
+      the same time of day, how high they fly, how wide a strip each one records, what the
+      data looks like when it arrives, where cloud defeats it, and who owns each satellite
+      and how to get its data.
     </p>
   </section>
 
   <section class="sec wide" id="times">
     <div class="rail">Timing<span>two kinds of orbit</span></div>
     <div class="col">
-      <h2>Sentinel-2 crosses Indonesia at about half past ten, every single day</h2>
+      <h2>Sentinel-2 always crosses Indonesia at about {S2_TIME} {partOfDay(S2_DN)}</h2>
       <p class="note">
-        Many Earth-observing satellites circle from pole to pole on an orbit that slowly turns,
-        exactly once a year: a sun-synchronous orbit. That keeps it at the same angle to the sun, so every pass over
-        a place comes at the same local time. The time is chosen. The cameras cross in
-        mid-morning, when the light is good and before the tropical afternoon clouds build.
-        The radar pair rides the line between day and night, crossing at dawn and dusk:
-        radar brings its own signal and doesn't need daylight, and on that path its solar
-        panels are almost never in Earth's shadow. The radar picture of Jakarta's port
-        further down was taken at 18:14 on a Jakarta clock.
+        {SSO_N} of the {LOW_IDS.length} low satellites on the globe fly a
+        <a class="term" href={TERM["sun-synchronous"]}>sun-synchronous</a> orbit: they circle from
+        pole to pole on an orbit that slowly turns, exactly once a year, so it keeps the same
+        angle to the sun. For these satellites, every pass over a place comes at about the same
+        local time. The time is chosen. The cameras cross in mid-morning, when the light is good
+        and before the tropical afternoon clouds build. The radar pair rides the line between
+        day and night, crossing at dawn and dusk: radar brings its own signal and doesn't need
+        daylight, and on that path its solar panels are almost never in Earth's shadow. The
+        radar picture of Jakarta Bay further down was taken at {RADAR_TIME} on a Jakarta clock.
       </p>
       <figure class="fig">
         <div class="tw"><svg id="lst" viewBox="0 0 900 440" role="img"
           aria-label="Local time of each satellite's passes over Indonesia during one week"></svg></div>
-        <figcaption>Every pass over Indonesia in the coming week by the {CASE_IDS.length} satellites
-          our cases read, Terra and Aqua, and Himawari, by local solar time. Each tick is one pass; a satellite
-          whose ticks pile into one spot comes back at the same hour every day.
+        <figcaption>Every pass over Indonesia in the coming week by {CHART_IDS.length} satellites, and
+          Himawari, by local solar time. Each tick is one pass; a satellite whose ticks pile into
+          one spot comes back at the same hour every day.
           <span id="lst-status">Calculating from the orbits…</span></figcaption>
       </figure>
       <p class="note">
-        {GPM ? "Three rows" : "Two rows"} break the pattern, and each is telling. <b>Terra and Aqua</b> were built to
-        cross at 10:30 and 13:30. Holding that time takes small engine burns, and both have
-        stopped making them, so Terra now crosses well before 10:30 and Aqua well after 13:30,
-        and both keep drifting.{GPM && <> <b>GPM Core Observatory</b> never kept one time: its orbit is
-        tilted {fmt(GPM.inc, 0)}° to the equator instead of passing near the poles, so its
-        crossing time slides through the day.</>} <b>Himawari</b> has no ticks at all. It never
-        passes, because it never leaves.
+        {BREAKERS.length > 0 && `${NUM[BREAKERS.length] ?? BREAKERS.length} ${BREAKERS.length === 1 ? "row breaks" : "rows break"} the pattern, and each is telling.`}
+        {TERRA_AQUA && <> <b>Terra and Aqua</b> were built to cross at fixed times, one in
+        mid-morning and one in early afternoon. Holding that time takes small engine burns, and
+        both have stopped making them, so Terra now crosses earlier than it was built to and Aqua
+        later, and both keep drifting.</>}
+        {OTHER_DRIFTERS.map((id) => <> <b>{SATELLITES[id].name}</b> no longer holds its time either.</>)}
+        {TILTED.map((id) => <> <b>{SATELLITES[id].name}</b> never kept one time: its orbit is
+        tilted {fmt(MEAN[id].incDeg, 0)}° to the equator instead of passing near the poles, so its
+        crossing time slides through the day.</>)}
+        {" "}<b>Himawari</b> has no ticks at all. It never passes, because it never leaves.
       </p>
     </div>
   </section>
@@ -343,7 +454,9 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
         ground beneath it slides past at {fmt(S2.ground, 1)} km a second — Jakarta to
         Surabaya in about {fmt(JKT_SBY / S2.ground, 0)} seconds. Far out, one lap takes
         exactly as long as one turn of the Earth, so Himawari keeps pace with the ground and
-        appears to stand still above 140.7° E.
+        appears to stand still{HIMA_LON !== null && <> above {lonText(HIMA_LON)}</>}. That is a
+        <a class="term" href={TERM.geostationary}>geostationary</a> orbit: always over the
+        equator, always watching the same half of the planet.
       </p>
       <figure class="fig">
         <svg viewBox="0 0 900 190" role="img" aria-label="To-scale drawing of Earth, the low orbits and Himawari's distance">
@@ -380,18 +493,19 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     <div class="col">
       <h2>Each pass records one strip. Its width decides how often a place is seen.</h2>
       <p class="note">
-        A narrow strip means sharp detail but long waits: Landsat sees a strip {fmt(L8_SWATH)} km wide,
-        about one-sixth the length of Java. A wide strip means a daily look, but at coarse
-        detail: VIIRS takes in more than half of Indonesia's width in one pass. Sentinel-1 is the odd one out.
-        An imaging radar has to look sideways — pointed straight down, echoes from the left and right
-        would arrive at the same moment and couldn't be told apart — so its strip runs beside
-        its path, not beneath it. Each radar looks to its own side: Sentinel-1 to the {SATELLITES[62261]?.look}
-        of its path, NISAR to the {SATELLITES[65053]?.look}.
+        A narrow strip means sharp detail but long waits: Landsat sees a strip {fmt(L8_SWATH)} km
+        wide{L8_WORDS && <>, {L8_WORDS} of the way from Jakarta to Surabaya</>}. A wide strip means a
+        daily look, but at coarse detail: VIIRS takes in {VIIRS_WORDS ?? "much"} of Indonesia's
+        width in one pass. Sentinel-1 is the odd one out. An imaging radar has to look sideways —
+        pointed straight down, echoes from the left and right would arrive at the same moment and
+        couldn't be told apart — so its strip runs beside its path, not beneath it.
+        {LOOK_S1 && LOOK_NISAR && <>Each imaging radar looks to its own side: Sentinel-1 to the {LOOK_S1} of
+        its path, NISAR to the {LOOK_NISAR}. </>}Radars that measure the height of the sea or the
+        rain below them make no picture, and look straight down.
       </p>
       <div class="seg strip-pick" role="radiogroup" aria-label="Instrument">
         {STRIPS.map((s, i) => (
-          <button type="button" data-strip={s.key} role="radio" aria-checked={i === 2 ? "true" : "false"}
-            data-note={s.standoff ? `${s.label}'s own path is the dashed line, ${fmt(s.standoff)} km away. The strip it records, off to one side, covers Jakarta.` : null}>
+          <button type="button" data-strip={s.key} role="radio" aria-checked={i === 2 ? "true" : "false"} data-note={s.note}>
             {s.label} <span>{fmt(s.width)} km</span>
           </button>
         ))}
@@ -414,19 +528,20 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
           <circle cx={X(106.85)} cy={Y(-6.2)} r="4" fill="#FFC857" stroke="var(--ground)" stroke-width="1.5" />
           <text x={X(106.85) - 8} y={Y(-6.2) - 8} text-anchor="end" class="svt">Jakarta</text>
         </svg></div>
-        <figcaption id="strip-cap">The dashed line is the satellite's path on one typical daytime pass.</figcaption>
+        <figcaption id="strip-cap">{STRIPS[2]?.note ?? STRIP_CAP}</figcaption>
       </figure>
 
       <h3>How often each one records Jakarta</h3>
       <p class="note">
-        Sixteen days, which is one full repeat for Landsat, so even the slowest pattern
-        completes. A tick means Jakarta was inside the strip, and in daylight for the
-        instruments that need it. The rows are the satellites our cases read, with Terra and Aqua; the globe's
-        panel counts any other place, for whichever satellites are shown.
+        Over {LOOK_DAYS} days{LANDSAT_REPEAT?.days === LOOK_DAYS && <>, which is how long Landsat
+        takes to fly its whole pattern once, so even the slowest pattern here completes</>}. A tick
+        means Jakarta was inside the strip, and in daylight for the cameras that need sunlight.
+        Instruments that record only when someone asks them to point at a place are not
+        counted. The globe's panel counts any other place, for whichever satellites are shown.
       </p>
-      <figure class="fig">
+      <figure class="fig looksfig">
         <div class="tw"><svg id="looks" viewBox="0 0 900 440" role="img"
-          aria-label="Times each satellite records Jakarta over sixteen days"></svg></div>
+          aria-label={`Times each satellite records Jakarta over ${LOOK_DAYS} days`}></svg></div>
         <figcaption><span id="looks-status">Calculating from the orbits…</span></figcaption>
       </figure>
     </div>
@@ -442,13 +557,13 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       </p>
       <div class="raws">
         <figure class="rawfig">
-          <img src="/learn/priok-radar.jpg" width="900" height="899" loading="lazy"
+          <img src={RADAR.image} width="900" height="899" loading="lazy"
             alt="Grey radar image of Jakarta Bay: dark water scattered with hundreds of bright points, several with cross-shaped flares" />
           <figcaption>
-            <b>Radar, Jakarta Bay.</b> Sentinel-1D, 29 August 2026, 18:14 Jakarta time. Each
-            pixel is the strength of the echo from 10 m of ground. Calm water sends the pulse
-            away and reads dark: the open sea sits at −16.8 dB. Metal sends it straight back,
-            and the brightest target reaches +26.4 dB, about 20,000 times stronger. The crosses
+            <b>Radar, Jakarta Bay.</b> {RADAR.platform}, {RADAR_DATE}, {RADAR_TIME} Jakarta time. Each
+            pixel is the strength of the echo from {fmt(RADAR.pixel_m)} m of ground. Calm water sends the pulse
+            away and reads dark: the open sea sits at {dB(RADAR.sea_db)} dB. Metal sends it straight back,
+            and the brightest target reaches {dB(RADAR.max_db)} dB, about {fmt(RADAR_RATIO)} times stronger. The crosses
             are the radar's own ringing around very strong echoes.
           </figcaption>
         </figure>
@@ -456,7 +571,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
           <canvas id="aerosol" width="664" height="372" role="img"
             aria-label="Map of Indonesia coloured by how much ultraviolet light the air absorbed, with a small intense spot at the Sunda Strait"></canvas>
           <figcaption>
-            <b>The air, 5 September 2026.</b> Sentinel-5P at 06:34 UTC. Each cell holds one
+            <b>The air, {AER_DATE}.</b> Sentinel-5P at {AER_TIME} UTC. Each cell holds one
             number: how strongly that column of air absorbed ultraviolet light. Near zero is
             clean air. The Anak Krakatau eruption, the small spot in the Sunda Strait, reached
             {fmt(AER_MAX, 1)}.
@@ -464,20 +579,13 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
           </figcaption>
         </figure>
       </div>
-
-      <h3>From download to finding: one worked example</h3>
       <p class="note">
-        The radar picture above shows ships waiting outside Jakarta's port. This is how
-        anyone could count them from the public archive, step by step, with the real numbers.
+        Turning numbers like these into a finding takes the same steps whatever the instrument:
+        find the scenes for a place and a stretch of dates, cut out only the part you need,
+        convert the raw values into physical units such as decibels, measure, and check the
+        result against other passes before believing it. Whatever stays put on every pass is
+        not a ship, and whatever moves may still not be the thing you wanted to count.
       </p>
-      <ol class="steps">
-        <li><b>Find.</b> Search the public archive by place and date: 177 radar scenes of the port between January 2023 and August 2026.</li>
-        <li><b>Cut.</b> One scene is 28,651 × 22,180 pixels. We read only the 1,333-pixel square over the bay — a quarter of one percent of it.</li>
-        <li><b>Convert.</b> Turn echo strength into decibels, a scale where every step of 10 means ten times stronger. The sea sits at −16.8.</li>
-        <li><b>Detect.</b> Mark anything at least 10 dB brighter than the sea and three pixels or larger. That gives 193 targets.</li>
-        <li><b>Check.</b> Repeat on five passes twelve days apart. 27 targets appear every time, in the same spot. Ships leave; fish farms and platforms don't. Those 27 are removed.</li>
-        <li><b>Admit the limit.</b> What remains is still not a count of cargo ships: tugs and fishing boats echo just as brightly.</li>
-      </ol>
     </div>
   </section>
 
@@ -486,8 +594,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     <div class="col">
       <h2>A camera can't see through cloud, and some places are almost never clear</h2>
       <p class="note">
-        Every mark below is a day in 2025 when Landsat or Sentinel-2 passed over a volcano.
-        Bright marks are days clear enough to use, with no more than a fifth of the scene
+        Every mark below is a day in {YEAR} when Landsat or Sentinel-2 passed over a volcano.
+        Bright marks are days clear enough to use, with no more than {CLEAR_WORDS} of the scene
         under cloud. The satellites came back again and again. The sky rarely cooperated.
       </p>
       <div class="volcs">
@@ -496,7 +604,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
             <p class="volc-h"><b>{v.name}</b>
               <span>Landsat: {v.lClear} clear of {v.landsat.length} passes · Sentinel-2: {v.sClear} of {v.s2.length}</span></p>
             <svg viewBox="0 0 900 56" role="img"
-              aria-label={`${v.name}: ${v.lClear} clear Landsat passes of ${v.landsat.length}, ${v.sClear} clear Sentinel-2 passes of ${v.s2.length}, in 2025`}>
+              aria-label={`${v.name}: ${v.lClear} clear Landsat passes of ${v.landsat.length}, ${v.sClear} clear Sentinel-2 passes of ${v.s2.length}, in ${YEAR}`}>
               {MSTART.map((m, i) => (
                 <g>
                   <line x1={70 + m / 365 * 820} x2={70 + m / 365 * 820} y1="0" y2="56" stroke="var(--rule)" />
@@ -507,13 +615,13 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
               <text x="0" y="37" class="svt tiny">Sentinel-2</text>
               {v.landsat.map((p) => (
                 <rect x={70 + p.d / 365 * 820 - 1.5} y="6" width="3" height="14" rx="1"
-                  fill={p.c <= 20 ? FAMILIES.light.color : "var(--grid)"}>
+                  fill={p.c <= CLEAR ? FAMILIES.light.color : "var(--grid)"}>
                   <title>{p.date}: {Math.round(p.c)}% of the scene under cloud</title>
                 </rect>
               ))}
               {v.s2.map((p) => (
                 <rect x={70 + p.d / 365 * 820 - 1.5} y="27" width="3" height="14" rx="1"
-                  fill={p.c <= 20 ? FAMILIES.light.color : "var(--grid)"}>
+                  fill={p.c <= CLEAR ? FAMILIES.light.color : "var(--grid)"}>
                   <title>{p.date}: {Math.round(p.c)}% of the scene under cloud</title>
                 </rect>
               ))}
@@ -524,83 +632,10 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       <p class="note">
         Cloud cover here is for the whole scene, which is how the archives report it. A summit
         can poke through a cloudy scene, or hide under the one cloud on a clear one.
-        Lewotobi, in drier East Nusa Tenggara, gets far more clear days than Anak Krakatau in
-        the Sunda Strait. This is why crop monitoring in the wet tropics leans on radar:
-        the wet season is when crops grow, and when cameras see least.
+        {DRY_RATIO > 1.2 && <>Lewotobi, in drier East Nusa Tenggara, gets {DRY_RATIO >= 2 ? "far more" : "more"} clear
+        days than Anak Krakatau in the Sunda Strait. </>}This is why crop monitoring in the wet
+        tropics leans on radar: the wet season is when crops grow, and when cameras see least.
       </p>
-    </div>
-  </section>
-
-  <section class="sec wide" id="owners">
-    {HAS_OWNER || HAS_OPERATOR
-      ? <div class="rail">Who owns them<span>and how to get the data</span></div>
-      : <div class="rail">The data<span>and how to get it</span></div>}
-    <div class="col">
-      <h2>{HAS_OWNER || HAS_OPERATOR ? "Who owns each one, who flies it, and how to get its data" : "How to get each one's data"}</h2>
-      <p class="note">
-        {(HAS_OWNER || HAS_OPERATOR) && "The owner pays for a satellite and decides what it is for; the operator flies it day to day and brings its data down. "}
-        Here are all {ROWS.length}, instruments sharing a spacecraft
-        listed one by one. {BY_ACCESS("open")} let anyone download their data with no account,
-        {BY_ACCESS("registration")} ask for a free account first, {BY_ACCESS("conditions")} set
-        conditions on who may use it and how, and {BY_ACCESS("partial")} share only part of it freely.
-      </p>
-      <div class="tfams" role="group" aria-label="Show one kind">
-        <button type="button" data-tfam="all" aria-pressed="true">All <b>{ROWS.length}</b></button>
-        {FAM_ROWS.map((f) => (
-          <button type="button" data-tfam={f.k} aria-pressed="false"><i style={`background:${f.color}`}></i>{f.label} <b>{f.n}</b></button>
-        ))}
-      </div>
-      <p class="tcount" id="tcount" aria-live="polite">Showing all {ROWS.length}.</p>
-      <div class="tablewrap">
-        <table class="owners" id="owners-table">
-          <caption class="vh">Operating Earth-observing satellites whose data anyone can get free, at least in part: status, launch date and how to get the data</caption>
-          <thead><tr><th scope="col">Satellite</th>{HAS_OWNER && <th scope="col">Owner</th>}{HAS_OPERATOR && <th scope="col">Flown by</th>}<th scope="col">Launched</th><th scope="col">Data</th></tr></thead>
-          <tbody>
-            {ROWS.map((r) => (
-              <tr data-fam={r.family} data-norad={r.norad}>
-                <th scope="row"><i class="fam" style={`background:${FAMILIES[r.family].color}`}></i>{r.name}
-                  {r.onHost && <small class="host">Host spacecraft: {r.onHost}</small>}
-                  {statusText(r) && <small>{statusText(r)}</small>}
-                  {r.endLine && <small>{r.endLine}</small>}
-                  {r.orbitLine && r.drawn && <small>{r.orbitLine}</small>}
-                  {!r.orbitLine && typeof r.lonDeg === "number" && <small>Geostationary, over {lonText(r.lonDeg)}</small>}
-                  {r.elsewhere !== null && <small class="away">Not on the globe: {(r.elsewhere || "it is not in Earth orbit").replace(/\.$/, "")}.</small>}
-                  {!r.drawn && r.elsewhere === null && <small class="away" data-noorbit>Not on the globe: there is no current orbit to draw it from.</small>}
-                </th>
-                {HAS_OWNER && <td data-k="Owner">{r.owner ?? ""}</td>}
-                {HAS_OPERATOR && <td data-k="Flown by">{r.operator ?? ""}</td>}
-                <td data-k="Launched" class="num">{r.launched ? dateText(r.launched) : ""}</td>
-                <td data-k="Data">{accessText(r)}{r.data?.url && <> · <a href={r.data.url} rel="noopener">{r.data.label}</a></>}{!r.data?.url && r.data?.label && <> · {r.data.label}</>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <details class="morelist" id="retired">
-        <summary>Retired, with a public archive <b>{RETIRED.length}</b></summary>
-        <ul>
-          {RETIRED.map((r) => (
-            <li><i class="fam" style={`background:${FAMILIES[r.family].color}`}></i><b>{r.name}</b>
-              {r.endDate && <span>Ended {dateText(r.endDate)}</span>}
-              {r.endLine && <span>{r.endLine}</span>}
-              {r.statusLine && <span>{r.statusLine}</span>}
-              {accessText(r) && <span>{accessText(r)}{r.data?.url && <> · <a href={r.data.url} rel="noopener">{r.data.label}</a></>}</span>}
-            </li>
-          ))}
-        </ul>
-      </details>
-      <details class="morelist" id="upcoming">
-        <summary>Launched, with data not yet public <b>{UPCOMING.length}</b></summary>
-        <ul>
-          {UPCOMING.map((u) => (
-            <li><i class="fam" style={`background:${FAMILIES[u.family].color}`}></i><b>{u.name}</b>
-              {u.host && u.host !== u.name && <span>On {u.host}</span>}
-              {u.launched && <span>Launched {dateText(u.launched)}</span>}
-              {statusText(u) && <span>{statusText(u)}</span>}
-            </li>
-          ))}
-        </ul>
-      </details>
     </div>
   </section>
 
@@ -619,10 +654,100 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     </div>
   </section>
 
+  <section class="sec wide" id="owners">
+    <div class="rail">Who owns them<span>and how to get the data</span></div>
+    <div class="col">
+      <h2>Who owns each one, who flies it, and how to get its data</h2>
+      <p class="asof"><b>Status as of {dateText(AS_OF)}.</b> Each satellite's status below is as things stood on that date.</p>
+      <p class="note">
+        {HAS_OWNER && "The owner pays for a satellite and decides what it is for; the operator flies it day to day and brings its data down. "}
+        Here are all {ROWS.length}, instruments sharing a spacecraft listed one by one.
+        {BY_ACCESS("open")} let anyone download their data with no account,
+        {BY_ACCESS("registration")} ask for a free account first, {BY_ACCESS("conditions")} set
+        conditions on who may use it and how, and {BY_ACCESS("partial")} share only part of it freely.
+      </p>
+      <div class="tfams" role="group" aria-label="Show one kind">
+        <button type="button" data-tfam="all" aria-pressed="true">All <b>{ROWS.length}</b></button>
+        {FAM_ROWS.map((f) => (
+          <button type="button" data-tfam={f.k} aria-pressed="false"><i style={`background:${f.color}`} aria-hidden="true"></i>{f.label} <b>{f.n}</b></button>
+        ))}
+      </div>
+      <p class="tcount" id="tcount" aria-live="polite">{ROWS.length} in all.</p>
+      <div class="tablewrap">
+        <table class="owners" id="owners-table">
+          <caption class="vh">Operating Earth-observing satellites whose data anyone can get free, at least in part: what each is, its status, owner, launch date and how to get the data</caption>
+          <thead><tr><th scope="col">Satellite</th><th scope="col">What it is</th><th scope="col">Status</th>{HAS_OWNER && <th scope="col">Owner and operator</th>}<th scope="col">Launched</th><th scope="col">Data</th></tr></thead>
+          <tbody>
+            {ROWS.map((r) => (
+              <tr data-fam={r.family} data-norad={r.norad}>
+                <th scope="row"><i class="fam" style={`background:${FAMILIES[r.family].color}`} aria-hidden="true"></i>{r.name}</th>
+                <td data-k="What it is">{whatCell(r)}
+                  {r.onHost && <small>On the {r.onHost}</small>}
+                  {r.elsewhere !== null && <small class="away">Not on the globe: {(r.elsewhere || "it is not in Earth orbit").replace(/\.$/, "")}.</small>}
+                  {!r.drawn && r.elsewhere === null && <small class="away" data-noorbit>Not on the globe: there is no current orbit to draw it from.</small>}
+                </td>
+                <td data-k="Status">{statusText(r) ?? ""}</td>
+                {HAS_OWNER && <td data-k="Owner and operator">{whoCell(r)}</td>}
+                <td data-k="Launched" class="num">{r.launched ? dateText(r.launched) : ""}</td>
+                <td data-k="Data">
+                  {badgeOf(r) && <span class="badge" data-level={badgeLevel(r)}>{badgeOf(r)}</span>}
+                  {accessDetail(r) && <small>{accessDetail(r)}</small>}
+                  {r.data?.url && <a href={r.data.url} rel="noopener">{linkLabel(r.data)}</a>}
+                  {!r.data?.url && r.data?.label && <small>{r.data.label}</small>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" class="more t-more" id="t-more" aria-controls="owners-table" hidden></button>
+      <details class="morelist" id="retired">
+        <summary>No longer sending data, with a public archive <b>{RETIRED.length}</b></summary>
+        <ul data-first={LIST_FIRST}>
+          {RETIRED.map((r) => (
+            <li><i class="fam" style={`background:${FAMILIES[r.family].color}`} aria-hidden="true"></i><b>{r.name}</b>
+              {r.data_stopped && <span>Data stopped {dateText(r.data_stopped)}</span>}
+              {(badgeOf(r) || r.data?.url) && <span class="acc">{badgeOf(r) && <span class="badge" data-level={badgeLevel(r)}>{badgeOf(r)}</span>}{r.data?.url && <a href={r.data.url} rel="noopener">{linkLabel(r.data)}</a>}</span>}
+              {(r.statusLine || r.endLine) && <small>{r.statusLine ?? r.endLine}</small>}
+            </li>
+          ))}
+        </ul>
+        <button type="button" class="more l-more" hidden></button>
+      </details>
+      <details class="morelist" id="upcoming">
+        <summary>Launched, with data not yet public <b>{UPCOMING.length}</b></summary>
+        <ul data-first={LIST_FIRST}>
+          {UPCOMING.map((u) => (
+            <li><i class="fam" style={`background:${FAMILIES[u.family].color}`} aria-hidden="true"></i><b>{u.name}</b>
+              {u.host && u.host !== u.name && <span>On {u.host}</span>}
+              {u.launched && <span>Launched {dateText(u.launched)}</span>}
+              {statusText(u) && <span>{statusText(u)}</span>}
+            </li>
+          ))}
+        </ul>
+        <button type="button" class="more l-more" hidden></button>
+      </details>
+    </div>
+  </section>
+
+  <section class="sec wide" id="words">
+    <div class="rail">Words<span>used on this page</span></div>
+    <div class="col">
+      <details class="glossary" id="glossary">
+        <summary><span>Plain-language glossary</span><span class="gcount">{GL.length} terms this page uses</span></summary>
+        <dl>
+          {GL.map((g) => (
+            <div id={g.id}><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+          ))}
+        </dl>
+      </details>
+    </div>
+  </section>
+
   <p class="src">
     Orbits: CelesTrak element sets, propagated with SGP4 (satellite.js). Earth: NASA Earth
     Observatory, Blue Marble Next Generation (August 2004) and Black Marble (2016). Radar and
-    aerosol: contains modified Copernicus Sentinel data 2025–2026, via Microsoft Planetary
+    aerosol: contains modified Copernicus Sentinel data {COP_YEARS}, via Microsoft Planetary
     Computer. Landsat: USGS/NASA, via Planetary Computer. Coastlines: Natural Earth. Which
     satellites, what each measures, its owner, operator, launch, status, swath and data
     access: an inventory of {INVENTORY.entries} satellites and instruments built on
@@ -638,8 +763,9 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     --paper: #F3EAD3;                     /* the tour button: the one warm, lit control */
     /* The panel floats over the scene; everything else centres in the space left of it.
        --free-c is that space's centre line, substituted where it is used, so 100% there
-       means the stage's width. */
-    --pw: 22.5rem; --g: 1rem;
+       means the stage's width. --bar-h is the toolbar's measured height (it wraps to a
+       second row when the space left of the panel is narrow); captions sit above it. */
+    --pw: 22.5rem; --g: 1rem; --bar-h: 62px;
     --free-c: calc((100% - var(--pw) - 2 * var(--g)) / 2);
     position: relative; display: block;
     width: calc(100vw - var(--sbw, 0px));
@@ -655,7 +781,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
     background: radial-gradient(ellipse 72% 78% at 40% 44%, transparent 58%, rgba(0, 0, 0, 0.55) 100%); }
   @media (max-width: 1000px) {
-    .sim { --pw: 0px; height: auto; min-height: 0; }
+    /* no floating panel: the free space is the whole stage, so its centre is the middle */
+    .sim { --pw: 0px; --free-c: 50%; height: auto; min-height: 0; }
     .stage { position: relative; inset: auto; height: 78svh; min-height: 520px; }
     .sim:fullscreen .stage { height: 100vh; }
   }
@@ -692,15 +819,33 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .pill {
     display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--sans); font-size: 0.78rem; color: var(--ink);
     background: rgba(3, 5, 7, 0.7); border: 1px solid var(--grid); border-radius: 999px; padding: 0.32rem 0.8rem;
+    min-height: 28px; box-sizing: border-box; white-space: nowrap;
   }
   .pill b { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
   .pill.filt { cursor: pointer; border-color: color-mix(in srgb, var(--locus) 60%, transparent); font-family: var(--sans); }
   .pill.filt b { color: var(--locus); font-weight: 600; }
   .pill.filt:hover { border-color: var(--locus); }
+  .pill.filt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .pill.filt[hidden] { display: none; }       /* .pill sets display, which beats [hidden] */
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: inline-block; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: inline-block; flex: none; }
   .dot.locus { background: var(--locus); box-shadow: 0 0 8px var(--locus); }
   .dot.live { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+
+  /* the colour key: every colour on the globe has its name beside it */
+  .legend {
+    position: absolute; top: 7.1rem; right: calc(var(--pw) + 2 * var(--g) + 0.6rem); z-index: 3;
+    font-family: var(--sans); font-size: 0.72rem; color: var(--ink);
+    background: rgba(3, 5, 7, 0.62); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 0.5rem 0.75rem 0.55rem;
+  }
+  .lg-k { margin: 0 0 0.3rem; font-family: var(--cond); font-weight: 600; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.18rem; }
+  .legend li { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; line-height: 1.3; }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .legend i.pin { background: var(--locus); box-shadow: 0 0 6px var(--locus); }
+  .sim[data-mode="ride"] .legend { display: none; }
+  /* below 1001 px the key sits in the panel under the globe, a row of names */
+  .legend.pp { position: static; background: transparent; border: 0; border-radius: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding: 0.9rem 1.4rem; }
+  .legend.pp ul { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; }
 
   .zoom { position: absolute; right: calc(var(--pw) + 2 * var(--g) + 0.6rem); top: 50%; transform: translateY(-50%); z-index: 3; display: grid; gap: 0.4rem; }
   .zoom button {
@@ -716,10 +861,9 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     background: rgba(3, 5, 7, 0.86); border: 1px solid var(--grid); border-radius: 999px; padding: 0.4rem 1rem;
   }
   .toast.ride { left: auto; right: calc(var(--pw) + 2 * var(--g) + 4rem); top: 1.6rem; transform: none; max-width: 19rem; text-align: left; border-radius: 10px; font-size: 0.74rem; }
-  @media (max-width: 760px) { .toast.ride { left: 0.9rem; top: 7.4rem; max-width: 70%; } }
 
   .caption {
-    position: absolute; left: var(--free-c); bottom: 6.2rem; transform: translateX(-50%); z-index: 3;
+    position: absolute; left: var(--free-c); bottom: calc(1.1rem + var(--bar-h) + 1.1rem); transform: translateX(-50%); z-index: 3;
     width: min(38rem, calc(100% - var(--pw) - 7rem)); text-align: center; pointer-events: none;
     text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9);
   }
@@ -729,16 +873,20 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .cap-nav[hidden] { display: none; }        /* same trap as .fallback: display beats [hidden] */
   .cap-nav { margin-top: 0.7rem; display: inline-flex; align-items: center; gap: 0.5rem; pointer-events: auto; text-shadow: none; }
   .cap-nav button {
-    font-family: var(--sans); font-size: 0.76rem; color: var(--ink); background: rgba(3, 5, 7, 0.8);
+    font-family: var(--sans); font-size: 0.76rem; color: var(--ink); background: rgba(3, 5, 7, 0.8); min-height: 28px;
     border: 1px solid var(--grid); border-radius: 999px; padding: 0.28rem 0.8rem; cursor: pointer;
   }
+  .cap-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .dots { display: inline-flex; gap: 0.3rem; }
   .dots :global(i) { width: 6px; height: 6px; border-radius: 50%; background: var(--grid); display: inline-block; }
   .dots :global(i.on) { background: var(--locus); }
 
+  /* The toolbar wraps rather than run under the panel: between 1001 and 1200 px the space
+     left of the panel is narrower than one row of controls. */
   .bar {
     position: absolute; left: var(--free-c); bottom: 1.1rem; transform: translateX(-50%); z-index: 3;
-    display: flex; align-items: center; gap: 0.5rem; max-width: calc(100% - var(--pw) - 2 * var(--g) - 1.5rem);
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem 0.5rem;
+    width: max-content; max-width: calc(100% - var(--pw) - 2 * var(--g) - 1.5rem); box-sizing: border-box;
     background: rgba(9, 13, 15, 0.78); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 0.4rem;
     backdrop-filter: blur(12px) saturate(1.2); box-shadow: 0 16px 40px -18px #000;
   }
@@ -752,9 +900,9 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .mode:hover { color: var(--ink); background: rgba(255, 255, 255, 0.04); }
   .mode[aria-pressed="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.12); box-shadow: inset 0 -2px 0 var(--accent); }
   .mode[hidden] { display: none; }
-  .speed { padding: 0 0.4rem; border-left: 1px solid var(--grid); border-right: 1px solid var(--grid); }
+  .speed { padding: 0 0.4rem; border-left: 1px solid var(--grid); border-right: 1px solid var(--grid); align-items: center; }
   .speed button {
-    font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: transparent; border: 0;
+    font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: transparent; border: 0; min-height: 28px;
     border-radius: 6px; padding: 0.35rem 0.45rem; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
   }
   .speed button[aria-checked="true"] { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
@@ -768,29 +916,37 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .tfams { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0 0.5rem; }
   .tfams button {
     display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.76rem; color: var(--muted);
-    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.3rem 0.75rem; cursor: pointer;
+    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.3rem 0.75rem; cursor: pointer; min-height: 28px;
   }
   .tfams button b, .ch-fams button b, .ch-presets button b { font-weight: 600; color: var(--faint); font-variant-numeric: tabular-nums; }
   .tfams button i, .ch-fams button i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   .tfams button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: rgba(79, 216, 192, 0.1); }
   .tfams button:hover { color: var(--ink); }
-  .tfams button:focus-visible, .morelist summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tfams button:focus-visible, .morelist summary:focus-visible, .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .tcount { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); margin: 0 0 0.3rem; }
-  .tablewrap { overflow-x: auto; margin: 0.4rem 0 1.2rem; }
-  .owners { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 0.84rem; }
+  .asof { font-family: var(--sans); font-size: 0.86rem; color: var(--muted); margin: 0 0 0.8rem; max-width: 74ch; }
+  .asof b { color: var(--ink); font-weight: 600; }
+  .tablewrap { overflow-x: auto; margin: 0.4rem 0 0.4rem; }
+  .owners { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 0.82rem; }
   .owners thead th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.4rem 1rem 0.5rem 0; border-bottom: 1px solid var(--rule); }
-  .owners td, .owners tbody th { text-align: left; padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink); font-weight: 400; }
+  .owners td, .owners tbody th { text-align: left; padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink); font-weight: 400; line-height: 1.45; }
   /* the global th is a small capitalised column label; a row's name is not */
-  .owners tbody th { font-weight: 600; min-width: 13rem; text-transform: none; letter-spacing: normal; font-size: inherit; }
-  .owners tbody th small { display: block; white-space: normal; color: var(--muted); font-weight: 400; font-size: 0.74rem; margin-top: 0.2rem; max-width: 34ch; }
-  .owners tbody th small.host { color: var(--ink); }
-  .owners tbody th small.away { color: #FFD27A; }
-  .owners td { max-width: 22ch; }
-  .owners td a { color: var(--accent); }
+  .owners tbody th { font-weight: 600; min-width: 9rem; text-transform: none; letter-spacing: normal; font-size: inherit; }
+  .owners td small { display: block; white-space: normal; color: var(--muted); font-size: 0.74rem; margin-top: 0.2rem; }
+  .owners td small.away { color: #FFD27A; }
+  .owners td { max-width: 26ch; }
+  .owners td[data-k="Status"] { color: var(--muted); max-width: 34ch; }
+  .owners td a { color: var(--accent); display: inline-block; margin-top: 0.2rem; overflow-wrap: anywhere; }
   .owners .fam, .morelist .fam { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.5rem; vertical-align: 1px; }
   .owners td.num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
   .owners tr[hidden] { display: none; }
-  /* At phone width the five columns stack: each row becomes a block, each cell a labelled line. */
+  /* Access in words, in a badge whose outline differs by level, so the colour never carries it alone. */
+  .badge { display: inline-block; font-family: var(--sans); font-size: 0.7rem; font-weight: 600; line-height: 1.3; color: var(--ink);
+    border: 1px solid var(--accent); border-radius: 4px; padding: 0.05rem 0.4rem; white-space: nowrap; }
+  .badge[data-level="registration"] { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+  .badge[data-level="conditions"] { border-style: dashed; border-color: #FFD27A; }
+  .badge[data-level="partial"] { border-style: dotted; border-color: var(--flag); }
+  /* At phone width the columns stack: each row becomes a block, each cell a labelled line. */
   @media (max-width: 760px) {
     .owners thead { display: none; }
     .owners, .owners tbody, .owners tr, .owners th, .owners td { display: block; width: auto; max-width: none; }
@@ -804,37 +960,47 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .morelist { margin: 0.6rem 0; font-family: var(--sans); font-size: 0.84rem; border-top: 1px solid var(--rule); }
   .morelist summary { cursor: pointer; padding: 0.7rem 0; color: var(--ink); font-weight: 600; }
   .morelist summary b { font-weight: 500; color: var(--muted); margin-left: 0.3rem; font-variant-numeric: tabular-nums; }
-  .morelist ul { list-style: none; margin: 0 0 1rem; padding: 0; }
+  .morelist ul { list-style: none; margin: 0 0 0.4rem; padding: 0; }
   .morelist li { padding: 0.45rem 0; border-top: 1px solid rgba(255, 255, 255, 0.05); line-height: 1.5; }
-  .morelist li span { color: var(--muted); }
-  .morelist li span::before { content: " · "; color: var(--faint); }
+  .morelist li[hidden] { display: none; }
+  .morelist li > span { color: var(--muted); }
+  .morelist li > span::before { content: " · "; color: var(--faint); }
+  .morelist li .acc .badge { margin-right: 0.4rem; }
+  .morelist li > small { display: block; color: var(--muted); font-size: 0.78rem; margin: 0.1rem 0 0 1.05rem; max-width: 80ch; }
   .morelist li a { color: var(--accent); }
+  .morelist .more { margin: 0 0 0.9rem; }
   .reset { display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.8rem; color: var(--muted);
     background: transparent; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; padding: 0.5rem 0.8rem; cursor: pointer; }
   .reset:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.32); }
   .reset svg { width: 15px; height: 15px; }
   .tour .tri { width: 0; height: 0; border-left: 9px solid #121212; border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
   .tour[aria-pressed="true"] .tri { width: 9px; height: 11px; border: 0; border-left: 3px solid #121212; border-right: 3px solid #121212; }
-  .bar button:focus-visible, .zoom button:focus-visible, .cities button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .bar button:focus-visible, .zoom button:focus-visible, .cities :global(button:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 760px) {
-    .bar { left: 0.5rem; right: 0.5rem; transform: none; max-width: none; overflow-x: auto; bottom: 0.5rem; border-radius: 12px; }
-    .mode { min-width: 3.9rem; font-size: 0.68rem; }
-    .caption { bottom: 6.4rem; }
+    .bar { left: 0.5rem; right: 0.5rem; transform: none; width: auto; max-width: none; bottom: 0.5rem; border-radius: 12px; }
+    /* two rows on a phone: the modes and the tour, then time and reset */
+    .modes { order: 1; } .tour { order: 2; } .speed { order: 3; } .reset { order: 4; }
+    .speed { border: 0; padding: 0; }
+    .mode { min-width: 3.5rem; font-size: 0.68rem; padding: 0.38rem 0.3rem; }
+    .reset { padding: 0.45rem 0.55rem; }
+    .reset-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .tour { padding: 0.55rem 0.9rem; }
+    .caption { bottom: calc(0.5rem + var(--bar-h) + 0.9rem); width: calc(100% - 1.5rem); }
     .cap-s { font-size: 0.8rem; }
-    .title { left: 0.9rem; top: 0.9rem; max-width: 70%; }
+    .title { left: 0.9rem; top: 0.9rem; max-width: calc(100% - 4.5rem); }
     .truth { display: none; }
-    .pills { top: 4.2rem; left: 0.9rem; }
-    .caption { width: calc(100% - 1.5rem); }
+    .pills { top: 4.2rem; left: 0.9rem; max-width: calc(100% - 4.5rem); }
     .toast.ride { right: 0.6rem; left: 0.6rem; top: 7.4rem; max-width: none; }
     .pills .pill.time { display: none; }           /* the panel below carries the date and speed */
     .zoom { right: 0.6rem; top: 38%; }
   }
   @media (max-height: 760px) and (min-width: 761px) { .cap-s { display: none; } }
+  .sim.tight .cap-s { display: none; }
 
   /* the satellite chooser: over the globe, above the toolbar */
   .chooser {
-    position: absolute; left: var(--free-c); bottom: 6.3rem; transform: translateX(-50%); z-index: 5;
-    width: min(38rem, calc(100% - var(--pw) - 4rem)); max-height: calc(100% - 9rem); overflow-y: auto;
+    position: absolute; left: var(--free-c); bottom: calc(1.1rem + var(--bar-h) + 1.2rem); transform: translateX(-50%); z-index: 5;
+    width: min(38rem, calc(100% - var(--pw) - 4rem)); max-height: calc(100% - var(--bar-h) - 5rem); overflow-y: auto; box-sizing: border-box;
     background: rgba(8, 12, 14, 0.95); border: 1px solid var(--grid); border-radius: 12px; padding: 0.9rem 1rem;
     font-family: var(--sans); font-size: 0.8rem; box-shadow: 0 18px 50px -20px #000;
   }
@@ -843,13 +1009,13 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .ch-head .pp-k { margin: 0; }
   .ch-count { color: var(--muted); font-variant-numeric: tabular-nums; }
   .ch-close { margin-left: auto; font-family: var(--sans); font-size: 0.76rem; font-weight: 600; color: #121212; background: var(--paper);
-    border: 0; border-radius: 999px; padding: 0.3rem 0.9rem; cursor: pointer; }
+    border: 0; border-radius: 999px; padding: 0.3rem 0.9rem; cursor: pointer; min-height: 28px; }
   .ch-presets { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0.8rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--rule); }
   /* The groups and chips are built by script, so they carry no scoped attribute; reach
      them through the static .chooser, or they render as bare grey browser buttons. */
   .ch-presets button, .chooser :global(.ch-chips button) {
     display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.76rem; color: var(--muted);
-    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer;
+    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.25rem 0.7rem; cursor: pointer; min-height: 28px;
   }
   .ch-presets button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: rgba(79, 216, 192, 0.1); }
   .chooser :global(.ch-chips button:not(.only)) { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 28%, transparent); }
@@ -860,9 +1026,11 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .chooser :global(.ch-fam) { margin: 0 0 0.35rem; display: flex; align-items: center; gap: 0.4rem; color: var(--ink); font-weight: 600; font-size: 0.74rem; }
   .chooser :global(.ch-chips) { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .chooser :global(.ch-item) { display: inline-flex; align-items: center; }
-  .chooser :global(.ch-item .only) {
-    font-family: var(--sans); font-size: 0.66rem; color: var(--muted); background: transparent; border: 0;
-    padding: 0.2rem 0.4rem; cursor: pointer; text-decoration: underline; text-decoration-color: var(--grid); text-underline-offset: 2px;
+  /* "only" is a full target: at least 24 px each way */
+  .chooser :global(.ch-chips .ch-item button.only) {
+    font-family: var(--sans); font-size: 0.68rem; color: var(--muted); background: transparent; border: 0; border-radius: 6px;
+    min-height: 28px; min-width: 28px; padding: 0.2rem 0.45rem; cursor: pointer; justify-content: center;
+    text-decoration: underline; text-decoration-color: var(--grid); text-underline-offset: 2px;
   }
   .chooser :global(.ch-item .only:hover) { color: var(--locus); text-decoration-color: var(--locus); }
   .ch-note { margin: 0.8rem 0 0; color: var(--muted); font-size: 0.72rem; line-height: 1.5; }
@@ -876,22 +1044,22 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .ch-fams { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.7rem 0 0; }
   .ch-fams button {
     display: inline-flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.74rem; color: var(--muted);
-    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.25rem 0.65rem; cursor: pointer;
+    background: transparent; border: 1px solid var(--grid); border-radius: 999px; padding: 0.25rem 0.65rem; cursor: pointer; min-height: 28px;
   }
   .ch-fams button[aria-pressed="true"] { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 40%, transparent); background: rgba(255, 255, 255, 0.05); }
   .ch-fams button[aria-pressed="false"] i { opacity: 0.25; }
   .chooser :global(.ch-away) { color: var(--muted); font-size: 0.72rem; line-height: 1.45; margin: 0.35rem 0 0; }
-  .chooser :global(.ch-empty) { color: var(--muted); font-size: 0.78rem; margin: 0.4rem 0; }
-  .chooser button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chooser :global(.ch-empty) { color: var(--ink); font-size: 0.8rem; margin: 0.4rem 0; }
+  .chooser :global(button:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mode .count { font-weight: 600; font-size: 0.66rem; color: var(--ink); background: var(--rule); border-radius: 999px; padding: 0 0.35rem; margin-left: 0.15rem; }
   #pick[aria-expanded="true"] { color: var(--ink); background: rgba(255, 255, 255, 0.06); }
-  @media (max-width: 760px) { .chooser { bottom: 5.6rem; max-height: calc(100% - 7rem); } }
+  @media (max-width: 760px) { .chooser { bottom: calc(0.5rem + var(--bar-h) + 0.8rem); width: calc(100% - 1rem); max-height: calc(100% - var(--bar-h) - 2.5rem); } }
 
   .fallback { position: absolute; inset: 0; z-index: 1; background: #05080a; }
   .fallback[hidden] { display: none; }        /* [hidden] loses to any author display */
   .fallback img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; }
   .fb-text {
-    position: absolute; left: 1.5rem; right: 1.5rem; top: 7rem; max-width: 42rem;
+    position: absolute; left: 1.5rem; right: 1.5rem; top: 12rem; max-width: 42rem;
     font-family: var(--sans); font-size: 0.86rem; line-height: 1.55; color: var(--muted);
     background: rgba(5, 8, 10, 0.86); border: 1px solid var(--grid); border-radius: 8px; padding: 1rem 1.2rem;
   }
@@ -914,38 +1082,33 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   }
   .pp { padding: 1.25rem 1.4rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
   .pp:last-child { border-bottom: 0; }
-  .pp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; }
-  .panel-hide, .panel-tab, .sel-x {
+  .panel-hide, .panel-tab {
     font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: transparent;
     border: 1px solid var(--grid); border-radius: 999px; padding: 0.2rem 0.65rem; cursor: pointer;
   }
-  .panel-hide:hover, .panel-tab:hover, .sel-x:hover { color: var(--ink); border-color: var(--accent); }
+  .panel-hide:hover, .panel-tab:hover { color: var(--ink); border-color: var(--accent); }
   .panel-hide { position: absolute; top: calc(var(--g) + 0.7rem); right: calc(var(--pw) + var(--g) + 0.45rem); z-index: 4;
     width: 1.9rem; height: 1.9rem; padding: 0; font-size: 1rem; line-height: 1; color: var(--ink); background: rgba(9, 13, 15, 0.8); }
   .sim.closed .panel-hide { display: none; }
   .panel-tab { position: absolute; top: var(--g); right: var(--g); z-index: 4; color: var(--ink);
     background: rgba(9, 13, 15, 0.8); backdrop-filter: blur(10px); padding: 0.45rem 0.9rem; font-size: 0.78rem; }
   .panel-tab[hidden] { display: none; }
+  .panel-hide:focus-visible, .panel-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (max-width: 1000px) { .panel-hide, .panel-tab { display: none; } }
-  .more { margin-top: 0.5rem; font-family: var(--sans); font-size: 0.74rem; color: var(--accent); background: none; border: 0; padding: 0.2rem 0; cursor: pointer; }
+  .more { margin-top: 0.5rem; font-family: var(--sans); font-size: 0.76rem; color: var(--accent); background: none; border: 0;
+    padding: 0.25rem 0; min-height: 28px; cursor: pointer; }
   .more:hover { text-decoration: underline; }
+  .more[hidden] { display: none; }
 
-  /* the selected satellite: a compact card floating at the left of the scene */
-  .selcard {
-    position: absolute; left: 1.7rem; top: 10.2rem; z-index: 3; width: 17rem; max-height: calc(100% - 26.5rem); overflow-y: auto;   /* ends above the caption zone */
-    background: rgba(9, 13, 15, 0.8); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 14px; padding: 1rem 1.1rem; font-family: var(--sans); font-size: 0.8rem; box-shadow: 0 16px 40px -20px #000;
-  }
-  .selcard[hidden], .sel-in[hidden] { display: none; }
-  .selcard :global(.sel-top), .sel-in :global(.sel-top) { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
   .pp-k { margin: 0 0 0.6rem; font-family: var(--cond); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
   .pp h2 { margin: 0; font-family: var(--cond); font-weight: 700; font-size: 1.5rem; letter-spacing: 0.02em; }
   .pp-sub { margin: 0.15rem 0 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .pp-note { margin: 0.5rem 0 0; font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
+  .pp-note:empty { display: none; }
   .cities { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .cities :global(button) {
     font-family: var(--sans); font-size: 0.74rem; color: var(--ink); background: transparent; border: 1px solid var(--grid);
-    border-radius: 999px; padding: 0.2rem 0.6rem; cursor: pointer;
+    border-radius: 999px; padding: 0.2rem 0.65rem; cursor: pointer; min-height: 28px;
   }
   .cities :global(button[aria-pressed="true"]) { border-color: var(--locus); background: rgba(255, 200, 87, 0.1); }
   .sky { display: grid; grid-template-columns: 1fr 8.8rem; gap: 0.8rem; align-items: center; }
@@ -953,65 +1116,100 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .big b { font-family: var(--cond); font-weight: 700; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
   .big span { color: var(--muted); }
   #skyplot { width: 100%; height: auto; }
-  /* Global on purpose: the selected card builds its lists and buttons with innerHTML,
+  /* Global on purpose: the selected card and the panel's lists are built with innerHTML,
      which carries no scoped attribute, so scoped rules would never reach them. */
   :global(.passes) { list-style: none; margin: 0; padding: 0; }
   :global(.passes li) { display: grid; grid-template-columns: 0.55rem 1fr auto; gap: 0.55rem; align-items: start; padding: 0.5rem 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
   :global(.passes li:first-child) { border-top: 0; }
   :global(.passes li.live) { background: linear-gradient(90deg, rgba(255, 200, 87, 0.07), transparent 70%); }
+  :global(.passes li.none) { display: block; color: var(--muted); font-size: 0.76rem; }
   :global(.passes li > i) { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-top: 0.4rem; }
   :global(.passes .ps-main) { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; }
   :global(.passes .ps-name) { color: var(--ink); }
   :global(.passes .ps-meta) { color: var(--muted); font-size: 0.74rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
   :global(.passes .rec) { align-self: flex-start; margin-top: 0.2rem; font-size: 0.66rem; letter-spacing: 0.04em; color: var(--accent);
     border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 999px; padding: 0 0.45rem; }
+  :global(.passes .rec.req) { color: #FFD27A; border-color: color-mix(in srgb, #FFD27A 55%, transparent); border-style: dashed; }
   :global(.passes .when) { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
   :global(.passes .when small) { display: block; color: var(--muted); font-size: 0.7rem; }
-  #sel-card :global(.passes li) { grid-template-columns: 1fr auto; padding: 0.3rem 0 0; }
-  #sel-card :global(.passes li > i) { display: none; }
-  #sel-card :global(.line-btn) {
-    font-family: var(--sans); font-size: 0.76rem; color: var(--ink); background: transparent; border: 1px solid var(--grid);
-    border-radius: 999px; padding: 0.38rem 0.6rem; cursor: pointer;
-  }
-  #sel-card :global(.line-btn:hover) { border-color: var(--accent); }
-  #sel-card :global(.line-btn[aria-pressed="true"]) { border-color: var(--locus); color: var(--locus); }
-  #sel-card :global(.ro-cases) { font-size: 0.76rem; }
-  #sel-card :global(.pp-k.sub) { margin-top: 0.9rem; }
   .bars :global(.row) { display: grid; grid-template-columns: 5.4rem 1fr 2.4rem; gap: 0.5rem; align-items: center; margin: 0.22rem 0; }
   .bars :global(.row span) { color: var(--ink); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bars :global(.track) { height: 8px; background: var(--rule); border-radius: 4px; overflow: hidden; }
   .bars :global(.fill) { height: 100%; border-radius: 4px; }
   .bars :global(.row b) { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+  .bars :global(.empty) { margin: 0; color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
   .line-btn {
-    margin-top: 0.7rem; width: 100%; font-family: var(--sans); font-size: 0.78rem; color: var(--ink);
+    margin-top: 0.7rem; width: 100%; font-family: var(--sans); font-size: 0.78rem; color: var(--ink); min-height: 32px;
     background: transparent; border: 1px solid var(--grid); border-radius: 6px; padding: 0.45rem; cursor: pointer; flex-direction: row; justify-content: center;
   }
   .line-btn:hover { border-color: var(--accent); }
-  #sel-card :global(h3) { margin: 0.1rem 0 0.2rem; font-family: var(--cond); font-size: 1.25rem; }
-  #sel-card :global(.ro-fam) { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  #sel-card :global(.ro-fam i) { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  #sel-card :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.9rem; margin: 0.7rem 0; }
+  .line-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ── the selected satellite: a compact card floating at the left of the scene ──
+     Built with innerHTML by the script, so every rule inside it is :global under #sel-card,
+     which also follows the card into the panel below 1001 px. */
+  .selcard {
+    position: absolute; left: 1.7rem; top: 10.2rem; z-index: 3; width: 17.5rem; max-height: calc(100% - 26.5rem); overflow-y: auto;
+    background: rgba(9, 13, 15, 0.82); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px; padding: 0.9rem 1.05rem 1rem; font-family: var(--sans); font-size: 0.8rem; box-shadow: 0 16px 40px -20px #000;
+    box-sizing: border-box;
+  }
+  .selcard[hidden] { display: none; }
+  #sel-card[hidden] { display: none; }
+  #sel-card :global(.sel-top) { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; }
+  #sel-card :global(h3) { margin: 0; flex: 1 1 auto; min-width: 0; font-family: var(--cond); font-size: 1.25rem; line-height: 1.15; overflow-wrap: break-word; }
+  #sel-card :global(.sel-x) {
+    flex: none; font-family: var(--sans); font-size: 0.72rem; color: var(--muted); background: transparent;
+    border: 1px solid var(--grid); border-radius: 999px; padding: 0.2rem 0.7rem; min-height: 28px; cursor: pointer;
+  }
+  #sel-card :global(.sel-x:hover) { color: var(--ink); border-color: var(--accent); }
+  #sel-card :global(.ro-fam) { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; margin: 0.35rem 0 0; }
+  #sel-card :global(.ro-chip) { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;
+    font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  #sel-card :global(.ro-chip i) { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  #sel-card :global(.ro-type) { color: var(--ink); margin: 0.45rem 0 0; line-height: 1.45; }
+  #sel-card :global(dl) { display: grid; grid-template-columns: auto 1fr; gap: 0.12rem 0.8rem; margin: 0.55rem 0; line-height: 1.4; }
   #sel-card :global(dt) { color: var(--muted); }
   #sel-card :global(dd) { margin: 0; font-variant-numeric: tabular-nums; }
-  #sel-card :global(.ro-detail) { color: var(--muted); margin: 0 0 0.6rem; line-height: 1.5; }
-  #sel-card :global(.ro-owner) { color: var(--ink); font-size: 0.78rem; margin: -0.3rem 0 0.6rem; line-height: 1.45; }
-  #sel-card :global(.ro-status) { color: var(--ink); font-size: 0.76rem; margin: -0.3rem 0 0.6rem; line-height: 1.45; }
-  #sel-card :global(.ro-cases) { margin: 0; padding: 0; list-style: none; }
-  #sel-card :global(.ro-cases li) { margin: 0 0 0.25rem; }
   #sel-card :global(.off) { color: var(--flag); }
-  #sel-card :global(.sel-actions) { display: flex; gap: 0.4rem; margin-top: 0.6rem; }
-  #sel-card :global(.sel-actions .line-btn) { margin-top: 0; flex: 1; }
-  #sel-card :global(.ro-type) { color: var(--ink); margin: 0 0 0.35rem; line-height: 1.45; }
-  #sel-card :global(.ro-data) { margin: -0.2rem 0 0.6rem; line-height: 1.45; color: var(--ink); font-size: 0.78rem; }
-  #sel-card :global(.ro-data a) { color: var(--accent); }
-  #sel-card :global(.ro-end) { color: var(--muted); font-size: 0.74rem; margin: -0.3rem 0 0.6rem; line-height: 1.45; }
-  #sel-card :global(.ro-parts) { list-style: none; margin: 0.2rem 0 0.6rem; padding: 0; }
-  #sel-card :global(.ro-parts > li) { padding: 0.55rem 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
-  #sel-card :global(.ro-parts h4) { margin: 0 0 0.15rem; font-family: var(--sans); font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 0.4rem; }
-  #sel-card :global(.ro-parts h4 i) { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
-  #sel-card :global(.ro-parts p) { margin: 0.1rem 0 0; line-height: 1.45; color: var(--muted); font-size: 0.75rem; }
-  #sel-card :global(.ro-parts .ro-data) { margin: 0.2rem 0 0; }
+  #sel-card :global(.req) { color: #FFD27A; }
+  #sel-card :global(.sel-actions) { display: flex; gap: 0.4rem; }
+  #sel-card :global(.line-btn) {
+    margin: 0; flex: 1; font-family: var(--sans); font-size: 0.76rem; color: var(--ink); background: transparent; border: 1px solid var(--grid);
+    border-radius: 999px; padding: 0.38rem 0.6rem; min-height: 30px; cursor: pointer;
+  }
+  #sel-card :global(.line-btn:hover) { border-color: var(--accent); }
+  #sel-card :global(.line-btn[aria-pressed="true"]) { border-color: var(--locus); color: var(--locus); }
+  #sel-card :global(.pp-k) { margin: 0.75rem 0 0.2rem; font-family: var(--cond); font-weight: 600; font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+  #sel-card :global(.passes li) { grid-template-columns: 1fr auto; padding: 0.3rem 0 0; }
+  #sel-card :global(.passes li > i) { display: none; }
+  #sel-card :global(.ro-about) { margin: 0.6rem 0 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+  #sel-card :global(.ro-about > summary) { cursor: pointer; padding: 0.5rem 0 0.1rem; color: var(--ink); font-weight: 600; min-height: 24px; }
+  #sel-card :global(.ro-about > summary:hover) { color: var(--accent); }
+  #sel-card :global(.ro-about p) { margin: 0.45rem 0 0; line-height: 1.5; }
+  #sel-card :global(.ro-asof) { color: var(--muted); font-size: 0.72rem; letter-spacing: 0.04em; }
+  #sel-card :global(.ro-for) { color: var(--ink); }
+  #sel-card :global(.ro-uses) { list-style: none; margin: 0.45rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  #sel-card :global(.ro-uses li) { font-size: 0.7rem; color: var(--ink); border: 1px solid var(--grid); border-radius: 999px; padding: 0.05rem 0.5rem; }
+  #sel-card :global(.ro-status), #sel-card :global(.ro-owner) { color: var(--ink); }
+  #sel-card :global(.ro-end), #sel-card :global(.ro-orbit) { color: var(--muted); font-size: 0.76rem; }
+  #sel-card :global(.ro-data) { color: var(--ink); }
+  #sel-card :global(.ro-data a), #sel-card :global(.ro-cases a) { color: var(--accent); overflow-wrap: anywhere; }
+  #sel-card :global(.ro-data .badge) { display: inline-block; margin: 0 0.35rem 0.15rem 0; font-size: 0.68rem; font-weight: 600; line-height: 1.3;
+    border: 1px solid var(--accent); border-radius: 4px; padding: 0.05rem 0.4rem; white-space: nowrap; }
+  #sel-card :global(.ro-data .badge[data-level="registration"]) { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+  #sel-card :global(.ro-data .badge[data-level="conditions"]) { border-style: dashed; border-color: #FFD27A; }
+  #sel-card :global(.ro-data .badge[data-level="partial"]) { border-style: dotted; border-color: var(--flag); }
   #sel-card :global(.ro-soon) { color: #FFD27A; }
+  #sel-card :global(.ro-parts) { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+  #sel-card :global(.ro-parts > li) { padding: 0.55rem 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  #sel-card :global(.ro-parts h4) { margin: 0; font-family: var(--sans); font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 0.4rem; }
+  #sel-card :global(.ro-parts h4 i) { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+  #sel-card :global(.ro-parts p) { font-size: 0.76rem; }
+  #sel-card :global(.ro-cases) { margin: 0; padding: 0; list-style: none; font-size: 0.78rem; }
+  #sel-card :global(.ro-cases li) { margin: 0 0 0.25rem; }
+  #sel-card :global(.ro-none) { color: var(--muted); }
+  #sel-card :global(button:focus-visible), #sel-card :global(summary:focus-visible), #sel-card :global(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .lesson-intro { margin-top: 3rem; }
 
@@ -1021,6 +1219,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   /* ── sections ── */
   .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 74ch; margin: 0 0 1.2rem; }
   .note b { color: var(--ink); font-weight: 600; }
+  .note a.term { color: var(--ink); text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .note a.term:hover { color: var(--accent); }
   .fig { margin: 1.2rem 0 1.4rem; }
   .fig figcaption, .rawfig figcaption { font-family: var(--sans); font-size: 0.8rem; color: var(--muted); margin-top: 0.6rem; max-width: 80ch; }
   .fig svg { display: block; width: 100%; height: auto; }
@@ -1030,7 +1230,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   :global(#lst text), :global(#looks text) { font-family: var(--sans); }
   .strip-pick { margin: 0.2rem 0 0; }
   .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: rgba(0, 0, 0, 0.25); }
-  .seg button { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.28rem 0.58rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .seg button { font-family: var(--sans); font-size: 0.76rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.28rem 0.58rem; min-height: 28px; cursor: pointer; font-variant-numeric: tabular-nums; }
   .seg button span { color: var(--faint); }
   .seg button:hover { color: var(--ink); }
   .seg button[aria-checked="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 216, 192, 0.45); }
@@ -1043,9 +1243,6 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .rawfig { margin: 0; }
   .rawfig img, .rawfig canvas { display: block; width: 100%; height: auto; border: 1px solid var(--rule); background: #05080a; }
   .rawfig code { font-size: 0.78rem; white-space: normal; }
-  .steps { font-family: var(--sans); font-size: 0.88rem; line-height: 1.6; color: var(--muted); max-width: 74ch; padding-left: 1.3rem; }
-  .steps li { margin-bottom: 0.6rem; }
-  .steps b { color: var(--ink); }
 
   .volcs { display: grid; gap: 1rem; margin: 1rem 0 1.2rem; }
   .volc-h { font-family: var(--sans); font-size: 0.84rem; margin: 0 0 0.3rem; display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: baseline; }
@@ -1055,19 +1252,41 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
   .cases li { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; justify-content: space-between; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
   .cases li span { color: var(--muted); font-size: 0.8rem; }
+
+  .glossary { max-width: 46rem; margin: 0; border: 1px solid var(--rule); background: rgba(255, 255, 255, 0.015); font-family: var(--sans); }
+  .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
+    font-size: 0.95rem; font-weight: 600; color: var(--ink); list-style: none; }
+  .glossary > summary::-webkit-details-marker { display: none; }
+  .glossary > summary::before { content: "+"; color: var(--accent); width: 1ch; }
+  .glossary[open] > summary::before { content: "−"; }
+  .glossary > summary:hover { color: var(--accent); }
+  .glossary > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .gcount { font-size: 0.78rem; font-weight: 400; color: var(--muted); }
+  .glossary dl { margin: 0; padding: 0 1.1rem 1rem; }
+  .glossary dl > div { padding: 0.6rem 0; border-top: 1px solid var(--rule); scroll-margin-top: 5rem; }
+  .glossary dl > div:target { background: rgba(79, 216, 192, 0.06); }
+  .glossary dt { font-weight: 600; color: var(--ink); font-size: 0.88rem; }
+  .glossary dd { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.86rem; line-height: 1.55; }
   .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 </style>
 
 <script>
-  import { createSim, isHigh } from "../../scripts/learn/sim.js";
-  import { computeLooks } from "../../scripts/learn/passes.js";
+  import { createSim, isHigh, MODEL_SCALE } from "../../scripts/learn/sim.js";
+  import { passWorker } from "../../scripts/learn/pass-client.js";
   import { loadOrbits } from "../../scripts/learn/orbit-data.js";
   import { stripSpan } from "../../scripts/learn/strip.js";
-  import { partsOf, accessText, statusText, dateText, awayText } from "../../scripts/learn/sat-text.js";
+  import { partsOf, statusText, dateText, awayText } from "../../scripts/learn/sat-text.js";
+  import { typeLine, forLine, usesOf, badgeOf, badgeLevel, accessDetail, isTasked, isDaylightOnly,
+    searchIndex, matchesQuery } from "../../scripts/learn/sat-fields.js";
   import { twoline2satrec, propagate, gstime, eciToEcf, ecfToLookAngles } from "satellite.js";
   import FALLBACK from "../../data/orbits.json";
   import AER from "../../data/aerosol-2026-09-05.json";
   import { SATELLITES, FAMILIES, ORDER, NOT_DRAWN, casesFor } from "../../data/satellites.js";
+
+  // ONE DAYLIGHT FLAG. The globe, the hub card and the main-thread pass counter read
+  // `daylightOnly`; the data may also spell it daylight_only. Whichever is set, set both
+  // readers' spelling, before anything draws or counts.
+  for (const s of [...Object.values(SATELLITES), ...NOT_DRAWN]) for (const p of [s, ...(s.parts ?? [])]) if (isDaylightOnly(p)) p.daylightOnly = true;
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (s) => document.querySelector(s);
@@ -1076,40 +1295,60 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   const hhmm = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
   const jakarta = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", weekday: "short",
     day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  const andList = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  const someNames = (ids, max = 4) => {
+    const n = ids.map((id) => SATELLITES[id].name);
+    return n.length > max ? `${n.slice(0, max - 1).join(", ")} and ${n.length - max + 1} more` : andList(n);
+  };
 
-  const SIM = $("#sim");
-  const LEO_MIN = +SIM.dataset.leoMin, LEO_MAX = +SIM.dataset.leoMax, LEO_PERIOD = +SIM.dataset.leoPeriod;
-  const MOST_POLAR = SIM.dataset.mostPolar === "1";
+  const SIM = $("#sim"), D = SIM.dataset;
+  const LEO_MIN = +D.leoMin, LEO_MAX = +D.leoMax, LEO_PERIOD = +D.leoPeriod;
+  const MOST_POLAR = D.mostPolar === "1";
+  const LOOK_DAYS = +D.lookDays, LABEL_MAX = +D.labelMax, TABLE_FIRST = +D.tableFirst, S2_TIME = D.s2Time;
+  const AS_OF_TEXT = dateText(D.asOf);
+  const CITIES = JSON.parse(D.cities);
   // The section is full-bleed; 100vw includes a desktop scrollbar, so subtract it.
   const setSbw = () => document.documentElement.style.setProperty("--sbw", `${innerWidth - document.documentElement.clientWidth}px`);
   setSbw(); addEventListener("resize", setSbw);
 
-  const CITIES = [["Jakarta", -6.2, 106.85], ["Medan", 3.59, 98.67], ["Pontianak", -0.03, 109.34],
-    ["Surabaya", -7.25, 112.75], ["Denpasar", -8.65, 115.22], ["Makassar", -5.15, 119.43],
-    ["Ambon", -3.7, 128.18], ["Jayapura", -2.53, 140.72], ["Anak Krakatau", -6.1, 105.42]];
   const S2B = 42063, HIMA = 41836, S1C = 62261;
-  const COVER_SPEED = 28800;                      // 8 simulated hours a second
+  // Heights above the equatorial radius, as the agencies quote them. The engine measures from
+  // the mean radius (6,371 km), so its readout is moved down by the difference.
+  const RE = 6378.137, aboveEquator = (km) => km - (RE - 6371);
   const SPEED_TEXT = { 1: "Real time", 60: "1 minute a second", 600: "10 minutes a second",
-    3600: "1 hour a second", [COVER_SPEED]: "8 hours a second" };
+    1800: "30 minutes a second", 3600: "1 hour a second" };
+  // Under reduced motion the tour never runs time faster than x60.
+  const tourSpeed = (x) => (reduced ? Math.min(x, 60) : x);
+  const dayTakes = (x) => { const s = 86400 / x; return s < 120 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`; };
+  $("#ride-note").textContent = `The satellite is drawn about ${f0(MODEL_SCALE)} times its real size, and its shape is simplified. Everything else is to scale.`;
 
   // ── which satellites, and which of them carry a name ──
   // THE FILTER IS THE SHOWN SET. Families (any of a spacecraft's instruments counts), "only
-  // those our cases read", and a search over names, owners and what each one measures, all
-  // combined; or a hand-picked set (`only`: one satellite on its own, or an old shared link).
-  // With more than LABEL_MAX shown, only the satellites our cases read carry a name, a trail
-  // and a line to the pin. Everything shown is still drawn, counted and clickable, and the
-  // selected one is always named.
+  // those our cases read", and a search over names, owners, what each one is and what it
+  // is used for, all combined; or a hand-picked set (`only`: one satellite on its own, or an
+  // old shared link). With more than LABEL_MAX shown, only the satellites our cases read
+  // carry a name, a trail and a line to the pin. Everything shown is still drawn, counted
+  // and clickable, and the selected one is always named.
   const FAM_KEYS = Object.keys(FAMILIES);
-  const LABEL_MAX = 20;
   const usedByCases = (id) => !!SATELLITES[id]?.cases?.length;
   const LESSON_EXAMPLES = [25994, 27424];   // Terra, Aqua: the lesson's drifting orbits, read by no case
   const high = (id) => isHigh(SATELLITES[id]);
   const hasStrip = (id) => !!stripSpan(SATELLITES[id]);
-  const HAY = Object.fromEntries(ORDER.map((id) => {
-    const s = SATELLITES[id];
-    return [id, [s.name, s.id, ...s.families.map((f) => FAMILIES[f].label),
-      ...partsOf(s).flatMap((p) => [p.name, p.id, p.owner, p.operator, p.statusLine, p.orbitLine])]
-      .filter(Boolean).join(" ").toLowerCase()];
+  // Records only when someone asks it to point at a place: its looks are where it COULD
+  // record, never counted as recorded. A spacecraft is judged by the instrument whose strip
+  // it draws.
+  const stripPart = (s) => (s?.stripOf ? partsOf(s).find((p) => p.id === s.stripOf) ?? s : s);
+  const taskedId = (id) => { const s = SATELLITES[id]; return !!s && (isTasked(s) || isTasked(stripPart(s))); };
+  // The instrument that does the recording, by name: "ECOSTRESS (on the International Space Station)".
+  const stripNames = (ids) => {
+    const n = ids.map((id) => { const s = SATELLITES[id], p = stripPart(s); return p && p !== s ? `${p.name} (on the ${s.name})` : s.name; });
+    return n.length > 4 ? `${n.slice(0, 3).join(", ")} and ${n.length - 3} more` : andList(n);
+  };
+  const textsOf = (p) => [typeLine(p), forLine(p), ...usesOf(p), p.owner, p.operator, p.orbitLine];
+  const IX = Object.fromEntries(ORDER.map((id) => {
+    const s = SATELLITES[id], all = [s, ...(s.parts ?? [])];
+    return [id, searchIndex(all.flatMap((p) => [p.name, p.id]),
+      [...s.families.map((f) => FAMILIES[f].label), s.regime, ...all.flatMap(textsOf)])];
   }));
   const filt = { fams: new Set(FAM_KEYS), cases: false, q: "", only: null };
   let present = new Set(ORDER);                   // satellites the loaded orbits can draw
@@ -1121,23 +1360,46 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     const s = SATELLITES[id];
     if (!s.families.some((f) => filt.fams.has(f))) return false;
     if (filt.cases && !usedByCases(id)) return false;
-    if (filt.q) { const h = HAY[id]; if (!filt.q.split(/\s+/).every((w) => h.includes(w))) return false; }
+    if (filt.q && !matchesQuery(IX[id], filt.q)) return false;
     return true;
   }
-  const filtered = () => filt.only || filt.cases || filt.q || filt.fams.size < FAM_KEYS.length;
+  const filtered = () => !!(filt.only || filt.cases || filt.q || filt.fams.size < FAM_KEYS.length);
   function resetFilter() { filt.fams = new Set(FAM_KEYS); filt.cases = false; filt.q = ""; filt.only = null; $("#ch-q").value = ""; }
 
   let sim = null, orbitsData = FALLBACK;
   let pin = { lat: -6.2, lon: 106.85, name: "Jakarta" };
-  let pinLooks = null, pinStart = 0, cancelPin = null;
   let mode = "free", playing = !reduced, speed = reduced ? 1 : 60;
   let snap = null, lastSlow = 0, coverDone = false;
+  // The selected satellite as the engine last reported it through onSelect. Modes read
+  // this, never a tick's snapshot, which can be a quarter of a second old.
+  let curSel = null, selectedId = S2B;
 
   // ── captions ──
   const N_CASE = () => [...present].filter(usedByCases).length;
-  const defaultCap = () => ["The idea", "A satellite doesn't fly over Jakarta. Jakarta turns underneath it.",
-    `Every dot is a real satellite, where it is right now: ${present.size} whose data anyone can get free, at least in part. The ${N_CASE()} our cases read are named. Take the tour for a two-minute walk through, or explore on your own.`];
+  const placeName = () => pin.name || "your pin";
+  function filterWords() {
+    if (filt.only) return filt.only.size <= 3 ? `only ${andList([...filt.only].filter((id) => SATELLITES[id]).map((id) => SATELLITES[id].name))}` : "the satellites you chose";
+    const parts = [];
+    if (filt.fams.size < FAM_KEYS.length) parts.push(andList([...filt.fams].map((k) => FAMILIES[k].label.toLowerCase())));
+    if (filt.cases) parts.push("those our cases read");
+    if (filt.q) parts.push(`matching “${filt.q}”`);
+    return parts.join(", ");
+  }
+  function namedWords() {
+    const n = visibleIds.size, f = featured.size;
+    if (!n) return "";
+    if (f === n) return n === 1 ? "It is named." : "All of them are named.";
+    return f ? `The ${f} our cases read are named; the rest are dots.` : "None of them is read by our cases, so they are dots until you select one.";
+  }
+  function defaultCap() {
+    const h = pin.name ? `A satellite doesn't fly over ${pin.name}. ${pin.name} turns underneath it.` : "A satellite doesn't fly over your pin. The ground turns underneath it.";
+    if (!filtered()) return ["The idea", h, `Every dot is a real satellite, where it is right now: ${present.size} whose data anyone can get free, at least in part. ${namedWords()} Take the tour, or explore on your own.`];
+    const n = visibleIds.size;
+    if (!n) return ["The idea", h, `No satellite matches ${filterWords()}. Show all brings every one back.`];
+    return ["The idea", h, `Showing ${n} of the ${present.size}: ${filterWords()}. ${namedWords()} Show all brings the rest back.`];
+  }
   function caption(k, h, s) { $("#cap-k").textContent = k; $("#cap-h").textContent = h; $("#cap-s").textContent = s ?? ""; }
+  const freeCaption = () => { if (mode === "free" && tourIdx < 0) caption(...defaultCap()); };
 
   // ── time ──
   function setSpeed(x) {
@@ -1151,14 +1413,16 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   $("#now").addEventListener("click", () => { sim?.now(); setSpeed(1); computePin(); });
 
   // ── the pin ──
+  // The city buttons are made once; a press only changes which one is pressed, so the
+  // button keeps the keyboard focus.
   function renderCities() {
-    const box = $("#cities"); box.replaceChildren();
-    for (const [n, la, lo] of CITIES) {
-      const b = document.createElement("button"); b.type = "button"; b.textContent = n;
-      b.setAttribute("aria-pressed", String(pin.name === n));
+    const box = $("#cities");
+    if (!box.children.length) for (const [n, la, lo] of CITIES) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.dataset.city = n;
       b.addEventListener("click", () => movePin(la, lo, n));
       box.append(b);
     }
+    for (const b of box.children) b.setAttribute("aria-pressed", String(pin.name === b.dataset.city));
   }
   function placeText() {
     const ns = pin.lat < 0 ? "S" : "N", ew = pin.lon < 0 ? "W" : "E";
@@ -1172,32 +1436,67 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     renderCities(); computePin(); shownId = undefined;
     if (mode === "often") startCoverage();
     if (mode === "place") sim?.view("wide");
+    freeCaption();
   }
-  // The pin's passes are worked out for the shown low satellites only: sixteen days of
-  // one-minute steps each, so the cost follows the filter. The named ones go first, so the
-  // panel fills in a moment; the rest follow in the background and join the same lists.
-  let pinIds = "", pinDone = null;
-  function computePin() {
-    cancelPin?.();
-    pinLooks = null; $("#next-passes").replaceChildren(); $("#bars").replaceChildren(); $("#more-bars").hidden = true;
-    $("#next-note").textContent = "Calculating from the orbits…";
-    const start = sim ? sim.simMs : Date.now();
-    const ids = [...visibleIds].filter((id) => !SATELLITES[id].geostationary);
-    const first = ids.filter((id) => featured.has(id)), rest = ids.filter((id) => !featured.has(id));
-    pinIds = ids.join();
-    const run = (set, done) => computeLooks(orbitsData, {
-      startMs: start, passDays: 0, lookDays: 16, target: [pin.lat, pin.lon], ids: set,
-      onProgress: (p) => { if (!pinLooks) $("#next-note").textContent = `Calculating from the orbits… ${Math.round(p * 100)}%`; },
-      onDone: done,
-    });
-    let cancelRest = null;
-    const cancelFirst = run(first.length ? first : rest, (res) => {
-      pinLooks = res; pinStart = start; renderBars(); renderNext();
-      if (first.length && rest.length) cancelRest = run(rest, (more) => { pinLooks = { ...pinLooks, ...more }; renderBars(); renderNext(); pinDone?.(); });
-      else pinDone?.();
-    });
-    cancelPin = () => { cancelFirst(); cancelRest?.(); };
+
+  // ── passes over the pin: in a worker, cached per satellite ──
+  // Sixteen days of one-minute steps per satellite. Results are kept per satellite for the
+  // pin and the start time they were worked out from, so changing the filter asks only for
+  // satellites not yet done. The named ones and the selected one go first; the rest follow
+  // once the panel is in view.
+  const pinWorker = passWorker(() => orbitsData);
+  let pinCache = new Map(), pinKey = "", pinStart = 0, pinLooks = null, cancelPin = null, pinPending = 0, pinDone = null;
+  let restOK = false;
+  const tleOf = (id) => orbitsData.sats.find((x) => x.id === id);
+  function satSpec(id) {
+    const s = SATELLITES[id], t = tleOf(id);
+    return s && t ? { id, tle1: t.tle1, tle2: t.tle2, span: stripSpan(s), daylightOnly: isDaylightOnly(s) } : null;
   }
+  // What the page makes of a result: a tasked instrument's looks become "could, on request".
+  function ruled(id, res) {
+    if (!taskedId(id)) return res;
+    return { ...res, looks: [], asked: res.looks, visits: res.visits.map((v) => ({ ...v, records: false, onRequest: v.records })) };
+  }
+  const lowShown = () => [...visibleIds].filter((id) => !SATELLITES[id].geostationary);
+  function computePin({ fresh = false } = {}) {
+    const now = sim ? sim.simMs : Date.now();
+    const key = `${pin.lat.toFixed(4)},${pin.lon.toFixed(4)}`;
+    if (fresh || key !== pinKey || now > pinStart + (LOOK_DAYS - 1) * 86400000 || now < pinStart - 3600000) {
+      pinCache = new Map(); pinKey = key; pinStart = now;
+      $("#next-passes").replaceChildren(); $("#bars").replaceChildren();
+    }
+    cancelPin?.(); cancelPin = null;
+    const want = lowShown().filter((id) => !pinCache.has(id));
+    const first = want.filter((id) => featured.has(id) || id === curSel);
+    const rest = want.filter((id) => !first.includes(id));
+    const order = restOK ? [...first, ...rest] : first;
+    pinPending = order.length;
+    // A list of "next passes" drawn from two or three satellites would mislead, so the lists
+    // wait for the named ones (or, with none named, for the first eight), then fill in as
+    // the rest arrive, a few times a second.
+    const enough = Math.min(order.length, Math.max(first.length, 8));
+    pinHold = enough > 0;
+    refreshPin();
+    if (!order.length) { pinDone?.(); return; }
+    let lastDraw = 0, got = 0;
+    cancelPin = pinWorker.run({ sats: order.map(satSpec).filter(Boolean), target: [pin.lat, pin.lon], startMs: pinStart, lookDays: LOOK_DAYS, passDays: 0 }, {
+      onSat: (id, res, k, n) => {
+        pinCache.set(id, ruled(id, res)); pinPending = n - k; got++;
+        if (got === enough) { pinHold = false; lastDraw = performance.now(); refreshPin(); }
+        else if (!pinHold && performance.now() - lastDraw > 500) { lastDraw = performance.now(); refreshPin(); }
+      },
+      onDone: () => { cancelPin = null; pinPending = 0; pinHold = false; refreshPin(); pinDone?.(); },
+    });
+  }
+  let pinHold = false;
+  function refreshPin() {
+    pinLooks = pinHold ? null : Object.fromEntries(lowShown().filter((id) => pinCache.has(id)).map((id) => [id, pinCache.get(id)]));
+    renderBars(); renderNext();
+  }
+  new IntersectionObserver((es) => {
+    if (!restOK && es.some((e) => e.isIntersecting)) { restOK = true; if (pinKey) computePin(); }
+  }, { rootMargin: "200px 0px" }).observe($("#panel"));
+
   const localTime = (ms, lon) => { const d = new Date(ms); return (((d.getUTCHours() + d.getUTCMinutes() / 60 + lon / 15) % 24) + 24) % 24; };
   function dur(ms) {
     const m = Math.round(ms / 60000); if (m < 60) return `${m} min`;
@@ -1222,10 +1521,10 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     const live = v.rise <= now && now < v.set;
     const mins = Math.max(1, Math.round((v.set - v.rise) / 60000));
     li.className = live ? "live" : "";
-    li.innerHTML = `<i style="background:${FAMILIES[s.family].color}"></i>
+    li.innerHTML = `<i style="background:${FAMILIES[s.family].color}" aria-hidden="true"></i>
       <div class="ps-main">${withName ? `<span class="ps-name">${esc(s.name)}</span>` : ""}
         <span class="ps-meta">${sky(v.el, v.az)} · ${f0(v.km)} km away · ${mins} min in view</span>
-        ${v.records ? '<span class="rec">records this spot</span>' : ""}</div>
+        ${v.records ? '<span class="rec">records this spot</span>' : v.onRequest ? '<span class="rec req">could record it, on request</span>' : ""}</div>
       <span class="when">${live ? "in the sky now" : `in ${dur(v.peak - now)}`}<small>${hhmm(localTime(v.peak, pin.lon))} local</small></span>`;
     li.title = `Above the horizon ${hhmm(localTime(v.rise, pin.lon))}–${hhmm(localTime(v.set, pin.lon))} local time. Highest at ${hhmm(localTime(v.peak, pin.lon))}.`;
     return li;
@@ -1233,10 +1532,10 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   let morePasses = false, moreBars = false;
   $("#more-passes").addEventListener("click", () => { morePasses = !morePasses; renderNext(); });
   $("#more-bars").addEventListener("click", () => { moreBars = !moreBars; renderBars(); });
+  const pendingWords = () => (pinPending > 0 ? ` Still working out ${pinPending} more satellite${pinPending === 1 ? "" : "s"}…` : "");
   function renderNext() {
-    if (!pinLooks) return;
     const now = sim ? sim.simMs : Date.now();
-    if (now > pinStart + 15 * 86400000 || now < pinStart - 3600000) { computePin(); return; }
+    if (pinLooks && (now > pinStart + (LOOK_DAYS - 1) * 86400000 || now < pinStart - 3600000)) { computePin(); return; }
     const ol = $("#next-passes"); ol.replaceChildren();
     // Geostationary satellites never pass: one line for all of them above the horizon.
     const geo = (snap?.overhead ?? []).filter((o) => isVisible(o.id) && SATELLITES[o.id]?.geostationary).sort((a, b) => b.el - a.el);
@@ -1244,7 +1543,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       const li = document.createElement("li"); li.className = "live";
       const names = geo.map((o) => SATELLITES[o.id].name);
       const some = names.length > 4 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
-      li.innerHTML = `<i style="background:${FAMILIES[SATELLITES[geo[0].id].family].color}"></i><div class="ps-main">
+      li.innerHTML = `<i style="background:${FAMILIES[SATELLITES[geo[0].id].family].color}" aria-hidden="true"></i><div class="ps-main">
         <span class="ps-name">${geo.length === 1 ? esc(names[0]) : `${geo.length} geostationary satellites`}</span>
         <span class="ps-meta">${geo.length === 1 ? `${sky(geo[0].el, geo[0].az)} · ${f0(geo[0].km)} km away · never moves` : `${esc(some)} · they never move`}</span></div>
         <span class="when">always there</span>`;
@@ -1253,33 +1552,57 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     }
     const list = upcoming(now, visibleIds);
     for (const v of list.slice(0, morePasses ? 16 : 6)) ol.append(passRow(v, now));
+    const low = lowShown();
+    if (!list.length && pinLooks && low.length && low.every((id) => pinCache.has(id))) {
+      const li = document.createElement("li"); li.className = "none";
+      li.textContent = `No low satellite shown passes over ${placeName()} in the next ${LOOK_DAYS} days.`;
+      ol.append(li);
+    }
     const mb = $("#more-passes"); mb.hidden = list.length <= 6;
     mb.textContent = morePasses ? "Show fewer" : `Show ${Math.min(16, list.length) - 6} more passes`;
-    $("#next-note").textContent = visibleIds.size ? "In view means above the horizon; it records the spot only when the spot falls inside the strip its instrument images, in daylight for those that need it. Hover a row for the full window." : "No satellites shown. Choose some under Satellites.";
-    // the selected satellite's own next passes, in its card
+    $("#next-note").textContent = !visibleIds.size ? "No satellites shown. Choose some under Satellites."
+      : !low.length ? "Only geostationary satellites are shown. They never pass: they stay at one point in the sky."
+      : !pinLooks || !Object.keys(pinLooks).length ? `Calculating from the orbits…${pendingWords()}`
+      : `In view means above the horizon; it records the spot only when the spot falls inside the strip its instrument images, in daylight for cameras that need sunlight. An instrument that records only when someone asks it to is marked “on request”. Hover a row for the full window.${pendingWords()}`;
+    // the selected satellite's own next pass, in its card
     const box = document.querySelector('#sel-card [data-k="passes"]');
     if (box && shownId) {
       box.replaceChildren();
       const own = upcoming(now, new Set([shownId])).slice(0, 1);
-      if (SATELLITES[shownId].geostationary) box.innerHTML = '<li><span class="ps-meta">Never passes: it stays at the same point in the sky.</span></li>';
-      else if (!pinLooks[shownId]) box.innerHTML = '<li><span class="ps-meta">Calculating…</span></li>';
+      const say = (t) => { const li = document.createElement("li"); li.className = "none"; li.textContent = t; box.append(li); };
+      if (SATELLITES[shownId].geostationary) say("Never passes: it stays at the same point in the sky.");
+      else if (!pinCache.has(shownId)) say("Calculating…");
+      else if (!own.length) say(`No pass over ${placeName()} in the next ${LOOK_DAYS} days.`);
       else for (const v of own) box.append(passRow(v, now, false));
     }
   }
   // How often over sixteen days: the shown satellites with a strip, most looks first; the
-  // first eight, or all of them on request.
+  // first eight, or all of them on request. Tasked instruments are named, not counted.
   function renderBars() {
-    if (!pinLooks) return;
-    const rows = Object.entries(pinLooks).map(([id, r]) => ({ id: +id, n: r.looks.length })).filter((r) => hasStrip(r.id) && isVisible(r.id)).sort((a, b) => b.n - a.n);
+    const box = $("#bars"), mb = $("#more-bars"), note = $("#bars-note");
+    box.replaceChildren();
+    const withStrip = lowShown().filter(hasStrip);
+    const asked = withStrip.filter(taskedId);
+    const rows = Object.entries(pinLooks || {}).map(([id, r]) => ({ id: +id, n: r.looks.length }))
+      .filter((r) => hasStrip(r.id) && isVisible(r.id) && !taskedId(r.id)).sort((a, b) => b.n - a.n);
+    if (!rows.length) {
+      const p = document.createElement("p"); p.className = "empty";
+      p.textContent = !visibleIds.size ? "No satellites shown."
+        : withStrip.length > asked.length ? "Calculating from the orbits…"
+        : asked.length ? `Every satellite shown that records a strip of ground does so only when someone asks it to, so none is counted.`
+        : "None of the satellites shown records a strip of ground that can be counted here: geostationary ones watch the whole disc, and instruments such as altimeters and GPS receivers have no strip.";
+      box.append(p);
+    }
     const max = Math.max(1, ...rows.map((r) => r.n));
-    const box = $("#bars"); box.replaceChildren();
     for (const r of rows.slice(0, moreBars ? rows.length : 8)) {
       const s = SATELLITES[r.id], el = document.createElement("div"); el.className = "row";
       el.innerHTML = `<span title="${esc(s.name)}">${esc(s.name)}</span><div class="track"><div class="fill" style="width:${(r.n / max) * 100}%;background:${FAMILIES[s.family].color}"></div></div><b>${r.n}</b>`;
       box.append(el);
     }
-    const mb = $("#more-bars"); mb.hidden = rows.length <= 8;
+    mb.hidden = rows.length <= 8;
     mb.textContent = moreBars ? "Show the first eight" : `Show all ${rows.length}`;
+    note.textContent = !withStrip.length ? "" : `Times this spot falls inside each satellite's strip in the next ${LOOK_DAYS} days, counting only daylight passes for cameras that need sunlight.` +
+      (asked.length ? ` Not counted: ${stripNames(asked)}, which record${asked.length === 1 ? "s" : ""} only when someone asks ${asked.length === 1 ? "it" : "them"} to point at a place.` : "");
   }
 
   // ── the sky plot: what is above the pin, by compass bearing and height ──
@@ -1294,6 +1617,8 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     svg.append(sv("line", { x1: cx - R0, y1: cy, x2: cx + R0, y2: cy, stroke: "var(--rule)" }));
     [["N", cx, cy - R0 - 5], ["S", cx, cy + R0 + 13], ["E", cx + R0 + 8, cy + 4], ["W", cx - R0 - 8, cy + 4]]
       .forEach(([t, x, y]) => svg.append(sv("text", { x, y, "text-anchor": "middle", fill: "var(--muted)", "font-size": 10, "font-family": "var(--sans)" }, t)));
+    if (!list.length) svg.append(sv("text", { x: cx, y: cy - 6, "text-anchor": "middle", fill: "var(--muted)", "font-size": 10, "font-family": "var(--sans)" },
+      visibleIds.size ? "none above" : "none shown"));
     // named ones last, so their dots and labels sit on top
     const sel = snap?.selected?.id;
     const named = (o) => featured.has(o.id) || o.id === sel;
@@ -1303,7 +1628,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       const g = sv("g", {});
       g.append(sv("circle", { cx: x, cy: y, r: named(o) ? 4.5 : 2.6, fill: col, stroke: "#030507", "stroke-width": named(o) ? 1.5 : 1, opacity: named(o) ? 1 : 0.75 }));
       if (named(o)) g.append(sv("text", { x: x + 7, y: y + 3.5, fill: "var(--ink)", "font-size": 9, "font-family": "var(--sans)" }, short(s.name)));
-      g.append(sv("title", {}, `${s.name}: ${Math.round(o.el)}° above the horizon, ${f0(o.km)} km away`));
+      g.append(sv("title", {}, `${s.name} (${FAMILIES[s.family].label}): ${Math.round(o.el)}° above the horizon, ${f0(o.km)} km away`));
       svg.append(g);
     }
     $("#up-n").textContent = String(list.length);
@@ -1311,85 +1636,111 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   }
 
   // ── the selected satellite ──
-  // Its structured fields and the editor's lines only (src/data/satellites.js says why):
-  // a line the data does not have is left out, not filled in.
+  // Live first: what it is, where it is, the buttons, its next pass. What it is for, its
+  // status, owner and data sit under "About this satellite", closed until asked for (and
+  // left open for the next satellite once a reader opens it). A line the data does not
+  // have is left out, not filled in.
   let shownId;                                   // undefined: nothing rendered yet
+  let aboutOpen = false;
+  const famChips = (s) => s.families.map((k) => `<span class="ro-chip"><i style="background:${FAMILIES[k].color}" aria-hidden="true"></i>${esc(FAMILIES[k].label)}</span>`).join("");
   function dataLine(p) {
-    const words = accessText(p); if (!words && !p.data) return "";
-    const link = p.data?.url ? ` · <a href="${esc(p.data.url)}" rel="noopener">${esc(p.data.label)}</a>` : "";
-    return `<p class="ro-data">${words ? esc(words) : ""}${link}</p>`;
+    const b = badgeOf(p), detail = accessDetail(p);
+    if (!b && !detail && !p.data) return "";
+    const link = p.data?.url ? `<a href="${esc(p.data.url)}" rel="noopener">${esc(p.data.label || "Get the data")}</a>` : p.data?.label ? esc(p.data.label) : "";
+    return `<p class="ro-data">${b ? `<span class="badge" data-level="${esc(badgeLevel(p) ?? "")}">${esc(b)}</span>` : ""}${detail ? esc(detail) : ""}${link ? `${detail ? " " : ""}${link}` : ""}</p>`;
   }
-  const whoText = (p) => [p.owner, p.operator && `flown by ${p.operator}`, p.launched && `launched ${dateText(p.launched)}`].filter(Boolean).join(" · ");
+  const flownBy = (p) => (p.operator && !(p.owner ?? "").toLowerCase().includes(p.operator.toLowerCase()) ? p.operator : null);
+  const whoText = (p) => [p.owner, flownBy(p) && `flown by ${flownBy(p)}`, p.launched && `launched ${dateText(p.launched)}`].filter(Boolean).join(" · ");
+  function aboutLines(p, { orbit = true } = {}) {
+    const f = forLine(p), uses = usesOf(p), st = statusText(p), who = whoText(p);
+    return [
+      f ? `<p class="ro-for">${esc(f)}</p>` : "",
+      uses.length ? `<ul class="ro-uses" aria-label="Used for">${uses.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : "",
+      st ? `<p class="ro-status">${esc(st)}</p>` : "",
+      p.endLine ? `<p class="ro-end">${esc(p.endLine)}</p>` : "",
+      who ? `<p class="ro-owner">${esc(who)}</p>` : "",
+      p.list && p.list !== "operating" ? '<p class="ro-soon">Data not yet public.</p>' : dataLine(p),
+      orbit && p.orbitLine ? `<p class="ro-orbit">${esc(p.orbitLine)}</p>`
+        : orbit && typeof p.lonDeg === "number" ? `<p class="ro-orbit">Geostationary, over ${Math.abs(p.lonDeg).toFixed(1)}° ${p.lonDeg < 0 ? "W" : "E"}</p>` : "",
+    ].join("");
+  }
   function partBlock(p) {
-    const fam = FAMILIES[p.family], st = statusText(p), who = whoText(p);
-    if (p.list !== "operating") {
-      return `<li><h4><i style="background:${fam.color}"></i>${esc(p.name)}</h4>
-        <p class="ro-soon">Data not yet public.${st ? ` ${esc(st)}` : ""}</p>${who ? `<p>${esc(who)}</p>` : ""}</li>`;
-    }
-    return `<li><h4><i style="background:${fam.color}"></i>${esc(p.name)}</h4><p>${esc(fam.label)}</p>
-      ${st ? `<p>${esc(st)}</p>` : ""}${p.endLine ? `<p>${esc(p.endLine)}</p>` : ""}${who ? `<p>${esc(who)}</p>` : ""}${dataLine(p)}</li>`;
+    const fam = FAMILIES[p.family], tl = typeLine(p);
+    return `<li><h4><i style="background:${fam.color}" aria-hidden="true"></i>${esc(p.name)}</h4>
+      <p class="ro-end">${esc(tl ?? fam.label)}</p>${aboutLines(p, { orbit: false })}</li>`;
   }
   function renderSel(r) {
     const el = $("#sel-card");
     if (!r) { if (shownId !== null) { el.hidden = true; el.replaceChildren(); shownId = null; } return; }
     const s = SATELLITES[r.id];
     if (r.id !== shownId) {
-      const cases = casesFor(r.id), place = esc(pin.name || "the pin"), multi = !!s.parts;
-      const fams = s.families.map((k) => FAMILIES[k]), st = statusText(s), who = whoText(s);
-      const strip = s.stripOf ? partsOf(s).find((p) => p.id === s.stripOf) : null;
-      el.innerHTML = `<div class="sel-top"><span class="ro-fam">${fams.map((f) => `<i style="background:${f.color}"></i>${esc(f.label)}`).join(" ")}</span>
-          <button type="button" class="sel-x" aria-label="Close">Close</button></div>
-        <h3>${esc(s.name)}</h3>
-        ${multi ? `<p class="ro-type">Carries ${partsOf(s).length} instruments, listed below.${strip ? ` The strip drawn is ${esc(strip.name)}'s.` : ""}</p>`
-          : `<p class="ro-detail">${esc(FAMILIES[s.family].blurb)}</p>
-             ${st ? `<p class="ro-status">${esc(st)}</p>` : ""}${s.endLine ? `<p class="ro-end">${esc(s.endLine)}</p>` : ""}
-             ${who ? `<p class="ro-owner">${esc(who)}</p>` : ""}${dataLine(s)}${s.orbitLine ? `<p class="ro-end">${esc(s.orbitLine)}</p>`
-               : typeof s.lonDeg === "number" ? `<p class="ro-end">Geostationary, over ${Math.abs(s.lonDeg).toFixed(1)}° ${s.lonDeg < 0 ? "W" : "E"}</p>` : ""}`}
+      const cases = casesFor(r.id), place = esc(placeName()), multi = !!s.parts, parts = partsOf(s);
+      const strip = s.stripOf ? parts.find((p) => p.id === s.stripOf) : null, tl = typeLine(s);
+      const intro = tl ?? (multi ? `Carries ${parts.length} instruments${strip ? `; the strip drawn is ${strip.name}'s` : ""}.` : FAMILIES[s.family].blurb);
+      el.innerHTML = `<div class="sel-top"><h3>${esc(s.name)}</h3>
+          <button type="button" class="sel-x" aria-label="Close the card for ${esc(s.name)}">Close</button></div>
+        <p class="ro-fam">${famChips(s)}</p>
+        <p class="ro-type">${esc(intro)}</p>
         <dl><dt>Height</dt><dd data-k="alt"></dd><dt>Speed</dt><dd data-k="speed"></dd>
-        <dt>Below it</dt><dd data-k="below"></dd><dt>Local time there</dt><dd data-k="lst"></dd>
+        <dt>Below it</dt><dd data-k="below"></dd><dt>Local time</dt><dd data-k="lst"></dd>
         <dt>Recording</dt><dd data-k="rec"></dd><dt>From ${place}</dt><dd data-k="from"></dd></dl>
         <div class="sel-actions">
           <button type="button" class="line-btn" data-solo="${r.id}"></button>
           ${high(r.id) ? "" : `<button type="button" class="line-btn" data-ride="${r.id}">Ride along</button>`}
         </div>
-        <p class="pp-k sub">Next pass over ${place}</p><ol class="passes" data-k="passes"></ol>
-        ${multi ? `<p class="pp-k sub">Instruments</p><ul class="ro-parts">${partsOf(s).map(partBlock).join("")}</ul>` : ""}
-        ${cases.length ? `<ul class="ro-cases">${cases.map((c) => `<li><a href="${c.href}">${esc(c.title)}</a></li>`).join("")}</ul>` : '<p class="ro-detail">No published case of ours reads its data yet.</p>'}`;
-      el.querySelector(".sel-x").addEventListener("click", () => sim?.select(null));
+        <p class="pp-k">Next pass over ${place}</p><ol class="passes" data-k="passes"></ol>
+        <details class="ro-about"${aboutOpen ? " open" : ""}><summary>About this satellite</summary>
+          <p class="ro-asof">Status as of ${esc(AS_OF_TEXT)}</p>
+          ${multi ? `${forLine(s) ? `<p class="ro-for">${esc(forLine(s))}</p>` : ""}
+              ${tl ? `<p class="ro-end">Carries ${parts.length} instruments${strip ? `; the strip drawn is ${esc(strip.name)}'s` : ""}.</p>` : ""}
+              ${s.orbitLine ? `<p class="ro-orbit">${esc(s.orbitLine)}</p>` : parts[0]?.orbitLine ? `<p class="ro-orbit">${esc(parts[0].orbitLine)}</p>` : ""}
+              <ul class="ro-parts">${parts.map(partBlock).join("")}</ul>`
+            : aboutLines(s)}
+          <p class="pp-k">Used in</p>
+          ${cases.length ? `<ul class="ro-cases">${cases.map((c) => `<li><a href="${c.href}">${esc(c.title)}</a></li>`).join("")}</ul>` : '<p class="ro-none">No published case of ours reads its data yet.</p>'}
+        </details>`;
+      el.querySelector(".sel-x").addEventListener("click", () => { sim?.select(null); $("#pick").focus(); });
       el.querySelector("[data-ride]")?.addEventListener("click", () => { endTour(); setMode("ride"); });
       el.querySelector("[data-solo]").addEventListener("click", () => toggleSolo(r.id));
-      el.hidden = false; shownId = r.id; syncSolo(); lastSlow = 0;
+      el.querySelector(".ro-about").addEventListener("toggle", (e) => { aboutOpen = e.currentTarget.open; });
+      el.hidden = false; shownId = r.id; syncSolo(); lastSlow = 0; placeCard();
     }
-    const strip = s.stripOf ? partsOf(s).find((p) => p.id === s.stripOf) : null;
     const set = (k, v, html) => { const d = el.querySelector(`[data-k="${k}"]`); if (d) html ? (d.innerHTML = v) : (d.textContent = v); };
-    set("alt", `${f0(r.altKm)} km`); set("speed", `${r.speedKms.toFixed(2)} km/s`);
+    const strip = s.stripOf ? partsOf(s).find((p) => p.id === s.stripOf) : null;
+    // A geostationary satellite gets one height wherever the page states it: the element set's
+    // mean, as in the Far out caption, not the reading of the moment.
+    set("alt", `${f0(s.geostationary ? heights(r.id)?.mean ?? aboveEquator(r.altKm) : aboveEquator(r.altKm))} km`);
+    set("speed", `${r.speedKms.toFixed(2)} km/s`);
     set("below", `${Math.abs(r.lat).toFixed(1)}° ${r.lat < 0 ? "S" : "N"}, ${Math.abs(r.lon).toFixed(1)}° ${r.lon < 0 ? "W" : "E"}`);
     set("lst", `${hhmm(r.lst)} · ${r.lit ? "daylight" : "night"}`);
-    set("rec", s.geostationary ? "Always: the whole disc it faces" : r.imaging ? (strip ? `Yes, ${esc(strip.name)}` : "Yes") : '<span class="off">No — its instrument needs sunlight</span>', true);
+    set("rec", s.geostationary ? "Always: the whole disc it faces"
+      : taskedId(r.id) ? '<span class="req">Only when asked to point at a place</span>'
+      : r.imaging ? (strip ? `Yes, ${esc(strip.name)}` : "Yes") : '<span class="off">No — needs sunlight</span>', true);
     if (r.fromPin) set("from", `${f0(r.fromPin.km)} km away · ${r.fromPin.el > 0 ? sky(r.fromPin.el, r.fromPin.az) : "below the horizon"}`);
   }
 
   // ── modes ──
-  let selectedId = S2B;
-  // "How often" paints the narrow strips among those shown (the wide imagers see almost
-  // everywhere daily and would wash out the rest; they are still counted), the named ones
-  // first, at most PAINT_MAX of them.
-  const PAINT_MAX = 24;
+  // "How often" paints a handful of the narrow strips among those shown -- the selected one,
+  // then the named ones -- so the globe stays readable; every shown satellite with a strip
+  // is still counted. Wide imagers see almost everywhere daily and would wash the rest out.
+  const PAINT_MAX = 6;
   function paintSet() {
-    const sw = [...visibleIds].filter(hasStrip);
+    const sw = lowShown().filter((id) => hasStrip(id) && !taskedId(id));
     const narrow = sw.filter((id) => SATELLITES[id].swath < 500);
     const set = narrow.length ? narrow : sw;
-    return [...set.filter((id) => featured.has(id)), ...set.filter((id) => !featured.has(id))].slice(0, PAINT_MAX);
+    const lead = curSel != null && set.includes(curSel) ? [curSel] : [];
+    return [...new Set([...lead, ...set.filter((id) => featured.has(id)), ...set])].slice(0, PAINT_MAX);
   }
   function topCounts(looks) {
-    const rows = Object.entries(looks).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+    const rows = Object.entries(looks).filter(([id, n]) => n > 0 && !taskedId(+id)).sort((a, b) => b[1] - a[1]);
     if (!rows.length) return "none yet";
     const head = rows.slice(0, 5).map(([id, n]) => `${SATELLITES[id].name} ${n}`).join(" · ");
     return rows.length > 5 ? `${head}, and ${rows.length - 5} more` : head;
   }
+  let painted = [];
   function startCoverage() {
-    const paint = paintSet();
-    if (!paint.length) {
+    painted = paintSet();
+    if (!painted.length) {
       sim?.setCoverage(null);
       caption("How often", "Geostationary satellites don't pass. They watch the same disc of the Earth all the time.",
         "Choose some low satellites under Satellites to watch their strips build up.");
@@ -1398,7 +1749,12 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     // x60, NOT EIGHT HOURS A SECOND. At 28,800 the satellites whipped round in about a
     // second an orbit and a reader found it too fast to follow. At x60 each pass paints at
     // a pace the eye can track; the reader who wants all sixteen days picks 1 h/s.
-    coverDone = false; sim?.setCoverage(paint); setSpeed(60); return true;
+    coverDone = false; sim?.setCoverage(painted); setSpeed(60); return true;
+  }
+  function oftenCaption() {
+    const all = Math.round((LOOK_DAYS * 86400) / 3600 / 60);
+    caption("How often", `Every pass over ${placeName()}, painted as it happens.`,
+      `Painted: the strips of ${someNames(painted, 6)}. The other satellites shown are counted, not drawn, so the globe stays readable. At ×60 a day takes ${dayTakes(60)}: pick 1 h/s to watch all ${LOOK_DAYS} days build up in about ${all} minutes.`);
   }
   // Heights from the element set: mean motion gives the size of the orbit, eccentricity
   // how far it swings in and out.
@@ -1406,7 +1762,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     const s = orbitsData.sats.find((x) => x.id === id); if (!s) return null;
     const n = parseFloat(s.tle2.slice(52, 63)) * 2 * Math.PI / 86400, e = parseFloat("0." + s.tle2.slice(26, 33).trim());
     const a = Math.cbrt(398600.4418 / (n * n));
-    return { mean: a - 6371, apogee: a * (1 + e) - 6371, perigee: a * (1 - e) - 6371 };
+    return { mean: a - RE, apogee: a * (1 + e) - RE, perigee: a * (1 - e) - RE };
   }
   function farCaption(id) {
     const s = SATELLITES[id], h = heights(id); if (!s || !h) return;
@@ -1415,39 +1771,42 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     else caption("Far out", `${s.name} loops out to ${f0(h.apogee)} km, then swings back in to ${f0(h.perigee)} km.`,
       "A long, tilted loop: slow far out and fast close in, so it spends most of each lap high above one half of the Earth.");
   }
+  let farFor = null;                               // the high satellite the far view is aimed at
   function setMode(m) {
     if (m === mode && m !== "free") m = "free";           // pressing the active mode turns it off
     const wasFar = mode === "far";
     if (mode === "often") sim?.setCoverage(null);
     if (mode === "ride") sim?.exitRide();
     $("#ride-note").hidden = true;
-    mode = m;
+    mode = m; SIM.dataset.mode = m; farFor = null;
     document.querySelectorAll(".mode[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
-    if (m === "place") { sim?.view("wide"); setSpeed(60); $("#panel").scrollTo?.({ top: 0, behavior: "smooth" }); }
-    else if (m === "often") { sim?.view("wide"); if (startCoverage()) caption("How often", `Every pass over ${pin.name || "your pin"}, painted as it happens.`,
-        "Painted: the narrow strips among the satellites shown; the wide imagers see almost everywhere daily, so they are counted, not drawn. At ×60 a day takes 24 minutes: pick 1 h/s to watch all sixteen build up in about six."); }
+    if (m === "place") { sim?.view("wide"); setSpeed(60); $("#panel").scrollTo?.({ top: 0, behavior: reduced ? "auto" : "smooth" }); }
+    else if (m === "often") { sim?.view("wide"); if (startCoverage()) oftenCaption(); }
     else if (m === "ride") {
       // Only a low satellite can be ridden; from a high one, the tour's Sentinel-2B.
-      let id = snap?.selected?.id ?? selectedId;
+      let id = curSel ?? selectedId;
       if (!SATELLITES[id] || high(id) || !isVisible(id)) id = isVisible(S2B) ? S2B : [...visibleIds].find((x) => !high(x));
-      if (id == null || !sim?.ride(id)) { mode = "free"; document.querySelectorAll(".mode[data-mode]").forEach((b) => b.setAttribute("aria-pressed", "false")); return; }
+      if (id == null || !sim?.ride(id)) { mode = "free"; SIM.dataset.mode = "free"; document.querySelectorAll(".mode[data-mode]").forEach((b) => b.setAttribute("aria-pressed", "false")); freeCaption(); return; }
       setSpeed(1); $("#ride-note").hidden = false;
     }
     else if (m === "far") {
-      let id = snap?.selected?.id ?? selectedId;
-      if (!SATELLITES[id] || !high(id)) { id = HIMA; if (!isVisible(id)) { filt.only = null; resetFilter(); applyFilter(); } sim?.select(id); }
-      sim?.view("far"); setSpeed(600); farCaption(id);
+      let id = curSel ?? selectedId;
+      if (!SATELLITES[id] || !high(id)) { id = HIMA; if (!isVisible(id)) { resetFilter(); applyFilter(); } }
+      farFor = id;
+      if (curSel !== id) sim?.select(id);
+      sim?.view("far"); setSpeed(tourIdx >= 0 ? tourSpeed(600) : 600); farCaption(id);
     }
-    else { if (wasFar) sim?.view("wide"); if (tourIdx < 0) caption(...defaultCap()); }
+    else { if (wasFar) sim?.view("wide"); freeCaption(); }
   }
   // Far out is a view of the high satellites: the low ones fly within about 1,500 km of the
   // ground and from that distance only hug the globe. So the button is offered while a
-  // geostationary or high-looping satellite is selected, and choosing a low one comes back in.
+  // geostationary or high-looping satellite is selected; choosing another high one re-aims
+  // the view at it, and choosing a low one comes back in.
   function syncFar(id) {
     const far = id != null && high(id);
     document.querySelector('.mode[data-mode="far"]').hidden = !far;
     if (!far && mode === "far") setMode("free");
-    if (far && mode === "far") farCaption(id);
+    else if (far && mode === "far" && id !== farFor) { farFor = id; sim?.view("far"); farCaption(id); }
   }
   document.querySelectorAll(".mode[data-mode]").forEach((b) => b.addEventListener("click", () => { endTour(); setMode(b.dataset.mode); }));
 
@@ -1458,40 +1817,50 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     const s = SATELLITES[id];
     return filt.fams.has(s.family) ? s.family : s.families.find((f) => filt.fams.has(f)) ?? s.family;
   }
+  const awayWords = (n) => (n.noElements ? "there is no published orbit to draw it from" : awayText(n) ?? "it is not in Earth orbit");
+  const AWAY = NOT_DRAWN.map((n) => ({ n, ix: searchIndex([n.name, n.id], [n.owner, n.operator, ...textsOf(n)]) }));
   function buildChooser() {
-    const box = $("#ch-groups"); box.replaceChildren();
-    const ids = [...visibleIds];
+    const box = $("#ch-groups");
+    // A rebuild replaces every button; the one that had the focus gets it back.
+    const a = document.activeElement;
+    const keep = a && box.contains(a) && a.dataset?.id ? { id: a.dataset.id, only: a.classList.contains("only") } : null;
+    box.replaceChildren();
     for (const [fk, f] of Object.entries(FAMILIES)) {
       const mine = ORDER.filter((id) => visibleIds.has(id) && groupOf(id) === fk);
       // listed, not drawn: too far away (DSCOVR), or no current orbit to draw it from
       const away = filt.only || filt.cases || !filt.fams.has(fk) ? [] : [
-        ...NOT_DRAWN.filter((n) => n.family === fk).map((n) => ({ hay: [n.name, n.owner, n.operator].filter(Boolean).join(" ").toLowerCase(),
-          text: `${n.name} is not on the globe: ${awayText(n) ?? "it is not in Earth orbit"}.` })),
-        ...ORDER.filter((id) => !present.has(id) && SATELLITES[id].family === fk).map((id) => ({ hay: HAY[id],
-          text: `${SATELLITES[id].name} is not on the globe: there is no current orbit to draw it from.` })),
-      ].filter((n) => !filt.q || filt.q.split(/\s+/).every((w) => n.hay.includes(w)));
+        ...AWAY.filter(({ n, ix }) => n.family === fk && (!filt.q || matchesQuery(ix, filt.q)))
+          .map(({ n }) => `${n.name} is not on the globe: ${awayWords(n)}.`),
+        ...ORDER.filter((id) => !present.has(id) && SATELLITES[id].family === fk && (!filt.q || matchesQuery(IX[id], filt.q)))
+          .map((id) => `${SATELLITES[id].name} is not on the globe: there is no current orbit to draw it from.`),
+      ];
       if (!mine.length && !away.length) continue;
       const g = document.createElement("div"); g.className = "ch-group";
-      g.innerHTML = `<p class="ch-fam"><i style="background:${f.color}"></i>${esc(f.label)} <span class="ch-n">${mine.length}</span></p><div class="ch-chips"></div>`;
+      g.innerHTML = `<p class="ch-fam"><i style="background:${f.color}" aria-hidden="true"></i>${esc(f.label)} <span class="ch-n">${mine.length}</span></p><div class="ch-chips"></div>`;
       const chips = g.querySelector(".ch-chips");
       for (const id of mine) {
         const s = SATELLITES[id], wrap = document.createElement("span"); wrap.className = "ch-item";
         const b = document.createElement("button"); b.type = "button"; b.dataset.id = id;
-        b.innerHTML = `<i style="background:${FAMILIES[s.family].color}"></i>${esc(s.name)}`;
-        b.title = `Select ${s.name}`;
+        b.innerHTML = `<i style="background:${FAMILIES[s.family].color}" aria-hidden="true"></i>${esc(s.name)}`;
+        b.title = typeLine(s) ? `${s.name}: ${typeLine(s)}` : `Select ${s.name}`;
         b.addEventListener("click", () => { sim?.select(id); toggleChooser(false); $("#pick").focus(); });
-        const only = document.createElement("button"); only.type = "button"; only.className = "only";
+        const only = document.createElement("button"); only.type = "button"; only.className = "only"; only.dataset.id = id;
         only.textContent = "only"; only.setAttribute("aria-label", `Show only ${s.name}`);
         only.addEventListener("click", () => { filt.only = new Set([id]); applyFilter(); sim?.select(id); });
         wrap.append(b, only); chips.append(wrap);
       }
-      for (const n of away) {
-        const p = document.createElement("p"); p.className = "ch-away"; p.textContent = n.text;
-        g.append(p);
-      }
+      for (const t of away) { const p = document.createElement("p"); p.className = "ch-away"; p.textContent = t; g.append(p); }
       box.append(g);
     }
-    if (!ids.length) { const p = document.createElement("p"); p.className = "ch-empty"; p.textContent = "No satellite matches. Try fewer words, or Show all."; box.append(p); }
+    if (!box.children.length) {
+      const p = document.createElement("p"); p.className = "ch-empty";
+      p.textContent = filt.q ? `No satellite matches “${filt.q}”. Search matches whole words: try another word, fewer words, or Show all.` : "No satellite matches. Try fewer kinds, or Show all.";
+      box.append(p);
+    }
+    if (keep) {
+      const t = box.querySelector(`button[data-id="${keep.id}"]${keep.only ? ".only" : ":not(.only)"}`);
+      (t ?? $("#ch-all")).focus();
+    }
   }
   function applyFilter({ quiet = false } = {}) {
     visibleIds = new Set(ORDER.filter(matches));
@@ -1510,15 +1879,12 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     $("#ch-count").textContent = `${n} of ${all}`;
     $("#pick-n").textContent = String(n);
     const fp = $("#pill-filter"); fp.hidden = n === all && !filtered();
-    $("#pill-filter-t").textContent = filt.only && n === 1 ? `Showing only ${SATELLITES[v[0]].name}` : `Showing ${n} of ${all}`;
+    $("#pill-filter-t").textContent = filt.only && n === 1 ? `Only ${SATELLITES[v[0]].name}` : `Showing ${n} of ${all}`;
     placeCard();
     syncSolo();
-    if (pinLooks || cancelPin) {
-      // a new set of low satellites needs its own sixteen days; the same set only redraws
-      const ids = v.filter((id) => !SATELLITES[id].geostationary).join();
-      if (ids !== pinIds) computePin(); else { renderBars(); renderNext(); }
-    }
-    if (mode === "often") startCoverage();
+    if (pinKey) computePin();
+    if (mode === "often") { if (startCoverage()) oftenCaption(); }
+    freeCaption();
     if (!quiet) {
       // Keep the address shareable: ?fam=radar&cases=1&q=..., or ?only=<ids>.
       const q = new URLSearchParams(location.search);
@@ -1558,7 +1924,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   let qTimer;
   $("#ch-q").addEventListener("input", (e) => {
     clearTimeout(qTimer);
-    qTimer = setTimeout(() => { filt.only = null; filt.q = e.target.value.trim().toLowerCase().replace(/\s+/g, " "); applyFilter(); }, 140);
+    qTimer = setTimeout(() => { filt.only = null; filt.q = e.target.value.trim().toLowerCase().replace(/\s+/g, " "); applyFilter(); }, 160);
   });
   // Old shared links: ?show=radar, or the short codes of the thirteen satellites first drawn.
   const LEGACY = { s2a: 40697, s2b: 42063, s2c: 60989, l8: 39084, l9: 49260, npp: 37849, n20: 43013,
@@ -1588,31 +1954,32 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#chooser").hidden) { toggleChooser(false); $("#pick").focus(); } });
 
   // ── the tour: a fixed sequence of steps, each a caption and a move ──
+  // Under reduced motion it never runs time faster than x60 and never moves on by itself.
   const S2B_SWATH = SATELLITES[S2B]?.swath, S1_OFF = SATELLITES[S1C]?.offset ?? [];
   const STEPS = [
     { k: "Orbit", h: () => `${present.size} satellites whose data anyone can get free, at least in part.`,
       s: () => `Each glowing dot is a real satellite, where it is right now; the ${N_CASE()} named ones carry the data behind our cases. ${MOST_POLAR ? "Most" : "Many"} circle from pole to pole about every ${LEO_PERIOD} minutes, ${LEO_MIN}–${LEO_MAX} km up.`,
-      go: () => { setMode("free"); sim?.select(null); sim?.view("wide"); setSpeed(60); }, ms: 14000 },
+      go: () => { setMode("free"); sim?.select(null); sim?.view("wide"); setSpeed(tourSpeed(60)); }, ms: 14000 },
     { k: "The turn", h: "The rings stay put. The Earth turns underneath.",
-      s: "One day now passes every 48 seconds. Watch the pin slide east, under ring after ring.",
-      go: () => { sim?.view("wide"); setSpeed(1800); }, ms: 16000 },
+      s: () => `One day now passes every ${dayTakes(tourSpeed(1800))}. Watch the pin slide east, under ring after ring.`,
+      go: () => { sim?.view("wide"); setSpeed(tourSpeed(1800)); }, ms: 16000 },
     { k: "One strip", h: "Each pass records one strip of ground.",
       s: () => `Sentinel-2B's camera sees a strip ${S2B_SWATH} km wide. On the night side the strip stops, because a camera needs sunlight.`,
-      go: () => { sim?.select(S2B); setSpeed(600); }, ms: 16000 },
+      go: () => { sim?.select(S2B); setSpeed(tourSpeed(600)); }, ms: 16000 },
     { k: "Sideways", h: "Imaging radar looks sideways.",
       s: () => `Sentinel-1C's strip runs ${S1_OFF[0]} to ${S1_OFF[1]} km to one side of its path. It brings its own signal, so darkness and cloud don't stop it.`,
-      go: () => { sim?.select(S1C); setSpeed(600); }, ms: 16000 },
-    { k: "Same time", h: "Sentinel-2 crosses Indonesia at about half past ten, every day.",
-      s: "Its orbit turns with the sun, once a year, so every pass comes at the same local time. The radar pair crosses at dawn and dusk.",
-      go: () => { sim?.select(S2B); setSpeed(1800); }, ms: 18000 },
-    // The tour cannot wait out sixteen days at x60, nor go back to eight hours a second, so
-    // it shows a few hours of strips building at x600 and moves on.
-    { k: "How often", h: null, s: null, go: () => { setMode("often"); setSpeed(600); }, ms: 18000 },
+      go: () => { sim?.select(S1C); setSpeed(tourSpeed(600)); }, ms: 16000 },
+    { k: "Same time", h: `Sentinel-2 crosses Indonesia at about ${S2_TIME}, on every pass.`,
+      s: "Its orbit is sun-synchronous: it turns with the sun, once a year, so every pass comes at the same local time. The radar pair crosses at dawn and dusk.",
+      go: () => { sim?.select(S2B); setSpeed(tourSpeed(1800)); }, ms: 18000 },
+    // The tour cannot wait out sixteen days at x60, so it shows a few hours of strips
+    // building at x600 and moves on.
+    { k: "How often", h: null, s: null, go: () => { setMode("often"); setSpeed(tourSpeed(600)); }, ms: 18000 },
     { k: "Far out", h: null, s: null, go: () => { sim?.select(HIMA); setMode("far"); }, ms: 15000 },
     { k: "Up close", h: null, s: null, go: () => { sim?.select(S2B); setMode("ride"); }, ms: 17000 },
     { k: "Your turn", h: "Now pick a place.",
       s: "Click anywhere on the Earth, or choose a city in the panel, to see who passes over it, when, and how often. Satellites, in the bar below, finds any one of them.",
-      go: () => { setMode("free"); sim?.view("wide"); setSpeed(60); }, ms: null },
+      go: () => { setMode("free"); sim?.view("wide"); setSpeed(tourSpeed(60)); }, ms: null },
   ];
   let tourIdx = -1, tourTimer = null;
   const val = (x) => (typeof x === "function" ? x() : x);
@@ -1654,14 +2021,16 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   // public/assistant.js asks for this when a question is sent. The globe is WebGL and the
   // panels are built by script, so the page itself has to say which satellite is selected,
   // what is shown, and what its groups mean. Only what is on screen, in the page's own words.
-  const MODE_TEXT = { free: "exploring freely", place: "Your place", often: "How often (sixteen days of coverage painted over the pin)",
+  const MODE_TEXT = { free: "exploring freely", place: "Your place", often: `How often (${LOOK_DAYS} days of coverage painted over the pin)`,
     ride: "Ride along (the view from beside the selected satellite)", far: "Far out (the view from beyond geostationary height)" };
-  const partWords = (p) => [p.name, `(group "${FAMILIES[p.family].label}").`, statusText(p), p.endLine, p.orbitLine,
+  const partWords = (p) => [p.name, `(group "${FAMILIES[p.family].label}").`, typeLine(p) && `${typeLine(p)}.`, forLine(p),
+    usesOf(p).length && `Used for: ${usesOf(p).join("; ")}.`, statusText(p) && `Status as of ${AS_OF_TEXT}: ${statusText(p)}`, p.endLine, p.orbitLine,
     p.owner && `Owner: ${p.owner}.`, p.operator && `Flown by ${p.operator}.`, p.launched && `Launched ${p.launched}.`,
-    p.list === "operating" ? (accessText(p) && `Data: ${accessText(p)}${p.data?.url ? ` (${p.data.url})` : ""}.`) : "Data not yet public."]
+    isTasked(p) && "Records only when someone asks it to point at a place.",
+    p.list === "operating" ? (badgeOf(p) && `Data: ${badgeOf(p)}${accessDetail(p) ? `; ${accessDetail(p)}` : ""}${p.data?.url ? ` (${p.data.url})` : ""}.`) : "Data not yet public."]
     .filter(Boolean).join(" ");
   window.openstudyView = () => {
-    const selId = snap?.selected?.id ?? selectedId, sel = SATELLITES[selId];
+    const selId = curSel ?? snap?.selected?.id, sel = SATELLITES[selId];
     const shown = [...visibleIds].map((id) => SATELLITES[id]?.name).filter(Boolean);
     const lines = [
       `Lesson: "Where satellites are" (/learn/orbits/), a live globe of ${present.size} real satellites on today's orbits: operating Earth-observing satellites whose data anyone can get free, at least in part. The ${N_CASE()} that our cases read carry names on the globe; the rest are dots.`,
@@ -1676,11 +2045,11 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       const cs = casesFor(selId);
       lines.push(cs.length ? `Our cases that read it: ${cs.map((c) => c.title).join("; ")}.` : "No published case of ours reads its data.");
     }
-    lines.push(`Shown on the globe: ${shown.length} of ${present.size}${filtered() ? ` (filter: ${filt.only ? "chosen satellites" : [filt.fams.size < FAM_KEYS.length && `groups ${[...filt.fams].map((k) => FAMILIES[k].label).join(", ")}`, filt.cases && "only those our cases read", filt.q && `search "${filt.q}"`].filter(Boolean).join("; ")}${shown.length <= 30 ? `: ${shown.join(", ")}` : ""})` : ""}.`);
-    if (!$("#chooser").hidden) lines.push(`Open panel: "Show satellites". It has a search box, one button per group (with every group on, the first press shows that group alone), "Only those our cases read", "Show all", and every satellite shown, by group, each with an "only" button that shows it alone.`);
+    lines.push(`Shown on the globe: ${shown.length} of ${present.size}${filtered() ? ` (filter: ${filterWords()}${shown.length <= 30 ? `: ${shown.join(", ")}` : ""})` : ""}.`);
+    if (!$("#chooser").hidden) lines.push(`Open panel: "Show satellites". It has a search box (whole words, over names, owners, what each one is and what it is used for), one button per group (with every group on, the first press shows that group alone), "Only those our cases read", "Show all", and every satellite shown, by group, each with an "only" button that shows it alone.`);
     lines.push(`The groups, as this page defines them: ${Object.values(FAMILIES).map((f) => `"${f.label}": ${f.blurb}`).join(" ")}`);
     lines.push(`Who is in each group: ${Object.entries(FAMILIES).map(([k, f]) => `${f.label}: ${ORDER.filter((id) => present.has(id) && SATELLITES[id].families.includes(k)).map((id) => SATELLITES[id].name).join(", ")}`).join("; ")}.`);
-    if (NOT_DRAWN.length) lines.push(`Listed but not drawn: ${NOT_DRAWN.map((n) => `${n.name} (${awayText(n) ?? "not in Earth orbit"})`).join("; ")}.`);
+    if (NOT_DRAWN.length) lines.push(`Listed but not drawn: ${NOT_DRAWN.map((n) => `${n.name} (${awayWords(n)})`).join("; ")}.`);
     return lines.join("\n");
   };
 
@@ -1701,21 +2070,22 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     if (performance.now() - lastSlow > 1000) { lastSlow = performance.now(); renderNext(); }
 
     if (mode === "often" && t.coverage) {
-      const day = Math.min(16, Math.floor(t.coverage.days) + 1);
-      caption("How often", `Day ${day} of 16 over ${pin.name || "your pin"}`, `Times recorded so far: ${topCounts(t.coverage.looks)}.` +
-        (speed < 3600 ? " For all sixteen days, pick 1 h/s: about six minutes." : ""));
-      if (t.coverage.days >= 16 && !coverDone) {
+      const day = Math.min(LOOK_DAYS, Math.floor(t.coverage.days) + 1);
+      const all = Math.round((LOOK_DAYS * 86400) / 3600 / 60);
+      caption("How often", `Day ${day} of ${LOOK_DAYS} over ${placeName()}`, `Recorded so far: ${topCounts(t.coverage.looks)}. Strips drawn: ${someNames(painted, 4)}; the others shown are counted, not drawn.` +
+        (speed < 3600 ? ` For all ${LOOK_DAYS} days, pick 1 h/s: about ${all} minutes.` : ""));
+      if (t.coverage.days >= LOOK_DAYS && !coverDone) {
         coverDone = true; setPlaying(false);
-        const total = Object.values(t.coverage.looks).reduce((a, b) => a + b, 0);
-        caption("How often", `In 16 days, ${pin.name || "this spot"} was recorded ${f0(total)} times by the low satellites shown.`,
+        const total = Object.entries(t.coverage.looks).filter(([id]) => !taskedId(+id)).reduce((a, [, b]) => a + b, 0);
+        caption("How often", `In ${LOOK_DAYS} days, ${pin.name || "this spot"} was recorded ${f0(total)} times by the low satellites shown.`,
           `Most often: ${topCounts(t.coverage.looks)}. Geostationary satellites above the horizon watch it all the time.`);
         if (tourIdx === 5) tourTimer = setTimeout(() => showStep(6), reduced ? 0 : 6000);
       }
     } else if (mode === "ride" && t.selected) {
-      caption("Up close", `${SATELLITES[t.selected.id].name}, ${f0(t.selected.altKm)} km up, at ${t.selected.speedKms.toFixed(1)} km a second.`,
+      caption("Up close", `${SATELLITES[t.selected.id].name}, ${f0(aboveEquator(t.selected.altKm))} km up, at ${t.selected.speedKms.toFixed(1)} km a second.`,
         "The ground below slides past at real speed. Drag to look around; pinch or use the + button to move closer.");
     } else if (mode === "place") {
-      caption("Your place", `Over ${pin.name || "your pin"} right now: ${t.overhead.length} of the ${visibleIds.size} satellites shown.`,
+      caption("Your place", `Over ${placeName()} right now: ${t.overhead.length} of the ${visibleIds.size} satellites shown.`,
         "The panel shows when each one next records this spot, and how often. Click anywhere on the Earth to move the pin.");
     }
   }
@@ -1752,22 +2122,55 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     document.querySelectorAll(".bar button, .zoom button, .mode").forEach((b) => (b.disabled = true));
   }
 
-  // ── layout: where the selected card lives, and how much of the scene the panel covers ──
+  // ── layout: where the selected card and the colour key live, and how much of the scene
+  // the panel covers ──
   const DESK = matchMedia("(min-width: 1001px)");
-  // The card sits under the pills, which wrap to a second line when a filter pill joins them.
+  const BAR = $(".bar");
+  // The captions and the chooser sit above the toolbar, whose height changes when it wraps.
+  const setBarH = () => SIM.style.setProperty("--bar-h", `${Math.round(BAR.getBoundingClientRect().height)}px`);
+  new ResizeObserver(setBarH).observe(BAR); setBarH();
+  // The card sits under the pills, which wrap to a second line when a filter pill joins them,
+  // and reaches down to whatever is below it: the caption where the two share the same
+  // columns, otherwise the toolbar. Both move (captions change, the toolbar wraps), so this
+  // is measured on every tick rather than fixed in the stylesheet.
   function placeCard() {
     const card = $("#sel-card");
-    if (!DESK.matches) { card.style.top = card.style.maxHeight = ""; return; }
-    const top = Math.max(0, Math.round($(".pills").getBoundingClientRect().bottom - $("#stage").getBoundingClientRect().top + 10));
-    if (card.style.top !== `${top}px`) { card.style.top = `${top}px`; card.style.maxHeight = `calc(100% - ${top}px - 16.3rem)`; }
+    if (!DESK.matches) { card.style.top = card.style.maxHeight = ""; SIM.classList.remove("tight"); return; }
+    const st = $("#stage").getBoundingClientRect();
+    const top = Math.max(0, Math.round($(".pills").getBoundingClientRect().bottom - st.top + 10));
+    if (card.style.top !== `${top}px`) card.style.top = `${top}px`;
+    if (card.hidden) { SIM.classList.remove("tight"); return; }
+    const left = st.left + card.offsetLeft, right = left + card.offsetWidth;
+    const below = [$("#caption"), BAR].map((e) => e.getBoundingClientRect())
+      .filter((r) => r.height > 0 && r.left < right && r.right > left).map((r) => r.top);
+    const room = Math.round(Math.min(st.bottom, ...below) - st.top - 12 - top);
+    const max = `${Math.max(160, room)}px`;
+    if (card.style.maxHeight !== max) card.style.maxHeight = max;
+    // WHEN BOTH CANNOT FIT, the caption's long line gives way, so the card shows its live
+    // part down to "About this satellite" -- outside the tour, whose captions carry the
+    // lesson. With a margin each way, so the two never take turns.
+    const about = card.querySelector(".ro-about");
+    const need = about ? about.offsetTop + 40 : 0, capS = $("#cap-s");
+    if (capS.offsetHeight) lastCapS = capS.offsetHeight;
+    const tight = SIM.classList.contains("tight");
+    if (!tight && tourIdx < 0 && need > room + 8) SIM.classList.add("tight");
+    else if (tight && (tourIdx >= 0 || need < room - lastCapS - 8)) SIM.classList.remove("tight");
   }
+  let lastCapS = 0;
   function updateLayout() {
-    const card = $("#sel-card");
-    if (DESK.matches) { if (card.parentElement !== $("#stage")) $("#stage").append(card); card.className = "selcard"; }
-    else { if (card.parentElement !== $("#panel")) $("#panel").prepend(card); card.className = "pp sel-in"; }
-    placeCard();
+    const card = $("#sel-card"), legend = $("#legend"), panel = $("#panel"), stage = $("#stage");
+    if (DESK.matches) {
+      if (card.parentElement !== stage) stage.append(card);
+      if (legend.parentElement !== stage) stage.append(legend);
+      card.className = "selcard"; legend.className = "legend";
+    } else {
+      if (legend.parentElement !== panel) panel.prepend(legend);
+      if (card.parentElement !== panel) panel.prepend(card);
+      card.className = "pp sel-in"; legend.className = "legend pp";
+    }
+    placeCard(); setBarH();
     const closed = SIM.classList.contains("closed");
-    sim?.setInset(DESK.matches && !closed ? $("#panel").getBoundingClientRect().width + 32 : 0);
+    sim?.setInset(DESK.matches && !closed ? panel.getBoundingClientRect().width + 32 : 0);
     $("#panel-open").hidden = !(DESK.matches && closed);
   }
   addEventListener("resize", updateLayout); DESK.addEventListener?.("change", updateLayout);
@@ -1838,7 +2241,11 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       svg.append(el("text", { x: L - 12, y: y + 4, "text-anchor": "end", fill: "var(--ink)", "font-size": 12 }, s.name));
       if (s.geostationary) {
         svg.append(el("rect", { x: x(startMs), y: y - 5, width: x(startMs + days * 86400000) - x(startMs), height: 10, rx: 3, fill: col, "fill-opacity": 0.55 }));
-        svg.append(el("text", { x: W - Rr + 8, y: y + 4, fill: "var(--ink)", "font-size": 11 }, f0(days * 144)));
+        svg.append(el("text", { x: W - Rr + 8, y: y + 4, fill: "var(--ink)", "font-size": 11 }, "always"));
+        return;
+      }
+      if (taskedId(id)) {
+        svg.append(el("text", { x: W - Rr + 8, y: y + 4, fill: "var(--muted)", "font-size": 11 }, "on request"));
         return;
       }
       for (const m of res[id].looks) {
@@ -1851,25 +2258,52 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   }
 
   // ── the strip picker ──
-  const STRIP_CAP = "The dashed line is the satellite's path on one typical daytime pass.";
-  document.querySelectorAll("[data-strip]").forEach((b) => {
-    if (b.tagName !== "BUTTON") return;
-    b.addEventListener("click", () => {
-      const k = b.dataset.strip;
-      document.querySelectorAll("button[data-strip]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
-      document.querySelectorAll("g.strip").forEach((gg) => gg.setAttribute("data-on", gg.dataset.strip === k ? "1" : "0"));
-      $("#strip-cap").textContent = b.dataset.note || STRIP_CAP;
-    });
-  });
-
-  // ── the owners table: one family at a time, or all ──
-  document.querySelectorAll("[data-tfam]").forEach((b) => b.addEventListener("click", () => {
-    const k = b.dataset.tfam;
-    document.querySelectorAll("[data-tfam]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    let n = 0;
-    document.querySelectorAll("#owners-table tbody tr").forEach((tr) => { const on = k === "all" || tr.dataset.fam === k; tr.hidden = !on; if (on) n++; });
-    $("#tcount").textContent = k === "all" ? `Showing all ${n}.` : `Showing the ${n} in ${FAMILIES[k].label}.`;
+  document.querySelectorAll("button[data-strip]").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.strip;
+    document.querySelectorAll("button[data-strip]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+    document.querySelectorAll("g.strip").forEach((gg) => gg.setAttribute("data-on", gg.dataset.strip === k ? "1" : "0"));
+    $("#strip-cap").textContent = b.dataset.note;
   }));
+
+  // ── the owners table: one family at a time, the first rows until asked for all ──
+  let tFam = "all", tAll = false;
+  function syncTable() {
+    const rows = [...document.querySelectorAll("#owners-table tbody tr")];
+    const match = rows.filter((tr) => tFam === "all" || tr.dataset.fam === tFam);
+    for (const tr of rows) tr.hidden = true;
+    match.forEach((tr, i) => { tr.hidden = !tAll && i >= TABLE_FIRST; });
+    const n = match.length, more = $("#t-more");
+    more.hidden = n <= TABLE_FIRST;
+    more.textContent = tAll ? `Show only the first ${TABLE_FIRST}` : `Show all ${n}`;
+    more.setAttribute("aria-expanded", String(tAll));
+    $("#tcount").textContent = `${n} ${tFam === "all" ? "in all" : `in ${FAMILIES[tFam].label}`}${n > TABLE_FIRST && !tAll ? `; showing the first ${TABLE_FIRST}` : ""}.`;
+  }
+  document.querySelectorAll("[data-tfam]").forEach((b) => b.addEventListener("click", () => {
+    tFam = b.dataset.tfam; tAll = false;
+    document.querySelectorAll("[data-tfam]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    syncTable();
+  }));
+  $("#t-more").addEventListener("click", () => {
+    tAll = !tAll; syncTable();
+    if (!tAll) $("#owners").scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+  });
+  syncTable();
+  // The longer lists open on their first few entries.
+  document.querySelectorAll(".morelist").forEach((d) => {
+    const ul = d.querySelector("ul[data-first]"), btn = d.querySelector(".l-more"); if (!ul || !btn) return;
+    const first = +ul.dataset.first, items = [...ul.children];
+    let all = false;
+    const sync = () => {
+      items.forEach((li, i) => { li.hidden = !all && i >= first; });
+      btn.hidden = items.length <= first;
+      btn.textContent = all ? `Show only the first ${first}` : `Show the other ${items.length - first}`;
+      btn.setAttribute("aria-expanded", String(all));
+    };
+    btn.addEventListener("click", () => { all = !all; sync(); });
+    sync();
+  });
+  // A word in the text that the glossary defines opens the glossary on its way there.
+  document.querySelectorAll('a.term, a[href="#glossary"]').forEach((a) => a.addEventListener("click", () => { $("#glossary").open = true; }));
 
   // ── the aerosol grid, drawn from its numbers ──
   function drawAerosol() {
@@ -1905,7 +2339,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
   // ── boot ──
   (async () => {
     renderCities();
-    caption(...defaultCap());
+    SIM.dataset.mode = "free";
     orbitsData = await loadOrbits(FALLBACK);
     present = new Set(ORDER.filter((id) => orbitsData.sats.some((s) => s.id === id)));
     $("#orbit-date").textContent = orbitsData.fetched.slice(0, 10);
@@ -1913,15 +2347,14 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
       orbits: orbitsData, reducedMotion: reduced, labels: $("#labels"),
       textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg", land: "/learn/earth-land.png",
                   day4k: "/learn/earth-day-4k.jpg", night4k: "/learn/earth-night-4k.jpg" },
-      onTick, onSelect: (id) => { if (id) selectedId = id; syncFar(id); },
+      onTick, onSelect: (id) => { curSel = id ?? null; if (id) selectedId = id; syncFar(id); },
       onPin: ({ lat, lon }) => movePin(lat, lon, null),
       onLost: (lost) => (lost ? showFallback({ lost: true }) : ($("#fallback").hidden = true)),
       onZoomHint: zoomHint,
       onSolo: (id) => toggleSolo(id),
-      avoid: ["#caption", ".title", ".pills", ".bar", ".zoom", "#panel", "#sel-card", "#panel-open", "#chooser"].map((q) => $(q)),
+      avoid: ["#caption", ".title", ".pills", ".bar", ".zoom", "#panel", "#sel-card", "#panel-open", "#chooser", "#legend"].map((q) => $(q)),
     });
     if (r && !r.failed) present = new Set(r.ids);
-    caption(...defaultCap());
     // the table was built from the page's own copy of the orbits; a fresher copy may draw more
     document.querySelectorAll("#owners-table tr[data-norad]").forEach((tr) => { if (present.has(+tr.dataset.norad)) tr.querySelector("[data-noorbit]")?.remove(); });
     // Shareable entry points: ?place=Medan, ?mode=often|ride|far|place, ?speed=600, ?tour, and
@@ -1931,6 +2364,7 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     if (!r || r.failed) { applyFilter({ quiet: true }); showFallback(r); panelWithoutGlobe(orbitsData); }
     else { sim = r; applyFilter({ quiet: true }); sim.select(isVisible(S2B) ? S2B : [...visibleIds][0] ?? null); setSpeed(speed); if (!playing) setPlaying(false); }
     updateLayout();
+    caption(...defaultCap());
     if (q.has("pick")) toggleChooser(true);
     const city = CITIES.find((c) => c[0].toLowerCase() === (q.get("place") || "").toLowerCase());
     if (city) movePin(city[1], city[2], city[0]); else computePin();
@@ -1938,20 +2372,22 @@ const lonText = (d) => `${Math.abs(d).toFixed(1)}° ${d < 0 ? "W" : "E"}`;
     else if (sim && ["often", "ride", "far", "place"].includes(q.get("mode"))) setMode(q.get("mode"));
     // ?speed=600: one of the speeds the bar offers (riding along is always real time)
     if (sim && !q.has("tour") && mode !== "ride" && [1, 60, 600, 3600].includes(+q.get("speed"))) setSpeed(+q.get("speed"));
-    // The lesson charts below are about Jakarta: a week of crossing times, 16 days of looks,
-    // for the satellites our cases read. They wait until the panel's own calculation is done
-    // or the reader scrolls toward them, so the two never compete for the first seconds.
+    // The lesson charts below are about Jakarta: a week of crossing times and sixteen days of
+    // looks, for the satellites our cases read and Terra and Aqua. They wait until the panel's
+    // first satellites are done or the reader scrolls toward them, then run in their own
+    // worker.
     let charted = false;
     const chart = () => {
       if (charted) return; charted = true; io.disconnect();
-      const start = Date.now(), days = 16;
-      computeLooks(orbitsData, {
-        startMs: start, passDays: 7, lookDays: days, target: [-6.2, 106.85], ids: [...present].filter((id) => usedByCases(id) || LESSON_EXAMPLES.includes(id)),
-        onProgress: (p) => { $("#lst-status").textContent = $("#looks-status").textContent = `Calculating from the orbits… ${Math.round(p * 100)}%`; },
-        onDone: (res) => {
-          drawLst(res); drawLooks(res, start, days);
+      const start = Date.now(), res = {};
+      const ids = [...present].filter((id) => !SATELLITES[id].geostationary && (usedByCases(id) || LESSON_EXAMPLES.includes(id)));
+      const status = (t) => { $("#lst-status").textContent = $("#looks-status").textContent = t; };
+      passWorker(() => orbitsData).run({ sats: ids.map(satSpec).filter(Boolean), target: [-6.2, 106.85], startMs: start, lookDays: LOOK_DAYS, passDays: 7 }, {
+        onSat: (id, r2, k, n) => { res[id] = ruled(id, r2); status(`Calculating from the orbits… ${Math.round((k / n) * 100)}%`); },
+        onDone: () => {
+          drawLst(res); drawLooks(res, start, LOOK_DAYS);
           $("#lst-status").textContent = "";
-          $("#looks-status").textContent = present.has(HIMA) ? "Himawari takes a picture every ten minutes, so it records Jakarta 144 times a day." : "";
+          $("#looks-status").textContent = present.has(HIMA) ? "Himawari never passes: it watches Jakarta all the time." : "";
         },
       });
     };

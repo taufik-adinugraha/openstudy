@@ -271,6 +271,16 @@ export const GLOSSARY = {
     match: ["ascending and descending", "ascending orbit", "descending orbit", "ascending pass",
             "descending pass", "orbits normalised", "orbit direction"],
   },
+  "sun-synchronous": {
+    term: "sun-synchronous orbit",
+    plain: "An orbit tilted just enough that the Earth's bulge swings it round once a year, keeping pace with the sun. A satellite on it passes over any one place at about the same local time on every pass, so the light is alike from one picture to the next.",
+    match: ["sun-synchronous"],
+  },
+  geostationary: {
+    term: "geostationary orbit",
+    plain: "An orbit over the equator so high that one lap takes exactly as long as one turn of the Earth. A satellite there stays above the same spot and watches the same half of the planet all the time, from so far away that it sees far less detail than a low satellite.",
+    match: ["geostationary"],
+  },
   dB: {
     term: "decibel (dB)",
     plain: "A ratio on a compressed scale, used for radar strength. Because it is compressed, averaging decibels is not the same as averaging the underlying signal — and doing it the wrong way biases whole regions.",

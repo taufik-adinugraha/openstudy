@@ -3,8 +3,8 @@
 // Regenerate with:
 //   python3 openstudy/tools/satellites/build.py --inventory <inventory.json> [--reader <reader.json>]
 // and check it is current with --check. Built from the checked satellite inventory (built
-// 2026-10-02, sha256 3afd1797088c, 196 entries citing 1330 distinct sources: the agencies' own
-// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 a7b414a30b2c, lines for 196 entries).
+// 2026-10-02, sha256 84d46ad874a9, 195 entries citing 1326 distinct sources: the agencies' own
+// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 7ee8f21939d0, lines for 195 entries).
 // Corrections go into those files, then this is re-run. The only hand-kept inputs are
 // openstudy/tools/satellites/cases.json (which of our cases read which satellite, with the
 // reason for each link) and, in build.py, the family names, blurbs and colours and the words
@@ -4068,43 +4068,6 @@ export const SATELLITES = {
     "incDeg": 98.67,
     "periodMin": 101.41
   },
-  58017: {
-    "id": "triton",
-    "name": "TRITON (FORMOSAT-7R)",
-    "list": "operating",
-    "family": "gravity",
-    "families": [
-      "gravity"
-    ],
-    "regime": "sun-synchronous",
-    "launched": "2023-10-09",
-    "access": "conditions",
-    "access_badge": null,
-    "data": {
-      "url": "https://tacc.cwa.gov.tw/v2/en/triton_download.html",
-      "label": "TACC: TRITON data"
-    },
-    "statusLabel": "operating",
-    "statusLine": "One month of data is added on the 1st of each month.",
-    "endLine": "No end date announced; expected to last until 2029 or later.",
-    "accessLine": "Register with Taiwan's TACC data centre, which neither says the data are free nor mentions a fee; the Taiwan Space Agency can refuse an application, and the data may not be modified or passed on.",
-    "orbitLine": "Sun-synchronous, about 593 km up, crossing the equator at about 11:00 local time, heading south.",
-    "owner": "Taiwan Space Agency (TASA)",
-    "operator": "Taiwan Space Agency; Taiwan's Central Weather Administration distributes the data",
-    "type_line": "Ocean-wind satellite that uses GPS signals reflected off the sea",
-    "for_line": "Measures ocean surface wind speed from GPS signals reflected off the sea.",
-    "uses": [
-      "ocean surface wind speed",
-      "sea surface roughness and wave height",
-      "input to weather forecasts"
-    ],
-    "look": null,
-    "tasked": false,
-    "daylight_only": false,
-    "altKm": 593,
-    "incDeg": 97.92,
-    "periodMin": 96.56
-  },
   58928: {
     "id": "pace",
     "name": "PACE",
@@ -5172,7 +5135,7 @@ export const SATELLITES = {
 };
 
 // Display order: by family, then low orbits before high ones, then by name.
-export const ORDER = [47699, 27424, 40336, 44883, 52159, 43010, 49008, 57490, 65815, 43065, 25544, 39084, 49260, 38771, 43689, 65159, 43013, 54234, 58928, 59965, 59881, 44072, 37387, 41877, 49387, 40697, 42063, 60989, 41335, 43437, 37849, 25994, 60470, 47719, 41105, 55506, 36411, 40367, 43491, 48808, 43823, 45246, 51850, 60133, 41836, 41752, 58990, 28912, 38552, 40732, 54743, 39766, 63772, 43662, 36508, 54361, 56232, 39574, 43655, 46469, 41240, 65053, 44322, 44324, 44323, 39086, 62261, 66315, 46984, 66514, 54754, 60543, 28054, 29522, 35951, 38337, 64694, 40376, 36036, 59481, 28376, 33492, 43672, 40059, 27858, 42969, 60507, 64723, 56174, 59908, 43613, 44349, 44351, 44350, 44358, 44353, 41887, 41886, 41891, 41885, 41884, 41890, 41888, 43476, 43477, 66762, 66763, 56731, 56732, 39452, 39451, 39453, 58017];
+export const ORDER = [47699, 27424, 40336, 44883, 52159, 43010, 49008, 57490, 65815, 43065, 25544, 39084, 49260, 38771, 43689, 65159, 43013, 54234, 58928, 59965, 59881, 44072, 37387, 41877, 49387, 40697, 42063, 60989, 41335, 43437, 37849, 25994, 60470, 47719, 41105, 55506, 36411, 40367, 43491, 48808, 43823, 45246, 51850, 60133, 41836, 41752, 58990, 28912, 38552, 40732, 54743, 39766, 63772, 43662, 36508, 54361, 56232, 39574, 43655, 46469, 41240, 65053, 44322, 44324, 44323, 39086, 62261, 66315, 46984, 66514, 54754, 60543, 28054, 29522, 35951, 38337, 64694, 40376, 36036, 59481, 28376, 33492, 43672, 40059, 27858, 42969, 60507, 64723, 56174, 59908, 43613, 44349, 44351, 44350, 44358, 44353, 41887, 41886, 41891, 41885, 41884, 41890, 41888, 43476, 43477, 66762, 66763, 56731, 56732, 39452, 39451, 39453];
 
 // Operating, but not on the globe: at L1 (`regime` "l1"), with no catalogue number
 // (`noCatalogue`), or with no published element set to place it by (`noElements`).
@@ -7565,15 +7528,15 @@ export const UPCOMING = [
 export const INVENTORY = {
   "built": "2026-10-02",
   "as_of": "2026-10-02",
-  "sha256": "3afd1797088c",
-  "entries": 196,
-  "sources": 1330,
-  "operating": 121,
+  "sha256": "84d46ad874a9",
+  "entries": 195,
+  "sources": 1326,
+  "operating": 120,
   "retired": 63,
   "upcoming": 12,
   "reader": {
-    "entries": 196,
-    "sha256": "a7b414a30b2c"
+    "entries": 195,
+    "sha256": "7ee8f21939d0"
   }
 };
 
