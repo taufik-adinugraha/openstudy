@@ -145,11 +145,123 @@ def article_base(stats: dict) -> dict:
     }
 
 
+def verdicts(checks: list) -> list:
+    """The fixed sentence for each outcome (wording.py), filled from the record's numbers."""
+    out = []
+    for c in checks:
+        n = dict(c["numbers"])
+        if c["id"] == "G-T6":
+            n["weakest_level"] = min(v["rho"] for v in n["levels"].values() if v["rho"] is not None)
+        if c["id"] == "G-T8":
+            n["weakest_rho"] = min(v for v in n["rho"].values() if v is not None)
+        o = c["outcome"]
+        c = {**c, "verdict": wording.fill(c["id"], o, n) if o else None,
+             "plain": wording.fill(c["id"], o, n, "plain") if o else None}
+        out.append(c)
+    return out
+
+
+def provinces_table() -> tuple[list, dict]:
+    t = pd.read_parquet(D / "index" / "provinces.parquet")
+    meta = json.loads((D / "index" / "meta.json").read_text())
+    cel = pd.read_parquet(D / "trackers" / "celios_etri_2026.parquet")
+    cel = cel[~cel["folded"]].groupby("province_code")["score_2024"].first()
+    rows = []
+    for r in t.itertuples():
+        rec = {"code": r.province_code, "name": prov_name(r.province_code),
+               "pillars": {"A": r.A, "B": r.B, "C": r.C}, "pillar_n": {"A": r.A_n, "B": r.B_n, "C": r.C_n},
+               "indicators": {k: getattr(r, k) for k in meta["indicators"]},
+               "exposure": {k: getattr(r, k, None) for k in ("X1", "X2", "X3")},
+               "celios_2024": None if r.province_code not in cel.index else float(cel[r.province_code])}
+        rows.append(rec)
+    return _clean(rows), meta
+
+
+def sources_table() -> list:
+    src = pd.read_parquet(D / "layers" / "sources.parquet")
+    a = pd.read_parquet(D / "layers" / "no2_annual.parquet")
+    a = a[a["n_months"] >= 6]
+    out = []
+    for r in src.itertuples():
+        yrs = a[a["source_id"] == r.source_id].set_index("year")
+        out.append({"id": r.source_id, "kind": r.kind, "name": r.name, "province": r.province_code,
+                    "province_name": prov_name(r.province_code) if r.province_code else None,
+                    "mw": float(r.capacity_mw), "operating_2022": bool(r.operating_2022), "owners": r.owners,
+                    "lat": float(r.lat), "lon": float(r.lon),
+                    "excess_by_year": {int(y): float(v) for y, v in yrs["excess"].items()},
+                    "ratio_by_year": {int(y): float(yrs.loc[y, "source"] / yrs.loc[y, "ring"]) for y in yrs.index
+                                      if yrs.loc[y, "ring"]}})
+    return _clean(out)
+
+
+def layers_tables() -> dict:
+    lights = pd.read_parquet(D / "layers" / "lights_province_annual.parquet")
+    flares = pd.read_parquet(D / "layers" / "flares_province_annual.parquet")
+    mines = pd.read_parquet(D / "layers" / "mines_province_period.parquet")
+    known = pd.read_parquet(D / "layers" / "solar_known.parquet")
+    tz = pd.read_parquet(D / "layers" / "solar_tzsam.parquet")
+    cap = pd.read_parquet(D / "official" / "esdm_capacity.parquet")
+    elec = pd.read_parquet(D / "official" / "bps_electricity_distributed.parquet")
+    elec = elec[elec["province_code"].astype(str).str.fullmatch(r"\d{2}|ID")]
+    return _clean({
+        "capacity": cap.to_dict("records"),
+        "electricity": [{"code": r.province_code, "year": int(r.year), "gwh": float(r.value)}
+                        for r in elec.itertuples() if pd.notna(r.value)],
+        "lights": [{"code": r.province_code, "year": int(r.year), "sol": float(r.sol_masked)} for r in lights.itertuples()],
+        "flares": [{"code": r.province_code, "year": int(r.year), "mcm": float(r.volume_mcm), "sites": int(r.n_sites)}
+                   for r in flares.itertuples()],
+        "mines": [{"code": r.province_code, "commodity": r.commodity, "period": r.period,
+                   "damage_km2": float(getattr(r, "damage", 0) or 0), "reclamation_km2": float(getattr(r, "reclamation", 0) or 0)}
+                  for r in mines.itertuples()],
+        "solar_known": known.drop(columns=[c for c in known.columns if c not in
+                                           ("name", "mw", "lat", "lon", "source", "province_code")]).to_dict("records"),
+        "solar_tzsam": tz[["cluster_id", "lat", "lon", "capacity_mw", "constructed_before", "constructed_after",
+                           "province_code"]].to_dict("records"),
+    })
+
+
+def summary(checks: list, stats: dict, prov: list, meta: dict, src: list) -> dict:
+    by = {c["id"]: c for c in checks}
+    desc = json.loads((D / "descriptive" / "descriptive.json").read_text())
+    parks = [s for s in src if s["kind"] == "park"]
+    ranking_shown = by["G-T8"]["outcome"] == "passes"
+
+    def top(p: str, k: int = 3, low: bool = False) -> list:
+        rows = sorted((r for r in prov if r["pillars"][p] is not None), key=lambda r: r["pillars"][p], reverse=not low)
+        return [{"code": r["code"], "name": r["name"], "score": r["pillars"][p]} for r in rows[:k]]
+    return _clean({
+        "question": "Where is Indonesia's energy transition actually happening?",
+        "n_checks": len(checks), "counts": stats["counts"], "freeze": stats["freeze"],
+        "prereg_commits": list(config.PREREG_COMMITS), "ranking_shown": ranking_shown,
+        "top": {"A": top("A"), "B": top("B"), "C": top("C")},
+        "parks": [{"id": p["id"], "name": p["name"], "mw": p["mw"], "province_name": p["province_name"],
+                   "excess_2019": p["excess_by_year"].get(2019), "excess_2025": p["excess_by_year"].get(2025)}
+                  for p in parks],
+        "d1": {"n": desc["D-1"]["n"], "rho": desc["D-1"]["rho"]},
+        "d2": {"published": desc["D-2"]["published"], "capacity_shares": desc["D-2"]["capacity_shares"],
+               "captive_effect_pp": desc["D-2"]["captive_effect_pp"], "capacity_year": desc["D-2"]["capacity_year"]},
+        "meta": meta,
+        "bps_notice": config.BPS_NOTICE,
+        "no2_last_month": json.loads((D / "satellite" / "no2_meta.json").read_text())["months"][1],
+        "capacity_year": config.CAPACITY_YEAR, "base_year": config.BASE_YEAR, "population_year": config.POPULATION_YEAR,
+    })
+
+
 def main() -> None:
     stats, checks = stats_and_checks()
+    checks = verdicts(checks)
+    prov, meta = provinces_table()
+    src = sources_table()
+    if sum(stats["counts"].values()) != len(checks):
+        raise SystemExit("the tally in stats.json does not match the checks")
     _json(WEB / "checks.json", _clean(checks))
+    _json(WEB / "provinces.json", prov)
+    _json(WEB / "sources.json", src)
+    _json(WEB / "layers.json", layers_tables())
+    _json(WEB / "summary.json", summary(checks, stats, prov, meta, src))
     _json(WEB / "article.json", _clean(article_base(stats)))
-    print(f"  [export] checks.json ({len(checks)}), article.json; result-dependent records follow")
+    for f in sorted(WEB.glob("*.json")):
+        print(f"  [export] {f.name}: {f.stat().st_size / 1e3:.0f} KB")
 
 
 if __name__ == "__main__":
