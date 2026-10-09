@@ -20,6 +20,7 @@ FILES = {
     "nightlights_flares": "flares_regency.parquet",
     "nightlights_stats": "stats.json",
     "regency_boundaries": "boundaries/geoBoundaries-IDN-ADM2.geojson",
+    "regency_crosswalk": "crosswalk/region_crosswalk.csv",
 }
 
 

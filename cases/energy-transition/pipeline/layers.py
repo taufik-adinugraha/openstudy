@@ -18,7 +18,7 @@ import pandas as pd
 from shapely.geometry import Point
 
 import config
-from provinces import code as prov_code
+from provinces import CODES, code as prov_code
 from util import km
 
 OUT = config.DATA / "layers"
@@ -164,12 +164,14 @@ def build_lights() -> None:
     expected = {y: ("VNP46A4" if y <= 2017 else "VJ146A4") for y in fl["year"].unique()}
     fl = fl[fl.apply(lambda r: r["product"] == expected[r["year"]], axis=1)]
     fl["sol_masked"] = fl["sol_total"] * (1 - fl["share"])
-    adm2 = gpd.read_file(config.DATA / "existing" / "geoBoundaries-IDN-ADM2.geojson")[["shapeID", "geometry"]]
-    rep = adm2.geometry.representative_point()
-    adm2["province_code"] = assign(rep.y.to_numpy(), rep.x.to_numpy(), provinces(), max_km=5)
-    if adm2["province_code"].isna().any():
-        raise SystemExit(f"{adm2['province_code'].isna().sum()} regencies not placed in a province")
-    fl = fl.merge(adm2[["shapeID", "province_code"]], left_on="region_id", right_on="shapeID", how="left")
+    # amendment A6: a regency's province is the first two digits of its BPS code in the night-lights case's
+    # crosswalk (geometry would put Kepulauan Seribu, Jakarta's islands, in Banten)
+    cw = pd.read_csv(config.DATA / "existing" / "region_crosswalk.csv", dtype={"bps_code": str})
+    cw["province_code"] = cw["bps_code"].str[:2]
+    bad = cw[~cw["province_code"].isin(CODES)]
+    if len(bad):
+        raise SystemExit(f"crosswalk codes outside the 34 provinces: {bad[['shapeName', 'bps_code']].values.tolist()}")
+    fl = fl.merge(cw[["shapeID", "province_code"]], left_on="region_id", right_on="shapeID", how="left")
     if fl["province_code"].isna().any():
         raise SystemExit("regencies in the flare table without a boundary")
     out = fl.groupby(["province_code", "year", "product"], as_index=False).agg(

@@ -119,4 +119,10 @@ AMENDMENTS: list[dict] = [
              "for 2025 (both sexes), the only year after 2020 the API gives by province. The figures divided are for "
              "2024; a year's population growth, about 1%, differs little between provinces and barely moves ranks. "
              "Written after the BPS tables loaded, before any per-person figure was computed."},
+    {"id": "A6", "when": "2026-10-09T01:56Z", "replaces": "D6 (how a regency is placed in a province)", "affects": ["G-T6"],
+     "text": "D6 places each regency in the province whose ADM1 polygon holds its representative point. Kepulauan "
+             "Seribu, Jakarta's islands, falls outside every ADM1 polygon and nearest to Banten, which is wrong. A "
+             "regency's province is instead the first two digits of its BPS code in the night-lights case's own "
+             "crosswalk (geoBoundaries shapeID to BPS code, 519 regencies). Written after a run of the lights layer "
+             "stopped on that regency, before any lights value was compared with anything."},
 ]
