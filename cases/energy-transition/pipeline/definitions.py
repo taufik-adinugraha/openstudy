@@ -85,6 +85,12 @@ DECISIONS = [
              "from December 2021, so every plant in it was built by the end of 2023. The layer of plants under 10 MW "
              "records no capacity and adds no plant not already listed. Cirata is added as amendment A3 says. Read "
              "from the layer before any TZ-SAM polygon was loaded."},
+    {"id": "D17", "when": "2026-10-09T01:43Z", "affects": ["mines layer (descriptive; no check or index uses it)"],
+     "text": "Mines: Xu et al.'s version 3 polygons in Indonesia. Each is assigned to the province holding its "
+             "representative point, and takes the commodity of the ESDM permit area (WIUP) it overlaps most by area "
+             "(coal for 'batubara', nickel for 'nikel', else other; 'no permit area' when it overlaps none). Yearly "
+             "disturbance and reclamation areas are the version 3 table's period totals (1985-1990, 1991-1995, "
+             "1996-2000, then each year 2001-2022), summed by province, commodity and period."},
 ]
 
 AMENDMENTS: list[dict] = [

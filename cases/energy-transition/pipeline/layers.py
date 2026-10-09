@@ -234,6 +234,83 @@ def build_solar() -> None:
           f"{len(tz)} TZ-SAM polygons")
 
 
+# ── mine footprints by province, commodity and year (D17; descriptive only) ───────────────────────────
+def _esri_polygon(rings: list):
+    """ArcGIS JSON rings to a shapely geometry: clockwise rings are outer boundaries, the others holes."""
+    from shapely.geometry import Polygon, MultiPolygon
+    from shapely.geometry.polygon import orient
+    outers, holes = [], []
+    for r in rings:
+        if len(r) < 4:
+            continue
+        poly = Polygon(r)
+        (outers if not poly.exterior.is_ccw else holes).append(poly)
+    if not outers:
+        return None
+    parts = []
+    for o in outers:
+        inner = [h.exterior.coords for h in holes if o.contains(h.representative_point())]
+        parts.append(orient(Polygon(o.exterior.coords, inner)))
+    g = parts[0] if len(parts) == 1 else MultiPolygon(parts)
+    return g if g.is_valid else g.buffer(0)
+
+
+def _commodity(s: str) -> str:
+    s = str(s).lower()
+    if "batubara" in s or "batu bara" in s or "coal" in s:
+        return "coal"
+    if "nikel" in s or "nickel" in s:
+        return "nickel"
+    return "other"
+
+
+def build_mines() -> None:
+    import glob
+    import zipfile
+    z = config.RAW / "mines" / config.XU_MINES["file"]
+    zz = zipfile.ZipFile(z)
+    tab = pd.read_csv(zz.open("polygon_year_damage_reclamation_74726.csv"), encoding="utf-8-sig")
+    idn = tab[tab["country_name"] == "Indonesia"].copy()
+    shp = next(n for n in zz.namelist() if n.endswith(".shp"))
+    geo = gpd.read_file(f"zip://{z}!{shp}", where="country_na = 'Indonesia'")
+    geo = geo[geo["Row"].isin(idn["polygon_id"])][["Row", "geometry"]]
+    rep = geo.geometry.representative_point()
+    geo["province_code"] = assign(rep.y.to_numpy(), rep.x.to_numpy(), provinces(), max_km=50)
+    feats = []
+    for f in sorted(glob.glob(str(config.RAW / "geoportal" / "permits" / "layer_0" / "page_*.json"))):
+        feats += json.load(open(f)).get("features", [])
+    permits = gpd.GeoDataFrame(
+        {"komoditas": [x["attributes"].get("komoditas") for x in feats]},
+        geometry=[_esri_polygon((x.get("geometry") or {}).get("rings") or []) for x in feats], crs="EPSG:4326")
+    permits = permits[permits.geometry.notna() & ~permits.geometry.is_empty]
+    permits["commodity"] = permits["komoditas"].map(_commodity)
+    ea = "EPSG:6933"                                   # equal-area, for overlap areas
+    ov = gpd.overlay(geo[["Row", "geometry"]].to_crs(ea), permits[["commodity", "geometry"]].to_crs(ea),
+                     how="intersection", keep_geom_type=True)
+    ov["a"] = ov.geometry.area
+    best = (ov.groupby(["Row", "commodity"])["a"].sum().reset_index()
+              .sort_values("a", ascending=False).drop_duplicates("Row"))
+    geo = geo.merge(best[["Row", "commodity"]], on="Row", how="left")
+    geo["commodity"] = geo["commodity"].fillna("no permit area")
+    long = []
+    for c in idn.columns:
+        for kind in ("damage", "reclamation"):
+            pre = f"{kind}_area_km2_"
+            if c.startswith(pre):
+                long.append(idn[["polygon_id", c]].rename(columns={c: "km2"}).assign(kind=kind, period=c[len(pre):]))
+    long = pd.concat(long, ignore_index=True)
+    long = long.merge(geo[["Row", "province_code", "commodity"]], left_on="polygon_id", right_on="Row")
+    out = long.pivot_table(index=["province_code", "commodity", "period"], columns="kind", values="km2",
+                           aggfunc="sum").reset_index()
+    OUT.mkdir(parents=True, exist_ok=True)
+    out.to_parquet(OUT / "mines_province_period.parquet", index=False)
+    geo.drop(columns="geometry").merge(idn[["polygon_id", "area_km2_source", "status_source"]],
+                                       left_on="Row", right_on="polygon_id").to_parquet(OUT / "mines_polygons.parquet",
+                                                                                        index=False)
+    print(f"  [mines] {len(geo)} Indonesian mine polygons; by commodity "
+          f"{geo['commodity'].value_counts().to_dict()}; {out['period'].nunique()} periods")
+
+
 def _later(name: str):
     def run() -> None:
         raise SystemExit(f"layer '{name}' is written once its inputs' layout is read on the research VM")
@@ -241,7 +318,7 @@ def _later(name: str):
 
 
 STEPS = {"sources": build_sources, "no2": build_no2, "lights": build_lights,
-         "flares": build_flares, "solar": build_solar, "mines": _later("mines")}
+         "flares": build_flares, "solar": build_solar, "mines": build_mines}
 
 if __name__ == "__main__":
     for step in (sys.argv[1:] or list(STEPS)):

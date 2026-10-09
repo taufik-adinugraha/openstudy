@@ -92,7 +92,8 @@ def indicators() -> pd.DataFrame:
 def exposure() -> pd.DataFrame:
     x = pd.DataFrame(index=pd.Index(CODES, name="province_code"))
     g = _bps("grdp_industry_current_q")
-    yr = int(g.groupby("year")["period"].nunique().loc[lambda s: s >= 4].index.max())
+    g = g[g["period_label"].astype(str).str.strip().eq("Tahunan")]          # the annual row, not the quarters
+    yr = int(g.groupby("year")["province_code"].nunique().loc[lambda s: s >= len(CODES)].index.max())
     g = g[g["year"] == yr]
     lab = g["cat_label"].fillna("")
     mining = g[lab.str.match(r"^\s*B\b|^\s*B\.", case=False) | lab.str.contains("Pertambangan dan Penggalian", case=False)]
