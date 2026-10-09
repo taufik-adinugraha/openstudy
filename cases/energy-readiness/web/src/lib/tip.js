@@ -1,4 +1,4 @@
-// One tooltip for every chart and map on the page: on hover over a mark, and on the arrow keys when a chart has
+// One tooltip for every chart and map on the page: on hover over a mark or a tap on it, and on the arrow keys when a chart has
 // focus (Tab reaches each chart once, not each mark). The read-out is an aria-live region, so a screen reader hears
 // each mark as the arrow keys reach it. Text is set with textContent, never innerHTML; its first line is the name.
 // Listening is delegated to the document and the text is read when shown, so a map whose tab or frame changes its
@@ -30,6 +30,13 @@ if (tip) {
     else if (current) hide();
   }, { passive: true });
   document.addEventListener("pointerleave", hide);
+  // a tap (touch or pen) shows the same read-out, since there is no hover to show it
+  document.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse") return;
+    const el = markOf(e.target);
+    if (el) { current = el; show(el, e.clientX, e.clientY); }
+    else if (current) hide();
+  }, { passive: true });
   // keyboard: a focused chart steps through its marks in document order
   const pos = new WeakMap();
   document.addEventListener("keydown", (e) => {
@@ -77,3 +84,12 @@ export function showTip(text, x, y) {
   t.style.top = Math.max(6, top) + "px";
 }
 export function hideTip() { const t = document.getElementById("tip"); if (t) t.hidden = true; }
+
+// Wide tables scroll sideways inside their box; a keyboard can reach and scroll each one, named by its caption.
+for (const tw of document.querySelectorAll(".tw")) {
+  if (tw.hasAttribute("tabindex")) continue;
+  tw.setAttribute("tabindex", "0");
+  tw.setAttribute("role", "region");
+  const cap = tw.querySelector("caption")?.textContent?.replace(/\s+/g, " ").trim();
+  if (cap) tw.setAttribute("aria-label", cap);
+}

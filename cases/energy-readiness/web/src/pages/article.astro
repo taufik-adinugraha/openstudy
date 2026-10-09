@@ -2,7 +2,7 @@
 // Ready for the Energy Transition?, technical article: what was tested, the data and their terms, the parts and
 // their indicators with their caps, the scaling and why no overall score is shown, the decisions and amendments that
 // fix how each step is computed (quoted from the record, dated, and marked where edited for readers), the rules as
-// registered and when each part was committed, every check's result with what it needed and found and what it rules
+// registered and when each part was time-stamped, every check's result with what it needed and found and what it rules
 // out, the three registered comparisons, the figures added after the results (shown, not tested), coverage, limits,
 // the fingerprint, how to reproduce it, and sources. Every figure comes from web/src/data/*.json; nothing is typed.
 // No overall score and no ranking of regencies appears anywhere: check 3 failed.
@@ -16,10 +16,10 @@ import S from "../data/summary.json";
 import C from "../data/checks.json";
 import AR from "../data/article.json";
 import Pill from "../components/Pill.astro";
-import { refbars } from "../lib/charts.js";
+import { dotrow } from "../lib/charts.js";
 import { f, pc, int, num, rho, word, Word, join, cap, tlabel, nth } from "../lib/fmt.js";
 import { PARTS, STATUS_WORD, IND_DEC } from "../lib/defs.js";
-import { needed, found, context, altShort, rho3, leftOutWords } from "../lib/checks.js";
+import { needed, found, context, altShort, altName, rho3, check3Samples } from "../lib/checks.js";
 import { credits } from "../lib/credits.js";
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
@@ -62,7 +62,7 @@ const GROUPS = [
   { id: "m-regions", title: "Regencies, provinces and the census books", labels: ["Decision 1", "Decision 2", "Amendment 4", "Amendment 5", "Amendment 8", "Decision 8"] },
   { id: "m-inds", title: "The indicators from other sources", labels: ["Decision 3", "Amendment 2", "Decision 4", "Decision 5", "Amendment 3", "Decision 6", "Amendment 1"] },
   { id: "m-scale", title: "Scaling and the parts", labels: ["Decision 7"] },
-  { id: "m-checks", title: "How the checks are computed", labels: ["Amendment 7", "Decision 9", "Decision 10", "Decision 11", "Amendment 6", "Decision 12"] },
+  { id: "m-checks", title: "How the checks are computed", labels: ["Amendment 7", "Decision 9", "Decision 10", "Decision 11", "Amendment 6", "Decision 12", "Amendment 9"] },
 ];
 const placed = new Set(GROUPS.flatMap((g) => g.labels));
 const rest = ALL.filter((d) => !placed.has(d.label));
@@ -79,11 +79,19 @@ const leftIdx = Object.entries(AR.left_out_of_index ?? {});
 const R1 = AR.r1 ?? {};
 const alts = AR.r3?.alternatives ?? [];
 const th3 = TH(3).rho;
-const altRows = alts.map((a) => ({ label: altShort(a.id, S), v: a.rho, cls: a.rho < th3 ? "k-X" : "k-X dim", strong: a.rho < th3, lab: rho3(a.rho),
-  tip: `${cap(a.name)}\nρ with the registered order: ${rho3(a.rho)}${a.rho < th3 ? ", below the pass mark" : ", at or above the pass mark"}` }));
+const altRows = alts.map((a) => ({ label: altShort(a.id, S), v: a.rho, shape: a.rho < th3 ? "dot" : "hollow", cls: a.rho < th3 ? "res-fail" : "k-X", lab: rho3(a.rho),
+  tip: `${cap(altName(a.id, AR))}\nρ with the registered order: ${rho3(a.rho)}${a.rho < th3 ? ", below the pass mark" : ", at or above the pass mark"}` }));
 const altAria = `Check 3: rank correlation between the registered order of regencies and each alternative, with the pass mark`;
-const altW = refbars(altRows, { W: 640, lw: 220, r: 60, xmin: 0, xmax: 1, tickValues: [0, 0.25, 0.5, 0.75, 1], ref: th3, refLabel: `pass mark ${rho(th3)}`, fmt: (v) => f(v, 2), axis: "Spearman's ρ with the registered order", aria: altAria });
-const altN = refbars(altRows, { W: 360, lw: 156, r: 44, xmin: 0, xmax: 1, tickValues: [0, 0.5, 1], ref: th3, refLabel: `pass mark ${rho(th3)}`, fmt: (v) => f(v, 1), small: true, aria: altAria });
+const altW = dotrow(altRows, { W: 640, lw: 220, r: 60, xmin: 0.5, xmax: 1, ticks: 5, ref: th3, refLabel: `pass mark ${rho(th3)}`, fmt: rho3, tickFmt: (v) => f(v, 2), axis: "Spearman's ρ with the registered order", aria: altAria });
+const altN = dotrow(altRows, { W: 384, lw: 180, r: 52, xmin: 0.5, xmax: 1, ticks: 2, ref: th3, refLabel: `pass mark ${rho(th3)}`, fmt: rho3, tickFmt: (v) => f(v, 2), small: true, aria: altAria });
+const alt3n = check3Samples(C3, AR, S);
+const PROFILE = "A profile, not a verdict: these scores do not judge any regional government and are not a guide to allocating funds; low scores mark needs.";
+const AC = AR.amendment_commits ?? [];
+const afterResults = AR.amendments.filter((a) => FP[0]?.frozen && a.when > FP[0].frozen);
+const D2X = A.d2_context;
+const C2X = A.c2 ?? {};
+const kkpe = credits(AR.sources, ["kkpe"])[0];
+
 const SC = A.r5_scores ?? {}, CEN = A.r5_census ?? {};
 const SCORE_KEYS = Object.keys(SC.street_lighting?.scores ?? {}).sort();
 const RBP = A.renewables_by_part ?? {}, R25 = A.renewables_2025 ?? {};
@@ -94,7 +102,7 @@ const dyrs = Object.keys(D1).sort();
 const D2 = D.d2 ?? [];
 const outcomes = [...new Set(D2.map((r) => r.outcome))];
 const d2 = (k, o) => D2.find((r) => r.part === k && r.outcome === o);
-const D3 = D.d3 ?? {}, D3C = D.d3_celios;
+const D3 = D.d3 ?? {};
 const DR = Object.values(AR.descriptive_registered ?? {});
 const PW = A.parts ?? {};
 const SPLIT = PW.split_2024 ?? {};
@@ -113,7 +121,8 @@ const covWords = (w) => {
 const CRED = credits(AR.sources, AR.sources.map((s) => s.id));
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __rendered = [C.map((c) => [c.name, c.rule, c.verdict, c.rules_out]), ALL.map((d) => [d.text, d.replaces]), AR.disclosed.map(noFiles), AR.sources,
-  DR, P, S.indicators, IND.map((i) => i.registered), D.notes, A.left_out, leftIdx, FP.map((z) => z.note), TL.map((t) => t.what), AR.overall_rule];
+  DR, P, S.indicators, IND.map((i) => i.registered), D.notes, A.left_out, leftIdx, FP.map((z) => z.note), TL.map((t) => t.what), AR.overall_rule,
+  C.map((c) => context(c, S, AR, TH(c.number)).map((x) => x.t)), PROFILE];
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
 ---
 <html lang="en" data-case="readiness" data-theme="dark">
@@ -150,20 +159,20 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <h1>{S.question}</h1>
         <p class="standfirst">We scored {int(N.regencies_scored_2024)} of Indonesia's {int(N.regencies)} regencies and cities on three parts of readiness for
           the energy transition, {lc(P.A.name)}, {lc(P.B.name)} and {lc(P.C.name)}, for {join(WAVES)}, from free government data only, and
-          tested the index with {word(C.length)} checks whose rules and pass marks were committed before any check was run; {word(passing.length)}
-          passed. The parts rarely go together: {int(N.split)} of {int(N.split_of)} regencies are in the top fifth on one part and the bottom half
-          on another, and readiness in {WAVES[0]} did not predict renewable use in villages in {YR}. The order of regencies depended on how the parts
+          tested the index with {word(C.length)} checks whose rules and pass marks were time-stamped before any check was run; {word(passing.length)}
+          passed. The parts go together only loosely: {int(N.split)} of {int(N.split_of)} regencies are in the top fifth on one part and the bottom half
+          on another (shown, not tested), and readiness in {WAVES[0]} did not predict renewable use in villages in {YR}. The order of regencies depended on how the parts
           were weighed, so no overall score or ranking is reported.</p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>The methods and results behind the <a href={CASE_BASE + "/"}>dashboard</a>: three part scores for every
             regency and city, built from BPS's village census books, BPS's web API, BPK's audit opinions and ESDM's map of government solar street
-            lights, and {word(C.length)} checks whose rules were committed before any check was run.</dd></div>
+            lights, and {word(C.length)} checks whose rules were time-stamped before any check was run.</dd></div>
           <div><dt>Why it matters</dt><dd>{L.glance?.why}</dd></div>
           <div><dt>What you can use</dt><dd>A readiness index anyone can rebuild from published tables, every rule, decision and command needed to
             reproduce each figure, and all {word(C.length)} checks' results, the {word(failing.length)} that failed included, with what each rules out.
             Terms are explained in the <a href="#glossary">glossary</a> at the end.</dd></div>
         </dl>
-        <p class="byline"><span>{AR.author_line}</span> · <span>rules committed in {word(TL.length)} steps, {tlabel(TL[0]?.time_utc)} to {tlabel(TL[TL.length - 1]?.time_utc)} (<a href="#prereg">timeline</a>)</span>
+        <p class="byline"><span>{AR.author_line}</span> · <span>rules time-stamped in {word(TL.length)} steps, {tlabel(TL[0]?.time_utc)} to {tlabel(TL[TL.length - 1]?.time_utc)}, amended before any check ran{afterResults.length ? `, except ${join(afterResults.map((a) => a.label))}, written after the results` : ""} (<a href="#prereg">timeline</a>)</span>
           {" "}· <span>fingerprint {S.freeze.digest.slice(0, 16)}, {tlabel(S.freeze.frozen)}</span></p>
 
         <h2 id="abstract">Abstract</h2>
@@ -179,7 +188,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           renewable energy in {YR} (ρ {rho(N.r6_rho)}).</p>
 
         <h2 id="question">Question</h2>
-        <p><b>{S.question}</b> Readiness here has three parts: {lc(P.A.name)} already under way in villages, {lc(P.B.name)} and
+        <p><b>{S.question}</b> Readiness here has three parts: {lc(P.A.name)} (rivers used to generate power, government solar street lights, and training
+          in computers, languages and electronics), {lc(P.B.name)} and
           {" "}{lc(P.C.name)}. The question is whether free government data can measure
           them well enough to compare regencies, and whether the result agrees with CELIOS's index, holds under other weights, stays steady between
           census years and comes before renewable energy use.</p>
@@ -192,7 +202,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <thead><tr><th scope="col" class="l">Source</th><th scope="col" class="l">What it gives</th><th scope="col" class="l">Terms</th></tr></thead>
           <tbody>{AR.sources.map((s) => (<tr><th scope="row" class="l wrap"><a href={s.url}>{s.name}</a></th><td class="l wrap">{s.what}</td><td class="l wrap">{s.terms}{s.licence_url ? <> (<a href={s.licence_url}>licence</a>)</> : null}</td></tr>))}</tbody>
         </table></div>
-        <p class="bps" lang="id">{S.bps_notice}</p>
+        <p class="bps"><span lang="id">{S.bps_notice}</span> (This service uses the BPS API.)</p>
         <h3 id="coverage">Coverage</h3>
         <div class="tw"><table class="vals fit">
           <caption>Regencies and cities with data, by census round, and the books that could not be used</caption>
@@ -213,7 +223,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <tbody>{IND.map((i) => (<tr><th scope="row" class="l">{i.code}</th><td class="l">{P[i.k].name}</td><td class="l wrap">{i.name}</td><td class="l wrap">{i.registered}</td><td class="l">{i.unit}</td><td>{capFmt(i.code, i.caps[0])}</td><td>{capFmt(i.code, i.caps[1])}</td></tr>))}</tbody>
         </table></div>
         <p class="tw-hint">Scroll the table sideways for more columns.</p>
-        {dropped.length > 0 && <p>Dropped after registration: {join(dropped.map(([code, d]) => `${code}, the ${d.registered} (${d.by})`))}.</p>}
+        {dropped.length > 0 && <p>Dropped after registration, in a dated amendment, because its {join(WAVES)} editions measure different things: {join(dropped.map(([code, d]) => `${code}, the ${d.registered}`))}.</p>}
         <div class="tw"><table class="vals fit">
           <caption>Left out of the index by design, and why</caption>
           <thead><tr><th scope="col" class="l">Measure</th><th scope="col" class="l">Reason</th></tr></thead>
@@ -230,13 +240,18 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         ))}
 
         <h2 id="prereg">The rules as registered</h2>
-        <p>The rules were committed in {word(TL.length)} steps, both before the fingerprint, {tlabel(FP[0]?.frozen)}: "{FP[0]?.note}"</p>
-        <div class="tw"><table class="vals fit">
-          <caption>When each part of the rules was committed (UTC)</caption>
-          <thead><tr><th scope="col" class="l">Commit</th><th scope="col" class="l">Committed</th><th scope="col" class="l">What it fixed</th></tr></thead>
-          <tbody>{TL.map((t) => (<tr><th scope="row" class="l mono">{t.commit}</th><td class="l">{tlabel(t.time_utc)}</td><td class="l wrap">{t.what}</td></tr>))}</tbody>
+        <p>The rules were written down and time-stamped in {word(TL.length)} steps, and the amendments in {word(AC.length)} more, all before the
+          fingerprint, {tlabel(FP[0]?.frozen)}: "{FP[0]?.note}"{afterResults.length ? ` ${join(afterResults.map((a) => a.label))} came after the results and says so in its own text.` : ""}</p>
+        <div class="tw" tabindex="0" role="region" aria-label="When each part of the rules was time-stamped"><table class="vals fit">
+          <caption>When each part of the rules was time-stamped (UTC)</caption>
+          <thead><tr><th scope="col" class="l">Commit</th><th scope="col" class="l">Time-stamped</th><th scope="col" class="l">What it fixed</th></tr></thead>
+          <tbody>
+            {TL.map((t) => (<tr><th scope="row" class="l mono">{t.commit}</th><td class="l when">{tlabel(t.time_utc)}</td><td class="l wrap">{t.what}</td></tr>))}
+            {AC.map((t) => (<tr><th scope="row" class="l mono">{t.commit}</th><td class="l when">{tlabel(t.time_utc)}</td><td class="l wrap">{join(t.amendments)}</td></tr>))}
+            {afterResults.map((a) => (<tr><th scope="row" class="l">—</th><td class="l when">{tlabel(a.when)}</td><td class="l wrap">{a.label}, written after the results</td></tr>))}
+          </tbody>
         </table></div>
-        <p>Each rule below is the text as the code runs it. Most use a rank correlation (Spearman's ρ), on a scale from −1 to 1, where 1 is the
+        <p>Each rule below is the text of the exact computation. Most use a rank correlation (Spearman's ρ), on a scale from −1 to 1, where 1 is the
           same order, 0 no relation and −1 the reverse order.</p>
         {AR.rules_registered.map((r) => (
           <div class="reg">
@@ -259,7 +274,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             <p class="finding">{c.verdict}</p>
             <p class="pm">Needed: {needed(c, TH(c.number))}. Found: {found(c, AR)}.</p>
             {c.rules_out && <p class="small"><b>What this rules out.</b> {c.rules_out}</p>}
-            {c.number !== 1 && context(c, S, AR, TH(c.number)).map((t) => <p class="after"><span class="tag">Shown, not tested</span> {t}</p>)}
+            {context(c, S, AR, TH(c.number)).map((x) => <p class="after">{x.nt && <><span class="tag">Shown, not tested</span> </>}{x.t}</p>)}
 
             {c.number === 1 && (
               <Fragment>
@@ -283,12 +298,12 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
             {c.number === 3 && (
               <Fragment>
-                <ul class="legend" aria-label="Key"><li><i class="k-X"></i>below the pass mark</li><li><i class="k-ref"></i>pass mark</li></ul>
+                <ul class="legend" aria-label="Key"><li><i class="k-fail"></i>below the pass mark</li><li><i class="k-hollow-X"></i>at or above it</li><li><i class="k-ref"></i>pass mark</li></ul>
                 <div class="chartbox"><div class="cw"><Fragment set:html={altW} /></div><div class="cn"><Fragment set:html={altN} /></div></div>
                 <div class="tw"><table class="vals fit">
-                  <caption>Spearman's ρ between the registered overall order of the {int(AR.r3?.n)} regencies and each alternative, to three decimals</caption>
+                  <caption>Spearman's ρ between the registered overall order and each alternative, to three decimals.{alt3n ? " " + alt3n : ""}</caption>
                   <thead><tr><th scope="col" class="l">Alternative</th><th scope="col">ρ</th><th scope="col" class="l">Against {rho(th3)}</th></tr></thead>
-                  <tbody>{alts.map((a) => <tr class={a.rho < th3 ? "emph" : ""}><th scope="row" class="l wrap">{cap(a.name)}</th><td>{rho3(a.rho)}</td><td class="l">{a.rho < th3 ? "below" : "at or above"}</td></tr>)}</tbody>
+                  <tbody>{alts.map((a) => <tr class={a.rho < th3 ? "emph" : ""}><th scope="row" class="l wrap">{cap(altName(a.id, AR))}</th><td>{rho3(a.rho)}</td><td class="l">{a.rho < th3 ? "below" : "at or above"}</td></tr>)}</tbody>
                 </table></div>
                 <p class="small">The registered overall order itself is not shown, on this page or any other.</p>
               </Fragment>
@@ -306,7 +321,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
                   </tbody>
                 </table></div>
                 <div class="tw"><table class="vals fit">
-                  <caption>Shown, not tested: Indeks Desa {YR}, desa by the score they gave themselves</caption>
+                  <caption>Shown, not tested: Indeks Desa {YR}, the survey of the Ministry of Villages (Kementerian Desa dan Pembangunan Daerah Tertinggal), desa by their score on each item</caption>
                   <thead><tr><th scope="col" class="l">Item</th>{SCORE_KEYS.map((k) => <th scope="col">Score {k}</th>)}<th scope="col">Desa</th><th scope="col">Top score</th></tr></thead>
                   <tbody>{[["street_lighting", "Street lighting"], ["electricity_service", "Electricity service"]].map(([k, lab]) => <tr><th scope="row" class="l">{lab} (item {SC[k]?.item})</th>{SCORE_KEYS.map((s) => <td>{int(SC[k]?.scores?.[s])}</td>)}<td>{int(SC[k]?.desa)}</td><td>{pc(SC[k]?.share_top, 1)}</td></tr>)}</tbody>
                 </table></div>
@@ -339,19 +354,18 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <thead><tr><th scope="col" class="l">Part</th>{outcomes.map((o) => <th scope="col">{o}</th>)}</tr></thead>
           <tbody>{PARTS.map((k) => <tr><th scope="row" class="l">{P[k].name}</th>{outcomes.map((o) => <td>{rho(d2(k, o)?.rho)}</td>)}</tr>)}</tbody>
         </table></div>
-        {D.notes?.d2 && <p class="small">{D.notes.d2}</p>}
+        {D.notes?.d2 && <p class="small">{D.notes.d2}{D2X?.B_without_B3_vs_access ? ` Without households with electricity, ${lc(P.B.name)} still agrees with the access score at ${rho(D2X.B_without_B3_vs_access.rho)} (shown, not tested).` : ""}{D2X?.chance_band ? ` With ${D2X.n} provinces, values between about −${rho(D2X.chance_band)} and ${rho(D2X.chance_band)} can arise by chance alone.` : ""}</p>}
         <h3 id="d-3">Comparison 3 · Change from {WAVES[0]} to {Y24}</h3>
         <div class="tw"><table class="vals fit">
           <caption>Provinces whose part score rose or fell from {WAVES[0]} to {Y24}, and the median change in points</caption>
           <thead><tr><th scope="col" class="l">Part</th><th scope="col">Rose</th><th scope="col">Fell</th><th scope="col">Median change</th></tr></thead>
           <tbody>{PARTS.map((k) => <tr><th scope="row" class="l">{P[k].name}</th><td>{D3[k]?.rose}</td><td>{D3[k]?.fell}</td><td>{f(D3[k]?.median, 1)}</td></tr>)}</tbody>
         </table></div>
-        {D3C && <p class="small">CELIOS's index, in the direction its two editions publish: it rose in {D3C.rose} and fell in {D3C.fell} of the {D3C.compared} provinces compared.</p>}
         {D.notes?.d3 && <p class="small">{D.notes.d3}</p>}
 
         <h2 id="after">Shown, not tested</h2>
-        <p>Figures added after the results to help read them. They were computed outside the fingerprint and no check reads them.</p>
-        <h3 id="a-split">Strong on one part, weak on another</h3>
+        <p>Figures added after the results to help read them. They were computed after the fingerprint was taken, and no check reads them.</p>
+        <h3 id="a-split">High on one part, low on another</h3>
         <p>{int(SPLIT.n)} of {int(SPLIT.of)} regencies and cities in {Y24} are {SPLIT.rule}. On {lc(P.C.name)}, {int(SPLIT.at_highest?.C)} regencies share the
           highest score, more than a fifth, so under that rule none counts as in its top fifth; the top fifth holds {int(SPLIT.top_fifth?.A)} regencies on
           {" "}{lc(P.A.name)} and {int(SPLIT.top_fifth?.B)} on {lc(P.B.name)}.</p>
@@ -363,12 +377,28 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         {A2C && <p><b>Solar street lights per village.</b> Of the {A2C.top} regencies with the most government solar street lights per village in {Y24}, {A2C.cities_in_top} are
           cities; cities are {A2C.cities_overall} of all {A2C.regencies}. {int(A2C.zero)} regencies have none counted.</p>}
         <p><b>Renewable use in {YR}.</b> Across {int(R25.n)} regencies, the median share of villages using renewable energy is {pc(R25.median, 1)};
-          in {pc(R25.share_zero, 1)} of regencies none did.</p>
+          in {pc(R25.share_zero)} of regencies none did.</p>
 
         <h2 id="limits">Limits</h2>
+        <p class="misuse"><b>These scores are not an overall ranking of regencies, not a judgement of any regional government, and not a basis for
+          allocating funds or for rewarding or penalising governments.</b> The order moves with the weights (check {C3.number}), and every measure
+          stands in for something it does not measure directly.</p>
         <ul>
+          <li><b>{PROFILE}</b></li>
+          <li>The measures are stand-ins: training centres for skills, credit for access to money, audit opinions and the village finance system
+            for sound administration. None measures readiness for clean energy directly.</li>
           <li>A score places a regency among all regencies in both census years, between caps at the {lowCap} and {highCap} percentiles; it is not
-            an absolute level, and a low score marks a need, not a failing of any government.</li>
+            an absolute level, it does not compare one part with another, and a low score marks a need, not a failing of any government.</li>
+          <li>Government solar street lights show where the energy ministry's central programme installed them, often on proposals from members of
+            parliament and local governments, not what a regency or its villages chose.</li>
+          <li>The food and energy security credit (KKP-E) ended from the 2016 budget year{kkpe ? <> (<a href={kkpe.href}>{kkpe.text}</a>)</> : null}, yet the
+            census still asks about it, so answers may reflect old loans or other credit.</li>
+          <li>The river measure counts rivers only, used by anyone to generate power, from a village micro-hydro to a commercial plant; canals and
+            dams are not counted.</li>
+          <li>{P.C.name} sits near its ceiling. A corruption incident is the village's own report to the census, not a court finding;
+            {C2X.caps ? ` the measure runs from 0 at ${pc(C2X.caps[0])} of villages reporting none to 100 at ${pc(C2X.caps[1])},` : ""} so one report can move a
+            small regency's or a city's score a long way. For most cities, which have no desa, the part rests on two measures.</li>
+          <li>A regency without a readable census book for a year has no score at all for it, even on measures from other sources.</li>
           <li>The indicators are what free tables give. {cap(join(leftIdx.map(([k]) => k)))} are not in the index, for the reasons above.</li>
           <li>Provincial census books are missing for some provinces and rounds, and some print their tables as images; their regencies have no
             census-based values for that round (see <a href="#coverage">Coverage</a>).</li>
@@ -382,7 +412,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </ul>
 
         <h2 id="fixed">What was fixed, and when</h2>
-        <p>The rules were committed in the {word(TL.length)} steps under <a href="#prereg">The rules as registered</a>. The plan left some choices open;
+        <p>The rules were time-stamped in the {word(TL.length)} steps under <a href="#prereg">The rules as registered</a>. The plan left some choices open;
           {" "}{AR.decisions.length} dated decisions settle them, and {word(AR.amendments.length)} dated amendments correct or add to them. None changes a
           pass mark. Their texts are under <a href="#method">Method</a>.</p>
         <h3 id="freeze">Fingerprint</h3>
@@ -392,7 +422,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <div class="tw"><table class="vals fit">
           <caption>Each decision and amendment, when it was written (UTC), and what it replaces</caption>
           <thead><tr><th scope="col" class="l">Text</th><th scope="col" class="l">Written</th><th scope="col" class="l">Replaces</th></tr></thead>
-          <tbody>{register.map((d) => <tr><th scope="row" class="l"><a href={"#" + d.anchor}>{d.label}</a></th><td class="l">{tlabel(d.when)}</td><td class="l wrap">{d.replaces ?? ""}</td></tr>)}</tbody>
+          <tbody>{register.map((d) => <tr><th scope="row" class="l nw"><a href={"#" + d.anchor}>{d.label}</a></th><td class="l when">{tlabel(d.when)}</td><td class="l wrap">{d.replaces ?? ""}</td></tr>)}</tbody>
         </table></div>
         <h3 id="disclosed">Seen before the rules were written</h3>
         <ul>{AR.disclosed.map((d) => <li>{noFiles(d)}</li>)}</ul>
@@ -406,7 +436,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <h2 id="sources">Sources and licences</h2>
         <ol class="refs">{AR.sources.map((s) => <li><b>{s.name}</b>. {s.what}. <a href={s.url}>{s.url}</a>. {s.terms}.{s.licence_url ? <> <a href={s.licence_url}>Licence</a>.</> : null}</li>)}</ol>
         <p class="small">{S.codab}.</p>
-        <p class="bps" lang="id">{S.bps_notice}</p>
+        <p class="bps"><span lang="id">{S.bps_notice}</span> (This service uses the BPS API.)</p>
         <p class="small">Figures are rounded for reading; every result was decided on unrounded numbers.</p>
 
         <details class="glossary" id="glossary">
@@ -416,7 +446,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
         <p class="onward"><a href={`${CASE_BASE}/`}>The dashboard</a> · <a href={`${CASE_BASE}/plain/`}>In plain language</a> · <a href="/work/">All cases</a></p>
         <p class="foot">{AR.author_line}. Implementation was AI-assisted (Claude), under the author's direction. The checks and
-          their pass marks were committed before any check was run, and every check is published with its outcome.
+          their pass marks were time-stamped before any check was run, and every check is published with its outcome.
           {" "}Credits in short: {CRED.filter((s) => s.terms).map((s, i) => <>{i ? "; " : ""}{s.text} ({s.terms})</>)}.</p>
       </article>
       <p class="fixme">
@@ -465,6 +495,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
     <style is:global>
       body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Source Serif 4", Georgia, serif; }
       *, *::before, *::after { box-sizing: border-box; }
+      table.vals th.nw, table.vals td.nw { white-space: nowrap; }
+      table.vals td.when { min-width: 9.5em; }
       .bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px);
         display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1.4rem; border-bottom: 1px solid var(--hairline);
         font-family: "IBM Plex Sans", sans-serif; font-size: 0.78rem;

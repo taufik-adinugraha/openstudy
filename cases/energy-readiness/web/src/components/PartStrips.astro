@@ -1,8 +1,8 @@
 ---
 // The three parts side by side: one strip per part, one dot per regency or city at its 2024 score (0 to 100), each
 // strip in its part's colour, the dots spread up and down a little so they can be told apart. One regency is
-// followed across the three strips by a line through its three dots: where the line zigzags, the regency is strong
-// on one part and weak on another. Hover finds the nearest dot and follows that regency too, and on the dashboard a
+// followed across the three strips by a line through its three dots: where the line zigzags, the regency is high
+// on one part and low on another. Pointing or tapping finds the nearest dot and follows that regency too, and on the dashboard a
 // regency chosen anywhere on the page is followed here. Positions are written at build time from the page's rows;
 // the script only moves the line and writes the tooltip from the page's data block. The SVG has no viewBox: x is in
 // per cent of the width and y in pixels, so dots stay round and labels stay readable at every width.
@@ -127,7 +127,16 @@ const meta = JSON.stringify({ short: SHORT, at: AT, interactive, caption, year }
       else { draw(hovG, null); hideTip(); svg.style.cursor = ""; }
     });
     svg.addEventListener("pointerleave", () => { hover = null; draw(hovG, null); hideTip(); });
-    svg.addEventListener("click", () => { if (M.interactive && hover) document.dispatchEvent(new CustomEvent("regency-select", { detail: hover })); });
+    // a tap (touch or pen) finds the nearest dot as a pointer would, and on the dashboard chooses its regency
+    svg.addEventListener("pointerdown", (ev) => {
+      if (ev.pointerType === "mouse") return;
+      const { best, x, y } = near(ev);
+      hover = best;
+      if (!best) { draw(hovG, null); hideTip(); return; }
+      draw(hovG, best); showTip(text(best), x, y);
+      if (M.interactive) document.dispatchEvent(new CustomEvent("regency-select", { detail: best }));
+    });
+    svg.addEventListener("click", (ev) => { if (M.interactive && hover && (ev as PointerEvent).pointerType !== "touch") document.dispatchEvent(new CustomEvent("regency-select", { detail: hover })); });
     document.addEventListener("regency-select", (e) => {
       const code = String((e as CustomEvent).detail ?? "");
       if (!pos.has(code)) return;

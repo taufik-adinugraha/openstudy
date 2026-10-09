@@ -17,6 +17,7 @@ export function regencyData() {
     q: (r.q ?? []).map((i) => notes[i] ?? ""),
     m: r.m ? Object.fromEntries(Object.entries(r.m).map(([w, s]) => [w, split(s)])) : undefined,
     s: r.s,
+    d: r.d ? Object.fromEntries(Object.entries(r.d).map(([k, i]) => [k, notes[i] ?? ""])) : {},
   }));
   const by = new Map(rows.map((r) => [r.c, r]));
   // the pickers' options are "name, province"; this finds a regency's code from one

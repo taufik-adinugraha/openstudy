@@ -1,7 +1,8 @@
 ---
 // Every regency's outline, once per page: a hidden <defs> that every map on the page draws from with <use>, so a
 // map costs one short element per regency. The outlines are HDX's COD-AB (BPS and BIG), simplified; the province
-// outlines are one path, drawn over a map as a thin overlay. Strokes do not scale with the map.
+// outlines are one path, drawn over a map as a thin overlay. Strokes do not scale with the map. A hatch marks no data
+// where a ramp's lowest step sits close to the no-data grey.
 import RS from "../data/regency_shapes.json";
 import { provinceLines } from "../lib/maps.js";
 const LINES = provinceLines(RS);
@@ -10,5 +11,8 @@ const LINES = provinceLines(RS);
   <defs>
     {RS.regencies.map((r) => <path id={"r" + r.code} d={r.d} vector-effect="non-scaling-stroke" />)}
     <path id="pv-all" d={LINES} vector-effect="non-scaling-stroke" />
+    <pattern id="na-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect class="na-hatch-bg" width="5" height="5" /><line class="na-hatch-ln" x1="0" y1="0" x2="0" y2="5" />
+    </pattern>
   </defs>
 </svg>

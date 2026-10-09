@@ -5,7 +5,8 @@
 export const SHORT = {
   podes: "BPS, Potensi Desa (village census)", bps: "BPS web API", bpk: "BPK audit opinions",
   esdm: "ESDM One Map geoportal, solar street lights", kemendesa: "Kemendesa, Indeks Desa", celios: "CELIOS",
-  energy: "openstudy.id, Energy Transition, Measured", codab: "HDX COD-AB outlines (BPS, BIG)",
+  energy: "openstudy.id, Energy Transition, Measured", codab: "outlines simplified from HDX COD-AB (BPS, BIG)",
+  kkpe: "Widhiyanto et al. (2017)",
 };
 const ATTRIBUTION = new Set(["codab", "celios"]);
 // lower-case the first letter only when it starts an ordinary word ("Contains modified …"), never a licence code

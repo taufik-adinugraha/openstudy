@@ -11,10 +11,12 @@
 import H from "../data/hero.json";
 import S from "../data/summary.json";
 import AR from "../data/article.json";
+import R from "../data/regencies.json";
 import RegencyMap from "./RegencyMap.astro";
 import { fillOf, legend } from "../lib/maps.js";
-import { int, f, word, join, cap } from "../lib/fmt.js";
+import { int, word, join, cap } from "../lib/fmt.js";
 import { credits } from "../lib/credits.js";
+import { scoreFmt } from "../lib/regions.js";
 
 const E = H.edges;
 const HS = H.summary;
@@ -24,12 +26,16 @@ const P = S.parts;
 const RAMPS = { A: "a", B: "b", C: "c" };
 const lcw = (s) => String(s ?? "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase());
 const step = E[1] - E[0];
+const sc = scoreFmt([...E, 100]);
+// the last frame, in the pages' words: high on one part, low on another
+const SPLIT_LABEL = "High on one part, low on another";
+const SPLIT_SHORT = "high and low";
 // each regency's class in each frame, in frame order
 const classesOf = (code) => {
   const b = H.bins[code] ?? [0, 0, 0];
   return [fillOf(b[0], "a"), fillOf(b[1], "b"), fillOf(b[2], "c"), SPLIT.has(code) ? "f-on" : b.every((x) => !x) ? "f-na" : "f-off"];
 };
-// the same, packed for the page: the three bins as digits, then s (strong on one, weak on another), o (not) or n (no data)
+// the same, packed for the page: the three bins as digits, then s (high on one, low on another), o (not) or n (no data)
 const packed = (code) => { const b = H.bins[code] ?? [0, 0, 0]; return b.join("") + (SPLIT.has(code) ? "s" : b.every((x) => !x) ? "n" : "o"); };
 const SUB = {
   A: `${int(HS.A_under_20)} of ${int(HS.of)} score under ${E[0]}`,
@@ -37,27 +43,37 @@ const SUB = {
   C: `${int(HS.C_80_plus)} of ${int(HS.of)} score ${E[E.length - 1]} or more`,
   S: `${int(HS.split)} of ${int(HS.of)} are in the top fifth on one part and the bottom half on another`,
 };
-const FRAMES = H.frames.map((fr) => ({
-  id: fr.id, label: fr.label, sub: SUB[fr.id] ?? "",
-  legend: fr.id === "S"
-    ? [{ cls: "f-on", text: "top fifth on one part, bottom half on another" }, { cls: "f-off", text: "the other regencies and cities" }, { cls: "f-na", text: "no data" }]
-    : legend(E, RAMPS[fr.id], (v) => String(v)),
-  title: fr.id === "S" ? `${fr.label}, ${YEAR}` : `${fr.label}, score from 0 to 100, ${YEAR}`,
-}));
+const FRAMES = H.frames.map((fr) => {
+  const label = fr.id === "S" ? SPLIT_LABEL : fr.label;
+  return {
+    id: fr.id, label, short: fr.id === "S" ? SPLIT_SHORT : P[fr.id]?.short ?? label, sub: SUB[fr.id] ?? "",
+    legend: fr.id === "S"
+      ? [{ cls: "f-on", text: "top fifth on one part, bottom half on another" }, { cls: "f-off", text: "the other regencies and cities" }, { cls: "f-na", text: "no data" }]
+      : legend(E, RAMPS[fr.id], (v) => String(v)),
+    title: fr.id === "S" ? `${label}, ${YEAR}` : `${label}, score from 0 to 100, ${YEAR}`,
+  };
+});
 const F0 = FRAMES[0];
 const SHORT = Object.fromEntries(["A", "B", "C"].map((k) => [k, P[k].short]));
 const noData = H.counts?.A?.no_data ?? 0;
 const unreadable = S.after?.coverage?.[String(YEAR)]?.unreadable_books ?? [];
 const missing = S.after?.coverage?.[String(YEAR)]?.missing_books ?? [];
 const outline = credits(AR.sources, ["codab"])[0];
-const aria = `Map of Indonesia's regencies and cities in ${YEAR}, shaded by ${lcw(F0.label)} in ${word(E.length + 1)} bands of ${step} points on a score from 0 to 100; the map then shows the other parts in turn`;
-const frameData = JSON.stringify({ year: YEAR, short: SHORT, frames: FRAMES.map((fr) => ({ id: fr.id, label: fr.label, sub: fr.sub, title: fr.title })),
+const ariaOf = (fr) => `Map of Indonesia's regencies and cities: ${fr.title}. Arrow keys read each one.`;
+const frameData = JSON.stringify({ year: YEAR, short: SHORT, frames: FRAMES.map((fr) => ({ id: fr.id, label: fr.label, sub: fr.sub, title: fr.title, aria: ariaOf(fr) })),
   split: "in the top fifth on one part and the bottom half on another" });
 // Sentences with nested template strings are built here: Astro's template parser misreads them inline.
 const noDataNote = noData
   ? ` ${cap(word(noData))} regencies and cities have no ${YEAR} scores${unreadable.length ? `: the ${YEAR} census books for ${join(unreadable)} print their tables as images` : ""}${missing.length ? `; none is published for ${join(missing)}` : ""}.`
   : "";
-const strong = (e) => `strong on ${lcw(P[e.strong]?.name)}, weak on ${lcw(P[e.weak]?.name)}`;
+const pattern = (e) => `high on ${lcw(P[e.strong]?.name)}, low on ${lcw(P[e.weak]?.name)}`;
+// how many of the examples are cities, and what that does to their parts
+const CITY = new Set(R.filter((r) => r.city).map((r) => r.code));
+const exCities = H.examples.filter((e) => CITY.has(e.code)).length;
+const exNote = exCities > H.examples.length / 2
+  ? `${cap(word(exCities))} of the ${word(H.examples.length)} are cities: ${lcw(P.B.name)} counts work outside farming, spending and schooling, which are higher in towns, while few cities use a river for power, and village finance rarely applies to a city's kelurahan.`
+  : "";
+const bpsNotice = S.bps_notice;
 ---
 <figure class="ph" data-ph data-frames={frameData} aria-labelledby="ph-cap">
   <div class="ph-top">
@@ -69,14 +85,14 @@ const strong = (e) => `strong on ${lcw(P[e.strong]?.name)}, weak on ${lcw(P[e.we
       <div class="ph-tabs" role="tablist" aria-label="Frame shown on the map; arrow keys move between frames">
         {FRAMES.map((fr, i) => (
           <button type="button" role="tab" id={"ph-tab-" + fr.id} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? "0" : "-1"}
-            aria-controls="ph-map" data-frame={String(i)}><i class={"sw-" + fr.id} aria-hidden="true"></i>{fr.label}</button>
+            aria-controls="ph-map" data-frame={String(i)}><i class={"sw-" + fr.id} aria-hidden="true"></i><span class="t-lg">{fr.label}</span><span class="t-sm">{fr.short}</span></button>
         ))}
       </div>
       <button type="button" class="ph-play" data-ph-play hidden>Play</button>
     </div>
   </div>
-  <div id="ph-map">
-    <RegencyMap id="hero" aria={aria} cls={(c) => classesOf(c)[0]} attrs={(c) => ({ "data-h": packed(c) })} keys>
+  <div id="ph-map" role="tabpanel" aria-labelledby={"ph-tab-" + F0.id}>
+    <RegencyMap id="hero" aria={ariaOf(F0)} cls={(c) => classesOf(c)[0]} attrs={(c) => ({ "data-h": packed(c) })} keys>
       {FRAMES.map((fr, i) => (
         <div class="lg" data-ph-legend={String(i)} hidden={i !== 0}>
           <p class="lg-title">{fr.title}{fr.id === "S" ? <> <span class="tag-nt">shown, not tested</span></> : null}</p>
@@ -86,16 +102,14 @@ const strong = (e) => `strong on ${lcw(P[e.strong]?.name)}, weak on ${lcw(P[e.we
     </RegencyMap>
   </div>
   <figcaption id="ph-cap" class="ph-caption">
-    <b>Three parts of readiness, regency by regency, {YEAR}.</b> On {lcw(P.A.name)}, {int(HS.A_under_20)} of the {int(HS.of)} regencies and
-    cities score under {E[0]}; on {lcw(P.C.name)}, {int(HS.C_80_plus)} score {E[E.length - 1]} or more; {lcw(P.B.name)} sits between, with
-    {" "}{int(HS.B_middle)} from {E[0]} to {E[E.length - 1]}. The last frame marks the {int(HS.split)} that are in the top fifth on one part and the
-    bottom half on another, a figure added after the checks: shown, not tested. Each colour is a band of {step} points on the score from 0 to 100,
-    the same bands for every part.{noDataNote}
-    {" "}Outlines: <a href={outline?.href}>{outline?.text}</a>{outline?.terms ? ` (${outline.terms})` : ""}.
+    <b>Three parts of readiness, regency by regency, {YEAR}.</b> Each colour is a band of {step} points on the score from 0 to 100, the same
+    bands for every part. Scores place regencies among each other on one part; they do not compare parts.{noDataNote}
+    {" "}Data: BPS (village census and web API), BPK, ESDM. <span lang="id">{bpsNotice}</span> (This service uses the BPS API.) Outlines:
+    {" "}<a href={outline?.href}>{outline?.text}</a>{outline?.terms ? ` (${outline.terms})` : ""}.
   </figcaption>
   <details class="data">
     <summary>The bands and the examples, as tables</summary>
-    <div class="tw"><table class="vals fit">
+    <div class="tw" tabindex="0" role="region" aria-label="Regencies and cities in each band"><table class="vals fit">
       <caption>Regencies and cities in each band of each part's score, {YEAR}</caption>
       <thead><tr><th scope="col" class="l">Score</th>{["A", "B", "C"].map((k) => <th scope="col">{P[k].name}</th>)}</tr></thead>
       <tbody>
@@ -105,12 +119,13 @@ const strong = (e) => `strong on ${lcw(P[e.strong]?.name)}, weak on ${lcw(P[e.we
         <tr><th scope="row" class="l">no data</th>{["A", "B", "C"].map((k) => <td>{int(H.counts[k].no_data)}</td>)}</tr>
       </tbody>
     </table></div>
-    <div class="tw"><table class="vals">
-      <caption>Regencies and cities strong on one part and weak on another: the {word(H.examples.length)} with the widest gap between their parts, {YEAR} (shown, not tested)</caption>
+    <div class="tw" tabindex="0" role="region" aria-label="Examples, high on one part and low on another"><table class="vals">
+      <caption>Regencies and cities high on one part and low on another: the {word(H.examples.length)} with the widest gap between those two parts, {YEAR} (shown, not tested)</caption>
       <thead><tr><th scope="col">Regency or city</th><th scope="col" class="l">Province</th>{["A", "B", "C"].map((k) => <th scope="col">{P[k].name}</th>)}<th scope="col" class="l">Pattern</th></tr></thead>
-      <tbody>{H.examples.map((e) => (<tr><th scope="row" class="l">{e.name}</th><td class="l">{e.province_name}</td>{["A", "B", "C"].map((k) => <td>{f(e.parts[k], 0)}</td>)}<td class="l">{strong(e)}</td></tr>))}</tbody>
+      <tbody>{H.examples.map((e) => (<tr><th scope="row" class="l">{e.name}</th><td class="l">{e.province_name}</td>{["A", "B", "C"].map((k) => <td>{sc(e.parts[k])}</td>)}<td class="l">{pattern(e)}</td></tr>))}</tbody>
     </table></div>
     <p class="tw-hint">Scroll the table sideways for more columns.</p>
+    {exNote && <p class="small">{exNote}</p>}
   </details>
 </figure>
 
@@ -121,11 +136,11 @@ const strong = (e) => `strong on ${lcw(P[e.strong]?.name)}, weak on ${lcw(P[e.we
   import { regencyData } from "../lib/rgdata.js";
   const RAMP = ["a", "b", "c"];
   const LAST: Record<string, string> = { s: "f-on", o: "f-off", n: "f-na" };
-  // a regency's class in frame k, from its packed bins ("125o": bins 1, 2, 5; not strong on one and weak on another)
+  // a regency's class in frame k, from its packed bins ("125o": bins 1, 2, 5; not high on one and low on another)
   const clsOf = (h: string, k: number) => (k < 3 ? (Number(h[k]) ? `f-${RAMP[k]}-${h[k]}` : "f-na") : LAST[h[3]] ?? "f-na");
   for (const fig of document.querySelectorAll<HTMLElement>("[data-ph]")) {
     const D = JSON.parse(fig.dataset.frames || "{}");
-    const frames: { id: string; label: string; sub: string; title: string }[] = D.frames ?? [];
+    const frames: { id: string; label: string; sub: string; title: string; aria?: string }[] = D.frames ?? [];
     const marks = [...fig.querySelectorAll<SVGElement>("[data-h]")];
     const hits = [...fig.querySelectorAll<SVGElement>(".rg-hit")];
     const small = new Set(hits.map((h) => h.dataset.code));
@@ -155,18 +170,27 @@ const strong = (e) => `strong on ${lcw(P[e.strong]?.name)}, weak on ${lcw(P[e.we
     };
     const svg = fig.querySelector<SVGElement>(".rmap svg");
     let swapTimer: number | null = null;
+    const panel = fig.querySelector<HTMLElement>("[role=tabpanel]");
+    // the title, the key and the colours change together, so the key never describes a map that is not on screen;
+    // only the selected tab moves at once, for keyboard feedback
     const show = (i: number) => {
       k = (i + frames.length) % frames.length;
       const fr = frames[k];
-      const paint = () => { swapTimer = null; paintMarks(fr); if (svg) svg.style.opacity = ""; };
+      const paint = () => {
+        swapTimer = null;
+        paintMarks(fr);
+        legends.forEach((l, j) => { l.hidden = j !== k; });
+        if (lab) lab.textContent = `${fr.label}, ${D.year}`;
+        if (sub) sub.textContent = fr.sub;
+        if (nt) nt.hidden = fr.id !== "S";
+        svg?.setAttribute("aria-label", (fr as { aria?: string }).aria ?? "");
+        if (svg) svg.style.opacity = "";
+      };
       if (swapTimer) clearTimeout(swapTimer);
       if (svg && !reduce && started) { svg.style.opacity = "0.25"; swapTimer = window.setTimeout(paint, 180); } else paint();
       started = true;
       tabs.forEach((t, j) => { t.setAttribute("aria-selected", j === k ? "true" : "false"); t.tabIndex = j === k ? 0 : -1; });
-      legends.forEach((l, j) => { l.hidden = j !== k; });
-      if (lab) lab.textContent = `${fr.label}, ${D.year}`;
-      if (sub) sub.textContent = fr.sub;
-      if (nt) nt.hidden = fr.id !== "S";
+      panel?.setAttribute("aria-labelledby", tabs[k]?.id ?? "");
     };
     let started = false;
     function paintMarks(fr: { id: string; label: string }) {
@@ -192,17 +216,19 @@ const strong = (e) => `strong on ${lcw(P[e.strong]?.name)}, weak on ${lcw(P[e.we
     };
     show(0);
     if (btn) { btn.hidden = false; btn.addEventListener("click", () => (timer ? stop() : play())); }
+    // a frame the reader picks is kept: the automatic play does not start after it
+    let touched = false;
     tabs.forEach((t, j) => {
-      t.addEventListener("click", () => { stop(); show(j); });
+      t.addEventListener("click", () => { touched = true; stop(); show(j); });
       t.addEventListener("keydown", (e) => {
         const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-        if (e.key === "Home" || e.key === "End") { e.preventDefault(); stop(); show(e.key === "Home" ? 0 : frames.length - 1); tabs[k].focus(); return; }
+        if (e.key === "Home" || e.key === "End") { e.preventDefault(); touched = true; stop(); show(e.key === "Home" ? 0 : frames.length - 1); tabs[k].focus(); return; }
         if (!d) return;
-        e.preventDefault(); stop(); show(k + d); tabs[k].focus();
+        e.preventDefault(); touched = true; stop(); show(k + d); tabs[k].focus();
       });
     });
     if (!reduce && "IntersectionObserver" in window) {
-      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); window.setTimeout(play, 1200); } }, { threshold: 0.35 });
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); window.setTimeout(() => { if (!touched) play(); }, 1200); } }, { threshold: 0.35 });
       io.observe(fig);
     }
   }

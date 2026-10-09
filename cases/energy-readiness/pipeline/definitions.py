@@ -144,11 +144,11 @@ AMENDMENTS = [
              "books, before R-1 or the index was computed."},
     {"id": "A9", "when": "2026-10-09T15:12Z", "replaces": "how R-6 and D-3 are computed (not their rules), and A6's time",
      "affects": ["R-6", "D-3", "R-3", "A6"],
-     "text": "Written after the results, when independent reviews found two errors in the code, which this corrects. "
+     "text": "Written after the results, to correct two errors in the code. "
              "R-6 joined the 2021 scores to the 2025 village figures by code without the pairing D1 requires, so the "
              "26 regencies renumbered in the 2022 split of Papua were left out; it now pairs them, as R-4 does. D-3 "
              "counted CELIOS's rises and falls over 34 provinces, Papua and Papua Barat included, while it compares "
              "32; both now use the 32. R-3 now also records how many regencies each alternative scores. No pass "
-             "mark, rule or fixed sentence changes. A6 was first stamped 12:20 UTC, but it was committed at 11:58 "
-             "UTC; its stamp now gives that time."},
+             "mark, rule or fixed sentence changes. A6 was first stamped 12:20 UTC, but it was written by 11:58 UTC; "
+             "its stamp now gives that time."},
 ]
