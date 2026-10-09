@@ -33,9 +33,12 @@ const risers = H.refs.filter((r) => r.kind === "park" && H.always_labelled.inclu
   .sort((a, b) => (b.class_last - b.class_base) - (a.class_last - a.class_base));
 const biggest = plants.reduce((a, b) => (b.mw > a.mw ? b : a), plants[0]);
 const surBiggest = !!(sur && biggest && biggest.short === sur.short);
-const [r1, r2] = risers;
-const sameTop = !!(r1 && sur && r1.class_last === TOP && sur.class_last === TOP);
+// the park that reached the top colour, if one did, is set beside Suralaya; the other riser gets its own sentence
+const topPark = risers.find((r) => r.class_last === TOP);
+const otherPark = risers.find((r) => r !== topPark);
+const sameTop = !!(topPark && sur && sur.class_last === TOP);
 const moved = (r) => `${r.short} (${r.province_name}) from ${int(r.value_base)} to ${int(r.value_last)}`;
+const topNote = sameTop ? ` ${topPark.short} now shows the same top colour as ${sur.short}${surBiggest ? ", the largest coal complex in the study's list" : ""}.` : "";
 const bright = H.neighbours_bright ?? [];
 const seaShare = H.sea?.share_under_first_break;
 const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${word(H.window)} months to ${mlabel(H.last)}, in ${word(TOP)} colour classes above ${lows[1]} ${UNIT}, with ${plants.length} coal-burning plants or groups of plants as dots and ${word(parks.length)} nickel parks as open circles, sized by their capacity in a register.`;
@@ -78,8 +81,8 @@ const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${wor
   {still ? (
     <figcaption id="no2-cap-still" class="caption">
       <b>NO2 in the air over Indonesia, the average of the {word(H.window)} months to {mlabel(H.last)}.</b>
-      {sameTop && <>{" "}{r1.short}, a nickel park in {r1.province_name}, now shows in the brightest colour, like {sur.short}{surBiggest ? ", the largest coal complex in the study's list" : ""}. In {y0} its average was {int(r1.value_base)}; now it is {int(r1.value_last)}.</>}
-      {r2 && <>{" "}{r2.short} in {r2.province_name} rose from {int(r2.value_base)} to {int(r2.value_last)}.</>}
+      {sameTop ? <>{" "}{topPark.short}, a nickel park in {topPark.province_name}, now shows in the brightest colour, like {sur.short}{surBiggest ? ", the largest coal complex in the study's list" : ""}. In {y0} its average was {int(topPark.value_base)}; now it is {int(topPark.value_last)}.{otherPark ? <>{" "}{otherPark.short} in {otherPark.province_name} rose from {int(otherPark.value_base)} to {int(otherPark.value_last)}.</> : ""}</>
+        : risers.length > 0 && <>{" "}The {word(H.window)}-month average rose over {join(risers.map(moved))}.</>}
       {" "}The figures are in {UNIT}, the number of NO2 molecules above each square centimetre of ground. Under {lows[1]}
       is left uncoloured{seaShare != null && seaShare > 0.5 ? ", as over most open sea" : ""}. The dashboard plays the map month by month from {mlabel(H.first)}.
       {" "}Sources: {H.source}. {temis ? cap(temis.terms.split("; ").slice(1).join("; ") || temis.terms) : ""}{temis ? "." : ""} Coastlines: {H.outline_source}.
@@ -87,7 +90,7 @@ const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${wor
   ) : (
     <figcaption id="no2-cap" class="caption">
       <b>NO2 in the air over Indonesia, {mlabel(H.first)} to {mlabel(H.last)}.</b>
-      {risers.length > 0 && <>{" "}Press play and watch {join(risers.map((r) => r.short))}: the {word(H.window)}-month average over {join(risers.map(moved))}{sameTop ? <>, the same top colour as {sur.short}{surBiggest ? ", the largest coal complex in the study's list" : ""}</> : ""}, as the parks and their coal plants grew.</>}
+      {risers.length > 0 && <>{" "}Press play and watch {join(risers.map((r) => r.short))}: the {word(H.window)}-month average rose over {join(risers.map(moved))}, as the parks and their coal plants grew.{topNote}</>}
       {" "}Each frame is the average of the {word(H.window)} months ending that month, so clouds and seasons do not flicker.
       The colours show how much nitrogen dioxide sits over each place, in {UNIT} (NO2 molecules above each square
       centimetre of ground); they do not show how much any plant emits. Over a park, its smelters add to its power

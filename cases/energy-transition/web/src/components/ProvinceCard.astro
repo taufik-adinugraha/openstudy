@@ -1,0 +1,90 @@
+---
+// One province at a time: pick it from the list (or click it on the page's map) and the card shows its three scores
+// as bars from 0 to 100, the coal and clean power added, households with electricity and on PLN, PLN electricity sold
+// per person and mining's share of GDP. The values arrive formatted from the page (rows), all from the records; the
+// card opens on the province the page names (`initial`), written here at build time so it reads without JavaScript,
+// and the script only swaps the values when another province is chosen. The full table on the page carries the same
+// numbers for every province.
+interface Row {
+  code: string; name: string; flag: boolean; sA: string; sB: string; sC: string; wA: number; wB: number; wC: number;
+  coal: string; clean: string; c1: string; pln: string; c2: string; x2: string;
+}
+interface Props {
+  id: string; rows: Row[]; pillars: Record<string, { name: string }>; note: string; flagNote: string;
+  labels: { coal: string; clean: string; c1: string; pln: string; c2: string; x2: string }; hint?: string; initial?: string;
+}
+const { id, rows, pillars, note, flagNote, labels, hint = "Choose a province to see its numbers here.", initial = "" } = Astro.props;
+const options = [...rows].sort((a, b) => a.name.localeCompare(b.name));
+const KEYS = ["A", "B", "C"];
+const CLS: Record<string, string> = { A: "k-A", B: "k-B", C: "k-C" };
+const R0 = rows.find((r) => r.code === initial) ?? null;
+const v0 = (k: string) => (R0 ? String((R0 as Record<string, unknown>)[k] ?? "—") : "");
+const w0 = (k: string) => (R0 ? "width: " + Number((R0 as Record<string, unknown>)["w" + k] ?? 0) + "%" : "width: 0%");
+---
+<div class="pcard" data-pcard={id}>
+  <div class="pc-pick">
+    <label for={id + "-sel"}>Choose a province</label>
+    <select id={id + "-sel"} data-pc-select>
+      <option value="">Choose…</option>
+      {options.map((r) => <option value={r.code} selected={r.code === initial}>{r.name}</option>)}
+    </select>
+  </div>
+  <p class="pc-empty" data-pc-empty hidden={!!R0}>{hint}</p>
+  <div class="pc-body" data-pc-body hidden={!R0} aria-live="polite">
+    <h3 class="pc-name" data-pc="name">{v0("name")}</h3>
+    <div class="pc-scores">
+      {KEYS.map((k) => (
+        <div class="pc-score">
+          <span class="pc-k">{pillars[k].name}</span>
+          <span class="pc-track"><i class={CLS[k]} data-pc-bar={k} style={w0(k)}></i></span>
+          <span class="pc-v" data-pc={"s" + k}>{v0("s" + k)}</span>
+        </div>
+      ))}
+      <p class="pc-note">{note}</p>
+    </div>
+    <dl class="pc-stats">
+      <div><dt>{labels.coal}</dt><dd data-pc="coal">{v0("coal")}</dd></div>
+      <div><dt>{labels.clean}</dt><dd data-pc="clean">{v0("clean")}</dd></div>
+      <div><dt>{labels.c1}</dt><dd data-pc="c1">{v0("c1")}</dd></div>
+      <div><dt>{labels.pln}</dt><dd data-pc="pln">{v0("pln")}</dd></div>
+      <div><dt>{labels.c2}</dt><dd data-pc="c2">{v0("c2")}</dd></div>
+      <div><dt>{labels.x2}</dt><dd data-pc="x2">{v0("x2")}</dd></div>
+    </dl>
+    <p class="pc-flag" data-pc-flag hidden={!R0?.flag}>† {flagNote}</p>
+  </div>
+  <script type="application/json" is:inline data-pc-json set:html={JSON.stringify(rows).replace(/</g, "\\u003c")}></script>
+</div>
+
+<script>
+  // Fill the card from the rows the page wrote (text only), and mark the province on the page's map and list. A choice
+  // in the list is announced to the page, so the map and its list can show the same province.
+  interface Row { [k: string]: string | number | boolean }
+  for (const root of document.querySelectorAll<HTMLElement>("[data-pcard]")) {
+    const sel = root.querySelector<HTMLSelectElement>("[data-pc-select]");
+    const body = root.querySelector<HTMLElement>("[data-pc-body]");
+    const empty = root.querySelector<HTMLElement>("[data-pc-empty]");
+    const flag = root.querySelector<HTMLElement>("[data-pc-flag]");
+    let rows: Row[] = [];
+    try { rows = JSON.parse(root.querySelector("[data-pc-json]")?.textContent || "[]"); } catch { rows = []; }
+    const by = new Map(rows.map((r) => [String(r.code), r]));
+    const fill = (code: string) => {
+      const r = by.get(code);
+      if (body) body.hidden = !r;
+      if (empty) empty.hidden = !!r;
+      for (const el of document.querySelectorAll<HTMLElement | SVGElement>(".pv, .pm-list li")) el.classList.toggle("sel", !!r && el.dataset.code === code);
+      if (!r) return;
+      for (const el of root.querySelectorAll<HTMLElement>("[data-pc]")) el.textContent = String(r[el.dataset.pc ?? ""] ?? "—");
+      for (const el of root.querySelectorAll<HTMLElement>("[data-pc-bar]")) el.style.width = (Number(r["w" + (el.dataset.pcBar ?? "")]) || 0) + "%";
+      if (flag) flag.hidden = !r.flag;
+    };
+    sel?.addEventListener("change", () => {
+      if (sel.value && by.has(sel.value)) document.dispatchEvent(new CustomEvent("province-select", { detail: sel.value }));
+      else fill("");
+    });
+    document.addEventListener("province-select", (e) => {
+      const code = String((e as CustomEvent).detail ?? "");
+      if (sel && by.has(code)) { sel.value = code; fill(code); }
+    });
+    if (sel?.value) fill(sel.value);
+  }
+</script>

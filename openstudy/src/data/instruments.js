@@ -11,6 +11,10 @@
 //
 // An authored instrument keeps `author` and `authoredAt`. Nothing here closes.
 
+// Energy Transition, Measured: its question and finding come from the case's own exporter (summary.json), so the
+// figures in them cannot drift from its pages.
+import ENERGY from "../../../cases/energy-transition/web/src/data/summary.json";
+
 // Same origin: the instruments live at /forest, /rice and so on beneath this site.
 // Set this to an absolute origin only when developing the site away from them.
 export const BASE = "";
@@ -118,6 +122,14 @@ export const INSTRUMENTS = [
     line: "When the rains start across Southeast Asia's rice regions, and whether planting follows.",
     found: "Start-of-rains dates from each agency's rule applied to rainfall alone, compared with the agencies' own announcements and with radar planting marks.",
     gap: "Someone who knows the region's rice calendars — how farmers actually time planting, where irrigation breaks the link with the rains, and what the agencies' station records would change.",
+    status: "seeking-author",
+  },
+  {
+    slug: "energy",
+    title: "Energy Transition, Measured",
+    line: ENERGY.question,
+    found: ENERGY.lead.plain_open,
+    gap: "Someone who knows Indonesia's power sector — which plants built for their owners' own use the ministry's books leave out, how the books reclassify plants between editions, and what a plant-by-plant list with start dates would change.",
     status: "seeking-author",
   },
 ];

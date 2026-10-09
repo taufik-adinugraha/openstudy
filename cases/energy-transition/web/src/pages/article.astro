@@ -1,9 +1,10 @@
 ---
 // Energy Transition, Measured, technical article: what was tested, the data and their terms, the method behind
-// each layer (the decisions and amendments that fix how each is computed, quoted as written), the rules as
-// registered, every check's result with its numbers, the two descriptive comparisons, limits, what was fixed and
-// when, how to reproduce it, and sources. Every figure comes from web/src/data/*.json (pipeline/export_web.py);
-// nothing is typed. No single ranking of provinces appears anywhere: G-T8 failed.
+// each layer (the decisions and amendments that fix how each is computed, quoted from the record and marked where
+// edited for readers), the rules as registered and when each part was committed, every check's result with what
+// it needed and the context added after the results, the two descriptive comparisons, the sensitivities, limits,
+// what was fixed and when, how to reproduce it, and sources. Every figure comes from web/src/data/*.json; nothing
+// is typed. No single ranking of provinces appears anywhere: check 8 failed.
 import "../styles/tokens.css";
 import "../styles/case.css";
 import OPS from "../data/operational.json";
@@ -19,8 +20,10 @@ import AR from "../data/article.json";
 import H from "../data/hero.json";
 import Pill from "../components/Pill.astro";
 import { scatter, dotrow } from "../lib/charts.js";
-import { f, pc, int, num, rho, pp, word, Word, of, join, cap, mlabel, tlabel, unit, ruleFig } from "../lib/fmt.js";
-import { PILLARS, INDICATORS, EXPOSURE, ALTERNATIVE, KIND, byCode } from "../lib/defs.js";
+import { f, pc, int, num, sint, rho, ci, pp, word, Word, of, join, cap, mlabel, tlabel, unit, ruleFig } from "../lib/fmt.js";
+import { KIND, FUEL, byCode } from "../lib/defs.js";
+import { needed, found, context, altName } from "../lib/checks.js";
+import { credits } from "../lib/credits.js";
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
@@ -29,34 +32,55 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const L = S.lead;
 const N = L.numbers;
 const DESC = L.answer;
+const P = AR.pillars;
+const lc = (s) => String(s ?? "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase());
 const BY = Object.fromEntries(C.map((c) => [c.id, c]));
 const RR = Object.fromEntries(AR.rules_registered.map((r) => [r.id, r]));
+const TH = (id) => RR[id]?.threshold ?? {};
 const G1 = BY["G-T1"], G2 = BY["G-T2"], G3 = BY["G-T3"], G4 = BY["G-T4"], G5 = BY["G-T5"], G6 = BY["G-T6"], G7 = BY["G-T7"], G8 = BY["G-T8"];
 const W8 = (c) => ({ label: c.words, gloss: c.verdict ?? "" });
+const CTX = { P, SRC };
 const UNIT = unit(H.units);
+const A = S.after ?? {};
+const NAT = S.national;
 const Y0 = S.base_year, YC = S.capacity_year, PY = S.population_year;
 const NP = PV.length;
 const WEST = byCode(PV);
 const SRCBY = Object.fromEntries(SRC.map((s) => [s.id, s]));
+const SRCS = Object.fromEntries(AR.sources.map((s) => [s.id, s]));
 const DEC = Object.fromEntries(AR.decisions.map((d) => [d.id, d]));
 const AMD = Object.fromEntries(AR.amendments.map((a) => [a.id, a]));
-const pick = (ids) => ids.map((id) => DEC[id] ?? AMD[id]).filter(Boolean);
 const passing = C.filter((c) => c.status === "pass");
 const failing = C.filter((c) => c.status === "fail");
 const unsettled = C.filter((c) => c.status !== "pass" && c.status !== "fail");
-const capS = S.d2.capacity_shares;
 
-// the two provinces the lead's share counts, derived as on the dashboard
-const CA = N.coal_added_by_province;
-const parkProv = new Set(S.parks.map((p) => p.province_name));
-const cand = CA.filter((r) => parkProv.has(r.name) && r.added > 0);
-const nickelNames = Math.abs(cand.reduce((s, r) => s + r.added, 0) - N.nickel_provinces_coal_added_mw) < 0.5 ? cand.map((r) => r.name) : [];
+// the 34 provinces, said at first use: the count and the year come from Decision 12's own text
+const m12 = String(DEC.D12?.text ?? "").match(/the (\w+) Papua provinces created in (\d{4})/);
+const PROV = m12 ? `${NP} provinces, as BPS's data still list them: the ${m12[1]} Papua provinces created in ${m12[2]} are counted inside Papua and West Papua` : `${NP} provinces, as BPS's data list them`;
+const konaweProv = H.parks?.find((p) => p.id === "konawe")?.province;
+const flag = (code) => (code === konaweProv ? "†" : "");
+
+// Decision and amendment texts as the record holds them, each marked where the record says it was edited for readers
+// after it was written; what each replaces is named by its label, with times written out.
+const label = (id) => DEC[id]?.label ?? AMD[id]?.label ?? id;
+const cleanRef = (s) => String(s ?? "")
+  .replace(/\b([DA]\d{1,2})\b/g, (m) => label(m))
+  .replace(/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::\d{2})?Z/g, (m) => tlabel(m));
+const ITEMS = Object.fromEntries([...AR.decisions, ...AR.amendments].map((d) => [d.id, { ...d, edited: !!d.edited_for_readers, replaces: d.replaces ? cleanRef(d.replaces) : "" }]));
+const pick = (ids) => ids.map((id) => ITEMS[id]).filter(Boolean);
+const affects = (xs) => join((xs ?? []).map((x) => (/^G-T\d+$/.test(x) ? `check ${BY[x]?.number ?? x.slice(3)}` : x === "index" ? "the scores" : x === "all" ? "every layer" : x)));
+const register = [...AR.decisions, ...AR.amendments].sort((a, b) => a.when.localeCompare(b.when) || a.id.localeCompare(b.id, "en", { numeric: true })).map((d) => ITEMS[d.id]);
+const FP = AR.fingerprints;
+const TL = AR.prereg_timeline;
+const firstFP = FP[0];
 
 // sources and the NO2 record
 const nParks = SRC.filter((s) => s.kind === "park").length;
 const nPlants = SRC.length - nParks;
 const large = G1.numbers.sources;
-const temis = AR.sources.find((s) => s.id === "temis");
+const LARGE = ruleFig(G1.rule, /([\d,]+) MW or more/);
+const RAN = ruleFig(DEC.D2?.text, /for (\d{4}) in Climate TRACE/);
+const fuels = (s) => (s?.fuels ?? []).map((x) => FUEL[x] ?? x.replace(/_/g, " ")).join(", ");
 const g2Period = ruleFig(G2.rule, /(\d{4}-\d{4}) mean/)?.replace("-", "–");
 const g3Period = ruleFig(G3.rule, /our (\d{4}-\d{4}) mean/)?.replace("-", "–");
 const g2pts = G2.numbers.pairs.map((p) => ({ x: p.capacity_mw, y: p.excess, shape: SRCBY[p.source_id]?.kind === "park" ? "ring" : "dot", cls: "k-B",
@@ -65,13 +89,15 @@ const g2Aria = `The ${G2.numbers.n_sources} large sources: capacity in the regis
 const g2W = scatter(g2pts, { W: 640, H: 340, xlab: "Capacity in the register, MW", ylab: `Excess NO2, mean ${g2Period ?? ""}, ${UNIT}`, aria: g2Aria });
 const g2N = scatter(g2pts, { W: 360, H: 290, xlab: "Capacity, MW", ylab: `Excess NO2, ${UNIT}`, aria: g2Aria });
 const g3all = G3.numbers.sensitivity_all_29_at_crea_coordinates;
+const PLACES = [...(A.crea_places ?? [])].sort((a, b) => a.crea_rank - b.crea_rank);
+const N1 = A.g_t1_null;
+const G2X = A.g_t2;
+const RINGS = A.g_t2_rings ?? [];
 
-// G-T5: the three Septembers
+// check 5: the three Septembers; check 6: levels by year; check 8: the five alternatives
 const g5x = Object.entries(G5.numbers.excess ?? {}).sort((a, b) => a[0].localeCompare(b[0]));
-const g5drop = RR["G-T5"]?.threshold?.drop;
-
-// G-T6: levels by year, growth
-const g6th = RR["G-T6"]?.threshold ?? {};
+const sur = SRCBY[G5.numbers?.source_id];
+const g6th = TH("G-T6");
 const g6vals = Object.values(G6.numbers.levels).map((v) => v.rho);
 const g6lo = Math.floor(Math.min(g6th.rho_levels ?? 1, ...g6vals) * 20) / 20 - 0.05;
 const g6rows = Object.entries(G6.numbers.levels).map(([y, v]) => ({ label: y, v: v.rho, shape: "dot", cls: "k-C",
@@ -79,51 +105,92 @@ const g6rows = Object.entries(G6.numbers.levels).map(([y, v]) => ({ label: y, v:
 const g6Aria = "Rank correlation between night lights and electricity distributed across the provinces, year by year, with the pass mark";
 const g6W = dotrow(g6rows, { W: 640, lw: 80, xmin: g6lo, xmax: 1, ref: g6th.rho_levels, refLabel: `pass mark ${rho(g6th.rho_levels)}`, fmt: rho, cls: "k-C", aria: g6Aria });
 const g6N = dotrow(g6rows, { W: 360, lw: 54, r: 46, xmin: g6lo, xmax: 1, ref: g6th.rho_levels, refLabel: `pass mark ${rho(g6th.rho_levels)}`, fmt: rho, small: true, cls: "k-C", aria: g6Aria });
-
-// G-T8: the five alternatives
-const g8th = RR["G-T8"]?.threshold?.rho;
-const ALT_SHORT = { pca: "principal components", without_A: "without clean power", without_B: "without fossil burning", without_C: "without access", rank_scaling: "ranks, not 0–100" };
+const g6years = (G6.numbers.years ?? []).map((y) => Math.round(y));
+const g8th = TH("G-T8").rho;
 const g8vals = Object.values(G8.numbers.rho).filter((v) => v != null);
 const g8lo = Math.floor(Math.min(g8th ?? 1, ...g8vals) * 10) / 10;
-const g8rows = (short) => Object.entries(G8.numbers.rho).map(([k, v]) => ({ label: (short ? ALT_SHORT[k] : ALTERNATIVE[k]) ?? k, v, shape: "dot", cls: "k-X",
-  tip: `${ALTERNATIVE[k] ?? k}\nrank correlation with the equal-weight order: ${rho(v)}${g8th != null ? (v >= g8th ? ", at or above the pass mark" : ", below the pass mark") : ""}` }));
+const ALT_SHORT = { pca: "principal components", without_A: `without ${lc(P.A.name)}`, without_B: `without ${lc(P.B.name)}`, without_C: `without ${lc(P.C.name)}`, rank_scaling: "ranks, not 0–100" };
+const g8rows = (short) => Object.entries(G8.numbers.rho).map(([k, v]) => ({ label: short ? (ALT_SHORT[k] ?? k) : altName(k, P), v, shape: "dot", cls: k === G8.numbers.weakest ? "k-B" : "k-X",
+  tip: `${altName(k, P)}\nrank correlation with the equal-weight order: ${rho(v)}${g8th != null ? (v >= g8th ? ", at or above the pass mark" : ", below the pass mark") : ""}` }));
 const g8Aria = "Rank correlation between the equal-weight order of provinces and each of the five alternative orders, with the pass mark";
-const g8W = dotrow(g8rows(false), { W: 640, lw: 316, xmin: g8lo, xmax: 1, ref: g8th, refLabel: `pass mark ${rho(g8th)}`, fmt: rho, cls: "k-X", aria: g8Aria });
-const g8N = dotrow(g8rows(true), { W: 360, lw: 156, r: 46, xmin: g8lo, xmax: 1, ref: g8th, refLabel: `pass mark ${rho(g8th)}`, fmt: rho, small: true, cls: "k-X", aria: g8Aria });
-const W8pca = S.meta.pca_weights ?? {};
+const g8W = dotrow(g8rows(false), { W: 640, lw: 330, xmin: g8lo, xmax: 1, ref: g8th, refLabel: `pass mark ${rho(g8th)}`, fmt: rho, cls: "k-X", aria: g8Aria });
+const g8N = dotrow(g8rows(true), { W: 360, lw: 204, r: 20, xmin: g8lo, xmax: 1, ticks: 2, noValues: true, ref: g8th, refLabel: `pass mark ${rho(g8th)}`, fmt: rho, small: true, cls: "k-X", aria: g8Aria });
+const PCA = S.meta.pca_weights ?? {};
 
-// the index: indicators by pillar, and whether every province has all of them
+// the scores: indicators by pillar, units, and whether every province has all of them
 const IND = S.meta.indicators;
-const byPillar = (k) => IND.filter((c) => INDICATORS[c]?.pillar === k);
-const complete = PV.every((p) => ["A", "B", "C"].every((k) => p.pillar_n?.[k] === byPillar(k).length));
-const indName = (code) => String(INDICATORS[code]?.name ?? code).replace("the base year", String(Y0));
-const g4Years = [ruleFig(G4.rule, /higher in (\d{4}) than/), ruleFig(G4.rule, /than in (\d{4})/)];
-const indFmt = (code, v) => (v == null || !isFinite(v) ? "—" : INDICATORS[code]?.pct ? pc(v, 1) : f(v, INDICATORS[code]?.d ?? 2));
+const pillarOf = (code) => ["A", "B", "C"].find((k) => code in (P[k]?.indicators ?? {}));
+const complete = PV.every((p) => ["A", "B", "C"].every((k) => p.pillar_n?.[k] === Object.keys(P[k]?.indicators ?? {}).length));
+const IND_FMT = { A1: (v) => f(v, 3), A2: (v) => pc(v, 1), A3: (v) => f(v, 3), B1: (v) => f(v, 3), B2: (v) => f(v, 3), B3: (v) => int(v), B4: (v) => f(v, 1), C1: (v) => `${f(v, 2)}%`, C2: (v) => int(v) };
+const m3 = (s) => String(s ?? "").replace(/\bm3\b/g, "m³");
+// the pass-mark keys as the code names them, in words
+const KEYW = { excess_ratio: "ratio to the ring", share: "share", min_months: "fewest months with data", min_sources: "fewest sources", rho: "rank correlation",
+  match_km: "matching distance, km", min_matched: "fewest matched sources", parks_up: "parks higher", of: "parks in all", drop: "fall", rho_levels: "rank correlation in every year",
+  rho_growth: "rank correlation for growth", min_mw: "smallest farm, MW", within_km: "distance to a polygon, km", min_known: "fewest known farms" };
+const indFmt = (code, v) => (v == null || !isFinite(v) ? "—" : (IND_FMT[code] ?? ((x) => f(x, 2)))(v));
+const c1top = PV.filter((p) => p.indicators.C1 >= 99.99).length;
+const c1lo = [...PV].sort((a, b) => a.indicators.C1 - b.indicators.C1)[0];
+const B0 = A.pillars?.b3_zero;
+const shared = SRC.filter((s) => (s.shares_cells_with ?? []).length);
+const sharedPair = shared[0] ? `${shared[0].name} and ${shared[0].shares_cells_with[0].name}, ${f(shared[0].shares_cells_with[0].km, 1)} km apart` : "";
+const A2P = A.a2_printed_total ?? [];
+// Sentences with nested template strings are built here: Astro's template parser misreads them inline.
+const a2Note = A2P.length
+  ? ` (for ${join(A2P.map((r) => `${r.name}, ${pc(r.a2_cells, 1)} from ${int(r.renewable_mw)} of ${int(r.cells_mw)} MW, or ${pc(r.a2_printed, 1)} against the book's printed provincial total of ${int(r.printed_total_mw)} MW`))})`
+  : "";
+const b3Note = B0
+  ? ` On the NO2 part of ${lc(P.B.name)} (B3), the ${B0.provinces_without_change} provinces with no source score zero change, which scales to ${f(B0.scaled_value, 1)}, above provinces whose sources' NO2 fell.`
+  : "";
+const sharedNote = sharedPair ? ` Sources close together share grid cells (${sharedPair}), so their NO2 is counted in both sources' values.` : "";
 
 // mines: the polygons' disturbed and reclaimed area by commodity, all periods and the last
 const periods = [...new Set(LY.mines.map((m) => m.period))].sort();
 const lastPeriod = periods[periods.length - 1];
 const commodities = [...new Set(LY.mines.map((m) => m.commodity))];
+const COMMODITY = { coal: "Coal permit areas", nickel: "Nickel permit areas", other: "Other permit areas", "no permit area": "Outside the permit areas on ESDM's current map" };
 const mineRows = commodities.map((c) => {
   const rows = LY.mines.filter((m) => m.commodity === c);
   const sum = (k, pr) => rows.filter((m) => !pr || m.period === pr).reduce((s, m) => s + (m[k] ?? 0), 0);
-  return { c, dmg: sum("damage_km2"), rec: sum("reclamation_km2"), dmgLast: sum("damage_km2", lastPeriod), recLast: sum("reclamation_km2", lastPeriod) };
+  return { c, name: COMMODITY[c] ?? cap(c), dmg: sum("damage_km2"), rec: sum("reclamation_km2"), dmgLast: sum("damage_km2", lastPeriod), recLast: sum("reclamation_km2", lastPeriod) };
 }).sort((a, b) => b.dmg - a.dmg);
 
-// fingerprints: a plain account of each, only where the record's own note supports it
-const FP = AR.fingerprints;
-const fpWhat = (z, i) => {
-  const note = String(z.note ?? "");
-  if (i === 0 && /no check or index computed/.test(note)) return "Taken after every input was loaded and its coverage recorded, before any check or index value was computed.";
-  if (i > 0 && /B3/.test(note) && /re-run/.test(note)) return "Taken after the code that adds up each province's NO2 sources for the fossil-burning measure was corrected to count only this study's sources, not CREA's comparison points, and before the index was computed. The checks already run under the earlier fingerprint were run again under this one.";
-  return "";
-};
-const decWhen = AR.decisions.map((d) => d.when).sort();
-const __glossary = caseGlossaryFor(__src.slice(__src.indexOf("\n---", 3)),
-  glossaryFor(__src.slice(__src.indexOf("\n---", 3)), C.map((c) => [c.name, c.rule, c.verdict, c.rules_out]), AR.decisions.map((d) => d.text),
-    AR.amendments.map((a) => a.text), AR.disclosed, AR.sources, S.d2.published),
-  C.map((c) => [c.name, c.rule, c.verdict, c.rules_out]), AR.decisions.map((d) => d.text), AR.amendments.map((a) => a.text), AR.disclosed,
-  AR.sources, S.d2.published, AR.descriptive_registered);
+// the two comparisons
+const D1 = S.d1;
+const d1pts = (D1.scatter ?? []).filter((p) => p.C != null && p.celios_2024 != null).map((p) => ({ x: p.celios_2024, y: p.C,
+  shape: p.papua ? "hollow" : "dot", cls: "k-C", tip: `${p.name}${p.papua ? " (see the note on Papua)" : ""}\n${lc(P.C.name)} score here: ${f(p.C, 0)}` }));
+const d1Aria = `Each province's CELIOS readiness score against its ${lc(P.C.name)} score here; Papua and West Papua drawn open`;
+const d1W = scatter(d1pts, { W: 560, H: 340, xmin: 0, xmax: 100, ymin: 0, ymax: 100, xticks: 5, yticks: 5, cls: "k-C", xlab: "CELIOS readiness score, 2024", ylab: `${P.C.name}, score here`, aria: d1Aria });
+const d1N = scatter(d1pts, { W: 360, H: 300, xmin: 0, xmax: 100, ymin: 0, ymax: 100, xticks: 4, yticks: 4, cls: "k-C", xlab: "CELIOS readiness", ylab: `${P.C.name}`, aria: d1Aria });
+const D2 = S.d2;
+const STEP = Object.fromEntries((D2.steps ?? []).map((s) => [s.id, s]));
+const pubShares = D2.published.map((p) => p.share_pct);
+const gapMax = Math.max(...D2.published.map((p) => Math.abs(p.gap_pp)));
+const OU = D2.own_use, OG = D2.off_grid;
+const LADDER_NAME = { pln: "PLN", ipp: "independent producers", ppu: "private utilities", iuptls: "plants for own use" };
+const TYPEW = { bioenergy: "bioenergy", diesel: "diesel", gas: "gas", hydro: "hydro", solar: "solar", steam: "steam plants (any fuel)", biogas: "biogas",
+  biomass_biofuel: "biomass and biofuel", hybrid: "hybrid", micro_hydro: "micro hydro", mini_hydro: "mini hydro", wind: "wind" };
+const byType = (o) => Object.entries(o ?? {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${TYPEW[k] ?? k.replace(/_/g, " ")} ${int(v)}`).join(", ");
+
+// sensitivities, added after the results; they decide nothing
+const CA = N.coal_added_by_province;
+const NICKEL = new Set(N.nickel_province_codes ?? []);
+const nickelNames = CA.filter((r) => NICKEL.has(r.code)).map((r) => r.name);
+const READ = A.coal_added?.readings ?? [];
+const OWN = A.owners;
+const OWNER_ROWS = Object.entries(OWN?.coal_by_owner ?? {}).filter(([, v]) => (v[String(Y0)] ?? 0) + (v[String(YC)] ?? 0) > 0);
+const OWNER_NAME = { PLN: "PLN", "independent producers": "Independent producers (IPP)", "private utilities": "Private utilities (PPU)", "own use (captive)": "Plants for own use (IUPTLS; IO in the 2019 book)" };
+const RBO = A.renewables_by_owner;
+const rboTop = [...(RBO?.provinces ?? [])].sort((a, b) => b.renewable_mw - a.renewable_mw).slice(0, 12);
+const WK = RBO?.west_kalimantan;
+const PS = A.pillars ?? {};
+const SENS = [["A_without_bio", "A"], ["B_without_B3", "B"], ["B_without_B4", "B"]].map(([k, p]) => ({ k, p, s: PS[k] })).filter((x) => x.s);
+
+const CRED = credits(AR.sources, AR.sources.map((s) => s.id));
+const __text = __src.slice(__src.indexOf("\n---", 3));
+const __rendered = [C.map((c) => [c.name, c.rule, c.verdict, c.rules_out]), Object.values(ITEMS).map((d) => d.text), AR.disclosed, AR.sources,
+  D2.published, (D2.steps ?? []).map((s) => s.what), AR.descriptive_registered, L.konawe, S.policy_context?.text, S.new_energy, AR.x1_missing, D1.caution,
+  D1.papua_note, S.no2_versions?.text, P, AR.exposure, FP.map((z) => z.note), TL.map((t) => t.what)];
+const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
 ---
 <html lang="en" data-case="energy" data-theme="dark">
     <head>
@@ -157,341 +224,453 @@ const __glossary = caseGlossaryFor(__src.slice(__src.indexOf("\n---", 3)),
       <article class="col">
         <p class="eyebrow">Energy transition, measured · methods and results</p>
         <h1>{S.question}</h1>
-        <p class="standfirst">We measured where Indonesia's energy transition is happening, province by province, from open
-          statistics and satellite NO2, and tested the measures with {word(S.n_checks)} checks fixed in advance;
-          {" "}{word(passing.length)} passed. From {Y0} to {YC}, {int(N.coal_added_mw)} MW of coal capacity was added{nickelNames.length ? `, ${pc(N.nickel_provinces_share)} of it in ${join(nickelNames)}` : ""},
-          and excess NO2 rose at {of(N.parks_up, N.parks)} nickel parks. {G8.status === "fail"
-            ? "The key caveat: the order of provinces depends on how the three measures are weighed, so no single ranking is reported."
+        <p class="standfirst">We measured where Indonesia's move from coal to clean power is happening, province by province, from
+          open statistics and satellite NO2, and tested the measures with {word(S.n_checks)} checks whose rules and pass marks were
+          committed before any check was run; {word(passing.length)} passed. From {Y0} to {YC}, recorded coal capacity grew by
+          {" "}{int(N.coal_added_mw)} MW net, {pc(N.nickel_provinces_share)} of it in {join(nickelNames)}, and the NO2 over
+          {" "}{of(N.parks_up, N.parks)} nickel parks rose. {G8.status === "fail"
+            ? "The order of provinces depends on how the three scores are weighed, so no single ranking is reported."
             : "The order of provinces held under other weights."}</p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>The methods and results behind the <a href={`${CASE_BASE}/`}>dashboard</a>: three
-            measures for {NP} provinces built from ESDM's capacity statistics, BPS data and satellite NO2 over {SRC.length} coal-burning
-            sources, with {word(S.n_checks)} checks whose pass marks were committed before any data were loaded for analysis.</dd></div>
-          <div><dt>Why it matters</dt><dd>Existing indices score Indonesia as a whole, or score provinces on readiness rather than
-            results. Captive coal at the nickel parks is counted as capacity, but its output is published nowhere; satellite NO2
-            is one of the few open measures of it.</dd></div>
-          <div><dt>What you can use</dt><dd>A source list and an excess-NO2 method that any open satellite archive can rerun, a
-            side-by-side reading of three published renewable shares, and the rules, decisions and commands that reproduce every
-            figure below.</dd></div>
+            scores for each province built from ESDM's capacity statistics, BPS data and satellite NO2 over {SRC.length} coal-burning
+            sources, and {word(S.n_checks)} checks whose rules were committed before any check was run.</dd></div>
+          <div><dt>Why it matters</dt><dd>{L.glance?.why}</dd></div>
+          <div><dt>What you can use</dt><dd>A source list and an excess-NO2 method that any open satellite archive can rerun, the
+            three published renewable shares rebuilt from ESDM's handbook, and the rules, decisions and commands that reproduce
+            every figure below. Terms are explained in the <a href="#glossary">glossary</a> at the end.</dd></div>
         </dl>
-        <p class="byline"><span>{AR.author_line}</span> · <span>checks and pass marks committed in {AR.prereg_commits.map((c, i) => <>{i ? " and " : ""}<code>{c}</code></>)}, before any data were loaded for analysis</span>
-          {" "}· <span>decisions written from {tlabel(decWhen[0])}</span> · <span>code fingerprint <code>{S.freeze.digest.slice(0, 16)}</code>, {tlabel(S.freeze.frozen)}</span></p>
+        <p class="byline"><span>{AR.author_line}</span> · <span>rules committed in {word(TL.length)} steps, {tlabel(TL[0]?.time_utc)} to {tlabel(TL[TL.length - 1]?.time_utc)} (<a href="#prereg">timeline</a>)</span>
+          {" "}· <span>latest fingerprint {S.freeze.digest.slice(0, 16)}, {tlabel(S.freeze.frozen)}</span></p>
 
         <h2 id="abstract">Abstract</h2>
         <p>Indices of Indonesia's energy transition mostly score the country as a whole, and the provincial ones score readiness
-          rather than results. This study measures results in each of the {NP} provinces from data anyone can download:
-          installed capacity by plant type and owner from ESDM's statistics books for {Y0} and {YC}; electricity, population and
-          GDP from BPS; and NO2 measured by TROPOMI over {SRC.length} coal-burning sources, {word(nParks)} of them nickel parks
-          whose coal plants' output is not published. Three measures, clean power built, fossil burning and access, are scored
-          from 0 to 100, with exposure to mining beside them. {Word(passing.length)} of the {word(S.n_checks)} pre-registered
-          checks passed ({passing.map((c) => c.name).join("; ")}). {Word(failing.length)} failed ({failing.map((c) => c.name).join("; ")}),
-          and each failure limits what the pages claim.{unsettled.length ? ` ${Word(unsettled.length)} could not be settled.` : ""}
-          {" "}From {Y0} to {YC}, {int(N.coal_added_mw)} MW of coal capacity was added and {int(N.renewable_added_mw)} MW of
-          renewables{nickelNames.length ? `; ${pc(N.nickel_provinces_share)} of the coal was in ${join(nickelNames)}` : ""}. CELIOS's
-          readiness scores track access (rank correlation {rho(S.d1.rho.C)}) but not clean power built ({rho(S.d1.rho.A)}) or fossil
-          burning ({rho(S.d1.rho.B)}). Counting non-PLN plants raises the renewable share of {S.d2.capacity_year} capacity from
-          {" "}{pc(capS.pln.renewable_share, 1)} to {pc(capS.all.renewable_share, 1)}.</p>
+          rather than results. This study measures results province by province, from data anyone can download: installed capacity by plant
+          type and owner from ESDM's statistics books for {Y0} and {YC}; electricity sold, population and GDP from BPS; and NO2
+          measured by TROPOMI over {SRC.length} coal-burning sources, {word(nParks)} of them nickel industrial parks, whose plants'
+          output ESDM publishes only inside a national total. It covers {PROV}. Three scores, {lc(P.A.name)}, {lc(P.B.name)} and {lc(P.C.name)}, run
+          from 0 for the lowest province to 100 for the highest; mining's share of GDP and coal mine capacity are shown beside them.
+          {" "}{Word(passing.length)} of the {word(S.n_checks)} checks passed ({passing.map((c) => `${c.number}, ${lc(c.name)}`).join("; ")}).
+          {" "}{Word(failing.length)} failed ({failing.map((c) => `${c.number}, ${lc(c.name)}`).join("; ")}), and each failure limits
+          what the pages claim.{unsettled.length ? ` ${Word(unsettled.length)} could not be settled.` : ""} From {Y0} to {YC},
+          recorded coal capacity grew by {int(N.coal_added_mw)} MW net and renewable capacity by {int(N.renewable_added_mw)} MW;
+          {" "}{pc(N.nickel_provinces_share)} of the coal was in {join(nickelNames)}. CELIOS's readiness scores rise with
+          {" "}{lc(P.C.name)} (rank correlation {rho(D1.intervals?.all?.C?.rho)}, 95% interval {ci(D1.intervals?.all?.C?.lo, D1.intervals?.all?.C?.hi)},
+          {" "}{D1.intervals?.all?.C?.n} provinces) and show no clear relation with the other two scores. Rebuilt from ESDM's
+          handbook, the three published renewable shares of electricity, {Math.min(...pubShares)}% to {Math.max(...pubShares)}%,
+          each come back to within {f(gapMax, 1)} percentage points: they count different things.</p>
 
         <h2 id="question">Question</h2>
-        <p><b>{S.question}</b> Not how ready each province is, which CELIOS's indices score, but what has been built, burned and
-          connected. The plan names four strands: clean power built; coal burned, including the captive coal plants that power
-          nickel smelters, which ESDM counts as capacity but whose output nobody reports; people connected; and how much each
-          region depends on fossil revenue. The fourth is measured here only in part, because one of its sources could not be
-          reached (see <a href="#limits">Limits</a>).</p>
+        <p><b>{S.question}</b> Not how ready each province is, which CELIOS's index scores, but what has been built and connected,
+          and where coal grew. The plan names four strands: clean power built; coal power built, including the plants companies
+          build for their own use inside the nickel parks, which ESDM counts as capacity and whose output it publishes only inside a
+          national total; people connected; and how much each region depends on revenue from oil, gas, coal and minerals. The
+          fourth is measured here only in part, because one of its sources could not be reached (see <a href="#limits">Limits</a>).</p>
 
         <h2 id="data">Data</h2>
-        <p>Every input is free to download. Where a source's terms ask for a notice or a credit, it is given here and on each page
-          that shows the data.</p>
+        <p>Every input is free to download. Where a source's terms ask for a notice, a credit or a licence, it is given here and on
+          each page that shows the data.</p>
         <div class="tw"><table class="vals fit">
           <caption>The sources, what each gives, and its terms</caption>
           <thead><tr><th scope="col" class="l">Source</th><th scope="col" class="l">What it gives</th><th scope="col" class="l">Terms</th></tr></thead>
-          <tbody>{AR.sources.map((s) => (<tr><th scope="row" class="l wrap"><a href={s.url}>{s.name}</a></th><td class="l wrap">{s.what}</td><td class="l wrap">{s.terms}</td></tr>))}</tbody>
+          <tbody>{AR.sources.map((s) => (<tr><th scope="row" class="l wrap"><a href={s.url}>{s.name}</a></th><td class="l wrap">{s.what}</td><td class="l wrap">{s.terms}{s.licence_url ? <> (<a href={s.licence_url}>licence</a>)</> : null}</td></tr>))}</tbody>
         </table></div>
         <p class="bps" lang="id">{S.bps_notice}</p>
-        <p>NO2 runs to {S.no2_last_label}. Capacity comes from the {Y0} and {YC} editions of ESDM's statistics book, read from
-          the PDF tables; GDP by industry is for {S.meta.grdp_year}; population is for {PY}.</p>
+        <p>NO2 runs to {S.no2_last_label}. Capacity comes from the {Y0} and {YC} editions of ESDM's statistics book, read from the
+          PDF tables; generation from ESDM's handbook; GDP by industry is for {S.meta.grdp_year}; population is for {PY}.</p>
 
         <h2 id="method">Method</h2>
-        <p>How each layer is computed was fixed in dated decisions before the result it affects, and later corrections are dated
-          amendments. Each is quoted below as written, under the layer it governs; <a href="#fixed">What was fixed, and when</a>
-          {" "}lists them in order.</p>
+        <p>How each layer is computed was fixed in dated decisions, each written before the result it affects, and later changes
+          are dated amendments; times are UTC. Each text is quoted from the record under the layer it governs, and marked where it
+          was edited for readers after it was written. <a href="#fixed">What was fixed, and when</a> lists them in order.</p>
 
         <h3 id="m-no2">Sources and excess NO2</h3>
-        <p>The study's source list has {SRC.length} coal-burning sources: {word(nParks)} nickel parks and {nPlants} plants or groups of
-          plants. Of these, {large.length} are large enough for the first two checks. NO2 is TEMIS's monthly tropospheric column
-          from TROPOMI, in {UNIT}. Excess NO2 is a satellite measurement of how much more NO2 sits over a source than in the ring
-          around it; it is not an estimate of emissions.</p>
-        <ul class="rules">{pick(["D1", "D2", "D3", "D4", "D5"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.id}</b> <span class="when">{tlabel(d.when)}</span> {d.text}</li>)}</ul>
+        <p>The source list has {SRC.length} coal-burning sources: {word(nParks)} nickel industrial parks and {nPlants} plants or groups
+          of plants. Of these, {large.length}, of {LARGE} MW or more and running in {RAN}, are the large sources of checks 1 and 2.
+          NO2 is TEMIS's monthly tropospheric column from TROPOMI, in {UNIT}. Excess NO2 is how much more NO2 the satellite measured
+          over a source than over the ring of countryside around it: a measurement of the air, not an estimate of anyone's
+          emissions. Climate TRACE's register gives each plant's location, fuels, capacity and owners; its modelled output is used
+          only to tell whether a plant ran in {RAN}, never as evidence.</p>
+        <ul class="rules">{pick(["D1", "D2", "D3", "D4", "D5"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.edited ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
 
         <h3 id="m-lights">Night lights</h3>
         <p>Night lights come from openstudy's night-lights case, which processes NASA's Black Marble product by regency with gas
           flares masked. They enter one check only, as a candidate stand-in for electricity use.</p>
-        <ul class="rules">{pick(["D6", "D7", "A1", "A6", "A7"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.id}</b> <span class="when">{tlabel(d.when)}{d.replaces ? ` · replaces ${d.replaces}` : ""}</span> {d.text}</li>)}</ul>
+        <ul class="rules">{pick(["D6", "D7", "A1", "A6", "A7"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.replaces ? ` · replaces ${d.replaces}` : ""}{d.edited ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
 
         <h3 id="m-flares">Gas flaring</h3>
-        <ul class="rules">{pick(["D11"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.id}</b> <span class="when">{tlabel(d.when)}</span> {d.text}</li>)}</ul>
+        <ul class="rules">{pick(["D11"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.edited ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
 
         <h3 id="m-solar">Solar farms</h3>
-        <ul class="rules">{pick(["D8", "A3", "D16"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.id}</b> <span class="when">{tlabel(d.when)}{d.replaces ? ` · replaces ${d.replaces}` : ""}</span> {d.text}</li>)}</ul>
+        <ul class="rules">{pick(["D8", "A3", "A8", "D16"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.replaces ? ` · replaces ${d.replaces}` : ""}{d.edited ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
 
         <h3 id="m-mines">Mines</h3>
-        <p>The mine layer is descriptive: no check or index value uses it. It ends in {lastPeriod}.</p>
-        <ul class="rules">{pick(["D17"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.id}</b> <span class="when">{tlabel(d.when)}</span> {d.text}</li>)}</ul>
+        <p>The mine layer is descriptive: no check or score uses it. It ends in {lastPeriod}. A footprint outside the permit areas on
+          ESDM's current map may predate them or lie between them; it does not show mining without a permit.</p>
+        <ul class="rules">{pick(["D17"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.edited ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
         <div class="tw"><table class="vals">
-          <caption>Mine footprint disturbed and reclaimed in Indonesia, by commodity of the permit area it overlaps (km²)</caption>
-          <thead><tr><th scope="col">Commodity</th><th scope="col">Disturbed, {periods[0].slice(0, 4)} to {lastPeriod}</th><th scope="col">Reclaimed, same years</th><th scope="col">Disturbed in {lastPeriod}</th><th scope="col">Reclaimed in {lastPeriod}</th></tr></thead>
-          <tbody>{mineRows.map((r) => (<tr><th scope="row" class="l">{r.c}</th><td>{num(r.dmg, 1)}</td><td>{num(r.rec, 1)}</td><td>{num(r.dmgLast, 1)}</td><td>{num(r.recLast, 1)}</td></tr>))}</tbody>
+          <caption>Mine footprint disturbed and reclaimed in Indonesia, by the permit area it overlaps (km²)</caption>
+          <thead><tr><th scope="col">Permit area</th><th scope="col">Disturbed, {periods[0]?.slice(0, 4)} to {lastPeriod}</th><th scope="col">Reclaimed, same years</th><th scope="col">Disturbed in {lastPeriod}</th><th scope="col">Reclaimed in {lastPeriod}</th></tr></thead>
+          <tbody>{mineRows.map((r) => (<tr><th scope="row" class="l wrap">{r.name}</th><td>{num(r.dmg, 1)}</td><td>{num(r.rec, 1)}</td><td>{num(r.dmgLast, 1)}</td><td>{num(r.recLast, 1)}</td></tr>))}</tbody>
         </table></div>
+        <p class="src">Source: <a href={SRCS.xu?.url}>{SRCS.xu?.name}</a> ({SRCS.xu?.terms}{SRCS.xu?.licence_url ? <>, <a href={SRCS.xu.licence_url}>licence</a></> : null}).</p>
 
-        <h3 id="m-provinces">Provinces and plant types</h3>
-        <p>ESDM's books list capacity by owner: PLN's plants, and non-PLN plants, which include independent producers and the
-          captive plants that hold a licence to generate for their own use (IUPTLS).</p>
-        <ul class="rules">{pick(["D12", "A4", "D13", "D15"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.id}</b> <span class="when">{tlabel(d.when)}{d.replaces ? ` · replaces ${d.replaces}` : ""}</span> {d.text}</li>)}</ul>
+        <h3 id="m-provinces">Provinces, owners and plant types</h3>
+        <p>ESDM's books list capacity by owner group: PLN, the state company; independent producers (IPP), which sell to PLN;
+          private utilities (PPU), which run their own areas of supply; and plants companies hold for their own use (IUPTLS in the
+          {" "}{YC} book, IO in the {Y0} book), what Indonesia's electricity plans call captive power: power that industrial and
+          commercial customers generate themselves. "Non-PLN" covers the last three. A steam plant (PLTU) may burn any fuel, and
+          gasified coal (PLTGB) is what ESDM counts as new energy. The {YC} book's capacity includes idle plants still on the asset
+          books.</p>
+        <ul class="rules">{pick(["D12", "A4", "D13", "D15"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.replaces ? ` · replaces ${d.replaces}` : ""}{d.edited ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
 
-        <h3 id="m-index">The three measures and their scaling</h3>
-        <p>Each measure averages its indicators with equal weights after each indicator is scaled across the {NP} provinces.
-          Fossil burning counts against a province: there, higher means more coal and gas burned. Exposure keeps its own units
-          (a share of GDP, million tonnes a year), is shown beside the measures and never enters them. {complete ? "Every province has every indicator." : "A province missing an indicator is scored on the rest, and the count is shown."}</p>
+        <h3 id="m-index">The three scores and their scaling</h3>
+        <p>Each indicator is scaled across the {NP} provinces from 0 (the lowest province) to 100 (the highest) after its extremes
+          are capped, and each score averages its indicators with equal weights. A score places a province among the others; it is
+          not an absolute level. {complete ? "Every province has every indicator." : "A province missing an indicator is scored on the rest, and the count is shown."}
+          {" "}{cap(lc(P.B.name))} holds coal capacity and gas flared at oil and gas fields, not gas or diesel power; its flaring
+          indicator is a total volume, not a figure per person. Exposure keeps its own units, is shown beside the scores and never
+          enters them.</p>
         <div class="tw"><table class="vals fit">
-          <caption>The indicators, by measure</caption>
-          <thead><tr><th scope="col">Code</th><th scope="col" class="l">Measure</th><th scope="col" class="l">Indicator</th><th scope="col" class="l">Unit</th></tr></thead>
+          <caption>The indicators, by score</caption>
+          <thead><tr><th scope="col">Code</th><th scope="col" class="l">Score</th><th scope="col" class="l">Indicator</th><th scope="col" class="l">Unit</th></tr></thead>
           <tbody>
-            {IND.map((c) => (<tr><th scope="row" class="l">{c}</th><td class="l">{PILLARS[INDICATORS[c]?.pillar]?.name}</td><td class="l wrap">{indName(c)}</td><td class="l">{INDICATORS[c]?.unit}</td></tr>))}
-            {Object.entries(EXPOSURE).map(([c, e]) => (<tr><th scope="row" class="l">{c}</th><td class="l">Exposure</td><td class="l wrap">{e.name}{c === "X1" && !S.meta.x1_included ? " (not available)" : ""}</td><td class="l">{e.pct ? "share" : e.unit ?? ""}</td></tr>))}
+            {IND.map((c) => (<tr><th scope="row" class="l">{c}</th><td class="l">{P[pillarOf(c)]?.name}</td><td class="l wrap">{m3(P[pillarOf(c)]?.indicators?.[c])}</td><td class="l wrap">{m3(unit(AR.units?.[c] ?? ""))}</td></tr>))}
+            {Object.entries(AR.exposure ?? {}).map(([c, e]) => (<tr><th scope="row" class="l">{c}</th><td class="l">Exposure</td><td class="l wrap">{e}{c === "X1" && !S.meta.x1_included ? " (not available)" : ""}</td><td class="l wrap">{AR.units?.[c] ?? ""}</td></tr>))}
           </tbody>
         </table></div>
-        <ul class="rules">{pick(["D9", "A5", "D14", "D10", "A2"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.id}</b> <span class="when">{tlabel(d.when)}{d.replaces ? ` · replaces ${d.replaces}` : ""}</span> {d.text}</li>)}</ul>
-        <p>Under the first of the alternatives, the weights from principal components are {pc(W8pca.A)} for clean power built,
-          {" "}{pc(W8pca.C)} for access and {pc(W8pca.notB)} for 100 minus fossil burning.</p>
+        <ul class="rules">{pick(["D9", "A5", "D14", "D10", "A2"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.replaces ? ` · replaces ${d.replaces}` : ""}{d.edited ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
+        <p>Three properties of the registered method matter for reading the scores. Households with electricity (C1) sit near the
+          top in most provinces ({c1top} of {NP} report 99.99% or more), so the scaling stretches small gaps: {c1lo?.name}, at
+          {" "}{f(c1lo?.indicators?.C1, 2)}%, is the lowest. The renewable share (A2) compares a province's own plants, while provinces
+          on a regional grid draw most of their power from plants elsewhere; in small provinces it rests on a few megawatts
+          {a2Note}.{b3Note}{sharedNote}</p>
         <details class="data"><summary>Every indicator for every province, as a table</summary>
           <div class="tw"><table class="vals">
             <caption>Indicators before scaling, by province, west to east</caption>
             <thead><tr><th scope="col">Province</th>{IND.map((c) => <th scope="col">{c}</th>)}<th scope="col">X2</th><th scope="col">X3</th></tr></thead>
-            <tbody>{WEST.map((p) => (<tr><th scope="row" class="l">{p.name}</th>{IND.map((c) => <td>{indFmt(c, p.indicators[c])}</td>)}<td>{pc(p.exposure.X2, 1)}</td><td>{f(p.exposure.X3, 0)}</td></tr>))}</tbody>
+            <tbody>{WEST.map((p) => (<tr><th scope="row" class="l">{p.name}{flag(p.code)}</th>{IND.map((c) => <td>{indFmt(c, p.indicators[c])}</td>)}<td>{pc(p.exposure.X2, 1)}</td><td>{f(p.exposure.X3, 0)}</td></tr>))}</tbody>
           </table></div>
           <p class="tw-hint">Scroll the table sideways for more columns.</p>
+          <p class="small">† Southeast Sulawesi: see the note under <a href="#limits">Limits</a>.</p>
           <p class="bps" lang="id">{S.bps_notice}</p>
         </details>
-        <details class="data"><summary>The three measures for every province, as a table</summary>
+        <details class="data"><summary>The three scores for every province, as a table</summary>
           <div class="tw"><table class="vals">
-            <caption>The three measures (0–100), by province, west to east; no overall score is shown</caption>
-            <thead><tr><th scope="col">Province</th><th scope="col">Clean power built</th><th scope="col">Fossil burning</th><th scope="col">Access</th></tr></thead>
-            <tbody>{WEST.map((p) => (<tr><th scope="row" class="l">{p.name}</th><td>{f(p.pillars.A, 1)}</td><td>{f(p.pillars.B, 1)}</td><td>{f(p.pillars.C, 1)}</td></tr>))}</tbody>
+            <caption>The three scores (0 to 100), by province, west to east; no overall score is shown</caption>
+            <thead><tr><th scope="col">Province</th>{["A", "B", "C"].map((k) => <th scope="col">{P[k].name}</th>)}</tr></thead>
+            <tbody>{WEST.map((p) => (<tr><th scope="row" class="l">{p.name}{flag(p.code)}</th><td>{f(p.pillars.A, 1)}</td><td>{f(p.pillars.B, 1)}</td><td>{f(p.pillars.C, 1)}</td></tr>))}</tbody>
           </table></div>
         </details>
 
         <h2 id="prereg">The rules as registered</h2>
-        <p>These are the {word(AR.rules_registered.length)} checks as the code runs them, written from the plan committed in
-          {" "}{AR.prereg_commits.map((c, i) => <>{i ? " and " : ""}<code>{c}</code></>)} before any data were loaded for analysis,
-          with each pass mark as the code reads it. The sentence that reports each outcome was fixed at the same time.</p>
+        <p>The rules were committed in {word(TL.length)} steps. The plan holds the {word(AR.rules_registered.length)} checks and their
+          main pass marks; the minimums of months, sources and matches, and when a check is inconclusive or not testable, came with
+          the code's reading of the checks; the sentence that reports every outcome came last. All {word(TL.length)} came before the
+          first fingerprint, {tlabel(firstFP?.frozen)}: "{firstFP?.note}"</p>
+        <div class="tw"><table class="vals fit">
+          <caption>When each part of the rules was committed (UTC)</caption>
+          <thead><tr><th scope="col" class="l">Commit</th><th scope="col" class="l">Committed</th><th scope="col" class="l">What it fixed</th></tr></thead>
+          <tbody>{TL.map((t) => (<tr><th scope="row" class="l mono">{t.commit}</th><td class="l">{tlabel(t.time_utc)}</td><td class="l wrap">{t.what}</td></tr>))}</tbody>
+        </table></div>
+        <p>Each rule below is the text as the code runs it, with its pass marks as the code reads them. A rank correlation
+          (Spearman's rho) runs from −1 to 1: 1 means two lists put things in the same order, 0 means no link.</p>
         {AR.rules_registered.map((r) => (
           <div class="reg">
-            <p class="regname"><b>{r.id}</b> {r.name}</p>
+            <p class="regname"><b>Check {r.number}</b> {r.name}</p>
             <pre class="quote">{r.rule}</pre>
-            <p class="small">Pass marks as the code reads them: {Object.entries(r.threshold ?? {}).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}`).join("; ")}.</p>
+            <p class="small">Pass marks as the code reads them: {Object.entries(r.threshold ?? {}).map(([k, v]) => `${KEYW[k] ?? k.replace(/_/g, " ")} ${v}`).join("; ")}.</p>
           </div>
         ))}
         <p>Two descriptive comparisons were registered with no pass mark; they decide nothing.</p>
         <ul>{Object.entries(AR.descriptive_registered ?? {}).map(([k, v]) => <li><b>{k}</b> {v}</li>)}</ul>
 
         <h2 id="results">Results, check by check</h2>
-        <p><b>{Word(passing.length)} of {word(S.n_checks)} checks passed and {word(failing.length)} failed.</b> Each verdict
-          below is the sentence fixed before the checks ran, filled with the result.</p>
+        <p><b>{Word(passing.length)} of {word(S.n_checks)} checks passed and {word(failing.length)} failed.</b> Each verdict below is
+          the sentence fixed before the checks ran, filled with the result, followed by what the check needed and found. Lines
+          marked "after the results" were added once the results were known; they decide nothing.</p>
 
-        <section class="check" id="g-t1">
-          <h3>{G1.id} · {G1.name} <Pill status={G1.status} words={W8(G1)} /></h3>
-          <blockquote class="rule"><p>{G1.rule}</p></blockquote>
-          <p class="finding">{G1.verdict}</p>
-          <div class="tw"><table class="vals">
-            <caption>The {large.length} large sources: months with data, and mean NO2 over the source divided by the ring's</caption>
-            <thead><tr><th scope="col">Source</th><th scope="col" class="l">Kind</th><th scope="col">MW</th><th scope="col">Months</th><th scope="col">Source ÷ ring</th><th scope="col" class="l">Seen</th></tr></thead>
-            <tbody>{large.map((s) => (<tr><th scope="row" class="l wrap">{s.name}</th><td class="l">{KIND[s.kind] ?? s.kind}</td><td>{int(s.capacity_mw)}</td><td>{s.n_months}</td><td>{f(s.ratio, 2)}</td><td class="l">{s.seen ? "yes" : "no"}</td></tr>))}</tbody>
-          </table></div>
-        </section>
+        {C.map((c) => (
+          <section class="check" id={`check-${c.number}`}>
+            <h3>Check {c.number} · {c.name} <Pill status={c.status} words={W8(c)} /></h3>
+            <blockquote class="rule"><p>{c.rule}</p></blockquote>
+            <p class="finding">{c.verdict}</p>
+            <p class="pm">Needed: {needed(c, TH(c.id))}. Found: {found(c)}.</p>
+            {c.rules_out && <p class="small"><b>What this rules out.</b> {c.rules_out}</p>}
+            {context(c, S, CTX).map((t) => <p class="after"><span class="tag">After the results</span> {t}</p>)}
 
-        <section class="check" id="g-t2">
-          <h3>{G2.id} · {G2.name} <Pill status={G2.status} words={W8(G2)} /></h3>
-          <blockquote class="rule"><p>{G2.rule}</p></blockquote>
-          <p class="finding">{G2.verdict}</p>
-          <ul class="legend" aria-label="Key"><li><i class="k-ring"></i>nickel park</li><li><i class="k-dot"></i>other coal-burning plant</li></ul>
-          <div class="chartbox"><div class="cw"><Fragment set:html={g2W} /></div><div class="cn"><Fragment set:html={g2N} /></div></div>
-          <details class="data"><summary>The pairs, as a table</summary>
-            <div class="tw"><table class="vals">
-              <caption>Capacity in the register and excess NO2, mean {g2Period} ({UNIT})</caption>
-              <thead><tr><th scope="col">Source</th><th scope="col">MW</th><th scope="col">Excess NO2</th></tr></thead>
-              <tbody>{G2.numbers.pairs.map((p) => (<tr><th scope="row" class="l wrap">{SRCBY[p.source_id]?.name ?? p.source_id}</th><td>{int(p.capacity_mw)}</td><td>{int(p.excess)}</td></tr>))}</tbody>
-            </table></div>
-          </details>
-        </section>
+            {c.id === "G-T1" && (
+              <Fragment>
+                <div class="tw"><table class="vals">
+                  <caption>The {large.length} large sources: kind, fuels, months with data, and mean NO2 over the source divided by its ring's</caption>
+                  <thead><tr><th scope="col">Source</th><th scope="col" class="l">Kind</th><th scope="col" class="l">Fuels</th><th scope="col">MW</th><th scope="col">Months</th><th scope="col">Source ÷ ring</th><th scope="col" class="l">Seen</th></tr></thead>
+                  <tbody>{large.map((s) => (<tr><th scope="row" class="l wrap">{s.name}</th><td class="l">{KIND[s.kind] ?? s.kind}</td><td class="l">{fuels(SRCBY[s.source_id])}</td><td>{int(s.capacity_mw)}</td><td>{s.n_months}</td><td>{f(s.ratio, 2)}</td><td class="l">{s.seen ? "yes" : "no"}</td></tr>))}</tbody>
+                </table></div>
+                {N1 && <div class="tw"><table class="vals">
+                  <caption>After the results: the same ratio at {N1.points} land points far from any plant or listed source, and at the {N1.sources_3x3.n} sources, with the registered 3×3 maximum and with the centre cell alone</caption>
+                  <thead><tr><th scope="col">Where</th><th scope="col">Median</th><th scope="col">10th percentile</th><th scope="col">90th percentile</th><th scope="col">Lowest</th><th scope="col">Share at {f(N1.pass_mark, 2)} or more</th></tr></thead>
+                  <tbody>{[["Land far from sources, 3×3 maximum", N1.null_3x3], ["Land far from sources, centre cell", N1.null_centre], ["The sources, 3×3 maximum", N1.sources_3x3], ["The sources, centre cell", N1.sources_centre]].map(([w, d]) => (<tr><th scope="row" class="l">{w}</th><td>{f(d.median, 2)}</td><td>{f(d.p10, 2)}</td><td>{f(d.p90, 2)}</td><td>{f(d.min, 2)}</td><td>{pc(d.share_at_least_mark)}</td></tr>))}</tbody>
+                </table></div>}
+              </Fragment>
+            )}
 
-        <section class="check" id="g-t3">
-          <h3>{G3.id} · {G3.name} <Pill status={G3.status} words={W8(G3)} /></h3>
-          <blockquote class="rule"><p>{G3.rule}</p></blockquote>
-          <p class="finding">{G3.verdict}</p>
-          {g3all && <p class="small">Beside it, deciding nothing: with this study's excess computed at all {g3all.n} of CREA's own
-            coordinates instead of at matched sources, the rank correlation is {rho(g3all.rho)}.</p>}
-          <div class="tw"><table class="vals">
-            <caption>Matched sources: CREA's rank and NOx estimate, this study's excess NO2 (mean {g3Period}, {UNIT}) and the distance between the two locations</caption>
-            <thead><tr><th scope="col">Source</th><th scope="col">CREA rank</th><th scope="col">CREA, kt NOx a year</th><th scope="col">Excess NO2</th><th scope="col">km apart</th></tr></thead>
-            <tbody>{[...G3.numbers.pairs].sort((a, b) => a.crea_rank - b.crea_rank).map((p) => (<tr><th scope="row" class="l wrap">{SRCBY[p.source_id]?.name ?? p.source_id}</th><td>{p.crea_rank}</td><td>{f(p.crea_nox_kt, 1)}</td><td>{int(p.our_excess)}</td><td>{f(p.km, 2)}</td></tr>))}</tbody>
-          </table></div>
-        </section>
+            {c.id === "G-T2" && (
+              <Fragment>
+                <ul class="legend" aria-label="Key"><li><i class="k-ring"></i>{KIND.park}</li><li><i class="k-dot"></i>{KIND.plant}</li></ul>
+                <div class="chartbox"><div class="cw"><Fragment set:html={g2W} /></div><div class="cn"><Fragment set:html={g2N} /></div></div>
+                <p class="src">Sources: <a href={SRCS.temis?.url}>KNMI/TEMIS</a> ({lc(SRCS.temis?.terms)}); capacity from <a href={SRCS.climatetrace?.url}>Climate TRACE</a> ({SRCS.climatetrace?.terms}).</p>
+                <details class="data"><summary>The pairs and their rings, as a table</summary>
+                  <div class="tw"><table class="vals">
+                    <caption>Capacity in the register, and NO2 over each source and its ring, mean {g2Period} ({UNIT})</caption>
+                    <thead><tr><th scope="col">Source</th><th scope="col" class="l">On Java</th><th scope="col">MW</th><th scope="col">Over the source</th><th scope="col">Ring</th><th scope="col">Excess</th></tr></thead>
+                    <tbody>{(RINGS.length ? RINGS : G2.numbers.pairs).map((p) => (<tr><th scope="row" class="l wrap">{SRCBY[p.source_id]?.name ?? p.name ?? p.source_id}</th><td class="l">{p.java == null ? "—" : p.java ? "yes" : "no"}</td><td>{int(p.capacity_mw)}</td><td>{p.source != null ? int(p.source) : "—"}</td><td>{p.ring != null ? int(p.ring) : "—"}</td><td>{int(p.excess)}</td></tr>))}</tbody>
+                  </table></div>
+                </details>
+              </Fragment>
+            )}
 
-        <section class="check" id="g-t4">
-          <h3>{G4.id} · {G4.name} <Pill status={G4.status} words={W8(G4)} /></h3>
-          <blockquote class="rule"><p>{G4.rule}</p></blockquote>
-          <p class="finding">{G4.verdict}</p>
-          <div class="tw"><table class="vals">
-            <caption>Excess NO2 over each nickel park, annual mean ({UNIT}), with the months that counted in each year</caption>
-            <thead><tr><th scope="col">Park</th><th scope="col">{g4Years[1] ?? Y0}</th><th scope="col">Months</th><th scope="col">{g4Years[0] ?? "Later year"}</th><th scope="col">Months</th><th scope="col" class="l">Higher</th></tr></thead>
-            <tbody>{G4.numbers.parks.map((p) => (<tr><th scope="row" class="l">{p.name}</th><td>{int(p.excess_2019)}</td><td>{p.months_2019}</td><td>{int(p.excess_2025)}</td><td>{p.months_2025}</td><td class="l">{p.higher ? "yes" : "no"}</td></tr>))}</tbody>
-          </table></div>
-        </section>
+            {c.id === "G-T3" && (
+              <Fragment>
+                {g3all && <p class="small"><span class="tag">After the results</span> With this study's excess computed at all {g3all.n} of CREA's own
+                  coordinates instead of at matched sources, the rank correlation is {rho(g3all.rho)}.</p>}
+                <div class="tw"><table class="vals">
+                  <caption>The places in both lists: CREA's place and the emitters it names there, its rank and NOx estimate, and the excess NO2 over the nearest source in this study (mean {g3Period}, {UNIT}). Each of CREA's estimates covers every emitter at its place.</caption>
+                  <thead><tr><th scope="col">CREA's place</th><th scope="col" class="l">Emitters CREA names</th><th scope="col">CREA's rank</th><th scope="col">CREA, kt NOx a year</th><th scope="col" class="l">Source in this study</th><th scope="col">Excess NO2</th><th scope="col">km apart</th></tr></thead>
+                  <tbody>{PLACES.map((p) => (<tr><th scope="row" class="l wrap">{p.place}</th><td class="l wrap">{p.key_emitters}</td><td>{p.crea_rank}</td><td>{f(p.crea_nox_kt, 1)}</td><td class="l wrap">{p.source_name}</td><td>{int(p.our_excess)}</td><td>{f(p.km, 1)}</td></tr>))}</tbody>
+                </table></div>
+                <p class="src">Sources: <a href={SRCS.crea?.url}>{SRCS.crea?.name}</a>; <a href={SRCS.temis?.url}>KNMI/TEMIS</a> ({lc(SRCS.temis?.terms)}).</p>
+              </Fragment>
+            )}
 
-        <section class="check" id="g-t5">
-          <h3>{G5.id} · {G5.name} <Pill status={G5.status} words={W8(G5)} /></h3>
-          <blockquote class="rule"><p>{G5.rule}</p></blockquote>
-          <p class="finding">{G5.verdict}</p>
-          {G5.rules_out && <p class="small"><b>What this rules out.</b> {G5.rules_out}</p>}
-          <div class="tw"><table class="vals">
-            <caption>Excess NO2 over Suralaya in three Septembers ({UNIT})</caption>
-            <thead><tr><th scope="col">Month</th><th scope="col">Excess NO2</th></tr></thead>
-            <tbody>{g5x.map(([m, v]) => (<tr><th scope="row" class="l">{mlabel(m)}</th><td>{f(v, 1)}</td></tr>))}</tbody>
-          </table></div>
-          <p class="small">The change against the mean of the Septembers either side was {G5.numbers.change != null ? `${G5.numbers.change < 0 ? "−" : "+"}${pc(Math.abs(G5.numbers.change), 1)}` : "—"}{g5drop != null ? `; the pass mark was a fall of ${pc(g5drop)} or more` : ""}.</p>
-        </section>
+            {c.id === "G-T4" && (
+              <div class="tw"><table class="vals">
+                <caption>Excess NO2 over each nickel park, annual mean ({UNIT}), with the months that counted in each year. NO2 over a park comes from its power plants and smelters together.</caption>
+                <thead><tr><th scope="col">Park</th><th scope="col">{Y0}</th><th scope="col">Months</th><th scope="col">{ruleFig(G4.rule, /higher in (\d{4}) than/) ?? "Later year"}</th><th scope="col">Months</th><th scope="col" class="l">Higher</th></tr></thead>
+                <tbody>{G4.numbers.parks.map((p) => (<tr><th scope="row" class="l">{p.name}{flag(SRCBY[p.park_id]?.province)}</th><td>{int(p.excess_2019)}</td><td>{p.months_2019}</td><td>{int(p.excess_2025)}</td><td>{p.months_2025}</td><td class="l">{p.higher ? "yes" : "no"}</td></tr>))}</tbody>
+              </table></div>
+            )}
 
-        <section class="check" id="g-t6">
-          <h3>{G6.id} · {G6.name} <Pill status={G6.status} words={W8(G6)} /></h3>
-          <blockquote class="rule"><p>{G6.rule}</p></blockquote>
-          <p class="finding">{G6.verdict}</p>
-          {G6.rules_out && <p class="small"><b>What this rules out.</b> {G6.rules_out}</p>}
-          <ul class="legend" aria-label="Key"><li><i class="k-dot-C"></i>rank correlation in the year</li><li><i class="k-ref"></i>pass mark</li></ul>
-          <div class="chartbox"><div class="cw"><Fragment set:html={g6W} /></div><div class="cn"><Fragment set:html={g6N} /></div></div>
-          <div class="tw"><table class="vals">
-            <caption>Rank correlation across the provinces between night lights and electricity distributed</caption>
-            <thead><tr><th scope="col">Year</th><th scope="col">Provinces</th><th scope="col">Rank correlation</th></tr></thead>
-            <tbody>
-              {Object.entries(G6.numbers.levels).map(([y, v]) => (<tr><th scope="row" class="l">{y}</th><td>{v.n}</td><td>{rho(v.rho)}</td></tr>))}
-              <tr><th scope="row" class="l">Growth, {G6.numbers.years?.[0]} to {G6.numbers.years?.[G6.numbers.years.length - 1]}</th><td>{G6.numbers.growth_n}</td><td>{rho(G6.numbers.growth_rho)}</td></tr>
-            </tbody>
-          </table></div>
-          <p class="small">The years are those for which BPS publishes electricity distributed by province. The growth pass mark
-            was {rho(g6th.rho_growth)}.</p>
-          <p class="bps" lang="id">{S.bps_notice}</p>
-        </section>
+            {c.id === "G-T5" && (
+              <Fragment>
+                {sur && <p class="small">Suralaya, in {sur.province_name}, is the largest coal complex in the source list ({int(sur.mw)} MW). The
+                  cut tested: {S.suralaya?.cut}, from <a href={SRCS.suralaya?.url}>{SRCS.suralaya?.name}</a>.</p>}
+                <div class="tw"><table class="vals">
+                  <caption>Excess NO2 over Suralaya in three Septembers ({UNIT})</caption>
+                  <thead><tr><th scope="col">Month</th><th scope="col">Excess NO2</th></tr></thead>
+                  <tbody>{g5x.map(([m, v]) => (<tr><th scope="row" class="l">{mlabel(m)}</th><td>{f(v, 1)}</td></tr>))}</tbody>
+                </table></div>
+              </Fragment>
+            )}
 
-        <section class="check" id="g-t7">
-          <h3>{G7.id} · {G7.name} <Pill status={G7.status} words={W8(G7)} /></h3>
-          <blockquote class="rule"><p>{G7.rule}</p></blockquote>
-          <p class="finding">{G7.verdict}</p>
-          <div class="tw"><table class="vals fit">
-            <caption>Known solar farms and the nearest of TZ-SAM's {int(G7.numbers.tzsam_polygons)} polygons in Indonesia</caption>
-            <thead><tr><th scope="col">Solar farm</th><th scope="col">MW</th><th scope="col" class="l">Listed by</th><th scope="col">Nearest polygon, km</th><th scope="col" class="l">Found</th></tr></thead>
-            <tbody>{G7.numbers.plants.map((p) => (<tr><th scope="row" class="l">{p.name}</th><td>{f(p.mw, p.mw % 1 ? 1 : 0)}</td><td class="l">{p.source}</td><td>{f(p.nearest_km, 2)}</td><td class="l">{p.found ? "yes" : "no"}</td></tr>))}</tbody>
-          </table></div>
-        </section>
+            {c.id === "G-T6" && (
+              <Fragment>
+                <ul class="legend" aria-label="Key"><li><i class="k-dot-C"></i>rank correlation in the year</li><li><i class="k-ref"></i>pass mark</li></ul>
+                <div class="chartbox"><div class="cw"><Fragment set:html={g6W} /></div><div class="cn"><Fragment set:html={g6N} /></div></div>
+                <p class="src">Sources: <a href={SRCS.blackmarble?.url}>NASA Black Marble</a>; <a href={SRCS.bps?.url}>BPS</a>.</p>
+                <div class="tw"><table class="vals">
+                  <caption>Rank correlation across the provinces between night lights and electricity distributed</caption>
+                  <thead><tr><th scope="col">Year</th><th scope="col">Provinces</th><th scope="col">Rank correlation</th></tr></thead>
+                  <tbody>
+                    {Object.entries(G6.numbers.levels).map(([y, v]) => (<tr><th scope="row" class="l">{y}</th><td>{v.n}</td><td>{rho(v.rho)}</td></tr>))}
+                    <tr><th scope="row" class="l">Growth, {g6years[0]} to {g6years[g6years.length - 1]}</th><td>{G6.numbers.growth_n}</td><td>{rho(G6.numbers.growth_rho)}</td></tr>
+                  </tbody>
+                </table></div>
+                <p class="small">The years are those for which BPS publishes electricity distributed by province.</p>
+                <p class="bps" lang="id">{S.bps_notice}</p>
+              </Fragment>
+            )}
 
-        <section class="check" id="g-t8">
-          <h3>{G8.id} · {G8.name} <Pill status={G8.status} words={W8(G8)} /></h3>
-          <blockquote class="rule"><p>{G8.rule}</p></blockquote>
-          <p class="finding">{G8.verdict}</p>
-          {G8.rules_out && <p class="small"><b>What this rules out.</b> {G8.rules_out}</p>}
-          <ul class="legend" aria-label="Key"><li><i class="k-X"></i>rank correlation with the equal-weight order</li><li><i class="k-ref"></i>pass mark</li></ul>
-          <div class="chartbox"><div class="cw"><Fragment set:html={g8W} /></div><div class="cn"><Fragment set:html={g8N} /></div></div>
-          <div class="tw"><table class="vals">
-            <caption>Rank correlation between the equal-weight order of the {G8.numbers.n_provinces} provinces and each alternative</caption>
-            <thead><tr><th scope="col">Alternative</th><th scope="col">Rank correlation</th></tr></thead>
-            <tbody>{Object.entries(G8.numbers.rho).map(([k, v]) => (<tr class={k === G8.numbers.weakest ? "emph" : ""}><th scope="row" class="l">{ALTERNATIVE[k] ?? k}</th><td>{rho(v)}</td></tr>))}</tbody>
-          </table></div>
-          <p class="small">The equal-weight order itself is not shown, on this page or any other.</p>
-        </section>
+            {c.id === "G-T7" && (
+              <Fragment>
+                <div class="tw"><table class="vals fit">
+                  <caption>Known solar farms and the nearest of TZ-SAM's {int(G7.numbers.tzsam_polygons)} polygons in Indonesia</caption>
+                  <thead><tr><th scope="col">Solar farm</th><th scope="col">MW</th><th scope="col" class="l">Listed by</th><th scope="col">Nearest polygon, km</th><th scope="col" class="l">Found</th></tr></thead>
+                  <tbody>{G7.numbers.plants.map((p) => (<tr><th scope="row" class="l">{p.name}</th><td>{f(p.mw, p.mw % 1 ? 1 : 0)}</td><td class="l">{p.source}</td><td>{f(p.nearest_km, 2)}</td><td class="l">{p.found ? "yes" : "no"}</td></tr>))}</tbody>
+                </table></div>
+                <p class="src">Sources: <a href={SRCS.tzsam?.url}>{SRCS.tzsam?.name}</a> ({SRCS.tzsam?.terms}{SRCS.tzsam?.licence_url ? <>, <a href={SRCS.tzsam.licence_url}>licence</a></> : null}); <a href={SRCS.geoportal?.url}>ESDM One Map geoportal</a>; Cirata's location from <a href={SRCS.osm?.url}>OpenStreetMap</a> ({SRCS.osm?.terms}).</p>
+              </Fragment>
+            )}
+
+            {c.id === "G-T8" && (
+              <Fragment>
+                <ul class="legend" aria-label="Key"><li><i class="k-X"></i>rank correlation with the equal-weight order</li><li><i class="k-B"></i>the weakest</li><li><i class="k-ref"></i>pass mark</li></ul>
+                <div class="chartbox"><div class="cw"><Fragment set:html={g8W} /></div><div class="cn"><Fragment set:html={g8N} /></div></div>
+                <div class="tw"><table class="vals">
+                  <caption>Rank correlation between the equal-weight order of the {G8.numbers.n_provinces} provinces and each alternative</caption>
+                  <thead><tr><th scope="col">Alternative</th><th scope="col">Rank correlation</th></tr></thead>
+                  <tbody>{Object.entries(G8.numbers.rho).map(([k, v]) => (<tr class={k === G8.numbers.weakest ? "emph" : ""}><th scope="row" class="l">{cap(altName(k, P))}</th><td>{rho(v)}</td></tr>))}</tbody>
+                </table></div>
+                <p class="small">The equal-weight order itself is not shown, on this page or any other.</p>
+              </Fragment>
+            )}
+          </section>
+        ))}
 
         <h2 id="descriptive">Descriptive comparisons</h2>
         <h3 id="d-1">D-1 · Readiness against results</h3>
-        <p>CELIOS's provincial readiness scores, set beside the three measures across {S.d1.n} provinces. Readiness tracks access
-          and not the other two. The comparison is registered for the three measures only; the overall score is not reported,
-          because the order of provinces depends on the weights.</p>
+        <p>CELIOS's provincial readiness scores, set beside the three scores here across {D1.n} provinces. Readiness rises with
+          {" "}{lc(P.C.name)} and shows no clear relation with {lc(P.A.name)} or {lc(P.B.name)}. {D1.caution} {D1.papua_note} The
+          comparison was registered for the three scores only; CELIOS's own scores are not reproduced here.</p>
         <div class="tw"><table class="vals">
-          <caption>Rank correlation between CELIOS's readiness score and each measure</caption>
-          <thead><tr><th scope="col">Measure</th><th scope="col">Rank correlation</th></tr></thead>
-          <tbody>{["A", "B", "C"].map((k) => (<tr><th scope="row" class="l">{PILLARS[k].name}</th><td>{rho(S.d1.rho[k])}</td></tr>))}</tbody>
+          <caption>Rank correlation between CELIOS's readiness scores and each score here, with 95% bootstrap intervals; again without Papua and West Papua</caption>
+          <thead><tr><th scope="col">Score</th><th scope="col">All provinces</th><th scope="col">Interval</th><th scope="col">Without Papua and West Papua</th><th scope="col">Interval</th></tr></thead>
+          <tbody>{["A", "B", "C"].map((k) => { const a = D1.intervals?.all?.[k], b = D1.intervals?.without_papua?.[k]; return (<tr><th scope="row" class="l">{P[k].name}</th><td>{rho(a?.rho)} (n {a?.n})</td><td>{ci(a?.lo, a?.hi)}</td><td>{rho(b?.rho)} (n {b?.n})</td><td>{ci(b?.lo, b?.hi)}</td></tr>); })}</tbody>
         </table></div>
+        <ul class="legend" aria-label="Key"><li><i class="k-dot-C"></i>a province</li><li><i class="k-hollow-C"></i>Papua or West Papua (see the note above)</li></ul>
+        <div class="chartbox"><div class="cw"><Fragment set:html={d1W} /></div><div class="cn"><Fragment set:html={d1N} /></div></div>
+        <p class="src">Source: <a href={SRCS.celios?.url}>{SRCS.celios?.name}</a> ({SRCS.celios?.terms}).</p>
+
         <h3 id="d-2">D-2 · Three renewable shares</h3>
-        <p>Three published shares, with what each counts, and the one part of the gap this study's data can size: whether non-PLN
-          plants are counted. On {S.d2.capacity_year} installed capacity, counting them moves the renewable share by
-          {" "}{pp(S.d2.captive_effect_pp)}. Capacity is not generation, so the capacity shares are not the same kind of number as
-          the published ones; the rest of the gap (generation against capacity, on-grid against all, "new" energy counted or not)
-          is described, not sized.</p>
+        <p>Published figures for Indonesia's renewable share of electricity run from {Math.min(...pubShares)}% to {Math.max(...pubShares)}%.
+          Each is rebuilt below from ESDM's handbook, step by step: on-grid generation alone, then with off-grid generation, then
+          the base that includes plants for own use and private utilities. Each comes back to within {f(gapMax, 1)} percentage
+          points of its published figure, so the three count different things rather than disagree. {S.new_energy} {ITEMS.A9 ? `${ITEMS.A9.label} records that this computation replaced the registered one after the results.` : ""}</p>
         <div class="tw"><table class="vals fit">
-          <caption>Published renewable shares, and this study's share of installed capacity by owner</caption>
-          <thead><tr><th scope="col" class="l">Figure</th><th scope="col">Share</th><th scope="col" class="l">What it counts</th></tr></thead>
-          <tbody>
-            {S.d2.published.map((p) => (<tr><th scope="row" class="l">{p.who}, {p.year}</th><td>{p.share_pct}%</td><td class="l wrap">{cap(p.of)}: {p.counts}. {p.source}.</td></tr>))}
-            {[["all", "all owners"], ["pln", "PLN only"], ["non_pln", "non-PLN only"]].map(([k, lbl]) => (<tr><th scope="row" class="l">This study, {lbl}</th><td>{pc(capS[k].renewable_share, 1)}</td><td class="l wrap">Renewable {int(capS[k].renewable_mw)} MW and coal {int(capS[k].coal_mw)} MW of {int(capS[k].total_mw)} MW installed, {S.d2.capacity_year}</td></tr>))}
-          </tbody>
+          <caption>Published renewable shares, and the same shares rebuilt from ESDM's handbook</caption>
+          <thead><tr><th scope="col" class="l">Figure</th><th scope="col">Published</th><th scope="col">Rebuilt</th><th scope="col">Difference, points</th><th scope="col" class="l">What it counts</th></tr></thead>
+          <tbody>{D2.published.map((p) => (<tr><th scope="row" class="l">{p.who}, {p.year}</th><td>{p.share_pct}%</td><td>{f(p.rebuilt_pct, 1)}%</td><td>{f(p.gap_pp, 1)}</td><td class="l wrap">{cap(p.of)}: {p.counts}.</td></tr>))}</tbody>
         </table></div>
+        <div class="tw"><table class="vals fit">
+          <caption>The handbook's generation, step by step (GWh)</caption>
+          <thead><tr><th scope="col" class="l">Step</th><th scope="col">Year</th><th scope="col" class="l">Tables</th><th scope="col">Renewable</th><th scope="col">All</th><th scope="col">Renewable share</th></tr></thead>
+          <tbody>{(D2.steps ?? []).map((s) => (<tr><th scope="row" class="l wrap">{s.what}</th><td>{s.year}</td><td class="l">{s.tables}</td><td>{int(s.renewable_gwh)}</td><td>{int(s.total_gwh)}</td><td>{pc(s.renewable_share, 1)}</td></tr>))}</tbody>
+        </table></div>
+        {OG && <p>The handbook's off-grid generation in {OG.year} is {int(OG.gwh)} GWh, by type: {byType(OG.by_type)} GWh.</p>}
+        {OU && <p>In {OU.year}, plants for own use and private utilities generated {int(OU.gwh)} GWh, {pc(OU.share_of_total)} of all
+          generation: {byType(OU.by_type)} GWh. ESDM publishes this only as a national total, with nothing by plant, park or
+          province.</p>}
+        <div class="tw"><table class="vals">
+          <caption>For context: the renewable share of installed capacity, {D2.capacity_year}, as each owner group is added</caption>
+          <thead><tr><th scope="col" class="l">Owners counted</th><th scope="col">Renewable, MW</th><th scope="col">All, MW</th><th scope="col">Renewable share</th></tr></thead>
+          <tbody>{(D2.capacity_ladder ?? []).map((r) => (<tr><th scope="row" class="l">{cap(join(r.owners.map((o) => LADDER_NAME[o] ?? o)))}</th><td>{int(r.renewable_mw)}</td><td>{int(r.total_mw)}</td><td>{pc(r.renewable_share, 1)}</td></tr>))}</tbody>
+        </table></div>
+        <p class="src">Sources: {credits(AR.sources, ["esdm-release", "ember", "iesr", "heesi", "esdm-stat"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
+
+        <h2 id="sensitivities">Sensitivities</h2>
+        <p>Computed after the results; none of them decides anything. Each shows how much a reading moves when one part of the
+          data is read another way.</p>
+
+        <h3 id="s-coal">Where the coal was added</h3>
+        <p>The headline share is the registered reading: {pc(N.nickel_provinces_share)} of the coal added was in {join(nickelNames)}.
+          {" "}{L.konawe}</p>
+        <div class="tw"><table class="vals fit">
+          <caption>The share of coal added in the nickel provinces, read four ways (net change in recorded capacity, {Y0} to {YC})</caption>
+          <thead><tr><th scope="col" class="l">Reading</th><th scope="col">Coal added in the nickel provinces, MW</th><th scope="col">Share of all coal added</th></tr></thead>
+          <tbody>{READ.map((r) => (<tr class={r.id === "registered" ? "emph" : ""}><th scope="row" class="l wrap">{r.what}</th><td>{int(r.nickel_mw)}</td><td>{pc(r.share, 1)}</td></tr>))}</tbody>
+        </table></div>
+
+        <h3 id="s-owners">Who built the coal</h3>
+        {OWN && <p>Coal held by plants for own use grew from {int(OWN.coal_by_owner?.["own use (captive)"]?.[String(Y0)])} MW in the {Y0}
+          book to {int(OWN.coal_by_owner?.["own use (captive)"]?.[String(YC)])} MW in the {YC} book: {pc(OWN.captive_share_of_coal_added)} of
+          all coal added, and {pc(OWN.captive_added_nickel_share)} of that in {join(nickelNames)}.</p>}
+        <div class="tw"><table class="vals">
+          <caption>Recorded coal capacity by owner group (MW)</caption>
+          <thead><tr><th scope="col" class="l">Owner group</th><th scope="col">{Y0} book</th><th scope="col">{YC} book</th><th scope="col">Net change</th></tr></thead>
+          <tbody>{OWNER_ROWS.map(([k, v]) => (<tr><th scope="row" class="l">{OWNER_NAME[k] ?? cap(k)}</th><td>{int(v[String(Y0)])}</td><td>{int(v[String(YC)])}</td><td>{sint(v[String(YC)] - v[String(Y0)])}</td></tr>))}</tbody>
+        </table></div>
+        <div class="tw"><table class="vals">
+          <caption>Coal added by plants for own use, by province (MW, net change)</caption>
+          <thead><tr><th scope="col" class="l">Province</th><th scope="col">Net change</th></tr></thead>
+          <tbody>{(OWN?.captive_coal_added_by_province ?? []).map((r) => (<tr><th scope="row" class="l">{r.name}{flag(r.code)}</th><td>{sint(r.added)}</td></tr>))}</tbody>
+        </table></div>
+
+        <h3 id="s-clean">{P.A.name}</h3>
+        {RBO && <p>Plants for own use hold {int(RBO.bio_captive_mw)} of the {int(RBO.bio_total_mw)} MW of bioenergy in the {YC} book, most
+          of it at mills. Bioenergy's recorded capacity jumps between the two books in several provinces (table), and the books do
+          not say why.</p>}
+        <div class="tw"><table class="vals">
+          <caption>Renewable capacity held by plants for own use, {YC} (MW), in the provinces with the most renewable capacity</caption>
+          <thead><tr><th scope="col" class="l">Province</th><th scope="col">Renewable</th><th scope="col">Plants for own use</th><th scope="col">Share</th></tr></thead>
+          <tbody>{rboTop.map((r) => (<tr><th scope="row" class="l">{r.name}{flag(r.code)}</th><td>{int(r.renewable_mw)}</td><td>{int(r.captive_mw)}</td><td>{pc(r.captive_share)}</td></tr>))}</tbody>
+        </table></div>
+        <div class="tw"><table class="vals">
+          <caption>Recorded bioenergy capacity, {Y0} and {YC} books (MW): the largest changes</caption>
+          <thead><tr><th scope="col" class="l">Province</th><th scope="col">{Y0}</th><th scope="col">{YC}</th><th scope="col">Change</th></tr></thead>
+          <tbody>{(PS.bio_changes ?? []).map((b) => (<tr><th scope="row" class="l">{b.name}{flag(b.code)}</th><td>{int(b.mw_base)}</td><td>{int(b.mw_latest)}</td><td>{sint(b.change)}</td></tr>))}</tbody>
+        </table></div>
+        {WK && <p>West Kalimantan's {Y0} book lists {int(WK.ipp_hydro_base_mw)} MW of hydro from independent producers that its {YC} book
+          does not. Read without it, the province's renewable-added indicator (A3) moves from {f(WK.a3_registered, 3)} to
+          {" "}{f(WK.a3_without, 3)}, and its {lc(P.A.name)} score from {f(WK.pillar_a_registered, 1)} to {f(WK.pillar_a_without, 1)}.</p>}
+
+        <h3 id="s-scores">The scores with one part left out</h3>
+        {SENS.map(({ k, p, s }) => (
+          <div class="sens">
+            <p><b>{cap(s.what)}.</b> Rank correlation with the registered {lc(P[p].name)} score: {rho(s.rho_with_registered)}. Highest
+              three: {join(s.top3_registered ?? [])} as registered; {join(s.top3_variant ?? [])} without it.</p>
+            <div class="tw"><table class="vals">
+              <caption>The largest moves in the order on {lc(P[p].name)} (1 is the highest score)</caption>
+              <thead><tr><th scope="col" class="l">Province</th><th scope="col">As registered</th><th scope="col">Without</th></tr></thead>
+              <tbody>{(s.biggest_moves ?? []).map((m) => (<tr><th scope="row" class="l">{m.name}{flag(m.code)}</th><td>{m.rank_registered}</td><td>{m.rank_variant}</td></tr>))}</tbody>
+            </table></div>
+          </div>
+        ))}
 
         <h2 id="limits">Limits</h2>
         <ul>
           <li>Plants are counted in the province where they stand, not where their power is used; Java's provinces share one grid.</li>
-          <li>NO2 is a monthly mean on a grid too coarse to separate a nickel park's power plants from its furnaces, or a plant from
-            a town beside it. Clouds thin the wet-season months, and a year with too few usable months is not used.</li>
-          <li>Excess NO2 measures how much more NO2 sits over a source than around it. It depends on wind and sunlight as well as
-            on what the source emits, and it is not an emissions estimate.</li>
-          <li>Climate TRACE's register supplies locations, capacity and owners only. Its modelled output is not used as evidence.</li>
+          <li>"Added" is the net change in recorded capacity between two statistics books: it mixes new plants with plants entering or
+            leaving the books and changes in how they are classed, and a negative change is a change in the records, not a
+            closure. The {YC} book counts idle plants still on the asset books.</li>
+          <li>† {L.konawe}</li>
+          <li>ESDM publishes the output of plants for own use and private utilities only as a national total, from {OU?.year}: nothing
+            by plant, park or province.</li>
+          <li>NO2 is a monthly mean on a grid too coarse to separate a nickel park's power plants from its smelters, or a plant from a
+            town beside it. Clouds thin the wet-season months, and a year with too few usable months is not used.</li>
+          <li>{S.no2_versions?.text} <a href={S.no2_versions?.url}>TEMIS's note on data versions</a>.</li>
+          <li>Excess NO2 depends on wind and sunlight as well as on what the sources emit, and it is not an emissions estimate.
+            Climate TRACE's modelled output is used only to tell whether a plant ran in {RAN}, never as evidence.</li>
           <li>Capacity follows ESDM's books, read from PDF tables whose layouts change between editions; each table was checked
-            against the book's own national totals. The {Y0} book splits steam plants more finely than the {YC} book, and the
-            split was reconciled before any index value was computed.</li>
+            against the book's own national totals. The {Y0} book splits steam plants more finely than the {YC} book, and the split
+            was reconciled before any score was computed.</li>
           <li>Per-person figures divide {YC} values by the {PY} population, the only recent year BPS gives by province.</li>
           <li>The night-lights record changes satellite partway through the years compared; a uniform difference between the
             sensors would not change ranks, but a non-uniform one could.</li>
           <li>Rooftop solar is invisible to satellites, and TZ-SAM's public release is a single quarter.</li>
-          <li>Revenue sharing from oil, gas, coal and minerals (X1) is missing: the Ministry of Finance's regional-finance portal
-            could not be reached, so exposure rests on mining's share of GDP and coal mine capacity.</li>
-          <li>Equal weights are a choice, and the eighth check shows the order of provinces depends on it.</li>
+          <li>{AR.x1_missing} Exposure therefore rests on mining's share of GDP and coal mine capacity.</li>
+          <li>Equal weights are a choice, and check 8 shows the order of provinces depends on it.</li>
         </ul>
 
         <h2 id="fixed">What was fixed, and when</h2>
-        <p>The checks, their pass marks and the wording of every outcome were committed in {AR.prereg_commits.map((c, i) => <>{i ? " and " : ""}<code>{c}</code></>)}
-          {" "}before any data were loaded for analysis. The plan left some choices open, and {AR.decisions.length} dated decisions
-          settle them, written from {tlabel(decWhen[0])} to {tlabel(decWhen[decWhen.length - 1])}, each before the result it
-          affects; {word(AR.amendments.length)} dated amendments correct parts of them. None changes a pass mark. The texts are
-          under <a href="#method">Method</a>.</p>
+        <p>The rules were committed in the {word(TL.length)} steps under <a href="#prereg">The rules as registered</a>. The plan left
+          some choices open; {AR.decisions.length} dated decisions settle them, written from {tlabel(register[0]?.when)} to
+          {" "}{tlabel(AR.decisions.map((d) => d.when).sort().pop())}, each before the result it affects, and {word(AR.amendments.length)} dated
+          amendments correct or add to them. None changes a pass mark. Their texts are under <a href="#method">Method</a>.</p>
         <h3 id="freeze">Fingerprints</h3>
-        <ol class="fps">{FP.map((z, i) => <li><span class="when">{tlabel(z.frozen)}</span> · <code class="digest">{z.digest}</code> · {z.n_code} code files, {z.n_inputs} inputs. {fpWhat(z, i)}</li>)}</ol>
-        <p class="small">Results are refused if the code or inputs change after the latest fingerprint.</p>
+        <p class="small">A fingerprint is a code computed from every code file and input. Results are refused if the code or inputs
+          change after the latest one.</p>
+        <ol class="fps">{FP.map((z) => <li><span class="when">{tlabel(z.frozen)}</span> · <span class="mono">{z.digest}</span> · {z.n_code} code files, {z.n_inputs} inputs. {z.note}</li>)}</ol>
         <h3 id="register">Decisions and amendments, in order</h3>
         <div class="tw"><table class="vals fit">
-          <caption>Each decision and amendment, when it was written (UTC) and what it affects</caption>
-          <thead><tr><th scope="col">Id</th><th scope="col" class="l">Written</th><th scope="col" class="l">Affects</th><th scope="col" class="l">Replaces</th></tr></thead>
-          <tbody>{[...AR.decisions, ...AR.amendments].sort((a, b) => a.when.localeCompare(b.when) || a.id.localeCompare(b.id, "en", { numeric: true })).map((d) => (
-            <tr><th scope="row" class="l"><a href={`#${d.id.toLowerCase()}`}>{d.id}</a></th><td class="l">{tlabel(d.when)}</td><td class="l wrap">{(d.affects ?? []).join(", ")}</td><td class="l">{d.replaces ?? ""}</td></tr>
+          <caption>Each decision and amendment, when it was written (UTC), what it affects and what it replaces</caption>
+          <thead><tr><th scope="col" class="l">Text</th><th scope="col" class="l">Written</th><th scope="col" class="l">Affects</th><th scope="col" class="l">Replaces</th></tr></thead>
+          <tbody>{register.map((d) => (
+            <tr><th scope="row" class="l"><a href={`#${d.id.toLowerCase()}`}>{d.label}</a></th><td class="l">{tlabel(d.when)}</td><td class="l wrap">{affects(d.affects)}</td><td class="l wrap">{d.replaces}</td></tr>
           ))}</tbody>
         </table></div>
-        <h3 id="disclosed">Seen before the checks were written</h3>
-        <ul>{AR.disclosed.map((d) => <li>{d}</li>)}</ul>
+        <h3 id="disclosed">Seen before the rules were written</h3>
+        <ul>{AR.disclosed.map((d) => <li>{unit(d)}</li>)}</ul>
 
         <h2 id="reproduce">Reproduce</h2>
-        <p>The case's code is in the openstudy repository under <code>{AR.reproduce.dir}</code>, at commit <code>{AR.code_commit}</code>.
-          On a machine with it, run these in order:</p>
+        <p>The case's code is in the openstudy repository under <code>{AR.reproduce.dir}</code>, at commit {AR.code_commit}. On a
+          machine with it, run these in order:</p>
         <ol class="cmds">{AR.reproduce.commands.map((c) => <li><code>{c}</code></li>)}</ol>
         <p class="small">The last line draws the opening map and the card tile; it reads the case's inputs and decides nothing.
           Every input is public: BPS's web API needs a free key; the rest are direct downloads or open services listed under Data.</p>
 
         <h2 id="sources">Sources and licences</h2>
-        <ol class="refs">{AR.sources.map((s) => <li><b>{s.name}</b>. {s.what}. <a href={s.url}>{s.url}</a>. {s.terms}.</li>)}</ol>
+        <ol class="refs">{AR.sources.map((s) => <li><b>{s.name}</b>. {s.what}. <a href={s.url}>{s.url}</a>. {s.terms}.{s.licence_url ? <> <a href={s.licence_url}>Licence</a>.</> : null}</li>)}</ol>
         <p class="bps" lang="id">{S.bps_notice}</p>
         <p class="small">Figures are rounded for reading; every result was decided on unrounded numbers.</p>
 
-        <details class="glossary">
+        <details class="glossary" id="glossary">
           <summary><span>Terms used in this article</span><span class="gcount">{__glossary.length} terms</span></summary>
           <dl>{__glossary.map((g) => (<div><dt>{g.term}</dt><dd>{g.plain}</dd></div>))}</dl>
         </details>
 
         <p class="onward"><a href={`${CASE_BASE}/`}>The dashboard</a> · <a href={`${CASE_BASE}/plain/`}>In plain language</a> · <a href="/work/">All cases</a></p>
         <p class="foot">{AR.author_line}. Implementation was AI-assisted (Claude), under the author's direction. The checks and
-          their pass marks were committed before any data were loaded for analysis, and every check is published with its outcome.</p>
+          their pass marks were committed before any check was run, and every check is published with its outcome.
+          {" "}Credits in short: {CRED.filter((s) => s.terms).map((s, i) => <>{i ? "; " : ""}{s.text} ({s.terms})</>)}.</p>
       </article>
       <p class="fixme">
         <b>Found something wrong on this page?</b>
@@ -521,6 +700,10 @@ const __glossary = caseGlossaryFor(__src.slice(__src.indexOf("\n---", 3)),
         el.rel = [...rels].join(" ");
         const label = (el.textContent || "").replace(/\s+/g, " ").trim();
         if (label && !el.hasAttribute("aria-label")) el.setAttribute("aria-label", `${label} (opens in a new tab)`);
+      }
+      // a link to the glossary opens it
+      for (const a of document.querySelectorAll('a[href="#glossary"]')) {
+        a.addEventListener("click", () => { const d = document.getElementById("glossary") as HTMLDetailsElement | null; if (d) d.open = true; });
       }
       const totop = document.querySelector(".totop");
       if (totop) {
@@ -568,6 +751,12 @@ const __glossary = caseGlossaryFor(__src.slice(__src.indexOf("\n---", 3)),
       p b, li b { color: var(--ink); }
       p.small, .small { font-size: 0.9rem; color: var(--ink-muted); }
       p.bps { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
+      p.src { font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); margin: 6px 0 0; }
+      p.pm { font-family: var(--font-data); font-size: 0.82rem; color: var(--ink-muted); margin: 0.3rem 0 0.6rem; }
+      p.after { font-size: 0.94rem; color: var(--ink-muted); margin: 0.3rem 0 0.6rem; }
+      .tag { font-family: var(--font-data); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
+        border: 1px solid var(--hairline); border-radius: 3px; padding: 0.05em 0.4em; margin-right: 0.3em; white-space: nowrap; }
+      .mono { font-family: var(--font-data); font-size: 0.9em; }
       a { color: var(--accent); overflow-wrap: anywhere; }
       code { font-family: var(--font-data); font-size: 0.86em; color: var(--accent); overflow-wrap: anywhere; }
       pre.quote { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-data); font-size: 0.8rem; line-height: 1.55; color: var(--ink);
@@ -578,10 +767,11 @@ const __glossary = caseGlossaryFor(__src.slice(__src.indexOf("\n---", 3)),
       blockquote.rule p { font-family: var(--font-data); font-size: 0.82rem; line-height: 1.55; margin: 0; }
       ul.rules { list-style: none; padding: 0; margin: 0.6rem 0 1rem; display: grid; gap: 0.6rem; }
       ul.rules li { font-size: 0.95rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--hairline); background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; }
-      ul.rules li b { font-family: var(--font-data); }
+      ul.rules li b { font-family: "IBM Plex Sans", sans-serif; }
       .when { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); margin-right: 0.3rem; }
       ol.fps li, ol.cmds li { font-size: 0.95rem; margin-bottom: 0.5rem; }
       section.check { border-top: 1px solid var(--hairline); margin-top: 1.6rem; }
+      .sens { margin: 0 0 1.2rem; }
       .chartbox { margin: 0.6rem 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
       .chartbox .cw svg { max-width: 40rem; }
       table.vals { font-size: 0.78rem; }

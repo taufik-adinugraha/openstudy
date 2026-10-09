@@ -73,6 +73,7 @@ html, body { overflow-x: hidden; }
 .legend i.k-hollow-A { width: 9px; height: 9px; border-radius: 50%; border: 1.8px solid var(--clean); }
 .legend i.k-diamond-A { width: 8px; height: 8px; background: var(--clean); transform: rotate(45deg); }
 .legend i.k-dot-C { width: 9px; height: 9px; border-radius: 50%; background: var(--access); }
+.legend i.k-hollow-C { width: 9px; height: 9px; border-radius: 50%; border: 1.8px solid var(--access); }
 .legend i.k-ref { width: 0; height: 12px; border-left: 1.6px dashed var(--ink); }
 
 /* outcome pills: the registered word, same size and weight for every outcome; colour repeats the word */
@@ -175,3 +176,216 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 /* wide tables: a visible sign at narrow widths that more columns sit off-screen */
 .tw-hint { display: none; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin: 4px 0 0; }
 @media (max-width: 40rem) { .tw-hint { display: block; } }
+
+/* ── Sequential ramps for the province maps ─────────────────────────────────────────────────────────────────────
+   One hue per measure, five steps: dim to bright on the dark ground, light to dark on the light ground, each ramp
+   checked as an ordinal ramp (monotone lightness, steps at least 0.06 apart, the end nearest the ground at 2:1 or
+   more). --seq-zero is "no change", --seq-neg "less recorded" (a change in the books), --seq-x the neutral ramp for
+   exposure, which sits beside the scores and never inside them. Same three states as tokens.css: dark by default,
+   light when the reader's system asks for it (unless the page is set dark), and light when the page is set light. */
+[data-case="energy"] {
+  --seq-clean-1: #1F5944; --seq-clean-2: #227A5C; --seq-clean-3: #2B9C76; --seq-clean-4: #44BD92; --seq-clean-5: #6EDDB2;
+  --seq-coal-1: #684422; --seq-coal-2: #905B29; --seq-coal-3: #B77534; --seq-coal-4: #DC914B; --seq-coal-5: #FCB26F;
+  --seq-access-1: #2B5071; --seq-access-2: #376D9D; --seq-access-3: #468CC7; --seq-access-4: #5EABEE; --seq-access-5: #92CAFE;
+  --seq-x-1: #4B4E4B; --seq-x-2: #666A66; --seq-x-3: #828883; --seq-x-4: #A0A6A1; --seq-x-5: #C0C6C1;
+  --seq-zero: #343A38; --seq-neg: #56677A; --seq-na: #232826;
+  --own-1: #8C9590; --own-2: #646C68; --own-3: #444B48;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-case="energy"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="energy"] {
+    --seq-clean-1: #76B49A; --seq-clean-2: #419B7A; --seq-clean-3: #047F5D; --seq-clean-4: #016046; --seq-clean-5: #01432F;
+    --seq-coal-1: #C79A74; --seq-coal-2: #B37944; --seq-coal-3: #9A5A12; --seq-coal-4: #774200; --seq-coal-5: #542D00;
+    --seq-access-1: #7EA9D2; --seq-access-2: #528DC1; --seq-access-3: #2970AA; --seq-access-4: #09548A; --seq-access-5: #023A62;
+    --seq-x-1: #A1A6A2; --seq-x-2: #848984; --seq-x-3: #686D69; --seq-x-4: #4D534E; --seq-x-5: #353936;
+    --seq-zero: #D6DAD4; --seq-neg: #A3B3C4; --seq-na: #E4E7E2;
+    --own-1: #6E7772; --own-2: #949C97; --own-3: #BAC0BC;
+  }
+}
+:root[data-theme="light"][data-case="energy"] {
+  --seq-clean-1: #76B49A; --seq-clean-2: #419B7A; --seq-clean-3: #047F5D; --seq-clean-4: #016046; --seq-clean-5: #01432F;
+  --seq-coal-1: #C79A74; --seq-coal-2: #B37944; --seq-coal-3: #9A5A12; --seq-coal-4: #774200; --seq-coal-5: #542D00;
+  --seq-access-1: #7EA9D2; --seq-access-2: #528DC1; --seq-access-3: #2970AA; --seq-access-4: #09548A; --seq-access-5: #023A62;
+  --seq-x-1: #A1A6A2; --seq-x-2: #848984; --seq-x-3: #686D69; --seq-x-4: #4D534E; --seq-x-5: #353936;
+  --seq-zero: #D6DAD4; --seq-neg: #A3B3C4; --seq-na: #E4E7E2;
+  --own-1: #6E7772; --own-2: #949C97; --own-3: #BAC0BC;
+}
+
+/* map fills (SVG) and the matching legend swatches (HTML) */
+.f-clean-1 { fill: var(--seq-clean-1); --sw: var(--seq-clean-1); } .f-clean-2 { fill: var(--seq-clean-2); --sw: var(--seq-clean-2); }
+.f-clean-3 { fill: var(--seq-clean-3); --sw: var(--seq-clean-3); } .f-clean-4 { fill: var(--seq-clean-4); --sw: var(--seq-clean-4); }
+.f-clean-5 { fill: var(--seq-clean-5); --sw: var(--seq-clean-5); }
+.f-coal-1 { fill: var(--seq-coal-1); --sw: var(--seq-coal-1); } .f-coal-2 { fill: var(--seq-coal-2); --sw: var(--seq-coal-2); }
+.f-coal-3 { fill: var(--seq-coal-3); --sw: var(--seq-coal-3); } .f-coal-4 { fill: var(--seq-coal-4); --sw: var(--seq-coal-4); }
+.f-coal-5 { fill: var(--seq-coal-5); --sw: var(--seq-coal-5); }
+.f-access-1 { fill: var(--seq-access-1); --sw: var(--seq-access-1); } .f-access-2 { fill: var(--seq-access-2); --sw: var(--seq-access-2); }
+.f-access-3 { fill: var(--seq-access-3); --sw: var(--seq-access-3); } .f-access-4 { fill: var(--seq-access-4); --sw: var(--seq-access-4); }
+.f-access-5 { fill: var(--seq-access-5); --sw: var(--seq-access-5); }
+.f-x-1 { fill: var(--seq-x-1); --sw: var(--seq-x-1); } .f-x-2 { fill: var(--seq-x-2); --sw: var(--seq-x-2); }
+.f-x-3 { fill: var(--seq-x-3); --sw: var(--seq-x-3); } .f-x-4 { fill: var(--seq-x-4); --sw: var(--seq-x-4); }
+.f-x-5 { fill: var(--seq-x-5); --sw: var(--seq-x-5); }
+.f-zero { fill: var(--seq-zero); --sw: var(--seq-zero); } .f-neg { fill: var(--seq-neg); --sw: var(--seq-neg); }
+.f-na { fill: var(--seq-na); --sw: var(--seq-na); } .f-faint { fill: var(--seq-zero); }
+i.sw { display: inline-block; width: 14px; height: 11px; border-radius: 2px; background: var(--sw); flex: 0 0 auto; }
+
+/* ── the province map, its list and legend ─────────────────────────────────────────────────────────────────────── */
+.pmap { margin: 14px 0 0; }
+.pm-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.pm-tabs [role="tab"] { font-family: var(--font-data); font-size: 0.76rem; letter-spacing: 0.02em; padding: 0.5rem 0.8rem; min-height: 2.4rem;
+  border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface); color: var(--ink-muted); cursor: pointer; }
+.pm-tabs [role="tab"]:hover { color: var(--ink); border-color: var(--ink-muted); }
+.pm-tabs [role="tab"][aria-selected="true"] { color: var(--ink); border-color: var(--accent); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--accent); }
+@media (max-width: 40rem) { .pm-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .pm-tabs [role="tab"] { flex: 0 0 auto; } }
+.pm-body { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.pmap.is-live .pm-body { grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); align-items: start; }
+.pmap.is-still .pm-body { grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); align-items: center; }
+@media (max-width: 56rem) { .pmap.is-live .pm-body, .pmap.is-still .pm-body { grid-template-columns: minmax(0, 1fr); } }
+.pm-figure { margin: 0; padding: 12px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.pm-svg .pv { stroke: var(--surface); stroke-width: 0.9; stroke-linejoin: round; transition: fill 0.35s ease; cursor: pointer; }
+.pmap.is-still .pm-svg .pv { cursor: default; }
+.pm-svg .pv.hl, .pm-svg .pv.on { stroke: var(--ink); stroke-width: 1.8; }
+.pm-svg .pv.sel { stroke: var(--accent); stroke-width: 1.4; }
+.pm-svg .pv-hit { fill: transparent; cursor: pointer; }
+.pm-svg .pv-hit.hl, .pm-svg .pv-hit.on { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.pm-svg .pv-outline { fill: none; stroke: var(--ink); stroke-width: 1.8; pointer-events: none; }
+.pm-svg .map-label { fill: var(--ink); font-size: 24px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.pm-legend { margin: 10px 0 0; }
+.pm-ltitle { font-family: var(--font-data); font-size: 0.74rem; color: var(--ink); margin: 0 0 6px; }
+.pm-legend ul { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); }
+.pm-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.pm-lnote { font-size: 0.78rem; color: var(--ink-muted); margin: 6px 0 0; }
+.pm-side { min-width: 0; }
+.pm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; font-family: var(--font-data); font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.pm-list li { --w: 0%; }
+.pm-row { display: grid; grid-template-columns: minmax(7.5rem, 10rem) minmax(0, 1fr) 5.2rem; gap: 8px; align-items: center; width: 100%;
+  padding: 3px 6px; border: 0; border-radius: 4px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: default; }
+button.pm-row { cursor: pointer; }
+button.pm-row:hover, .pm-list li.hl .pm-row { background: var(--surface-raised); }
+.pm-list li.sel .pm-row { box-shadow: inset 0 0 0 1px var(--accent); }
+.pm-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-bar { height: 10px; position: relative; }
+.pm-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); min-width: 1px; border-radius: 0 4px 4px 0; transition: width 0.35s ease; }
+.pm-val { text-align: right; color: var(--ink-muted); white-space: nowrap; }
+.b-clean { background: var(--clean); } .b-coal { background: var(--coal); } .b-access { background: var(--access); }
+.b-x { background: color-mix(in srgb, var(--ink-muted) 82%, var(--surface)); } .b-neg { background: var(--seq-neg); }
+
+/* ── the province card ──────────────────────────────────────────────────────────────────────────────────────────── */
+.pcard { padding: 16px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
+.pc-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pc-pick label { font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.pc-pick select { font: inherit; font-size: 0.95rem; padding: 0.45rem 0.6rem; min-height: 2.5rem; border: 1px solid var(--hairline); border-radius: var(--radius);
+  background: var(--surface-raised); color: var(--ink); max-width: 100%; }
+.pc-empty { font-size: 0.88rem; color: var(--ink-muted); margin: 12px 0 0; }
+.pc-name { font-family: var(--font-display); font-size: 1.25rem; margin: 14px 0 10px; }
+.pc-scores { display: grid; gap: 8px; }
+.pc-score { display: grid; grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr) 2.6rem; gap: 10px; align-items: center; font-size: 0.86rem; }
+.pc-k { color: var(--ink); }
+.pc-track { height: 10px; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--ink-muted) 16%, var(--surface)); position: relative; }
+.pc-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 0 4px 4px 0; transition: width 0.35s ease; }
+.pc-track i.k-A { background: var(--clean); } .pc-track i.k-B { background: var(--coal); } .pc-track i.k-C { background: var(--access); }
+.pc-v { font-family: var(--font-data); font-size: 0.86rem; text-align: right; }
+.pc-note { font-size: 0.78rem; color: var(--ink-muted); margin: 2px 0 0; }
+.pc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 10px 16px; margin: 14px 0 0; }
+.pc-stats div { padding-top: 8px; border-top: 1px solid var(--hairline); }
+.pc-stats dt { font-size: 0.76rem; color: var(--ink-muted); }
+.pc-stats dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; }
+.pc-flag { font-size: 0.82rem; color: var(--ink-muted); margin: 12px 0 0; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--surface-raised); }
+
+/* ── chart pieces added for the design pass ─────────────────────────────────────────────────────────────────────── */
+.chart .wf-label { fill: var(--ink); font-size: 13px; }
+.chart .sq.k-A { fill: var(--clean); } .chart .sq.k-B { fill: var(--coal); }
+.chart .sl-line { stroke-linecap: round; }
+.chart .sl-mute { stroke: var(--ink-muted); stroke-opacity: 0.35; stroke-width: 1.1; }
+.chart .sl-ink { stroke: var(--ink-muted); stroke-width: 1.8; }
+.chart .sl-emph { stroke-width: 2.4; }
+.chart .sl-emph.k-B { stroke: var(--coal); } .chart .sl-emph.k-A { stroke: var(--clean); } .chart .sl-emph.k-C { stroke: var(--access); }
+.chart .pt.k-ink { fill: var(--ink-muted); }
+.chart .sl:hover .sl-mute { stroke: var(--ink); stroke-opacity: 1; stroke-width: 1.8; }
+.chart .sl:hover .sl-ink { stroke: var(--ink); }
+.chart .hitline { stroke: transparent; stroke-width: 12; cursor: crosshair; }
+.chart .hitline.on { stroke: var(--ink); stroke-opacity: 0.12; }
+.chart .leader { fill: none; stroke: var(--ink-muted); stroke-width: 1; }
+.chart .lab { fill: var(--ink-muted); font-size: 12px; }
+.chart .lab.strong, .chart .note.strong, .chart .row-label.strong { fill: var(--ink); font-weight: 600; }
+.chart .note { fill: var(--ink-muted); font-size: 12px; }
+.chart .bracket { fill: none; stroke: var(--ink-muted); stroke-width: 1.4; }
+.chart .passzone { fill: var(--pass); fill-opacity: 0.14; }
+.chart .band { fill: var(--ink-muted); fill-opacity: 0.55; }
+.chart .passmark { stroke: var(--ink); stroke-width: 2; }
+.chart .refmark { fill: none; stroke: var(--ink-muted); stroke-width: 1.4; }
+.chart .pt.res-pass { fill: var(--pass); } .chart .pt.res-fail { fill: var(--fail); } .chart .pt.res-disclosed { fill: var(--disclosed); }
+.chart .seg-ink { fill: var(--ground); font-size: 12px; font-weight: 600; }
+.chart .seg-ink.on-dark { fill: var(--ink); }
+.chart .bar.seg.own-u { fill: var(--coal); }
+.chart .bar.seg.own-1 { fill: var(--own-1); } .chart .bar.seg.own-2 { fill: var(--own-2); } .chart .bar.seg.own-3 { fill: var(--own-3); }
+.chart .zero.seg { stroke: var(--ink-muted); }
+.chart .pt.pub { stroke-width: 2; }
+.legend i.own-u { width: 14px; height: 9px; border-radius: 2px; background: var(--coal); }
+.legend i.own-1 { width: 14px; height: 9px; border-radius: 2px; background: var(--own-1); }
+.legend i.own-2 { width: 14px; height: 9px; border-radius: 2px; background: var(--own-2); }
+.legend i.own-3 { width: 14px; height: 9px; border-radius: 2px; background: var(--own-3); }
+.legend i.k-slope-B { width: 16px; height: 0; border-top: 2.4px solid var(--coal); border-radius: 2px; }
+.legend i.k-slope-ink { width: 16px; height: 0; border-top: 1.8px solid var(--ink-muted); }
+.legend i.k-slope-mute { width: 16px; height: 0; border-top: 1.1px solid color-mix(in srgb, var(--ink-muted) 45%, var(--surface)); }
+.legend i.k-diamond-C { width: 8px; height: 8px; background: var(--access); transform: rotate(45deg); }
+.legend i.k-band { width: 16px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink-muted) 60%, var(--surface)); }
+.legend i.k-pass { width: 9px; height: 9px; border-radius: 50%; background: var(--pass); }
+.legend i.k-fail { width: 9px; height: 9px; border-radius: 50%; background: var(--fail); }
+.legend i.k-passzone { width: 16px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--pass) 22%, var(--surface)); }
+.legend i.k-passmark { width: 0; height: 14px; border-left: 2px solid var(--ink); }
+.legend i.k-sq-A { width: 10px; height: 10px; border-radius: 2px; background: var(--clean); }
+.legend i.k-sq-B { width: 10px; height: 10px; border-radius: 2px; background: var(--coal); }
+
+/* motion: marks fade in once, when their chart first comes into view; never under reduced motion, and never
+   without JavaScript (the starting state applies only once the page script has marked itself ready) */
+.anim-ready .viz:not(.in) [data-anim="fade"] { opacity: 0; }
+.viz [data-anim="fade"] { transition: opacity 0.7s ease; }
+.anim-ready .viz:not(.in) .chart .bar:not(.seg) { transform: scaleX(0); }
+.viz .chart .bar { transform-box: fill-box; transform-origin: left center; transition: transform 0.7s cubic-bezier(.2,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) {
+  .anim-ready .viz:not(.in) [data-anim="fade"] { opacity: 1; }
+  .anim-ready .viz:not(.in) .chart .bar:not(.seg) { transform: none; }
+  .viz [data-anim="fade"], .viz .chart .bar, .pm-bar i, .pc-track i, .pm-svg .pv { transition: none; }
+}
+.chart .bar.side.k-C { fill: color-mix(in srgb, var(--access) 62%, var(--surface)); }
+.legend i.k-side-C { width: 14px; height: 9px; border-radius: 0 2px 2px 0; background: color-mix(in srgb, var(--access) 62%, var(--surface)); }
+/* the map's legend and list keep their own type size inside pages that set a larger size for running text */
+.pmap .pm-legend li, .pmap .pm-list li { font-size: inherit; line-height: 1.4; color: inherit; }
+.pmap .pm-legend li { color: var(--ink-muted); }
+.pmap .pm-ltitle, .pmap .pm-lnote { line-height: 1.45; }
+
+/* ── the province map, round 2: the card under the map, the list scrolling within their height ───────────────────── */
+.pm-left { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.pmap.is-live .pm-body { align-items: stretch; }
+.pmap.is-live .pm-side { position: relative; min-height: 22rem; }
+.pmap.is-live .pm-lhead { position: absolute; top: 0; left: 0; right: 0; margin: 0; padding: 0 0 6px; background: var(--ground); z-index: 1; }
+.pmap.is-live .pm-scroll { position: absolute; top: 1.7rem; bottom: 0; left: 0; right: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; padding: 0 4px 2.6rem 0; }
+.pmap.is-live .pm-side::after { content: ""; position: absolute; left: 0; right: 8px; bottom: 0; height: 3rem; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--ground)); }
+@media (max-width: 56rem) {
+  .pmap.is-live .pm-side { position: relative; min-height: 0; }
+  .pmap.is-live .pm-lhead { position: static; }
+  .pmap.is-live .pm-scroll { position: static; max-height: 24rem; }
+}
+/* the still map's short list: name and value on one line, the bar across the full width under them */
+.pmap.is-still .pm-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; padding: 4px 0; }
+.pmap.is-still .pm-name { grid-column: 1; grid-row: 1; }
+.pmap.is-still .pm-val { grid-column: 2; grid-row: 1; }
+.pmap.is-still .pm-bar { grid-column: 1 / -1; grid-row: 2; height: 10px; }
+.pmap.is-still .pm-list { gap: 6px; }
+/* names placed in open sea, with a leader to their own province */
+.pm-svg .map-leader { stroke: var(--ink); stroke-width: 1.4; }
+.pm-svg .map-pin { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+.pm-svg .map-label { stroke-width: 5px; }
+.legend i.k-refmark { width: 8px; height: 8px; border: 1.4px solid var(--ink-muted); transform: rotate(45deg); margin: 0 2px; }
+/* a value written inside a stacked segment takes the ink that clears its fill (WCAG 4.5:1 or better in each theme) */
+[data-case="energy"] { --on-own-u: #0D0F0F; --on-own-1: #0D0F0F; --on-own-2: #E8ECEA; --on-own-3: #E8ECEA; }
+@media (prefers-color-scheme: light) {
+  :root[data-case="energy"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="energy"] { --on-own-u: #FFFFFF; --on-own-1: #FFFFFF; --on-own-2: #1A201E; --on-own-3: #1A201E; }
+}
+:root[data-theme="light"][data-case="energy"] { --on-own-u: #FFFFFF; --on-own-1: #FFFFFF; --on-own-2: #1A201E; --on-own-3: #1A201E; }
+.chart .seg-in { font-size: 12px; font-weight: 600; pointer-events: none; }
+.chart .seg-in.on-own-u { fill: var(--on-own-u); } .chart .seg-in.on-own-1 { fill: var(--on-own-1); }
+.chart .seg-in.on-own-2 { fill: var(--on-own-2); } .chart .seg-in.on-own-3 { fill: var(--on-own-3); }

@@ -1,0 +1,187 @@
+---
+// The province map: 34 outlines (src/data/province_shapes.json, from geoBoundaries and OpenStreetMap), each filled by
+// one measure's colour class, with the provinces as a sorted bar list beside it so small ones (Jakarta, Yogyakarta,
+// Bali) are as easy to read as Papua. Interactive mode adds tabs; every tab's fills, tooltips, list order, widths and
+// labels are computed here, at build time, and the script only swaps them. Without JavaScript the first tab shows in
+// full. Static mode draws one measure, outlines and names chosen provinces, and lists the top few. A click on a
+// province (map or list) asks the page's province card to show it; the card, passed as this component's child, sits
+// under the map, and the list beside them scrolls within their height. Nothing here is a result; values come from the
+// records through the page that passes them.
+import PS from "../data/province_shapes.json";
+import { classes, legend, placeLabels } from "../lib/maps.js";
+interface Tab {
+  id: string; label: string; title: string; values: Record<string, number | null>; ramp: string;
+  fixed?: [number, number]; zero?: number; scale?: number; fmt: (v: number) => string; bfmt: (v: number) => string;
+  neg?: string; zeroText?: string; note?: string;
+}
+interface Props {
+  id: string; tabs: Tab[]; names: Record<string, string>; aria: string; initial?: string; interactive?: boolean;
+  list?: number; outline?: string[]; flag?: string; defs?: boolean; listTitle?: string; selected?: string;
+}
+const { id, tabs, names, aria, initial, interactive = false, list = 0, outline = [], flag = "", defs = true, listTitle = "", selected = "" } = Astro.props;
+const sel = (code: string) => (code === selected ? " sel" : "");
+const T0 = tabs.find((t) => t.id === initial) ?? tabs[0];
+const PROVS = PS.provinces;
+const [, , VW, VH] = PS.viewBox;
+const C = Object.fromEntries(tabs.map((t) => [t.id, classes(t.values, t)]));
+const LEG = tabs.map((t) => ({ t, items: legend(C[t.id], t.ramp, t.bfmt, { neg: t.neg, zero: t.zeroText }) }));
+const nm = (code: string) => `${names[code] ?? code}${code === flag ? "†" : ""}`;
+const val = (t: Tab, code: string) => t.values[code];
+const tipFor = (t: Tab, code: string) => `${nm(code)}\n${t.title}: ${val(t, code) == null ? "no data" : t.fmt(val(t, code) as number)}`;
+const tabAttrs = (code: string) => (interactive
+  ? Object.fromEntries(tabs.flatMap((t) => [[`data-f-${t.id}`, C[t.id].cls(val(t, code))], [`data-t-${t.id}`, tipFor(t, code)]]))
+  : {});
+// small provinces get a round hover target at their label point
+const SMALL = PROVS.filter((p) => p.area < 1);
+// the bar list: widths relative to the largest absolute value on the tab; a bar below zero takes the neutral cool class
+const maxAbs = (t: Tab) => Math.max(...Object.values(t.values).filter((v) => v != null && isFinite(v as number)).map((v) => Math.abs(v as number)));
+const barCls = (t: Tab, v: number | null) => (v == null ? "" : C[t.id].hasNeg && v < 0 ? "b-neg" : `b-${t.ramp}`);
+const width = (t: Tab, v: number | null) => (v == null ? 0 : (Math.abs(v) / maxAbs(t)) * 100);
+const sorted = (t: Tab) => PROVS.map((p) => p.code).sort((a, b) => (val(t, b) ?? -Infinity) - (val(t, a) ?? -Infinity));
+const listCodes = list ? sorted(T0).slice(0, list) : sorted(T0);
+const liAttrs = (code: string) => (interactive
+  ? Object.fromEntries(tabs.flatMap((t) => {
+      const v = val(t, code);
+      return [[`data-v-${t.id}`, v == null ? "" : String(v)], [`data-w-${t.id}`, width(t, v).toFixed(2)],
+        [`data-l-${t.id}`, v == null ? "—" : t.fmt(v)], [`data-c-${t.id}`, barCls(t, v)]];
+    }))
+  : {});
+// outlined provinces are named in open sea beside them, never over another province, with a leader to their own shape
+const OUT = PROVS.filter((p) => outline.includes(p.code));
+const LABELS = placeLabels(PROVS, OUT.map((p) => p.code), (code: string) => names[code] ?? code, { W: VW, H: VH });
+---
+<div class:list={["pmap", interactive ? "is-live" : "is-still"]} data-pmap={id} data-tab={T0.id}>
+  {interactive && (
+    <div class="pm-tabs" role="tablist" aria-label="Measure shown on the map and in the list">
+      {tabs.map((t) => (
+        <button type="button" role="tab" id={`${id}-tab-${t.id}`} aria-selected={t.id === T0.id ? "true" : "false"} aria-controls={`${id}-panel`} tabindex={t.id === T0.id ? "0" : "-1"} data-tab={t.id}>{t.label}</button>
+      ))}
+    </div>
+  )}
+  <div class="pm-body" id={`${id}-panel`} role={interactive ? "tabpanel" : undefined} aria-labelledby={interactive ? `${id}-tab-${T0.id}` : undefined}>
+    <div class="pm-left">
+    <figure class="pm-figure">
+      <svg class="chart pm-svg" viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label={aria} tabindex="0">
+        {defs && <defs>{PROVS.map((p) => <path id={`pv-${p.code}`} d={p.d} />)}</defs>}
+        {PROVS.map((p) => (
+          <use href={`#pv-${p.code}`} class={"pv " + C[T0.id].cls(val(T0, p.code)) + sel(p.code)} data-code={p.code} data-tip={tipFor(T0, p.code)} {...tabAttrs(p.code)} />
+        ))}
+        {SMALL.map((p) => (
+          <circle class="pv-hit" cx={p.label[0]} cy={p.label[1]} r="11" data-code={p.code} data-tip={tipFor(T0, p.code)} {...(interactive ? Object.fromEntries(tabs.map((t) => [`data-t-${t.id}`, tipFor(t, p.code)])) : {})} />
+        ))}
+        {OUT.map((p) => <use href={`#pv-${p.code}`} class="pv-outline" />)}
+        {LABELS.map((l) => <line class="map-leader" x1={l.lx} y1={l.ly} x2={l.ex} y2={l.ey} />)}
+        {LABELS.map((l) => <circle class="map-pin" cx={l.lx} cy={l.ly} r="4" />)}
+        {LABELS.map((l) => <text class="map-label" x={l.x} y={l.y} text-anchor="middle">{l.text}</text>)}
+      </svg>
+      {LEG.map(({ t, items }) => (
+        <div class="pm-legend" data-legend={t.id} hidden={t.id !== T0.id}>
+          <p class="pm-ltitle">{t.title}</p>
+          <ul aria-label={`Colour key: ${t.title}`}>
+            {items.map((it) => <li><i class={`sw ${it.cls}`}></i>{it.text}</li>)}
+          </ul>
+          {t.note && <p class="pm-lnote">{t.note}</p>}
+        </div>
+      ))}
+    </figure>
+    <slot />
+    </div>
+    <div class="pm-side">
+      {listTitle && <p class="pm-ltitle pm-lhead">{listTitle}</p>}
+      <div class="pm-scroll">
+      <ol class="pm-list" aria-label={listTitle || "Provinces, highest first"}>
+        {listCodes.map((code) => (
+          <li data-code={code} class={sel(code).trim() || undefined} style={"--w: " + width(T0, val(T0, code)).toFixed(2) + "%"} {...liAttrs(code)}>
+            {interactive
+              ? <button type="button" class="pm-row" data-code={code}><span class="pm-name">{nm(code)}</span><span class="pm-bar"><i class={barCls(T0, val(T0, code))}></i></span><span class="pm-val">{val(T0, code) == null ? "—" : T0.fmt(val(T0, code) as number)}</span></button>
+              : <span class="pm-row"><span class="pm-name">{nm(code)}</span><span class="pm-bar"><i class={barCls(T0, val(T0, code))}></i></span><span class="pm-val">{val(T0, code) == null ? "—" : T0.fmt(val(T0, code) as number)}</span></span>}
+          </li>
+        ))}
+      </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Tabs swap the fills, tooltips, legend, list order, bar widths and labels written at build time. Hover or focus on
+  // a province in the map or the list marks it in both; a click asks the page's province card to show it.
+  const up = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const num = (s: string | undefined) => (s == null || s === "" ? -Infinity : Number(s));
+  for (const root of document.querySelectorAll<HTMLElement>("[data-pmap]")) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const marks = [...root.querySelectorAll<SVGElement>(".pv")];
+    const hits = [...root.querySelectorAll<SVGElement>(".pv-hit")];
+    const list = root.querySelector<HTMLOListElement>(".pm-list");
+    const scroller = root.querySelector<HTMLElement>(".pm-scroll");
+    // bring a province's row into view inside the list's own scroll area, never scrolling the page
+    const reveal = (code: string) => {
+      const li = list?.querySelector<HTMLElement>("li[data-code='" + code + "']");
+      if (!li || !scroller || scroller.scrollHeight <= scroller.clientHeight) return;
+      const top = li.offsetTop - scroller.offsetTop, h = scroller.clientHeight;
+      if (top < scroller.scrollTop || top + li.offsetHeight > scroller.scrollTop + h) scroller.scrollTop = Math.max(0, top - h / 3);
+    };
+    const legends = [...root.querySelectorAll<HTMLElement>("[data-legend]")];
+    const panel = root.querySelector<HTMLElement>("[role=tabpanel]");
+    const setTab = (id: string) => {
+      root.dataset.tab = id;
+      for (const b of tabs) {
+        const on = b.dataset.tab === id;
+        b.setAttribute("aria-selected", on ? "true" : "false");
+        b.tabIndex = on ? 0 : -1;
+        if (on && panel) panel.setAttribute("aria-labelledby", b.id);
+      }
+      for (const m of marks) {
+        const sel = m.classList.contains("sel") ? " sel" : "";
+        m.setAttribute("class", `pv ${m.dataset["f" + up(id)] ?? ""}${sel}`);
+        const t = m.dataset["t" + up(id)];
+        if (t) m.setAttribute("data-tip", t);
+      }
+      for (const h of hits) { const t = h.dataset["t" + up(id)]; if (t) h.setAttribute("data-tip", t); }
+      for (const l of legends) l.hidden = l.dataset.legend !== id;
+      if (list) {
+        const items = [...list.children] as HTMLElement[];
+        items.sort((a, b) => num(b.dataset["v" + up(id)]) - num(a.dataset["v" + up(id)]));
+        for (const li of items) {
+          li.style.setProperty("--w", `${li.dataset["w" + up(id)] ?? 0}%`);
+          const v = li.querySelector(".pm-val");
+          if (v) v.textContent = li.dataset["l" + up(id)] ?? "";
+          const bar = li.querySelector(".pm-bar i");
+          if (bar) bar.className = li.dataset["c" + up(id)] ?? "";
+          list.appendChild(li);
+        }
+        if (scroller) scroller.scrollTop = 0;
+        const chosen = list.querySelector<HTMLElement>("li.sel");
+        if (chosen?.dataset.code) reveal(chosen.dataset.code);
+      }
+    };
+    tabs.forEach((b, i) => {
+      b.addEventListener("click", () => setTab(b.dataset.tab ?? ""));
+      b.addEventListener("keydown", (e) => {
+        const k = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!k) return;
+        e.preventDefault();
+        const n = tabs[(i + k + tabs.length) % tabs.length];
+        n.focus();
+        setTab(n.dataset.tab ?? "");
+      });
+    });
+    const mark = (code: string | null) => {
+      for (const el of root.querySelectorAll<HTMLElement | SVGElement>("[data-code]")) el.classList.toggle("hl", code != null && el.dataset.code === code);
+    };
+    const codeOf = (e: Event) => ((e.target as Element | null)?.closest?.("[data-code]") as HTMLElement | null)?.dataset.code ?? null;
+    root.addEventListener("pointerover", (e) => mark(codeOf(e)));
+    root.addEventListener("pointerleave", () => mark(null));
+    root.addEventListener("focusin", (e) => mark(codeOf(e)));
+    root.addEventListener("focusout", () => mark(null));
+    if (root.classList.contains("is-live")) {
+      root.addEventListener("click", (e) => {
+        const code = codeOf(e);
+        if (code) document.dispatchEvent(new CustomEvent("province-select", { detail: code }));
+      });
+      document.addEventListener("province-select", (e) => reveal(String((e as CustomEvent).detail ?? "")));
+      const first = list?.querySelector<HTMLElement>("li.sel")?.dataset.code;
+      if (first) reveal(first);
+    }
+  }
+</script>

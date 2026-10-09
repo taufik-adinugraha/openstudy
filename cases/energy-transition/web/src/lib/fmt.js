@@ -33,6 +33,14 @@ export const int = (v) => {
 // A number with thousands separators and a fixed count of decimals: 1,078.9
 export const num = (v, d = 1) => (v == null || !isFinite(v) ? "—" : (v < 0 ? MINUS : "") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
 export const mw = (v) => (v == null || !isFinite(v) ? "—" : `${int(v)} MW`);
+// A whole number with its sign: +5,490, −126, 0.
+export const sint = (v) => (v == null || !isFinite(v) ? "—" : Math.round(v) > 0 ? `+${int(v)}` : int(v));
+// A percentage change with its sign: −6.4%.
+export const spc = (v, d = 0) => (v == null || !isFinite(v) ? "—" : `${v > 0 ? "+" : ""}${pc(v, d)}`);
+// An interval: "−0.16 to 0.86".
+export const ci = (lo, hi, d = 2) => `${f(lo, d)} to ${f(hi, d)}`;
+// A ratio as a whole number of times: 6.2 -> "six", 14.1 -> "14".
+export const times = (v) => word(Math.round(v));
 // A rank correlation, to two decimals as the fixed verdicts print it.
 export const rho = (v) => f(v, 2);
 export const pp = (v, d = 1) => (v == null || !isFinite(v) ? "—" : `${f(v, d)} percentage points`);

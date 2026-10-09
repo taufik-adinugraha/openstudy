@@ -26,6 +26,9 @@ import RICEASEAN from "../../../cases/rice-asean/web/src/data/checks.json";
 // Air across ASEAN: the registered question and the answer are exported by the case's pipeline from its records
 // (web/src/data/summary.json), so the counts and outcome words cannot drift from its pages.
 import AIRASEAN from "../../../cases/air-asean/web/src/data/summary.json";
+// Energy Transition, Measured: the question and the answer are composed by the case's exporter from ESDM's books, the
+// handbook and the check records (summary.question, summary.lead.answer), so the figures cannot drift from its pages.
+import ENERGY from "../../../cases/energy-transition/web/src/data/summary.json";
 
 const n = (x) => x.toLocaleString("en-US");
 const pc = (x) => `${Math.round(x * 100)}%`;
@@ -277,6 +280,23 @@ export const CASES = [
       needs: "Uncertainty ranges calibrated on places unlike Thailand, GEOS-CF's daily forecasts in place of the replay (checked the same way), and scoring against more reference monitors outside Thailand.",
     },
     dash: `Estimates to ${AIRASEAN.freshness.last_estimate_label}`,
+  },
+  {
+    slug: "energy", dir: "energy-transition",
+    question: ENERGY.question,
+    audience: "If you follow Indonesia's move from coal to clean power",
+    // Composed by the case's exporter from ESDM's books and the handbook (summary.lead.answer).
+    answer: ENERGY.lead.answer,
+    methods: "/energy/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "deployable with limits",
+      scope: "Year by year, for where coal and clean power capacity grow by province, and for the NO2 over the large coal sites and nickel parks. NOT a ranking of provinces, NOT a measure of any one plant's output from month to month, and not night lights in place of electricity use.",
+      blocker: "Three checks failed: no single ranking of provinces held when the scores were weighed differently, a reported cut in output at Suralaya from late August 2023 did not show in that September's NO2, and the growth in night lights did not follow the growth in electricity sold. ESDM's yearly books list capacity by province, not by plant, and show far less coal in Southeast Sulawesi than the plant register puts at the Konawe nickel park; the output of plants built for their owners' own use is published only as a national total.",
+      needs: "ESDM's plant list with each plant's capacity, owner and start date; the output of plants for own use by province or plant; and NO2 from one consistent satellite processing for comparisons between years.",
+    },
+    dash: "Satellite map and scores",
   },
 ];
 

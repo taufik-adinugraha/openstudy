@@ -1,35 +1,11 @@
-// Names for the codes the records use, so all three pages call each thing the same. Words only: no figure
-// lives here. The pillar and indicator wording follows the registered plan (pipeline/config.py PILLARS and
-// EXPOSURE), which the web records name by code but do not spell out.
+// Names for codes the records use but do not spell out, so all three pages call each thing the same. Words only:
+// no figure lives here. Pillar and indicator names and units are not here: they come from article.json
+// (`pillars`, `exposure`, `units`).
 
-export const PILLARS = {
-  A: { name: "Clean power built", short: "Clean power", cls: "k-A", direction: "higher means more clean power",
-       plain: "how much renewable power a province has built" },
-  B: { name: "Fossil burning", short: "Fossil burning", cls: "k-B", direction: "higher means more coal and gas burned",
-       plain: "how much coal and gas a province burns or flares" },
-  C: { name: "Access", short: "Access", cls: "k-C", direction: "higher means better connected",
-       plain: "how well its people are connected to electricity" },
-};
+// The colour class of each pillar's marks (case.css); exposure is drawn in a neutral tone.
+export const PCLS = { A: "k-A", B: "k-B", C: "k-C" };
 
-export const INDICATORS = {
-  A1: { pillar: "A", name: "renewable capacity per thousand people", unit: "MW per thousand people", d: 3 },
-  A2: { pillar: "A", name: "renewable share of installed capacity, all owners", unit: "share", pct: true },
-  A3: { pillar: "A", name: "renewable capacity added since the base year, per thousand people", unit: "MW per thousand people", d: 3 },
-  B1: { pillar: "B", name: "coal capacity per thousand people, captive plants included", unit: "MW per thousand people", d: 3 },
-  B2: { pillar: "B", name: "coal capacity added since the base year, per thousand people", unit: "MW per thousand people", d: 3 },
-  B3: { pillar: "B", name: "change in excess NO2 over the province's sources since the base year", unit: "10¹³ molecules/cm²", d: 0 },
-  B4: { pillar: "B", name: "gas flared in the latest year", unit: "million m³", d: 1 },
-  C1: { pillar: "C", name: "electrification ratio", unit: "% of households", d: 2 },
-  C2: { pillar: "C", name: "electricity distributed per person", unit: "kWh", d: 0 },
-};
-
-export const EXPOSURE = {
-  X1: { name: "revenue sharing from oil, gas, coal and minerals, as a share of regional revenue", short: "Resource revenue share" },
-  X2: { name: "mining's share of provincial GDP, current prices", short: "Mining share of GDP", pct: true },
-  X3: { name: "operating coal mine capacity", short: "Coal mine capacity", unit: "million tonnes a year" },
-};
-
-// ESDM's plant types as the capacity layer names them (definition D13 groups them).
+// ESDM's plant types as the capacity layer names them (Decision 13 groups them).
 export const RENEWABLE = ["hydro", "geothermal", "bio", "solar", "wind"];
 export const COAL = ["coal", "gasified_coal"];
 export const TYPE_NAME = {
@@ -37,15 +13,21 @@ export const TYPE_NAME = {
   coal: "coal", gasified_coal: "gasified coal", gas: "gas", diesel: "diesel", other: "other",
 };
 
-export const KIND = { park: "nickel park", plant: "coal-burning plant" };
+// The two kinds of source in the NO2 source list, with the words the opening map's key uses.
+export const KIND = { park: "nickel industrial park", plant: "power plant" };
+export const FUEL = { coal: "coal", gas: "gas", oil: "oil", biomass: "biomass", other_fossil: "other fossil fuel" };
 
-// G-T8's five alternative rankings, as the check record keys them.
+// Check 8's five alternative orders, as its record keys them.
 export const ALTERNATIVE = {
   pca: "pillar weights from principal components",
   without_A: "clean power built left out",
-  without_B: "fossil burning left out",
-  without_C: "access left out",
+  without_B: "coal and gas flaring left out",
+  without_C: "access to electricity left out",
   rank_scaling: "ranks in place of the 0–100 scaling",
+};
+export const ALTERNATIVE_SHORT = {
+  pca: "principal components", without_A: "without clean power", without_B: "without coal and flaring",
+  without_C: "without access", rank_scaling: "ranks, not 0–100",
 };
 
 // Island groups by the first digit of the BPS province code (Riau Islands, 21, sits with Sumatra).
