@@ -397,6 +397,10 @@ class Spec:
 
 _UNITS = {2: ("desa", r"\bDESA\b|VILLAGE"), 3: ("kelurahan", r"KELURAHAN|SUBDISTRICT"),
           4: ("upt_spt", r"UPT|TRANSMIGRA"), 5: ("total", r"JUMLAH|TOTAL")}
+# West Sumatra prints its nagari (the province's village-level units, which BPS counts as desa nationally) in a
+# column of their own; units() adds them to desa.
+_UNITS_NAGARI = {2: ("desa", r"\bDESA\b|VILLAGE"), 3: ("kelurahan", r"KELURAHAN|SUBDISTRICT"),
+                 4: ("nagari", r"NAGARI"), 5: ("upt_spt", r"UPT|TRANSMIGRA"), 6: ("total", r"JUMLAH|TOTAL")}
 
 _INCOME_2024 = {
     2: ("income_agriculture", r"PERTANIAN|AGRICULTURE"), 3: ("income_mining", r"PERTAMBANGAN|MINING"),
@@ -493,6 +497,7 @@ _T_CRIME = r"KEJADIAN TINDAK KEJAHATAN SELAMA SETAHUN TERAKHIR MENURUT JENIS TIN
 SPECS: dict[int, dict[str, Spec]] = {
     2021: {
         "units": Spec("units", "1.2", _T_UNITS, _UNITS, total=5),
+        "units_nagari": Spec("units", "1.2", _T_UNITS, _UNITS_NAGARI, total=6),
         "income": Spec("income", "2.1", _T_INCOME, _INCOME_2021, total=19),
         "electricity": Spec("electricity", "3.1", r"KELUARGA PENGGUNA LISTRIK DAN SUMBER PENERANGAN JALAN UTAMA",
                             _ELECTRICITY_2024, spans=_SPANS_31),
@@ -505,6 +510,7 @@ SPECS: dict[int, dict[str, Spec]] = {
     },
     2024: {
         "units": Spec("units", "1.2", _T_UNITS, _UNITS, total=5),
+        "units_nagari": Spec("units", "1.2", _T_UNITS, _UNITS_NAGARI, total=6),
         "income": Spec("income", "2.1", _T_INCOME, _INCOME_2024, total=23),
         "electricity": Spec("electricity", "3.1", r"KELUARGA PENGGUNA LISTRIK DAN SUMBER PENERANGAN JALAN UTAMA",
                             _ELECTRICITY_2024, spans=_SPANS_31),
@@ -517,6 +523,7 @@ SPECS: dict[int, dict[str, Spec]] = {
     },
     2025: {
         "units": Spec("units", "1.2", _T_UNITS, _UNITS, total=5),
+        "units_nagari": Spec("units", "1.2", _T_UNITS, _UNITS_NAGARI, total=6),
         "income": Spec("income", "1.5", _T_INCOME, _INCOME_2025, total=5),
         "electricity": Spec("electricity", "2.1", r"KELUARGA PENGGUNA LISTRIK DAN BUKAN PENGGUNA LISTRIK", _FAMILIES),
         "street_lighting": Spec("street_lighting", "2.2", r"SUMBER PENERANGAN JALAN UTAMA", _LIGHTING_2025, total=6),
@@ -1025,13 +1032,26 @@ def units(pdf_path, wave: int, strict: bool = True) -> tuple[pd.DataFrame, dict]
     Returns columns wave, level, code, name, desa, kelurahan, upt_spt, total (total = all units, UPT/SPT included).
     Checks: the three kinds add up to the printed total in every row; rows add up to the printed total row.
     """
-    rows, checks = _read(pdf_path, wave, "units", strict)
-    out = [{"wave": wave, "level": r.level, "code": r.code, "name": r.label, "desa": r.values[2],
-            "kelurahan": r.values[3], "upt_spt": r.values[4], "total": r.values[5]}
+    try:
+        rows, checks = _read(pdf_path, wave, "units", strict)
+        col = {"desa": 2, "kelurahan": 3, "upt_spt": 4, "total": 5}
+        nagari = None
+    except CheckFailed as e:
+        if "printed columns [2, 3, 4, 5, 6]" not in str(e):
+            raise
+        rows, checks = _read(pdf_path, wave, "units_nagari", strict)
+        col = {"desa": 2, "kelurahan": 3, "upt_spt": 5, "total": 6}
+        nagari = 4
+        checks["nagari_counted_as_desa"] = sum(r.values[4] for r in rows if r.level == "regency")
+
+    def desa(r):
+        return r.values[col["desa"]] + (r.values[nagari] if nagari else 0)
+    out = [{"wave": wave, "level": r.level, "code": r.code, "name": r.label, "desa": desa(r),
+            "kelurahan": r.values[col["kelurahan"]], "upt_spt": r.values[col["upt_spt"]], "total": r.values[col["total"]]}
            for r in rows if r.level != "national"]
     if rows[-1].level == "national":
-        checks["national_total"] = {"desa": rows[-1].values[2], "kelurahan": rows[-1].values[3],
-                                    "upt_spt": rows[-1].values[4], "total": rows[-1].values[5]}
+        checks["national_total"] = {"desa": desa(rows[-1]), "kelurahan": rows[-1].values[col["kelurahan"]],
+                                    "upt_spt": rows[-1].values[col["upt_spt"]], "total": rows[-1].values[col["total"]]}
     return pd.DataFrame(out, columns=["wave", "level", "code", "name", "desa", "kelurahan", "upt_spt", "total"]), checks
 
 
@@ -1108,7 +1128,7 @@ def read_book(pdf_path, wave: int, strict: bool = True) -> tuple[pd.DataFrame, p
     unit_total = {(r.level, r.code): r.total for r in u.itertuples()}
     row_totals = {}
     for key in SPECS[wave]:
-        if key == "units":
+        if key in ("units", "units_nagari"):
             continue
         try:
             rows, c = _read(pdf_path, wave, key, strict)

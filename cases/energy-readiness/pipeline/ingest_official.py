@@ -581,7 +581,7 @@ def load_podes() -> None:
             util.record(dest, f"{API}/view/model/publication/lang/ind/domain/{b['domain']}/id/{b['pub_id']}/key/<key>/")
             try:
                 c, u, ck = pt.read_book(dest, wave, strict=False)
-            except SystemExit as e:                     # an unreadable book (for example tables printed as images)
+            except (SystemExit, pt.CheckFailed) as e:   # an unreadable book (tables printed as images, a new layout)
                 readers["books"].append({**{k: b[k] for k in ("wave", "code", "pub_id", "title")}, "error": str(e)[:300]})
                 continue
             errors = {k: v["error"] for k, v in ck.items() if isinstance(v, dict) and "error" in v}
@@ -627,6 +627,10 @@ def load_podes() -> None:
 
 STEPS = {"regions": load_regions, "bps": load_bps, "bpk": load_bpk, "pmk": load_pmk, "podes": load_podes}
 
+# The default run leaves out the fiscal-capacity maps: amendment A1 drops C4 from both waves (and JDIH BPK answers
+# the research VM with HTTP 403). `ingest_official.py pmk` still loads them on request.
+DEFAULT = ("regions", "bps", "bpk", "podes")
+
 if __name__ == "__main__":
-    for step in (sys.argv[1:] or list(STEPS)):
+    for step in (sys.argv[1:] or list(DEFAULT)):
         STEPS[step]()
