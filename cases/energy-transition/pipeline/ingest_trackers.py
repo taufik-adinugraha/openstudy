@@ -147,7 +147,9 @@ def load_osm() -> None:
         return
     for url in OVERPASS:
         try:
-            r = requests.post(url, data={"data": CIRATA_QUERY}, headers=util.UA, timeout=120)
+            # Overpass refuses browser-like agents (HTTP 406); an honest one is answered
+            r = requests.post(url, data={"data": CIRATA_QUERY},
+                              headers={"User-Agent": "openstudy-research/1.0 (energy transition study)"}, timeout=120)
             if r.ok and r.headers.get("content-type", "").startswith("application/json"):
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(r.text)
