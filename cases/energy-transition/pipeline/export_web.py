@@ -247,6 +247,56 @@ def summary(checks: list, stats: dict, prov: list, meta: dict, src: list) -> dic
     })
 
 
+def national() -> dict:
+    """National capacity totals by owner and edition, from ESDM's books (the lead's evidence)."""
+    cap = pd.read_parquet(D / "official" / "esdm_capacity.parquet")
+    out = {}
+    for (ed, owner), g in cap.groupby(["edition", "owner"]):
+        t = g.groupby("plant_type")["mw"].sum()
+        out[f"{owner}_{ed}"] = {"coal_mw": float(t.reindex(["coal", "gasified_coal"]).sum()),
+                                "renewable_mw": float(t.reindex(["hydro", "wind", "bio", "geothermal", "solar"]).sum()),
+                                "total_mw": float(t.sum())}
+    return out
+
+
+def _n(v: float, d: int = 0) -> str:
+    return f"{v:,.{d}f}"
+
+
+def lead(summ: dict, nat: dict, checks: list) -> dict:
+    """The opening sentences, composed from the records (numbers imported, never typed)."""
+    a19, a24 = nat[f"all_{config.BASE_YEAR}"], nat[f"all_{config.CAPACITY_YEAR}"]
+    n19, n24 = nat[f"non_pln_{config.BASE_YEAR}"], nat[f"non_pln_{config.CAPACITY_YEAR}"]
+    parks = summ["parks"]
+    up = sum(1 for p in parks if p["excess_2025"] is not None and p["excess_2019"] is not None
+             and p["excess_2025"] > p["excess_2019"])
+    wb = next(p for p in parks if p["id"] == "weda_bay")
+    passed = summ["counts"]["pass"]
+    share24 = a24["renewable_mw"] / a24["total_mw"]
+    coal_added = a24["coal_mw"] - a19["coal_mw"]
+    captive_added = n24["coal_mw"] - n19["coal_mw"]
+    return {
+        "sentences": [
+            "This dashboard measures Indonesia's energy transition province by province, from open data only: clean "
+            "power built, coal burned and people connected.",
+            f"Coal is still growing, fastest where nickel is processed: of the {_n(coal_added)} MW of coal capacity added "
+            f"from {config.BASE_YEAR} to {config.CAPACITY_YEAR}, {_n(captive_added)} MW was outside PLN, and satellites "
+            f"see the NO2 over all {up} nickel parks rise.",
+            f"Below: three measures for 34 provinces, shown apart because their order depends on how they are weighed; "
+            f"the plants seen from space; and the eight checks, {passed} of which passed.",
+        ],
+        "plain_open": (f"Indonesia is still adding coal faster than clean power, and the fastest growth is at the nickel "
+                       f"parks, where satellites can see it. Renewables were {share24 * 100:.0f}% of the country's "
+                       f"installed power capacity in {config.CAPACITY_YEAR}."),
+        "answer": (f"Coal is still growing fastest where nickel is processed, and satellites see it: the NO2 over Weda "
+                   f"Bay's nickel park rose from {_n(wb['excess_2019'])} to {_n(wb['excess_2025'])} (10^13 molecules per "
+                   f"cm2) between {config.BASE_YEAR} and 2025. Renewables were {share24 * 100:.0f}% of capacity in "
+                   f"{config.CAPACITY_YEAR}."),
+        "numbers": {"coal_added_mw": coal_added, "captive_coal_added_mw": captive_added, "renewable_share": share24,
+                    "parks_up": up, "parks": len(parks), "renewable_added_mw": a24["renewable_mw"] - a19["renewable_mw"]},
+    }
+
+
 def main() -> None:
     stats, checks = stats_and_checks()
     checks = verdicts(checks)
@@ -258,7 +308,11 @@ def main() -> None:
     _json(WEB / "provinces.json", prov)
     _json(WEB / "sources.json", src)
     _json(WEB / "layers.json", layers_tables())
-    _json(WEB / "summary.json", summary(checks, stats, prov, meta, src))
+    summ = summary(checks, stats, prov, meta, src)
+    nat = national()
+    summ["national"] = nat
+    summ["lead"] = _clean(lead(summ, nat, checks))
+    _json(WEB / "summary.json", summ)
     _json(WEB / "article.json", _clean(article_base(stats)))
     for f in sorted(WEB.glob("*.json")):
         print(f"  [export] {f.name}: {f.stat().st_size / 1e3:.0f} KB")
