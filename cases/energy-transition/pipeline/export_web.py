@@ -594,28 +594,32 @@ def lead(summ: dict, nat: dict, checks: list, after: dict) -> dict:
     ca = after["coal_added"]
     konawe = next((r for r in ca["readings"] if r["id"] == "konawe_from_register"), None)
     times = _w(round(ratio)) if ratio and ratio >= 2 else None
+    # how much of the coal added in the two nickel provinces is plants for own use (the smelters' plants)
+    cap_rows = {r["code"]: r["added"] for r in (own.get("captive_coal_added_by_province") or [])}
+    cap_in_nickel = sum(cap_rows.get(k, 0.0) for k in NICKEL_PROVINCES) / nickel_added if nickel_added else 0.0
+    runs = "where most of it runs nickel smelters" if cap_in_nickel > 0.5 else "where nickel is smelted"
     nearly_half = 0.4 <= nickel_share < 0.5
     share_words = "Nearly half" if nearly_half else f"{nickel_share * 100:.0f}%"
     ren_where = f"{_frac(top_ren_share)} of the new clean power is in {', '.join(top_ren_names[:-1])} and {top_ren_names[-1]}"
-    why = (f"Indonesia's coal power capacity grew {times} times as much as its clean power capacity from {y0} to "
-           f"{y1}: by {_n(coal_added)} MW against {_n(ren_added)} MW." if times else
-           f"From {y0} to {y1} Indonesia's coal power capacity grew by {_n(coal_added)} MW and its clean power "
-           f"capacity by {_n(ren_added)} MW.")
+    grew = (f"from {y0} to {y1} Indonesia's coal power capacity grew {times} times as much as its clean power "
+            f"capacity" if times else f"from {y0} to {y1} Indonesia's coal power capacity grew by {_n(coal_added)} MW "
+            f"and its clean power capacity by {_n(ren_added)} MW")
+    sizes = f" ({_n(coal_added)} MW against {_n(ren_added)} MW)" if times else ""
+    why = f"{grew[0].upper()}{grew[1:]}{sizes}."
     return {
         "sentences": [
             "This dashboard tracks Indonesia's move from coal to clean power, province by province, from open "
             "statistics and satellite data.",
-            f"It matters because {why[:-1]}, and {share_words.lower()} of the new coal "
-            f"({nickel_share * 100:.0f}%) went to Central Sulawesi and North Maluku, where it runs nickel smelters "
-            f"and its output is published only as a national total.",
+            f"It matters because {grew}{sizes}, and {share_words.lower()} of the new coal "
+            f"({nickel_share * 100:.0f}%) went to Central Sulawesi and North Maluku, {runs}; ESDM publishes the output "
+            f"of such plants only as a national total.",
             f"Below: a satellite map you can play, the NO2 over each big coal site, three scores for every "
             f"province, and the eight checks set in advance, {_w(passed)} of which passed.",
         ],
         "plain_open": (f"Slowly, and in a few places. {why} {share_words} of the new coal is in Central Sulawesi and "
-                       f"North Maluku, where it runs nickel smelters; {ren_where}."),
+                       f"North Maluku, {runs}; {ren_where}."),
         "answer": (f"Slowly, and in a few places. {why} {share_words} of the new coal "
-                   f"({nickel_share * 100:.0f}%) is in Central Sulawesi and North Maluku, running nickel smelters; "
-                   f"{ren_where}."),
+                   f"({nickel_share * 100:.0f}%) is in Central Sulawesi and North Maluku, {runs}; {ren_where}."),
         "glance": {
             "why": _glance_why(coal_share24, cap_share, own.get("captive_added_nickel_share"), y0, y1),
             "use": (f"Look up your province: its share of clean power, the coal it added since {y0}, and the "
@@ -633,6 +637,7 @@ def lead(summ: dict, nat: dict, checks: list, after: dict) -> dict:
                     "nickel_province_codes": list(NICKEL_PROVINCES),
                     "parks_up": up, "parks": len(parks), "captive_share_of_coal_added": cap_share,
                     "renewable_top3_share": top_ren_share, "renewable_top3": top_ren_names,
+                    "captive_share_of_nickel_provinces_coal_added": cap_in_nickel,
                     "basis": a24.get("basis"),
                     "coal_added_by_province": _rows(coal), "renewable_added_by_province": _rows(ren)},
     }

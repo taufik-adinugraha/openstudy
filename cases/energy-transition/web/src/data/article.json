@@ -2,6 +2,7 @@
  "rules_registered": [
   {
    "id": "G-T1",
+   "number": 1,
    "name": "NO2 sees the large sources",
    "rule": "sources are coal-burning plants or parks of 1,000 MW or more, operating before 2023; a source is seen when its 2023-2025 mean NO2 at the source is at least 1.30 times the median of its ring 60-100 km out; passes if at least 80% of sources are seen, fails otherwise; inconclusive if fewer than 5 sources have 12 or more months with data",
    "threshold": {
@@ -13,8 +14,9 @@
   },
   {
    "id": "G-T2",
+   "number": 2,
    "name": "NO2 rises with size",
-   "rule": "across G-T1's sources, Spearman rho between capacity and excess NO2 (source minus ring, 2023-2025 mean) is at least 0.40 (passes), else fails; inconclusive if fewer than 8 sources",
+   "rule": "across check 1's sources, Spearman rho between capacity and excess NO2 (source minus ring, 2023-2025 mean) is at least 0.40 (passes), else fails; inconclusive if fewer than 8 sources",
    "threshold": {
     "rho": 0.4,
     "min_sources": 8
@@ -22,6 +24,7 @@
   },
   {
    "id": "G-T3",
+   "number": 3,
    "name": "Agreement with CREA",
    "rule": "for sources in both lists (ours and CREA's 29, matched within 20 km), Spearman rho between our 2018-2025 mean excess NO2 and CREA's NOx estimate is at least 0.50 (passes), else fails; not testable if fewer than 8 sources match",
    "threshold": {
@@ -32,6 +35,7 @@
   },
   {
    "id": "G-T4",
+   "number": 4,
    "name": "Captive coal growth is visible",
    "rule": "at each of the four nickel parks (Morowali, Weda Bay, Obi, Konawe), excess NO2 is higher in 2025 than in 2019: passes if this holds at 3 or more parks; inconclusive if it holds at fewer than 3 but a park without 6 months of data in 2019 or 2025 could still make it 3; fails otherwise",
    "threshold": {
@@ -42,6 +46,7 @@
   },
   {
    "id": "G-T5",
+   "number": 5,
    "name": "A known cut at Suralaya",
    "rule": "Suralaya's September 2023 excess NO2 is at least 15% below the mean of September 2022 and September 2024: passes (the cut is seen); otherwise fails (not seen); inconclusive if any of the three months lacks data at the source or its ring",
    "threshold": {
@@ -50,6 +55,7 @@
   },
   {
    "id": "G-T6",
+   "number": 6,
    "name": "Lights follow electricity",
    "rule": "across the 34 provinces, Spearman rho between the year's flare-masked night-light total and electricity distributed is at least 0.85 in every year from 2015 to 2024 that BPS publishes, and growth from 2015 to 2024 correlates at rho of at least 0.40: passes if both hold, else fails",
    "threshold": {
@@ -59,6 +65,7 @@
   },
   {
    "id": "G-T7",
+   "number": 7,
    "name": "Solar farms are found",
    "rule": "known ground-mounted solar plants of 5 MW or more operating by end-2023 (ESDM's geoportal, plus Cirata); passes if TZ-SAM (Q1 2024) has a solar polygon within 1 km of at least 70% of them, else fails; inconclusive if fewer than 5 plants are known",
    "threshold": {
@@ -70,6 +77,7 @@
   },
   {
    "id": "G-T8",
+   "number": 8,
    "name": "The ranking survives other weights",
    "rule": "Spearman rho between the equal-weight overall ranking and each alternative (weights from principal components; each pillar left out in turn; ranks in place of 0-100 scaling) is at least 0.80 for every alternative (passes), else fails and the pages show the three pillars without a single ranking",
    "threshold": {
@@ -92,7 +100,9 @@
     "G-T3",
     "B3"
    ],
-   "text": "The source list. Coal-burning plants are Climate TRACE power assets in Indonesia whose asset type names coal (alone or with other fuels), with capacity of 300 MW or more. Plants closer than 15 km to each other (single linkage) are one source; its capacity is the sum of its coal-burning assets' capacity and its location their capacity-weighted centre. Each of the four nickel parks is a source at CREA's coordinates; a plant cluster within 15 km of a park joins the park, adding its capacity."
+   "text": "The source list. Coal-burning plants are Climate TRACE power assets in Indonesia whose asset type names coal (alone or with other fuels), with capacity of 300 MW or more. Plants closer than 15 km to each other (single linkage) are one source; its capacity is the sum of its coal-burning assets' capacity and its location their capacity-weighted centre. Each of the four nickel parks is a source at CREA's coordinates; a plant cluster within 15 km of a park joins the park, adding its capacity.",
+   "label": "Decision 1",
+   "edited_for_readers": true
   },
   {
    "id": "D2",
@@ -101,7 +111,9 @@
     "G-T1",
     "G-T2"
    ],
-   "text": "'Operating before 2023': at least one of the source's coal-burning assets has modelled output (activity above zero) for 2022 in Climate TRACE's API (year=2022). The API has no assets before 2021."
+   "text": "'Operating before 2023': at least one of the source's coal-burning assets has modelled output (activity above zero) for 2022 in Climate TRACE's API. The API has no assets before 2021.",
+   "label": "Decision 2",
+   "edited_for_readers": true
   },
   {
    "id": "D3",
@@ -114,7 +126,9 @@
     "G-T5",
     "B3"
    ],
-   "text": "NO2 at a source, each month: the largest TEMIS value among the 3x3 cells centred on the cell that holds the source. The ring: the median of cells whose centres lie 60-100 km (great circle) from the source. A month counts only when the source block has a value and the ring has at least 10 valid cells. Excess = source minus ring; excess ratio = mean source / mean ring over the months that count."
+   "text": "NO2 at a source, each month: the largest TEMIS value among the 3x3 cells centred on the cell that holds the source. The ring: the median of cells whose centres lie 60-100 km (great circle) from the source. A month counts only when the source block has a value and the ring has at least 10 valid cells. Excess = source minus ring; excess ratio = mean source / mean ring over the months that count.",
+   "label": "Decision 3",
+   "edited_for_readers": false
   },
   {
    "id": "D4",
@@ -123,7 +137,9 @@
     "G-T4",
     "B3"
    ],
-   "text": "A year's excess at a source is the mean over its months that count; a year needs at least 6 such months to be used. 'Higher in 2025 than in 2019' compares these two annual means."
+   "text": "A year's excess at a source is the mean over its months that count; a year needs at least 6 such months to be used. 'Higher in 2025 than in 2019' compares these two annual means.",
+   "label": "Decision 4",
+   "edited_for_readers": false
   },
   {
    "id": "D5",
@@ -131,7 +147,9 @@
    "affects": [
     "G-T3"
    ],
-   "text": "Matching with CREA: each CREA hotspot is matched to our nearest source within 20 km, one to one (a source matched once, to its nearest hotspot). Our value is the mean excess over every month that counts from May 2018 to December 2025. As a sensitivity that decides nothing, our excess is also computed at all 29 of CREA's own coordinates."
+   "text": "Matching with CREA: each CREA hotspot is matched to our nearest source within 20 km, one to one (a source matched once, to its nearest hotspot). Our value is the mean excess over every month that counts from May 2018 to December 2025. As a sensitivity that decides nothing, our excess is also computed at all 29 of CREA's own coordinates.",
+   "label": "Decision 5",
+   "edited_for_readers": false
   },
   {
    "id": "D6",
@@ -139,7 +157,9 @@
    "affects": [
     "G-T6"
    ],
-   "text": "Night lights by province and year: each regency in the night-lights case's ledger is assigned to the province whose geoBoundaries ADM1 polygon holds its representative point. A regency's annual value is the mean of its monthly sums of lights over the months its ledger has; gas-flare light is removed with the night-lights case's own per-regency, per-year flare share (3 km buffers). Provinces sum their regencies."
+   "text": "Night lights by province and year: each regency in the night-lights case's ledger is assigned to the province whose geoBoundaries ADM1 polygon holds its representative point. A regency's annual value is the mean of its monthly sums of lights over the months its ledger has; gas-flare light is removed with the night-lights case's own per-regency, per-year flare share (3 km buffers). Provinces sum their regencies.",
+   "label": "Decision 6",
+   "edited_for_readers": false
   },
   {
    "id": "D7",
@@ -147,7 +167,9 @@
    "affects": [
     "G-T6"
    ],
-   "text": "Growth for G-T6 is the change in the natural logarithm from 2015 to 2024, for both series. The years checked for levels are every year 2015-2024 for which BPS var 859 has provincial values."
+   "text": "Growth for check 6 (“Lights follow electricity”) is the change in the natural logarithm from 2015 to 2024, for both series. The years checked for levels are every year 2015-2024 for which BPS var 859 has provincial values.",
+   "label": "Decision 7",
+   "edited_for_readers": false
   },
   {
    "id": "D8",
@@ -155,7 +177,9 @@
    "affects": [
     "G-T7"
    ],
-   "text": "Known solar plants: ESDM geoportal features typed as solar (PLTS) with capacity of 5 MW or more, from the power-plant layer and the layer of plants under 10 MW, plus Cirata floating solar at the location Climate TRACE or GEM's summary gives; points within 1 km of each other are one plant. A plant is found when any TZ-SAM analysis polygon's centre lies within 1 km of it."
+   "text": "Known solar plants: ESDM geoportal features typed as solar (PLTS) with capacity of 5 MW or more, from the power-plant layer and the layer of plants under 10 MW, plus Cirata floating solar at the location Climate TRACE or GEM's summary gives; points within 1 km of each other are one plant. A plant is found when any TZ-SAM analysis polygon's centre lies within 1 km of it.",
+   "label": "Decision 8",
+   "edited_for_readers": false
   },
   {
    "id": "D9",
@@ -164,7 +188,9 @@
     "index",
     "G-T8"
    ],
-   "text": "Index. Each indicator is computed for the 34 provinces, capped at its 5th and 95th percentiles, then scaled to 0-100 (min to max). A pillar is the mean of its indicators; an indicator missing for a province is left out of that province's mean, and the count is shown. Per-person figures use BPS var 1975 (mid-year population) for the same year. Overall = mean of A, C and 100 - B."
+   "text": "Index. Each indicator is computed for the 34 provinces, capped at its 5th and 95th percentiles, then scaled to 0-100 (min to max). A pillar is the mean of its indicators; an indicator missing for a province is left out of that province's mean, and the count is shown. Per-person figures use BPS var 1975 (mid-year population) for the same year. Overall = mean of A, C and 100 - B.",
+   "label": "Decision 9",
+   "edited_for_readers": false
   },
   {
    "id": "D10",
@@ -172,7 +198,9 @@
    "affects": [
     "G-T8"
    ],
-   "text": "Alternatives for G-T8: (a) pillar weights from the first principal component of the three pillar scores (absolute loadings, normalised to sum to 1); (b) each pillar left out in turn (three rankings); (c) each indicator turned into its rank among the 34 (scaled 0-100) in place of capped min-max scaling. Six alternatives in all; the check needs rho of at least 0.80 for each."
+   "text": "Alternatives for check 8 (“The ranking survives other weights”): (a) pillar weights from the first principal component of the three pillar scores (absolute loadings, normalised to sum to 1); (b) each pillar left out in turn (three rankings); (c) each indicator turned into its rank among the 34 (scaled 0-100) in place of capped min-max scaling. Six alternatives in all; the check needs rho of at least 0.80 for each.",
+   "label": "Decision 10",
+   "edited_for_readers": false
   },
   {
    "id": "D11",
@@ -180,7 +208,9 @@
    "affects": [
     "B4"
    ],
-   "text": "Flaring: each World Bank flare site is assigned to the province whose ADM1 polygon holds it, or, offshore, to the nearest province polygon. B4 is the province's total flared volume in the latest year."
+   "text": "Flaring: each World Bank flare site is assigned to the province whose ADM1 polygon holds it, or, offshore, to the nearest province polygon. B4 is the province's total flared volume in the latest year.",
+   "label": "Decision 11",
+   "edited_for_readers": false
   },
   {
    "id": "D12",
@@ -188,7 +218,9 @@
    "affects": [
     "all"
    ],
-   "text": "Provinces: the 34 that BPS's API lists. ESDM rows for the four Papua provinces created in 2022 are added into Papua Barat (Papua Barat Daya) and Papua (Papua Selatan, Papua Tengah, Papua Pegunungan). Ratios (electrification) cannot be recombined without household counts; the parent's own row is used."
+   "text": "Provinces: the 34 that BPS's API lists. ESDM rows for the four Papua provinces created in 2022 are added into Papua Barat (Papua Barat Daya) and Papua (Papua Selatan, Papua Tengah, Papua Pegunungan). Ratios (electrification) cannot be recombined without household counts; the parent's own row is used.",
+   "label": "Decision 12",
+   "edited_for_readers": false
   },
   {
    "id": "D13",
@@ -201,7 +233,9 @@
     "B2",
     "D-2"
    ],
-   "text": "Plant types in ESDM's tables. Renewable: hydro (PLTA, PLTM, PLTMH), wind (PLTB), bioenergy (PLT Bio), geothermal (PLTP) and solar (PLTS). Coal: coal steam (PLTU/MT) and gasified coal (PLTGB). Gas, diesel and 'other' (PLT Lain) are neither. The renewable share (A2) is renewable over all installed capacity."
+   "text": "Plant types in ESDM's tables. Renewable: hydro (PLTA, PLTM, PLTMH), wind (PLTB), bioenergy (PLT Bio), geothermal (PLTP) and solar (PLTS). Coal: coal steam (PLTU/MT) and gasified coal (PLTGB). Gas, diesel and 'other' (PLT Lain) are neither. The renewable share (A2) is renewable over all installed capacity.",
+   "label": "Decision 13",
+   "edited_for_readers": false
   },
   {
    "id": "D14",
@@ -211,7 +245,9 @@
     "index",
     "G-T8"
    ],
-   "text": "B3 (change in excess NO2 over a province's sources) enters the fossil-burning pillar only if G-T1 and G-T2 both pass. It is the sum, over the province's sources with both years usable (D4), of 2025 excess minus 2019 excess; a province with no such source scores zero change. The index is computed after checks G-T1 to G-T7 and before G-T8, which tests it."
+   "text": "B3 (change in excess NO2 over a province's sources) enters the fossil-burning pillar only if check 1 (“NO2 sees the large sources”) and check 2 (“NO2 rises with size”) both pass. It is the sum, over the province's sources with both years usable (Decision 4), of 2025 excess minus 2019 excess; a province with no such source scores zero change. The index is computed after checks 1 to 7 and before check 8, which tests it.",
+   "label": "Decision 14",
+   "edited_for_readers": false
   },
   {
    "id": "D15",
@@ -222,7 +258,9 @@
     "A2",
     "D-2"
    ],
-   "text": "The 2019 statistics book splits steam plants finer than 2024's. Its PLTU M/G (steam units fired by oil or gas) count as gas, not coal: the 2024 book's coal class does not hold them (PLN's East Java coal is 2,790 MW in both editions, so Gresik's oil- and gas-fired steam units are outside it). This moves 2,060 MW out of 2019 coal. Decided from the two books' tables, before any index value was computed."
+   "text": "The 2019 statistics book splits steam plants finer than 2024's. Its PLTU M/G (steam units fired by oil or gas) count as gas, not coal: the 2024 book's coal class does not hold them (PLN's East Java coal is 2,790 MW in both editions, so Gresik's oil- and gas-fired steam units are outside it). This moves 2,060 MW out of 2019 coal. Decided from the two books' tables, before any index value was computed.",
+   "label": "Decision 15",
+   "edited_for_readers": false
   },
   {
    "id": "D16",
@@ -230,7 +268,9 @@
    "affects": [
     "G-T7"
    ],
-   "text": "Known solar farms for G-T7. Features of ESDM's power-plant layer whose type is exactly PLTS (PLTSa is waste-to-energy) with recorded capacity of 5 MW or more. Two records are read as kilowatts written as megawatts and left out: PLTS Gili Air (recorded 160) and PLTS Gili Meno (recorded 60), built in 2011 on islands of under 2 square kilometres, which could not hold plants of that size. The layer's data date from December 2021, so every plant in it was built by the end of 2023. The layer of plants under 10 MW records no capacity and adds no plant not already listed. Cirata is added from OpenStreetMap, as the amendment on its location says. Read from the layer before any TZ-SAM polygon was loaded."
+   "text": "Known solar farms for check 7 (“Solar farms are found”). Features of ESDM's power-plant layer whose type is exactly PLTS (PLTSa is waste-to-energy) with recorded capacity of 5 MW or more. Two records are left out because their stated capacity is far above what their islands could hold: PLTS Gili Air (recorded 160) and PLTS Gili Meno (recorded 60), built in 2011 on islands of under 2 square kilometres. The layer's data date from December 2021, so every plant in it was built by the end of 2023. The layer of plants under 10 MW records no capacity and adds no plant not already listed. Cirata is added from OpenStreetMap, as the amendment on its location says. Read from the layer before any TZ-SAM polygon was loaded.",
+   "label": "Decision 16",
+   "edited_for_readers": true
   },
   {
    "id": "D17",
@@ -238,7 +278,9 @@
    "affects": [
     "mines layer (descriptive; no check or index uses it)"
    ],
-   "text": "Mines: Xu et al.'s version 3 polygons in Indonesia. Each is assigned to the province holding its representative point, and takes the commodity of the ESDM permit area (WIUP) it overlaps most by area (coal for 'batubara', nickel for 'nikel', else other; 'no permit area' when it overlaps none). Yearly disturbance and reclamation areas are the version 3 table's period totals (1985-1990, 1991-1995, 1996-2000, then each year 2001-2022), summed by province, commodity and period."
+   "text": "Mines: Xu et al.'s version 3 polygons in Indonesia. Each is assigned to the province holding its representative point, and takes the commodity of the ESDM permit area (WIUP) it overlaps most by area (coal for 'batubara', nickel for 'nikel', else other; 'no permit area' when it overlaps none). Yearly disturbance and reclamation areas are the version 3 table's period totals (1985-1990, 1991-1995, 1996-2000, then each year 2001-2022), summed by province, commodity and period.",
+   "label": "Decision 17",
+   "edited_for_readers": false
   }
  ],
  "amendments": [
@@ -249,7 +291,9 @@
    "affects": [
     "G-T6"
    ],
-   "text": "D6 assumed a monthly ledger from 2015; the night-lights case's monthly ledger starts in January 2018 (NOAA-20 only). Annual values therefore come from the annual composites in its flare table: NASA Black Marble VNP46A4 (S-NPP) for 2012-2017 and VJ146A4 (NOAA-20) for 2018-2025, each regency's sum of lights times (1 - its flare share in 3 km buffers). The satellite changes in 2018, so 2015-to-2024 growth crosses it; a uniform difference between the sensors would not change the ranks G-T6 compares. Written after reading the ledger's columns and dates, before any lights value was computed or compared."
+   "text": "Decision 6 assumed a monthly ledger from 2015; the night-lights case's monthly ledger starts in January 2018 (NOAA-20 only). Annual values therefore come from the annual composites in its flare table: NASA Black Marble VNP46A4 (S-NPP) for 2012-2017 and VJ146A4 (NOAA-20) for 2018-2025, each regency's sum of lights times (1 - its flare share in 3 km buffers). The satellite changes in 2018, so 2015-to-2024 growth crosses it; a uniform difference between the sensors would not change the ranks check 6 (“Lights follow electricity”) compares. Written after reading the ledger's columns and dates, before any lights value was computed or compared.",
+   "label": "Amendment 1",
+   "edited_for_readers": false
   },
   {
    "id": "A2",
@@ -258,7 +302,9 @@
    "affects": [
     "G-T8"
    ],
-   "text": "D10 says 'six alternatives in all'; the alternatives it lists, (a) one, (b) three and (c) one, are five. The method is unchanged; the check needs rho of at least 0.80 for each of the five."
+   "text": "Decision 10 says 'six alternatives in all'; the alternatives it lists, (a) one, (b) three and (c) one, are five. The method is unchanged; the check needs rho of at least 0.80 for each of the five.",
+   "label": "Amendment 2",
+   "edited_for_readers": false
   },
   {
    "id": "A3",
@@ -267,7 +313,9 @@
    "affects": [
     "G-T7"
    ],
-   "text": "D8 takes Cirata's location from Climate TRACE or GEM's summary. Climate TRACE lists no Indonesian solar plant and GEM's summary has no coordinates. Cirata's location is the centre of OpenStreetMap's feature for the Cirata floating solar plant (ODbL); if OpenStreetMap has none, Cirata is left out of the list and the pages say so. Written before any TZ-SAM polygon was read."
+   "text": "Decision 8 takes Cirata's location from Climate TRACE or GEM's summary. Climate TRACE lists no Indonesian solar plant and GEM's summary has no coordinates. Cirata's location is the centre of OpenStreetMap's feature for the Cirata floating solar plant (ODbL); if OpenStreetMap has none, Cirata is left out of the list and the pages say so. Written before any TZ-SAM polygon was read.",
+   "label": "Amendment 3",
+   "edited_for_readers": false
   },
   {
    "id": "A4",
@@ -276,7 +324,9 @@
    "affects": [
     "C1"
    ],
-   "text": "D12 says ratios cannot be recombined without household counts. ESDM's electrification table prints households (by PLN, by others, and all), so a parent province with provinces carved out of it in 2022 gets the household-weighted ratio over itself and them: 100 x electrified households / all households."
+   "text": "Decision 12 says ratios cannot be recombined without household counts. ESDM's electrification table prints households (by PLN, by others, and all), so a parent province with provinces carved out of it in 2022 gets the household-weighted ratio over itself and them: 100 x electrified households / all households.",
+   "label": "Amendment 4",
+   "edited_for_readers": false
   },
   {
    "id": "A5",
@@ -289,7 +339,9 @@
     "B2",
     "C2"
    ],
-   "text": "D9 names BPS var 1975 for population; it holds the national total only (10 rows). No BPS series on the API gives provinces for 2024. Every per-person figure divides by BPS var 2781, population by province for 2025 (both sexes), the only year after 2020 the API gives by province. The figures divided are for 2024; a year's population growth, about 1%, differs little between provinces and barely moves ranks. Written after the BPS tables loaded, before any per-person figure was computed."
+   "text": "Decision 9 names BPS var 1975 for population; it holds the national total only (10 rows). No BPS series on the API gives provinces for 2024. Every per-person figure divides by BPS var 2781, population by province for 2025 (both sexes), the only year after 2020 the API gives by province. The figures divided are for 2024; a year's population growth, about 1%, differs little between provinces and barely moves ranks. Written after the BPS tables loaded, before any per-person figure was computed.",
+   "label": "Amendment 5",
+   "edited_for_readers": false
   },
   {
    "id": "A6",
@@ -298,7 +350,9 @@
    "affects": [
     "G-T6"
    ],
-   "text": "D6 places each regency in the province whose ADM1 polygon holds its representative point. Kepulauan Seribu, Jakarta's islands, falls outside every ADM1 polygon and nearest to Banten, which is wrong. A regency's province is instead the first two digits of its BPS code in the night-lights case's own crosswalk (geoBoundaries shapeID to BPS code, 519 regencies). Written after a run of the lights layer stopped on that regency, before any lights value was compared with anything."
+   "text": "Decision 6 places each regency in the province whose ADM1 polygon holds its representative point. Kepulauan Seribu, Jakarta's islands, falls outside every ADM1 polygon and nearest to Banten, which is wrong. A regency's province is instead the first two digits of its BPS code in the night-lights case's own crosswalk (geoBoundaries shapeID to BPS code, 519 regencies). Written when the lights layer first reached that regency, before any lights value was compared with anything.",
+   "label": "Amendment 6",
+   "edited_for_readers": true
   },
   {
    "id": "A7",
@@ -307,20 +361,66 @@
    "affects": [
     "G-T6"
    ],
-   "text": "The crosswalk lists five geoBoundaries units with no BPS code: lakes, reservoirs and a forest area (Danau, Danau Toba, Hutan, Waduk Cirata, Wadung Kedungombo). They are not regencies and belong to no province in BPS's tables; their light is left out. The layer records their share of national light for every year beside it."
+   "text": "The crosswalk lists five geoBoundaries units with no BPS code: lakes, reservoirs and a forest area (Danau, Danau Toba, Hutan, Waduk Cirata, Wadung Kedungombo). They are not regencies and belong to no province in BPS's tables; their light is left out. The layer records their share of national light for every year beside it.",
+   "label": "Amendment 7",
+   "edited_for_readers": false
+  },
+  {
+   "id": "A8",
+   "when": "2026-10-09T03:42Z",
+   "replaces": "nothing (records a change made at 2026-10-09T01:52Z)",
+   "affects": [
+    "G-T7"
+   ],
+   "text": "Amendment 3's first implementation averaged the centres of every OpenStreetMap feature named Cirata: the floating solar plant, a separate 1 MW array and the 1,008 MW hydro dam. It was corrected to the floating plant's feature alone (the solar feature with the largest stated output), as Amendment 3 says, before the first freeze and before any check ran (commit 39c4b15). Recorded here after an independent review noticed it was not.",
+   "label": "Amendment 8",
+   "edited_for_readers": false
+  },
+  {
+   "id": "A9",
+   "when": "2026-10-09T03:42Z",
+   "replaces": "D-2's computation (descriptive.py), not its question",
+   "affects": [
+    "D-2"
+   ],
+   "text": "The plan registered the comparison with published renewable shares as the three published renewable shares, 'with what each counts and how much of the gap each difference explains'. The first implementation compared capacity shares by owner, which does not explain the published figures: they are shares of generation. the comparison with published renewable shares now rebuilds them from ESDM's handbook (HEESI 2025) generation tables: on-grid generation alone, then with off-grid generation added, then the 2025 base that includes plants for own use and private utilities. The capacity shares by owner are kept beside it as context. the comparison with published renewable shares decides nothing. Written after an independent review, after the results.",
+   "label": "Amendment 9",
+   "edited_for_readers": false
   }
  ],
  "disclosed": [
-  "TEMIS NO2 for August 2025 at five places, source vs ring (1e13 molecules/cm2): Morowali 450 vs 40, Suralaya 695 vs 116, Paiton 532 vs 68, Jakarta 1,109 vs 144, Weda Bay 76 vs 37",
+  "TEMIS NO2 for August 2025 at five places, source vs ring (10^13 molecules per cm2): Morowali 450 vs 40, Suralaya 695 vs 116, Paiton 532 vs 68, Jakarta 1,109 vs 144, Weda Bay 76 vs 37",
   "WEF Energy Transition Index 2026 (Indonesia 54th, 57.8); Ember 2024 shares (coal 61.48%, clean 18.09%); ESDM's 2025 renewable shares (15.75% primary, 16.3% electricity)",
   "GEM's summaries (coal plants by status, coal mines by province) and Climate TRACE's Indonesian plant list",
   "ESDM Statistik Ketenagalistrikan 2024 national capacity (100,649 MW; PLN 47,409; non-PLN 53,240) and non-PLN coal in Central Sulawesi (5,715 MW) and North Maluku (5,490 MW)",
   "CREA's 29 sources with their NOx estimates (Table A1), read after the plan fixed the checks, to confirm the agreement check could be run",
-  "the research reports' summaries of CELIOS's indices"
+  "CELIOS's published indices"
+ ],
+ "prereg_timeline": [
+  {
+   "commit": "24b225b",
+   "what": "The plan, with the eight checks and their main pass marks",
+   "time_utc": "2026-10-08T22:38:25Z"
+  },
+  {
+   "commit": "e588bfb",
+   "what": "The plan's correction on captive coal (ESDM counts its capacity)",
+   "time_utc": "2026-10-08T22:39:06Z"
+  },
+  {
+   "commit": "9c7d17b",
+   "what": "The checks as the code reads them: minimum months, sources and matches, and when a check is inconclusive or not testable",
+   "time_utc": "2026-10-08T23:05:30Z"
+  },
+  {
+   "commit": "ebf357f",
+   "what": "The fixed sentence for every outcome of every check",
+   "time_utc": "2026-10-08T23:10:59Z"
+  }
  ],
  "prereg_dates": {
-  "24b225b": "2026-10-09T05:38:25+07:00",
-  "e588bfb": "2026-10-09T05:39:06+07:00"
+  "24b225b": "2026-10-08T22:38:25Z",
+  "e588bfb": "2026-10-08T22:39:06Z"
  },
  "pillars": {
   "A": {
@@ -330,12 +430,25 @@
     "A1": "renewable capacity per 1,000 people (MW, latest edition, all owners)",
     "A2": "renewable share of the province's installed capacity, all owners",
     "A3": "renewable capacity added since 2019 per 1,000 people"
+   },
+   "registered_name": "Clean power built",
+   "registered_indicators": {
+    "A1": "renewable capacity per 1,000 people (MW, latest edition, all owners)",
+    "A2": "renewable share of the province's installed capacity, all owners",
+    "A3": "renewable capacity added since 2019 per 1,000 people"
    }
   },
   "B": {
-   "name": "Fossil burning",
+   "name": "Coal and gas flaring",
    "direction": "lower is better",
    "indicators": {
+    "B1": "coal capacity per 1,000 people, captive included",
+    "B2": "coal capacity added since 2019 per 1,000 people",
+    "B3": "change in excess NO2 over the province's coal sources, 2019 to 2025",
+    "B4": "gas flared (million m3, latest year)"
+   },
+   "registered_name": "Fossil burning",
+   "registered_indicators": {
     "B1": "coal capacity per 1,000 people, captive included",
     "B2": "coal capacity added since 2019 per 1,000 people",
     "B3": "change in excess NO2 over the province's sources, 2019 to 2025",
@@ -343,9 +456,14 @@
    }
   },
   "C": {
-   "name": "Access",
+   "name": "Access to electricity",
    "direction": "higher is better",
    "indicators": {
+    "C1": "electrification ratio: households with electricity, as ESDM counts them (solar-lamp kits included)",
+    "C2": "PLN electricity sold per person, all customers (kWh)"
+   },
+   "registered_name": "Access",
+   "registered_indicators": {
     "C1": "electrification ratio",
     "C2": "electricity distributed per person (kWh)"
    }
@@ -365,12 +483,12 @@
   "B3": "10^13 molecules/cm2, summed over the province's sources",
   "B4": "million m3 of gas flared",
   "C1": "% of households",
-  "C2": "kWh per person",
+  "C2": "kWh per person (PLN sales)",
   "X1": "share of regional revenue",
   "X2": "share of provincial GDP",
   "X3": "million tonnes a year"
  },
- "x1_missing": "The Ministry of Finance's DJPK portal, which publishes revenue sharing from oil, gas, coal and minerals by region, closed every connection we tried on 8 and 9 October 2026, so revenue from fossil resources is not shown.",
+ "x1_missing": "Revenue-sharing funds from oil, gas, coal and minerals (dana bagi hasil, DBH), which the Ministry of Finance's DJPK portal publishes by region, could not be reached from the study's servers on 8 and 9 October 2026, so they are not shown.",
  "descriptive_registered": {
   "D-1": "CELIOS's provincial readiness scores for 2024 (Village ETRI 2026) beside our pillars, Spearman rho",
   "D-2": "ESDM's, Ember's and IESR's renewable shares, with what each counts and how much of the gap each difference explains"
@@ -389,113 +507,169 @@
    "note": "Fixed again after an error in the index code: it stopped on the comparison points taken from CREA's study, which belong to no province. The checks were then run again, with the same results.",
    "n_code": 21,
    "n_inputs": 165
+  },
+  {
+   "frozen": "2026-10-09T04:13:40Z",
+   "digest": "842c2ad466a57257",
+   "note": "Fixed again after six independent reviews: the readers of ESDM's books now also read the owner of each plant, the households connected to PLN and the handbook's generation tables, and the fingerprint now covers the bytes of the files taken from the night-lights case. The checks were then run again.",
+   "n_code": 21,
+   "n_inputs": 174
   }
  ],
  "sources": [
   {
    "id": "bps",
-   "name": "BPS (Statistics Indonesia) web API",
+   "name": "BPS (Statistics Indonesia) web API: Listrik yang Didistribusikan Menurut Provinsi (var 859); Jumlah Penduduk menurut Provinsi dan Jenis Kelamin (var 2781); PDRB Triwulanan Atas Dasar Harga Berlaku Menurut Lapangan Usaha di Provinsi (var 2268); accessed 9 October 2026",
    "url": "https://webapi.bps.go.id/developer/",
-   "what": "Electricity distributed by province (var 859), population by province (var 2781), provincial GDP by industry (var 2268)",
-   "terms": "Free for non-commercial use; every page showing it carries the notice “Layanan ini menggunakan API Badan Pusat Statistik (BPS)”"
+   "what": "PLN electricity sold by province, population by province, provincial GDP by industry",
+   "terms": "Free for non-commercial use; pages showing it carry the notice “Layanan ini menggunakan API Badan Pusat Statistik (BPS)”"
   },
   {
    "id": "esdm-stat",
-   "name": "ESDM, Statistik Ketenagalistrikan 2019 and 2024",
+   "name": "ESDM (Directorate General of Electricity), Statistik Ketenagalistrikan 2019 and 2024",
    "url": "https://gatrik.esdm.go.id/",
-   "what": "Installed capacity by plant type and province, PLN and non-PLN (captive plants included); electrification",
-   "terms": "Government publication; figures cited with the source"
+   "what": "Installed capacity by plant type, province and owner (PLN, independent producers, private utilities, plants for own use); households electrified",
+   "terms": "Government publication; cited"
   },
   {
    "id": "heesi",
    "name": "ESDM, Handbook of Energy & Economic Statistics of Indonesia 2025",
    "url": "https://www.esdm.go.id/",
-   "what": "Renewable capacity by province; EV charging",
-   "terms": "Government publication; figures cited with the source"
+   "what": "Electricity generated by plant type, on-grid and off-grid, and by owner group in 2025",
+   "terms": "Government publication; cited"
+  },
+  {
+   "id": "esdm-release",
+   "name": "ESDM press release, “Bauran EBT di sektor listrik lampaui target RUKN”, 9 January 2026",
+   "url": "https://www.esdm.go.id/id/media-center/arsip-berita/bauran-ebt-di-sektor-listrik-lampaui-target-rukn",
+   "what": "The 2025 share of new and renewable energy in electricity (16.3%)",
+   "terms": "Government publication; cited"
+  },
+  {
+   "id": "iesr",
+   "name": "IESR, Indonesia Energy Transition Outlook 2026 (November 2025)",
+   "url": "https://iesr.or.id/",
+   "what": "Renewables' share of on-grid generation in 2024",
+   "terms": "Cited"
   },
   {
    "id": "ember",
-   "name": "Ember, yearly electricity data (June 2026)",
+   "name": "Ember, yearly electricity data (June 2026 release)",
    "url": "https://ember-energy.org/data/",
-   "what": "Indonesia's generation by fuel",
-   "terms": "CC BY 4.0"
+   "what": "Its published renewable share of Indonesia's 2024 generation, set beside the handbook's tables",
+   "terms": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/"
   },
   {
    "id": "climatetrace",
-   "name": "Climate TRACE, power-sector assets (v5.11.0)",
+   "name": "Climate TRACE, power-sector assets, data v5.11.0 (accessed 8 October 2026); ownership from Global Energy Monitor",
    "url": "https://climatetrace.org/",
-   "what": "Where each fossil power plant is, its capacity and owners (output is modelled and not used as evidence)",
-   "terms": "CC BY 4.0"
+   "what": "Where each fossil power plant is, its fuels, capacity and owners. Its modelled output is used once, to confirm a plant ran in 2022, and never as evidence",
+   "terms": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/"
   },
   {
    "id": "gem",
-   "name": "Global Energy Monitor, Global Coal Plant and Coal Mine Trackers (summary tables)",
+   "name": "Global Energy Monitor, Global Coal Plant Tracker (July 2026) and Global Coal Mine Tracker (August 2026), summary tables",
    "url": "https://globalenergymonitor.org/",
    "what": "Coal capacity by status; coal mine capacity by province",
-   "terms": "CC BY 4.0"
+   "terms": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/"
   },
   {
    "id": "temis",
-   "name": "KNMI/TEMIS, monthly mean tropospheric NO2 from TROPOMI (Sentinel-5P), v1.0",
+   "name": "KNMI/TEMIS, monthly mean tropospheric NO2 from TROPOMI (Sentinel-5P), version 1.0; retrieval: van Geffen et al., TROPOMI ATBD of the total and tropospheric NO2 data products, S5P-KNMI-L2-0005-RP",
    "url": "https://www.temis.nl/airpollution/no2col/no2month_tropomi.php",
    "what": "NO2 over Indonesia, May 2018 to the latest month",
-   "terms": "Credit KNMI/TEMIS; contains modified Copernicus Sentinel data"
+   "terms": "Contains modified Copernicus Sentinel data 2018–2026, processed by KNMI"
   },
   {
    "id": "blackmarble",
-   "name": "NASA Black Marble (VNP46A4, VJ146A4), via openstudy's night-lights case",
+   "name": "NASA Black Marble VNP46A4 and VJ146A4 (doi:10.5067/VIIRS/VNP46A4.002; Román et al. 2018), via openstudy's night-lights case",
    "url": "https://blackmarble.gsfc.nasa.gov/",
    "what": "Night lights by regency and year, gas flares removed",
-   "terms": "NASA open data; Román et al. 2018"
+   "terms": "NASA open data; cited"
   },
   {
    "id": "xu",
-   "name": "Xu et al. (2026), global surface mining and reclamation 1985–2022, version 3",
+   "name": "Xu et al. (2026), Global Surface Mining and Land Reclamation of Time Series from 1985–2022, version 3",
    "url": "https://doi.org/10.5281/zenodo.22922125",
-   "what": "Mine footprints and their yearly disturbance",
-   "terms": "CC BY 4.0"
+   "what": "Mine footprints and yearly disturbance",
+   "terms": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/"
   },
   {
    "id": "tzsam",
    "name": "TransitionZero, Solar Asset Mapper (Q1 2024)",
    "url": "https://doi.org/10.5281/zenodo.11368204",
    "what": "Solar farms seen from space",
-   "terms": "CC BY-NC 4.0"
+   "terms": "CC BY-NC 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by-nc/4.0/"
   },
   {
    "id": "flaring",
-   "name": "World Bank, Global Flaring and Methane Reduction partnership, flare estimates 2012–2025",
+   "name": "Gas flaring estimates 2012–2025: NOAA, the Payne Institute at the Colorado School of Mines, and the World Bank's Global Flaring and Methane Reduction partnership",
    "url": "https://www.worldbank.org/en/programs/gasflaringreduction/global-flaring-data",
    "what": "Gas flared at each site, by year",
-   "terms": "Cited with the source"
+   "terms": "Cited as the provider asks"
   },
   {
    "id": "geoportal",
    "name": "ESDM One Map geoportal",
    "url": "https://geoportal.esdm.go.id/",
-   "what": "Power-plant locations; mining permit areas and their commodity",
+   "what": "Power-plant locations; mining permit areas and their commodity (current map)",
    "terms": "Public service; cited"
   },
   {
+   "id": "osm",
+   "name": "OpenStreetMap",
+   "url": "https://www.openstreetmap.org/copyright",
+   "what": "The location of Cirata's floating solar plant, and, through geoBoundaries, the province outlines and coastline",
+   "terms": "© OpenStreetMap contributors, Open Database License (ODbL)",
+   "licence_url": "https://opendatacommons.org/licenses/odbl/"
+  },
+  {
+   "id": "geoboundaries",
+   "name": "geoBoundaries (Runfola et al. 2020, PLoS ONE 15(4): e0231866): Indonesia ADM1, from OpenStreetMap (ODbL); Indonesia ADM2 (CC BY 3.0 IGO)",
+   "url": "https://www.geoboundaries.org/",
+   "what": "Province and regency boundaries",
+   "terms": "ADM1: ODbL, © OpenStreetMap contributors; ADM2: CC BY 3.0 IGO",
+   "licence_url": "https://opendatacommons.org/licenses/odbl/"
+  },
+  {
    "id": "crea",
-   "name": "CREA, Mapping the invisible: NOx hotspots across Indonesia (August 2026), Table A1",
+   "name": "CREA (Hasan, Gierens, Zahiruddin and Swastika), Mapping the invisible: A satellite reveal of Indonesia's NOx hotspots, 13 August 2026, Table A1",
    "url": "https://energyandcleanair.org/wp/wp-content/uploads/2026/08/EN-CREA_IDN-NOx-hotspots-Mapping-the-invisible.pdf",
-   "what": "Independent NOx estimates for 29 sources, compared in one check",
+   "what": "Independent NOx estimates for 29 places, compared in one check",
    "terms": "Cited; figures quoted for comparison"
   },
   {
    "id": "celios",
-   "name": "CELIOS and Greenpeace, Village Energy Transition Readiness Index 2026",
+   "name": "CELIOS (Askar, Lianasari, Adhinegara and Darmawan), Energy Transition Readiness Index (ETRI) 2026, March 2026, with Greenpeace, Table 1",
    "url": "https://celios.co.id/wp-content/uploads/2026/03/CELIOS_Energy-Transition-Readiness-Index_English-Version.pdf",
-   "what": "Provincial readiness scores, set beside our results",
-   "terms": "Cited; figures quoted for comparison"
+   "what": "Provincial readiness scores; only their correlation with this study's measures is shown",
+   "terms": "© 2026 CELIOS; cited, scores not reproduced"
   },
   {
-   "id": "geoboundaries",
-   "name": "geoBoundaries, Indonesia ADM1 and ADM2",
-   "url": "https://www.geoboundaries.org/",
-   "what": "Province and regency boundaries",
-   "terms": "CC BY 3.0 IGO / per release"
+   "id": "nickel-ban",
+   "name": "ESDM Regulation 11/2019 (Peraturan Menteri ESDM Nomor 11 Tahun 2019), in force from 1 January 2020, as the IEA's policy database records it",
+   "url": "https://www.iea.org/policies/16084",
+   "what": "The end of nickel ore exports",
+   "terms": "Government regulation; cited"
+  },
+  {
+   "id": "perpres-112",
+   "name": "Presidential Regulation 112/2022 on accelerating renewable energy for electricity (Peraturan Presiden Nomor 112 Tahun 2022), Article 3(4), 13 September 2022",
+   "url": "https://peraturan.go.id/files/Salinan+Perpres+Nomor+112+Tahun+2022.pdf",
+   "what": "The ban on new coal power plants and its exception for plants built into industry",
+   "terms": "Government regulation; cited"
+  },
+  {
+   "id": "suralaya",
+   "name": "Malay Mail (Reuters), Indonesia halves output at coal power plant as pollution spikes, 6 September 2023",
+   "url": "https://www.malaymail.com/news/world/2023/09/06/indonesia-halves-output-at-coal-power-plant-as-pollution-spikes/89360",
+   "what": "The reported cut at Suralaya, tested in one check",
+   "terms": "Cited"
   }
  ],
  "bps_notice": "Layanan ini menggunakan API Badan Pusat Statistik (BPS)",
@@ -504,9 +678,9 @@
   "dir": "cases/energy-transition",
   "commands": [
    "make official trackers satellite existing coverage",
-   "make freeze layers checks index robustness descriptive validate export",
-   "make hero tile"
+   "make freeze layers checks index robustness descriptive validate",
+   "make after export hero tile"
   ]
  },
- "code_commit": "041a9d1"
+ "code_commit": "7d309cc"
 }
