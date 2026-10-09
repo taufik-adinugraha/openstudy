@@ -167,11 +167,21 @@ def build_lights() -> None:
     # amendment A6: a regency's province is the first two digits of its BPS code in the night-lights case's
     # crosswalk (geometry would put Kepulauan Seribu, Jakarta's islands, in Banten)
     cw = pd.read_csv(config.DATA / "existing" / "region_crosswalk.csv", dtype={"bps_code": str})
+    # amendment A7: units with no BPS code are lakes, reservoirs and a forest area, not regencies; left out
+    water = cw[cw["bps_code"].isna()]
+    cw = cw[cw["bps_code"].notna()].copy()
     cw["province_code"] = cw["bps_code"].str[:2]
     bad = cw[~cw["province_code"].isin(CODES)]
     if len(bad):
         raise SystemExit(f"crosswalk codes outside the 34 provinces: {bad[['shapeName', 'bps_code']].values.tolist()}")
-    fl = fl.merge(cw[["shapeID", "province_code"]], left_on="region_id", right_on="shapeID", how="left")
+    left_out = fl[fl["region_id"].isin(water["shapeID"])].groupby("year")["sol_masked"].sum()
+    share = (left_out / fl.groupby("year")["sol_masked"].sum()).reindex(sorted(fl["year"].unique())).fillna(0.0)
+    (OUT / "lights_left_out.json").parent.mkdir(parents=True, exist_ok=True)
+    (OUT / "lights_left_out.json").write_text(json.dumps({"units": water["shapeName"].tolist(),
+                                                          "share_of_national_light": {int(k): float(v) for k, v in share.items()}}))
+    print(f"  [lights] left out {len(water)} units with no BPS code (largest yearly share of national light "
+          f"{share.max():.4%})")
+    fl = fl.merge(cw[["shapeID", "province_code"]], left_on="region_id", right_on="shapeID", how="inner")
     if fl["province_code"].isna().any():
         raise SystemExit("regencies in the flare table without a boundary")
     out = fl.groupby(["province_code", "year", "product"], as_index=False).agg(

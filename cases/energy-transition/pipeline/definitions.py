@@ -125,4 +125,9 @@ AMENDMENTS: list[dict] = [
              "regency's province is instead the first two digits of its BPS code in the night-lights case's own "
              "crosswalk (geoBoundaries shapeID to BPS code, 519 regencies). Written after a run of the lights layer "
              "stopped on that regency, before any lights value was compared with anything."},
+    {"id": "A7", "when": "2026-10-09T01:56Z", "replaces": "nothing (adds to A6)", "affects": ["G-T6"],
+     "text": "The crosswalk lists five geoBoundaries units with no BPS code: lakes, reservoirs and a forest area "
+             "(Danau, Danau Toba, Hutan, Waduk Cirata, Wadung Kedungombo). They are not regencies and belong to no "
+             "province in BPS's tables; their light is left out. The layer records their share of national light "
+             "for every year beside it."},
 ]
