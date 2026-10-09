@@ -263,37 +263,57 @@ def _n(v: float, d: int = 0) -> str:
     return f"{v:,.{d}f}"
 
 
+def coal_added_by_province() -> pd.DataFrame:
+    cap = pd.read_parquet(D / "official" / "esdm_capacity.parquet")
+    c = cap[(cap["owner"] == "all") & cap["plant_type"].isin(["coal", "gasified_coal"])]
+    w = c.pivot_table(index="province_code", columns="edition", values="mw", aggfunc="sum").fillna(0.0)
+    w["added"] = w[config.CAPACITY_YEAR] - w[config.BASE_YEAR]
+    return w.sort_values("added", ascending=False)
+
+
+NICKEL_PROVINCES = ("72", "82")       # Central Sulawesi and North Maluku: Morowali, Weda Bay and Obi
+
+
 def lead(summ: dict, nat: dict, checks: list) -> dict:
     """The opening sentences, composed from the records (numbers imported, never typed)."""
     a19, a24 = nat[f"all_{config.BASE_YEAR}"], nat[f"all_{config.CAPACITY_YEAR}"]
-    n19, n24 = nat[f"non_pln_{config.BASE_YEAR}"], nat[f"non_pln_{config.CAPACITY_YEAR}"]
     parks = summ["parks"]
     up = sum(1 for p in parks if p["excess_2025"] is not None and p["excess_2019"] is not None
              and p["excess_2025"] > p["excess_2019"])
-    wb = next(p for p in parks if p["id"] == "weda_bay")
     passed = summ["counts"]["pass"]
     share24 = a24["renewable_mw"] / a24["total_mw"]
     coal_added = a24["coal_mw"] - a19["coal_mw"]
-    captive_added = n24["coal_mw"] - n19["coal_mw"]
+    ren_added = a24["renewable_mw"] - a19["renewable_mw"]
+    by = coal_added_by_province()
+    nickel_added = float(by.loc[list(NICKEL_PROVINCES), "added"].sum())
+    nickel_share = nickel_added / coal_added
+    y0, y1 = config.BASE_YEAR, config.CAPACITY_YEAR
     return {
         "sentences": [
             "This dashboard measures Indonesia's energy transition province by province, from open data only: clean "
             "power built, coal burned and people connected.",
-            f"Coal is still growing, fastest where nickel is processed: of the {_n(coal_added)} MW of coal capacity added "
-            f"from {config.BASE_YEAR} to {config.CAPACITY_YEAR}, {_n(captive_added)} MW was outside PLN, and satellites "
-            f"see the NO2 over all {up} nickel parks rise.",
+            f"Coal is still growing, fastest where nickel is processed: {nickel_share * 100:.0f}% of the {_n(coal_added)} "
+            f"MW of coal capacity added from {y0} to {y1} was in Central Sulawesi and North Maluku, and satellites see "
+            f"the NO2 over all {up} nickel parks rise.",
             f"Below: three measures for 34 provinces, shown apart because their order depends on how they are weighed; "
             f"the plants seen from space; and the eight checks, {passed} of which passed.",
         ],
-        "plain_open": (f"Indonesia is still adding coal faster than clean power, and the fastest growth is at the nickel "
-                       f"parks, where satellites can see it. Renewables were {share24 * 100:.0f}% of the country's "
-                       f"installed power capacity in {config.CAPACITY_YEAR}."),
-        "answer": (f"Coal is still growing fastest where nickel is processed, and satellites see it: the NO2 over Weda "
-                   f"Bay's nickel park rose from {_n(wb['excess_2019'])} to {_n(wb['excess_2025'])} (10^13 molecules per "
-                   f"cm2) between {config.BASE_YEAR} and 2025. Renewables were {share24 * 100:.0f}% of capacity in "
-                   f"{config.CAPACITY_YEAR}."),
-        "numbers": {"coal_added_mw": coal_added, "captive_coal_added_mw": captive_added, "renewable_share": share24,
-                    "parks_up": up, "parks": len(parks), "renewable_added_mw": a24["renewable_mw"] - a19["renewable_mw"]},
+        "plain_open": (f"Indonesia is still adding coal much faster than clean power: {_n(coal_added)} MW of coal "
+                       f"capacity against {_n(ren_added)} MW of renewables from {y0} to {y1}. Nearly half the new "
+                       f"coal is at the nickel parks of Sulawesi and Halmahera, where satellites can see it."
+                       if 0.4 <= nickel_share < 0.5 else
+                       f"Indonesia is still adding coal much faster than clean power: {_n(coal_added)} MW of coal "
+                       f"capacity against {_n(ren_added)} MW of renewables from {y0} to {y1}; "
+                       f"{nickel_share * 100:.0f}% of the new coal is in Central Sulawesi and North Maluku."),
+        "answer": (f"Coal is still growing fastest where nickel is processed: {nickel_share * 100:.0f}% of the coal "
+                   f"capacity Indonesia added from {y0} to {y1} was in Central Sulawesi and North Maluku, and satellites "
+                   f"see the NO2 over the nickel parks rise. Renewables were {share24 * 100:.0f}% of capacity in {y1}."),
+        "numbers": {"coal_added_mw": coal_added, "renewable_added_mw": ren_added, "renewable_share": share24,
+                    "nickel_provinces_coal_added_mw": nickel_added, "nickel_provinces_share": nickel_share,
+                    "parks_up": up, "parks": len(parks),
+                    "coal_added_by_province": [{"code": k, "name": prov_name(k), "mw_2019": float(r[y0]),
+                                                "mw_2024": float(r[y1]), "added": float(r["added"])}
+                                               for k, r in by.iterrows()]},
     }
 
 
