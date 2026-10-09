@@ -1,0 +1,726 @@
+/* Demo Lab design tokens — dark-first (decision D9).
+ *
+ * :root           = lab chrome, dark (the designed-for experience)
+ * [data-case=…]   = per-case tonal identity, derived from the case's subject
+ * light theme     = accessibility/print fallback via media query + [data-theme]
+ *
+ * Rule: components style through tokens only. Semantic colors (up/down/alert)
+ * are separate from the accent and never reuse it.
+ */
+
+:root {
+  /* lab chrome — graphite + spectral cyan (the neutral observatory) */
+  --ground: #101318;
+  --surface: #171B22;
+  --surface-raised: #1E242E;
+  --ink: #E8EAED;
+  --ink-muted: #9AA3AF;
+  --hairline: #262D38;
+  --accent: #5BC8DB;          /* spectral cyan — lab identity only */
+  --accent-ink: #0E2A30;
+
+  /* provenance + semantics (site-wide constants) */
+  --official: #4BB8A9;        /* official-statistics series, teal, everywhere */
+  --up: #E0A63F;
+  --down: #6B7CA6;
+  --alert: #E08B54;
+
+  /* type */
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Public Sans", -apple-system, "Segoe UI", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* rhythm */
+  --space-1: 4px; --space-2: 8px; --space-3: 16px;
+  --space-4: 24px; --space-5: 40px; --space-6: 64px;
+  --radius: 6px;
+  --content-width: 72rem;
+  --prose-width: 68ch;
+}
+
+/* ── Case: nighttime lights — city lights from orbit ─────────────────────────────── */
+[data-case="nightlights"] {
+  --ground: #0A0E1A;          /* midnight indigo */
+  --surface: #131A2E;
+  --surface-raised: #1A2340;
+  --ink: #E9E4D6;             /* starlight */
+  --ink-muted: #9C9A8D;
+  --hairline: #232B44;
+  --accent: #E8A33D;          /* sodium amber — lights-derived data only */
+  --accent-ink: #2E1F06;
+  /* radiance ramp = the imagery's own ramp */
+  --ramp-0: #05070F; --ramp-1: #1B2447; --ramp-2: #7A5A22;
+  --ramp-3: #E8A33D; --ramp-4: #FFEFC9;
+}
+
+/* ── Case: global trade — smelter metal ──────────────────────────────────────── */
+[data-case="trade"] {
+  --ground: #0C0F14;          /* carbon ink */
+  --surface: #161C25;
+  --surface-raised: #1D2530;
+  --ink: #E6E8EC;
+  --ink-muted: #99A2AE;
+  --hairline: #242B36;
+  --accent: #D9722C;          /* molten copper — Indonesia */
+  --accent-ink: #2E1607;
+  --peer: #58A89B;            /* verdigris — peer countries */
+  --structure: #AEB6C2;       /* nickel silver — world structure, edges */
+}
+
+/* ── Case: Jakarta is sinking — abyssal blue → cyan (water and depth) ───── */
+[data-case="sinking"] {
+  --ground: #070D16;
+  --surface: #0E1926;
+  --surface-raised: #142236;
+  --ink: #E4EBF2;
+  --ink-muted: #8CA0B5;
+  --hairline: #1E2E44;
+  --accent: #35C6E0;          /* cyan — subsidence signal */
+  --accent-ink: #062A33;
+  /* bathymetric ramp: stable → sinking fast */
+  --ramp-0: #0A1F3A; --ramp-1: #144E7A; --ramp-2: #1F8FB5;
+  --ramp-3: #35C6E0; --ramp-4: #D8F6FC;
+  --danger: #F26D5B;          /* flood-exposure emphasis */
+}
+
+/* ── Platform: knowledge assistant — jade on deep evergreen ─────────── */
+[data-case="knowledge"] {
+  --ground: #0C1210;
+  --surface: #131C18;
+  --surface-raised: #1A2620;
+  --ink: #E7EAE4;
+  --ink-muted: #93A198;
+  --hairline: #24312A;
+  --accent: #46C08B;          /* jade — the assistant's voice + citations */
+  --accent-ink: #0A2A1D;
+  --quote: #F1EDDF;           /* paper — verbatim quotes read as paper */
+}
+
+/* ── Case: global narrative — signal violet on broadcast black ──────── */
+[data-case="narrative"] {
+  --ground: #0E0A16;
+  --surface: #171126;
+  --surface-raised: #1F1733;
+  --ink: #EAE6F2;
+  --ink-muted: #9C93B3;
+  --hairline: #2A2142;
+  --accent: #B26DF2;          /* signal violet — the pulse of coverage */
+  --accent-ink: #26113E;
+  --tone-pos: #4BB8A9;        /* tone semantics: positive teal / negative coral */
+  --tone-neg: #F26D5B;
+}
+
+/* ── Case: air quality — haze clearing to sky ───────────────────────── */
+[data-case="airquality"] {
+  --ground: #10131A; --surface: #181D26; --surface-raised: #202733;
+  --ink: #E9EBEE; --ink-muted: #97A1AC; --hairline: #262E3A;
+  --accent: #6FC7D6;          /* washed sky cyan — the AQI ramp stays data-only */
+  --accent-ink: #0E2A30;
+}
+
+/* ── Case: poverty mapping — ground truth, rooftops and soil ────────── */
+[data-case="poverty"] {
+  --ground: #14100C; --surface: #1E1812; --surface-raised: #281f17;
+  --ink: #F0EAE1; --ink-muted: #A99C8B; --hairline: #332921;
+  --accent: #D99A4E;          /* ochre — roofscape from above */
+  --accent-ink: #33220D;
+}
+
+/* ── Case: transit equity — metro-line chromatics on graphite ───────── */
+[data-case="transit"] {
+  --ground: #101216; --surface: #181B21; --surface-raised: #20242C;
+  --ink: #E9EAED; --ink-muted: #989DA8; --hairline: #272C36;
+  --accent: #E4562E;          /* TransJakarta red-orange as the line colour */
+  --accent-ink: #351105;
+}
+
+/* ── Case: forest watch — canopy against burn ───────────────────────── */
+/* Note: `em` is styled as the canopy accent in running prose, but green must never read
+ * as "alert" — so inside stat tiles, flags and captions the emphasis reverts to muted ink. */
+[data-case="forest"] {
+  --ground: #0C120D; --surface: #141C15; --surface-raised: #1B261C;
+  --ink: #E7ECE6; --ink-muted: #93A394; --hairline: #243025;
+  --accent: #57B26A;          /* canopy green; burnt umber reserved for loss */
+  --accent-ink: #10301A;
+  --loss: #B4552A;
+}
+
+/* ── Case: rice & food security — flooded paddy, seen by radar ────────── */
+[data-case="rice"] {
+  --ground: #0A1214; --surface: #111A1C; --surface-raised: #182428;
+  --ink: #E8EEEC; --ink-muted: #93A5A2; --hairline: #1F2E31;
+  --accent: #A8CE3A;          /* young-paddy chartreuse — the rice signal only */
+  --accent-ink: #16250A;
+  /* Phenology ramp — CYCLIC and data-only: a crop calendar is a loop, so the
+     ramp closes (harvest stubble hands back to flooded water). */
+  --phen-flood:   #2F7E96;    /* transplanting: sheet water, the SAR minimum */
+  --phen-veg:     #5FA83F;    /* tillering */
+  --phen-peak:    #A8CE3A;    /* heading: the VH maximum */
+  --phen-ripe:    #E6B94F;    /* ripening */
+  --phen-harvest: #B4805A;    /* harvested stubble, bare soil */
+  --grain: #E6B94F;           /* tonnage / production series */
+}
+
+/* ── Case: fire & haze — plume magenta on ash ─────────────────────────── */
+[data-case="haze"] {
+  --ground: #12100F; --surface: #1A1715; --surface-raised: #231F1C;
+  --ink: #EFEAE6; --ink-muted: #A79C93; --hairline: #2C2724;
+  --accent: #E2569E;          /* plume magenta — smoke concentration + transport */
+  --accent-ink: #330A20;
+  --fire: #FF7A45;            /* ignition / hotspot points ONLY */
+  --clean: #7FB2C9;           /* clear-air reference, receptor baselines */
+  --ramp-0: #16232B; --ramp-1: #4E5A55; --ramp-2: #A88A4E;
+  --ramp-3: #D9628A; --ramp-4: #F6C9DE;
+}
+
+/* ── Case: GDP cross-check — ledger ink, periwinkle, and the evidence in apricot ──────
+   --official stays the site's teal (official statistics, everywhere); the evidence each
+   official figure is checked against gets its own warm hue, validated against this
+   surface for colour-vision separation from the teal. The accent is the case's identity
+   and never a data series. */
+[data-case="gdp"] {
+  --ground: #0D1017; --surface: #151A24; --surface-raised: #1C2330;
+  --ink: #E7E9EF; --ink-muted: #9AA1B2; --hairline: #252C3A;
+  --accent: #9AA8FF;          /* periwinkle — links, eyebrows, the case's identity */
+  --accent-ink: #151B3D;
+  --evidence: #D4833C;        /* apricot — independent evidence series only */
+  --tested: #C3C9D6; --fitted: #737B8E;   /* data roles: tested and fitted marks, never the accent */
+  --agree: #B7C66A; --parts: #E88AAE; --unsure: #9AA1B2;   /* outcome pills only */
+}
+
+/* ── Case: El Niño and rice — monsoon sky blue over a dry-season night ──────── */
+/* The accent is the rain arriving. The data colours are separate and data-only:
+   one diverging pair (a warmer Pacific and a later rain share the warm pole, a cooler
+   Pacific and an earlier rain the cool pole) and one sequential ramp for how long a
+   regency is expected to wait, dim to bright, because in the dark theme more reads as
+   brighter. Status colours always travel with an icon and a word. */
+[data-case="elnino"] {
+  --ground: #0B1016; --surface: #121922; --surface-raised: #19222E;
+  --ink: #E7ECF2; --ink-muted: #95A2B3; --hairline: #222D3A;
+  --accent: #4DA6FF;          /* monsoon sky blue — chrome, and the rain once it has begun */
+  --accent-ink: #06203D;
+  --warm: #d95926;            /* warmer Pacific / later rain (data only) */
+  --cool: #3987e5;            /* cooler Pacific / earlier rain, rains begun (data only) */
+  --late-0: #3A2618; --late-1: #653A1E; --late-2: #9A5425;
+  --late-3: #CF7431; --late-4: #F2A765;
+  --idle: #1A222D;            /* regencies outside the outlook, always hatched as well */
+  --pass: #54B884; --fail: #E4735F; --pending: #95A2B3; --disclosed: #D6B04E;
+}
+
+/* ── Case: Rice Season Watch — ripening gold over a monsoon night ──────────────── */
+/* The accent is the case's identity only. Three data series, validated for colour-vision
+   separation on this surface in both themes: radar (blue), official statistics (green-teal)
+   and the agencies' own dates (amber). One sequential ramp for how far into the season the
+   rains started: dim to bright in the dark theme, light to dark in the light one; a unit
+   whose rains have not started is a hollow ring. Status colours travel with an icon and a word. */
+[data-case="riceasean"] {
+  --ground: #0D1115; --surface: #14191F; --surface-raised: #1B222A;
+  --ink: #E6EBF0; --ink-muted: #98A3B0; --hairline: #242C36;
+  --accent: #E9C46A;          /* ripening gold — chrome and identity, never a data series */
+  --accent-ink: #2A1F05;
+  --s-radar: #6A84E6; --s-official: #12A386; --s-agency: #C8792B;   /* data series only */
+  --on-0: #4A62C4; --on-1: #5E7AD8; --on-2: #7A93E6; --on-3: #9DB0F0; --on-4: #C3D0F8;
+  --idle: #98A3B0;
+  --pass: #54B884; --fail: #E4735F; --pending: #98A3B0; --disclosed: #B99AF0;
+  /* diverging, days early (cool) or late (warm) against normal; neutral grey midpoint */
+  --div-e2: #7FB0FF; --div-e1: #4F80CC; --div-0: #7D8794; --div-l1: #B97B3C; --div-l2: #F2A65A;
+  /* the radar video's own pixel colours (the same in both themes: they describe the video) */
+  --hv-nodata: #203A54; --hv-tint: #E040C0; --hv-tint-seen: #A36096;
+  --hv-grey-lo: #1B1B1B; --hv-grey-mid: #7B7B7B; --hv-grey-hi: #EEEEEE;
+}
+
+/* ── Case: air across ASEAN — coral dusk over a haze night ─────────────────────────── */
+/* The accent is the case's identity only. Measured values are drawn in ink (the ground truth),
+   modelled ones in colour: one hue per rung of the model ladder (GEOS-CF raw, simple correction,
+   boosted trees), checked with the dataviz palette validator (all pairs, protan/deutan separation,
+   normal-vision floor, >= 3:1 against the surface) in both themes, and also told apart by shape.
+   The PM2.5 ramp is one hue, sequential and data-only (dim to bright in the dark theme, light to
+   dark in the light one), with its first step >= 2:1 against the surface; fire points use a hue off
+   the ramp. Monitors on the map are ringed so colour is never the only cue. Status colours travel
+   with a word. */
+[data-case="airasean"] {
+  --ground: #0E1116; --surface: #161A21; --surface-raised: #1D232C;
+  --ink: #E9EBEF; --ink-muted: #9BA3AF; --hairline: #262D38;
+  --accent: #FF8A65;          /* coral dusk — chrome and identity, never a data series */
+  --accent-ink: #3A1206;
+  --m0: #CA5794; --m1: #BD8708; --m2: #0486D3;   /* GEOS-CF raw, simple correction, boosted trees */
+  --measured: #E9EBEF; --fire: #63E3F0;
+  --pm-0: #863E07; --pm-1: #A35302; --pm-2: #BE6C08; --pm-3: #D98511;
+  --pm-4: #F3A01B; --pm-5: #FEC264; --pm-6: #FEE4B7;
+  --pass: #54B884; --fail: #E4735F; --pending: #9BA3AF; --disclosed: #D6B04E;
+}
+
+/* ── Case: Energy transition — indigo arc light over a coal-black night ────────────── */
+/* The accent is chrome and identity only, never a data series. Data colours are data-only:
+   clean power (teal-green), coal (amber), gas (olive), access (sky), stepped so the four pass the
+   dataviz palette validator in both themes (band, chroma, CVD and normal-vision separation, contrast),
+   and one sequential ramp for NO2, dim to bright in the dark theme so that more reads as more. */
+[data-case="energy"] {
+  --ground: #0D0F0F; --surface: #151918; --surface-raised: #1C2120;
+  --ink: #E8ECEA; --ink-muted: #9BA39F; --hairline: #262D2B;
+  --accent: #9580FF;          /* indigo arc — chrome and identity, never a data series */
+  --accent-ink: #1B1446;
+  --clean: #0AA87A; --coal: #C17E35; --gas: #656E1B; --access: #4C95D4;
+  --no2-0: #2A1D12; --no2-1: #4A2C12; --no2-2: #6E3D11; --no2-3: #965210;
+  --no2-4: #C06D16; --no2-5: #E39431; --no2-6: #F8C766;
+  --pass: #54B884; --fail: #E4735F; --pending: #9BA39F; --disclosed: #D6B04E;
+}
+
+/* ── Case: energy readiness — three parts of readiness, each its own hue ─────────────
+   The parts take the first three slots of the validated reference palette (aqua, blue,
+   orange: they separate under colour-blind vision in every pair, in both themes). Each
+   map ramp is one part's hue in five steps, validated as an ordered ramp against the
+   raised surface the maps sit on. Violet is the case's identity, never a data series. */
+[data-case="readiness"] {
+  --ground: #0F1216; --surface: #161A20; --surface-raised: #1C2128;
+  --ink: #E9ECEF; --ink-muted: #9DA5AF; --hairline: #272E37;
+  --accent: #9085E9;          /* violet — links, eyebrows, the case's identity */
+  --accent-ink: #1D1747;
+  --part-a: #199E70; --part-b: #3987E5; --part-c: #D95926;
+  --a-1: #14704F; --a-2: #199E70; --a-3: #3CBF8C; --a-4: #79D8B1; --a-5: #BDEED8;
+  --b-1: #184F95; --b-2: #2A78D6; --b-3: #5598E7; --b-4: #86B6EF; --b-5: #CDE2FB;
+  --c-1: #9A3A14; --c-2: #D0541F; --c-3: #EC7A4A; --c-4: #F4A57F; --c-5: #FBD6C3;
+  --nodata: #2A3038;
+  --pass: #54B884; --fail: #E4735F; --pending: #9DA5AF; --disclosed: #D6B04E;
+}
+
+/* ── Light fallback (accessibility/print) ───────────────────────────── */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --ground: #FAF9F5;
+    --surface: #F1EFE8;
+    --surface-raised: #FFFFFF;
+    --ink: #1C232E;
+    --ink-muted: #5B6473;
+    --hairline: #E3E0D7;
+    --accent: #147A8C;
+    --accent-ink: #E4F2F5;
+    --official: #177368;
+    --up: #8A6215;
+    --down: #55688F;
+    --alert: #A6521F;
+  }
+  /* The dark-guard must test the ROOT's theme, not the case-scoped element —
+     a dark page embedding case-scoped tiles stays dark throughout. */
+  :root[data-case="nightlights"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="nightlights"] {
+    --ground: #FAF8F2; --surface: #F1EDE1; --surface-raised: #FFFFFF;
+    --ink: #201E16; --ink-muted: #6A675A; --hairline: #E2DDCD;
+    --accent: #8A5F12; --accent-ink: #F5E9CE;
+  }
+  :root[data-case="trade"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="trade"] {
+    --ground: #F8F8F6; --surface: #EEEFEC; --surface-raised: #FFFFFF;
+    --ink: #191E25; --ink-muted: #5D6673; --hairline: #DFE1DC;
+    --accent: #A3541B; --accent-ink: #F6E5D6;
+    --peer: #2E7A6E; --structure: #6C7686;
+  }
+  :root[data-case="gdp"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="gdp"] {
+    --ground: #F8F8F5; --surface: #EEEFEB; --surface-raised: #FFFFFF;
+    --ink: #1A1E28; --ink-muted: #5A6072; --hairline: #DEDFD8;
+    --accent: #3E4DB5; --accent-ink: #E6E9FA;
+    --evidence: #A5591A; --tested: #2F3645; --fitted: #7A8090;
+    --agree: #5C6B12; --parts: #A8325F; --unsure: #5A6072;
+  }
+  :root[data-case="elnino"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="elnino"] {
+    --ground: #F7F8FA; --surface: #EEF1F5; --surface-raised: #FFFFFF;
+    --ink: #17202B; --ink-muted: #56616F; --hairline: #DCE1E8;
+    --accent: #1864B8; --accent-ink: #E3EFFB;
+    --warm: #eb6834; --cool: #2a78d6;
+    --late-0: #F6E3C8; --late-1: #EDC08B; --late-2: #D8914F;
+    --late-3: #B0652C; --late-4: #7A4019;
+    --idle: #E3E7EC;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
+  }
+  :root[data-case="riceasean"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="riceasean"] {
+    --ground: #F7F8F9; --surface: #EEF1F3; --surface-raised: #FFFFFF;
+    --ink: #17202B; --ink-muted: #55606E; --hairline: #DCE1E6;
+    --accent: #7A5500; --accent-ink: #FBF1DA;
+    --s-radar: #3553B8; --s-official: #067F5E; --s-agency: #A8561A;
+    --on-0: #5A74C6; --on-1: #4661B5; --on-2: #3450A0; --on-3: #243F88; --on-4: #172F6E;
+    --idle: #55606E;
+    --pass: #1B7648; --fail: #B8432F; --pending: #55606E; --disclosed: #6B47B8;
+    --div-e2: #1E4F9E; --div-e1: #4F7EC6; --div-0: #7A838E; --div-l1: #B8792F; --div-l2: #8A4210;
+    --hv-nodata: #203A54; --hv-tint: #E040C0; --hv-tint-seen: #A36096;
+    --hv-grey-lo: #1B1B1B; --hv-grey-mid: #7B7B7B; --hv-grey-hi: #EEEEEE;
+  }
+  :root[data-case="airasean"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="airasean"] {
+    --ground: #F8F8F6; --surface: #EFEFEA; --surface-raised: #FFFFFF;
+    --ink: #1B1F27; --ink-muted: #565E6C; --hairline: #DEDFD8;
+    --accent: #B03F24; --accent-ink: #FCE9E3;
+    --m0: #AB3276; --m1: #A36E09; --m2: #0260A6;
+    --measured: #1B1F27; --fire: #0B6E8A;
+    --pm-0: #D0860B; --pm-1: #BB710D; --pm-2: #A65E0E; --pm-3: #924A03;
+    --pm-4: #7D3904; --pm-5: #672804; --pm-6: #511903;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #565E6C; --disclosed: #86660F;
+  }
+  :root[data-case="readiness"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="readiness"] {
+    --ground: #F6F7F4; --surface: #EDEFEA; --surface-raised: #FFFFFF;
+    --ink: #181D22; --ink-muted: #545C66; --hairline: #DADDD6;
+    --accent: #4A3AA7; --accent-ink: #ECEAFB;
+    --part-a: #1BAF7A; --part-b: #2A78D6; --part-c: #EB6834;
+    --a-1: #5AC196; --a-2: #25A877; --a-3: #138A60; --a-4: #0C6B4A; --a-5: #064C34;
+    --b-1: #86B6EF; --b-2: #5598E7; --b-3: #2A78D6; --b-4: #1C5CAB; --b-5: #0D366B;
+    --c-1: #F39A72; --c-2: #EC7442; --c-3: #D0541F; --c-4: #A33F15; --c-5: #6E2A0C;
+    --nodata: #E4E6E1;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #545C66; --disclosed: #86660F;
+  }
+  :root[data-case="energy"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="energy"] {
+    --ground: #F7F8F6; --surface: #EEF0EC; --surface-raised: #FFFFFF;
+    --ink: #1A201E; --ink-muted: #56605C; --hairline: #DCE0DA;
+    --accent: #4B3BC0; --accent-ink: #ECE9FD;
+    --clean: #0F926A; --coal: #A9651B; --gas: #485901; --access: #226FAB;
+    --no2-0: #F4E7CF; --no2-1: #EACB97; --no2-2: #DDA862; --no2-3: #C98337;
+    --no2-4: #A96018; --no2-5: #81420B; --no2-6: #582A05;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #56605C; --disclosed: #86660F;
+  }
+}
+:root[data-theme="light"] {
+  --ground: #FAF9F5; --surface: #F1EFE8; --surface-raised: #FFFFFF;
+  --ink: #1C232E; --ink-muted: #5B6473; --hairline: #E3E0D7;
+  --accent: #147A8C; --accent-ink: #E4F2F5;
+  --official: #177368; --up: #8A6215; --down: #55688F; --alert: #A6521F;
+}
+:root[data-theme="light"][data-case="elnino"] {
+  --ground: #F7F8FA; --surface: #EEF1F5; --surface-raised: #FFFFFF;
+  --ink: #17202B; --ink-muted: #56616F; --hairline: #DCE1E8;
+  --accent: #1864B8; --accent-ink: #E3EFFB;
+  --warm: #eb6834; --cool: #2a78d6;
+  --late-0: #F6E3C8; --late-1: #EDC08B; --late-2: #D8914F;
+  --late-3: #B0652C; --late-4: #7A4019;
+  --idle: #E3E7EC;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #56616F; --disclosed: #8A6A12;
+}
+:root[data-theme="light"][data-case="riceasean"] {
+  --ground: #F7F8F9; --surface: #EEF1F3; --surface-raised: #FFFFFF;
+  --ink: #17202B; --ink-muted: #55606E; --hairline: #DCE1E6;
+  --accent: #7A5500; --accent-ink: #FBF1DA;
+  --s-radar: #3553B8; --s-official: #067F5E; --s-agency: #A8561A;
+  --on-0: #5A74C6; --on-1: #4661B5; --on-2: #3450A0; --on-3: #243F88; --on-4: #172F6E;
+  --idle: #55606E;
+  --pass: #1B7648; --fail: #B8432F; --pending: #55606E; --disclosed: #6B47B8;
+    --div-e2: #1E4F9E; --div-e1: #4F7EC6; --div-0: #7A838E; --div-l1: #B8792F; --div-l2: #8A4210;
+    --hv-nodata: #203A54; --hv-tint: #E040C0; --hv-tint-seen: #A36096;
+    --hv-grey-lo: #1B1B1B; --hv-grey-mid: #7B7B7B; --hv-grey-hi: #EEEEEE;
+}
+:root[data-theme="light"][data-case="airasean"] {
+  --ground: #F8F8F6; --surface: #EFEFEA; --surface-raised: #FFFFFF;
+  --ink: #1B1F27; --ink-muted: #565E6C; --hairline: #DEDFD8;
+  --accent: #B03F24; --accent-ink: #FCE9E3;
+  --m0: #AB3276; --m1: #A36E09; --m2: #0260A6;
+  --measured: #1B1F27; --fire: #0B6E8A;
+  --pm-0: #D0860B; --pm-1: #BB710D; --pm-2: #A65E0E; --pm-3: #924A03;
+  --pm-4: #7D3904; --pm-5: #672804; --pm-6: #511903;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #565E6C; --disclosed: #86660F;
+}
+:root[data-theme="light"][data-case="energy"] {
+  --ground: #F7F8F6; --surface: #EEF0EC; --surface-raised: #FFFFFF;
+  --ink: #1A201E; --ink-muted: #56605C; --hairline: #DCE0DA;
+  --accent: #4B3BC0; --accent-ink: #ECE9FD;
+  --clean: #0F926A; --coal: #A9651B; --gas: #485901; --access: #226FAB;
+  --no2-0: #F4E7CF; --no2-1: #EACB97; --no2-2: #DDA862; --no2-3: #C98337;
+  --no2-4: #A96018; --no2-5: #81420B; --no2-6: #582A05;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #56605C; --disclosed: #86660F;
+}
+:root[data-theme="light"][data-case="readiness"] {
+  --ground: #F6F7F4; --surface: #EDEFEA; --surface-raised: #FFFFFF;
+  --ink: #181D22; --ink-muted: #545C66; --hairline: #DADDD6;
+  --accent: #4A3AA7; --accent-ink: #ECEAFB;
+  --part-a: #1BAF7A; --part-b: #2A78D6; --part-c: #EB6834;
+  --a-1: #5AC196; --a-2: #25A877; --a-3: #138A60; --a-4: #0C6B4A; --a-5: #064C34;
+  --b-1: #86B6EF; --b-2: #5598E7; --b-3: #2A78D6; --b-4: #1C5CAB; --b-5: #0D366B;
+  --c-1: #F39A72; --c-2: #EC7442; --c-3: #D0541F; --c-4: #A33F15; --c-5: #6E2A0C;
+  --nodata: #E4E6E1;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #545C66; --disclosed: #86660F;
+}
+:root[data-case="gdp"][data-theme="light"] {
+  --ground: #F8F8F5; --surface: #EEEFEB; --surface-raised: #FFFFFF;
+  --ink: #1A1E28; --ink-muted: #5A6072; --hairline: #DEDFD8;
+  --accent: #3E4DB5; --accent-ink: #E6E9FA;
+  --evidence: #A5591A; --tested: #2F3645; --fitted: #7A8090;
+  --agree: #5C6B12; --parts: #A8325F; --unsure: #5A6072;
+}
+
+/* ── Base application ───────────────────────────────────────────────── */
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.6;
+}
+h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; }
+code, .data, .stamp { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── back to top ─────────────────────────────────────────────────────────────
+   These pages are long by design — an article runs several thousand words and a
+   plain page carries the whole interactive story — so getting back to the top
+   meant a long scroll or a keyboard shortcut most readers do not know. The
+   control stays out of the way until there is something to go back up to,
+   never prints, and jumps rather than glides under reduced-motion. */
+.totop {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 80;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--accent); border-radius: var(--radius, 2px);
+  background: color-mix(in srgb, var(--ground) 86%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  color: var(--accent);
+  font-family: var(--font-data, ui-monospace, monospace);
+  font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0; transform: translateY(8px); pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease, background .2s ease, color .2s ease;
+}
+.totop[data-show] { opacity: 1; transform: none; pointer-events: auto; }
+.totop:hover, .totop:focus-visible { background: var(--accent); color: var(--accent-ink, #06131a); }
+.totop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .totop { transition: none; } }
+@media print { .totop { display: none !important; } }
+
+/* ── view switcher, dashboards only ──────────────────────────────────────────
+   A dashboard was a dead end: no link home and no route to either sibling view.
+   Five of the ten have a `.stamp-bar` and five have no header at all, and the bar
+   that does exist is `pointer-events: none` by design — a label over the hero, not
+   a navigation strip — so this is its own element rather than a restructuring of
+   something half the cases lack.
+
+   THE FIRST VERSION WAS TOO QUIET. Muted text on a translucent ground with a
+   hairline border read as a caption, and the author said outright he had not
+   realised it was clickable. A control that has to be guessed at is not a control.
+   So: separated pills rather than one welded strip, a full accent border on each,
+   a drop shadow to lift them off the map, and the home chip filled solid so the
+   cluster has an unmistakable anchor. Bottom-LEFT stays deliberate — the stamp
+   overlay owns the top, back-to-top owns the bottom right, and map legends sit
+   top or right by convention. */
+.viewnav {
+  position: fixed; left: 1.1rem; bottom: 1.1rem; z-index: 90;
+  display: flex; flex-wrap: wrap; gap: 0.45rem;
+  font-family: var(--font-data, ui-monospace, monospace);
+  font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 0.4rem;
+  background: color-mix(in srgb, var(--ground) 90%, transparent);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1px solid var(--rule, #223); border-radius: 12px;
+}
+.viewnav a {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius, 3px);
+  background: var(--surface, var(--ground));
+  color: var(--accent); font-weight: 600; text-decoration: none;
+  box-shadow: 0 3px 16px rgba(0, 0, 0, 0.55);
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+.viewnav a:hover, .viewnav a:focus-visible {
+  background: var(--accent); color: var(--ground); transform: translateY(-1px);
+}
+.viewnav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the anchor of the cluster: filled, so at a glance this is obviously a set of buttons */
+.viewnav .home { background: var(--accent); color: var(--ground); }
+.viewnav .home:hover, .viewnav .home:focus-visible {
+  background: var(--ground); color: var(--accent);
+}
+@media (max-width: 40rem) {
+  .viewnav { font-size: 0.64rem; left: 0.6rem; bottom: 0.6rem; gap: 0.35rem; }
+  .viewnav a { padding: 0.45rem 0.65rem; }
+}
+@media (prefers-reduced-motion: reduce) { .viewnav a { transition: none; } }
+@media print { .viewnav { display: none !important; } }
+
+/* The view you are already on stays in the cluster but stops behaving like a way
+   out: same size, same position, no border glow, no pointer. Removing it instead
+   would change the cluster's width from page to page, which is the thing that makes
+   a persistent control feel unreliable. */
+.viewnav a[aria-current="page"] {
+  border-color: var(--hairline);
+  background: var(--surface, var(--ground));
+  color: var(--ink-muted, var(--ink));
+  cursor: default; box-shadow: none;
+}
+.viewnav a[aria-current="page"]:hover {
+  background: var(--surface, var(--ground));
+  color: var(--ink-muted, var(--ink));
+  transform: none;
+}
+
+/* ── the laser ring ──────────────────────────────────────────────────────────
+   A thin arc of accent light travelling around the border of anything that can be
+   clicked, because the switcher read as a caption until it was made to look like a
+   control and motion is the last thing that says "this is live". Built as a
+   conic-gradient rotated through a registered custom property and masked to the
+   border box, so it rides the existing 1px edge rather than adding a second one.
+
+   Only on controls you can actually use: the pill for the view you are already on
+   is excluded, or the cluster would advertise four exits and deliver three.
+
+   @property is what makes an angle animatable. Where it is unsupported the gradient
+   simply sits still — a static sheen on the border, which is a fair degradation —
+   and under prefers-reduced-motion the ring is removed rather than frozen, since a
+   bright static arc reads as a rendering fault. */
+@property --laser {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+/* NOT `.totop` — it is `position: fixed`, which already establishes a containing
+   block for an absolutely positioned ::after. Including it here re-declared it as
+   `position: relative` from a later rule and unpinned the button from the viewport:
+   it dropped to the foot of a 5,000px document, never received `data-show`, and so
+   was invisible on every page on the site. The laser only needs this for the pills,
+   which are statically positioned. */
+.viewnav a:not([aria-current="page"]) { position: relative; isolation: isolate; }
+.totop { isolation: isolate; }
+.viewnav a:not([aria-current="page"])::after,
+.totop::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit;
+  padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--laser),
+              transparent 0deg 290deg, var(--accent) 332deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: laser 2.9s linear infinite;
+}
+/* staggered so the four pills do not pulse in lockstep, which reads as a loading bar */
+.viewnav a:nth-of-type(2)::after { animation-delay: -0.7s; }
+.viewnav a:nth-of-type(3)::after { animation-delay: -1.4s; }
+.viewnav a:nth-of-type(4)::after { animation-delay: -2.1s; }
+@keyframes laser { to { --laser: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .viewnav a::after, .totop::after { display: none; }
+}
+@media print { .viewnav a::after, .totop::after { display: none !important; } }
+
+/* ── skip link ───────────────────────────────────────────────────────────────
+   39 of the site's 40 pages had none, so a keyboard user had to tab through the
+   whole header on every single page before reaching anything they came for. Off
+   screen until focused, then the first thing focus lands on. Its target is the
+   <main id="content"> landmark, which the same audit found missing from every
+   technical article and five of the ten dashboards. */
+.skip {
+  position: absolute; left: -9999px; top: 0; z-index: 200;
+  padding: 0.6rem 1rem;
+  background: var(--accent); color: var(--ground, #06131a);
+  font-family: var(--font-data, var(--sans, sans-serif));
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; text-decoration: none;
+}
+.skip:focus { left: 0.5rem; top: 0.5rem; }
+
+/* ── the switcher on a phone ──────────────────────────────────────────────────
+   Four full-length pills need about 425px and a 375px screen has ~343px, so the
+   cluster wrapped onto a second row — and on a dashboard that second row sat on
+   top of the map's colour legend, hiding the scale a reader needs to interpret
+   what they are looking at. Shortened labels keep it to one row.
+
+   Both texts are in the markup with one hidden per breakpoint rather than swapped
+   by script, so the accessible name is always real text. The short forms are
+   truncations of the same names — "For anyone", "Technical" — never new words, or
+   the site would be back to calling one destination two things. */
+.vn-sm { display: none; }
+@media (max-width: 30rem) {
+  .vn-lg { display: none; }
+  .vn-sm { display: inline; }
+  .viewnav { flex-wrap: nowrap; gap: 0.3rem; }
+  .viewnav a { padding: 0.5rem 0.55rem; letter-spacing: 0.03em; }
+}
+
+/* ── scroll affordance on wide content ───────────────────────────────────────
+   A table inside `overflow-x: auto` clipped its last column on a phone with no
+   sign that anything was missing — on /stack/ the "Cases using it" column simply
+   vanished. These are scroll shadows: `background-attachment: local` pins the two
+   white-out layers to the content so they cover the shadows at each end, and the
+   `scroll` layers stay put — so a shadow appears only on the side that still has
+   content to reach, and disappears when you get there. No script. */
+.tw {
+  background:
+    linear-gradient(to right, var(--ground) 30%, transparent),
+    linear-gradient(to left,  var(--ground) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.55), transparent),
+    radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.55), transparent);
+  background-repeat: no-repeat;
+  background-size: 3rem 100%, 3rem 100%, 1rem 100%, 1rem 100%;
+  background-position: 0 0, 100% 0, 0 0, 100% 0;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* ── back-to-top clears the switcher on a phone ───────────────────────────────
+   Measured at 375px: the switcher spans x=10..361 and the Top button x=297..359,
+   so they overlapped by 64px — Top sat directly on the "Technical" pill and one
+   of them was unclickable. It went unnoticed because Top only appears after
+   600px of scroll, and every screenshot of the switcher had been taken at the
+   top of the page where Top is hidden.
+
+   The switcher stays put — it is the primary control and belongs where a thumb
+   reaches — and Top moves up to sit above it. Only below 40rem: above that the
+   full-length pills still end well left of the button. This rule lives in the
+   case stylesheets only, because the site pages have no switcher to clear. */
+@media (max-width: 40rem) {
+  /* one row of pills to clear, plus a visible gap */
+  .totop { bottom: 3.7rem; }
+  /* a label must never break inside its own pill — at 320px "For anyone" wrapped to
+     two lines, which made the whole cluster taller and put it back under the button */
+  .viewnav a { white-space: nowrap; }
+}
+@media (max-width: 26rem) {
+  /* Below about 416px even the short labels exceed the screen, and `nowrap` was
+     pushing the last pill off the right edge — "Technica…" — so on the smallest
+     phones the cluster wraps to two rows instead of being clipped, and Top clears
+     both. Wrapping loses nothing here; being unable to read or reach the last
+     control does. */
+  .viewnav { flex-wrap: wrap; max-width: calc(100vw - 1.4rem); }
+  .totop { bottom: 6.4rem; }
+}
+
+/* ── report a correction ─────────────────────────────────────────────────────────────
+   This site publishes nineteen failed gates and a review written to attack its own
+   author, and until now it had no route for an outsider to report the twentieth. It
+   audited itself and could not be audited. The repository's issue tracker was open the
+   whole time and no page linked to it once. */
+/* Lives INSIDE the page's content column, so it inherits whatever measure that column
+   uses — 40rem on the plain pages, 50rem on the articles, a token on the dashboards.
+   It sat after </main> for its first outing, which on a wide window left it flush to the
+   viewport's left edge while every other element was centred.
+
+   THAT FIX RELIED ON THE PARENT, AND THE PARENT WAS NOT ALWAYS THERE. Inheriting the
+   column works on the plain and article pages, where .fixme sits inside .col, and on the
+   haze and rice dashboards, whose .wrap carries a measure. On the other eight dashboards
+   the same <div class="wrap"> has no rule anywhere — a wrapper meant to measure that was
+   never given anything to measure with — so the line ran the full width of the viewport,
+   flush left: exactly the symptom the first fix was for. Measured on /poverty/, .fixme
+   sat at left 0 width 1590 while .foot beside it sat at left 219 width 1152.
+
+   So it now carries its own measure. That is inert wherever the parent is already
+   narrower (40rem and 50rem both beat 72rem) and inert again where the parent already
+   matches, which is why one rule is safe on all thirty pages. The stray_furniture gate
+   was quiet through all of it: it checks that the line sits inside the element that
+   measures the page, not that the element measures anything. */
+.fixme { margin: 2.4rem auto 0; max-width: var(--content-width);
+  padding: 1rem clamp(16px, 4vw, 22px) 0; border-top: 1px solid var(--rule, #223);
+  font-family: "IBM Plex Sans", sans-serif; font-size: 0.82rem; line-height: 1.6;
+  color: var(--muted, #8a9); }
+.fixme b { color: var(--ink, inherit); }
+.fixme a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ── room for the fixed furniture at the foot of the page ────────────────────────────
+   The view switcher is fixed to the bottom at EVERY width, and nothing reserved space
+   for it — so the last thing on the page sat underneath it. It was the "Found something
+   wrong on this page?" line that showed it, half hidden behind the pills on a desktop.
+   On a phone two more things stack above the switcher, the Top button and the
+   assistant's launcher, so the reservation has to be deeper there. */
+body { padding-bottom: 5.5rem; }
+@media (max-width: 40rem) { body { padding-bottom: 12rem; } }

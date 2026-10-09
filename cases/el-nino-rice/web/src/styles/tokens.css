@@ -266,6 +266,24 @@
   --pass: #54B884; --fail: #E4735F; --pending: #9BA39F; --disclosed: #D6B04E;
 }
 
+/* ── Case: energy readiness — three parts of readiness, each its own hue ─────────────
+   The parts take the first three slots of the validated reference palette (aqua, blue,
+   orange: they separate under colour-blind vision in every pair, in both themes). Each
+   map ramp is one part's hue in five steps, validated as an ordered ramp against the
+   raised surface the maps sit on. Violet is the case's identity, never a data series. */
+[data-case="readiness"] {
+  --ground: #0F1216; --surface: #161A20; --surface-raised: #1C2128;
+  --ink: #E9ECEF; --ink-muted: #9DA5AF; --hairline: #272E37;
+  --accent: #9085E9;          /* violet — links, eyebrows, the case's identity */
+  --accent-ink: #1D1747;
+  --part-a: #199E70; --part-b: #3987E5; --part-c: #D95926;
+  --a-1: #14704F; --a-2: #199E70; --a-3: #3CBF8C; --a-4: #79D8B1; --a-5: #BDEED8;
+  --b-1: #184F95; --b-2: #2A78D6; --b-3: #5598E7; --b-4: #86B6EF; --b-5: #CDE2FB;
+  --c-1: #9A3A14; --c-2: #D0541F; --c-3: #EC7A4A; --c-4: #F4A57F; --c-5: #FBD6C3;
+  --nodata: #2A3038;
+  --pass: #54B884; --fail: #E4735F; --pending: #9DA5AF; --disclosed: #D6B04E;
+}
+
 /* ── Light fallback (accessibility/print) ───────────────────────────── */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
@@ -340,6 +358,18 @@
     --pm-4: #7D3904; --pm-5: #672804; --pm-6: #511903;
     --pass: #1E7F4E; --fail: #B8432F; --pending: #565E6C; --disclosed: #86660F;
   }
+  :root[data-case="readiness"]:not([data-theme="dark"]),
+  :root:not([data-theme="dark"]) [data-case="readiness"] {
+    --ground: #F6F7F4; --surface: #EDEFEA; --surface-raised: #FFFFFF;
+    --ink: #181D22; --ink-muted: #545C66; --hairline: #DADDD6;
+    --accent: #4A3AA7; --accent-ink: #ECEAFB;
+    --part-a: #1BAF7A; --part-b: #2A78D6; --part-c: #EB6834;
+    --a-1: #5AC196; --a-2: #25A877; --a-3: #138A60; --a-4: #0C6B4A; --a-5: #064C34;
+    --b-1: #86B6EF; --b-2: #5598E7; --b-3: #2A78D6; --b-4: #1C5CAB; --b-5: #0D366B;
+    --c-1: #F39A72; --c-2: #EC7442; --c-3: #D0541F; --c-4: #A33F15; --c-5: #6E2A0C;
+    --nodata: #E4E6E1;
+    --pass: #1E7F4E; --fail: #B8432F; --pending: #545C66; --disclosed: #86660F;
+  }
   :root[data-case="energy"]:not([data-theme="dark"]),
   :root:not([data-theme="dark"]) [data-case="energy"] {
     --ground: #F7F8F6; --surface: #EEF0EC; --surface-raised: #FFFFFF;
@@ -397,6 +427,17 @@
   --no2-0: #F4E7CF; --no2-1: #EACB97; --no2-2: #DDA862; --no2-3: #C98337;
   --no2-4: #A96018; --no2-5: #81420B; --no2-6: #582A05;
   --pass: #1E7F4E; --fail: #B8432F; --pending: #56605C; --disclosed: #86660F;
+}
+:root[data-theme="light"][data-case="readiness"] {
+  --ground: #F6F7F4; --surface: #EDEFEA; --surface-raised: #FFFFFF;
+  --ink: #181D22; --ink-muted: #545C66; --hairline: #DADDD6;
+  --accent: #4A3AA7; --accent-ink: #ECEAFB;
+  --part-a: #1BAF7A; --part-b: #2A78D6; --part-c: #EB6834;
+  --a-1: #5AC196; --a-2: #25A877; --a-3: #138A60; --a-4: #0C6B4A; --a-5: #064C34;
+  --b-1: #86B6EF; --b-2: #5598E7; --b-3: #2A78D6; --b-4: #1C5CAB; --b-5: #0D366B;
+  --c-1: #F39A72; --c-2: #EC7442; --c-3: #D0541F; --c-4: #A33F15; --c-5: #6E2A0C;
+  --nodata: #E4E6E1;
+  --pass: #1E7F4E; --fail: #B8432F; --pending: #545C66; --disclosed: #86660F;
 }
 :root[data-case="gdp"][data-theme="light"] {
   --ground: #F8F8F5; --surface: #EEEFEB; --surface-raised: #FFFFFF;
