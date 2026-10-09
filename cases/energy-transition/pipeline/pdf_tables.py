@@ -3,7 +3,9 @@
 Plan: docs/proposal-energy-transition.md, sections 3 and 4.
 
 Every reader here works the same way:
-- runs `pdftotext -layout` once per PDF (cached for the process) and parses that text, nothing else;
+- runs `pdftotext -layout` once per PDF (cached for the process) and parses that text. Two places need more:
+  the 2024 non-PLN owner lines, whose cells only word boxes can place (`pdftotext -bbox`, see
+  esdm_capacity_by_owner), and one two-column page of 2019 chapter text, read in order with `pdftotext -raw`;
 - maps province names to BPS codes only through provinces.code(), and raises on a name it does not know;
 - checks the table against totals printed in the same document, and raises CheckFailed if a check fails;
 - returns a tidy DataFrame and a small dict of the totals it checked.
@@ -25,6 +27,7 @@ Local copies (docs/energy-transition/research/sources/dl/):
 from __future__ import annotations
 
 import functools
+import html
 import re
 import shutil
 import statistics
@@ -340,9 +343,10 @@ def _esdm_page(text: str, index: int) -> _Page:
             continue
         if kind == "garbled_owner":
             # 2024 non-PLN table: one line per owner class (IPP, PPU, IUPTLS) under each province. Their
-            # figures are drawn in a font pdftotext cannot read, so only the owner label (as ',33', '338',
-            # ',837/6') and a few unreadable glyphs come through. The province line above already carries
-            # the province's total for each plant type, which is all this table is read for.
+            # figures are drawn in fonts without a Unicode map, and their padding glyphs push the layout
+            # columns out of line, so this parse skips them; esdm_capacity_by_owner reads them from word
+            # boxes. The province line above already carries the province's total for each plant type,
+            # which is all esdm_capacity reads this table for.
             page.garbled_owner_lines += 1
             continue
         if kind == "text":
@@ -650,6 +654,440 @@ def esdm_capacity(pdf_path, edition: int) -> tuple[pd.DataFrame, dict]:
 
 
 # --------------------------------------------------------------------------------------------------
+# ESDM, Statistik Ketenagalistrikan: capacity by owner group, the national rows, province totals
+# --------------------------------------------------------------------------------------------------
+
+def _owner_plant_type(heading: str) -> str:
+    """Plant type in the readers below: esdm_capacity's, except that the 2019 edition's PLTU M/G (oil- or gas-fired
+    steam units) stays a type of its own instead of joining gas (D15 applies to esdm_capacity only)."""
+    return "steam_oil_gas" if heading == "PLTUM/G" else _ESDM_TYPE[heading]
+
+
+_OWNER_ORDER = ("EBTKE", "IO", "IPP", "PPU", "IUPTLS")
+_BBOX_WORD = re.compile(r'<word xMin="([-\d.]+)" yMin="([-\d.]+)" xMax="([-\d.]+)" yMax="([-\d.]+)">(.*?)</word>', re.S)
+
+
+@functools.lru_cache(maxsize=None)
+def _bbox_of(path: str, first: int, last: int) -> tuple[tuple[tuple[float, float, float, float, str], ...], ...]:
+    out = subprocess.run([_pdftotext(), "-bbox", "-f", str(first), "-l", str(last), "-enc", "UTF-8", path, "-"],
+                         capture_output=True, check=True)
+    pages = re.split(r"<page\b", out.stdout.decode("utf-8"))[1:]
+    _require(len(pages) == last - first + 1, f"pdftotext -bbox gave {len(pages)} pages for PDF pp. {first}-{last}")
+    return tuple(tuple((float(a), float(b), float(c), float(d), html.unescape(w)) for a, b, c, d, w in _BBOX_WORD.findall(p))
+                 for p in pages)
+
+
+def _bbox_pages(pdf_path, first: int, last: int):
+    """Words on PDF pages first..last (1-based) as (x0, y0, x1, y1, text), from `pdftotext -bbox`; one tuple per page."""
+    path = Path(pdf_path).resolve()
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    return _bbox_of(str(path), first, last)
+
+
+def _bbox_lines(words, tolerance: float = 3.0) -> list[list[tuple]]:
+    """Words grouped into printed lines by the middle of their boxes, top to bottom; each line left to right.
+    Lines in these tables are about 10 points apart; words of one line differ by well under one point."""
+    lines: list[list[tuple]] = []
+    anchor = None
+    for w in sorted(words, key=lambda w: (w[1] + w[3]) / 2):
+        mid = (w[1] + w[3]) / 2
+        if anchor is None or mid - anchor > tolerance:
+            lines.append([])
+            anchor = mid
+        lines[-1].append(w)
+    return [sorted(ln) for ln in lines]
+
+
+# Calibri drawn by glyph id: pdftotext emits the ids as code points. Glyphs 1004-1013 (U+03EC-U+03F5) are the
+# digits 0-9 and glyph 853 (U+0355) is the comma.
+_GLYPH_ID_CHARS = {**{chr(0x3EC + d): str(d) for d in range(10)}, "\u0355": ","}
+
+
+def _owner_cell(text: str) -> tuple[str, str]:
+    """A word on a 2024 non-PLN owner line, decoded, and the font it came in: 'shifted' (codes 29 below the
+    characters, as _font_shift decodes), 'glyph_id' (Calibri glyph ids) or 'plain'."""
+    if any(ch in _GLYPH_ID_CHARS for ch in text):
+        _require(all(ch in _GLYPH_ID_CHARS for ch in text), f"owner-line word with an unknown glyph: {text!r}")
+        return "".join(_GLYPH_ID_CHARS[ch] for ch in text), "glyph_id"
+    if any(ord(ch) < 0x20 for ch in text):
+        _require(all(ord(ch) < 0x20 for ch in text), f"owner-line word mixing fonts: {text!r}")
+        return _font_shift(text), "shifted"
+    return text, "plain"
+
+
+def _owner_lines_from_layout(t: _EsdmTable) -> list[dict]:
+    """Owner lines as the layout parse reads them (2019 edition), each under the province line above it."""
+    out, current = [], None
+    for r in t.rows:
+        if r.kind == "province":
+            current = r
+        elif r.kind == "owner":
+            _require(current is not None, f"Tabel {t.number}: owner line {r.label} above the first province")
+            out.append({"province": current.label, "owner": r.label, "cells": dict(r.cells), "notes": []})
+    return out
+
+
+def _owner_lines_from_boxes(pdf_path, t: _EsdmTable) -> list[dict]:
+    """Owner lines of the 2024 non-PLN table, read from word boxes.
+
+    Most owner lines are drawn in a font whose codes sit 29 below the characters; its space glyphs pad each cell
+    and come out as words of their own, which are dropped. Papua Barat Daya's two lines draw their figures as
+    Calibri glyph ids, with decimals; Papua Selatan's IPP line prints its figures as plain text. A figure is placed
+    by its right edge against the columns of the province rows on the same page, so a cell printed empty
+    (Kalimantan Tengah's PPU line has nothing under PLT Lain) stays empty instead of shifting the cells after it.
+    The province rows read this way must equal the layout parse figure for figure, which confirms the columns.
+    """
+    first, last = t.pages[0] + 1, t.pages[-1] + 1
+    n = len(t.headings)
+    box_provs, lines, current = [], [], None
+    for pno, words in zip(range(first, last + 1), _bbox_pages(pdf_path, first, last)):
+        rows = []  # (kind, label, [(right edge, value)], fonts)
+        for ln in _bbox_lines(words):
+            texts = [w[4] for w in ln]
+            if _font_shift(texts[0]) in _OWNER_CODES:
+                cells, fonts = [], set()
+                for _x0, _y0, x1, _y1, text in ln[1:]:
+                    s, font = _owner_cell(text)
+                    if not s.strip():
+                        continue                        # a run of padding spaces
+                    v = id_number(s.strip())
+                    _require(v is not None, f"PDF p. {pno}: owner-line figure {s.strip()!r} is not a number")
+                    cells.append((x1, v))
+                    fonts.add(font)
+                rows.append(("owner", _font_shift(texts[0]), cells, fonts))
+            elif len(texts) > 1 and re.fullmatch(r"\d{1,2}", texts[0]) and texts[1][:1].isalpha():
+                k = next((j for j in range(1, len(texts)) if id_number(texts[j]) is not None), len(texts))
+                vals = [id_number(s) for s in texts[k:]]
+                _require(all(v is not None for v in vals), f"PDF p. {pno}: unreadable province row {' '.join(texts)!r}")
+                rows.append(("province", " ".join(texts[1:k]), [(w[2], v) for w, v in zip(ln[k:], vals)], set()))
+        full = [cells for kind, _l, cells, _f in rows if kind == "province" and len(cells) == n]
+        _require(full, f"PDF p. {pno}: no province row fills all {n} columns")
+        refs = [statistics.median(c[j][0] for c in full) for j in range(n)]
+        reach = max(3.0, 0.45 * min(b - a for a, b in zip(refs, refs[1:])))
+        for kind, label, cells, fonts in rows:
+            _require(len(cells) <= n, f"PDF p. {pno}: {label} has {len(cells)} figures for {n} columns")
+            placed = {}
+            for (x1, v), j in zip(cells, _assign_columns([c[0] for c in cells], refs)):
+                _require(abs(x1 - refs[j]) <= reach, f"PDF p. {pno}: a figure of {label} at x={x1:.1f} fits no column")
+                placed[t.headings[j]] = v
+            if kind == "province":
+                current = {"label": label, "page": pno}
+                box_provs.append((label, placed))
+                continue
+            _require(current is not None, f"PDF p. {pno}: owner line {label} above the first province row")
+            notes = []
+            blank = [h for h in t.headings if h not in placed]
+            if blank:
+                notes.append(f"nothing printed under {', '.join(blank)}, read as 0")
+            if "glyph_id" in fonts:
+                notes.append("figures drawn as Calibri glyph ids, decoded, with decimals")
+            if "plain" in fonts:
+                notes.append("figures printed as plain text" + (", total in the shifted font" if "shifted" in fonts else ""))
+            if pno != current["page"]:
+                notes.append(f"printed on PDF p. {pno}, its province row on p. {current['page']}")
+            lines.append({"province": current["label"], "owner": label,
+                          "cells": {h: placed.get(h, 0.0) for h in t.headings}, "notes": notes})
+
+    layout_provs = [r for r in t.rows if r.kind == "province"]
+    _require(len(layout_provs) == len(box_provs),
+             f"Tabel {t.number}: {len(box_provs)} province rows in the word boxes, {len(layout_provs)} in the layout text")
+    for r, (label, placed) in zip(layout_provs, box_provs):
+        _require(provinces.key(r.label) == provinces.key(label), f"Tabel {t.number}: {label!r} where the layout has {r.label!r}")
+        _require(all(placed.get(h) == r.cells.get(h, 0.0) for h in t.headings),
+                 f"Tabel {t.number}, {label}: word boxes read {placed}, the layout text {r.cells}")
+    return lines
+
+
+def esdm_capacity_by_owner(pdf_path, edition: int) -> tuple[pd.DataFrame, dict]:
+    """Non-PLN installed capacity (MW) by province, owner group and plant type.
+
+    ESDM's non-PLN table (Tabel 25 in the 2024 edition, Tabel 7 in 2019; found by title) prints one line per owner
+    group under each province: IPP, PPU and IUPTLS in 2024; EBTKE, IO, IPP and PPU in 2019. IPP are independent
+    power producers selling to PLN, PPU private utilities, IUPTLS captive licence holders, IO (izin operasi) the
+    older captive licence and EBTKE the renewable-energy directorate's plants. The 2024 lines are drawn in fonts
+    without a Unicode map and are read from word boxes (_owner_lines_from_boxes).
+
+    Returns columns province_code, owner_group, plant_type, mw. A province has rows only for the owner groups
+    printed under it, each with every plant type of the table. Plant types follow esdm_capacity, except that
+    2019's PLTU M/G is 'steam_oil_gas'. Provinces created in 2022 are summed into their parent.
+
+    Checks, each within rounding (half a unit per printed figure involved): every owner line's types add up to its
+    own total; under each province the owner lines add up to the province line, type by type and in total; and
+    all owner lines add up to the national figures: the printed total, and by type the INDONESIA row, or national
+    minus PLN where that row is broken (2024). checks['national_mw'] sums each group's printed line totals;
+    checks['national_mw_by_type'] sums their plant-type cells.
+    """
+    pages = _pages(pdf_path)
+    t = _esdm_table(pages, "non_pln", edition)
+    for r in t.rows:
+        for h in t.headings:
+            r.cells.setdefault(h, 0.0)
+    boxes = not any(r.kind == "owner" for r in t.rows)
+    if boxes:
+        lines = _owner_lines_from_boxes(pdf_path, t)
+        # Count the owner labels in the layout text too, including any above a page's first province row.
+        printed = sum(1 for i in t.pages for ln in pages[i].split("\n") if ln.split() and _font_shift(ln.split()[0]) in _OWNER_CODES)
+        _require(len(lines) == printed, f"Tabel {t.number}: read {len(lines)} owner lines, the layout text shows {printed} labels")
+    else:
+        lines = _owner_lines_from_layout(t)
+    _require(len(lines) > 0, f"Tabel {t.number}: no owner lines")
+    groups = [g for g in _OWNER_ORDER if any(ln["owner"] == g for ln in lines)]
+    types = [h for h in t.headings if h != t.total]
+    unit = t.unit
+    worst = {"line_types_vs_line_total": 0.0, "owner_lines_vs_province_line": 0.0, "owner_lines_vs_national": 0.0}
+
+    # 1. Each owner line's plant types add up to its own total.
+    for ln in lines:
+        c = ln["cells"]
+        gap = abs(sum(c[h] for h in types) - c[t.total])
+        _require(gap <= 0.5 * unit * (sum(1 for h in types if c[h]) + 1) + _EPS,
+                 f"{ln['province']} {ln['owner']}: plant types miss the line's total by {gap:,.2f} MW")
+        worst["line_types_vs_line_total"] = max(worst["line_types_vs_line_total"], gap)
+
+    # 2. Under each province, the owner lines add up to the province line.
+    provs = [r for r in t.rows if r.kind == "province"]
+    under: dict[str, list[dict]] = {}
+    for ln in lines:
+        under.setdefault(provinces.key(ln["province"]), []).append(ln)
+    _require(set(under) <= {provinces.key(r.label) for r in provs}, f"Tabel {t.number}: owner lines under an unknown province")
+    for r in provs:
+        subs = under.get(provinces.key(r.label), [])
+        for h in t.headings:
+            s = sum(x["cells"][h] for x in subs)
+            gap = abs(s - r.cells[h])
+            _require(gap <= 0.5 * unit * (len(subs) + 1) + _EPS,
+                     f"{r.label}: owner lines give {s:,.2f} MW under {h}, the province line {r.cells[h]:,.2f}")
+            worst["owner_lines_vs_province_line"] = max(worst["owner_lines_vs_province_line"], gap)
+
+    # 3. All owner lines add up to the national figures.
+    tot = next(r for r in t.rows if r.kind == "total")
+    national = {h: tot.cells[h] for h in t.headings}
+    derived = abs(sum(national[h] for h in types) - national[t.total]) > \
+        0.5 * unit * (sum(1 for h in types if national[h]) + 1) + _EPS
+    note = None
+    if derived:
+        a_t, p_t = _esdm_table(pages, "all", edition), _esdm_table(pages, "pln", edition)
+        a_tot = next(r for r in a_t.rows if r.kind == "total").cells
+        p_tot = next(r for r in p_t.rows if r.kind == "total").cells
+        _require(abs(a_tot[a_t.total] - p_tot[p_t.total] - national[t.total]) <= unit + _EPS,
+                 f"Tabel {a_t.number} minus Tabel {p_t.number} is {a_tot[a_t.total] - p_tot[p_t.total]:,.0f} MW, "
+                 f"Tabel {t.number} prints {national[t.total]:,.0f}")
+        note = (f"Tabel {t.number}'s INDONESIA row adds to {sum(national[h] for h in types):,.0f} MW under the plant "
+                f"types against its printed {national[t.total]:,.0f}; types checked against Tabel {a_t.number} minus "
+                f"Tabel {p_t.number}, which also gives {a_tot[a_t.total] - p_tot[p_t.total]:,.0f} in total")
+        for h in types:
+            national[h] = a_tot.get(h, 0.0) - p_tot.get(h, 0.0)
+    for h in t.headings:
+        s = sum(ln["cells"][h] for ln in lines)
+        gap = abs(s - national[h])
+        figures = sum(1 for ln in lines if ln["cells"][h]) + (2 if derived and h != t.total else 1)
+        _require(gap <= 0.5 * unit * figures + _EPS,
+                 f"Tabel {t.number}: owner lines sum to {s:,.2f} MW under {h}, the national figure is {national[h]:,.2f}")
+        worst["owner_lines_vs_national"] = max(worst["owner_lines_vs_national"], gap)
+
+    out: dict[tuple[str, str, str], float] = {}
+    folded = {}
+    for ln in lines:
+        c, is_folded = _province(ln["province"])
+        if is_folded:
+            folded[ln["province"].title()] = c
+        for h in types:
+            key = (c, ln["owner"], _owner_plant_type(h))
+            out[key] = out.get(key, 0.0) + ln["cells"][h]
+    # Every province has a row in the table; one with no owner lines has a row of zeros (check 2).
+    missing = sorted(set(provinces.CODES) - {_province(r.label)[0] for r in provs})
+    _require(not missing, f"Tabel {t.number}: no row for provinces {missing}")
+    df = pd.DataFrame([(c, g, ty, round(mw, 3)) for (c, g, ty), mw in sorted(out.items())],
+                      columns=["province_code", "owner_group", "plant_type", "mw"])
+
+    span = f"p. {t.pages[0] + 1}" if len(t.pages) == 1 else f"pp. {t.pages[0] + 1}-{t.pages[-1] + 1}"
+    by_type = df.groupby(["owner_group", "plant_type"])["mw"].sum()
+    checks: dict = {
+        "edition": edition,
+        "table": f"Tabel {t.number}, PDF {span}",
+        "read_from": "word boxes (pdftotext -bbox)" if boxes else "layout text",
+        "owner_lines": {g: sum(1 for ln in lines if ln["owner"] == g) for g in groups},
+        "national_mw": {g: round(sum(ln["cells"][t.total] for ln in lines if ln["owner"] == g), 2) for g in groups},
+        "national_mw_by_type": {g: {ty: round(float(v), 2) for ty, v in by_type[g].items()} for g in groups},
+        "owner_lines_total_mw": round(sum(ln["cells"][t.total] for ln in lines), 2),
+        "printed_national_total_mw": national[t.total],
+        "max_gap_mw": {k: round(v, 3) for k, v in worst.items()},
+        "folded_into_parent": folded,
+    }
+    if note:
+        checks["national_by_type_from"] = note
+    special = [f"{ln['province'].title()} {ln['owner']}: {'; '.join(ln['notes'])}" for ln in lines if ln["notes"]]
+    if special:
+        checks["lines_read_specially"] = special
+    if "PLTUM/G" in t.headings:
+        sog = df[(df["plant_type"] == "steam_oil_gas") & (df["mw"] != 0)]
+        checks["steam_oil_gas_mw"] = {g: {f"{c} {provinces.name(c)}": float(v) for c, v in zip(s["province_code"], s["mw"])}
+                                      for g, s in sog.groupby("owner_group")}
+    else:
+        checks["steam_oil_gas_mw"] = f"none: the {edition} edition has no PLTU M/G column"
+    return df, checks
+
+
+def _national_rows(pages, edition: int):
+    tables = {o: _esdm_table(pages, o, edition) for o in ("all", "pln", "non_pln")}
+    rows = {}
+    for o, t in tables.items():
+        tot = [r for r in t.rows if r.kind == "total"]
+        _require(len(tot) == 1, f"{o}: expected one INDONESIA row, found {len(tot)}")
+        rows[o] = {h: tot[0].cells.get(h, 0.0) for h in t.headings}
+    return tables, rows
+
+
+def esdm_capacity_national(pdf_path, edition: int) -> tuple[pd.DataFrame, dict]:
+    """Installed capacity (MW) by plant type for Indonesia as a whole: the INDONESIA rows of the national, PLN and
+    non-PLN tables (found by title, as in esdm_capacity), as printed rather than summed from provinces.
+
+    Returns columns owner ('all' | 'pln' | 'non_pln'), plant_type, mw. Each owner also has one row with plant_type
+    'total', its printed total; leave it out when adding plant types up. Plant types follow esdm_capacity, except
+    that 2019's PLTU M/G is 'steam_oil_gas'; headings of one type are added together (2019: PLTU and PLTU MT are
+    both coal). checks['printed_cells'] keeps each row as printed.
+
+    The 2024 non-PLN INDONESIA row is broken in the source: under the plant types it prints a copy of Papua Barat
+    Daya's IUPTLS line, which adds to 42 MW against the 53,240 MW printed as its total. Its plant types are taken
+    as national minus PLN (Tabel 22 minus Tabel 24), which must add up to the printed total; checks['derived']
+    says so. Checks: each row's types add up to its total; national = PLN + non-PLN by type; provinces add up to
+    each row (all within rounding).
+    """
+    pages = _pages(pdf_path)
+    tables, printed = _national_rows(pages, edition)
+    checks: dict = {"edition": edition, "tables": {}, "printed_total_mw": {}, "derived": {}}
+    worst = {"types_vs_total": 0.0, "all_vs_pln_plus_non_pln": 0.0, "provinces_vs_indonesia": 0.0}
+    cells, disagree = {}, []
+    for o, t in tables.items():
+        checks["tables"][o] = f"Tabel {t.number}"
+        p = printed[o]
+        types = [h for h in t.headings if h != t.total]
+        _require(set(types) <= set(tables["all"].headings), f"{o}: a column the national table lacks")
+        checks["printed_total_mw"][o] = p[t.total]
+        gap = abs(sum(p[h] for h in types) - p[t.total])
+        if gap <= 0.5 * t.unit * (sum(1 for h in types if p[h]) + 1) + _EPS:
+            cells[o] = {h: p[h] for h in types}
+            worst["types_vs_total"] = max(worst["types_vs_total"], gap)
+            continue
+        _require(o == "non_pln", f"{o}: the INDONESIA row's plant types miss its total by {gap:,.2f} MW")
+        a, q = tables["all"], tables["pln"]
+        cells[o] = {h: printed["all"].get(h, 0.0) - printed["pln"].get(h, 0.0) for h in types}
+        _require(all(v >= -t.unit - _EPS for v in cells[o].values()),
+                 f"non_pln: Tabel {a.number} minus Tabel {q.number} is negative beyond rounding: {cells[o]}")
+        g2 = abs(sum(cells[o].values()) - p[t.total])
+        _require(g2 <= 0.5 * t.unit * (2 * len(types) + 1) + _EPS,
+                 f"non_pln: Tabel {a.number} minus Tabel {q.number} adds to {sum(cells[o].values()):,.2f} MW by type, "
+                 f"Tabel {t.number} prints {p[t.total]:,.2f}")
+        worst["types_vs_total"] = max(worst["types_vs_total"], g2)
+        checks["derived"][o] = (f"Tabel {t.number}'s INDONESIA row prints {[p[h] for h in types]} under the plant types "
+                                f"(sum {sum(p[h] for h in types):,.0f}) against a total of {p[t.total]:,.0f}; plant types "
+                                f"are Tabel {a.number} minus Tabel {q.number}, adding to {sum(cells[o].values()):,.0f}")
+
+    # National = PLN + non-PLN, by type and in total. Gaps beyond rounding are listed; one over 2 MW fails.
+    a = tables["all"]
+    unit = max(t.unit for t in tables.values())
+    for h in a.headings:
+        parts = 0.0
+        for o in ("pln", "non_pln"):
+            t = tables[o]
+            parts += printed[o][t.total] if h == a.total else cells[o].get(h, 0.0)
+        whole = printed["all"][a.total] if h == a.total else cells["all"][h]
+        gap = abs(whole - parts)
+        if gap > 1.5 * unit + _EPS:
+            _require(gap <= 2.0, f"INDONESIA {h}: national {whole:,.2f} MW, PLN + non-PLN {parts:,.2f}")
+            disagree.append(f"{h}: national {whole:,.2f} MW, PLN + non-PLN {parts:,.2f}")
+        worst["all_vs_pln_plus_non_pln"] = max(worst["all_vs_pln_plus_non_pln"], gap)
+
+    # Provinces add up to each row (the derived row gets one more rounded figure per type).
+    for o, t in tables.items():
+        provs = [r for r in t.rows if r.kind == "province"]
+        for h in t.headings:
+            s = sum(r.cells.get(h, 0.0) for r in provs)
+            want = printed[o][t.total] if h == t.total else cells[o][h]
+            gap = abs(s - want)
+            figures = sum(1 for r in provs if r.cells.get(h)) + 1 + (1 if o in checks["derived"] and h != t.total else 0)
+            _require(gap <= 0.5 * t.unit * figures + _EPS, f"{o}: provinces sum to {s:,.2f} MW under {h}, the national row {want:,.2f}")
+            worst["provinces_vs_indonesia"] = max(worst["provinces_vs_indonesia"], gap)
+
+    records = []
+    for o, t in tables.items():
+        agg: dict[str, float] = {}
+        for h, v in cells[o].items():
+            agg[_owner_plant_type(h)] = agg.get(_owner_plant_type(h), 0.0) + v
+        records += [(o, ty, round(v, 3)) for ty, v in sorted(agg.items())] + [(o, "total", printed[o][t.total])]
+    df = pd.DataFrame(records, columns=["owner", "plant_type", "mw"])
+    checks["printed_cells"] = printed
+    checks["max_gap_mw"] = {k: round(v, 3) for k, v in worst.items()}
+    if disagree:
+        checks["national_vs_pln_plus_non_pln_beyond_rounding"] = disagree
+    if not checks["derived"]:
+        del checks["derived"]
+    if "PLTUM/G" in a.headings:
+        sog = {}
+        for o, t in tables.items():
+            if "PLTUM/G" not in t.headings:
+                continue
+            by_c: dict[str, float] = {}
+            for r in t.rows:
+                if r.kind == "province" and r.cells.get("PLTUM/G"):
+                    c = _province(r.label)[0]
+                    by_c[f"{c} {provinces.name(c)}"] = by_c.get(f"{c} {provinces.name(c)}", 0.0) + r.cells["PLTUM/G"]
+            sog[o] = {"national": cells[o]["PLTUM/G"], "by_province": by_c}
+        checks["steam_oil_gas_mw"] = sog
+    else:
+        checks["steam_oil_gas_mw"] = f"none: the {edition} edition has no PLTU M/G column"
+    return df, checks
+
+
+def esdm_capacity_province_totals(pdf_path, edition: int) -> tuple[pd.DataFrame, dict]:
+    """The printed province totals (JUMLAH or Grand Total, MW) of the national, PLN and non-PLN capacity tables.
+
+    A separate frame, so that callers adding up esdm_capacity's plant types per province never count a total
+    twice. Provinces created in 2022 are summed into their parent, as in esdm_capacity; a province a table leaves
+    out counts as nothing there (2024: Papua Pegunungan in the non-PLN table). Returns columns province_code,
+    owner, mw. Checks: each printed province total against its plant types, and the province totals against the
+    INDONESIA row, within rounding.
+    """
+    pages = _pages(pdf_path)
+    records, folded = [], {}
+    checks: dict = {"edition": edition, "tables": {}, "indonesia_mw": {}, "provinces_sum_mw": {}}
+    worst = {"types_vs_province_total": 0.0, "provinces_vs_indonesia": 0.0}
+    for o in ("all", "pln", "non_pln"):
+        t = _esdm_table(pages, o, edition)
+        checks["tables"][o] = f"Tabel {t.number}"
+        types = [h for h in t.headings if h != t.total]
+        provs = [r for r in t.rows if r.kind == "province"]
+        tot = [r for r in t.rows if r.kind == "total"]
+        _require(len(tot) == 1, f"{o}: expected one INDONESIA row, found {len(tot)}")
+        by_c: dict[str, float] = {}
+        for r in provs:
+            _require(t.total in r.cells, f"{o}: {r.label} has no printed total")
+            parts = [r.cells.get(h, 0.0) for h in types]
+            gap = abs(sum(parts) - r.cells[t.total])
+            _require(gap <= 0.5 * t.unit * (sum(1 for v in parts if v) + 1) + _EPS,
+                     f"{o}: {r.label}'s plant types miss its printed total by {gap:,.2f} MW")
+            worst["types_vs_province_total"] = max(worst["types_vs_province_total"], gap)
+            c, is_folded = _province(r.label)
+            if is_folded:
+                folded[r.label.title()] = c
+            by_c[c] = by_c.get(c, 0.0) + r.cells[t.total]
+        s = sum(r.cells[t.total] for r in provs)
+        gap = abs(s - tot[0].cells[t.total])
+        _require(gap <= 0.5 * t.unit * (len(provs) + 1) + _EPS,
+                 f"{o}: province totals add to {s:,.2f} MW, the INDONESIA row prints {tot[0].cells[t.total]:,.2f}")
+        worst["provinces_vs_indonesia"] = max(worst["provinces_vs_indonesia"], gap)
+        missing = sorted(set(provinces.CODES) - set(by_c))
+        _require(not missing, f"{o}: no row for provinces {missing}")
+        checks["indonesia_mw"][o] = tot[0].cells[t.total]
+        checks["provinces_sum_mw"][o] = round(s, 2)
+        records += [(c, o, round(v, 3)) for c, v in sorted(by_c.items())]
+    checks["max_gap_mw"] = {k: round(v, 3) for k, v in worst.items()}
+    checks["folded_into_parent"] = folded
+    return pd.DataFrame(records, columns=["province_code", "owner", "mw"]), checks
+
+
+# --------------------------------------------------------------------------------------------------
 # ESDM, Statistik Ketenagalistrikan: electrification ratio by province
 # --------------------------------------------------------------------------------------------------
 
@@ -657,9 +1095,12 @@ def esdm_electrification(pdf_path, edition: int) -> tuple[pd.DataFrame, dict]:
     """Household electrification ratio (%) by province (Tabel 7 in 2024, Tabel 18 in 2019; found by title).
 
     The table prints households electrified by PLN (a) and by others (b), all households (c) and the ratio
-    (a+b)/c. Provinces created in 2022 are not recombined into their parent: the frame keeps the parent's own
-    row, and checks lists the others. Returns columns province_code, ratio_pct; checks['national_ratio_pct']
-    is the national figure.
+    (a+b)/c. Returns columns province_code, ratio_pct, household_weighted, pln_households (a),
+    non_pln_households (b), households (c) and pln_share_pct (100 a/c); checks['national_ratio_pct'] is the
+    national figure. A parent of provinces created in 2022 gets its ratio weighted by households over itself and
+    them (household_weighted is True), and its households are summed over the same group; checks lists the
+    children's own rows. Non-PLN households include LTSHE solar-lamp kits: checks['non_pln_households_note']
+    quotes where the book says so (2024: the table's footnote; 2019: the chapter text).
     """
     pages = _pages(pdf_path)
     title = "RASIO ELEKTRIFIKASI PER PROVINSI"
@@ -765,7 +1206,42 @@ def esdm_electrification(pdf_path, edition: int) -> tuple[pd.DataFrame, dict]:
         ratio[c] = 100 * sum(a + b for a, b, _c, _r in groups[c]) / sum(hh for _a, _b, hh, _r in groups[c])
     df = pd.DataFrame([(c, ratio[c], c in {f["parent"] for f in folded.values()}) for c in sorted(ratio)],
                       columns=["province_code", "ratio_pct", "household_weighted"])
+    # Households over the same group as the ratio: a parent with its 2022 children, every other province alone.
+    for j, col in enumerate(("pln_households", "non_pln_households", "households")):
+        df[col] = [int(sum(n[j] for n in groups[c])) for c in df["province_code"]]
+        _require(int(df[col].sum()) == int(total["nums"][j]),
+                 f"{col}: the frame sums to {int(df[col].sum()):,}, TOTAL INDONESIA prints {int(total['nums'][j]):,}")
+    df["pln_share_pct"] = 100 * df["pln_households"] / df["households"]
+    checks["pln_households"] = int(total["nums"][0])
+    checks["non_pln_households"] = int(total["nums"][1])
+    checks["pln_share_national_pct"] = round(100 * total["nums"][0] / total["nums"][2], 2)
+    checks["non_pln_households_note"] = _non_pln_household_note(pdf_path, pages, start)
     return df, checks
+
+
+def _non_pln_household_note(pdf_path, pages: tuple[str, ...], start: int) -> dict | None:
+    """Where the book says what non-PLN households include: the table's own footnote (2024: '**) ... termasuk
+    LTSHE', marked on the non-PLN column), else the sentence in the chapter text, read with `pdftotext -raw`
+    because that text runs in two columns (2019)."""
+    lines = pages[start].split("\n")
+    for ln in lines:
+        m = re.match(r"\s*(\*+)\)\s*(\S.*?)\s*$", ln)
+        if m and re.search(r"non[- ]?pln", m.group(2), re.I):
+            marked = any(re.search(rf"NON[- ]PLN\)?\s*{re.escape(m.group(1))}", x, re.I) for x in lines)
+            return {"where": f"footnote {m.group(1)}) to the table, PDF p. {start + 1}",
+                    "marks": "the non-PLN households heading" if marked else "no heading found with its marker",
+                    "text": f"{m.group(1)}) {m.group(2)}"}
+    path = str(Path(pdf_path).resolve())
+    for i, p in enumerate(pages):
+        if "LTSHE" not in p:
+            continue
+        raw = subprocess.run([_pdftotext(), "-raw", "-f", str(i + 1), "-l", str(i + 1), "-enc", "UTF-8", path, "-"],
+                             capture_output=True, check=True).stdout.decode("utf-8")
+        m = re.search(r"(?i)((?:jumlah )?rumah tangga non[- ]?PLN[^.]*?LTSHE[^.]*\.)", _flat(raw))
+        if m:
+            return {"where": f"chapter text, PDF p. {i + 1}; the table (PDF p. {start + 1}) has no footnote",
+                    "text": m.group(1)}
+    return None
 
 
 # --------------------------------------------------------------------------------------------------
@@ -925,6 +1401,291 @@ def heesi_ev_charging(pdf_path) -> tuple[pd.DataFrame, dict]:
     checks = {"table": f"6.4.6, PDF p. {start + 1}", "rows": len(rows),
               "total_spklu": int(total[0]), "total_spbklu": int(total[1]), "folded_into_parent": folded}
     df = pd.DataFrame([(c, *out[c]) for c in sorted(out)], columns=["province_code", "spklu", "spbklu"])
+    return df, checks
+
+
+# HEESI 2025 power plant production (GWh). Each table is a run of rows on a left page (with the year) and the same
+# rows continued on the facing page. Columns are (header word, name); a name starting with '=' is a printed total,
+# checked and not returned.
+_GEN_642_LEFT = [("Hydro", "hydro"), ("Geothermal", "geothermal"), ("Solar", "solar"), ("Diesel", "diesel"),
+                 ("Coal", "steam_coal"), ("Oil", "steam_oil"), ("Gas", "steam_gas")]
+_GEN_642_RIGHT = [("Cofiring/", "steam_cofiring"), ("Total", "=steam"), ("Combined", "combined_cycle"), ("Gas", "gas"),
+                  ("Waste", "waste"), ("Engine", "gas_engine"), ("Wind", "wind"), ("Biomass", "biomass"),
+                  ("Sub-Total", "=sub_total")]
+_GEN_642A_BUY_LEFT = [("Hydro", "hydro"), ("Geothermal", "geothermal"), ("Solar", "solar"), ("Diesel", "diesel"),
+                      ("Coal", "steam_coal"), ("Gas", "steam_gas"), ("Biomass", "steam_biomass"), ("Total", "=steam")]
+_GEN_642A_BUY_RIGHT = [("Combined", "combined_cycle"), ("Gas", "gas"), ("Engine", "gas_engine"), ("Wind", "wind"),
+                       ("Biomass", "biomass"), ("Biogas", "biogas"), ("Waste", "waste"), ("Total", "=on_grid")]
+_GEN_642A_OFF = [("Hydro", "hydro"), ("Micro", "micro_hydro"), ("Mini", "mini_hydro"), ("Solar", "solar"),
+                 ("Wind", "wind"), ("Biomass", "biomass_biofuel"), ("Biogas", "biogas"), ("Hybrid", "hybrid"),
+                 ("Off", "=off_grid"), ("Grand", "=grand_total")]
+_GEN_642B_PLN = [("Hydro", "hydro"), ("Solar", "solar"), ("Geothermal", "geothermal"), ("Bio", "bioenergy"),
+                 ("Steam", "steam"), ("Diesel", "diesel"), ("Gas", "gas"), ("Sub", "=sub_total")]
+_GEN_642B_OWN = [("Hydro", "hydro"), ("Solar", "solar"), ("Bio", "bioenergy"), ("Steam", "steam"), ("Diesel", "diesel"),
+                 ("Gas", "gas"), ("Sub", "=sub_total"), ("Total", "=total")]
+_GEN_642B_BUY = [("Hydro", "hydro"), ("Solar", "solar"), ("Geothermal", "geothermal"), ("Bio", "bioenergy"),
+                 ("Wind", "wind"), ("Steam", "steam"), ("Diesel", "diesel"), ("Gas", "gas"), ("Sub", "=sub_total")]
+# Renewable plant types in these tables. Biomass co-firing in coal plants (steam_cofiring) is kept apart; 2025's
+# bioenergy is not split, so whether it holds co-firing is not printed.
+HEESI_GEN_RENEWABLE = ("hydro", "micro_hydro", "mini_hydro", "geothermal", "solar", "wind", "biomass", "biogas",
+                       "waste", "biomass_biofuel", "steam_biomass", "bioenergy")
+_GEN_YEAR = re.compile(r"((?:19|20)\d{2})(?:\d\))?")     # '2024', or '20255)': 2025 with note 5
+
+
+def _gwh(token: str) -> tuple[float, str] | None:
+    """A whole-GWh figure and the separator grouping its thousands ('' if none). Most rows print ',', some '.'
+    (6.4.2's 2024 row); '-' is zero and 'n.a' is not available (NaN)."""
+    if token in _DASHES:
+        return 0.0, ""
+    if re.fullmatch(r"n[.,]a", token, flags=re.I):
+        return float("nan"), ""
+    for sep, pattern in ((",", r"\d{1,3}(?:,\d{3})+"), (".", r"\d{1,3}(?:\.\d{3})+"), ("", r"\d+")):
+        if re.fullmatch(pattern, token):
+            return float(token.replace(sep, "") if sep else token), sep
+    return None
+
+
+def _heesi_blocks(page: str, year_column: bool) -> list[dict]:
+    """Runs of table rows on a page, each with the lines above it (back to the previous run or the page top). A row
+    is a line of at least two figures, after a year if the page has a year column; blank lines do not end a run."""
+    lines = page.split("\n")
+    blocks, current, head_from = [], None, 0
+    for i, line in enumerate(lines):
+        words = line.split()
+        if not words:
+            continue
+        year = None
+        if year_column:
+            m = _GEN_YEAR.fullmatch(words[0])
+            year, words = (int(m.group(1)), words[1:]) if m else (None, [])
+        parsed = [_gwh(w) for w in words]
+        if len(words) >= 2 and all(p is not None for p in parsed):
+            if current is not None and len(current["rows"][0]["values"]) != len(words):
+                blocks.append(current)
+                current, head_from = None, i
+            if current is None:
+                current = {"head": lines[head_from:i], "rows": []}
+            current["rows"].append({"year": year, "values": [p[0] for p in parsed], "seps": {p[1] for p in parsed if p[1]}})
+        elif current is not None:
+            blocks.append(current)
+            current, head_from = None, i
+    if current is not None:
+        blocks.append(current)
+    return blocks
+
+
+def _heesi_runs(page: str, pno: int, year_column: bool, sections, where: str) -> list[list[dict]]:
+    """The runs of rows on one page, each checked against its section: (label printed above it, columns)."""
+    blocks = _heesi_blocks(page, year_column)
+    _require(len(blocks) == len(sections), f"{where}, PDF p. {pno}: {len(blocks)} runs of rows, expected {len(sections)}")
+    out = []
+    for b, (label, cols) in zip(blocks, sections):
+        # The label is a line of its own ('Off Grid1)'); the same words can recur in a heading ('Total Off Grid').
+        at = [j for j, ln in enumerate(b["head"]) if _flat(ln).startswith(label)]
+        _require(at, f"{where}, PDF p. {pno}: no {label!r} above the rows")
+        _check_heading_order(b["head"][at[0] + 1:], cols, f"{where}, PDF p. {pno}")
+        for r in b["rows"]:
+            _require(len(r["values"]) == len(cols), f"{where}, PDF p. {pno}: a row of {len(r['values'])} figures for {len(cols)} columns")
+            _require(len(r["seps"]) <= 1, f"{where}, PDF p. {pno}: a row groups thousands with both ',' and '.'")
+        out.append(b["rows"])
+    return out
+
+
+def _heesi_notes(page: str) -> list[str]:
+    lines = page.split("\n")
+    at = next((i for i, ln in enumerate(lines) if re.match(r"\s*Note\s*:", ln)), None)
+    if at is None:
+        return []
+    text = re.sub(r"\s+\d{1,3}$", "", re.sub(r"^Note\s*:\s*", "", _flat(" ".join(lines[at:]))))
+    return [s.strip() for s in re.split(r"\s(?=\d\)\s)", text)]
+
+
+def _printed_page(page: str) -> str:
+    """The page number printed on a page (its last line that is only a number), or '?'."""
+    nums = [ln.strip() for ln in page.split("\n") if re.fullmatch(r"\s*\d{1,3}\s*", ln)]
+    return nums[-1] if nums else "?"
+
+
+def heesi_generation(pdf_path) -> tuple[pd.DataFrame, dict]:
+    """Electricity production (GWh) by plant type, HEESI 2025 tables 6.4.2, 6.4.2A and 6.4.2B.
+
+    owner_group, as the tables print it:
+      6.4.2,  2015-2024: 'pln', PLN's own plants (printed Sub-Total).
+      6.4.2A, 2015-2024: 'pln_purchase', what PLN bought from captive power and IPPs; with 6.4.2 it makes the
+              printed Total On Grid. 'off_grid', the table's second part, which with on-grid makes the Grand Total;
+              its note: captive power from PPU and plants financed by the state budget or by non-governmental
+              parties, 'including fossil based power plant', though its columns are renewables and hybrid only.
+      6.4.2B, 2025, classified by ownership: 'pln' (own plants), 'iuptls_ppu' (IUPTLS & PPU) and 'pln_purchase'
+              (from IPP, captive power and PPU, on the facing page); the three make the printed Total.
+    Steam plants are split by fuel in 6.4.2 (steam_coal, steam_oil, steam_gas, steam_cofiring: PLN's biomass
+    co-firing) and 6.4.2A (steam_coal, steam_gas, steam_biomass); 6.4.2B prints one steam figure (IUPTLS & PPU's
+    includes coal gasification). Totals and sub-totals are checked and kept in checks, not returned as rows.
+
+    Returns columns table, year, owner_group, plant_type, gwh ('n.a' cells are NaN).
+    """
+    pages = _pages(pdf_path)
+    starts = {}
+    for number in ("6.4.2", "6.4.2A", "6.4.2B"):
+        title = re.compile(rf"(?m)^\s*{re.escape(number)}\s+Power Plant Production\b")
+        hits = [i for i, p in enumerate(pages) if title.search(p) and _heesi_blocks(p, True)]
+        _require(len(hits) == 1 and hits[0] + 1 < len(pages), f"HEESI {number}: its title sits above a table on {len(hits)} pages")
+        _require("(GWh)" in pages[hits[0]] + pages[hits[0] + 1], f"HEESI {number}: no '(GWh)' on its pages")
+        starts[number] = hits[0]
+    records, worst, dot_rows, repeated = [], {}, [], []
+    printed: dict[str, dict[int, float]] = {}
+
+    def num(v: float) -> float:
+        return 0.0 if np.isnan(v) else v
+
+    def gap_ok(what: str, year: int, parts, total: float) -> None:
+        """Parts against a printed total, within half a GWh for each non-zero figure and the total."""
+        vals = [num(v) for v in parts]
+        gap = abs(sum(vals) - total)
+        _require(gap <= 0.5 * (sum(1 for v in vals if v) + 1) + _EPS,
+                 f"HEESI {what}, {year}: parts add to {sum(vals):,.0f} GWh, the table prints {total:,.0f}")
+        worst[what] = max(worst.get(what, 0.0), gap)
+
+    def merge(left, right, lcols, rcols, where):
+        _require(len(left) == len(right), f"HEESI {where}: {len(left)} rows on the left page, {len(right)} on the right")
+        out = {}
+        for lr, rr in zip(left, right):
+            _require(lr["year"] not in out, f"HEESI {where}: year {lr['year']} twice")
+            out[lr["year"]] = dict(zip([c for _a, c in lcols] + [c for _a, c in rcols], lr["values"] + rr["values"]))
+            if "." in lr["seps"] | rr["seps"]:
+                dot_rows.append(f"{where} {lr['year']}")
+        return out
+
+    def parts_of(v: dict) -> list[str]:
+        return [c for c in v if not c.startswith("=")]
+
+    # 6.4.2: PLN's own plants.
+    s = starts["6.4.2"]
+    (left,) = _heesi_runs(pages[s], s + 1, True, [("PLN", _GEN_642_LEFT)], "HEESI 6.4.2")
+    (right,) = _heesi_runs(pages[s + 1], s + 2, False, [("PLN", _GEN_642_RIGHT)], "HEESI 6.4.2")
+    pln = merge(left, right, _GEN_642_LEFT, _GEN_642_RIGHT, "6.4.2")
+    for y, v in pln.items():
+        gap_ok("6.4.2 PLN steam total", y, [v["steam_coal"], v["steam_oil"], v["steam_gas"], v["steam_cofiring"]], v["=steam"])
+        gap_ok("6.4.2 PLN sub-total", y, [v[c] for c in parts_of(v)], v["=sub_total"])
+        records += [("6.4.2", y, "pln", c, v[c]) for c in parts_of(v)]
+        printed.setdefault("6.4.2 PLN Sub-Total", {})[y] = v["=sub_total"]
+
+    # 6.4.2A: PLN's purchases (on-grid together with 6.4.2) and off-grid.
+    s = starts["6.4.2A"]
+    buy_label = "PLN Electricity Purchase from Captive Power & IPP"
+    buy_l, off = _heesi_runs(pages[s], s + 1, True, [(buy_label, _GEN_642A_BUY_LEFT), ("Off Grid", _GEN_642A_OFF)], "HEESI 6.4.2A")
+    (buy_r,) = _heesi_runs(pages[s + 1], s + 2, False, [(buy_label, _GEN_642A_BUY_RIGHT)], "HEESI 6.4.2A")
+    buy = merge(buy_l, buy_r, _GEN_642A_BUY_LEFT, _GEN_642A_BUY_RIGHT, "6.4.2A")
+    _require(set(buy) == set(pln), f"HEESI: 6.4.2 has years {sorted(pln)}, 6.4.2A {sorted(buy)}")
+    for y, v in buy.items():
+        gap_ok("6.4.2A purchased steam total", y, [v["steam_coal"], v["steam_gas"], v["steam_biomass"]], v["=steam"])
+        keep = parts_of(v)
+        on_grid = sum(num(v[c]) for c in keep) + pln[y]["=sub_total"]
+        if abs(on_grid - v["=on_grid"]) > 0.5 * (len(keep) + 2) and v["steam_biomass"] and v["steam_biomass"] == v["biomass"]:
+            # 2015 and 2016: the steam 'Biomass' cell repeats the Biomass PP cell, and Total On Grid counts the
+            # figure once. Biomass PP carries the series in every year, so the steam cell is the one left out.
+            repeated.append(f"6.4.2A {y}: purchased steam 'Biomass' ({v['steam_biomass']:,.0f} GWh) repeats Biomass PP; "
+                            f"Total On Grid counts it once, so it is returned once, as biomass")
+            keep = [c for c in keep if c != "steam_biomass"]
+        gap_ok("6.4.2A Total On Grid (6.4.2 Sub-Total + purchases)", y, [v[c] for c in keep] + [pln[y]["=sub_total"]], v["=on_grid"])
+        records += [("6.4.2A", y, "pln_purchase", c, v[c]) for c in keep]
+        printed.setdefault("6.4.2A Total On Grid", {})[y] = v["=on_grid"]
+    off_by_year = {}
+    for r in off:
+        y = r["year"]
+        v = dict(zip([c for _a, c in _GEN_642A_OFF], r["values"]))
+        _require(y in buy and y not in off_by_year, f"HEESI 6.4.2A: off-grid year {y} unexpected or repeated")
+        off_by_year[y] = v
+        if "." in r["seps"]:
+            dot_rows.append(f"6.4.2A off-grid {y}")
+        gap_ok("6.4.2A Total Off Grid", y, [v[c] for c in parts_of(v)], v["=off_grid"])
+        gap_ok("6.4.2A Grand Total (on-grid + off-grid)", y, [buy[y]["=on_grid"], v["=off_grid"]], v["=grand_total"])
+        records += [("6.4.2A", y, "off_grid", c, v[c]) for c in parts_of(v)]
+        printed.setdefault("6.4.2A Total Off Grid", {})[y] = v["=off_grid"]
+        printed.setdefault("6.4.2A Grand Total", {})[y] = v["=grand_total"]
+    _require(set(off_by_year) == set(buy), f"HEESI 6.4.2A: off-grid years {sorted(off_by_year)}, on-grid {sorted(buy)}")
+
+    # 6.4.2B: 2025 by owner group.
+    s = starts["6.4.2B"]
+    b_pln, b_own = _heesi_runs(pages[s], s + 1, True, [("PLN", _GEN_642B_PLN), ("IUPTLS & PPU", _GEN_642B_OWN)], "HEESI 6.4.2B")
+    (b_buy,) = _heesi_runs(pages[s + 1], s + 2, False, [("PLN Electricity Purchase from IPP, Captive Power, PPU", _GEN_642B_BUY)],
+                           "HEESI 6.4.2B")
+    _require(len(b_pln) == len(b_own) == len(b_buy) == 1 and b_pln[0]["year"] == b_own[0]["year"],
+             "HEESI 6.4.2B: expected one row per owner group, all for one year")
+    y25 = b_pln[0]["year"]
+    subs25, total25 = {}, None
+    for group, cols, r in (("pln", _GEN_642B_PLN, b_pln[0]), ("iuptls_ppu", _GEN_642B_OWN, b_own[0]),
+                           ("pln_purchase", _GEN_642B_BUY, b_buy[0])):
+        v = dict(zip([c for _a, c in cols], r["values"]))
+        if "." in r["seps"]:
+            dot_rows.append(f"6.4.2B {group} {y25}")
+        gap_ok(f"6.4.2B {group} Sub Total", y25, [v[c] for c in parts_of(v)], v["=sub_total"])
+        records += [("6.4.2B", y25, group, c, v[c]) for c in parts_of(v)]
+        subs25[group] = v["=sub_total"]
+        printed.setdefault(f"6.4.2B {group} Sub Total", {})[y25] = v["=sub_total"]
+        total25 = v.get("=total", total25)
+    _require(total25 is not None, "HEESI 6.4.2B: no Total")
+    gap_ok("6.4.2B Total (PLN + IUPTLS & PPU + purchases)", y25, list(subs25.values()), total25)
+    printed["6.4.2B Total"] = {y25: total25}
+
+    df = pd.DataFrame(records, columns=["table", "year", "owner_group", "plant_type", "gwh"])
+    df["year"] = df["year"].astype(int)
+
+    # Figures for the brief: renewables (co-firing apart) and coal, on-grid and with off-grid; 2025 by owner group.
+    last = max(pln)
+    f = df[df["year"] == last]
+    on = f[f["owner_group"].isin(["pln", "pln_purchase"])]
+    on_total, grand = buy[last]["=on_grid"], off_by_year[last]["=grand_total"]
+    ren_on = float(on.loc[on["plant_type"].isin(HEESI_GEN_RENEWABLE), "gwh"].sum())
+    ren_all = float(f.loc[f["plant_type"].isin(HEESI_GEN_RENEWABLE), "gwh"].sum())
+    coal = float(f.loc[f["plant_type"] == "steam_coal", "gwh"].sum())
+    f25 = df[df["year"] == y25]
+    ren25 = float(f25.loc[f25["plant_type"].isin(HEESI_GEN_RENEWABLE), "gwh"].sum())
+    na = {}
+    for (t, g, c), yrs in df[df["gwh"].isna()].groupby(["table", "owner_group", "plant_type"])["year"]:
+        ys = sorted(yrs)
+        na[f"{t} {g} {c}"] = f"{ys[0]}-{ys[-1]}" if ys == list(range(ys[0], ys[-1] + 1)) and len(ys) > 1 else ", ".join(map(str, ys))
+    checks: dict = {
+        "tables": {n: f"PDF pp. {i + 1}-{i + 2}, printed pp. {_printed_page(pages[i])}-{_printed_page(pages[i + 1])}"
+                   for n, i in starts.items()},
+        "years": sorted(pln) + [y25],
+        "printed_totals_gwh": printed,
+        "max_gap_gwh": {k: round(v, 3) for k, v in worst.items()},
+        f"summary_{last}": {
+            "on_grid_gwh": on_total,
+            "renewable_on_grid_excl_cofiring_gwh": ren_on,
+            "renewable_on_grid_share_pct": round(100 * ren_on / on_total, 2),
+            "pln_cofiring_gwh": float(on.loc[on["plant_type"] == "steam_cofiring", "gwh"].sum()),
+            "on_plus_off_grid_gwh": grand,
+            "off_grid_gwh": off_by_year[last]["=off_grid"],
+            "renewable_with_off_grid_gwh": ren_all,
+            "renewable_with_off_grid_share_pct": round(100 * ren_all / grand, 2),
+            "coal_gwh": coal,
+            "coal_share_pct": round(100 * coal / grand, 2),
+        },
+        f"summary_{y25}": {
+            "total_gwh": total25,
+            "by_owner_group_gwh": subs25,
+            "iuptls_ppu_share_pct": round(100 * subs25["iuptls_ppu"] / total25, 2),
+            "iuptls_ppu_steam_gwh": float(f25.loc[(f25["owner_group"] == "iuptls_ppu") & (f25["plant_type"] == "steam"), "gwh"].sum()),
+            "renewable_gwh": ren25,
+            "renewable_share_pct": round(100 * ren25 / total25, 2),
+        },
+        "cofiring": {
+            "6.4.2": "PLN's steam plants have a 'Cofiring/Biomass' column (steam_cofiring), inside the printed steam "
+                     "total and the PLN Sub-Total; dedicated 'Biomass PP' is a column of its own (biomass)",
+            "6.4.2A": "purchases: steam plants have a 'Biomass' column (steam_biomass), not called co-firing, beside a "
+                      "'Biomass PP' column (biomass); off-grid prints 'Biomass + Bionabati PP' (biomass_biofuel); "
+                      "no co-firing column",
+            "6.4.2B": "one 'Bio Energy PP' figure per owner group (bioenergy); co-firing is not shown apart",
+        },
+        "notes": _heesi_notes(pages[starts["6.4.2"]]),
+    }
+    if dot_rows:
+        checks["rows_grouping_thousands_with_dot"] = dot_rows
+    if repeated:
+        checks["repeated_figures"] = repeated
+    if na:
+        checks["not_available"] = na
     return df, checks
 
 
@@ -1179,15 +1940,71 @@ if __name__ == "__main__":
     cap19, c19 = show("ESDM 2019 capacity", esdm_capacity(DL / "gat2" / "stat2019.pdf", 2019))
     assert c19["indonesia_mw"] == {"all": 69678.85, "pln": 42355.17, "non_pln": 27323.73}, c19["indonesia_mw"]
 
+    # Capacity by owner group. Owner groups summed must give esdm_capacity's non-PLN figures, province by type.
+    S24, S19 = DL / "gat2" / "stat2024.pdf", DL / "gat2" / "stat2019.pdf"
+    own24, o24 = show("ESDM 2024 capacity by owner group", esdm_capacity_by_owner(S24, 2024))
+    for g, mw in {"IPP": 28073, "PPU": 4794, "IUPTLS": 20370}.items():
+        assert abs(o24["national_mw"][g] - mw) <= 2, (g, o24["national_mw"])
+    assert o24["printed_national_total_mw"] == 53240 and abs(o24["owner_lines_total_mw"] - 53240) <= 3, o24
+    iu = o24["national_mw_by_type"]["IUPTLS"]
+    assert abs(iu["coal"] + iu["gasified_coal"] - 13315) <= 2, iu
+    own19, o19 = show("ESDM 2019 capacity by owner group", esdm_capacity_by_owner(S19, 2019))
+    assert abs(o19["national_mw_by_type"]["IO"]["coal"] - 2278) <= 1, o19["national_mw_by_type"]["IO"]
+    assert o19["steam_oil_gas_mw"] == {"PPU": {"36 Banten": 600.0}}, o19["steam_oil_gas_mw"]
+    for own, cap, lines in ((own24, cap24, sum(o24["owner_lines"].values())), (own19, cap19, sum(o19["owner_lines"].values()))):
+        a = own.assign(plant_type=own["plant_type"].replace({"steam_oil_gas": "gas"}))
+        a = a.groupby(["province_code", "plant_type"])["mw"].sum()
+        b = cap[cap["owner"] == "non_pln"].set_index(["province_code", "plant_type"])["mw"]
+        diff = (a.reindex(b.index, fill_value=0.0) - b).abs()
+        print(f"\nowner groups vs esdm_capacity non-PLN, by province and type: largest gap {diff.max():.3f} MW over {lines} owner lines")
+        assert diff.max() <= 2.0 and set(a.index) <= set(b.index), diff.sort_values().tail()
+
+    # National rows, printed; 2024 non-PLN by type is national minus PLN.
+    nat24, n24 = show("ESDM 2024 national capacity", esdm_capacity_national(S24, 2024))
+    assert n24["printed_total_mw"] == {"all": 100649, "pln": 47409, "non_pln": 53240}, n24["printed_total_mw"]
+    assert "non_pln" in n24["derived"]
+    nt = nat24.set_index(["owner", "plant_type"])["mw"]
+    assert nt["non_pln", "coal"] == 54339 - 19863 and nt["all", "total"] == 100649
+    nat19, n19 = show("ESDM 2019 national capacity", esdm_capacity_national(S19, 2019))
+    assert n19["printed_total_mw"] == {"all": 69678.85, "pln": 42355.17, "non_pln": 27323.73}, n19["printed_total_mw"]
+    sog = n19["steam_oil_gas_mw"]
+    assert (sog["all"]["national"], sog["pln"]["national"], sog["non_pln"]["national"]) == (2060, 1460, 600), sog
+    nt = nat19.set_index(["owner", "plant_type"])["mw"]
+    assert nt["non_pln", "steam_oil_gas"] == 600 and nt["all", "steam_oil_gas"] == 2060
+
+    pt24, p24 = show("ESDM 2024 province totals", esdm_capacity_province_totals(S24, 2024))
+    assert p24["indonesia_mw"] == {"all": 100649, "pln": 47409, "non_pln": 53240} and len(pt24) == 3 * 34
+    pt19, p19 = show("ESDM 2019 province totals", esdm_capacity_province_totals(S19, 2019))
+    assert p19["indonesia_mw"] == {"all": 69678.85, "pln": 42355.17, "non_pln": 27323.73} and len(pt19) == 3 * 34
+
     el24, e24 = show("ESDM 2024 electrification", esdm_electrification(DL / "gat2" / "stat2024.pdf", 2024))
     assert e24["national_ratio_pct"] == 99.83 and len(el24) == 34
+    e = el24.set_index("province_code")
+    assert (e.loc["94", "pln_households"], e.loc["94", "households"]) == (532659, 916714), e.loc["94"].to_dict()
+    assert round(e.loc["94", "pln_share_pct"], 1) == 58.1 and round(e.loc["94", "ratio_pct"], 2) == 96.73
+    assert "LTSHE" in e24["non_pln_households_note"]["text"], e24["non_pln_households_note"]
     el19, e19 = show("ESDM 2019 electrification", esdm_electrification(DL / "gat2" / "stat2019.pdf", 2019))
     assert e19["national_ratio_pct"] == 98.89 and len(el19) == 34
+    assert "LTSHE" in e19["non_pln_households_note"]["text"], e19["non_pln_households_note"]
 
     re25, h25 = show("HEESI 2025 renewable capacity", heesi_renewable_capacity(DL / "heesi" / "heesi2025.pdf"))
     ev25, v25 = show("HEESI 2025 EV charging", heesi_ev_charging(DL / "heesi" / "heesi2025.pdf"))
     assert (v25["total_spklu"], v25["total_spbklu"]) == (4778, 1936)
     assert (int(ev25["spklu"].sum()), int(ev25["spbklu"].sum())) == (4778, 1936)
+
+    gen, g = show("HEESI 2025 generation", heesi_generation(DL / "heesi" / "heesi2025.pdf"))
+    s24 = g["summary_2024"]
+    assert (s24["on_grid_gwh"], s24["renewable_on_grid_excl_cofiring_gwh"]) == (343892, 39566), s24
+    assert round(s24["renewable_on_grid_share_pct"], 1) == 11.5, s24
+    assert (s24["on_plus_off_grid_gwh"], s24["renewable_with_off_grid_gwh"], s24["coal_gwh"]) == (371572, 67247, 228434), s24
+    assert (s24["renewable_with_off_grid_share_pct"], s24["coal_share_pct"]) == (18.10, 61.48), s24
+    s25 = g["summary_2025"]
+    assert (s25["total_gwh"], s25["by_owner_group_gwh"]["iuptls_ppu"], s25["iuptls_ppu_steam_gwh"]) == (494353, 144470, 101720), s25
+    gt = gen.groupby(["table", "year", "owner_group"])["gwh"].sum()
+    for y in g["years"][:-1]:     # rows add up to the printed totals: on-grid, grand total
+        assert abs(gt["6.4.2", y, "pln"] + gt["6.4.2A", y, "pln_purchase"] - g["printed_totals_gwh"]["6.4.2A Total On Grid"][y]) <= 8
+        assert abs(gt["6.4.2", y, "pln"] + gt["6.4.2A", y, "pln_purchase"] + gt["6.4.2A", y, "off_grid"]
+                   - g["printed_totals_gwh"]["6.4.2A Grand Total"][y]) <= 8
 
     etri, ce = show("CELIOS ETRI", celios_etri(DL / "celios" / "CELIOS_Energy-Transition-Readiness-Index_English-Version.pdf"))
     s = etri.set_index("province_name_as_printed")

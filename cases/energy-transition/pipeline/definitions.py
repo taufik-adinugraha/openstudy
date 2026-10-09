@@ -130,4 +130,16 @@ AMENDMENTS: list[dict] = [
              "(Danau, Danau Toba, Hutan, Waduk Cirata, Wadung Kedungombo). They are not regencies and belong to no "
              "province in BPS's tables; their light is left out. The layer records their share of national light "
              "for every year beside it."},
+    {"id": "A8", "when": "2026-10-09T03:42Z", "replaces": "nothing (records a change made at 2026-10-09T01:52Z)", "affects": ["G-T7"],
+     "text": "A3's first implementation averaged the centres of every OpenStreetMap feature named Cirata: the floating "
+             "solar plant, a separate 1 MW array and the 1,008 MW hydro dam. It was corrected to the floating plant's "
+             "feature alone (the solar feature with the largest stated output), as A3 says, before the first freeze and "
+             "before any check ran (commit 39c4b15). Recorded here after an independent review noticed it was not."},
+    {"id": "A9", "when": "2026-10-09T03:42Z", "replaces": "D-2's computation (descriptive.py), not its question", "affects": ["D-2"],
+     "text": "The plan registered D-2 as the three published renewable shares, 'with what each counts and how much of the "
+             "gap each difference explains'. The first implementation compared capacity shares by owner, which does not "
+             "explain the published figures: they are shares of generation. D-2 now rebuilds them from ESDM's handbook "
+             "(HEESI 2025) generation tables: on-grid generation alone, then with off-grid generation added, then the "
+             "2025 base that includes plants for own use and private utilities. The capacity shares by owner are kept "
+             "beside it as context. D-2 decides nothing. Written after an independent review, after the results."},
 ]

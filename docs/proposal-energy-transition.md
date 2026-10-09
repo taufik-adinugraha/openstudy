@@ -349,3 +349,24 @@ one chain: what is built, what is burned, who is connected, who depends on coal 
   - High Potential, Low Prosperity (2026).
 - **IESR:** Indonesia Energy Transition Outlook 2026.
 - **Copyright Law** 28/2014, article 43(b).
+
+## Corrections, 9 October 2026
+
+Six independent reviews found three statements of fact above to be wrong. They are corrected here and
+change no check, pass mark or definition.
+
+- **Captive output** (In short; section 1; limits). ESDM does publish the output of plants for their
+  owners' own use (IUPTLS) and of private utilities (PPU), as one national total and only from 2025:
+  its Handbook of Energy & Economic Statistics 2025, table 6.4.2B, gives 144,470 GWh of 494,353 GWh
+  in 2025, 101,720 GWh of it from steam plants. Nothing is published by plant, park or province,
+  which is the gap the satellite measure fills.
+- **Ember's 2024 share** (section 1; the source table). Ember's 18.09% matches ESDM's generation
+  series with the handbook's off-grid part added. That part prints renewable and hybrid plants
+  only, so the share counts captive renewables (mostly biomass at mills) and no captive fossil
+  generation. It does not leave out captive plants altogether.
+- **Climate TRACE's modelled output** (limits). Besides location, capacity and ownership, decision
+  D2 uses it once: to tell whether a plant ran in 2022.
+
+The descriptive comparison D-2 was first implemented as capacity shares by owner, which cannot
+explain published shares of generation. Amendment A9 (in the case's `pipeline/definitions.py`)
+rebuilds it from the handbook's generation tables, as section 5 registered it.

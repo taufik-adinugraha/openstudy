@@ -5,8 +5,8 @@ the latest digest into every published verdict and refuses to publish a result c
 inputs that differ from it. Re-freeze only when the code or inputs legitimately change; the history
 then shows it, and the pages list every freeze.
 
-Every file in pipeline/ is in the fingerprint except the page exporter (export_web.py) and the
-presentation/ folder (hero and tile), which lay out records and decide nothing.
+Every file in pipeline/ is in the fingerprint except the page exporter (export_web.py), the presentation/ folder
+(hero and tile) and the after/ folder (figures added after the results), which decide nothing.
 """
 
 from __future__ import annotations
@@ -34,6 +34,11 @@ def fingerprint() -> tuple[str, dict]:
             rel = str(f.relative_to(DATA))
             if rel not in EXCLUDE and f.is_file():
                 inputs[rel] = sha256(f)
+    # the night-lights case's files are linked, not copied: hash the bytes they point to, so a later change in that
+    # case shows here
+    for f in sorted((DATA / "existing").glob("*")):
+        if f.is_file():
+            inputs[str(f.relative_to(DATA))] = sha256(f.resolve())
     body = {"code": {str(p.relative_to(ROOT)): sha256(p) for p in code if p.exists()}, "inputs": inputs}
     return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest(), body
 

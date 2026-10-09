@@ -65,7 +65,7 @@ def load_esdm() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     pdfs = {k: util.download(u, config.RAW / "esdm" / f"{k}.pdf", min_bytes=100_000) for k, u in ESDM_PDFS.items()}
     checks = {}
-    frames = []
+    frames, owners, national, totals = [], [], [], []
     for key, edition in (("stat2019", 2019), ("stat2024", 2024)):
         df, ck = pdf_tables.esdm_capacity(pdfs[key], edition)
         df["edition"] = edition
@@ -75,7 +75,30 @@ def load_esdm() -> None:
         el["edition"] = edition
         el.to_parquet(OUT / f"esdm_electrification_{edition}.parquet", index=False)
         checks[f"electrification_{edition}"] = ck
-    pd.concat(frames, ignore_index=True).to_parquet(OUT / "esdm_capacity.parquet", index=False)
+        # the non-PLN owner lines (independent producers, private utilities, plants for own use), the printed national
+        # rows and the printed province totals: context and sensitivities, none of them in a check or the index
+        ob, ck = pdf_tables.esdm_capacity_by_owner(pdfs[key], edition)
+        owners.append(ob.rename(columns={"owner_group": "owner"}).assign(owner=lambda d: d["owner"].str.lower(),
+                                                                           edition=edition))
+        checks[f"capacity_by_owner_{edition}"] = ck
+        na, ck = pdf_tables.esdm_capacity_national(pdfs[key], edition)
+        national.append(na.assign(edition=edition))
+        checks[f"capacity_national_{edition}"] = ck
+        pt, ck = pdf_tables.esdm_capacity_province_totals(pdfs[key], edition)
+        totals.append(pt.assign(edition=edition))
+        checks[f"capacity_province_totals_{edition}"] = ck
+    cap = pd.concat(frames, ignore_index=True)
+    cap.to_parquet(OUT / "esdm_capacity.parquet", index=False)
+    # PLN's rows come from esdm_capacity, which files 2019's oil- or gas-fired steam units (PLTU M/G) as gas (decision
+    # D15); the non-PLN owner lines keep them apart as steam_oil_gas. No figure adds the two: steam_oil_gas is read only
+    # for the Banten sensitivity, which is non-PLN.
+    pln = cap.loc[cap["owner"] == "pln", ["province_code", "owner", "plant_type", "mw", "edition"]]
+    pd.concat([pln, *owners], ignore_index=True).to_parquet(OUT / "esdm_capacity_owner.parquet", index=False)
+    pd.concat(national, ignore_index=True).to_parquet(OUT / "esdm_capacity_national.parquet", index=False)
+    pd.concat(totals, ignore_index=True).to_parquet(OUT / "esdm_capacity_province_totals.parquet", index=False)
+    gen, ck = pdf_tables.heesi_generation(pdfs["heesi2025"])
+    gen.to_parquet(OUT / "heesi_generation.parquet", index=False)
+    checks["heesi_generation"] = ck
     ren, ck = pdf_tables.heesi_renewable_capacity(pdfs["heesi2025"])
     ren.to_parquet(OUT / "heesi_renewable_capacity_2025.parquet", index=False)
     checks["heesi_renewables_2025"] = ck
