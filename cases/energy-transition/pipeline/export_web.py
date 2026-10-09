@@ -44,7 +44,8 @@ SOURCES = [
     {"id": "iesr", "name": "IESR, Indonesia Energy Transition Outlook 2026 (November 2025)",
      "url": "https://iesr.or.id/", "what": "Renewables' share of on-grid generation in 2024", "terms": "Cited"},
     {"id": "ember", "name": "Ember, yearly electricity data (June 2026 release)", "url": "https://ember-energy.org/data/",
-     "what": "Indonesia's generation by fuel", "terms": "CC BY 4.0", "licence_url": "https://creativecommons.org/licenses/by/4.0/"},
+     "what": "Its published renewable share of Indonesia's 2024 generation, set beside the handbook's tables",
+     "terms": "CC BY 4.0", "licence_url": "https://creativecommons.org/licenses/by/4.0/"},
     {"id": "climatetrace", "name": "Climate TRACE, power-sector assets, data v5.11.0 (accessed 8 October 2026); "
      "ownership from Global Energy Monitor", "url": "https://climatetrace.org/",
      "what": "Where each fossil power plant is, its fuels, capacity and owners. Its modelled output is used once, to "

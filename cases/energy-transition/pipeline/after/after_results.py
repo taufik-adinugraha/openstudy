@@ -24,7 +24,7 @@ index or a registered output.
                  book's independent-producer hydro
   a2_printed_total  the renewable share against each province's printed total, where it differs by 2 points or more
   d1             the comparison with CELIOS: bootstrap intervals, and without Papua and West Papua
-  timing         git times of the commits that fixed the rules; the fingerprints
+  timing         git times of the commits that fixed the rules; when the key inputs were downloaded; the fingerprints
 
 It lives in pipeline/after/, outside the fingerprint's file list on purpose (freeze.py reads pipeline/*.py only):
 nothing a check reads, and adding it changes no fingerprinted file. Run from the case folder:
@@ -67,6 +67,9 @@ JAVA = ("31", "32", "33", "34", "35", "36")
 PAPUA = ("91", "94")       # Papua Barat and Papua as BPS's 34 provinces fold them
 # The commits that fixed the rules, in order (their times are read from git, never typed).
 COMMITS = [("24b225b", "plan"), ("e588bfb", "plan_correction"), ("9c7d17b", "rules_as_code"), ("ebf357f", "wording")]
+# The downloads whose order the decisions state ("read from the layer before any TZ-SAM polygon was loaded", "after the
+# BPS tables loaded"): their fetch times on the research VM, from the download manifest.
+FETCH_SHOWN = ("tzsam", "geoportal", "bps", "crea", "celios", "esdm", "climatetrace")
 # ESDM's owner groups: the 2019 book's IO (izin operasi) and the 2024 book's IUPTLS are both plants for own use.
 OWNER_GROUP = {"pln": "PLN", "ipp": "independent producers", "ppu": "private utilities",
                "io": "own use (captive)", "iuptls": "own use (captive)", "ebtke": "other (EBTKE list)"}
@@ -506,7 +509,11 @@ def timing() -> dict:
     def utc(c: str) -> str:
         t = _git("show", "-s", "--format=%ct", c)
         return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(int(t))) if t.isdigit() else ""
-    return {"commits": [{"commit": c, "role": r, "time_utc": utc(c)} for c, r in COMMITS],
+    man = json.loads((D / "raw" / "manifest.json").read_text()) if (D / "raw" / "manifest.json").exists() else {}
+    fetched = [{"file": k, "fetched_utc": v.get("fetched"), "sha256": str(v.get("sha256", ""))[:16], "url": v.get("url")}
+               for k, v in sorted(man.items(), key=lambda kv: kv[1].get("fetched") or "")
+               if k.split("/")[0] in FETCH_SHOWN]
+    return {"commits": [{"commit": c, "role": r, "time_utc": utc(c)} for c, r in COMMITS], "fetched": fetched,
             "decisions": [{"id": d["id"], "when": d["when"]} for d in DF.DECISIONS],
             "amendments": [{"id": a["id"], "when": a["when"]} for a in DF.AMENDMENTS],
             "freezes": [{"frozen": f["frozen"], "digest": f["digest"][:16], "note": f.get("note", "")} for f in fz]}
