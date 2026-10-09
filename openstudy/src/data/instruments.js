@@ -14,6 +14,7 @@
 // Energy Transition, Measured: its question and finding come from the case's own exporter (summary.json), so the
 // figures in them cannot drift from its pages.
 import ENERGY from "../../../cases/energy-transition/web/src/data/summary.json";
+import READINESS from "../../../cases/energy-readiness/web/src/data/summary.json";
 
 // Same origin: the instruments live at /forest, /rice and so on beneath this site.
 // Set this to an absolute origin only when developing the site away from them.
@@ -130,6 +131,14 @@ export const INSTRUMENTS = [
     line: ENERGY.question,
     found: ENERGY.lead.plain_open,
     gap: "Someone who knows Indonesia's power sector — which plants built for their owners' own use the ministry's books leave out, how the books reclassify plants between editions, and what a plant-by-plant list with start dates would change.",
+    status: "seeking-author",
+  },
+  {
+    slug: "readiness",
+    title: READINESS.title,
+    line: READINESS.question,
+    found: READINESS.lead.answer,
+    gap: "Someone who knows Indonesia's village statistics and regional energy programmes — what the village ministry's electricity score measures, why some provincial census books differ from the national one, and which parts of readiness a regional planner would act on.",
     status: "seeking-author",
   },
 ];

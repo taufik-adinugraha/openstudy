@@ -118,7 +118,7 @@ FREEZE_NOTES = ["Fixed after every input was loaded and its coverage recorded, b
                 "computed.",
                 "Fixed again after the results, when Amendment 9 corrected two errors in the code: check 6 had left out "
                 "the 26 regencies renumbered in the 2022 split of Papua, and the comparison of change had counted "
-                "CELIOS's provinces over 34 instead of 32. Every check was run again."]
+                "CELIOS's provinces over 34 instead of 32. Every check was run again, with the same outcomes."]
 
 
 def _git(*args: str) -> str:

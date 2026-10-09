@@ -29,6 +29,9 @@ import AIRASEAN from "../../../cases/air-asean/web/src/data/summary.json";
 // Energy Transition, Measured: the question and the answer are composed by the case's exporter from ESDM's books, the
 // handbook and the check records (summary.question, summary.lead.answer), so the figures cannot drift from its pages.
 import ENERGY from "../../../cases/energy-transition/web/src/data/summary.json";
+// Ready for the Energy Transition?: the question and the answer are composed by the case's exporter from its check
+// records and the figures added after the results (summary.question, summary.lead.answer), so they cannot drift.
+import READINESS from "../../../cases/energy-readiness/web/src/data/summary.json";
 
 const n = (x) => x.toLocaleString("en-US");
 const pc = (x) => `${Math.round(x * 100)}%`;
@@ -297,6 +300,23 @@ export const CASES = [
       needs: "ESDM's plant list with each plant's capacity, owner and start date; the output of plants for own use by province or plant; and NO2 from one consistent satellite processing for comparisons between years.",
     },
     dash: "Satellite map and scores",
+  },
+  {
+    slug: "readiness", dir: "energy-readiness",
+    question: READINESS.question,
+    audience: "If you plan or fund energy-transition work in Indonesia's regions",
+    // Composed by the case's exporter from its check records (summary.lead.answer).
+    answer: READINESS.lead.answer,
+    methods: "/readiness/article/",
+    // Whether this could run in daily operations, and what stops it. Stated once,
+    // because a judgement written into ten templates drifts.
+    operational: {
+      verdict: "deployable with limits",
+      scope: "As a profile of each regency in three parts (clean-energy initiatives, economic resilience, government capacity) for the census years 2021 and 2024. NOT an overall ranking of regencies, NOT a judgement of any regional government, and not a forecast of where villages will take up renewable energy.",
+      blocker: "Four checks failed: some provincial census books do not add up to the national book, no single ranking held when the parts were weighed differently, the village ministry's electricity score gives almost every desa the top mark, and readiness in 2021 did not predict renewable use in 2025. Six provinces have no free provincial census book for 2021, and three books are printed as images.",
+      needs: "BPS's village-census tables by regency in a machine-readable form for every province and wave, a village electricity measure that tells villages apart, and a later census to test whether readiness comes before renewable use.",
+    },
+    dash: "Regency map and scores",
   },
 ];
 
