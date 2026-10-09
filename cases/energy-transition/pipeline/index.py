@@ -44,7 +44,10 @@ def population(year: int = config.POPULATION_YEAR) -> pd.Series:
     s = use.groupby("province_code")["value"].sum()
     if len(s) != len(CODES):
         raise SystemExit(f"population {year}: {len(s)} provinces, expected {len(CODES)}")
-    return s
+    # var 2781 counts people (2025: 284.7 million in all); every per-person figure here works in thousands
+    if s.sum() < 1e6:
+        raise SystemExit("population looks like thousands already; check BPS var 2781's unit before going on")
+    return s / 1000.0
 
 
 def capacity(edition: int, owner: str = "all") -> pd.DataFrame:
