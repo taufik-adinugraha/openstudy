@@ -139,7 +139,7 @@ const coalAria = `Net change in recorded coal capacity from ${Y0} to ${YC} in th
 const coalW = hbars(coalRows, { W: 960, lw: 220, r: 190, rh: 30, bh: 16, cls: "k-B", fmt: (v) => sint(v), tickFmt: (v) => int(v), bracket, axis: `MW, net change in recorded coal capacity, ${Y0} to ${YC}`, aria: coalAria });
 const coalN = hbars(coalRows, { W: 360, lw: 160, r: 56, small: true, cls: "k-B", fmt: (v) => sint(v), tickFmt: (v) => int(v), axis: `MW, ${Y0} to ${YC}`, aria: coalAria });
 const java = CA.filter((r) => island(r.code) === "Java");
-const javaAdded = java.reduce((s, r) => s + r.added_shown, 0);
+const javaAdded = N.java_coal_added_mw;     // the record's own sum, so the printed figure traces to it
 const OWN = A.owners;
 const OBO = OWN?.coal_by_owner ?? {};
 const ownCoal = OBO["own use (captive)"];
@@ -447,7 +447,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       <section class="wrap" id="coal" aria-labelledby="h-coal">
         <h2 id="h-coal">Coal grew {times(N.coal_to_clean_ratio)} times as much as clean power</h2>
         <p class="deck">{pc(N.nickel_provinces_share)} of the coal power capacity added from {Y0} to {YC} was in {join(nickelNames)}, where nickel ore
-          is smelted; Java's {word(java.length)} provinces, which share one grid, added {pc(javaAdded / N.coal_added_mw)}.</p>
+          is smelted; Java's {word(java.length)} provinces, which share one grid, added {pc(N.java_coal_added_share)}.</p>
         <p class="intro small">Here and below, "added" is the net change in recorded capacity between ESDM's {Y0} and {YC} statistics books: a
           negative change is a change in the records, not a plant closed. Indonesia's recorded coal capacity grew by {int(N.coal_added_mw)} MW,
           its clean power by {int(N.renewable_added_mw)} MW.</p>

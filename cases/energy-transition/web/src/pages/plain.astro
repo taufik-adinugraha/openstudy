@@ -65,7 +65,7 @@ const RADDED = Object.fromEntries(RA.map((r) => [r.code, r.added_shown]));
 const NICKEL = new Set(N.nickel_province_codes ?? []);
 const nickelNames = CA.filter((r) => NICKEL.has(r.code)).map((r) => r.name);
 const java = CA.filter((r) => island(r.code) === "Java");
-const javaAdded = java.reduce((s, r) => s + r.added_shown, 0);
+const javaAdded = N.java_coal_added_mw;     // the record's own sum, so the printed figure traces to it
 const total24 = NAT[`all_${YC}`]?.total_mw;
 const LARGE = ruleFig(g1.rule, /([\d,]+) MW or more/);
 const RAN = ruleFig(DEC.D2?.text, /for (\d{4}) in Climate TRACE/);
@@ -254,7 +254,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           also plants that entered or left the books, so a minus sign means a change in the records, not a plant closed.</p>
         <p>Nearly half of the new coal, {pc(N.nickel_provinces_share)}, is in {join(nickelNames)}, where nickel ore is smelted, and
           {" "}{pc(N.captive_share_of_nickel_provinces_coal_added)} of that is plants companies built for their own use. Most of the rest went to
-          Java's shared grid: Java's {word(java.length)} provinces added {int(javaAdded)} MW, {pc(javaAdded / N.coal_added_mw)} of the total.</p>
+          Java's shared grid: Java's {word(java.length)} provinces added {int(javaAdded)} MW, {pc(N.java_coal_added_share)} of the total.</p>
 
         <figure class="pfig viz wide">
           <figcaption><span class="ptitle">Where the new coal went</span>
