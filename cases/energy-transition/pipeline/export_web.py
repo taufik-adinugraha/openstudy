@@ -263,6 +263,13 @@ def _n(v: float, d: int = 0) -> str:
     return f"{v:,.{d}f}"
 
 
+WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+
+
+def _w(k: int) -> str:
+    return WORDS[k] if 0 <= k < len(WORDS) else _n(k)
+
+
 def coal_added_by_province() -> pd.DataFrame:
     cap = pd.read_parquet(D / "official" / "esdm_capacity.parquet")
     c = cap[(cap["owner"] == "all") & cap["plant_type"].isin(["coal", "gasified_coal"])]
@@ -294,9 +301,9 @@ def lead(summ: dict, nat: dict, checks: list) -> dict:
             "power built, coal burned and people connected.",
             f"Coal is still growing, fastest where nickel is processed: {nickel_share * 100:.0f}% of the {_n(coal_added)} "
             f"MW of coal capacity added from {y0} to {y1} was in Central Sulawesi and North Maluku, and satellites see "
-            f"the NO2 over all {up} nickel parks rise.",
+            f"the NO2 over all {_w(up)} nickel parks rise.",
             f"Below: three measures for 34 provinces, shown apart because their order depends on how they are weighed; "
-            f"the plants seen from space; and the eight checks, {passed} of which passed.",
+            f"the plants seen from space; and the eight checks, {_w(passed)} of which passed.",
         ],
         "plain_open": (f"Indonesia is still adding coal much faster than clean power: {_n(coal_added)} MW of coal "
                        f"capacity against {_n(ren_added)} MW of renewables from {y0} to {y1}. Nearly half the new "
