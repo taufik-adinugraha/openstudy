@@ -57,6 +57,11 @@ SOURCES = [
     {"id": "energy", "name": "openstudy.id, Energy Transition, Measured", "url": "/energy/",
      "what": "Province outcomes (clean power built, coal and gas flaring, access to electricity), compared once",
      "terms": "This site's own records"},
+    {"id": "kkpe", "name": "Widhiyanto, Nuryartono, Harianto and Siregar (2017), Kredit Ketahanan Pangan dan Energi: "
+                           "implementasi dan persepsi oleh petani padi, Analisis Kebijakan Pertanian 15(2): 99-112",
+     "url": "https://doi.org/10.21082/akp.v15n2.2017.99-112",
+     "what": "That the KKP-E credit scheme ended from the 2016 budget year, replaced by KUR for agriculture",
+     "terms": "Cited"},
     {"id": "codab", "name": "HDX common operational boundaries for Indonesia (COD-AB), from BPS and BIG, 8 April 2020",
      "url": "https://data.humdata.org/dataset/cod-ab-idn", "what": "Regency and province outlines on the maps",
      "terms": "CC BY-IGO", "licence_url": "https://creativecommons.org/licenses/by/3.0/igo/"},
@@ -65,17 +70,17 @@ SOURCES = [
 PART_SHOWN = {"A": "Clean-energy initiatives", "B": "Economic resilience", "C": "Government capacity"}
 PART_SHORT = {"A": "clean energy", "B": "economy", "C": "government"}
 INDICATOR_SHOWN = {
-    "A1": "Villages using their river for power",
+    "A1": "Villages using a river to generate power",
     "A2": "Government solar street lights per village",
-    "A3": "Villages with skills courses (languages, computers, electronics)",
-    "B1": "Villages where residents received food-and-energy credit (KKP-E)",
-    "B2": "Villages living mainly from industry or services",
+    "A3": "Villages with skills-training centres (languages, computers, electronics)",
+    "B1": "Villages reporting KKP-E farm credit in the past year",
+    "B2": "Villages whose main income is neither farming nor mining",
     "B3": "Households with electricity",
-    "B4": "Spending per person, adjusted",
+    "B4": "Spending per person, adjusted for prices",
     "B5": "Mean years of schooling",
-    "C1": "Desa with an up-to-date village finance system",
-    "C2": "Villages with no corruption case in the past year",
-    "C3": "Clean audit opinions in the two years to the census",
+    "C1": "Desa whose village finance system (Siskeudes) is up to date",
+    "C2": "Villages reporting no corruption incident in the past year",
+    "C3": "Unqualified (WTP) audit opinions, census year and the year before",
 }
 UNITS = {"A1": "% of villages", "A2": "lights per village", "A3": "% of villages", "B1": "% of villages",
          "B2": "% of villages", "B3": "% of households", "B4": "thousand rupiah a year", "B5": "years",
@@ -110,7 +115,10 @@ LEFT_OUT_SHOWN = {"SKTM poverty letters": "its direction is unclear: more letter
                                           "better access to support",
                   "resource potential": "it is an opportunity, not readiness; CELIOS leaves it out too"}
 FREEZE_NOTES = ["Fixed after every input was loaded and its coverage recorded, before any check or index value was "
-                "computed."]
+                "computed.",
+                "Fixed again after the results, when Amendment 9 corrected two errors in the code: check 6 had left out "
+                "the 26 regencies renumbered in the 2022 split of Papua, and the comparison of change had counted "
+                "CELIOS's provinces over 34 instead of 32. Every check was run again."]
 
 
 def _git(*args: str) -> str:
@@ -232,6 +240,18 @@ def load_after(stats: dict) -> dict:
     return after
 
 
+def _amendment_commits() -> list:
+    """The commit that added each amendment, oldest first, grouped: when each was fixed, from git."""
+    out = {}
+    for a in definitions.AMENDMENTS:
+        log = _git("log", "--format=%h %ct", "-S", f'"id": "{a["id"]}"', "--", "cases/energy-readiness/pipeline/definitions.py")
+        if log:
+            h, t = log.splitlines()[-1].split()
+            out.setdefault((h, t), []).append(a["id"])
+    return [{"commit": h, "time_utc": _utc(t), "amendments": [f"Amendment {i[1:]}" for i in ids]}
+            for (h, t), ids in sorted(out.items(), key=lambda x: x[0][1])]
+
+
 def _round(v, d):
     return None if v is None or not np.isfinite(v) else round(float(v), d)
 
@@ -271,9 +291,11 @@ def regencies_table(after: dict) -> list:
             row = rows.get(x.code)
             if row is None:
                 raise SystemExit(f"regency {x.code} ({wave}) is not one of BPS's 2024 regencies")
-            row["parts"][str(wave)] = {p: _round(getattr(x, p), 1) for p in ("A", "B", "C")}
+            row["parts"][str(wave)] = {p: _round(getattr(x, p), 3) for p in ("A", "B", "C")}
             row["measures"][str(wave)] = {k: _indicator_value(k, getattr(x, k)) for k in inds}
             row["scaled"][str(wave)] = {k: _round(getattr(x, f"{k}_s"), 1) for k in inds}
+    for code, d in after["measures_differ"]["by_regency"].items():   # a part's measures differ between the years
+        rows[code]["measures_differ"] = d
     return [rows[k] for k in sorted(rows)]
 
 
@@ -302,6 +324,7 @@ def article_base(stats: dict, checks: list, after: dict) -> dict:
                               "threshold": g["threshold"]} for k, g in enumerate(config.GATES, 1)],
         "prereg_timeline": [{"commit": c, "what": w, "time_utc": _utc(_git("show", "-s", "--format=%ct", c))}
                             for c, w in steps],
+        "amendment_commits": _amendment_commits(),
         "decisions": reader_decisions(),
         "amendments": reader_amendments(),
         "disclosed": list(config.DISCLOSED),
@@ -343,16 +366,14 @@ def descriptive_shown() -> dict:
           for k, v in d["D-2"].items() if k[0] in "ABC" and "_vs_" in k]
     d3 = {p: d["D-3"][p] for p in ("A", "B", "C")}
     return {"d1": d1, "d2": d2, "d3": d3,
-            "d3_celios": {"rose": d["D-3"]["celios"]["rose"], "fell": d["D-3"]["celios"]["fell"],
-                          "compared": d["D-3"]["celios"]["compared"]},
             "notes": {
                 "d1": "CELIOS builds its province scores from village microdata with its own weights; this study's "
                       "province values come from BPS's printed tables, scaled as the regencies are. Correlations "
                       "only: CELIOS's scores are not reproduced here.",
                 "d2": "The energy case's access pillar and this study's economic resilience both count households "
                       "with electricity, so part of their agreement is built in.",
-                "d3": "Provinces the 2022 split of Papua did not touch. CELIOS's two editions score provinces "
-                      "separately, so its direction of change is shown as published."}}
+                "d3": "Over the 32 provinces the 2022 split of Papua did not touch. Only correlations with CELIOS's "
+                      "scores are shown here, so CELIOS's own changes are not."}}
 
 
 def _w(n: int) -> str:
@@ -368,30 +389,39 @@ def lead(checks: list, stats: dict, after: dict, regs: list) -> dict:
     passed, total = stats["counts"]["pass"], len(checks)
     r6 = by["R-6"]["numbers"]["rho"]
     shown_ranking = by["R-3"]["outcome"] == "passes"
-    ranking_words = ("one overall ranking holds" if shown_ranking
-                     else "no single ranking held up when the parts were weighed differently")
+    y0, y1, y3 = config.WAVES[0], config.WAVES[1], config.CHECK_WAVE
+    no_ranking = ("one overall ranking is shown" if shown_ranking else
+                  "no overall ranking is shown, because the order of regencies changed too much when the parts were "
+                  "combined in other reasonable ways")
     return {
         "sentences": [
             f"This dashboard scores {n24:,} of Indonesia's {len(regs):,} regencies and cities on three parts of "
-            f"readiness for the energy transition: clean-energy initiatives already under way, economic resilience "
-            f"and government capacity, from free government data only.",
-            f"It matters because the parts rarely go together: {split['n']:,} of {split['of']:,} regencies are in the "
-            f"top fifth on one part and the bottom half on another, so {ranking_words}, and readiness in 2021 did "
-            f"not predict where villages used renewable energy by 2025.",
+            f"readiness for the move from coal, oil and gas to clean energy: clean-energy initiatives, economic "
+            f"resilience and government capacity, all measured from free government data.",
+            f"It shows where each regency has a footing and where it needs support; {no_ranking}, and readiness in "
+            f"{y0} did not predict where villages used renewable energy by {y3}.",
             f"Below: a map of every regency you can switch between parts and years, how the scores compare with "
             f"CELIOS's index, and the {_w(total)} checks set in advance, {_w(passed)} of which passed.",
         ],
-        "answer": (f"It depends on which part of readiness you look at. Clean-energy initiatives, economic resilience "
-                   f"and government capacity rarely go together: {split['n']:,} of {split['of']:,} regencies are strong "
-                   f"on one and weak on another, so no single ranking holds. Readiness in 2021 also did not predict "
-                   f"where villages used renewable energy by 2025."),
+        "answer": (f"No single list can say. Scored on three parts (clean-energy initiatives, economic resilience and "
+                   f"government capacity), regencies often lead on one and trail on another, and the order changed too "
+                   f"much under other reasonable ways of combining the parts for one ranking to hold. Readiness in "
+                   f"{y0} also did not predict where villages used renewable energy by {y3}."
+                   if not shown_ranking else
+                   f"Scored on three parts, regencies can be ranked overall. Readiness in {y0} did "
+                   f"{'' if by['R-6']['outcome'] == 'passes' else 'not '}predict where villages used renewable energy "
+                   f"by {y3}."),
         "glance": {
             "what": (f"A readiness score for each of {n24:,} regencies and cities, in three parts, from BPS's village "
-                     f"census books and other free government data, for 2021 and 2024."),
-            "why": ("A readiness score is a summary of where a region stands. Here the three parts point in different "
-                    "directions, so one number would hide where a regency is strong and where it needs support."),
-            "use": ("Find your regency: its score on each part in 2021 and 2024, the measures behind each score, and "
-                    "how many of its villages used renewable energy in 2025."),
+                     f"census books and other free government data, for {y0} and {y1}."),
+            "why": (f"Moving from coal, oil and gas to clean energy needs villages and local governments that can take "
+                    f"part. If you plan, fund or advise on energy programmes, these scores show for each regency which "
+                    f"of three footings is in place and which is thin. One caution: regencies that scored higher in "
+                    f"{y0} did not have more villages using renewable energy by {y3}."),
+            "use": (f"Find your regency: its score on each part in {y0} and {y1}, the measures behind each score, and "
+                    f"how many of its villages used renewable energy in {y3}."),
+            "use_plain": (f"Find your regency: its score on each part in {y0} and {y1}, and how many of its villages "
+                          f"used renewable energy in {y3}. The dashboard adds the measures behind each score."),
         },
         "numbers": {"regencies_scored_2024": n24, "regencies": len(regs), "split": split["n"], "split_of": split["of"],
                     "checks_passed": passed, "checks": total, "r6_rho": r6,

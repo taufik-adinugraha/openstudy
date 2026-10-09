@@ -155,10 +155,12 @@ def r3(digest: str) -> None:
     sc = _scores()
     base = sc[(sc["wave"] == 2024) & (sc["level"] == "regency")].set_index("code")["overall"]
     alt = pd.read_parquet(DATA / "index" / "alternatives.parquet").set_index("code")
-    rhos = {c: _rho(base.reindex(alt.index), alt[c])[0] for c in alt.columns}
+    pairs = {c: _rho(base.reindex(alt.index), alt[c]) for c in alt.columns}
+    rhos = {c: r for c, (r, _) in pairs.items()}
     weakest = min(rhos, key=lambda k: rhos[k] if rhos[k] is not None else -9)
     outcome = "passes" if all(r is not None and r >= th["rho"] for r in rhos.values()) else "fails"
-    _write("R-3", outcome, {"rho": rhos, "weakest": weakest, "weakest_rho": rhos[weakest],
+    _write("R-3", outcome, {"rho": rhos, "n_by_alternative": {c: n for c, (_, n) in pairs.items()},
+                            "weakest": weakest, "weakest_rho": rhos[weakest],
                             "n_alternatives": len(rhos), "n": int(base.notna().sum())}, digest)
 
 
@@ -211,6 +213,9 @@ def r6(digest: str) -> None:
     th = TH["R-6"]
     sc = _scores()
     ready = sc[(sc["wave"] == 2021) & (sc["level"] == "regency")].set_index("code")["overall"]
+    import regions                                     # 2025 is on 2024 codes: the 26 renumbered regencies (D1, A9)
+    xw = regions.crosswalk(pd.read_parquet(OFF / "regions.parquet")).set_index("code_2021")["code_2024"]
+    ready.index = [xw.get(c, c) for c in ready.index]
     counts = pd.read_parquet(OFF / "podes_2025.parquet")
     reg = counts[counts["level"] == "regency"]
     use = reg[reg["item"] == "renewables_yes"].groupby("code")["count"].sum()

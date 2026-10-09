@@ -44,7 +44,9 @@ def main() -> None:
     for code in split["codes"]:
         r = names[code]
         p = r["parts"]["2024"]
-        hi, lo = max("ABC", key=lambda k: p[k]), min("ABC", key=lambda k: p[k])
+        w = split["which"][code]          # the parts that put it in the count, by the count's own rule
+        hi = max(w["strong"], key=lambda k: p[k])
+        lo = min([k for k in w["weak"] if k != hi], key=lambda k: p[k])
         examples.append({"code": code, "name": r["name"], "province_name": r["province_name"], "parts": p,
                          "strong": hi, "weak": lo, "gap": p[hi] - p[lo]})
     examples.sort(key=lambda e: e["gap"], reverse=True)

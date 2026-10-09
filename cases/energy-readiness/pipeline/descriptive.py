@@ -70,6 +70,7 @@ def d3() -> dict:
         out[k] = {"rose": int((ch > 0).sum()), "fell": int((ch < 0).sum()), "median": float(ch.median())}
     if {2021, 2024} <= set(cp.columns):
         cch = (cp[2024] - cp[2021]).dropna()
+        cch = cch[~cch.index.isin(PAPUA)]              # the same 32 provinces as this study's change (D1, A9)
         ours = (b["overall"] - a["overall"]).reindex(cch.index)
         same = (np.sign(ours) == np.sign(cch)) & ours.notna()
         out["celios"] = {"rose": int((cch > 0).sum()), "fell": int((cch < 0).sum()),

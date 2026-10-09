@@ -117,7 +117,8 @@ AMENDMENTS = [
              "and Maluku, as the lists stood on 9 October 2026), or a book prints its tables as images (DKI Jakarta), "
              "the province has values from the national book and its regencies have no Podes values for that wave. "
              "The loader records every book found, read or missing (podes_readers.json)."},
-    {"id": "A6", "when": "2026-10-09T12:20Z", "replaces": "nothing (a reading rule for D11)", "affects": ["R-5"],
+    # A6 was first stamped 12:20Z, after its own commit (11:58 UTC); A9 corrects the stamp
+    {"id": "A6", "when": "2026-10-09T11:58Z", "replaces": "nothing (a reading rule for D11)", "affects": ["R-5"],
      "text": "Kemendesa's Indeks Desa holds two records for a few desa (75 of 72,243 for street lighting). The later "
              "record (the higher record id) is used, and every pair is listed with whether its scores differ. Written "
              "after the first full read of the API, before any check was computed."},
@@ -141,4 +142,13 @@ AMENDMENTS = [
              "heads and refuses a mismatch. Two more books print every page as an image (Papua Barat 2024, Southeast "
              "Sulawesi 2025); A5's rule for DKI Jakarta applies to them. Written after the readers found the two "
              "books, before R-1 or the index was computed."},
+    {"id": "A9", "when": "2026-10-09T15:12Z", "replaces": "how R-6 and D-3 are computed (not their rules), and A6's time",
+     "affects": ["R-6", "D-3", "R-3", "A6"],
+     "text": "Written after the results, when independent reviews found two errors in the code, which this corrects. "
+             "R-6 joined the 2021 scores to the 2025 village figures by code without the pairing D1 requires, so the "
+             "26 regencies renumbered in the 2022 split of Papua were left out; it now pairs them, as R-4 does. D-3 "
+             "counted CELIOS's rises and falls over 34 provinces, Papua and Papua Barat included, while it compares "
+             "32; both now use the 32. R-3 now also records how many regencies each alternative scores. No pass "
+             "mark, rule or fixed sentence changes. A6 was first stamped 12:20 UTC, but it was committed at 11:58 "
+             "UTC; its stamp now gives that time."},
 ]
