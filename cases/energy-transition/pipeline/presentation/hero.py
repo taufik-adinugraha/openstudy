@@ -52,6 +52,25 @@ def classes(v: np.ndarray) -> np.ndarray:
     return out
 
 
+def outline(tolerance: float = 0.03, min_area: float = 0.01) -> list:
+    """The coastline from geoBoundaries' provinces, dissolved and simplified, as flat [lon, lat, ...] rings; islets
+    smaller than min_area square degrees are left out to keep the file small."""
+    import geopandas as gpd
+    from shapely.geometry import box as sbox
+    g = gpd.read_file(config.RAW / "boundaries" / "geoBoundaries-IDN-ADM1.geojson")
+    land = g.geometry.union_all().intersection(sbox(*BOX)).simplify(tolerance, preserve_topology=True)
+    parts = getattr(land, "geoms", [land])
+    rings = []
+    for poly in parts:
+        if poly.geom_type != "Polygon" or poly.area < min_area:
+            continue
+        flat = []
+        for x, y in poly.exterior.coords:
+            flat += [round(x, 2), round(y, 2)]
+        rings.append(flat)
+    return rings
+
+
 def main() -> None:
     z = np.load(config.DATA / "satellite" / "no2_temis_indonesia.npz")
     no2, months, lat, lon = z["no2"], [str(m) for m in z["months"]], z["lat"], z["lon"]
@@ -80,10 +99,11 @@ def main() -> None:
                         "excess_2025": None if e25 is None or pd.isna(e25) else round(float(e25), 1)})
     parks = [m for m in markers if m["kind"] == "park"]
     public = {"box": BOX, "rows": int(li.sum()), "cols": int(lo.sum()), "cell": config.TEMIS_NO2["cell_deg"],
-              "months": labels, "frames": frames}
+              "months": labels, "frames": frames, "outline": outline()}
     (WEB / "public" / "data").mkdir(parents=True, exist_ok=True)
     (WEB / "public" / "data" / "hero.json").write_text(json.dumps(public, separators=(",", ":")))
     meta = {"first": labels[0], "last": labels[-1], "n_frames": len(labels), "window": WINDOW, "breaks": BREAKS,
+            "outline_source": "geoBoundaries ADM1 (coastline, simplified)",
             "units": "10^13 molecules per cm2", "markers": markers, "parks": parks,
             "source": "KNMI/TEMIS monthly mean tropospheric NO2 from TROPOMI (Sentinel-5P), v1.0; plant locations "
                       "from Climate TRACE (CC BY 4.0); nickel parks as CREA's Table A1 locates them",

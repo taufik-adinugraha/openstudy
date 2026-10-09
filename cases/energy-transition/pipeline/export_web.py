@@ -118,6 +118,37 @@ def stats_and_checks() -> tuple[dict, list]:
     return stats, out
 
 
+# Frozen texts (definitions.py, config.py) keep their codes; readers get words. Each substitution refuses to run if
+# its frozen string is missing, so a later edit of the frozen text cannot silently drop it.
+READER_SUBS = [
+    ("D1", "Each nickel park in config.NICKEL_PARKS is a source", "Each of the four nickel parks is a source"),
+    ("D16", "Cirata is added as amendment A3 says.", "Cirata is added from OpenStreetMap, as the amendment on its "
+                                                     "location says."),
+]
+DISCLOSED_SUBS = [("to confirm G-3 could be tested", "to confirm the agreement check could be run")]
+FREEZE_NOTES = [
+    "Fixed after every input was loaded and its coverage recorded, before any check or index value was computed.",
+    "Fixed again after an error in the index code: it stopped on the comparison points taken from CREA's study, which "
+    "belong to no province. The checks were then run again, with the same results.",
+]
+
+
+def _sub(text: str, subs: list, where: str) -> str:
+    for old, new in subs:
+        if old not in text:
+            raise SystemExit(f"reader substitution for {where} no longer finds {old!r}; update READER_SUBS")
+        text = text.replace(old, new)
+    return text
+
+
+def reader_decisions() -> list:
+    out = []
+    for d in definitions.DECISIONS:
+        subs = [(o, n) for i, o, n in READER_SUBS if i == d["id"]]
+        out.append({**d, "text": _sub(d["text"], subs, d["id"]) if subs else d["text"]})
+    return out
+
+
 def rules_registered() -> list:
     return [{"id": g["id"], "name": g["name"], "rule": g["rule"], "threshold": g["threshold"]} for g in config.GATES]
 
@@ -128,12 +159,23 @@ def article_base(stats: dict) -> dict:
         "rules_registered": rules_registered(),
         "prereg_commits": list(config.PREREG_COMMITS),
         "plan": config.PLAN,
-        "decisions": definitions.DECISIONS,
+        "decisions": reader_decisions(),
         "amendments": definitions.AMENDMENTS,
-        "disclosed": list(config.DISCLOSED),
+        "disclosed": [_sub(x, DISCLOSED_SUBS, "DISCLOSED") if "G-3" in x else x for x in config.DISCLOSED],
+        "prereg_dates": {c: _git("show", "-s", "--format=%cI", c) for c in config.PREREG_COMMITS},
+        "pillars": config.PILLARS, "exposure": config.EXPOSURE,
+        "units": {"A1": "MW per 1,000 people", "A2": "share of installed capacity", "A3": "MW per 1,000 people",
+                  "B1": "MW per 1,000 people", "B2": "MW per 1,000 people",
+                  "B3": "10^13 molecules/cm2, summed over the province's sources", "B4": "million m3 of gas flared",
+                  "C1": "% of households", "C2": "kWh per person", "X1": "share of regional revenue",
+                  "X2": "share of provincial GDP", "X3": "million tonnes a year"},
+        "x1_missing": "The Ministry of Finance's DJPK portal, which publishes revenue sharing from oil, gas, coal and "
+                      "minerals by region, closed every connection we tried on 8 and 9 October 2026, so revenue from "
+                      "fossil resources is not shown.",
         "descriptive_registered": config.DESCRIPTIVE,
-        "fingerprints": [{"frozen": f["frozen"], "digest": f["digest"][:16], "note": f.get("note", ""),
-                          "n_code": f["n_code"], "n_inputs": f["n_inputs"]} for f in freezes],
+        "fingerprints": [{"frozen": f["frozen"], "digest": f["digest"][:16],
+                          "note": FREEZE_NOTES[i] if i < len(FREEZE_NOTES) else "",
+                          "n_code": f["n_code"], "n_inputs": f["n_inputs"]} for i, f in enumerate(freezes)],
         "sources": SOURCES,
         "bps_notice": config.BPS_NOTICE,
         "author_line": definitions.AUTHOR_LINE,
@@ -316,7 +358,8 @@ def lead(summ: dict, nat: dict, checks: list) -> dict:
         ],
         "plain_open": (f"Indonesia is still adding coal much faster than clean power: {_n(coal_added)} MW of coal "
                        f"capacity against {_n(ren_added)} MW of renewables from {y0} to {y1}. Nearly half the new "
-                       f"coal is at the nickel parks of Sulawesi and Halmahera, where satellites can see it."
+                       f"coal is in Central Sulawesi and North Maluku, home to the biggest nickel parks, where "
+                       f"satellites can see it."
                        if 0.4 <= nickel_share < 0.5 else
                        f"Indonesia is still adding coal much faster than clean power: {_n(coal_added)} MW of coal "
                        f"capacity against {_n(ren_added)} MW of renewables from {y0} to {y1}; "
@@ -326,6 +369,7 @@ def lead(summ: dict, nat: dict, checks: list) -> dict:
                    f"see the NO2 over the nickel parks rise. Renewables were {share24 * 100:.0f}% of capacity in {y1}."),
         "numbers": {"coal_added_mw": coal_added, "renewable_added_mw": ren_added, "renewable_share": share24,
                     "nickel_provinces_coal_added_mw": nickel_added, "nickel_provinces_share": nickel_share,
+                    "nickel_province_codes": list(NICKEL_PROVINCES),
                     "parks_up": up, "parks": len(parks),
                     "coal_added_by_province": [{"code": k, "name": prov_name(k), "mw_2019": float(r[y0]),
                                                 "mw_2024": float(r[y1]), "added": float(r["added"])}
