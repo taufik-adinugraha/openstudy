@@ -33,12 +33,12 @@ def _bps(name: str) -> pd.DataFrame:
     return df.dropna(subset=["year", "value"])
 
 
-def population(year: int) -> pd.Series:
-    """Mid-year population, thousands (BPS var 1975), both sexes."""
-    df = _bps("population_midyear")
+def population(year: int = config.POPULATION_YEAR) -> pd.Series:
+    """Population by province, both sexes (BPS var 2781, amendment A5). The divisor for every per-person figure."""
+    df = _bps("population_province")
     df = df[df["year"] == year]
     if df.empty:
-        raise SystemExit(f"no provincial population for {year} in BPS var 1975")
+        raise SystemExit(f"no provincial population for {year} in BPS var 2781")
     both = df[df["cat_label"].fillna("").str.contains("Jumlah|Total|Laki-laki\\+Perempuan", case=False)]
     use = both if len(both) else df
     s = use.groupby("province_code")["value"].sum()
@@ -55,7 +55,7 @@ def capacity(edition: int, owner: str = "all") -> pd.DataFrame:
 
 def indicators() -> pd.DataFrame:
     y = config.CAPACITY_YEAR
-    pop = population(y)
+    pop = population()
     c24, c19 = capacity(y), capacity(config.BASE_YEAR)
     ren24 = c24.reindex(columns=RENEWABLE).sum(axis=1, min_count=1)
     ren19 = c19.reindex(columns=RENEWABLE).sum(axis=1, min_count=1)

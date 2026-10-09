@@ -26,13 +26,13 @@ PREREG_COMMITS = ("24b225b", "e588bfb")   # the plan, with its pass marks, befor
 YEARS = (2015, 2025)        # the open record
 BASE_YEAR = 2019            # "since 2019" in the plan: before the captive-coal build-up, a full TROPOMI year
 CAPACITY_YEAR = 2024        # the latest Statistik Ketenagalistrikan edition (2025 not yet published)
+POPULATION_YEAR = 2025      # the only year after 2020 that BPS's API gives by province (amendment A5)
 NO2_YEARS = (2018, 2025)    # TEMIS starts May 2018; 2025 is the last full year
 
 # ── official statistics and trackers (verified 8-9 October 2026; plan, section 3) ──────────────────
 BPS = {
     "electricity_distributed": {"var": 859, "what": "electricity distributed by province (GWh)", "years": (2014, 2024)},
-    "population_midyear": {"var": 1975, "what": "mid-year population (thousands)", "years": (2017, 2026)},
-    "population_projection": {"var": 1886, "what": "projected population by province (thousands)", "years": (2015, 2020)},
+    "population_province": {"var": 2781, "what": "population by province and sex, 2025 (amendment A5)", "years": (2025, 2025)},
     "grdp_industry_current_q": {"var": 2268, "what": "provincial GDP by industry, current prices, quarterly",
                                 "years": (2010, 2025)},
 }
@@ -65,7 +65,8 @@ TEMIS_NO2 = {"url": "https://d1qb6yzwaaq4he.cloudfront.net/tropomi/no2/{y}/{m:02
              "first": (2018, 5), "cell_deg": 0.125, "units": "1e13 molecules/cm2", "undef": -999,
              "window": {"lon": (94.0, 142.0), "lat": (-12.0, 8.0)}}
 NIGHTLIGHTS_CASE = REPO / "cases" / "nightlights-pulse" / "data"
-XU_MINES = {"zenodo": "17085099", "file": "Global_mine_polygons_74726.zip", "licence": "CC BY 4.0"}
+XU_MINES = {"zenodo": "22922125", "file": "Global_mine_polygons_74726_version3.zip", "licence": "CC BY 4.0",
+            "note": "version 3 (23 September 2026), which adds each polygon's disturbance and reclamation table"}
 TZSAM = {"zenodo": "11368204", "file": "2024Q1_final_analysis_polygons.csv", "licence": "CC BY-NC 4.0"}
 FLARING = ("https://thedocs.worldbank.org/en/doc/b34e0c054bb3fe3695e70154c28eef3f-0400072026/related/"
            "Flare-Volume-Estimates-by-individual-Flare-Location-2012-2025.xlsx")

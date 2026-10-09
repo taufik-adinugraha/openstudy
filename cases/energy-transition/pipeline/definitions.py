@@ -77,6 +77,14 @@ DECISIONS = [
              "or gas) count as gas, not coal: the 2024 book's coal class does not hold them (PLN's East Java coal is "
              "2,790 MW in both editions, so Gresik's oil- and gas-fired steam units are outside it). This moves "
              "2,060 MW out of 2019 coal. Decided from the two books' tables, before any index value was computed."},
+    {"id": "D16", "when": "2026-10-09T01:38Z", "affects": ["G-T7"],
+     "text": "Known solar farms for G-T7. Features of ESDM's power-plant layer whose type is exactly PLTS (PLTSa is "
+             "waste-to-energy) with recorded capacity of 5 MW or more. Two records are read as kilowatts written as "
+             "megawatts and left out: PLTS Gili Air (recorded 160) and PLTS Gili Meno (recorded 60), built in 2011 on "
+             "islands of under 2 square kilometres, which could not hold plants of that size. The layer's data date "
+             "from December 2021, so every plant in it was built by the end of 2023. The layer of plants under 10 MW "
+             "records no capacity and adds no plant not already listed. Cirata is added as amendment A3 says. Read "
+             "from the layer before any TZ-SAM polygon was loaded."},
 ]
 
 AMENDMENTS: list[dict] = [
@@ -99,4 +107,10 @@ AMENDMENTS: list[dict] = [
      "text": "D12 says ratios cannot be recombined without household counts. ESDM's electrification table prints "
              "households (by PLN, by others, and all), so a parent province with provinces carved out of it in 2022 "
              "gets the household-weighted ratio over itself and them: 100 x electrified households / all households."},
+    {"id": "A5", "when": "2026-10-09T01:37Z", "replaces": "D9 (its population source)", "affects": ["A1", "A3", "B1", "B2", "C2"],
+     "text": "D9 names BPS var 1975 for population; it holds the national total only (10 rows). No BPS series on the "
+             "API gives provinces for 2024. Every per-person figure divides by BPS var 2781, population by province "
+             "for 2025 (both sexes), the only year after 2020 the API gives by province. The figures divided are for "
+             "2024; a year's population growth, about 1%, differs little between provinces and barely moves ranks. "
+             "Written after the BPS tables loaded, before any per-person figure was computed."},
 ]
