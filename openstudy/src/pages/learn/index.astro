@@ -11,8 +11,8 @@ import Page from "../../layouts/Page.astro";
 import ORBITS from "../../data/orbits.json";
 import { SATELLITES, FAMILIES, ORDER, CASE } from "../../data/satellites.js";
 import { stripSpan } from "../../scripts/learn/strip.js";
-import MODELS from "../../data/atlas-models.json";
 import { atlasEntries, launchYear } from "../../scripts/learn/atlas-entries.js";
+import { modelKind } from "../../scripts/learn/atlas-profile.js";
 
 // The lesson's globe draws every satellite it has an element set for; the count says so.
 const HAVE = new Set(ORBITS.sats.map((s) => s.id));
@@ -40,7 +40,8 @@ const ATLAS_CARD = {
     .map((e) => ({ y: launchYear(e), f: FAM_KEYS.indexOf(e.family), l: ["operating", "upcoming", "retired"].indexOf(e.list) })),
 };
 const N_ATLAS = ATLAS.length;
-const N_ATLAS_MODEL = ATLAS.filter((e) => MODELS.satellites[e.id]).length;
+const N_ATLAS_OWN = ATLAS.filter((e) => modelKind(e.id) === "own").length;
+const N_ATLAS_STAND = ATLAS.filter((e) => modelKind(e.id) === "stand").length;
 
 const LESSONS = [
   { href: "/learn/orbits/", viz: "orbits", kind: "Satellites",
@@ -51,7 +52,7 @@ const LESSONS = [
     cases: Object.values(CASE).map((c) => c.short).join(", ") },
   { href: "/learn/satellites/", viz: "atlas", kind: "Satellites",
     title: "The satellite atlas",
-    play: `${N_ATLAS} Earth-observing satellites and instruments to browse: what each one carries, its orbit, who owns it and how to get its data, ${N_ATLAS_MODEL} of them in 3D.`,
+    play: `${N_ATLAS} Earth-observing satellites and instruments to browse: what each one carries, its orbit, who owns it and how to get its data; ${N_ATLAS_OWN} of them in 3D, and ${N_ATLAS_STAND} more shown by a labelled stand-in.`,
     learn: "How raw numbers become a picture: pixels and bands, haze taken out, passes stitched past cloud, radar in decibels, a swath put on a map, and a geostationary disk stretched near its edge.",
     cases: Object.values(CASE).map((c) => c.short).join(", ") },
   { href: "/learn/trees/", viz: "trees", kind: "Models", title: "A tree of questions",
@@ -143,9 +144,9 @@ const LESSONS = [
           ) : l.viz === "atlas" ? (
             <div class="view" id="card-atlas" aria-hidden="true" data-atlas={JSON.stringify(ATLAS_CARD)}>
               <div class="hud">
-                <p class="hud-t">Launched by <b id="ca-year">{ATLAS_CARD.y0}</b></p>
-                <p class="hud-s"><b id="ca-n">0</b> of {N_ATLAS}</p>
-                <p class="hud-n">One dot each · filled: operating · hollow: no longer sending data · dashed: data not yet public</p>
+                <p class="hud-t">Launched up to <b id="ca-year">{ATLAS_CARD.y1}</b></p>
+                <p class="hud-s"><b id="ca-n">{N_ATLAS}</b> of {N_ATLAS}</p>
+                <p class="hud-n" id="ca-note"><span class="hn-long">One dot each · filled: operating · hollow: no longer sending data · dashed: data not yet public</span><span class="hn-short">Filled: operating · hollow: stopped · dashed: not yet public</span></p>
               </div>
             </div>
           ) : l.viz === "orbits" ? (
@@ -295,6 +296,8 @@ const LESSONS = [
   .hud-t b, .hud-s b { color: var(--ink); font-weight: 600; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
   .hud-s { top: 0.85rem; right: 0.9rem; }
   .hud-n { bottom: 0.8rem; right: 0.9rem; color: var(--faint); }
+  .hud-n .hn-short { display: none; }
+  @media (max-width: 46rem) { .hud-n .hn-long { display: none; } .hud-n .hn-short { display: inline; } }
   .hud-log { bottom: 0.75rem; left: 0.9rem; list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.18rem; max-width: 60%; }
   .hud-log :global(li) { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; opacity: 0.62; }
   .hud-log :global(li:last-child) { opacity: 1; color: var(--ink); }

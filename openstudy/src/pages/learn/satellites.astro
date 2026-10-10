@@ -20,14 +20,15 @@ import Page from "../../layouts/Page.astro";
 import DEMOS from "../../data/atlas-demos.json";
 import MODELS from "../../data/atlas-models.json";
 import INST from "../../data/atlas-instruments.json";
-import { FAMILIES, CASE, ORDER, SATELLITES, INVENTORY, AS_OF } from "../../data/satellites.js";
+import { FAMILIES, CASE, INVENTORY, AS_OF } from "../../data/satellites.js";
 import { glossaryFor } from "../../data/glossary.js";
 import PAGE_SRC from "./satellites.astro?raw";
-import { atlasEntries, LISTS, ORBIT_KINDS, orbitKind, OWNER_GROUPS, OTHER_OWNER, ownerGroups, leadOwner, launchYear } from "../../scripts/learn/atlas-entries.js";
-import { typeLine, badgeLevel, BADGES } from "../../scripts/learn/sat-fields.js";
+import { atlasEntries, LISTS, ORBIT_KINDS, ORBIT_TAG, orbitKind, isDrifting, OWNER_GROUPS, OTHER_OWNER, ownerGroups, leadOwner, launchYear } from "../../scripts/learn/atlas-entries.js";
+import { modelKind, MODEL_KINDS } from "../../scripts/learn/atlas-profile.js";
+import { typeLine, forLine, usesOf, badgeLevel, BADGES } from "../../scripts/learn/sat-fields.js";
 import { dateText } from "../../scripts/learn/sat-text.js";
 import { fractionWords } from "../../scripts/learn/orbit-math.js";
-import { DATE_RGB, STRETCH_AT, STRETCH_RGB } from "../../scripts/learn/atlas-demos.js";
+import { DATE_RGB, STRETCH_AT, STRETCH_RGB, STILL_CLOUDY_KEY } from "../../scripts/learn/atlas-demos.js";
 
 const fmt = (x, d = 0) => Number(x).toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
 const sgn = (x, d = 1) => (x < 0 ? `−${fmt(-x, d)}` : fmt(x, d));
@@ -36,6 +37,10 @@ const andList = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(
 const dayOf = (iso) => dateText(String(iso).slice(0, 10));
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+// A UTC time in a zone's clock: "10:40", from an ISO time and the zone's hours ahead of UTC.
+const clockAt = (iso, hours) => new Date(Date.parse(iso) + hours * 3600000).toISOString().slice(11, 16);
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const words = (n) => NUM[n] ?? fmt(n);
 
 // ── the atlas ──
 const E = atlasEntries();
@@ -44,8 +49,9 @@ const FAM_KEYS = Object.keys(FAMILIES);
 const BADGE_LABEL = { ...BADGES, none: "No data out yet" };
 const ROW = E.map((e) => ({
   id: e.id, name: e.name, family: e.family, list: e.list, launched: e.launched, year: launchYear(e),
-  type: typeLine(e) ?? FAMILIES[e.family].label, orbit: orbitKind(e), owners: ownerGroups(e.owner), lead: leadOwner(e.owner),
-  badge: e.list === "upcoming" ? "none" : badgeLevel(e) ?? "none", model: !!MODELS.satellites[e.id],
+  type: typeLine(e) ?? FAMILIES[e.family].label, orbit: orbitKind(e), drifting: isDrifting(e),
+  owners: ownerGroups(e.owner), lead: leadOwner(e.owner),
+  badge: e.list === "upcoming" ? "none" : badgeLevel(e) ?? "none", model: modelKind(e.id),
   stopped: e.data_stopped ? String(e.data_stopped).slice(0, 4) : null,
 }));
 const byLaunch = (a, b) => String(b.launched).localeCompare(String(a.launched)) || a.name.localeCompare(b.name);
@@ -54,28 +60,32 @@ const WALL = FAM_KEYS.map((k) => ({ k, ...FAMILIES[k],
 const N = ROW.length;
 const nList = (k) => ROW.filter((r) => r.list === k).length;
 const N_OP = nList("operating"), N_RET = nList("retired"), N_UP = nList("upcoming");
-const N_MODEL = ROW.filter((r) => r.model).length;
+const N_OWN = ROW.filter((r) => r.model === "own").length, N_STAND = ROW.filter((r) => r.model === "stand").length;
 const N_INST = INST.counts.instruments, N_SRC = INST.counts.sources;
 const YEARS = ROW.map((r) => r.year).filter(Boolean);
 const Y0 = Math.min(...YEARS), Y1 = Math.max(...YEARS);
 const OLDEST = ROW.filter((r) => r.year === Y0).map((r) => r.name);
 
-// The filters: five facets, each option with its count over the whole atlas (the script
+// The filters: six facets, each option with its count over the whole atlas (the script
 // recounts them against the other facets as the reader filters).
 const has = (r, f, v) => (f === "owner" ? r.owners.includes(v) : r[f] === v);
 const FACETS = [
   { key: "list", label: "Status", opts: LIST_KEYS.map((k) => [k, LISTS[k].label]) },
   { key: "family", label: "What it measures", opts: FAM_KEYS.map((k) => [k, FAMILIES[k].label, FAMILIES[k].color]) },
-  { key: "orbit", label: "Orbit", opts: Object.entries(ORBIT_KINDS) },
+  { key: "orbit", label: "Orbit", opts: Object.entries(ORBIT_KINDS),
+    hint: "Sun-synchronous: passes over each place at about the same local time on every pass. Other low orbits: low, but not tied to the sun's time, like the space station's. Geostationary: stays over one spot on the equator. Farther out: a long, looping orbit, or a point far out towards the Sun." },
   { key: "owner", label: "Owner", opts: [...OWNER_GROUPS.map(([k, l]) => [k, l]), OTHER_OWNER] },
-  { key: "badge", label: "Data access", opts: Object.entries(BADGE_LABEL) },
+  { key: "badge", label: "Data access", opts: Object.entries(BADGE_LABEL),
+    hint: "With conditions: free, but with limits, such as an approved account, research use only, or no passing the data on. Each profile says which." },
+  { key: "model", label: "3D model", opts: Object.entries(MODEL_KINDS) },
 ].map((f) => ({ ...f, opts: f.opts.map(([k, label, color]) => ({ k, label, color, n: ROW.filter((r) => has(r, f.key, k)).length })).filter((o) => o.n) }));
-const ORBIT_SHORT = ORBIT_KINDS;
 const OWNER_SHORT = Object.fromEntries([...OWNER_GROUPS.map(([k, l]) => [k, l]), OTHER_OWNER]);
 
 // The launch timeline: one dot per entry, by year and by what it measures, stacked like a
-// histogram; operating dots filled, retired ones hollow, those not yet public dashed.
-const TL = { w: 1000, left: 172, right: 10, top: 6, bottom: 24, step: 7.4, r: 3 };
+// histogram (one column a year, so a stack's height is its count); operating dots filled,
+// retired ones hollow, those not yet public dashed. The row names sit in their own column,
+// which stays put while the dots scroll sideways on a narrow screen.
+const TL = { w: 1000, left: 172, right: 10, top: 8, bottom: 24, step: 7.4, r: 3 };
 const colW = (TL.w - TL.left - TL.right) / (Y1 - Y0 + 1);
 const cellsOf = (k) => {
   const m = new Map();
@@ -83,28 +93,26 @@ const cellsOf = (k) => {
   for (const arr of m.values()) arr.sort((a, b) => LIST_KEYS.indexOf(a.list) - LIST_KEYS.indexOf(b.list) || a.launched.localeCompare(b.launched));
   return m;
 };
-const COLS = (n) => (n > 6 ? 2 : 1);
 let tlY = TL.top;
 const TL_ROWS = FAM_KEYS.map((k) => {
   const cells = cellsOf(k);
-  const stack = Math.max(1, ...[...cells.values()].map((a) => Math.ceil(a.length / COLS(a.length))));
+  const stack = Math.max(1, ...[...cells.values()].map((a) => a.length));
   const h = Math.max(24, stack * TL.step + 10), y0 = tlY;
   tlY += h;
   const dots = [];
   for (const [year, arr] of cells) {
-    const xc = TL.left + (year - Y0 + 0.5) * colW, cols = COLS(arr.length);
-    arr.forEach((r, i) => {
-      const c = i % cols, row = Math.floor(i / cols);
-      dots.push({ ...r, cx: xc + (cols === 2 ? (c ? 3.5 : -3.5) : 0), cy: y0 + h - 6.5 - row * TL.step });
-    });
+    const xc = TL.left + (year - Y0 + 0.5) * colW;
+    arr.forEach((r, i) => dots.push({ ...r, cx: xc, cy: y0 + h - 6.5 - i * TL.step }));
   }
   return { k, label: FAMILIES[k].label, color: FAMILIES[k].color, y0, h, dots };
 });
 const TL_H = tlY + TL.bottom;
+const TL_X0 = TL.left - 8, TL_W = TL.w - TL_X0;
 const TL_TICKS = [];
 for (let y = Math.ceil(Y0 / 5) * 5; y <= Y1; y += 5) TL_TICKS.push({ y, x: TL.left + (y - Y0 + 0.5) * colW });
 // Keyboard order on the timeline: by launch date.
 const TL_ORDER = TL_ROWS.flatMap((r) => r.dots).sort((a, b) => a.launched.localeCompare(b.launched) || a.name.localeCompare(b.name)).map((d) => d.id);
+const TL_POS = Object.fromEntries(TL_ORDER.map((id, i) => [id, i + 1]));
 
 // ── the six demos: every figure from the manifest ──
 const G = DEMOS.demos.grid, GN = G.numbers;
@@ -114,70 +122,105 @@ const RA = DEMOS.demos.radar, RN = RA.numbers;
 const SW = DEMOS.demos.swath, SN = SW.numbers;
 const GE = DEMOS.demos.geostationary, HN = GE.numbers;
 const ndviBy = GN.by_class.value;
+// A UTC time on the clock of central Indonesia (WITA, UTC+8), where Bali, Lombok and Manado are.
+const WITA = (iso, who = "local time") => `${clockAt(iso, 8)} ${who} (WITA, UTC+8) on ${dayOf(new Date(Date.parse(iso) + 8 * 3600000).toISOString())}`;
+const N_BANDS_10M = G.bands.filter((b) => b.pixel_m === GN.pixel_m.value).length;
 const BLUE_SHARE = fractionWords(CM.B02.share_of_toa) ?? pct(CM.B02.share_of_toa);
 const SHADOW = LV.samples.find((s) => /shadow/.test(s.label));
 const ramp = (stops, key, max) => `linear-gradient(90deg, ${stops.map((s) => `rgb(${s.rgb.join(",")}) ${(s[key] / max) * 100}%`).join(", ")})`;
 const NDVI_STOPS = G.encoding.ndvi_colours, NDVI_MAX = NDVI_STOPS[NDVI_STOPS.length - 1].ndvi;
 const DIFF_STOPS = LV.encoding.difference_colours, DIFF_MAX = DIFF_STOPS[DIFF_STOPS.length - 1].difference;
 const MO_FIRST = MO.acquired_utc[0], MO_LAST = MO.acquired_utc[MO.acquired_utc.length - 1];
-const MO_DAYS = daysBetween(MO_FIRST, MO_LAST);
+const MO_DAYS = daysBetween(MO_FIRST.slice(0, 10), MO_LAST.slice(0, 10));
 const MO_FILLED = MN.filled_after_each_scene.value;
 const MO_BEST = Math.max(...MN.clear_share.value);
 const MO_SCENES = MO.scene.items.map((it, i) => ({ ...it, day: new Date(it.acquired_utc).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }), clear: MN.clear_share.value[i] }));
-const MO_BLOCK = GN.pixel_m.value;
-const R_BRIGHT = RN.linear_max.value / RN.linear_median.value;
+const ONE_TRACK_CHANCES = MN.scenes.value / 2;
 const R_K = Object.keys(RN.sea_spread_db.value).filter((k) => /^mean\d+$/.test(k)).map((k) => ({ k, n: +k.slice(4), v: RN.sea_spread_db.value[k] }));
+const R_KMAX = R_K[R_K.length - 1];
+// The sea and city medians as the page states them, and the gap between those two stated values.
+const R_SEA = +RN.sea_median_db.value.toFixed(1), R_CITY = +RN.city_median_db.value.toFixed(1);
+const R_GAP = R_CITY - R_SEA;
+const R_BRIGHT = RN.linear_max.value / RN.linear_median.value;
+const R_LESS = 1 - 10 ** (-RN.db_averaging_bias_mean7.value / 10);
+// The decibel picture's grey scale, read from the manifest's own description of it.
+const DBK = /black at (-?[\d.]+) dB, white at \+?(-?[\d.]+) dB/.exec(RA.encoding.db_pictures);
 const SW_COV = SW.scene.file_attributes.global;
 const SW_MIN = Math.round((Date.parse(SW_COV.time_coverage_end) - Date.parse(SW_COV.time_coverage_start)) / 60000);
-const SW_LATER = daysBetween(SW.acquired_utc, SW.scene.nadir_companion.acquired_utc);
+const SW_LATER = daysBetween(SW.acquired_utc.slice(0, 10), SW.scene.nadir_companion.acquired_utc.slice(0, 10));
 const SW_EDGE = SW.files.find((f) => /edge\.webp$/.test(f.file)), SW_GRID = SW.files.find((f) => /grid\.webp$/.test(f.file));
 const PLACES = HN.footprint_places.value;
-const TOBA = PLACES.find((p) => /Toba/.test(p.place)), COLOMBO = PLACES.find((p) => /Colombo/.test(p.place));
+const TOBA = PLACES.find((p) => /Toba/.test(p.place)), COLOMBO = PLACES.find((p) => /Colombo/.test(p.place)), WEH = PLACES.find((p) => /Weh/.test(p.place));
 const SLANT = +(/over_(\d+)deg/.exec(Object.keys(HN).find((k) => /^disk_share_view_over_\d+deg$/.test(k)) ?? "")?.[1] ?? NaN);
 const SLANT_SHARE = HN[`disk_share_view_over_${SLANT}deg`]?.value;
 const CLOSE = HN.closeups.value;
-const SEG = GE.scene.segments, SCAN_FROM = SEG[0].start_utc.slice(11, 16), SCAN_TO = SEG[SEG.length - 1].end_utc.slice(11, 16);
+const SCAN_FROM = GE.scene.segments[0].start_utc;
 const STRETCH_GRAD = `linear-gradient(90deg, ${STRETCH_RGB.map((c, i) => `rgb(${c.join(",")}) ${(i / (STRETCH_RGB.length - 1)) * 100}%`).join(", ")})`;
+const COP_TERMS = G.licence.url;
 
 // ── where these satellites turn up in our work: links only ──
-const caseRows = Object.entries(CASE).map(([k, c]) => ({ ...c,
-  sats: ORDER.filter((id) => SATELLITES[id].cases?.includes(k)).map((id) => SATELLITES[id].name) })).filter((r) => r.sats.length);
+// From every entry, retired ones too (a case may read an archive); where a case reaches the
+// data through a product made from them, the product is named.
+const caseRows = Object.entries(CASE).map(([k, c]) => {
+  const linked = E.filter((e) => (e.cases ?? []).includes(k));
+  const groups = new Map();
+  for (const e of linked) {
+    const via = e.cases_via?.[k] ?? "";
+    if (!groups.has(via)) groups.set(via, []);
+    groups.get(via).push(e.name);
+  }
+  const parts = [...groups.entries()].sort((a, b) => (a[0] ? 1 : 0) - (b[0] ? 1 : 0))
+    .map(([via, names]) => `${names.sort().join(" · ")}${via ? ` ${via}` : ""}`);
+  return { ...c, sats: parts };
+}).filter((r) => r.sats.length);
 
 // ── credits, exactly as the manifests give them ──
 const DEMO_LIST = DEMOS.order.map((k) => DEMOS.demos[k]);
-const MODEL_CREDITS = [...new Map(Object.values(MODELS.satellites).map((m) => [m.credit, m])).values()];
-const MODEL_LICENCES = [...new Map(Object.values(MODELS.satellites).map((m) => [m.licence_url, m])).values()];
+const MODEL_ENTRIES = Object.values(MODELS.satellites);
+const MODEL_CREDITS = [...new Set(MODEL_ENTRIES.map((m) => m.credit))].map((credit) => ({
+  credit: credit.replace(/^3D model:\s*/, ""), names: MODEL_ENTRIES.filter((m) => m.credit === credit).map((m) => m.name) }));
+const MODEL_LICENCES = [...new Map(MODEL_ENTRIES.map((m) => [m.licence_url, m])).values()];
 const COP_YEARS = [...new Set([G, LV, MO, RA].map((d) => (Array.isArray(d.acquired_utc) ? d.acquired_utc[0] : d.acquired_utc).slice(0, 4)))].join(", ");
+const SHORT_TITLE = { grid: "Pixels", levels: "Raw data", mosaic: "Stitching", radar: "Radar in decibels", swath: "Sweep to map", geostationary: "From far away" };
 
 // ── the page's glossary: shared definitions for the words it uses, and its own ──
+// The page's own definitions win: they are written for the sense the words have here.
 const OWN_TERMS = [
-  { term: "reflectance", plain: "The share of the sunlight falling on a surface that it sends back, from 0 (none) to 1 (all). A satellite's optical numbers become reflectance once their scale and offset are applied." },
-  { term: "band", plain: "One range of wavelengths that an instrument records on its own: blue, red or near-infrared light, say. Each band gives every pixel one number." },
-  { term: "near-infrared", plain: "Light just beyond red, invisible to the eye. Healthy leaves reflect it strongly, which is why it is used to map plants." },
-  { term: "false colour", plain: "A picture that shows light we cannot see, such as near-infrared, in a colour we can. In the usual false-colour picture, plants look red." },
-  { term: "top of the atmosphere", plain: "What the satellite records: sunlight reflected by the ground plus light scattered by the air and haze above it, before any correction." },
-  { term: "atmospheric correction", plain: "The step that estimates the light scattered by air and haze and takes it out, to give reflectance at the ground. It rests on an estimate of the haze, so it can be wrong." },
-  { term: "swath", plain: "The width of the strip of ground a satellite records on one pass. A wide swath sees a place more often, usually at coarser detail." },
-  { term: "nadir", plain: "The point on the ground directly below a satellite. Pixels are smallest there and grow towards the edges of the swath." },
-  { term: "bow-tie effect", plain: "At the edges of a scanning imager's swath, each sweep covers a wider strip than below the satellite, so neighbouring sweeps overlap, in a shape like a bow tie." },
-  { term: "full disk", plain: "The whole face of the Earth as a geostationary satellite sees it, from one edge to the other." },
-  { term: "limb", plain: "The edge of the Earth's disk as seen from a satellite. Near it, the ground is seen almost edge-on, so pixels stretch and the view passes through much more air." },
-  { term: "reprojection", plain: "Moving pixels from the instrument's own geometry onto a map grid. It cannot add detail: where pixels are larger than the map's cells, the same value is repeated." },
-  { term: "mosaic", plain: "A picture stitched together from several passes, each pixel taken from a pass that saw it clearly. Neighbouring pixels can come from different days." },
+  { term: "backscatter", plain: "How much of a radar pulse bounces back towards the satellite. Calm water sends little back; rough ground, trees and buildings send more." },
+  { term: "composite", plain: "Another word for a mosaic: one picture built from several passes over the same place. Composites built by different rules, such as the latest clear view or the middle value of all the clear views, give slightly different pictures." },
+  { term: "decibel (dB)", plain: "A scale that counts tenfold steps: ten times the power is 10 dB more, a hundred times is 20 dB more. Averaging decibel values gives a lower answer than averaging the power, so average first and convert to decibels after." },
+  { term: "γ⁰ (gamma nought)", plain: "The strength of the radar echo from a patch of ground, adjusted for the slope of the land so that a hillside can be compared with a plain. The Manado picture shows γ⁰." },
+  { term: "NOAA", plain: "The United States' ocean and atmosphere agency. It runs the country's weather satellites, such as NOAA-21 and GOES-19, and distributes Himawari's data." },
+  { term: "speckle", plain: "The grain in a radar picture: within one pixel, echoes from many small surfaces add up or cancel out at random, so neighbouring pixels differ even over the same surface. Averaging neighbouring pixels reduces it, at the cost of detail." },
+  { term: "standard deviation", plain: "The usual distance of values from their average: a measure of spread. On this page, how much neighbouring radar pixels differ over calm sea." },
+  { term: "terrain-corrected", plain: "Adjusted for the slope of the ground and the angle the radar looks from, so that values from different slopes, passes and places can be compared." },
+  { term: "VIIRS", plain: "An instrument on the Suomi NPP, NOAA-20 and NOAA-21 satellites that images the whole Earth every day in visible and infrared light, including city lights at night and the heat of fires." },
 ];
 const PROSE = PAGE_SRC.slice(PAGE_SRC.indexOf("\n---", 3));
 const gid = (t) => `g-${t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
-// The filter chips and group blurbs are rendered from data, so the reader meets their words too.
-const SHARED_TERMS = glossaryFor(PROSE, Object.values(ORBIT_KINDS), Object.values(FAMILIES).map((f) => f.blurb));
-const GL = [...OWN_TERMS.filter((o) => !SHARED_TERMS.some((g) => g.term.toLowerCase() === o.term)), ...SHARED_TERMS]
-  .map((g) => ({ ...g, id: gid(g.term) }));
+// Words a reader meets in the profiles and on the tiles, which the page builds from data: what
+// each satellite is and is for, and what its instruments are and measure.
+const PROFILE_TEXT = [...E.flatMap((e) => [typeLine(e), forLine(e), ...usesOf(e)]),
+  ...Object.values(INST.instruments).flatMap((i) => [i.type, i.measures, i.spectrum, i.ground, i.swath, i.revisit, i.infer])].filter(Boolean);
+// In instrument text a few words carry an engineering sense ("radiometric calibration", "antenna
+// gain", "pointing precision") that the shared definitions, written for model statistics, do not
+// mean; those come only from the page's own prose.
+const STATS_SENSE = new Set(["calibration", "gain", "precision", "recall", "sensitivity (analysis)", "coverage", "climatology"]);
+const SHARED_TERMS = [...new Map([
+  ...glossaryFor(PROSE, Object.values(ORBIT_KINDS), Object.values(FAMILIES).map((f) => f.blurb), FACETS.map((f) => f.hint ?? "")),
+  ...glossaryFor(PROFILE_TEXT).filter((g) => !STATS_SENSE.has(g.term)),
+].map((g) => [g.term, g])).values()];
+const OWN = new Set(OWN_TERMS.map((o) => o.term.toLowerCase()));
+const GL = [...OWN_TERMS, ...SHARED_TERMS.filter((g) => !OWN.has(g.term.toLowerCase()))]
+  .map((g) => ({ ...g, id: gid(g.term) }))
+  .sort((a, b) => a.term.localeCompare(b.term, "en", { sensitivity: "base" }));
 const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]));
 const term = (t) => TERM[t.toLowerCase()] ?? "#words";
 ---
 
 <Page
   title="The satellite atlas"
-  description={`${N_OP + N_RET} Earth-observing satellites and instruments whose data anyone can get free, at least in part, and ${N_UP} launched with data not yet public: what each carries, its orbit, its owner and how to get its data. Then six real scenes, from raw numbers to a picture, and where each step fails.`}
+  description={`${N} Earth-observing satellites and instruments: ${N_OP + N_RET} whose data are free to the public, at least in part, and ${N_UP} launched with data not yet public. What each carries, its orbit, its owner and how to get its data; then six real scenes, from raw numbers to a picture, and where each step fails.`}
   current="/learn/"
 >
   <section class="atlas" id="atlas" aria-label="The satellite atlas">
@@ -185,46 +228,60 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
       <p class="crumbs"><a href="/learn/">Learn</a> <span aria-hidden="true">/</span> The satellite atlas</p>
       <h1>The satellite atlas</h1>
       <p class="standfirst">
-        {fmt(N_OP + N_RET)} Earth-observing satellites and instruments whose data anyone can get free,
-        at least in part: {N_OP} working now and {N_RET} no longer sending data. Another {N_UP} are
-        launched, with data not yet public. Pick one to see what it carries, where it flies, who
-        owns it and how to get its data.
+        This atlas holds {N} Earth-observing satellites and instruments: {N_OP + N_RET} whose data are
+        free to the public, at least in part (some only with registration or conditions), and {N_UP}
+        launched with data not yet public.
+        Their data feed weather forecasts, maps of fires, floods and crops, and the studies on this site.
+        Pick one to see what it carries, where it flies, who owns it and how to get its data.
+        <a href="#signal">Below the atlas, six real scenes</a> show how a picture is made from a
+        satellite's raw numbers.
+        Each step ends with what it cannot fix.
       </p>
       <ul class="kpis" aria-label="The atlas in numbers">
-        <li><b>{N}</b><span>satellites and instruments</span></li>
+        <li><b>{N}</b><span>satellites and instruments; an instrument on another spacecraft gets its own entry</span></li>
         <li><b>{N_INST}</b><span>instruments described, from {fmt(N_SRC)} sources</span></li>
-        <li><b>{N_MODEL}</b><span>with a 3D model</span></li>
-        <li><b>{Y0}–{Y1}</b><span>launch years, from {andList(OLDEST)}</span></li>
+        <li><button type="button" class="kpi-btn" id="kpi-3d" aria-describedby="kpi-3d-t"><b>{N_OWN}</b><span id="kpi-3d-t">in 3D, plus {N_STAND} shown by a labelled stand-in</span></button></li>
+        <li><b>{Y0}–{Y1}</b><span>launch years; the oldest is {andList(OLDEST)}</span></li>
       </ul>
     </header>
 
     <figure class="tl" id="tl">
       <figcaption class="tl-cap">
-        <span>Launched, year by year</span>
+        <span class="tl-title">Launched, year by year</span>
+        <span class="tl-hint">One dot per satellite. Point at or tap a dot to see which it is; click it, tap it again or press Enter to open it.<span class="tl-swipe"> Swipe the chart sideways for earlier years.</span></span>
         <span class="tl-key" aria-hidden="true"><i class="k-op"></i>operating <i class="k-up"></i>data not yet public <i class="k-ret"></i>no longer sending data</span>
       </figcaption>
-      <div class="tl-scroll">
-        <svg class="tl-svg" viewBox={`0 0 ${TL.w} ${TL_H}`} role="listbox" tabindex="0" aria-label={`Launch timeline, ${Y0} to ${Y1}: use the arrow keys to move from one satellite to the next and Enter to open it`}
-          data-order={JSON.stringify(TL_ORDER)}>
-          {TL_ROWS.map((r) => (
-            <g class="tl-row" data-fam={r.k}>
-              <line x1={TL.left - 6} x2={TL.w - TL.right} y1={r.y0 + r.h - 2} y2={r.y0 + r.h - 2} class="tl-base" />
-              <circle cx="8" cy={r.y0 + r.h - 10} r="4" fill={r.color} aria-hidden="true" />
-              <text x="18" y={r.y0 + r.h - 6} class="tl-lab">{r.label}</text>
-              {r.dots.map((d) => (
-                <circle id={`tl-${d.id}`} role="option" aria-selected="false" aria-label={`${d.name}, launched ${d.year}, ${LISTS[d.list].short.toLowerCase()}`}
-                  class={`tl-dot is-${d.list}`} data-id={d.id} cx={d.cx.toFixed(1)} cy={d.cy.toFixed(1)} r={TL.r}
-                  style={`--c:${r.color}`} />
-              ))}
-            </g>
-          ))}
-          {TL_TICKS.map((t) => (
-            <g aria-hidden="true">
-              <line x1={t.x} x2={t.x} y1={TL.top} y2={TL_H - TL.bottom + 4} class="tl-tick" />
-              <text x={t.x} y={TL_H - 8} text-anchor="middle" class="tl-year">{t.y}</text>
-            </g>
-          ))}
-        </svg>
+      <div class="tl-frame">
+      <div class="tl-scroll" id="tl-scroll">
+        <div class="tl-inner">
+          <span class="tl-pad" aria-hidden="true"></span>
+          <svg class="tl-svg" viewBox={`${TL_X0} 0 ${TL_W} ${TL_H}`} role="listbox" tabindex="0"
+            aria-label={`Launch timeline, ${Y0} to ${Y1}: the arrow keys move from one satellite to the next in order of launch, and Enter opens it`}
+            data-order={JSON.stringify(TL_ORDER)}>
+            {TL_TICKS.map((t) => (
+              <g aria-hidden="true">
+                <line x1={t.x} x2={t.x} y1={TL.top} y2={TL_H - TL.bottom + 4} class="tl-tick" />
+                <text x={t.x} y={TL_H - 8} text-anchor="middle" class="tl-year">{t.y}</text>
+              </g>
+            ))}
+            {TL_ROWS.map((r) => (
+              <g class="tl-row" data-fam={r.k} role="group" aria-label={r.label}>
+                <line x1={TL.left - 6} x2={TL.w - TL.right} y1={r.y0 + r.h - 2} y2={r.y0 + r.h - 2} class="tl-base" aria-hidden="true" />
+                {r.dots.map((d) => (
+                  <circle id={`tl-${d.id}`} role="option" aria-selected="false" aria-posinset={TL_POS[d.id]} aria-setsize={N}
+                    aria-label={`${d.name}: ${r.label.toLowerCase()}, launched ${d.year}, ${LISTS[d.list].short.toLowerCase()}`}
+                    class={`tl-dot is-${d.list}`} data-id={d.id} cx={d.cx.toFixed(1)} cy={d.cy.toFixed(1)} r={TL.r}
+                    style={`--c:${r.color};--i:${d.year - Y0}`} />
+                ))}
+              </g>
+            ))}
+          </svg>
+        </div>
+      </div>
+      {/* The row names lie over the scrolling dots, so they stay in view when the dots scroll sideways. */}
+      <ul class="tl-labels" id="tl-labels" aria-hidden="true">
+        {TL_ROWS.map((r) => <li style={`--y:${((r.y0 + r.h - 9) / TL_H).toFixed(4)}`}><i style={`background:${r.color}`}></i>{r.label}</li>)}
+      </ul>
       </div>
       <div class="tl-tip" id="tl-tip" hidden></div>
       <p class="vh" id="tl-live" aria-live="polite"></p>
@@ -240,7 +297,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
         <details class="f-more" id="f-more" open>
           <summary>Filters</summary>
           {FACETS.map((f) => (
-            <fieldset class="facet">
+            <fieldset class="facet" data-facet={f.key}>
               <legend>{f.label}</legend>
               <div class="chips">
                 {f.opts.map((o) => (
@@ -249,9 +306,10 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
                   </button>
                 ))}
               </div>
+              {f.hint && <p class="f-hint">{f.hint}</p>}
             </fieldset>
           ))}
-          <p class="f-note">Within a group, a satellite matching any chosen option is shown; across groups, it must match each. Search matches whole words, so “fire” finds satellites used for fires.</p>
+          <p class="f-note">Pick several options in one group to see any of them (Radar or Laser). Pick options in different groups to narrow down (Radar and Japan). Search finds whole words: “fire” finds satellites used for fires.</p>
         </details>
         <button type="button" class="f-clear" id="f-clear" hidden>Clear filters and search</button>
       </div>
@@ -263,15 +321,18 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
             <p class="wg-blurb">{g.blurb}</p>
             <ul class="tiles">
               {g.rows.map((r) => (
-                <li data-id={r.id} data-family={r.family} data-list={r.list} data-orbit={r.orbit} data-owner={r.owners.join(" ")} data-badge={r.badge}>
+                <li data-id={r.id} data-family={r.family} data-list={r.list} data-orbit={r.orbit} data-owner={r.owners.join(" ")} data-badge={r.badge} data-model={r.model}>
                   <button type="button" class="tile" data-open={r.id} style={`--c:${g.color}`}>
-                    <span class="t-top"><span class="t-name">{r.name}</span>{r.model && <span class="t-3d">3D<span class="vh"> model</span></span>}</span>
+                    <span class="t-top"><span class="t-name">{r.name}</span>
+                      {r.model === "own" && <span class="t-3d">3D<span class="vh"> model</span></span>}
+                      {r.model === "stand" && <span class="t-3d is-stand">3D stand-in<span class="vh">: the model shows another spacecraft</span></span>}
+                    </span>
                     <span class="t-type">{r.type}</span>
                     <span class="t-meta">
                       <span class={`t-list is-${r.list}`}>{r.list === "retired" && r.stopped ? `Data stopped ${r.stopped}` : LISTS[r.list].short}</span>
-                      <span class="t-sep" aria-hidden="true">·</span><span class="t-own">{r.lead}</span>
+                      <span class="t-sep" aria-hidden="true">·</span><span class="t-own" title={r.lead}>{r.lead}</span>
                     </span>
-                    <span class="t-orb">{ORBIT_SHORT[r.orbit]}</span>
+                    <span class="t-orb">{ORBIT_TAG[r.orbit]}{r.drifting ? ", drifting" : ""}</span>
                   </button>
                 </li>
               ))}
@@ -291,6 +352,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
       <button type="button" class="pf-nav" data-nav="1" aria-label="Next satellite">Next ›</button>
       <button type="button" class="pf-x" id="pf-close">Close</button>
     </div>
+    <p class="vh" id="pf-live" aria-live="polite"></p>
     <header class="pf-head">
       <div id="pf-kick"></div>
       <h2 id="pf-name"></h2>
@@ -299,34 +361,36 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   </dialog>
 
   <section class="lesson-intro" id="signal">
-    <p class="eyebrow">From signal to picture</p>
+    <h2 class="eyebrow">From signal to picture</h2>
     <p class="lead">
       A satellite sends down numbers, not pictures. Six real scenes, each from an open archive,
       show the steps that turn those numbers into something you can use, and what each step
-      changes. Every picture below can be read pixel by pixel.
+      changes. In the first four, and on the sixth one's disk, you can read any pixel: point at it,
+      tap it, or give the picture focus and use the arrow keys.
     </p>
   </section>
 
   <section class="sec wide demo" id="demo-grid" data-demo="grid">
-    <div class="rail">1 · Pixels<span>a grid of numbers</span></div>
+    <div class="rail">1 · {SHORT_TITLE.grid}<span>a grid of numbers</span></div>
     <div class="col">
-      <h2>A picture is a grid of numbers: this square of Bali holds {fmt(GN.numbers_in_crop.value)} of them</h2>
+      <h2>A picture is a grid of numbers: this square of Bali holds {fmt(GN.numbers_in_crop.value)} of them, {words(N_BANDS_10M)} for every pixel</h2>
       <p class="note">
-        This is {G.place.name}, recorded by {G.satellite} at {G.acquired_local}. The square is
+        This is {G.place.name}, recorded by {G.satellite} at {WITA(G.acquired_utc, "Bali time")}. The square is
         {fmt(GN.crop_km.value, 2)} km across: {GN.pixels_across.value} pixels each way, each covering
         {GN.pixel_m.value} m by {GN.pixel_m.value} m of ground. A grid like this is a
-        <a class="term" href={term("raster")}>raster</a>. Every pixel holds four numbers, one for each
-        <a class="term" href={term("band")}>band</a>: the <a class="term" href={term("reflectance")}>reflectance</a> of
-        the ground in blue, green, red and <a class="term" href={term("near-infrared")}>near-infrared</a> light. A
-        colour picture is only a choice of which three numbers to show as red, green and blue.
+        <a class="term" href={term("raster")}>raster</a>. Every pixel holds {words(N_BANDS_10M)} numbers, one for each
+        <a class="term" href={term("band")}>band</a> the satellite records at {GN.pixel_m.value} m: the
+        <a class="term" href={term("reflectance")}>reflectance</a> of the ground in blue, green, red and
+        <a class="term" href={term("near-infrared")}>near-infrared</a> light. A colour picture is only a choice of
+        which three numbers to show as red, green and blue.
       </p>
       <p class="note">
         Plants reflect near-infrared light strongly. Show it as red, in
         <a class="term" href={term("false colour")}>false colour</a>, and plants turn red. The vegetation index
         (<a class="term" href={term("NDVI")}>NDVI</a>) compares the two: near-infrared minus red, divided by
-        their sum. On this square its median is {sgn(ndviBy.vegetation.ndvi_median, 2)} where the ground is
-        classed as plants, {sgn(ndviBy["not vegetated (bare)"].ndvi_median, 2)} on bare ground and
-        {sgn(ndviBy.water.ndvi_median, 2)} on the lake.
+        their sum. On this square its median is {sgn(ndviBy.vegetation.ndvi_median, 2)} where ESA's own
+        classification of the scene marks plants, {sgn(ndviBy["not vegetated (bare)"].ndvi_median, 2)} on bare
+        ground and {sgn(ndviBy.water.ndvi_median, 2)} on the lake.
       </p>
       <div class="dm" data-demo-root>
         <div class="dm-ctl">
@@ -341,9 +405,10 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
             <div class="frame px" data-frame tabindex="0" role="img" aria-label="The square of Bali; with focus, the arrow keys move the cursor and the readout beside it gives that pixel's numbers">
               <img data-pic width="512" height="512" alt="" />
               <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+              <p class="dm-chip" data-chip aria-hidden="true"></p>
             </div>
             <figcaption>
-              <span class="ndvi-key"><span>Vegetation index</span><i style={`background:${ramp(NDVI_STOPS, "ndvi", NDVI_MAX)}`}></i><span>0 to {fmt(NDVI_MAX, 1)}</span></span>
+              <span class="ndvi-key" data-key="ndvi" hidden><span>Vegetation index</span><i style={`background:${ramp(NDVI_STOPS, "ndvi", NDVI_MAX)}`}></i><span>0 to {fmt(NDVI_MAX, 1)}</span></span>
               Point at the picture or tap it; or give it focus and use the arrow keys (Shift moves ten pixels). {G.credit}
             </figcaption>
           </figure>
@@ -361,16 +426,17 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   </section>
 
   <section class="sec wide demo" id="demo-levels" data-demo="levels">
-    <div class="rail">2 · Raw data<span>not a photograph</span></div>
+    <div class="rail">2 · {SHORT_TITLE.levels}<span>not a photograph</span></div>
     <div class="col">
-      <h2>What arrives is not a photograph: over this square, {BLUE_SHARE} of the blue light the satellite records comes from the air</h2>
+      <h2>What arrives is not a photograph: over this square, the correction for the air takes away {BLUE_SHARE} of the blue light the satellite records</h2>
       <p class="note">
         The satellite records the light that reaches it, at the
         <a class="term" href={term("top of the atmosphere")}>top of the atmosphere</a>. Air and haze scatter
         sunlight back up before it reaches the ground, mostly blue light, so the picture as recorded
         looks pale and bluish. <a class="term" href={term("atmospheric correction")}>Atmospheric correction</a>
-        estimates that light and takes it out, to give reflectance at the surface. The same square of Bali,
-        from the same pass, as recorded (the product called Level-1C) and corrected (Level-2A).
+        estimates that light and takes it out, to give reflectance at the surface. Here is the same square of
+        Bali, from the same pass (one flight over Bali), as recorded (the product called Level-1C) and
+        corrected (Level-2A).
       </p>
       <p class="note">
         Both products arrive as whole numbers. To turn one into reflectance, subtract
@@ -386,9 +452,9 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
           <div class="seg" role="radiogroup" aria-label="Show" data-k="view">
             <button type="button" role="radio" aria-checked="true" data-v="toa">As recorded</button>
             <button type="button" role="radio" aria-checked="false" data-v="surface">At the surface</button>
-            <button type="button" role="radio" aria-checked="false" data-v="diff">What was taken out, blue</button>
+            <button type="button" role="radio" aria-checked="false" data-v="diff">Blue light taken out</button>
           </div>
-          <div class="seg" role="radiogroup" aria-label="Sample pixel" data-k="sample">
+          <div class="seg seg-scroll" role="radiogroup" aria-label="Sample pixel" data-k="sample">
             {LV.samples.map((s, i) => <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-v={i}>{i + 1} <span>{s.label}</span></button>)}
           </div>
         </div>
@@ -397,10 +463,11 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
             <div class="frame" data-frame tabindex="0" role="img" aria-label="The square of Bali as recorded or corrected, with six numbered sample pixels; with focus, the arrow keys move the cursor">
               <img data-pic width="512" height="512" alt="" />
               <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+              <p class="dm-chip" data-chip aria-hidden="true"></p>
             </div>
             <figcaption>
-              <span class="ndvi-key"><span>Taken out of blue</span><i style={`background:${ramp(DIFF_STOPS, "difference", DIFF_MAX)}`}></i><span>0 to {fmt(DIFF_MAX, 2)}</span></span>
-              The numbered rings are six sample pixels, picked by rule from the scene's own classes. {LV.credit}
+              <span class="ndvi-key" data-key="diff" hidden><span>Taken out of blue</span><i style={`background:${ramp(DIFF_STOPS, "difference", DIFF_MAX)}`}></i><span>0 to {fmt(DIFF_MAX, 2)}</span></span>
+              The numbered rings mark six sample pixels, one for each kind of ground in the scene: {andList(LV.samples.map((s) => s.label))}. {LV.credit}
             </figcaption>
           </figure>
           <div class="dm-read">
@@ -417,22 +484,23 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   </section>
 
   <section class="sec wide demo" id="demo-mosaic" data-demo="mosaic">
-    <div class="rail">3 · Stitching<span>passes into a mosaic</span></div>
+    <div class="rail">3 · {SHORT_TITLE.mosaic}<span>passes into a mosaic</span></div>
     <div class="col">
-      <h2>Stitching: {MN.scenes.value} passes in {MO_DAYS} days still leave {pct(MN.never_clear_share.value, 1)} of this area never seen clear</h2>
+      <h2>Even {words(MN.scenes.value)} passes in {MO_DAYS} days leave {pct(MN.never_clear_share.value, 1)} of this part of Bali never seen clear of cloud</h2>
       <p class="note">
-        {MO.place.name}: {fmt(MN.crop_km.value, 2)} km across, from {dayOf(MO_FIRST)} to {dayOf(MO_LAST)}.
-        Two neighbouring orbit tracks overlap here, so each pass covers only part of the area, and cloud
-        hides much of what it does cover: no single pass shows more than {pct(MO_BEST)} of it clear.
+        {MO.place.name}: {fmt(MN.crop_km.value, 2)} km across, from {dayOf(MO_FIRST)} to {dayOf(MO_LAST)}. The area sits
+        where the strips of two neighbouring orbits overlap, so each pass covers only part of it, and cloud hides much
+        of what it does cover: no single pass shows more than {pct(MO_BEST)} of it clear. A pixel counts as clear when
+        the cloud mask that comes with each picture (ESA's own map of cloud and cloud shadow) says so; here the mask is
+        widened by {MN.cloud_buffer_m.value} m to catch cloud edges.
       </p>
       <p class="note">
         A <a class="term" href={term("mosaic")}>mosaic</a>, or <a class="term" href={term("composite")}>composite</a>,
-        fills each pixel from a pass that saw it clearly. Add the passes one at a time: here each pixel takes
-        its latest clear view. After the first pass {pct(MO_FILLED[0], 1)} of the area has been seen clear;
-        after all {MN.scenes.value}, {pct(MO_FILLED[MO_FILLED.length - 1], 1)}. Taking the median of each
-        pixel's clear views instead of the latest changes its reflectance by
-        {fmt(MN.latest_vs_median_mean_abs_diff.value, 3)} on average, where at least two passes were clear.
-        Each pixel here averages the {GN.pixel_m.value} m pixels of an {MN.pixel_m.value} m block.
+        fills each pixel from a pass that saw it clearly. Here each pixel takes its latest clear view. Use the slider to
+        add the passes one at a time: after the first, {pct(MO_FILLED[0], 1)} of the area has been seen clear; after
+        all {words(MN.scenes.value)}, {pct(MO_FILLED[MO_FILLED.length - 1], 1)}. Taking the middle value of each pixel's
+        clear views instead of the latest changes its reflectance by {fmt(MN.latest_vs_median_mean_abs_diff.value, 3)}
+        on average, where at least two passes were clear.
       </p>
       <div class="dm" data-demo-root>
         <div class="dm-ctl">
@@ -459,13 +527,15 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
             <div class="frame" data-frame tabindex="0" role="img" aria-label="The mosaic so far; with focus, the arrow keys move the cursor and the readout says which pass that pixel came from">
               <canvas data-canvas width="512" height="512"></canvas>
               <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+              <p class="dm-chip" data-chip aria-hidden="true"></p>
             </div>
             <figcaption>
               <span class="mo-key">
-                <span><i style="background:rgb(46,52,50)"></i>dimmed: under cloud on every pass so far</span>
+                <span class="mo-dates" data-key="dates" hidden>{MO_SCENES.map((s, i) => <span><i style={`background:rgb(${DATE_RGB[i].join(",")})`}></i>{s.day}</span>)}</span>
+                <span><i class="k-cloud" style={STILL_CLOUDY_KEY}></i>hatched: under cloud on every pass so far</span>
                 <span><i style="background:#000;border:1px solid var(--grid)"></i>black: no pass so far covered it</span>
               </span>
-              {MO.credit}
+              Each pixel here averages the {GN.pixel_m.value} m pixels of an {MN.pixel_m.value} m block. {MO.credit}
             </figcaption>
           </figure>
           <div class="dm-read">
@@ -482,50 +552,63 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   </section>
 
   <section class="sec wide demo" id="demo-radar" data-demo="radar">
-    <div class="rail">4 · Radar<span>in decibels</span></div>
+    <div class="rail">4 · {SHORT_TITLE.radar}<span>speckle and scale</span></div>
     <div class="col">
-      <h2>Radar in decibels: the city sends back {fmt(RN.city_over_sea.value)} times as much echo as the sea, a difference of {fmt(RN.city_minus_sea_db.value, 1)} dB</h2>
+      <h2>The city sends back {fmt(RN.city_over_sea.value)} times as much radar echo as the sea; in decibels, that is {fmt(R_GAP, 1)} dB more</h2>
       <p class="note">
-        This is {RA.place.name}, recorded by {RA.satellite} at {RA.acquired_local}. Radar brings its own
-        signal, so it needs no daylight. Each pixel says how much of the radar's pulse came back from
-        {RN.pixel_m.value} m by {RN.pixel_m.value} m of ground, its brightness
-        <a class="term" href={term("terrain-corrected")}>terrain-corrected</a>
-        (<a class="term" href={term("γ⁰ (gamma nought)")}>γ⁰</a>). Calm water reflects the pulse away, like a
-        mirror, so the bay is dark: its median is {sgn(RN.sea_median_db.value)} dB. Walls and roofs send it
-        back towards the satellite, so the city is bright: {sgn(RN.city_median_db.value)} dB.
+        This is {RA.place.name}, recorded by {RA.satellite} at {WITA(RA.acquired_utc)}. Radar brings its own
+        signal, so it needs no daylight. Each pixel gives the strength of the echo (its echo power) from
+        {RN.pixel_m.value} m by {RN.pixel_m.value} m of ground, adjusted for the slope of the land
+        (<a class="term" href={term("terrain-corrected")}>terrain-corrected</a>; radar specialists call this
+        <a class="term" href={term("γ⁰ (gamma nought)")}>γ⁰</a>). Calm water reflects the pulse away, like a mirror, so
+        the bay is dark: its median is {sgn(R_SEA)} dB. Walls and roofs send it back towards the satellite, so the
+        city is bright: {sgn(R_CITY)} dB.
       </p>
       <p class="note">
         The range is huge: the brightest pixel is {fmt(R_BRIGHT)} times the median one. Drawn as it is,
-        with white at the brightest pixel, {pct(RN.share_black_in_linear.value)} of the pixels come out
-        pure black. <a class="term" href={term("decibel (dB)")}>Decibels</a> compress the range: dB = 10 × log₁₀(power),
-        so every tenfold step in power is a step of 10 dB, and sea and city fit on one scale.
+        with white at the brightest pixel, {pct(RN.share_black_in_linear.value)} of the pixels come out pure
+        black. <a class="term" href={term("decibel (dB)")}>Decibels</a> count tenfold steps: ten times the power is
+        10 dB more, a hundred times is 20 dB more (dB = 10 × log₁₀ of the power). On that scale, sea and city fit
+        in one picture.
       </p>
       <p class="note">
         The grain is <a class="term" href={term("speckle")}>speckle</a>: within one pixel, echoes from many small
         surfaces add up or cancel out at random. Over the calm sea, where the surface is much the same
-        everywhere, pixels still differ by {fmt(RN.sea_spread_db.value.none, 2)} dB (one standard deviation).
-        {R_K.map((r, i) => <>{i === 0 ? "Averaging " : ", and "}{r.n} × {r.n} pixels {i === 0 ? "brings that to " : "to "}{fmt(r.v, 2)} dB</>)}, at the cost of detail.
+        everywhere, pixels still differ by {fmt(RN.sea_spread_db.value.none, 2)} dB
+        (<a class="term" href={term("standard deviation")}>one standard deviation</a>).
+        {R_K.map((r, i) => <>{i === 0 ? "Averaging " : ", and "}{r.n} × {r.n} pixels {i === 0 ? "brings that to " : "to "}{fmt(r.v, 2)} dB</>)}, at
+        the cost of detail. The page averages the echo power of the pixels first and turns the result into
+        decibels after, which is the right order.
       </p>
       <div class="dm" data-demo-root>
         <div class="dm-ctl">
           <div class="seg" role="radiogroup" aria-label="Scale" data-k="scale">
-            <button type="button" role="radio" aria-checked="false" data-v="lin">Power, white at the brightest</button>
-            <button type="button" role="radio" aria-checked="false" data-v="lin99">Power, white at the 99th percentile</button>
-            <button type="button" role="radio" aria-checked="true" data-v="db">Decibels</button>
+            <button type="button" role="radio" aria-checked="false" data-v="lin">As measured, brightest pixel white</button>
+            <button type="button" role="radio" aria-checked="false" data-v="lin99">As measured, brightest 1% white</button>
+            <button type="button" role="radio" aria-checked="true" data-v="db">In decibels</button>
           </div>
-          <div class="seg" role="radiogroup" aria-label="Average neighbouring pixels" data-k="filter">
-            <button type="button" role="radio" aria-checked="true" data-v="none">No averaging</button>
-            {R_K.map((r) => <button type="button" role="radio" aria-checked="false" data-v={r.k}>{r.n} × {r.n}</button>)}
+          <div class="ctl-row">
+            <span class="ctl-l" id="avg-l">Average over</span>
+            <div class="seg" role="radiogroup" aria-labelledby="avg-l" data-k="filter">
+              <button type="button" role="radio" aria-checked="true" data-v="none">One pixel</button>
+              {R_K.map((r) => <button type="button" role="radio" aria-checked="false" data-v={r.k}>{r.n} × {r.n} pixels</button>)}
+            </div>
           </div>
-          <p class="dm-hint" data-filter-note hidden>The averaging applies to the decibel picture.</p>
+          <p class="dm-hint" data-filter-note hidden>The averaging shows on the decibel picture: the page averages the echo power first, then turns it into decibels.</p>
         </div>
         <div class="dm-body">
           <figure class="dm-fig">
             <div class="frame" data-frame tabindex="0" role="img" aria-label="Radar picture of Manado and its bay, with the sea and city boxes whose medians the text quotes; with focus, the arrow keys move the cursor">
               <img data-pic width="512" height="512" alt="" />
               <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+              <p class="dm-chip" data-chip aria-hidden="true"></p>
             </div>
-            <figcaption>The dashed boxes are the sea and city areas whose medians the text gives. {RA.credit}</figcaption>
+            <figcaption>
+              {DBK && <span class="ndvi-key" data-scale-key="db"><span>Decibels</span><i style="background:linear-gradient(90deg,#000,#fff)"></i><span>{sgn(+DBK[1], 0)} to +{fmt(+DBK[2])} dB</span></span>}
+              <span class="ndvi-key" data-scale-key="lin" hidden>White: the brightest pixel</span>
+              <span class="ndvi-key" data-scale-key="lin99" hidden>White: the brightest 1% of pixels, which all show as white</span>
+              The dashed boxes are the sea and city areas whose medians the text gives. {RA.credit}
+            </figcaption>
           </figure>
           <div class="dm-read">
             <p class="dm-k">The pixel under the cursor</p>
@@ -539,19 +622,19 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   </section>
 
   <section class="sec wide demo" id="demo-swath" data-demo="swath">
-    <div class="rail">5 · Swath to grid<span>scan geometry</span></div>
+    <div class="rail">5 · {SHORT_TITLE.swath}<span>pixels at the edge</span></div>
     <div class="col">
-      <h2>Swath to grid: at the edge of its swath, one VIIRS pixel covers {fmt(SN.edge_over_nadir_area.value, 1)} times the ground of one below the satellite</h2>
+      <h2>At the edge of its sweep, a weather satellite's pixel covers {fmt(SN.edge_over_nadir_area.value, 1)} times the ground of one straight below</h2>
       <p class="note">
-        {SW.instrument.split(",")[0]} on {SW.satellite} sweeps from side to side as the satellite flies,
-        {fmt(SN.scan_ground_length_km.value)} km of ground in each sweep, so its
-        <a class="term" href={term("swath")}>swath</a> is that wide. This pass{SW_MIN && <>, {SW_MIN} minutes of data,</>} holds
-        {SN.scans.value} sweeps, recorded at {SW.acquired_local}; {SW.place.name} lie at its eastern edge.
-        Straight below the satellite, at <a class="term" href={term("nadir")}>nadir</a>, a pixel is
-        {fmt(SN.along_scan_nadir_km.value, 2)} km wide. Towards the edge the instrument looks at the ground
-        at a slant, {fmt(SN.sensor_zenith_edge_deg.value, 1)}° from straight down, and each pixel stretches:
-        {fmt(SN.along_scan_edge_km.value, 2)} km along the sweep and {fmt(SN.along_track_edge_km.value, 2)} km
-        along the track.
+        {SW.instrument.split(",")[0]}, the imager on {SW.satellite}, sweeps from side to side as the satellite flies; in this
+        pass each sweep covered {fmt(SN.scan_ground_length_km.value)} km of ground, the width of its
+        <a class="term" href={term("swath")}>swath</a>. The pass holds {SW_MIN} minutes of data, {SN.scans.value} sweeps,
+        recorded from {WITA(SW.acquired_utc)}; {SW.place.name} lie at its eastern edge. Straight below the satellite, at
+        <a class="term" href={term("nadir")}>nadir</a>, a pixel is {fmt(SN.along_scan_nadir_km.value, 2)} km across the
+        sweep and {fmt(SN.along_track_nadir_km.value, 2)} km in the direction the satellite flies (along its track).
+        Towards the edge the instrument looks at the ground at a slant, {fmt(SN.sensor_zenith_edge_deg.value, 1)}° from
+        straight down, and each pixel stretches to {fmt(SN.along_scan_edge_km.value, 2)} by
+        {fmt(SN.along_track_edge_km.value, 2)} km.
       </p>
       <p class="note">
         Neighbouring sweeps then overlap at the edges, the
@@ -569,7 +652,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
             <button type="button" role="radio" aria-checked="true" data-v="whole">The whole pass</button>
             <button type="button" role="radio" aria-checked="false" data-v="edge">The edge, as recorded</button>
             <button type="button" role="radio" aria-checked="false" data-v="grid">The edge, on a map</button>
-            <button type="button" role="radio" aria-checked="false" data-v="nadir">The same islands near nadir, {SW_LATER} days later</button>
+            <button type="button" role="radio" aria-checked="false" data-v="nadir">The same islands {SW_LATER} days later, straight below the satellite</button>
           </div>
         </div>
         <div class="dm-body">
@@ -582,20 +665,25 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
               <span data-cap="whole">The whole pass as recorded, turned so north is roughly up. The yellow box is the edge close-up.</span>
               <span data-cap="edge" hidden>The eastern edge, one recorded pixel per picture pixel ({SW_EDGE.size_px[0]} × {SW_EDGE.size_px[1]}). The islands look squeezed from side to side because each pixel there covers more ground across the sweep; the black lines are the deleted rows.</span>
               <span data-cap="grid" hidden>The same ground on a {fmt(SW.crop.map_grid.pixel_m)} m map grid ({SW_GRID.size_px[0]} × {SW_GRID.size_px[1]} cells): the islands have their true shape, and nothing is sharper.</span>
-              <span data-cap="nadir" hidden>The same islands {SW_LATER} days later, near nadir, where pixels are smallest: the detail the edge cannot show.</span>
-              {SW.credit}
+              <span data-cap="nadir" hidden>The same islands {SW_LATER} days later, straight below the satellite, where pixels are smallest: the detail the edge cannot show.</span>
+              From NASA's LAADS archive.
             </figcaption>
           </figure>
           <div class="dm-read">
             <p class="dm-k">The size of one pixel on the ground</p>
             <label class="range"><span>Position across the sweep</span><input type="range" min="0" max="1" step="1" value="0" data-k="sample" /></label>
+            <div class="jumps" role="group" aria-label="Jump to">
+              <button type="button" data-jump="0">One edge</button>
+              <button type="button" data-jump="mid">Below the satellite</button>
+              <button type="button" data-jump="end">The other edge</button>
+            </div>
             <div data-read></div>
             <div class="footprint" data-footprint></div>
           </div>
         </div>
         <figure class="dm-chart">
           <div data-chart></div>
-          <figcaption><span class="key-l1"></span>along the sweep <span class="key-l2"></span>along the track. The steps are where the instrument changes how many detector samples it adds into one pixel.</figcaption>
+          <figcaption><span class="key-l1"></span>across the sweep <span class="key-l2"></span>along the track (the direction it flies). The jumps are where the instrument changes how many raw readings it merges into each pixel: more near the middle and fewer towards the edges, which keeps the pixels from growing as fast as they otherwise would.</figcaption>
         </figure>
         <p class="dm-status" data-status hidden></p>
         <p class="vh" aria-live="polite" data-live></p>
@@ -604,9 +692,9 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   </section>
 
   <section class="sec wide demo" id="demo-geostationary" data-demo="geostationary">
-    <div class="rail">6 · Geostationary<span>disk to map</span></div>
+    <div class="rail">6 · {SHORT_TITLE.geostationary}<span>the disk on a map</span></div>
     <div class="col">
-      <h2>Geostationary to map: over Indonesia a Himawari pixel stretches at most {fmt(HN.indonesia_max_stretch.value, 2)} times; towards the edge of the disk, far more</h2>
+      <h2>Seen from a satellite fixed above the equator, a pixel over Indonesia stretches at most {fmt(HN.indonesia_max_stretch.value, 2)} times; near the Earth's edge, over Sri Lanka, {fmt(COLOMBO.stretch, 2)} times</h2>
       <p class="note">
         {GE.satellite} stays above the equator at {fmt(HN.subpoint_lon.value, 1)}° E, on a
         <a class="term" href={term("geostationary orbit")}>geostationary</a> orbit, and records the
@@ -616,19 +704,21 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
       </p>
       <p class="note">
         Over Indonesia the stretch is modest: at most {fmt(HN.indonesia_max_stretch.value, 2)} times, on
-        {HN.indonesia_max_stretch.where}, and {fmt(TOBA.stretch, 2)} times at Lake Toba. Over the Indian Ocean,
-        towards the <a class="term" href={term("limb")}>limb</a>, it grows fast: {fmt(COLOMBO.stretch, 2)} times at
-        Colombo, Sri Lanka. Over the whole disk, {pct(HN.disk_share_stretch_over_2.value)} of the picture has
-        pixels more than twice their size below the satellite, and {pct(SLANT_SHARE)} is seen more than
-        {SLANT}° from straight down.
+        {HN.indonesia_max_stretch.where} ({fmt(WEH.stretch, 2)} at Weh Island, just east of them), and
+        {fmt(TOBA.stretch, 2)} times at Lake Toba. Over the Indian Ocean, towards the
+        <a class="term" href={term("limb")}>limb</a>, it grows fast: {fmt(COLOMBO.stretch, 2)} times at Colombo,
+        Sri Lanka. Over the whole disk, {pct(HN.disk_share_stretch_over_2.value, 1)} of the picture has pixels more
+        than twice their size below the satellite, and {pct(SLANT_SHARE, 1)} is seen more than {SLANT}° from
+        straight down.
       </p>
       <p class="note">
-        To draw the disk on a map, each map cell takes the pixels that fall in it. In the two close-ups the
-        cells are {fmt(CLOSE.papua.cell_km, 1)} km. Near the point below the satellite each pixel fills
+        To draw the disk on a map, each map cell is filled from the pixel, or pixels, that cover it. Where pixels are
+        bigger than the cells, neighbouring cells repeat the same value. In the two close-ups the cells are
+        {fmt(CLOSE.papua.cell_km, 1)} km: near the point below the satellite each pixel fills
         {fmt(CLOSE.papua.map_cells_per_source_pixel, 2)} cells, almost one each; in northern Sumatra,
-        {fmt(CLOSE.sumatra.map_cells_per_source_pixel, 2)}, so values repeat. And the disk is not one instant:
-        this one was scanned from top to bottom between {SCAN_FROM} and {SCAN_TO} UTC, over
-        {fmt(HN.scan_time_minutes.value, 1)} minutes.
+        {fmt(CLOSE.sumatra.map_cells_per_source_pixel, 2)}. And the disk is not one instant: this one took
+        {fmt(HN.scan_time_minutes.value, 1)} minutes to scan from top to bottom, starting at
+        {clockAt(SCAN_FROM, 0)} UTC ({clockAt(SCAN_FROM, 7)} in Jakarta).
       </p>
       <div class="dm" data-demo-root>
         <div class="dm-ctl">
@@ -638,7 +728,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
             <button type="button" role="radio" aria-checked="false" data-v="map">Indonesia on a map</button>
             <button type="button" role="radio" aria-checked="false" data-v="close">Two close-ups</button>
           </div>
-          <div class="seg" role="radiogroup" aria-label="Place" data-k="place">
+          <div class="seg seg-scroll" role="radiogroup" aria-label="Place" data-k="place">
             {PLACES.map((p, i) => <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-v={i}>{cap(p.place.split(",")[0])}</button>)}
           </div>
         </div>
@@ -649,6 +739,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
                 <img data-pic width="512" height="512" alt="" />
                 <canvas data-canvas width="512" height="512" hidden></canvas>
                 <canvas data-cur width="1024" height="1024" aria-hidden="true"></canvas>
+                <p class="dm-chip" data-chip aria-hidden="true"></p>
               </div>
             </div>
             <div data-pane="map" hidden>
@@ -686,58 +777,71 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
         <article>
           <h3>A pixel is one number for a whole square</h3>
           <p class="note">
-            Each pixel of the Bali square is one value per band for {GN.pixel_m.value} m by {GN.pixel_m.value} m of
-            ground, however mixed that ground is. And an index built from two small numbers is fragile: over
-            dark water, red and near-infrared are both tiny, so a small error in either swings the index a long
-            way. On this page's rounded numbers, the index moves by up to {fmt(GN.page_ndvi_error.value.water_p99, 2)}
-            over the lake, against {fmt(GN.page_ndvi_error.value.land_p99, 3)} on land.
+            Each pixel of the Bali square is one value per band for {GN.pixel_m.value} m by {GN.pixel_m.value} m of ground.
+            A pixel that is half roof and half tree gives one blended number, not two. An index built from two small
+            numbers is also fragile: over dark water, red and near-infrared are both tiny, so a small error in either
+            swings the index a long way. The rounding on this page is enough to show it. The numbers here are stored in
+            steps of {GN.page_step.value}, and for 99 pixels in 100 that rounding alone moves the index by at most
+            {fmt(GN.page_ndvi_error.value.land_p99, 3)} on land, but by as much as {fmt(GN.page_ndvi_error.value.water_p99, 2)}
+            over the lake.
           </p>
         </article>
         <article>
           <h3>The correction is an estimate of the air</h3>
           <p class="note">
-            Atmospheric correction rests on an estimate of the haze, here an aerosol optical thickness of
-            {fmt(LN.aot_mean.value, 3)} averaged over the square. Where that estimate is off, every surface value is
-            off with it, most where little light comes back: in the shadow in the summit crater the correction
-            took away {pct(SHADOW.share_of_toa_removed.B04)} of the red light recorded, leaving
-            {fmt(SHADOW.level_2a.B04.reflectance, 4)}.
+            Atmospheric correction rests on an estimate of how hazy the air was: here an
+            <a class="term" href={term("aerosol optical depth")}>aerosol optical depth</a> (a measure of haze) of
+            {fmt(LN.aot_mean.value, 3)} on average over the square. If that estimate is off, every corrected value is off
+            with it, most of all where little light comes back. In the shadow of the summit crater, the correction took
+            away {pct(SHADOW.share_of_toa_removed.B04)} of the red light recorded and left only
+            {fmt(SHADOW.level_2a.B04.reflectance, 4)}, so a small error in the haze there becomes a large error in what is left.
           </p>
         </article>
         <article>
           <h3>Some places are never seen clear</h3>
           <p class="note">
-            After {MN.scenes.value} passes, {pct(MN.never_clear_share.value, 1)} of the west Bali area had no clear view,
-            {pct(MN.never_clear_in_one_track_share.value)} of it where only one of the two tracks passes, with half
-            the chances. {MO.observed[2]} {MO.observed[3]}
+            After {words(MN.scenes.value)} passes, {pct(MN.never_clear_share.value, 1)} of the west Bali area had still not been
+            seen clear. {pct(MN.never_clear_in_one_track_share.value)} of those gaps lie where only one of the two strips
+            passes, so those places had {words(ONE_TRACK_CHANCES)} chances instead of {words(MN.scenes.value)}. A thin line along
+            both coasts stays empty, because on every date the cloud mask took the white surf for cloud. Small bright specks
+            at cloud edges, which the mask missed, remain in the mosaic. The sea also changes brightness at the seams between
+            passes, because sunlight mirrored off the water (sun glint) differs from day to day.
           </p>
         </article>
         <article>
-          <h3>Mountains confuse radar, and decibels must not be averaged</h3>
+          <h3>Slopes still fool radar</h3>
           <figure class="fail-fig">
             <img src={`${RA.folder}klabat-vv-db.webp`} width="512" height="512" loading="lazy"
               alt="Radar picture of Mount Klabat: bright and dark facets on its slopes" />
             <figcaption>{RA.extra_crop.name}, same pass and same scale as Manado.</figcaption>
           </figure>
           <p class="note">
-            On the slopes of {RA.extra_crop.name.split(",")[0]}, even after the terrain correction, slopes facing the
-            radar and slopes facing away still differ: the values spread by {fmt(RN.klabat_db_spread.value, 1)} dB
-            (one standard deviation), against {fmt(RN.sea_spread_db.value.none, 2)} dB over the calm sea. A slope
-            hidden from the radar sends back nothing a correction could restore. And averaging must be done in
-            power, not in decibels: averaging the decibel values of {R_K[R_K.length - 1]?.n} × {R_K[R_K.length - 1]?.n} pixels
-            reads {fmt(RN.db_averaging_bias_mean7.value, 2)} dB lower here.
+            Slopes facing the radar look brighter, and slopes facing away darker, than the same ground would on the flat,
+            and the terrain correction does not remove all of it. On {RA.extra_crop.name.split(",")[0]} the values spread by
+            {fmt(RN.klabat_db_spread.value, 1)} dB (one standard deviation), partly because of that, against
+            {fmt(RN.sea_spread_db.value.none, 2)} dB over the calm sea. A slope hidden from the radar sends back nothing, and no
+            correction can restore it.
+          </p>
+        </article>
+        <article>
+          <h3>Average the power, not the decibels</h3>
+          <p class="note">
+            Averaging decibel values gives too low an answer. Over the Manado picture, a {R_KMAX.n} × {R_KMAX.n} average taken
+            in decibels reads {fmt(RN.db_averaging_bias_mean7.value, 2)} dB lower than one taken in echo power, which is
+            {pct(R_LESS)} less echo. The demo above averages the power first, so it does not make this mistake.
           </p>
         </article>
         <article>
           <h3>Edge pixels are big, slanted and partly deleted</h3>
           <p class="note">
-            At the edge of the VIIRS swath a pixel covers {fmt(SN.edge_over_nadir_area.value, 1)} times the ground of
-            one at nadir, seen {fmt(SN.sensor_zenith_edge_deg.value, 1)}° from straight down, through far more air,
-            and {pct(SN.bowtie_deleted_share_edge_window.value)} of the rows in the edge close-up were deleted on board.
-            A map grid finer than the pixels only repeats them.
+            At the edge of the sweep a pixel covers {fmt(SN.edge_over_nadir_area.value, 1)} times the ground of one at nadir,
+            seen {fmt(SN.sensor_zenith_edge_deg.value, 1)}° from straight down, through far more air. The instrument deleted
+            {pct(SN.bowtie_deleted_share_edge_window.value)} of the rows in the edge close-up ({pct(SN.bowtie_deleted_share_granule.value, 1)}
+            over the whole pass). A map grid finer than the pixels only repeats them.
           </p>
         </article>
         <article>
-          <h3>Near the limb, a geostationary picture is too slanted to use</h3>
+          <h3>Near the Earth's edge, a geostationary picture shows little detail</h3>
           <p class="note">
             {pct(SLANT_SHARE, 1)} of Himawari's disk is seen more than {SLANT}° from straight down, and in
             {pct(HN.disk_share_stretch_over_4.value, 1)} a pixel is more than four times its size below the satellite.
@@ -752,13 +856,16 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   <section class="sec wide" id="used">
     <div class="rail">Used in<span>on this site</span></div>
     <div class="col">
+      <h2 class="vh">Used in our cases</h2>
+      <p class="note">Our studies that read these satellites' data:</p>
       <ul class="cases">
         {caseRows.map((c) => (
-          <li><a href={c.href}>{c.title}</a><span>{c.sats.join(" · ")}</span></li>
+          <li><a href={c.href}>{c.title}</a><span>{c.sats.join("; ")}</span></li>
         ))}
       </ul>
       <p class="note">
-        See where each satellite is right now on <a href="/learn/orbits/">where satellites are</a>. <a href="/learn/">All lessons</a>
+        To see where each satellite is right now, open the live globe in <a href="/learn/orbits/">Where satellites are</a>.
+        Or go back to <a href="/learn/">all lessons</a>.
       </p>
     </div>
   </section>
@@ -768,10 +875,11 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
     <div class="col">
       <h2>Where every picture, model and number comes from</h2>
       <ul class="credits">
-        {DEMO_LIST.map((d) => (
+        {DEMO_LIST.map((d, i) => (
           <li>
-            <b>{d.n} · {d.title}.</b> {d.satellite}, {d.instrument}. {d.credit}
+            <b>{d.n} · {SHORT_TITLE[DEMOS.order[i]]}.</b> {d.satellite}, {d.instrument}. {d.credit}
             {" "}<a href={d.licence.url} rel="noopener">Terms</a>
+            {d === RA && <> · <a href={COP_TERMS} rel="noopener">Copernicus terms</a></>}
             {d.source?.dataset_page && <> · <a href={d.source.dataset_page} rel="noopener">Archive</a></>}
             {d.source?.registry && <> · <a href={d.source.registry} rel="noopener">Archive</a></>}
             {d.scene?.product_doi && <> · <a href={d.scene.product_doi} rel="noopener">Product DOI</a></>}
@@ -783,26 +891,30 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
           </li>
         ))}
         <li>
-          <b>3D models.</b> {MODEL_CREDITS.map((m) => m.credit).join("; ")}.
-          Licences: {MODEL_LICENCES.map((m, i) => <>{i ? "; " : ""}<a href={m.licence_url} rel="noopener">{m.licence}</a></>)}.
+          <b>3D models.</b>
+          <ul class="terms model-credits">
+            {MODEL_CREDITS.map((m) => <li>{m.credit}: {m.names.join(", ")}</li>)}
+          </ul>
+          <span class="terms">Licences: {MODEL_LICENCES.map((m, i) => <>{i ? "; " : ""}<a href={m.licence_url} rel="noopener">{m.licence}</a></>)}.
           Showing them implies no endorsement by NASA or the Canadian Space Agency, and no affiliation with
-          either. A stand-in model is always labelled with what it really shows.
+          either. A stand-in model is always labelled with what it really shows.</span>
         </li>
         <li>
           <b>The satellites.</b> What each one is, its owner, operator, launch, status and data access: an inventory
-          of {INVENTORY.entries} satellites and instruments built on {dateText(INVENTORY.built)} from
-          {" "}{fmt(INVENTORY.sources)} cited sources, status as of {dateText(AS_OF)}. Its instruments:
-          {" "}{N_INST} entries, each figure quoted from one of {fmt(N_SRC)} agency pages, handbooks and papers,
-          linked under each instrument. Orbits: CelesTrak element sets.
+          of {INVENTORY.entries} satellites and instruments built on {dateText(INVENTORY.built)} and revised on
+          {" "}{dateText(INVENTORY.as_of)}, from {fmt(INVENTORY.sources)} cited sources. Its instruments: {N_INST} entries,
+          each figure quoted from one of {fmt(N_SRC)} agency pages, handbooks and papers, linked under each instrument.
+          Orbits: CelesTrak element sets.
         </li>
       </ul>
-      <p class="note">Copernicus Sentinel data {COP_YEARS} are used under the Copernicus data terms; NOAA and JMA data under NOAA's open-data terms; NASA data under NASA's data use guidance. No agency endorses this page.</p>
+      <p class="credits-note">Copernicus Sentinel data {COP_YEARS} are used under the Copernicus data terms; NOAA and JMA data under NOAA's open-data terms; NASA data under NASA's data use guidance. No agency endorses this page.</p>
     </div>
   </section>
 
   <section class="sec wide" id="words">
     <div class="rail">Words<span>used on this page</span></div>
     <div class="col">
+      <h2 class="vh">Words used on this page</h2>
       <details class="glossary" id="glossary">
         <summary><span>Plain-language glossary</span><span class="gcount">{GL.length} terms this page uses</span></summary>
         <dl>
@@ -834,6 +946,10 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .kpis li + li { padding-left: 0.9rem; border-left: 1px solid var(--rule); }
   .kpis b { font-family: var(--cond); font-size: 1.75rem; font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
   .kpis span { font-size: 0.76rem; color: var(--muted); line-height: 1.35; }
+  .kpi-btn { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 0.1rem; cursor: pointer; border-radius: 4px; }
+  .kpi-btn span { text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  .kpi-btn:hover b { color: var(--accent); }
+  .kpi-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   @media (max-width: 760px) {
     .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kpis li:nth-child(3) { padding-left: 0; border-left: 0; }
@@ -842,29 +958,54 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
 
   /* ── the launch timeline ── */
   .tl { position: relative; margin: 1.4rem 0 0; }
-  .tl-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; font-family: var(--sans); font-size: 0.78rem; color: var(--ink); margin-bottom: 0.4rem; }
-  .tl-cap > span:first-child { font-family: var(--cond); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.72rem; color: var(--accent); }
+  .tl-cap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.3rem 1rem; font-family: var(--sans); font-size: 0.78rem; color: var(--ink); margin-bottom: 0.45rem; }
+  .tl-title { font-family: var(--cond); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.72rem; color: var(--accent); }
+  .tl-hint { flex: 1 1 22rem; color: var(--muted); }
+  .tl-swipe { display: none; }
+  @media (max-width: 700px) { .tl-swipe { display: inline; } }
   .tl-key { color: var(--muted); }
   .tl-key i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 0.3rem 0 0.8rem; vertical-align: 0; box-sizing: border-box; }
   .tl-key .k-op { background: var(--muted); }
   .tl-key .k-up { border: 1.5px dashed var(--muted); }
   .tl-key .k-ret { border: 1.5px solid var(--muted); }
-  .tl-scroll { position: relative; overflow-x: auto; overflow-y: visible; border: 1px solid var(--rule); border-radius: 8px;
-    background: color-mix(in srgb, var(--panel) 60%, var(--ground)); padding: 0.4rem 0.3rem 0; }
-  .tl-svg { display: block; width: 100%; min-width: 720px; height: auto; }
-  .tl-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
-  .tl-lab { font: 600 12px var(--sans); fill: var(--ink); }
+  .tl-scroll { position: relative; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--rule); border-radius: 8px;
+    background: var(--tl-bg); padding: 0.4rem 0.3rem 0; }
+  .tl-frame { position: relative; --tl-lw: 10.5rem; --tl-bg: #0f1514; }
+  .tl-inner { position: relative; display: grid; grid-template-columns: var(--tl-lw) minmax(0, 1fr); }
+  /* the row names lie over the scroll box, so they stay put while the dots scroll sideways; the
+     script keeps the list as tall as the drawing */
+  .tl-labels { position: absolute; left: 1px; top: calc(0.4rem + 1px); height: var(--tl-h, 100%); width: var(--tl-lw); z-index: 2;
+    margin: 0; padding: 0; list-style: none; pointer-events: none; border-radius: 8px 0 0 0;
+    background: linear-gradient(90deg, var(--tl-bg) 84%, transparent); }
+  .tl-labels li { position: absolute; left: 0.45rem; top: calc(var(--y) * 100%); transform: translateY(-50%); margin: 0;
+    display: flex; align-items: center; gap: 0.4rem; font: 600 0.78rem/1.15 var(--sans); color: var(--ink); white-space: nowrap; }
+  .tl-labels i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .tl-svg { display: block; width: 100%; height: auto; }
+  .tl-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
   .tl-year { font: 11px var(--sans); fill: var(--muted); }
   .tl-tick { stroke: var(--rule); }
   .tl-base { stroke: var(--grid); }
-  .tl-dot { fill: var(--c); stroke: var(--c); stroke-width: 0; cursor: pointer; transition: opacity 0.2s ease; }
-  .tl-dot.is-retired { fill: var(--ground); stroke-width: 1.3; }
-  .tl-dot.is-upcoming { fill: var(--ground); stroke-width: 1.4; stroke-dasharray: 1.8 1.4; }
+  .tl-dot { fill: var(--c); stroke: var(--c); stroke-width: 0; cursor: pointer; transition: opacity 0.2s ease; vector-effect: non-scaling-stroke; }
+  .tl-dot.is-retired { fill: var(--tl-bg); stroke-width: 1.5px; }
+  .tl-dot.is-upcoming { fill: var(--tl-bg); stroke-width: 1.5px; stroke-dasharray: 2 1.5; }
   .tl-dot.dim { opacity: 0.13; }
-  .tl-dot.on { stroke: var(--locus); stroke-width: 2.2; stroke-dasharray: none; }
+  .tl-dot.on { stroke: var(--locus); stroke-width: 2.5px; stroke-dasharray: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    /* the dots fill in once, year by year, as on the Learn hub's card */
+    .tl-dot { animation: tl-in 0.45s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 28ms);
+      transform-box: fill-box; transform-origin: center; }
+    @keyframes tl-in { from { opacity: 0; transform: scale(0.2); } }
+  }
+  @media (max-width: 700px) {
+    .tl-frame { --tl-lw: 6.4rem; }
+    .tl-inner { grid-template-columns: var(--tl-lw) minmax(640px, 1fr); }
+    .tl-labels li { white-space: normal; width: 5.9rem; font-size: 0.7rem; }
+    .tl-year { font-size: 14px; }
+  }
   .tl-tip { position: absolute; z-index: 6; max-width: 17rem; padding: 0.5rem 0.7rem; border: 1px solid var(--grid); border-radius: 8px;
     background: var(--panel); color: var(--ink); font-family: var(--sans); font-size: 0.76rem; line-height: 1.4;
-    box-shadow: 0 12px 32px -16px #000; display: flex; flex-direction: column; gap: 0.1rem; pointer-events: auto; }
+    box-shadow: 0 12px 32px -16px #000; display: flex; flex-direction: column; gap: 0.1rem; pointer-events: none; }
+  .tl-tip:has(button) { pointer-events: auto; }
   .tl-tip[hidden] { display: none; }
   .tl-tip b { font-size: 0.84rem; }
   .tl-tip span { color: var(--muted); }
@@ -896,9 +1037,11 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .chips button:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 35%, transparent); }
   .chips button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .chips button[aria-pressed="true"] b { color: var(--ink); }
-  .chips button[data-zero] { opacity: 0.45; }
+  .chips button[data-zero] { color: var(--faint); border-style: dashed; }
+  .chips button[data-zero] b { color: var(--faint); }
   .chips button:focus-visible, .f-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .f-note { margin: 0.8rem 0 0; font-size: 0.72rem; line-height: 1.5; color: var(--muted); }
+  .f-hint { margin: 0.4rem 0 0; font-size: 0.7rem; line-height: 1.45; color: var(--muted); }
   .f-clear { margin-top: 0.8rem; font: 600 0.76rem var(--sans); color: var(--accent); background: none; border: 1px solid var(--accent);
     border-radius: 999px; padding: 0.3rem 0.85rem; min-height: 32px; cursor: pointer; }
   .f-clear[hidden] { display: none; }
@@ -923,7 +1066,8 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .t-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
   .t-name { font-weight: 600; font-size: 0.88rem; line-height: 1.25; }
   .t-3d { flex: none; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; color: var(--accent);
-    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 3px; padding: 0 0.28rem; }
+    border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 3px; padding: 0 0.28rem; white-space: nowrap; }
+  .t-3d.is-stand { color: var(--muted); border-style: dashed; border-color: var(--grid); font-weight: 600; }
   .t-type { font-size: 0.75rem; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .t-meta { margin-top: auto; padding-top: 0.15rem; display: flex; gap: 0 0.35rem; font-size: 0.7rem; color: var(--muted); min-width: 0; }
   .t-meta .t-sep { color: var(--faint); }
@@ -968,10 +1112,13 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   @media (max-width: 860px) { .pf-top { grid-template-columns: minmax(0, 1fr); } }
   .pf-model { margin: 0; }
   .mv { position: relative; aspect-ratio: 1 / 0.8; border-radius: 10px; border: 1px solid var(--rule); overflow: hidden;
-    background: radial-gradient(ellipse 70% 70% at 50% 42%, #16282a 0%, #070b0c 78%); touch-action: none; }
+    background: radial-gradient(ellipse 70% 70% at 50% 42%, #16282a 0%, #070b0c 78%); touch-action: pan-y; }
   .mv canvas.mv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
   .mv canvas.mv-canvas:active { cursor: grabbing; }
-  .mv-status { position: absolute; left: 0; right: 0; top: 46%; margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
+  .mv-status { position: absolute; left: 1rem; right: 1rem; top: 46%; margin: 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
+  .mv-flag { position: absolute; top: 0.6rem; left: 0.6rem; z-index: 1; margin: 0; padding: 0.15rem 0.5rem; border-radius: 4px;
+    font: 700 0.68rem var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ground); background: var(--locus); }
+  .mv-hint { align-self: center; font-size: 0.72rem; color: var(--muted); margin-left: 0.3rem; }
   .mv-ctl { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0; }
   .mv-ctl button { font: 0.82rem var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--grid); border-radius: 8px;
     min-width: 36px; min-height: 34px; padding: 0.2rem 0.6rem; cursor: pointer; }
@@ -980,6 +1127,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .mv-stand { margin: 0.6rem 0 0; padding: 0.45rem 0.7rem; border-left: 3px solid var(--locus); background: color-mix(in srgb, var(--locus) 9%, transparent);
     font-size: 0.8rem; line-height: 1.45; color: var(--ink); }
   .mv-stand b { color: var(--locus); }
+  .mv-stand.is-own { border-left-color: var(--grid); background: transparent; color: var(--muted); }
   .mv-note { margin: 0.4rem 0 0; font-size: 0.76rem; color: var(--muted); }
   .mv-credit { margin: 0.45rem 0 0; font-size: 0.72rem; line-height: 1.45; color: var(--muted); }
   .mv-credit a { color: var(--accent); }
@@ -998,6 +1146,11 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .schematic .sc-panel { fill: color-mix(in srgb, #1a2422 80%, transparent); }
   .schematic .sc-beam { fill: none; stroke-width: 1; opacity: 0.6; }
   .schematic .sc-lead { stroke: var(--grid); stroke-width: 0.8; }
+  @media (max-width: 520px) {
+    /* the drawing shrinks to about three quarters; its words must not */
+    .schematic .sc-l, .schematic .sc-warn { font-size: 15px; }
+    .schematic .sc-dim { font-size: 14px; }
+  }
   .pf-type { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; }
   .pf-for { margin: 0.4rem 0 0; font-size: 0.88rem; line-height: 1.55; color: var(--muted); }
   .pf-uses { list-style: none; padding: 0; margin: 0.6rem 0 0; display: flex; flex-wrap: wrap; gap: 0.25rem; }
@@ -1025,6 +1178,7 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .pf-sec h3 { margin: 0 0 0.7rem; font: 600 1rem var(--sans); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; }
   .pf-sec h3 span { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
   .pf-orbit-in { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+  .pf-orbit-in.no-svg { grid-template-columns: minmax(0, 1fr); max-width: 60ch; }
   @media (max-width: 640px) { .pf-orbit-in { grid-template-columns: minmax(0, 1fr); } }
   .pf-osvg { margin: 0; max-width: 15rem; }
   .pf-osvg figcaption { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
@@ -1055,11 +1209,14 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .inst-src li { margin: 0.15rem 0; }
   .inst-src a { color: var(--accent); }
   .pf-cases { margin: 0; padding-left: 1.1rem; font-size: 0.86rem; }
+  .pf-cases li span { display: block; color: var(--muted); font-size: 0.78rem; }
+  .pf-words { margin: 1.4rem 0 0; font-size: 0.78rem; color: var(--muted); }
+  .pf-words a { color: var(--accent); }
   #profile a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ── the lesson ── */
   .lesson-intro { margin-top: 3.2rem; }
-  .lesson-intro .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
+  .lesson-intro .eyebrow { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 1rem; }
   .lesson-intro .lead { max-width: 64ch; }
   .demo .note, #fails .note, #used .note, #credits .note { font-family: var(--sans); font-size: 0.9rem; line-height: 1.65; color: var(--muted); max-width: 76ch; margin: 0 0 1rem; }
   .demo .note a.term, #fails .note a.term { color: var(--ink); text-decoration: underline dotted; text-decoration-color: var(--accent); text-underline-offset: 3px; }
@@ -1076,6 +1233,14 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .demo .seg button:disabled { opacity: 0.4; cursor: default; }
   .demo .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .dm-hint { margin: 0; font: 0.74rem var(--sans); color: var(--muted); }
+  .ctl-row { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .ctl-l { font: 0.78rem var(--sans); color: var(--ink); }
+  @media (max-width: 640px) { .demo .seg-scroll { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; } .demo .seg-scroll button { white-space: nowrap; } }
+  .jumps { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 0 0.6rem; }
+  .jumps button { font: 0.72rem var(--sans); color: var(--ink); background: transparent; border: 1px solid var(--grid); border-radius: 999px;
+    padding: 0.2rem 0.65rem; min-height: 28px; cursor: pointer; }
+  .jumps button:hover { border-color: var(--accent); }
+  .jumps button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .dm-hint[hidden] { display: none; }
   .dm-body { display: grid; grid-template-columns: minmax(0, 34rem) minmax(15rem, 1fr); gap: 1.4rem; align-items: start; }
   @media (max-width: 900px) { .dm-body { grid-template-columns: minmax(0, 1fr); } }
@@ -1084,7 +1249,15 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .demo .frame { position: relative; width: 100%; aspect-ratio: 1; background: #05080a; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; touch-action: pan-y; cursor: crosshair; }
   .demo .frame img, .demo .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .demo .frame canvas[hidden], .demo .frame img[hidden] { display: none; }
-  .demo .frame.px img { image-rendering: pixelated; }
+  /* one screen pixel per picture pixel (two on a sharp screen): a grid drawn evenly */
+  .demo .frame.px { max-width: 514px; }
+  @media (min-width: 561px) { .demo .frame.px img { image-rendering: pixelated; } }
+  .dm-chip { display: none; }
+  @media (max-width: 900px) {
+    .dm-chip { display: block; position: absolute; left: 6px; bottom: 6px; z-index: 2; margin: 0; padding: 0.15rem 0.45rem; border-radius: 4px;
+      background: rgba(6, 9, 9, 0.85); font: 600 0.74rem var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; pointer-events: none; }
+    .dm-chip:empty { display: none; }
+  }
   .demo .frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .demo .frame.disk { background: radial-gradient(circle at 50% 50%, #0b1113 0%, #030405 70%); }
   .dm-read { font-family: var(--sans); font-size: 0.84rem; min-width: 0; }
@@ -1136,9 +1309,10 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .thumbs { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
   @media (max-width: 640px) { .thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .thumbs li { margin: 0; }
-  .thumbs button { width: 100%; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.25rem; background: transparent; border: 1px solid var(--rule);
-    border-radius: 6px; cursor: pointer; text-align: left; font-family: var(--sans); color: var(--muted); opacity: 0.55; }
-  .thumbs button[aria-pressed="true"] { opacity: 1; border-color: var(--grid); color: var(--ink); }
+  .thumbs button { width: 100%; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.25rem; background: transparent; border: 1px dashed var(--grid);
+    border-radius: 6px; cursor: pointer; text-align: left; font-family: var(--sans); color: var(--muted); }
+  .thumbs button[aria-pressed="false"] img { opacity: 0.4; filter: grayscale(0.7); }
+  .thumbs button[aria-pressed="true"] { border-style: solid; border-color: var(--grid); color: var(--ink); }
   .thumbs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .thumbs img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 3px; background: #05080a; }
   .th-d { font-size: 0.72rem; font-weight: 600; display: flex; align-items: center; gap: 0.3rem; }
@@ -1146,6 +1320,9 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .th-c { font-size: 0.66rem; line-height: 1.3; }
   .mo-key { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin-bottom: 0.3rem; }
   .mo-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 0.35rem; vertical-align: -1px; }
+  .mo-key .mo-dates { display: inline-flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; }
+  .mo-key .mo-dates[hidden] { display: none; }
+  .mo-key .k-cloud { width: 12px; height: 12px; }
   .dm-chart { margin: 1.2rem 0 0; }
   .dm-chart svg { display: block; width: 100%; max-width: 46rem; height: auto; }
   .dm-chart .ch-grid { stroke: var(--rule); stroke-width: 1; }
@@ -1153,6 +1330,9 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .dm-chart .ch-l1 { fill: none; stroke: var(--accent); stroke-width: 2; }
   .dm-chart .ch-l2 { fill: none; stroke: var(--locus); stroke-width: 1.6; stroke-dasharray: 5 3; }
   .dm-chart .ch-mark { stroke: var(--ink); stroke-width: 1.2; }
+  .dm-chart .ch-d1 { fill: var(--accent); stroke: var(--ground); stroke-width: 1.5; }
+  .dm-chart .ch-d2 { fill: var(--locus); stroke: var(--ground); stroke-width: 1.5; }
+  .dm-chart .ch-v { font: 600 12px var(--sans); fill: var(--ink); paint-order: stroke; stroke: var(--ground); stroke-width: 3px; }
   .key-l1, .key-l2 { display: inline-block; width: 18px; height: 0; vertical-align: 3px; margin: 0 0.3rem 0 0.2rem; }
   .key-l1 { border-top: 2px solid var(--accent); }
   .key-l2 { border-top: 2px dashed var(--locus); margin-left: 0.8rem; }
@@ -1174,16 +1354,19 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   .fails article { border-top: 2px solid var(--flag); padding-top: 0.6rem; }
   .fails h3 { margin: 0 0 0.45rem; font: 600 0.95rem var(--sans); color: var(--ink); }
   .fails .note { font-size: 0.86rem; }
-  .fail-fig { float: right; width: 9rem; margin: 0.2rem 0 0.5rem 1rem; }
+  .fail-fig { float: right; width: 8rem; margin: 0.2rem 0 0.5rem 1rem; }
   .fail-fig img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; }
   .fail-fig figcaption { font: 0.72rem var(--sans); color: var(--muted); margin-top: 0.3rem; }
   #used .cases { list-style: none; padding: 0; margin: 0 0 1.2rem; font-family: var(--sans); font-size: 0.9rem; }
   #used .cases li { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; justify-content: space-between; padding: 0.7rem 0; border-top: 1px solid var(--rule); margin: 0; }
-  #used .cases li span { color: var(--muted); font-size: 0.8rem; }
+  #used .cases li span { display: block; flex-basis: 100%; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
   .credits { list-style: none; padding: 0; margin: 0 0 1rem; font: 0.8rem/1.55 var(--sans); color: var(--muted); }
   .credits li { padding: 0.6rem 0; border-top: 1px solid var(--rule); margin: 0; }
   .credits b { color: var(--ink); }
   .credits .terms { display: block; margin-top: 0.3rem; font-size: 0.74rem; }
+  .credits ul.model-credits { list-style: none; padding: 0; margin: 0.3rem 0 0; }
+  .credits ul.model-credits li { border: 0; padding: 0.1rem 0; }
+  .credits-note { font: 0.76rem/1.55 var(--sans); color: var(--muted); max-width: 80ch; }
   #words .glossary { max-width: 46rem; margin: 0; border: 1px solid var(--rule); background: color-mix(in srgb, var(--panel) 40%, transparent); font-family: var(--sans); }
   #words .glossary > summary { cursor: pointer; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: baseline;
     font-size: 0.95rem; font-weight: 600; color: var(--ink); list-style: none; }
@@ -1225,8 +1408,8 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
 
   // ── the filters ──
   const ROWS = $$("#wall li[data-id]").map((li) => ({ li, id: li.dataset.id, family: li.dataset.family, list: li.dataset.list,
-    orbit: li.dataset.orbit, owner: li.dataset.owner.split(" "), badge: li.dataset.badge, ok: true }));
-  const KEYS = ["list", "family", "orbit", "owner", "badge"];
+    orbit: li.dataset.orbit, owner: li.dataset.owner.split(" "), badge: li.dataset.badge, model: li.dataset.model, ok: true }));
+  const KEYS = ["list", "family", "orbit", "owner", "badge", "model"];
   const sel = Object.fromEntries(KEYS.map((k) => [k, new Set()]));
   let q = "";
   const hasV = (r, f, v) => (f === "owner" ? r.owner.includes(v) : r[f] === v);
@@ -1261,7 +1444,11 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
     $("#f-count").textContent = filtered() ? `Showing ${n} of ${ROWS.length}.` : `Showing all ${ROWS.length}.`;
     $("#f-clear").hidden = !filtered();
     const on = new Set(ROWS.filter((r) => r.ok).map((r) => r.id));
-    for (const d of DOTS) d.classList.toggle("dim", !on.has(d.dataset.id));
+    for (const d of DOTS) {
+      const out = !on.has(d.dataset.id);
+      d.classList.toggle("dim", out);
+      d.setAttribute("aria-hidden", String(out));            // a filtered-out dot is not an option
+    }
   }
   for (const b of $$("#filters [data-f]")) b.addEventListener("click", () => {
     const s = sel[b.dataset.f], v = b.dataset.v, on = !s.has(v);
@@ -1281,12 +1468,22 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
     if (opened.has(fam)) opened.delete(fam); else opened.add(fam);
     apply();
   });
+  // The 3D figure in the header shows the satellites that have their own model.
+  $("#kpi-3d").addEventListener("click", () => {
+    const b = $('#filters [data-f="model"][data-v="own"]');
+    if (b && b.getAttribute("aria-pressed") !== "true") b.click();
+    $("#f-more").open = true;
+    $("#wall").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  });
   // On a phone the filters start folded, so the wall is not pushed a screen down.
   if (matchMedia("(max-width: 1000px)").matches) $("#f-more").open = false;
 
   // ── the launch timeline: hover, tap, or the arrow keys ──
   const TLS = $(".tl-svg"), TIP = $("#tl-tip"), SCROLL = $(".tl-scroll");
   const TL_ORDER = JSON.parse(TLS.dataset.order);
+  // The row names, laid over the scroll box, are kept exactly as tall as the drawing.
+  const LABELS = $("#tl-labels");
+  new ResizeObserver(() => LABELS.style.setProperty("--tl-h", `${TLS.getBoundingClientRect().height}px`)).observe(TLS);
   // On a narrow screen the timeline scrolls sideways: start at the recent years, where most dots are.
   if (SCROLL.scrollWidth > SCROLL.clientWidth) SCROLL.scrollLeft = SCROLL.scrollWidth;
   let active = null, tipFor = null, lastPointer = "mouse";
@@ -1309,8 +1506,18 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   TLS.addEventListener("pointerdown", (ev) => { lastPointer = ev.pointerType; });
   TLS.addEventListener("pointerover", (ev) => { const d = ev.target.closest(".tl-dot"); if (d && ev.pointerType === "mouse") showTip(d.dataset.id); });
   TLS.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && document.activeElement !== TLS) hideTip(); });
+  // A finger is wider than a dot: a tap opens the nearest visible dot within reach.
+  function nearestDot(x, y, maxPx = 16) {
+    let best = null, bd = maxPx * maxPx;
+    for (const c of DOTS) {
+      if (c.classList.contains("dim")) continue;
+      const r = c.getBoundingClientRect(), dx = r.left + r.width / 2 - x, dy = r.top + r.height / 2 - y, q = dx * dx + dy * dy;
+      if (q < bd) { bd = q; best = c; }
+    }
+    return best;
+  }
   TLS.addEventListener("click", (ev) => {
-    const d = ev.target.closest(".tl-dot");
+    const d = ev.target.closest(".tl-dot") ?? (lastPointer !== "mouse" ? nearestDot(ev.clientX, ev.clientY) : null);
     if (!d) return;
     // A tap shows the name first; a second tap, or the button in the tip, opens it.
     if (lastPointer !== "mouse" && tipFor !== d.dataset.id) { showTip(d.dataset.id, { tap: true }); return; }
@@ -1351,11 +1558,14 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   let INST = null, instLoading = null, viewer = null, viewerLoading = null, current = null, opener = null;
   const loadInst = () => (instLoading ??= import("../../data/atlas-instruments.json").then((m) => (INST = m.default)));
   const wallOrder = () => ROWS.filter((r) => r.ok).map((r) => r.id);
-  function setURL(id) {
+  // The address carries the open profile (?sat=). Opening one from the page adds a history step,
+  // so a phone's Back button closes it instead of leaving the page; Previous and Next replace it.
+  const urlWith = (id) => {
     const u = new URL(location.href);
     if (id) u.searchParams.set("sat", id); else u.searchParams.delete("sat");
-    history.replaceState(null, "", `${u.pathname}${u.search}${u.hash}`);
-  }
+    return `${u.pathname}${u.search}${u.hash}`;
+  };
+  function setURL(id) { history.replaceState(history.state, "", urlWith(id)); }
   function render(e) {
     $("#pf-kick").innerHTML = headHTML(e);
     $("#pf-name").textContent = e.name;
@@ -1386,7 +1596,13 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
       await viewer.load(fig.dataset.model, (l, t) => { if (status && t) status.textContent = `Loading the 3D model… ${Math.round((l / t) * 100)}%`; });
       if (current === e.id) status?.remove();
     } catch (err) {
-      if (status) status.textContent = "The 3D model could not be shown here: it needs WebGL, which this browser has turned off.";
+      const webgl = /WebGL/.test(err?.message ?? "");
+      const msg = webgl ? "This browser has WebGL turned off, so the 3D model cannot be shown."
+        : "The 3D model could not be loaded. Close the profile and open it again to try again.";
+      if (status) status.textContent = msg;
+      $(".mv", fig)?.setAttribute("aria-label", msg);
+      $(".mv-ctl", fig)?.setAttribute("hidden", "");
+      if (!webgl) { viewerLoading = viewer ? viewerLoading : null; }
     }
   }
   async function openProfile(id, from) {
@@ -1396,9 +1612,12 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
     if (from) opener = from;
     hideTip();
     render(e);
-    if (!DLG.open) { DLG.showModal(); $("#pf-close").focus(); }
+    if (!DLG.open) {
+      if (new URLSearchParams(location.search).get("sat") === id) setURL(id);
+      else history.pushState({ sat: id }, "", urlWith(id));
+      DLG.showModal(); $("#pf-close").focus();
+    } else setURL(id);
     DLG.scrollTop = 0;
-    setURL(id);
     if (!INST) {
       try { await loadInst(); } catch (err) { /* the profile stays without its instruments */ }
       if (current !== id) return;
@@ -1408,18 +1627,44 @@ const term = (t) => TERM[t.toLowerCase()] ?? "#words";
   }
   $("#wall").addEventListener("click", (ev) => { const b = ev.target.closest("[data-open]"); if (b) openProfile(b.dataset.open, b); });
   $("#pf-close").addEventListener("click", () => DLG.close());
-  for (const b of $$("[data-nav]", DLG)) b.addEventListener("click", () => {
+  for (const b of $$("[data-nav]", DLG)) b.addEventListener("click", async () => {
     const ids = wallOrder(), i = ids.indexOf(current), next = ids[i + +b.dataset.nav];
-    if (next) { const tile = $(`#wall [data-open="${CSS.escape(next)}"]`); openProfile(next, tile); }
+    if (!next) return;
+    const tile = $(`#wall [data-open="${CSS.escape(next)}"]`);
+    await openProfile(next, tile);
+    $("#pf-live").textContent = `${BY.get(next).name}, ${$("#pf-pos").textContent}`;
+    if (b.disabled) $('[data-nav]:not(:disabled)', DLG)?.focus();   // never leave focus on a disabled button
   });
-  DLG.addEventListener("click", (ev) => { if (ev.target === DLG) DLG.close(); });
+  // Close on a click outside the box, but not when a drag that started inside ends outside.
+  let downOutside = false;
+  const outside = (ev) => { const r = DLG.getBoundingClientRect(); return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom; };
+  DLG.addEventListener("pointerdown", (ev) => { downOutside = ev.target === DLG && outside(ev); });
+  DLG.addEventListener("click", (ev) => { if (downOutside && ev.target === DLG && outside(ev)) DLG.close(); downOutside = false; });
+  addEventListener("popstate", () => { if (DLG.open && !new URLSearchParams(location.search).has("sat")) DLG.close(); });
+  // The profile's link to the glossary: close the profile, open the glossary, go there.
+  DLG.addEventListener("click", (ev) => {
+    const a = ev.target.closest("[data-glossary]");
+    if (!a) return;
+    ev.preventDefault();
+    toGlossary = true;
+    DLG.close();
+  });
+  let toGlossary = false;
   DLG.addEventListener("close", () => {
     viewer?.pause();
     current = null;
-    setURL(null);
+    // Step back over the history entry the profile added; going to the glossary keeps the place
+    // (a step back would restore the old scroll position over the glossary).
+    if (history.state?.sat && !toGlossary) history.back(); else history.replaceState(null, "", urlWith(null));
     // Back to the tile it was opened from; a tile in a folded group unfolds it first.
     const li = opener?.closest?.("li[data-id]");
     if (li && li.hidden) { opened.add(li.dataset.family); apply(); }
+    if (toGlossary) {
+      toGlossary = false;
+      const g = $("#glossary");
+      if (g) { g.open = true; g.scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); g.querySelector("summary")?.focus({ preventScroll: true }); }
+      return;
+    }
     if (opener && document.contains(opener)) opener.focus();
   });
 

@@ -370,6 +370,10 @@ def part_of(e: dict, reader: dict, cases: dict, notes: list[str]) -> dict:
     c = cases.get(w, {}).get("cases") or []
     if c:
         p["cases"] = c
+        # how the case reaches the data, where it is through a product made from them
+        via = {k: v for k, v in (cases.get(w, {}).get("via") or {}).items() if k in c and v}
+        if via:
+            p["cases_via"] = via
     return p
 
 
@@ -398,8 +402,11 @@ def build(inv: dict, reader: dict, cases_doc: dict, notes: list[str]):
         for c in v.get("cases") or []:
             if c not in CASE:
                 raise SystemExit(f"cases.json: {k}: unknown case {c!r}")
-        if v.get("cases") and byid[k]["list"] != "operating":
-            notes.append(f"cases.json: {k} is linked to cases but is {byid[k]['list']}, so it is not drawn")
+        for c in (v.get("via") or {}):
+            if c not in (v.get("cases") or []):
+                raise SystemExit(f"cases.json: {k}: 'via' names {c!r}, which is not one of its cases")
+        if v.get("cases") and byid[k]["list"] == "upcoming":
+            notes.append(f"cases.json: {k} is linked to cases but its data are not public yet")
 
     # ── drawn objects: operating entries grouped by catalogue number ──
     groups: dict[int, list[dict]] = {}
@@ -442,11 +449,12 @@ def build(inv: dict, reader: dict, cases_doc: dict, notes: list[str]):
         fam = max(fams, key=lambda f: (sum(p["family"] == f for p in ops), -list(FAMILIES).index(f)))
         striped = [p for p in ops if p.get("swath")]
         strip = max(striped, key=lambda p: p["swath"]) if striped else None
-        cases = []
+        cases, via = [], {}
         for p in ops:
             for c in p.get("cases") or []:
                 if c not in cases:
                     cases.append(c)
+            via.update(p.get("cases_via") or {})
         if len(parts) > 1:
             o = {"id": slug(host) if host else ops[0]["id"], "name": host or ops[0]["name"],
                  "host": host, "family": fam, "families": fams, "regime": regime}
@@ -467,6 +475,8 @@ def build(inv: dict, reader: dict, cases_doc: dict, notes: list[str]):
                 o["lonDeg"] = es[0]["orbit"]["lon_deg"]
             if cases:
                 o["cases"] = cases
+            if via:
+                o["cases_via"] = via
             o["parts"] = parts
         else:
             p = parts[0]
@@ -498,7 +508,8 @@ def build(inv: dict, reader: dict, cases_doc: dict, notes: list[str]):
         r = part_of(e, reader, case_map, notes)
         if e.get("host"):
             r["host"] = e["host"]
-        for k in ("swath", "offset", "daylightOnly", "cases", "altKm", "incDeg", "periodMin"):
+        # a retired satellite keeps its case links: a case may read its archive
+        for k in ("swath", "offset", "daylightOnly", "altKm", "incDeg", "periodMin"):
             r.pop(k, None)
         retired.append(r)
     retired.sort(key=lambda r: (list(FAMILIES).index(r["family"]), natural(r["name"])))
@@ -627,6 +638,9 @@ def render_js(sats, order, not_drawn, retired, upcoming, CASE, meta) -> str:
 //                  cloud radars, lidars), or null (scanners whose strip is centred on the track)
 //   data_stopped   RETIRED only: the date its data stopped (not a later break-up, re-entry or
 //                  decommissioning), "YYYY", "YYYY-MM" or "YYYY-MM-DD"
+//   cases          which of our cases read its data (keys of CASE), on SATELLITES and RETIRED
+//   cases_via      where a case reaches the data through a product made from them, how, in
+//                  words ("through ESA WorldCover 2021, ..."), keyed by case
 // On a SATELLITES object with `parts`, look, tasked and daylight_only describe the drawn strip
 // (`stripOf`); type_line, for_line, uses and access_badge are on each part.
 //

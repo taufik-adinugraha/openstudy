@@ -3,8 +3,8 @@
 // Regenerate with:
 //   python3 openstudy/tools/satellites/build.py --inventory <inventory.json> [--reader <reader.json>]
 // and check it is current with --check. Built from the checked satellite inventory (built
-// 2026-10-02, sha256 cf626d5bda99, 197 entries citing 1335 distinct sources: the agencies' own
-// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 7d648895b686, lines for 197 entries).
+// 2026-10-02, sha256 7f7001472273, 197 entries citing 1335 distinct sources: the agencies' own
+// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 cb8fdbb91304, lines for 197 entries).
 // Corrections go into those files, then this is re-run. The only hand-kept inputs are
 // openstudy/tools/satellites/cases.json (which of our cases read which satellite, with the
 // reason for each link) and, in build.py, the family names, blurbs and colours and the words
@@ -37,6 +37,9 @@
 //                  cloud radars, lidars), or null (scanners whose strip is centred on the track)
 //   data_stopped   RETIRED only: the date its data stopped (not a later break-up, re-entry or
 //                  decommissioning), "YYYY", "YYYY-MM" or "YYYY-MM-DD"
+//   cases          which of our cases read its data (keys of CASE), on SATELLITES and RETIRED
+//   cases_via      where a case reaches the data through a product made from them, how, in
+//                  words ("through ESA WorldCover 2021, ..."), keyed by case
 // On a SATELLITES object with `parts`, look, tasked and daylight_only describe the drawn strip
 // (`stripOf`); type_line, for_line, uses and access_badge are on each part.
 //
@@ -988,7 +991,15 @@ export const SATELLITES = {
       "poverty",
       "airasean",
       "elnino"
-    ]
+    ],
+    "cases_via": {
+      "haze": "through NASA's FIRMS fire detections, made from VIIRS",
+      "airquality": "through NASA's FIRMS fire detections, made from VIIRS",
+      "nightlights": "through NASA's Black Marble night-lights maps, made from VIIRS",
+      "poverty": "through NASA's Black Marble night-lights maps, made from VIIRS",
+      "airasean": "through NASA's FIRMS fire detections, made from VIIRS",
+      "elnino": "through NOAA's OISST sea-temperature analysis"
+    }
   },
   38337: {
     "id": "gcom-w",
@@ -1114,7 +1125,10 @@ export const SATELLITES = {
     "periodMin": 101.3,
     "cases": [
       "elnino"
-    ]
+    ],
+    "cases_via": {
+      "elnino": "through NOAA's OISST sea-temperature analysis"
+    }
   },
   39084: {
     "id": "landsat-8",
@@ -1158,7 +1172,10 @@ export const SATELLITES = {
     "periodMin": 99,
     "cases": [
       "forest"
-    ]
+    ],
+    "cases_via": {
+      "forest": "through GLAD-L forest-loss alerts and the Hansen tree-cover-loss map, made from Landsat"
+    }
   },
   39086: {
     "id": "saral",
@@ -1324,7 +1341,7 @@ export const SATELLITES = {
       "label": "NASA GPM data sources"
     },
     "statusLabel": "extended mission",
-    "statusLine": "It raised its orbit from 407 to 442 km in November 2023, because high solar activity was shortening its life.",
+    "statusLine": "It raised its orbit in November 2023, because high solar activity was shortening its life.",
     "endLine": "No end date announced; the 2023 orbit raise aims to keep it working into the early 2030s.",
     "accessLine": "With a NASA Earthdata login, or by e-mail registration with NASA's Precipitation Processing System; also at JAXA's G-Portal.",
     "orbitLine": "About 442 km up, in an orbit tilted 65° to the equator, so it covers 65° S to 65° N; it is not sun-synchronous.",
@@ -1348,7 +1365,10 @@ export const SATELLITES = {
     "periodMin": 93.19,
     "cases": [
       "riceasean"
-    ]
+    ],
+    "cases_via": {
+      "riceasean": "through the CHIRPS rainfall record, whose newest days use GPM-based IMERG rain estimates"
+    }
   },
   39766: {
     "id": "alos-2",
@@ -1455,7 +1475,7 @@ export const SATELLITES = {
     "statusLabel": "operating",
     "statusLine": "Working far beyond its three-year design life.",
     "endLine": "No end date announced.",
-    "accessLine": "Under a CC BY 4.0 licence.",
+    "accessLine": "Under a CC BY 4.0 licence: free for any use, as long as the source is credited.",
     "orbitLine": "Sun-synchronous, about 773 km up, crossing the equator heading south: planned 10:30 local time, now about 09:10.",
     "owner": "China and Brazil jointly",
     "operator": "Brazil's INPE and China, taking turns",
@@ -1596,7 +1616,11 @@ export const SATELLITES = {
     "cases": [
       "poverty",
       "rice"
-    ]
+    ],
+    "cases_via": {
+      "poverty": "through ESA WorldCover 2021, a land-cover map made from Sentinel-1 and Sentinel-2",
+      "rice": "by counting how many Sentinel-2 pictures each month were clear enough to use"
+    }
   },
   40732: {
     "id": "meteosat-11",
@@ -1826,7 +1850,7 @@ export const SATELLITES = {
       "label": "NOAA Himawari data on AWS"
     },
     "statusLabel": "operating",
-    "statusLine": "Japan's main weather satellite. After imaging faults, Himawari-8 stood in between 12 October and 26 November 2025; the faults have been fixed.",
+    "statusLine": "Japan's main weather satellite. After imaging faults, Himawari-8 stood in between 11 October and 26 November 2025; the faults have been fixed.",
     "endLine": "JMA schedules its observations to end in Japan's 2030 fiscal year, which runs from April 2030 to March 2031. Its successor, Himawari-10, is due in 2030 at the earliest.",
     "orbitLine": "Fixed over the equator at 140.7° E, about 35,800 km up.",
     "owner": "Japan Meteorological Agency",
@@ -2199,7 +2223,11 @@ export const SATELLITES = {
     "cases": [
       "poverty",
       "rice"
-    ]
+    ],
+    "cases_via": {
+      "poverty": "through ESA WorldCover 2021, a land-cover map made from Sentinel-1 and Sentinel-2",
+      "rice": "by counting how many Sentinel-2 pictures each month were clear enough to use"
+    }
   },
   42969: {
     "id": "sentinel-5p",
@@ -2325,7 +2353,12 @@ export const SATELLITES = {
       "nightlights",
       "poverty",
       "elnino"
-    ]
+    ],
+    "cases_via": {
+      "nightlights": "through NASA's Black Marble night-lights maps, made from VIIRS",
+      "poverty": "through NASA's Black Marble night-lights maps, made from VIIRS",
+      "elnino": "through NOAA's OISST sea-temperature analysis"
+    }
   },
   43065: {
     "id": "gcom-c",
@@ -2714,7 +2747,10 @@ export const SATELLITES = {
     "periodMin": 101.3,
     "cases": [
       "elnino"
-    ]
+    ],
+    "cases_via": {
+      "elnino": "through NOAA's OISST sea-temperature analysis"
+    }
   },
   43823: {
     "id": "geo-kompsat-2a",
@@ -3140,7 +3176,7 @@ export const SATELLITES = {
     "statusLabel": "operating",
     "statusLine": "Working past its 5-year design life.",
     "endLine": "No end date announced.",
-    "accessLine": "Under a CC BY 4.0 licence.",
+    "accessLine": "Under a CC BY 4.0 licence: free for any use, as long as the source is credited.",
     "orbitLine": "Sun-synchronous, about 629 km up, crossing the equator heading south: planned 10:30 local time, now about 10:07.",
     "owner": "China and Brazil jointly",
     "operator": "Brazil's INPE and China, taking turns",
@@ -3360,7 +3396,7 @@ export const SATELLITES = {
     },
     "statusLabel": "operating",
     "endLine": "No end date announced.",
-    "accessLine": "Under a CC BY 4.0 licence.",
+    "accessLine": "Under a CC BY 4.0 licence: free for any use, as long as the source is credited.",
     "orbitLine": "Sun-synchronous, about 752 km up, crossing the equator at about 10:22 local time, heading south.",
     "owner": "INPE (Brazil)",
     "operator": "INPE",
@@ -3544,7 +3580,10 @@ export const SATELLITES = {
     "periodMin": 99,
     "cases": [
       "forest"
-    ]
+    ],
+    "cases_via": {
+      "forest": "through GLAD-L forest-loss alerts and the Hansen tree-cover-loss map, made from Landsat"
+    }
   },
   49387: {
     "id": "sdgsat-1",
@@ -3706,7 +3745,10 @@ export const SATELLITES = {
     "periodMin": 101.44,
     "cases": [
       "elnino"
-    ]
+    ],
+    "cases_via": {
+      "elnino": "through NOAA's OISST sea-temperature analysis"
+    }
   },
   54361: {
     "id": "eos-06",
@@ -3852,7 +3894,7 @@ export const SATELLITES = {
       "label": "Roscosmos Elektro-L website"
     },
     "statusLabel": "operating",
-    "statusLine": "Working normally; one of four Elektro-L satellites in service.",
+    "statusLine": "Working normally.",
     "endLine": "No end date announced; expected to last until 2033 or later.",
     "accessLine": "Only colour JPEG images: 1080-pixel images from the download button, and full-resolution originals, 11136 pixels across, from the image archive, whose shared login is printed on the page; the calibrated measurements are not posted.",
     "orbitLine": "Fixed over the equator at 165.8° E, about 35,800 km up.",
@@ -4501,7 +4543,10 @@ export const SATELLITES = {
     "periodMin": 100.7,
     "cases": [
       "rice"
-    ]
+    ],
+    "cases_via": {
+      "rice": "by counting how many Sentinel-2 pictures each month were clear enough to use"
+    }
   },
   62261: {
     "id": "sentinel-1c",
@@ -5301,7 +5346,7 @@ export const RETIRED = [
       "url": "https://electro.ntsomz.ru/electro/electrol3/",
       "label": "Roscosmos Elektro-L website"
     },
-    "statusLine": "Elektro-L No.5 joined it at 76° E in August 2026; Roscosmos said it may move Elektro-L No.3 to 14.5° W, where Elektro-L No.2 still works.",
+    "statusLine": "Sending no data, and drifting west from 76° E, where Elektro-L No.5 joined it in August 2026. Roscosmos said then that it could be moved to 14.5° W, where Elektro-L No.2 still works.",
     "accessLine": "Only full-disc colour pictures, as JPEG files, including an image archive whose shared login is printed on the page; the calibrated measurements are not posted.",
     "orbitLine": "Drifting west by about 3° a day, just above geostationary height, about 36,000 km up; on 9 October 2026 it was over the equator at about 5.7° W.",
     "owner": "Roscosmos and Roshydromet (Russia)",
@@ -5457,7 +5502,7 @@ export const RETIRED = [
       "label": "NOAA Himawari data on AWS"
     },
     "statusLabel": "standby",
-    "statusLine": "A standby spare, sending no data. It last stood in for Himawari-9 from 12 October 2025 until Himawari-9 took over again.",
+    "statusLine": "A standby spare, sending no data. It last stood in for Himawari-9 from 11 October 2025 until Himawari-9 took over again on 26 November 2025.",
     "orbitLine": "Fixed over the equator at 140.7° E, about 35,800 km up.",
     "owner": "Japan Meteorological Agency",
     "operator": "Japan Meteorological Agency",
@@ -6262,7 +6307,17 @@ export const RETIRED = [
     "tasked": false,
     "daylight_only": false,
     "endDate": "2026-06-29",
-    "data_stopped": "2026-06-29"
+    "data_stopped": "2026-06-29",
+    "cases": [
+      "rice",
+      "riceasean",
+      "forest",
+      "poverty"
+    ],
+    "cases_via": {
+      "forest": "through RADD forest-loss alerts, made from Sentinel-1 radar",
+      "poverty": "through ESA WorldCover 2021, a land-cover map made from Sentinel-1 and Sentinel-2"
+    }
   },
   {
     "id": "sentinel-1b",
@@ -6294,7 +6349,15 @@ export const RETIRED = [
     "tasked": false,
     "daylight_only": false,
     "endDate": "2021-12-23",
-    "data_stopped": "2021-12-23"
+    "data_stopped": "2021-12-23",
+    "cases": [
+      "forest",
+      "poverty"
+    ],
+    "cases_via": {
+      "forest": "through RADD forest-loss alerts, made from Sentinel-1 radar",
+      "poverty": "through ESA WorldCover 2021, a land-cover map made from Sentinel-1 and Sentinel-2"
+    }
   },
   {
     "id": "smap-radar",
@@ -6735,7 +6798,13 @@ export const RETIRED = [
     "tasked": false,
     "daylight_only": false,
     "endDate": "2025-08-13",
-    "data_stopped": "2025-06-16"
+    "data_stopped": "2025-06-16",
+    "cases": [
+      "elnino"
+    ],
+    "cases_via": {
+      "elnino": "through NOAA's OISST sea-temperature analysis, for its 2015 map"
+    }
   },
   {
     "id": "tropics-pathfinder",
@@ -6949,7 +7018,13 @@ export const RETIRED = [
     "tasked": false,
     "daylight_only": false,
     "endDate": "2021-11-30",
-    "data_stopped": "2021-11-15"
+    "data_stopped": "2021-11-15",
+    "cases": [
+      "elnino"
+    ],
+    "cases_via": {
+      "elnino": "through NOAA's OISST sea-temperature analysis, for its 2015 map"
+    }
   },
   {
     "id": "odin",
@@ -7562,7 +7637,7 @@ export const UPCOMING = [
 export const INVENTORY = {
   "built": "2026-10-02",
   "as_of": "2026-10-10",
-  "sha256": "cf626d5bda99",
+  "sha256": "7f7001472273",
   "entries": 197,
   "sources": 1335,
   "operating": 121,
@@ -7570,7 +7645,7 @@ export const INVENTORY = {
   "upcoming": 11,
   "reader": {
     "entries": 197,
-    "sha256": "7d648895b686"
+    "sha256": "cb8fdbb91304"
   }
 };
 

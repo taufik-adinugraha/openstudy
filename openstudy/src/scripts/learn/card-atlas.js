@@ -32,7 +32,9 @@ export function mountCardAtlas(view, { data, reducedMotion = false, hud = {}, ho
     if (!W) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#060909"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = fade;
-    const L = 18, R = 18, T = 52, B = 62;
+    // the years sit above the caption, however many lines it wraps to
+    const note = view.querySelector(".hud-n");
+    const L = 18, R = 18, T = 52, B = 44 + (note?.offsetHeight ?? 16);
     const colW = (W - L - R) / years;
     const rowsH = H - T - B, total = stackMax.reduce((a, b) => a + b, 0);
     const step = Math.min(colW * 0.9, rowsH / (total + fams.length * 0.8));
@@ -54,9 +56,11 @@ export function mountCardAtlas(view, { data, reducedMotion = false, hud = {}, ho
     if (t < 1) { ctx.fillStyle = "rgba(79,216,192,0.5)"; ctx.fillRect(sx, T - 8, 1.2, H - T - B + 12); }
     let shown = 0;
     for (const d of dots) {
-      if (d.y > year) continue;
-      shown++;
-      const grow = Math.min(1, (year - d.y) * 1.6);
+      // dots the sweep has not reached yet are drawn faintly, so the card is never empty
+      const ghost = d.y > year;
+      if (!ghost) shown++;
+      ctx.globalAlpha = fade * (ghost ? 0.12 : 1);
+      const grow = ghost ? 1 : Math.min(1, (year - d.y) * 1.6);
       const x = L + (d.y - y0 + 0.5) * colW, y = base[d.f] - step * 0.6 - d.s * step;
       const c = fams[d.f].color, rr = r * (0.35 + 0.65 * grow);
       ctx.beginPath(); ctx.arc(x, y, rr, 0, 2 * Math.PI);

@@ -120,7 +120,7 @@ export function schematicSVG({ name, color = "#4FD8C0", instruments = [] }) {
     } else if (g === "ranging") {
       parts.push(`<path d="M${x} ${y + 2} l 18 -6 v 16 z" class="sc-inst" ${st}/>`);
       parts.push(`<line x1="${x + 20}" y1="${y + 4}" x2="${W - 10}" y2="${y + 4}" class="sc-beam" ${st} stroke-dasharray="6 4"/>`);
-      parts.push(label(x + 26, y - 6, `${inst.acronym || inst.name}: to its twin`, "start"));
+      parts.push(label(x + 26, y - 6, `${inst.acronym || inst.name}: link to its twin`, "start"));
     } else {
       parts.push(`<line x1="${x}" y1="${y + 6}" x2="${x + 110}" y2="${y + 6}" class="sc-rod"/>`);
       parts.push(`<circle cx="${x + 114}" cy="${y + 6}" r="5" class="sc-inst" ${st}/>`);

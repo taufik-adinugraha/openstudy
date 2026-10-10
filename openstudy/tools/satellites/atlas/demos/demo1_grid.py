@@ -65,6 +65,7 @@ def main():
     out = C.out_dir(SLUG)
     item = C.pc_item(COLL, ITEM)
     props = item["properties"]
+    sensed = C.tile_sensing_time(item, COLL)      # the tile's own time, not the datatake's start
     dn, info, mtd = read_l2a(item)
     q_all = mtd["quantification"]
     refl, q, nodata = {}, {}, {}
@@ -154,8 +155,8 @@ def main():
         "scene": {"item_id": ITEM, "product": mtd["product_uri"], "tile": props.get("s2:mgrs_tile"),
                   "relative_orbit": props.get("sat:relative_orbit"), "processing_baseline": mtd["processing_baseline"],
                   "product_doi": mtd["product_doi"]},
-        "acquired_utc": props["datetime"],
-        "acquired_local": C.local_time(props["datetime"]),
+        "acquired_utc": sensed,
+        "acquired_local": C.local_time(sensed),
         "place": {"name": "Mount Batur and Lake Batur, Kintamani, Bali",
                   "contents": "The summit crater and lava fields of Batur's cone, farm plots and villages on the lake's western shore, forest, and the western half of the lake."},
         "crop": crop,

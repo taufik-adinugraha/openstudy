@@ -6,8 +6,8 @@
 
 import ORBITS from "../../data/orbits.json";
 import MODELS from "../../data/atlas-models.json";
-import { SATELLITES, FAMILIES, AS_OF, casesFor } from "../../data/satellites.js";
-import { statusText, dateText, awayText } from "./sat-text.js";
+import { SATELLITES, FAMILIES, AS_OF, CASE } from "../../data/satellites.js";
+import { dateText, awayText } from "./sat-text.js";
 import { typeLine, forLine, usesOf, badgeOf, badgeLevel, accessDetail, isTasked, isDaylightOnly, lookOf } from "./sat-fields.js";
 import { meanOrbit, isSunSync, ascendingNodeTime, descendingNodeTime, clock, SUN_RATE } from "./orbit-math.js";
 import { LISTS, ORBIT_KINDS, orbitKind } from "./atlas-entries.js";
@@ -20,6 +20,16 @@ const TLE = Object.fromEntries(ORBITS.sats.map((s) => [s.id, s]));
 export const ORBIT_DATE = ORBITS.fetched.slice(0, 10);
 export const modelOf = (id) => MODELS.satellites[id] ?? null;
 export const MODEL_PATH = MODELS.path;
+// What a model shows: this satellite or one built to its design ("own"), or another spacecraft
+// standing in for it (the station that carries an instrument, a sister or a look-alike).
+const OWN_FITS = new Set(["exact", "twin", "same series"]);
+export const modelKind = (id) => { const m = modelOf(id); return !m ? "none" : OWN_FITS.has(m.fit) ? "own" : "stand"; };
+export const MODEL_KINDS = { own: "Its own 3D model", stand: "A labelled stand-in", none: "A schematic only" };
+// A licensed model exists but is not shown yet (a 3D-printing kit not yet assembled for the web).
+const NOT_YET = new Set(MODELS.not_yet_shown ?? []);
+// Short words for the flag on a stand-in model, by how it fits.
+const STAND_FLAG = { sister: "Stand-in: a sister satellite", similar: "Stand-in: a similar satellite",
+  "host platform": "Stand-in: the spacecraft that carries it" };
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const lonText = (d) => `${fmt(Math.abs(d), 1)}° ${d < 0 ? "W" : "E"}`;
 
@@ -101,12 +111,35 @@ export function orbitSVG(f, color) {
 
 // ── words ──
 const LIST_WORD = (e) => LISTS[e.list]?.label ?? "";
+// The status label in plain words, then the line; a line that starts "Working" says the label already.
+const LABEL_WORDS = {
+  "operating": "Operating",
+  "extended mission": "Extended mission: working past its planned lifetime",
+  "commissioning": "Commissioning: being tested after launch",
+  "standby": "Standby: kept as a spare",
+  "partly working": "Partly working",
+  "retired": "Retired",
+};
+export function statusWords(e) {
+  const label = e.statusLabel ? LABEL_WORDS[e.statusLabel] ?? cap(e.statusLabel) : null;
+  const line = e.statusLine ?? null;
+  // a line that already says the label ("Retired after ...", or "Working" for operating) stands alone
+  const says = new RegExp(`^(${e.statusLabel === "operating" ? "working|operating" : e.statusLabel})\\b`, "i");
+  if (label && line) return says.test(line) ? line : `${label}. ${line}`;
+  return line || label || null;
+}
 const flownBy = (e) => (e.operator && !(e.owner ?? "").toLowerCase().includes(e.operator.toLowerCase()) ? e.operator : null);
 const famChips = (e) => {
   const fams = e.norad != null && !SATELLITES[e.norad]?.parts ? SATELLITES[e.norad].families ?? [e.family] : [e.family];
   return fams.map((k) => `<span class="chip"><i style="background:${FAMILIES[k].color}" aria-hidden="true"></i>${esc(FAMILIES[k].label)}</span>`).join("");
 };
 
+// One lap: minutes for a low orbit, hours for a long one; a geostationary lap is one turn of the
+// Earth measured against the stars, which is why it is not quite 24 hours.
+function lapWords(min, geo) {
+  if (geo) return `${Math.floor(min / 60)} hours ${fmt(Math.round(min % 60))} minutes: one turn of the Earth, measured against the stars`;
+  return min >= 600 ? `${fmt(min / 60, 1)} hours` : `${fmt(min, 1)} minutes`;
+}
 function orbitBlock(e, f) {
   const color = FAMILIES[e.family].color, rows = [];
   if (f.fromElements) {
@@ -116,45 +149,49 @@ function orbitBlock(e, f) {
     } else if (f.apogee - f.perigee > 200) {
       rows.push(["Height", `${fmt(f.perigee)} to ${fmt(f.apogee)} km`]);
     } else rows.push(["Height", `${fmt(f.altKm)} km`]);
-    rows.push(["Tilt to the equator", `${fmt(f.incDeg, 1)}°`]);
-    rows.push(["One lap", f.periodMin >= 600 ? `${fmt(f.periodMin / 60, 1)} hours` : `${fmt(f.periodMin, 1)} minutes`]);
+    rows.push(["Tilt to the equator", `${fmt(f.incDeg, 1)}°${f.incDeg > 90 && f.kind === "sso" ? " (over 90°: it flies slightly against the Earth's turn, which keeps it in step with the sun)" : ""}`]);
+    rows.push(["One lap", lapWords(f.periodMin, f.geo)]);
     if (f.south !== undefined) {
       // Within a tenth of the sun's pace, the crossing time is worth stating (and its drift);
       // farther off, it slides round the clock and only the length of that cycle means anything.
       const drift = Math.abs(f.driftDaily);
       if (drift < 0.1 * SUN_RATE) {
-        rows.push(["Crosses the equator", `heading south at ${clock(f.south)}, heading north at ${clock(f.north)}, local time by the sun`]);
+        rows.push(["Crosses the equator", `heading south at ${clock(f.south)}, heading north at ${clock(f.north)}, local sun time`]);
         if (!f.sso) {
           const perMonth = (drift / 15) * 60 * (365.2422 / 12);   // minutes of local time a month
-          rows.push(["", `Those are the times on ${dateText(f.epoch.slice(0, 10))}. They drift by about ${fmt(perMonth)} minutes a month, because the orbit no longer keeps exact pace with the sun.`]);
+          rows.push(["", `Drifting: those are the times on ${dateText(f.epoch.slice(0, 10))}, and they move by about ${fmt(perMonth)} minutes a month, because the orbit no longer keeps exact pace with the sun.`]);
         }
       } else {
         rows.push(["Crosses the equator", `at a different local time each day: the time slides through all 24 hours every ${fmt(360 / drift)} days`]);
       }
     }
+  } else if (e.regime === "l1") {
+    rows.push(["Where", "It circles a point between the Earth and the Sun, where it keeps the sunlit face of the Earth in view"]);
   } else {
-    if (f.apogee && f.perigee) rows.push(["Height", `${fmt(f.perigee)} to ${fmt(f.apogee)} km`]);
-    else if (typeof f.altKm === "number") rows.push(["Distance", `${fmt(f.altKm)} km`]);
+    // no element set: the agency's planned figures, said to be that
+    if (f.apogee && f.perigee) rows.push(["Planned height (agency)", `${fmt(f.perigee)} to ${fmt(f.apogee)} km`]);
+    else if (typeof f.altKm === "number") rows.push(["Planned height (agency)", `${fmt(f.altKm)} km`]);
     if (typeof f.incDeg === "number") rows.push(["Tilt to the equator", `${fmt(f.incDeg, 1)}°`]);
-    if (typeof f.periodMin === "number") rows.push(["One lap", f.periodMin >= 600 ? `${fmt(f.periodMin / 60, 1)} hours` : `${fmt(f.periodMin, 1)} minutes`]);
+    if (typeof f.periodMin === "number") rows.push(["One lap", lapWords(f.periodMin, false)]);
   }
+  // The strip's width is given once, by each instrument below; here only where it lies.
   const strip = [];
-  if (e.swath && !f.geo) {
-    const side = ["left", "right"].includes(lookOf(e)) ? `, off to the ${lookOf(e)} of its path` : lookOf(e) === "both" ? ", on both sides of its path" : "";
-    strip.push(`Each pass records a strip ${fmt(e.swath)} km wide${side}.`);
+  if (!f.geo) {
+    if (["left", "right"].includes(lookOf(e))) strip.push(`It records a strip off to the ${lookOf(e)} of its path.`);
+    else if (lookOf(e) === "both") strip.push("It records strips on both sides of its path.");
   }
   if (isTasked(e)) strip.push("It records only the places it is asked to point at.");
   if (isDaylightOnly(e)) strip.push("It needs daylight.");
   const svg = orbitSVG(f, color);
   return `<section class="pf-sec pf-orbit" aria-labelledby="pf-h-orbit">
     <h3 id="pf-h-orbit">Its orbit <span>${esc(ORBIT_KINDS[f.kind] ?? "")}</span></h3>
-    <div class="pf-orbit-in">
+    <div class="pf-orbit-in${svg ? "" : " no-svg"}">
       ${svg ? `<figure class="pf-osvg">${svg}<figcaption>Drawn to scale.</figcaption></figure>` : ""}
       <div>
         ${rows.length ? `<dl class="pf-dl">${rows.map(([k, v]) => `<div${k ? "" : ' class="sub"'}><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
         ${f.line && !f.fromElements ? `<p class="pf-small">${esc(f.line)}</p>` : ""}
         ${strip.length ? `<p class="pf-small">${esc(strip.join(" "))}</p>` : ""}
-        ${f.fromElements ? `<p class="pf-src">Computed from its orbital elements of ${esc(dateText(f.epoch.slice(0, 10)))} (CelesTrak).</p>` : ""}
+        ${f.fromElements ? `<p class="pf-src">Computed from the orbit CelesTrak published for ${esc(dateText(f.epoch.slice(0, 10)))}.</p>` : ""}
       </div>
     </div>
   </section>`;
@@ -165,7 +202,7 @@ const SIGNAL = (k) => (["radar", "microwave", "radio"].includes(k) ? "Frequency"
 function cell(inst, field) {
   if (inst[field]) return esc(inst[field]);
   if (inst.na?.[field]) return `<span class="na">Does not apply: ${esc(inst.na[field])}</span>`;
-  return '<span class="na">Not confirmed by a source</span>';
+  return '<span class="na">No source gives this</span>';
 }
 function instBlock(inst, e) {
   const notes = inst.notes.filter((n) => n.satellites.includes(e.id)).map((n) => n.note);
@@ -203,8 +240,10 @@ export function modelBlock(e, INST) {
   const m = modelOf(e.id);
   if (m) {
     const stand = m.fit !== "exact" && m.label;
+    const flag = modelKind(e.id) === "stand" ? STAND_FLAG[m.fit] ?? "Stand-in: not this satellite" : null;
     return `<figure class="pf-model" data-model="${esc(MODEL_PATH + m.file)}" data-bytes="${m.bytes}">
-      <div class="mv" role="img" aria-label="${esc(`3D model${stand ? " standing in for" : " of"} ${e.name}: drag to turn it, or use the buttons below`)}">
+      <div class="mv" role="img" aria-label="${esc(`3D model${flag ? " standing in for" : " of"} ${e.name}: drag sideways to turn it, or use the buttons below`)}">
+        ${flag ? `<p class="mv-flag" aria-hidden="true">${esc(flag)}</p>` : ""}
         <p class="mv-status">Loading the 3D model (${fmt(m.bytes / 1024)} KB)…</p>
       </div>
       <div class="mv-ctl" role="group" aria-label="Turn the model">
@@ -215,26 +254,41 @@ export function modelBlock(e, INST) {
         <button type="button" data-mv="in" aria-label="Closer">+</button>
         <button type="button" data-mv="out" aria-label="Farther">−</button>
         <button type="button" data-mv="reset">Reset view</button>
+        <span class="mv-hint">Drag sideways to turn it.</span>
       </div>
-      ${stand ? `<p class="mv-stand"><b>Stand-in.</b> ${esc(m.label)}</p>` : ""}
+      ${stand ? (flag ? `<p class="mv-stand"><b>Stand-in.</b> ${esc(m.label)}</p>` : `<p class="mv-stand is-own">${esc(m.label)}</p>`) : ""}
       ${m.note ? `<p class="mv-note">${esc(m.note)}</p>` : ""}
       <figcaption class="mv-credit">${esc(m.credit)}. <a href="${esc(m.licence_url)}" rel="noopener">Licence</a> · <a href="${esc(m.model_page)}" rel="noopener">The model's page</a></figcaption>
     </figure>`;
   }
   const insts = instrumentsOf(INST, e);
   const words = schematicWords(insts);
+  const why = NOT_YET.has(e.id)
+    ? `A licensed 3D model of ${esc(e.name)} exists, but it is a kit for 3D printing that is not yet assembled for the web, so this is a schematic.`
+    : `No 3D model of ${esc(e.name)} can be shown here, so this is a schematic.`;
   return `<figure class="pf-model is-schematic">
     ${schematicSVG({ name: e.name, color: FAMILIES[e.family].color, instruments: insts })}
-    <figcaption class="mv-credit">No licensed 3D model of ${esc(e.name)} is available, so this is a schematic, not its real design.
-      ${words.length ? `The shapes stand for what it carries: ${esc(words.join("; "))}.` : ""}</figcaption>
+    <figcaption class="mv-credit">${why}
+      ${words.length ? `The shapes stand for what it carries: ${esc(words.join("; "))}. The labels are the instruments' short names, each described below under What it carries.` : ""}</figcaption>
   </figure>`;
+}
+
+// Which of our cases read this satellite's data, and how where it is through a product made from them.
+function usedIn(e) {
+  const keys = e.cases ?? [];
+  if (!keys.length) {
+    return `<p class="pf-small">${e.list === "retired" ? "No published case of ours read its data." : "No published case of ours reads its data yet."}</p>`;
+  }
+  return `<ul class="pf-cases">${keys.filter((k) => CASE[k]).map((k) => {
+    const via = e.cases_via?.[k];
+    return `<li><a href="${esc(CASE[k].href)}">${esc(CASE[k].title)}</a>${via ? ` <span>${esc(via)}</span>` : ""}</li>`;
+  }).join("")}</ul>`;
 }
 
 // ── the whole profile ──
 export function profileHTML(e, INST, { liveHref }) {
   const f = orbitFacts(e);
-  const st = statusText(e), who = flownBy(e), b = badgeOf(e), detail = accessDetail(e);
-  const cases = e.norad != null ? casesFor(e.norad) : [];
+  const st = statusWords(e), who = flownBy(e), b = badgeOf(e), detail = accessDetail(e);
   const facts = [
     ["Status", st],
     ["What comes next", e.endLine],
@@ -267,9 +321,9 @@ export function profileHTML(e, INST, { liveHref }) {
     ${instSection(INST, e)}
     <section class="pf-sec" aria-labelledby="pf-h-used">
       <h3 id="pf-h-used">Used in</h3>
-      ${cases.length ? `<ul class="pf-cases">${cases.map((c) => `<li><a href="${esc(c.href)}">${esc(c.title)}</a></li>`).join("")}</ul>`
-        : '<p class="pf-small">No published case of ours reads its data yet.</p>'}
-    </section>`;
+      ${usedIn(e)}
+    </section>
+    <p class="pf-words">Words such as altimeter, swath or GHz are explained in <a href="#glossary" data-glossary>the glossary at the foot of the page</a>.</p>`;
 }
 
 export function headHTML(e) {

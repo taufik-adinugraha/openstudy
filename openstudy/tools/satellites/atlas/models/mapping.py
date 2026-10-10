@@ -116,6 +116,9 @@ def main() -> int:
         ),
         "fit_values": models["fit_values"],
         "files": len({e["file"] for e in entries.values()}),
+        # satellites with a licensed model that is not shown yet (a print kit not yet assembled):
+        # the page says a model exists rather than that none is available
+        "not_yet_shown": sorted(excluded),
         "satellites": entries,
     }
     sys.stdout.write(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")

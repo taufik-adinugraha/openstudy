@@ -319,8 +319,8 @@ def main():
         "licence": {"name": "NASA Earth science data: free and open; cite the product DOI; no implied endorsement",
                     "url": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance"},
         "credit": "NOAA-21 VIIRS data from NASA's LAADS archive (VJ202MOD and VJ203MOD, version 2.1).",
-        "citations": ["VCST Team (2025). VIIRS/JPSS2 Moderate Resolution 6-Min L1B Swath 750 m, V2.1. NASA LAADS DAAC. doi:10.5067/VIIRS/VJ202MOD.021",
-                      "VCST Team (2025). VIIRS/JPSS2 Moderate Resolution Terrain-Corrected Geolocation 6-Min L1 Swath 750 m, V2.1. NASA LAADS DAAC. doi:10.5067/VIIRS/VJ203MOD.021"],
+        "citations": ["VCST Team (2025). VIIRS/JPSS2 Moderate Resolution 6-Min L1B Swath 750 m V2.1. NASA LAADS DAAC. doi:10.5067/VIIRS/VJ202MOD.021",
+                      "VCST Team (2025). VIIRS/JPSS2 Moderate Resolution Terrain-Corrected Geolocation 6-Min L1 Swath 750m V2.1. NASA LAADS DAAC. doi:10.5067/VIIRS/VJ203MOD.021"],
         "encoding": {
             "stored_value": "the M-band numbers are reflectance multiplied by the cosine of the solar zenith angle: stored x scale_factor + add_offset = reflectance x cos(solar zenith)",
             "stored_value_source": "NASA VIIRS Level-1B Product User Guide, August 2021, version 3.0, section 5.1: \"The stored reflectance is actually the product of the true reflectance and the cosine of the solar zenith angle at the pixel location; you need to divide the reconstituted reflectance by the cosine of solar zenith to obtain reflectance.\"",

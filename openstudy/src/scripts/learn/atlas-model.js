@@ -53,6 +53,11 @@ export function createViewer(host, { reducedMotion = false, onFirstFrame } = {})
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 100);
   const controls = new OrbitControls(camera, canvas);
   controls.enablePan = false;
+  // The wheel scrolls the profile, and a vertical swipe scrolls it on a phone: the model turns
+  // with a sideways drag, and the + and - buttons zoom. OrbitControls sets touch-action to none
+  // when it attaches, so this comes after it.
+  controls.enableZoom = false;
+  canvas.style.touchAction = "pan-y";
   controls.enableDamping = !reducedMotion;
   controls.dampingFactor = 0.08;
   controls.rotateSpeed = 0.8;

@@ -63,7 +63,8 @@ def scene(item_id: str) -> dict:
     clear80 = valid80 & ~masked80
     classes, counts = np.unique(scl[scl > 0], return_counts=True)
     C.log(f"{item_id}: valid {valid80.mean():.3f}, clear {clear80.mean():.3f}")
-    return {"item_id": item_id, "datetime": p["datetime"], "platform": p["platform"],
+    return {"item_id": item_id, "datetime": p["datetime"], "sensed": C.tile_sensing_time(item, COLL),
+            "platform": p["platform"],
             "relative_orbit": p.get("sat:relative_orbit"), "baseline": mtd["processing_baseline"],
             "offset": mtd["offsets"]["B04"], "quantification": mtd["quantification"],
             "product": mtd["product_uri"], "refl": refl80, "valid": valid80, "clear": clear80,
@@ -90,7 +91,7 @@ def main():
         tag = s["datetime"][:16].replace("-", "").replace(":", "")      # 20260913T0215
         f = C.save_display(picture(stack[i], valid[i]), out / f"wbali-{tag}.webp", 72)
         s["file"] = f.name
-        files.append(C.file_entry(f, f"true colour, {s['platform']}, {s['datetime'][:16].replace('T', ' ')} UTC", role="scene", scene=i))
+        files.append(C.file_entry(f, f"true colour, {s['platform']}, {s['sensed'][:16].replace('T', ' ')} UTC", role="scene", scene=i))
     bits_valid = np.zeros((512, 512), np.uint8)
     bits_clear = np.zeros((512, 512), np.uint8)
     for i in range(n):
@@ -125,7 +126,7 @@ def main():
 
     # scenes taken on the same day: label them by time, not by date
     import datetime as dt
-    tt = [dt.datetime.fromisoformat(t["datetime"].replace("Z", "+00:00")) for t in sc]
+    tt = [dt.datetime.fromisoformat(t["sensed"].replace("Z", "+00:00")) for t in sc]
     same_day = [{"scenes": [i, j], "minutes_apart": round((tt[j] - tt[i]).total_seconds() / 60, 1),
                  "tracks": [sc[i]["relative_orbit"], sc[j]["relative_orbit"]]}
                 for i in range(n) for j in range(i + 1, n) if tt[i].date() == tt[j].date()]
@@ -165,14 +166,14 @@ def main():
         "satellite": "Sentinel-2A, Sentinel-2B, Sentinel-2C", "instrument": "MSI (MultiSpectral Instrument)",
         "level": "Level-2A (surface reflectance)",
         "scene": {"tile": "50LKR", "items": [
-            {"index": i, "item_id": s["item_id"], "product": s["product"], "acquired_utc": s["datetime"],
+            {"index": i, "item_id": s["item_id"], "product": s["product"], "acquired_utc": s["sensed"],
              "satellite": s["platform"][0].upper() + s["platform"][1:],
              "relative_orbit": s["relative_orbit"], "processing_baseline": s["baseline"],
              "add_offset": s["offset"], "quantification_value": s["quantification"],
              "valid_share": C.rnd(valid[i].mean(), 4), "clear_share": C.rnd(clear[i].mean(), 4), "file": s["file"]}
             for i, s in enumerate(sc)]},
-        "acquired_utc": [s["datetime"] for s in sc],
-        "acquired_local": [C.local_time(t["datetime"]) for t in sc],
+        "acquired_utc": [s["sensed"] for s in sc],
+        "acquired_local": [C.local_time(t["sensed"]) for t in sc],
         "same_day_pairs": same_day,
         "place": {"name": "West-central Bali, from the north coast near Seririt over the mountains to the south coast",
                   "contents": "Sea at the top and bottom-left, the north-coast towns and farmland, forested ridges, Mount Batukaru's forested cone and Lake Tamblingan near the east edge, and the south coast. Two neighbouring orbit tracks overlap here, so each date covers only part of the crop."},

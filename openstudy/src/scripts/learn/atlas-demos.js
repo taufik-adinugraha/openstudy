@@ -14,10 +14,15 @@ import DEMOS from "../../data/atlas-demos.json";
 const D = DEMOS.demos;
 // Colours the page and this module share (the page draws the keys from the same arrays).
 // The date of each pass, in time order, light to dark: one hue, so order reads as order.
-export const DATE_RGB = [[214, 245, 238], [166, 230, 214], [111, 207, 186], [63, 174, 154], [35, 133, 122], [20, 95, 90]];
+// The darkest stays well clear of black (no data) and of the still-cloudy hatch.
+export const DATE_RGB = [[225, 248, 242], [180, 234, 220], [136, 216, 197], [98, 195, 175], [66, 173, 155], [40, 150, 135]];
+// Still under cloud on every pass so far: a coral hatch (the colour of the page's failures), in
+// both views, so it never depends on lightness alone. The key's swatch is the same pattern.
+export const HATCH = { on: [150, 70, 60], off: [30, 20, 18] };
+export const STILL_CLOUDY_KEY = `background:repeating-linear-gradient(45deg,rgb(${HATCH.on.join(",")}) 0 2px,rgb(${HATCH.off.join(",")}) 2px 6px)`;
 // How many times a geostationary pixel is stretched, at these stops.
 export const STRETCH_AT = [1, 1.25, 1.75, 2.5, 4, 8];
-export const STRETCH_RGB = [[20, 50, 46], [36, 110, 98], [79, 216, 192], [255, 200, 87], [255, 127, 107], [255, 255, 255]];
+export const STRETCH_RGB = [[40, 96, 86], [44, 130, 114], [79, 216, 192], [255, 200, 87], [255, 127, 107], [255, 255, 255]];
 const fmt = (x, d = 0) => (x == null || Number.isNaN(x) ? "–" : Number(x).toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d }));
 const sgn = (x, d = 1) => (x < 0 ? `−${fmt(-x, d)}` : fmt(x, d));
 const pct = (x, d = 0) => `${fmt(x * 100, d)}%`;
@@ -127,6 +132,10 @@ function ramp(stops, key) {
   };
 }
 const live = (root) => root.querySelector("[data-live]");
+// On a phone the readout sits below the picture; a one-line chip inside the frame repeats its gist.
+const chip = (root, t) => { const c = root.querySelector("[data-chip]"); if (c) c.textContent = t; };
+// A colour key belongs to one view only.
+const keys = (root, attr, v) => root.querySelectorAll(`[${attr}]`).forEach((k) => (k.hidden = k.getAttribute(attr) !== v));
 const say = (root, t) => { const el = live(root); if (el) el.textContent = t; };
 function setImg(img, src) { if (img && img.getAttribute("src") !== src) img.src = src; }
 function fail(root, err) {
@@ -171,13 +180,14 @@ async function mountGrid(root) {
       cells += `<span${dx || dy ? "" : ' class="lp-mid"'}>${v == null ? "–" : key === "ndvi" ? sgn(v, 2) : fmt(v, 3)}</span>`;
     }
     loupe.innerHTML = cells;
+    chip(root, `index ${n == null ? "–" : sgn(n, 2)} · red ${fmt(b.B04, 3)}`);
   }
   const farm = D.levels.samples.find((s) => /farm/.test(s.label)) ?? { col: w >> 1, row: h >> 1 };
   const pk = picker(frame, w, h, (p) => show(p), [farm.col, farm.row], () => {
     const p = pk.get(), b = band(p[0], p[1]), n = ndvi(b);
     say(root, `Column ${p[0] + 1}, row ${p[1] + 1}: red ${fmt(b.B04, 3)}, near-infrared ${fmt(b.B08, 3)}, index ${n == null ? "none" : sgn(n, 2)}`);
   });
-  radios(root.querySelector('[data-k="view"]'), (v) => { view = v; setImg(pic, url(G, PICS[v])); show(pk.get()); });
+  radios(root.querySelector('[data-k="view"]'), (v) => { view = v; setImg(pic, url(G, PICS[v])); keys(root, "data-key", v); show(pk.get()); });
   show(pk.get());
   ready(root);
 }
@@ -214,7 +224,9 @@ async function mountLevels(root) {
     read.innerHTML = `<p class="rd-where">Column ${p[0] + 1}, row ${p[1] + 1} · ${where(lon, lat)}</p>
       <table class="rd-bands"><caption class="vh">Reflectance at the top of the atmosphere and at the surface</caption>
       <thead><tr><th scope="col"></th><th scope="col">As recorded</th><th scope="col">At the surface</th></tr></thead>
-      ${["blue", "green", "red"].map((n, i) => `<tr><th scope="row"><i class="sw sw-${["B02", "B03", "B04"][i]}"></i>${n}</th><td>${fmt(t[i], 3)}</td><td>${fmt(s[i], 3)}</td></tr>`).join("")}</table>`;
+      ${["blue", "green", "red"].map((n, i) => `<tr><th scope="row"><i class="sw sw-${["B02", "B03", "B04"][i]}"></i>${n}</th><td>${fmt(t[i], 3)}</td><td>${fmt(s[i], 3)}</td></tr>`).join("")}</table>
+      <p class="rd-small">Near-infrared is in the sample pixel's bars only.</p>`;
+    chip(root, `blue ${fmt(t[0], 3)} → ${fmt(s[0], 3)}`);
   }
   const BANDS = [["B02", "blue"], ["B03", "green"], ["B04", "red"], ["B08", "near-infrared"]];
   function showSample() {
@@ -236,7 +248,7 @@ async function mountLevels(root) {
     const p = pk.get(), o = (p[1] * w + p[0]) * 4;
     say(root, `Column ${p[0] + 1}, row ${p[1] + 1}: blue as recorded ${fmt(toa.data[o + 2] * step, 3)}, at the surface ${fmt(sur.data[o + 2] * step, 3)}`);
   });
-  radios(root.querySelector('[data-k="view"]'), (v) => setImg(pic, VIEWS[v]));
+  radios(root.querySelector('[data-k="view"]'), (v) => { setImg(pic, VIEWS[v]); keys(root, "data-key", v); });
   radios(root.querySelector('[data-k="sample"]'), (v) => { sel = +v; pk.set([S[sel].col, S[sel].row]); showSample(); });
   showSample();
   ready(root);
@@ -255,7 +267,8 @@ async function mountMosaic(root) {
     pixels(url(M, "wbali-clear.png")), pixels(url(M, "wbali-valid.png")),
   ]);
   const g = cv.getContext("2d"), img = g.createImageData(w, h);
-  const STILL_CLOUDY = [70, 78, 76], NO_DATA = [0, 0, 0];
+  const NO_DATA = [0, 0, 0];
+  const hatched = (p) => ((p % w) + ((p / w) | 0)) % 6 < 2;
   let k = +slider.value, mode = "picture";
   const src = new Int16Array(w * h);
   function compose() {
@@ -270,8 +283,8 @@ async function mountMosaic(root) {
         if (mode === "picture") { const sd = scenes[s].data; d[o] = sd[o]; d[o + 1] = sd[o + 1]; d[o + 2] = sd[o + 2]; }
         else { const c = DATE_RGB[s]; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
       } else if (lastValid >= 0) {
-        if (mode === "picture") { const sd = scenes[lastValid].data; d[o] = sd[o] * 0.4; d[o + 1] = sd[o + 1] * 0.4; d[o + 2] = sd[o + 2] * 0.45; }
-        else { d[o] = STILL_CLOUDY[0]; d[o + 1] = STILL_CLOUDY[1]; d[o + 2] = STILL_CLOUDY[2]; }
+        const c = hatched(p) ? HATCH.on : HATCH.off;
+        d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2];
       } else { d[o] = NO_DATA[0]; d[o + 1] = NO_DATA[1]; d[o + 2] = NO_DATA[2]; }
       d[o + 3] = 255;
     }
@@ -290,11 +303,12 @@ async function mountMosaic(root) {
     let any = false; for (let i = 0; i < k; i++) if (vb & (1 << i)) any = true;
     read.innerHTML = it ? `This pixel comes from the pass of <b>${esc(day(it.acquired_utc))}</b> (${esc(it.satellite)}).`
       : any ? "This pixel has been under cloud, or cloud shadow, on every pass so far." : "No pass so far has covered this pixel.";
+    chip(root, it ? day(it.acquired_utc) : any ? "still cloudy" : "not covered yet");
   }
   const pk = picker(frame, w, h, (p) => show(p), [w >> 1, h >> 1], () => say(root, read.textContent));
   slider.addEventListener("input", () => { k = +slider.value; compose(); });
   thumbs.forEach((b, i) => b.addEventListener("click", () => { k = i + 1; slider.value = String(k); compose(); }));
-  radios(root.querySelector('[data-k="mview"]'), (v) => { mode = v; root.dataset.mode = v; compose(); });
+  radios(root.querySelector('[data-k="mview"]'), (v) => { mode = v; root.dataset.mode = v; keys(root, "data-key", v); compose(); });
   compose();
   ready(root);
 }
@@ -315,6 +329,7 @@ async function mountRadar(root) {
     const key = scale === "db" && filter !== "none" ? `db-${filter}` : scale;
     setImg(pic, url(R, PIC[key]));
     for (const b of filterGroup.querySelectorAll("button")) b.disabled = scale !== "db";
+    keys(root, "data-scale-key", scale);
     root.querySelector("[data-filter-note]").hidden = scale === "db";
   };
   paint();
@@ -344,7 +359,8 @@ async function mountRadar(root) {
     const db = v * dbStep - dbFloor, lin = 10 ** (db / 10);
     read.innerHTML = `<p class="rd-where">Column ${p[0] + 1}, row ${p[1] + 1} · ${where(lon, lat)}</p>
       <p class="rd-big"><b>${sgn(db, 2)}</b> dB</p>
-      <p class="rd-small">In power, ${lin < 0.01 ? fmt(lin, 4) : lin < 1 ? fmt(lin, 3) : fmt(lin, 2)}: ${lin >= N.city_median_db.linear ? `${fmt(lin / N.sea_median_db.linear, 0)} times the sea's median` : lin >= N.sea_median_db.linear ? `${fmt(lin / N.sea_median_db.linear, 1)} times the sea's median` : `${fmt(N.sea_median_db.linear / lin, 1)} times weaker than the sea's median`}.</p>`;
+      <p class="rd-small">Echo power ${lin < 0.01 ? fmt(lin, 4) : lin < 1 ? fmt(lin, 3) : fmt(lin, 2)}: ${lin >= N.sea_median_db.linear ? `${fmt(lin / N.sea_median_db.linear, lin >= N.city_median_db.linear ? 0 : 1)} times the sea's median` : `the sea's median is ${fmt(N.sea_median_db.linear / lin, 1)} times this`}.</p>`;
+    chip(root, `${sgn(db, 2)} dB`);
   }
   const pk = picker(frame, w, h, (p) => show(p), [Math.round(w * 0.75), Math.round(h * 0.5)], () => say(root, read.textContent));
   radios(root.querySelector('[data-k="scale"]'), (v) => { scale = v; paint(); });
@@ -369,6 +385,7 @@ async function mountSwath(root) {
     cur.width = f.size_px[0] * 2; cur.height = f.size_px[1] * 2;
     setImg(pic, url(S, f));
     caps.forEach((c) => (c.hidden = c.dataset.cap !== v));
+    pic.alt = root.querySelector(`[data-cap="${v}"]`)?.textContent.trim() ?? "";
     const g = cur.getContext("2d"); g.clearRect(0, 0, cur.width, cur.height);
     if (v === "whole") {   // where the edge close-up sits in the whole pass
       const e = S.crop.edge_window_in_swath_picture, sx = cur.width / f.size_px[0], sy = cur.height / f.size_px[1];
@@ -397,19 +414,25 @@ async function mountSwath(root) {
     <path d="${line(P.along_track_km)}" class="ch-l2"/>
     <path d="${line(P.along_scan_km)}" class="ch-l1"/>
     <line data-mark x1="0" x2="0" y1="${T}" y2="${H - B}" class="ch-mark"/>
+    <circle data-d1 r="4" class="ch-d1"/><circle data-d2 r="4" class="ch-d2"/>
+    <text data-v1 class="ch-v" text-anchor="start"></text>
     <text x="${L + 6}" y="${T + 12}" class="ch-t">km</text>
   </svg>`;
-  const mark = chart.querySelector("[data-mark]");
+  const mark = chart.querySelector("[data-mark]"), d1 = chart.querySelector("[data-d1]"), d2 = chart.querySelector("[data-d2]"), v1 = chart.querySelector("[data-v1]");
   const nadirIdx = P.sample.indexOf(nadirS) >= 0 ? P.sample.indexOf(nadirS) : n >> 1;
   const fp = root.querySelector("[data-footprint]");
   function at(i) {
     const s = P.sample[i], a = P.along_scan_km[i], t = P.along_track_km[i], z = P.sensor_zenith_deg[i];
     const a0 = P.along_scan_km[nadirIdx], t0 = P.along_track_km[nadirIdx];
     mark.setAttribute("x1", X(s)); mark.setAttribute("x2", X(s));
+    d1.setAttribute("cx", X(s)); d1.setAttribute("cy", Y(a)); d2.setAttribute("cx", X(s)); d2.setAttribute("cy", Y(t));
+    const right = X(s) < W - 140;
+    v1.setAttribute("x", X(s) + (right ? 8 : -8)); v1.setAttribute("y", Math.min(Y(a), Y(t)) - 8);
+    v1.setAttribute("text-anchor", right ? "start" : "end"); v1.textContent = `${fmt(a, 2)} × ${fmt(t, 2)} km`;
     const ratio = (a * t) / (a0 * t0);
-    read.innerHTML = `<p class="rd-where">Sample ${fmt(s + 1)} of ${fmt(N.granule_lines_samples.value[1])}, seen ${fmt(z, 1)}° from straight down</p>
+    read.innerHTML = `<p class="rd-where">Pixel ${fmt(s + 1)} of ${fmt(N.granule_lines_samples.value[1])} across the sweep, seen ${fmt(z, 1)}° from straight down</p>
       <p class="rd-big"><b>${fmt(a, 2)} × ${fmt(t, 2)}</b> km</p>
-      <p class="rd-small">along the sweep × along the track: ${fmt(ratio, 2)} times the ground of a pixel below the satellite.</p>`;
+      <p class="rd-small">across the sweep × along the track: ${fmt(ratio, 2)} times the ground of a pixel straight below the satellite.</p>`;
     // the two footprints to the same scale
     const k = 34 / Math.max(a0, t0, 0.1);
     fp.innerHTML = `<svg viewBox="0 0 220 110" role="img" aria-label="${esc(`Footprint here, ${fmt(a, 2)} by ${fmt(t, 2)} km, beside one below the satellite, ${fmt(a0, 2)} by ${fmt(t0, 2)} km`)}">
@@ -417,11 +440,15 @@ async function mountSwath(root) {
       <text x="30" y="104" text-anchor="middle" class="ch-t">below</text>
       <rect x="${140 - (a * k) / 2}" y="${50 - (t * k) / 2}" width="${a * k}" height="${t * k}" class="fp-b"/>
       <text x="140" y="104" text-anchor="middle" class="ch-t">here</text></svg>`;
-    slider.setAttribute("aria-valuetext", `sample ${s + 1}: ${fmt(a, 2)} by ${fmt(t, 2)} km`);
+    slider.setAttribute("aria-valuetext", `pixel ${s + 1} across the sweep: ${fmt(a, 2)} by ${fmt(t, 2)} km`);
   }
   slider.max = String(n - 1);
   slider.value = "0";
   slider.addEventListener("input", () => at(+slider.value));
+  root.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => {
+    const i = b.dataset.jump === "mid" ? nadirIdx : b.dataset.jump === "end" ? n - 1 : 0;
+    slider.value = String(i); at(i);
+  }));
   at(0);
   ready(root);
 }
@@ -493,9 +520,9 @@ async function mountGeo(root) {
       g.beginPath(); g.arc(x * sx, y * sx, 2.5 * u, 0, 2 * Math.PI); g.fillStyle = "#FFC857"; g.fill();
     }
     const k = 36 / Math.max(P.along_km, 2);
-    fp.innerHTML = `<p class="rd-where"><b>${esc(P.place)}</b> · seen ${fmt(P.view_zenith_deg, 1)}° from straight down</p>
+    fp.innerHTML = `<p class="rd-where"><b>${esc(P.place[0].toUpperCase() + P.place.slice(1))}</b> · seen ${fmt(P.view_zenith_deg, 1)}° from straight down</p>
       <p class="rd-big"><b>${fmt(P.across_km, 2)} × ${fmt(P.along_km, 2)}</b> km</p>
-      <p class="rd-small">across × along the line of sight: stretched ${fmt(P.stretch, 2)} times, against ${fmt(base, 1)} km below the satellite.</p>
+      <p class="rd-small">${fmt(P.across_km, 2)} km across by ${fmt(P.along_km, 2)} km along the line of sight: ${fmt(P.stretch, 2)} times as long as a pixel straight below the satellite (${fmt(base, 1)} km).</p>
       <svg viewBox="0 0 240 ${Math.max(70, P.along_km * k + 26)}" class="fp" role="img" aria-label="${esc(`A pixel at ${P.place} drawn to scale beside one below the satellite`)}">
         <rect x="${40 - (base * k) / 2}" y="10" width="${base * k}" height="${base * k}" class="fp-a"/>
         <text x="40" y="${base * k + 24}" text-anchor="middle" class="ch-t">below it</text>
@@ -512,6 +539,7 @@ async function mountGeo(root) {
   const pk = picker(frame, DW, DH, (p) => {
     if (viewName !== "disk" && viewName !== "stretch") return;
     const v = foot.data[(p[1] * DW + p[0]) * 4];
+    chip(root, v === 255 ? "space" : `${fmt(v / FDIV / base, 2)}×`);
     read.textContent = v === 255 ? "Off the disk: space."
       : v >= 254 ? `Here a pixel is ${fmt(v / FDIV, 1)} km or more along the line of sight: at least ${fmt(v / FDIV / base, 0)} times its size below the satellite.`
       : `Here a pixel is ${fmt(v / FDIV, 1)} km along the line of sight: ${fmt(v / FDIV / base, 2)} times its size below the satellite.`;

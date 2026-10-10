@@ -1,5 +1,5 @@
 {
- "about": "Hand-kept: which of our cases read each satellite's data, keyed by the inventory's id. Everything else build.py writes into src/data/satellites.js comes from the inventory. Seeded on 2026-10-02 from that file's own `cases` lists and CASE map, which had been checked against each case's pipeline; every link carries the reason it exists. A satellite with no entry, or an empty list, is read by no published case.",
+ "about": "Hand-kept: which of our cases read each satellite's data, keyed by the inventory's id. Everything else build.py writes into src/data/satellites.js comes from the inventory. Seeded on 2026-10-02 from that file's own `cases` lists and CASE map, which had been checked against each case's pipeline; every link carries the reason it exists. A satellite with no entry, or an empty list, is read by no published case. Where a case reaches the data through a product made from them, `via` says so, in words the page shows.",
  "cases": {
   "rice": {
    "href": "/rice/plain/",
@@ -53,20 +53,24 @@
     "rice",
     "riceasean"
    ],
-   "why": "rice reads Sentinel-1 radar (pipeline/config.py); rice-asean's monitor record counts scenes by platform, An Giang on 1C and 1D, Karawang on 1D."
+   "why": "rice reads Sentinel-1 radar (rice-security/pipeline/ingest_sar.py; data/sar_index.json records 123 Sentinel-1C and 144 Sentinel-1D acquisitions); rice-asean's monitor counts scenes by platform, An Giang on 1C and 1D, Karawang on 1D. Not forest: whether RADD uses Sentinel-1C and 1D is not stated. Revised 2026-10-10."
   },
   "sentinel-1d": {
    "cases": [
     "rice",
     "riceasean"
    ],
-   "why": "as Sentinel-1C: rice's pipeline config, and rice-asean's scene counts by platform."
+   "why": "rice reads Sentinel-1 radar (rice-security/pipeline/ingest_sar.py; data/sar_index.json records 123 Sentinel-1C and 144 Sentinel-1D acquisitions); rice-asean's monitor counts scenes by platform, An Giang on 1C and 1D, Karawang on 1D. Not forest: whether RADD uses Sentinel-1C and 1D is not stated. Revised 2026-10-10."
   },
   "sentinel-2a": {
    "cases": [
     "poverty",
     "rice"
    ],
+   "via": {
+    "poverty": "through ESA WorldCover 2021, a land-cover map made from Sentinel-1 and Sentinel-2",
+    "rice": "by counting how many Sentinel-2 pictures each month were clear enough to use"
+   },
    "why": "rice counts usable Sentinel-2 scenes per month (rice-security/pipeline/ingest_climate.py); poverty's land-cover shares come from ESA WorldCover 2021 (poverty-map/pipeline/ingest.py, 'worldcover'), a map made from Sentinel-1 and Sentinel-2 data of 2021. forest's Sentinel-2 stage is an unbuilt stub (forest-watch/pipeline/chips.py), so forest is not linked. Corrected 2026-10-02."
   },
   "sentinel-2b": {
@@ -74,25 +78,38 @@
     "poverty",
     "rice"
    ],
+   "via": {
+    "poverty": "through ESA WorldCover 2021, a land-cover map made from Sentinel-1 and Sentinel-2",
+    "rice": "by counting how many Sentinel-2 pictures each month were clear enough to use"
+   },
    "why": "As Sentinel-2A: rice's scene counts, and poverty through ESA WorldCover 2021. Corrected 2026-10-02."
   },
   "sentinel-2c": {
    "cases": [
     "rice"
    ],
+   "via": {
+    "rice": "by counting how many Sentinel-2 pictures each month were clear enough to use"
+   },
    "why": "rice's Sentinel-2 scene counts run to 2025. Not poverty: ESA WorldCover 2021 predates Sentinel-2C's launch (5 September 2024). Corrected 2026-10-02."
   },
   "landsat-8": {
    "cases": [
     "forest"
    ],
-   "why": "forest reads Landsat (pipeline/config.py)."
+   "via": {
+    "forest": "through GLAD-L forest-loss alerts and the Hansen tree-cover-loss map, made from Landsat"
+   },
+   "why": "forest reads GLAD-L alerts and the Hansen tree-cover-loss map (forest-watch/pipeline/config.py RASTERS 'glad' and 'tcl30'); GFW: GLAD-L uses 'New Landsat 8 and 9 images'. Revised 2026-10-10."
   },
   "landsat-9": {
    "cases": [
     "forest"
    ],
-   "why": "as Landsat 8."
+   "via": {
+    "forest": "through GLAD-L forest-loss alerts and the Hansen tree-cover-loss map, made from Landsat"
+   },
+   "why": "forest reads GLAD-L alerts and the Hansen tree-cover-loss map (forest-watch/pipeline/config.py RASTERS 'glad' and 'tcl30'); GFW: GLAD-L uses 'New Landsat 8 and 9 images'. Revised 2026-10-10."
   },
   "sentinel-5p": {
    "cases": [],
@@ -107,6 +124,14 @@
     "airasean",
     "elnino"
    ],
+   "via": {
+    "haze": "through NASA's FIRMS fire detections, made from VIIRS",
+    "airquality": "through NASA's FIRMS fire detections, made from VIIRS",
+    "nightlights": "through NASA's Black Marble night-lights maps, made from VIIRS",
+    "poverty": "through NASA's Black Marble night-lights maps, made from VIIRS",
+    "airasean": "through NASA's FIRMS fire detections, made from VIIRS",
+    "elnino": "through NOAA's OISST sea-temperature analysis"
+   },
    "why": "haze, air quality, night lights and poverty read VIIRS (pipeline configs); air-asean reads VIIRS fire detections from Suomi NPP only (FIRMS VIIRS_SNPP_SP and _NRT); El Nino's sea-temperature map, NOAA OISST v2.1, takes its satellite input from NOAA ACSPO SST, which uses VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C (ncei.noaa.gov OISST page and file headers; PO.DAAC L3S_LEO_DY-STAR-v2.81)."
   },
   "noaa-20": {
@@ -115,24 +140,38 @@
     "poverty",
     "elnino"
    ],
+   "via": {
+    "nightlights": "through NASA's Black Marble night-lights maps, made from VIIRS",
+    "poverty": "through NASA's Black Marble night-lights maps, made from VIIRS",
+    "elnino": "through NOAA's OISST sea-temperature analysis"
+   },
    "why": "night lights and poverty read VIIRS on NOAA-20 (pipeline configs); El Nino through OISST's ACSPO input, as for Suomi NPP."
   },
   "noaa-21": {
    "cases": [
     "elnino"
    ],
+   "via": {
+    "elnino": "through NOAA's OISST sea-temperature analysis"
+   },
    "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C."
   },
   "metop-b": {
    "cases": [
     "elnino"
    ],
+   "via": {
+    "elnino": "through NOAA's OISST sea-temperature analysis"
+   },
    "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C."
   },
   "metop-c": {
    "cases": [
     "elnino"
    ],
+   "via": {
+    "elnino": "through NOAA's OISST sea-temperature analysis"
+   },
    "why": "El Nino's sea-temperature map is NOAA OISST v2.1, whose satellite input is NOAA ACSPO SST from VIIRS on Suomi NPP, NOAA-20 and NOAA-21 and AVHRR on Metop-B and C."
   },
   "terra": {
@@ -147,11 +186,56 @@
    "cases": [
     "riceasean"
    ],
+   "via": {
+    "riceasean": "through the CHIRPS rainfall record, whose newest days use GPM-based IMERG rain estimates"
+   },
    "why": "Rice Season Watch reads CHIRPS v3 daily, whose preliminary days are split from pentad totals using IMERG Late; GPM's core satellite anchors IMERG."
   },
   "himawari-9": {
    "cases": [],
    "why": "no published case reads Himawari data; listed so the empty answer is a recorded one."
+  },
+  "sentinel-1a": {
+   "cases": [
+    "rice",
+    "riceasean",
+    "forest",
+    "poverty"
+   ],
+   "via": {
+    "forest": "through RADD forest-loss alerts, made from Sentinel-1 radar",
+    "poverty": "through ESA WorldCover 2021, a land-cover map made from Sentinel-1 and Sentinel-2"
+   },
+   "why": "rice reads Sentinel-1 radar over Java from 2022-07-01 (rice-security/pipeline/ingest_sar.py; its acquisition index data/sar_index.json records 2,528 of its 2,795 acquisitions as Sentinel-1A); Rice Season Watch's radar check G-R9 uses Sentinel-1A acquisitions only, 2023-01-01 to 2026-06-30 (rice-asean/pipeline/checks.py, on the stacks detector.py loads); forest through RADD alerts from 2020 (forest-watch/pipeline/alerts.py reads wur_radd_alerts v20260823; GFW: RADD 'uses data from the European Space Agency's Sentinel-1 satellites'), and Sentinel-1A flew through that whole record; poverty through ESA WorldCover 2021, made from Sentinel-1 and Sentinel-2 data of 2021, when Sentinel-1A and 1B flew. Added 2026-10-10."
+  },
+  "sentinel-1b": {
+   "cases": [
+    "forest",
+    "poverty"
+   ],
+   "via": {
+    "forest": "through RADD forest-loss alerts, made from Sentinel-1 radar",
+    "poverty": "through ESA WorldCover 2021, a land-cover map made from Sentinel-1 and Sentinel-2"
+   },
+   "why": "forest through RADD alerts, whose record in forest-watch/pipeline/alerts.py starts in 2020: GFW gives RADD a 'revisit times (6-12 days)', and a 6-day revisit takes Sentinel-1A and 1B together, which flew together until 23 December 2021; poverty through ESA WorldCover 2021, made from Sentinel-1 and Sentinel-2 data of 2021. Added 2026-10-10."
+  },
+  "metop-a": {
+   "cases": [
+    "elnino"
+   ],
+   "via": {
+    "elnino": "through NOAA's OISST sea-temperature analysis, for its 2015 map"
+   },
+   "why": "El Nino's map compares this year with 1997 and 2015 (el-nino-rice/pipeline/presentation/hero.py, COMPARE, reads NOAA OISST v2.1 daily files for those years); NCEI: for September 1981 to December 2015 v2.1 data 'are the same as v2', and v2.1 changed the 'Satellite input from the Metop-A and NOAA-19 to Metop-A and Metop-B', so the 2015 input was AVHRR on Metop-A and NOAA-19. Added 2026-10-10."
+  },
+  "noaa-19": {
+   "cases": [
+    "elnino"
+   ],
+   "via": {
+    "elnino": "through NOAA's OISST sea-temperature analysis, for its 2015 map"
+   },
+   "why": "El Nino's map compares this year with 1997 and 2015 (el-nino-rice/pipeline/presentation/hero.py, COMPARE, reads NOAA OISST v2.1 daily files for those years); NCEI: for September 1981 to December 2015 v2.1 data 'are the same as v2', and v2.1 changed the 'Satellite input from the Metop-A and NOAA-19 to Metop-A and Metop-B', so the 2015 input was AVHRR on Metop-A and NOAA-19. Added 2026-10-10."
   }
  }
 }

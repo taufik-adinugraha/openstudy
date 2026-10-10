@@ -277,6 +277,22 @@ def write_meta(slug: str, meta: dict) -> Path:
     return p
 
 
+def tile_sensing_time(item: dict, collection: str) -> str:
+    """When the satellite actually passed over this tile: SENSING_TIME in the granule's MTD_TL.xml.
+
+    A Sentinel-2 item's `datetime` is the start of the whole datatake, which can be thousands of
+    kilometres up the track (for the Bali tiles, about 25 minutes earlier). The page gives the time
+    the place itself was recorded, so it reads the tile's own metadata. Returns ISO 8601 UTC with a
+    trailing Z, to the second.
+    """
+    import re
+    xml = http_get(pc_sign(item["assets"]["granule-metadata"]["href"], collection)).decode("utf-8", "replace")
+    m = re.search(r"<SENSING_TIME[^>]*>\s*([0-9T:.\-]+)Z?\s*</SENSING_TIME>", xml)
+    if not m:
+        sys.exit(f"no SENSING_TIME in the granule metadata of {item.get('id')}")
+    return m.group(1).split(".")[0] + "Z"
+
+
 def local_time(iso: str, hours: float = 8, zone: str = "WITA") -> str:
     """'2026-09-13T02:15:31Z' -> '10:15 WITA (UTC+8), 13 September 2026' (computed, never typed)."""
     import datetime as dt

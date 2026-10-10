@@ -364,7 +364,7 @@ def main():
         C.remove_raw(DEMO)
     meta = {
         "n": 6, "title": "Geostationary to map",
-        "satellite": "Himawari-9", "instrument": "AHI (Advanced Himawari Imager), band 3, 0.64 um",
+        "satellite": "Himawari-9", "instrument": "AHI (Advanced Himawari Imager), band 3, 0.64 µm",
         "level": "Level-1b counts, calibrated to albedo (reflectance not divided by the cosine of the solar zenith angle)",
         "scene": {"slot": slot, "bucket": "s3://noaa-himawari9/AHI-L1b-FLDK/", "objects": keys, "segments": seg_times,
                   "satellite_in_header": h0["satellite"], "area": h0["area"]},

@@ -10,6 +10,8 @@
 // Grouping only: every fact still comes from the inventory's own fields and lines.
 
 import { SATELLITES, ORDER, NOT_DRAWN, RETIRED, UPCOMING } from "../../data/satellites.js";
+import ORBITS from "../../data/orbits.json";
+import { meanOrbit, isSunSync, SUN_RATE } from "./orbit-math.js";
 
 export function atlasEntries() {
   const out = [], seen = new Set();
@@ -37,21 +39,43 @@ export const LISTS = {
 };
 
 // ── orbit kind ──
-// The inventory's own regime: the orbit a satellite was put in and flies, as its agency
-// describes it. (Whether it still holds its crossing time is a separate question, which the
-// profile answers from the element set.) The lists that carry no regime are read from their
-// own orbit line.
+// From the element set where there is one: a low orbit is sun-synchronous when its tilt is within
+// a degree of the tilt that makes the plane keep pace with the sun at its height, whether or not it
+// still holds that pace exactly. One that has slipped (Terra and Aqua no longer correct their
+// orbits) is "drifting": its equator crossing time creeps through the day. Satellites with no
+// element set (no longer sending data, or not yet catalogued) are read from the inventory's regime,
+// or, for the lists that carry none, from its own orbit line.
 export const ORBIT_KINDS = {
   sso: "Sun-synchronous",
   low: "Other low orbits",
   geo: "Geostationary",
   other: "Farther out",
 };
+// The words on a tile: one satellite, one orbit.
+export const ORBIT_TAG = { sso: "Sun-synchronous", low: "Low orbit", geo: "Geostationary", other: "Far from Earth" };
+const TLE = Object.fromEntries(ORBITS.sats.map((s) => [s.id, s]));
+const DEG = Math.PI / 180;
+export function meanOf(e) {
+  const t = e.norad != null ? TLE[e.norad] : null;
+  return t ? meanOrbit(t.tle1, t.tle2) : null;
+}
+// The tilt (degrees) at which this orbit's plane would turn exactly with the sun, or null when
+// no tilt can (too high an orbit).
+export function sunSyncTilt(m) {
+  const sunRad = (SUN_RATE * DEG) / 86400;
+  const c = Math.cos(m.incDeg * DEG) * (sunRad / m.nodeRad);
+  return Math.abs(c) <= 1 ? Math.acos(c) / DEG : null;
+}
 export function orbitKind(e) {
   const s = e.norad != null ? SATELLITES[e.norad] : null;
   const regime = s?.regime ?? e.regime;
   if (s?.geostationary || regime === "geostationary") return "geo";
   if (regime === "l1" || regime === "highly elliptical") return "other";
+  const m = meanOf(e);
+  if (m) {
+    const want = sunSyncTilt(m);
+    return want !== null && Math.abs(m.incDeg - want) <= 1 ? "sso" : "low";
+  }
   if (regime === "sun-synchronous") return "sso";
   if (regime) return "low";
   const t = e.orbitLine ?? "";
@@ -60,6 +84,8 @@ export function orbitKind(e) {
   if (/space station|km up|near-polar orbit/i.test(t)) return "low";
   return "other";
 }
+// A sun-synchronous orbit whose crossing time no longer holds (from its element set).
+export const isDrifting = (e) => { const m = meanOf(e); return orbitKind(e) === "sso" && !!m && !isSunSync(m); };
 
 // ── who owns it ──
 // By country or group, read from the owner line's lead clause: "NASA, with instruments

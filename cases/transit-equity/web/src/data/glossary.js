@@ -258,7 +258,7 @@ export const GLOSSARY = {
   // ── remote sensing, in passing ──────────────────────────────────────────
   composite: {
     term: "composite",
-    plain: "Something assembled from several parts. A composite image is built from many satellite passes over the same place, so cloud and noise average out; a composite index combines several indicators into one number. Composites built by different methods are not comparable, even from the same inputs.",
+    plain: "Something assembled from several parts. A composite image is built from several satellite passes over the same place, each pixel taken from the passes that saw it clearly (its latest clear view, say, or the middle value of its clear views); a composite index combines several indicators into one number. Composites built by different rules are not comparable, even from the same inputs.",
   },
   raster: {
     term: "raster",
@@ -278,12 +278,117 @@ export const GLOSSARY = {
   },
   geostationary: {
     term: "geostationary orbit",
-    plain: "An orbit over the equator so high that one lap takes exactly as long as one turn of the Earth. A satellite there stays above the same spot and watches the same half of the planet all the time, from so far away that it sees far less detail than a low satellite.",
+    plain: "An orbit over the equator so high that one lap takes exactly as long as one turn of the Earth (measured against the stars, 23 hours 56 minutes). A satellite there stays above the same spot and watches the same half of the planet all the time, from so far away that it sees far less detail than a low satellite.",
     match: ["geostationary"],
   },
   dB: {
     term: "decibel (dB)",
     plain: "A ratio on a compressed scale, used for radar strength. Because it is compressed, averaging decibels is not the same as averaging the underlying signal — and doing it the wrong way biases whole regions.",
+  },
+
+  // ── how a satellite picture is made (the satellite atlas, /learn/satellites/) ──
+  reflectance: {
+    term: "reflectance",
+    plain: "The share of the sunlight falling on a surface that it sends back, from 0 (none) to 1 (all). Satellites store it as whole numbers, and each product says how to turn them back into reflectance.",
+  },
+  band: {
+    term: "band",
+    plain: "One range of wavelengths that an instrument records on its own, such as blue, red or near-infrared light. Each band gives every pixel one number.",
+    // "band" is ordinary English (a confidence band, a band of provinces): only these count.
+    match: ["for each band", "spectral band", "spectral bands", "colour band", "colour bands", "imagery bands"],
+  },
+  "near-infrared": {
+    term: "near-infrared",
+    plain: "Light just beyond red, invisible to the eye. Healthy leaves reflect it strongly, which is why it is used to map plants.",
+    match: ["near-infrared", "near infrared"],
+  },
+  "false colour": {
+    term: "false colour",
+    plain: "A picture that shows light we cannot see, such as near-infrared, in a colour we can. In the usual false-colour picture, plants look red.",
+    match: ["false colour", "false-colour"],
+  },
+  "top of the atmosphere": {
+    term: "top of the atmosphere",
+    plain: "What a satellite records before any correction: the sunlight reflected by the ground, plus the light that air and haze scatter back on the way.",
+    match: ["top of the atmosphere", "top-of-atmosphere"],
+  },
+  "atmospheric correction": {
+    term: "atmospheric correction",
+    plain: "The step that estimates the light scattered by air and haze and takes it out, to give reflectance at the ground. It rests on an estimate of the haze, so it is wrong where that estimate is.",
+  },
+  swath: {
+    term: "swath",
+    plain: "The width of the strip of ground a satellite records on one pass. A wide swath sees each place more often, usually in less detail.",
+  },
+  nadir: {
+    term: "nadir",
+    plain: "The point on the ground directly below a satellite. A scanning instrument's pixels are smallest there and grow towards the edges of its swath.",
+  },
+  "bow-tie effect": {
+    term: "bow-tie effect",
+    plain: "At the edges of a scanning instrument's swath, each sweep covers a longer strip than it does below the satellite, so neighbouring sweeps overlap, in a shape like a bow tie. VIIRS deletes the overlapping rows before it sends its data down.",
+    match: ["bow-tie", "bow tie"],
+  },
+  "full disk": {
+    term: "full disk",
+    plain: "The whole face of the Earth as a geostationary satellite sees it, from one edge to the other.",
+    match: ["full disk", "full-disk"],
+  },
+  limb: {
+    term: "limb",
+    plain: "The edge of the Earth's disk as a satellite sees it. Near it the ground is seen almost edge-on, so pixels stretch and the view passes through far more air.",
+    // "limb" also means a part of a legal test: only these count.
+    match: ["the limb", "Earth's limb"],
+  },
+  reprojection: {
+    term: "reprojection",
+    plain: "Moving pixels from an instrument's own geometry onto a map grid. It cannot add detail: where pixels are larger than the map's cells, the same value is repeated.",
+    match: ["reprojection", "reprojected"],
+  },
+  mosaic: {
+    term: "mosaic",
+    plain: "A picture stitched together from several passes, each pixel taken from a pass that saw it clearly. Neighbouring pixels can come from different days.",
+  },
+  altimetry: {
+    term: "altimeter, altimetry",
+    plain: "Measuring height by timing a radar or laser pulse to the surface straight below and back: the height of the sea, of ice or of lakes.",
+    match: ["altimeter", "altimeters", "altimetry"],
+  },
+  "morning orbit": {
+    term: "morning or afternoon orbit",
+    plain: "A sun-synchronous orbit named for the local time at which it crosses the equator in daylight. Weather agencies spread their satellites over early-morning, mid-morning and afternoon orbits, so that together they see the world several times a day.",
+    match: ["morning orbit", "afternoon orbit", "mid-morning orbit", "early-morning orbit"],
+  },
+  "L-band": {
+    term: "L-band, S-band and P-band",
+    plain: "Radar wavelengths longer than C-band. The longer the wave, the deeper it passes into a forest canopy and the soil: L-band sees through much of a canopy and P-band reaches the trunks, while the shorter C-band and X-band mostly see the top.",
+    match: ["L-band", "S-band", "P-band"],
+  },
+  "radio occultation": {
+    term: "radio occultation",
+    plain: "Measuring how much GPS and other navigation signals bend as they pass edge-on through the air, which gives the air's temperature and humidity at different heights.",
+    match: ["radio occultation", "radio-occultation"],
+  },
+  CubeSat: {
+    term: "CubeSat",
+    plain: "A small satellite built from standard cube-shaped units; a 6U CubeSat is six units.",
+  },
+  "ground track": {
+    term: "ground track",
+    plain: "The line on the ground directly below a satellite's path. When it repeats, the satellite flies over exactly the same places again.",
+    match: ["ground track", "ground tracks"],
+  },
+  "radar power": {
+    term: "power (of a radar echo)",
+    plain: "How strong the echo is, on an ordinary scale where twice the number means twice the energy. Radar pictures are often shown in decibels instead, which turn its huge range into small steps.",
+    // "power" is ordinary English (purchasing power, power plants): only these count.
+    match: ["echo power", "linear power", "power of the echo", "averages the power", "average the power"],
+  },
+  "nm, µm and GHz": {
+    term: "nm, µm and GHz",
+    plain: "Units for the waves an instrument records. Light is given by its wavelength, in nanometres (nm, millionths of a millimetre) or micrometres (µm, thousandths of a millimetre); radar and microwave signals by their frequency, in gigahertz (GHz): the higher the frequency, the shorter the wave.",
+    // µm alone also measures particles (PM2.5), and "nm" is a common name in code: only these count.
+    match: ["GHz", "MHz", "nanometres", "micrometres"],
   },
 
   // ── Indonesian institutions and surveys ─────────────────────────────────
