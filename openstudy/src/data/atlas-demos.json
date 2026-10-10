@@ -1,0 +1,2787 @@
+{
+ "about": "Data for the six raw-data demos on /learn/satellites/: one real scene each from an open archive, cut and converted into small files under /learn/atlas/. Every figure in numbers was computed from the data when the files were made.",
+ "as_of": "2026-10-10",
+ "base": "/learn/atlas/",
+ "order": [
+  "grid",
+  "levels",
+  "mosaic",
+  "radar",
+  "swath",
+  "geostationary"
+ ],
+ "total_bytes": 1935825,
+ "demos": {
+  "grid": {
+   "n": 1,
+   "title": "A picture is a grid of numbers",
+   "satellite": "Sentinel-2C",
+   "instrument": "MSI (MultiSpectral Instrument)",
+   "level": "Level-2A (surface reflectance)",
+   "scene": {
+    "item_id": "S2C_MSIL2A_20260913T021531_R003_T50LLR_20260913T063216",
+    "product": "S2C_MSIL2A_20260913T021531_N0512_R003_T50LLR_20260913T063216.SAFE",
+    "tile": "50LLR",
+    "relative_orbit": 3,
+    "processing_baseline": "05.12",
+    "product_doi": "https://doi.org/10.5270/S2_-znk9xsj"
+   },
+   "acquired_utc": "2026-09-13T02:15:31.025000Z",
+   "acquired_local": "10:15 WITA (UTC+8), 13 September 2026",
+   "place": {
+    "name": "Mount Batur and Lake Batur, Kintamani, Bali",
+    "contents": "The summit crater and lava fields of Batur's cone, farm plots and villages on the lake's western shore, forest, and the western half of the lake."
+   },
+   "crop": {
+    "crs": "EPSG:32750",
+    "x": [
+     320340,
+     325460
+    ],
+    "y": [
+     9084740,
+     9089860
+    ],
+    "pixel_m": 10,
+    "size_px": [
+     512,
+     512
+    ],
+    "lonlat": {
+     "west": 115.36877,
+     "east": 115.41543,
+     "south": -8.27692,
+     "north": -8.23044
+    },
+    "window_in_tile": {
+     "col": 2034,
+     "row": 1014,
+     "origin": [
+      300000.0,
+      9100000.0
+     ]
+    }
+   },
+   "bands": [
+    {
+     "band": "B02",
+     "name": "blue",
+     "centre_um": 0.49,
+     "pixel_m": 10
+    },
+    {
+     "band": "B03",
+     "name": "green",
+     "centre_um": 0.56,
+     "pixel_m": 10
+    },
+    {
+     "band": "B04",
+     "name": "red",
+     "centre_um": 0.665,
+     "pixel_m": 10
+    },
+    {
+     "band": "B08",
+     "name": "near infrared",
+     "centre_um": 0.842,
+     "pixel_m": 10
+    }
+   ],
+   "source": {
+    "archive": "Microsoft Planetary Computer, collection sentinel-2-l2a",
+    "stac_item": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20260913T021531_R003_T50LLR_20260913T063216",
+    "dataset_page": "https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a"
+   },
+   "licence": {
+    "name": "Copernicus Sentinel data terms (free, full and open; attribution required; modified data must say so)",
+    "url": "https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "credit": "Contains modified Copernicus Sentinel data 2026.",
+   "encoding": {
+    "values": "batur-values-rgb.webp holds B04 (red channel), B03 (green), B02 (blue); batur-values-nir.webp holds B08. Each 8-bit value v means surface reflectance v x 0.0025 (0 to 0.6375), rounded from the stored number.",
+    "stored_to_reflectance": "reflectance = (stored number - 1000) / 10000",
+    "to_page_value": "value = round(reflectance / 0.0025), clipped to 0-255",
+    "true_colour_stretch": {
+     "max_reflectance": 0.25,
+     "gamma": 2.0,
+     "rule": "display = 255 x (reflectance / 0.25) ^ (1 / 2), clipped to 0-255"
+    },
+    "false_colour_stretch": {
+     "max_reflectance": 0.45,
+     "gamma": 2.0,
+     "rule": "display = 255 x (reflectance / 0.45) ^ (1 / 2), clipped to 0-255 (B08, B04, B03)"
+    },
+    "ndvi_colours": [
+     {
+      "ndvi": 0.0,
+      "rgb": [
+       230,
+       234,
+       223
+      ]
+     },
+     {
+      "ndvi": 0.2,
+      "rgb": [
+       201,
+       224,
+       180
+      ]
+     },
+     {
+      "ndvi": 0.4,
+      "rgb": [
+       148,
+       196,
+       127
+      ]
+     },
+     {
+      "ndvi": 0.6,
+      "rgb": [
+       87,
+       160,
+       79
+      ]
+     },
+     {
+      "ndvi": 0.8,
+      "rgb": [
+       35,
+       122,
+       46
+      ]
+     },
+     {
+      "ndvi": 0.9,
+      "rgb": [
+       12,
+       83,
+       32
+      ]
+     }
+    ],
+    "ndvi_colour_rule": "linear between the stops; at or below 0 the lightest colour, above 0.9 the darkest"
+   },
+   "files": [
+    {
+     "file": "batur-values-rgb.webp",
+     "bytes": 281126,
+     "what": "B04, B03, B02 surface reflectance as 8-bit numbers (lossless)",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "values"
+    },
+    {
+     "file": "batur-values-nir.webp",
+     "bytes": 122886,
+     "what": "B08 surface reflectance as 8-bit numbers (lossless)",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "values"
+    },
+    {
+     "file": "batur-true.webp",
+     "bytes": 49712,
+     "what": "true colour (B04, B03, B02)",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "batur-false.webp",
+     "bytes": 42602,
+     "what": "false colour (B08, B04, B03): plants red",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "batur-ndvi.webp",
+     "bytes": 53678,
+     "what": "vegetation index (NDVI) on a colour ramp",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    }
+   ],
+   "numbers": {
+    "pixels_across": {
+     "value": 512,
+     "unit": "pixels",
+     "what": "width and height of the crop"
+    },
+    "pixels_in_crop": {
+     "value": 262144,
+     "unit": "pixels",
+     "what": "pixels in the crop"
+    },
+    "pixel_m": {
+     "value": 10,
+     "unit": "m",
+     "what": "side of one pixel on the ground"
+    },
+    "crop_km": {
+     "value": 5.12,
+     "unit": "km",
+     "what": "side of the crop"
+    },
+    "numbers_in_crop": {
+     "value": 1048576,
+     "unit": "values",
+     "what": "pixels x bands in the four-band crop"
+    },
+    "quantification_value": {
+     "value": 10000.0,
+     "unit": "",
+     "what": "BOA_QUANTIFICATION_VALUE in MTD_MSIL2A.xml"
+    },
+    "add_offset": {
+     "value": -1000.0,
+     "unit": "",
+     "what": "BOA_ADD_OFFSET in MTD_MSIL2A.xml (the same for B02, B03, B04, B08)",
+     "per_band": {
+      "B02": -1000.0,
+      "B03": -1000.0,
+      "B04": -1000.0,
+      "B08": -1000.0
+     }
+    },
+    "page_step": {
+     "value": 0.0025,
+     "unit": "reflectance",
+     "what": "one step of the 8-bit numbers the page reads: reflectance = value x 0.0025"
+    },
+    "dn_median": {
+     "value": {
+      "B02": 1453,
+      "B03": 1570,
+      "B04": 1500,
+      "B08": 2743
+     },
+     "unit": "DN",
+     "what": "median stored number per band over the crop"
+    },
+    "reflectance_median": {
+     "value": {
+      "B02": 0.0453,
+      "B03": 0.057,
+      "B04": 0.05,
+      "B08": 0.1743
+     },
+     "unit": "reflectance",
+     "what": "median surface reflectance per band over the crop"
+    },
+    "reflectance_p98": {
+     "value": {
+      "B02": 0.1387,
+      "B03": 0.1483,
+      "B04": 0.155,
+      "B08": 0.3494
+     },
+     "unit": "reflectance",
+     "what": "98th percentile per band"
+    },
+    "share_above_page_range": {
+     "value": {
+      "B02": 0.0,
+      "B03": 0.0,
+      "B04": 0.0,
+      "B08": 0.0
+     },
+     "unit": "fraction",
+     "what": "pixels brighter than 0.6375, which the 8-bit numbers cap at 255"
+    },
+    "share_below_zero": {
+     "value": {
+      "B02": 0.0,
+      "B03": 0.0,
+      "B04": 0.0,
+      "B08": 0.00093
+     },
+     "unit": "fraction",
+     "what": "pixels with a stored number below the offset (negative reflectance), shown as 0"
+    },
+    "scene_classes": {
+     "value": {
+      "dark area (shadow)": 0.0095,
+      "vegetation": 0.2832,
+      "not vegetated (bare)": 0.3261,
+      "water": 0.3483,
+      "unclassified": 0.0329,
+      "cloud, medium probability": 0.0
+     },
+     "unit": "fraction",
+     "what": "Level-2A scene classification over the crop (20 m cells)"
+    },
+    "cloud_or_shadow_share": {
+     "value": 0.0,
+     "unit": "fraction",
+     "what": "cloud, cloud shadow or cirrus in the crop"
+    },
+    "by_class": {
+     "value": {
+      "vegetation": {
+       "pixels": 74236,
+       "ndvi_median": 0.62,
+       "reflectance_median": {
+        "B02": 0.037,
+        "B03": 0.059,
+        "B04": 0.059,
+        "B08": 0.259
+       }
+      },
+      "not vegetated (bare)": {
+       "pixels": 85492,
+       "ndvi_median": 0.32,
+       "reflectance_median": {
+        "B02": 0.064,
+        "B03": 0.082,
+        "B04": 0.096,
+        "B08": 0.195
+       }
+      },
+      "water": {
+       "pixels": 91304,
+       "ndvi_median": -0.07,
+       "reflectance_median": {
+        "B02": 0.041,
+        "B03": 0.049,
+        "B04": 0.037,
+        "B08": 0.032
+       }
+      }
+     },
+     "unit": "",
+     "what": "median NDVI and reflectance per scene class"
+    },
+    "ndvi_range_rule": {
+     "value": [
+      -1,
+      1
+     ],
+     "unit": "",
+     "what": "NDVI = (B08 - B04) / (B08 + B04)"
+    },
+    "aot_mean": {
+     "value": 0.149,
+     "unit": "",
+     "what": "mean aerosol optical thickness over the crop (AOT asset / AOT_QUANTIFICATION_VALUE)"
+    },
+    "mean_solar_zenith_deg": {
+     "value": 26.35,
+     "unit": "degrees",
+     "what": "tile mean, item metadata"
+    },
+    "nodata_pixels": {
+     "value": {
+      "B08": [
+       {
+        "col": 490,
+        "row": 12,
+        "scl": 6,
+        "lonlat": [
+         115.41348,
+         -8.23175
+        ]
+       }
+      ]
+     },
+     "unit": "pixels",
+     "what": "pixels whose stored number is 0 (no data); their 8-bit value is 0 and the pictures fill them from the neighbours"
+    },
+    "page_ndvi_error": {
+     "value": {
+      "land_p99": 0.017,
+      "land_max": 0.096,
+      "water_p99": 0.09
+     },
+     "unit": "",
+     "what": "NDVI from the page's 8-bit numbers minus NDVI at full precision (absolute): small on land; over dark water the red and near-infrared numbers are only a few steps, so the index computed from them is rough"
+    }
+   },
+   "folder": "/learn/atlas/grid/",
+   "total_bytes": 550004
+  },
+  "levels": {
+   "n": 2,
+   "title": "What arrives is not a photograph",
+   "satellite": "Sentinel-2C",
+   "instrument": "MSI (MultiSpectral Instrument)",
+   "scene": {
+    "level_1c": {
+     "product": "S2C_MSIL1C_20260913T021531_N0512_R003_T50LLR_20260913T055132.SAFE",
+     "granule": "L1C_T50LLR_A010555_20260913T023951",
+     "processing_baseline": "05.12",
+     "product_doi": "https://doi.org/10.5270/S2_-742ikth"
+    },
+    "level_2a": {
+     "item_id": "S2C_MSIL2A_20260913T021531_R003_T50LLR_20260913T063216",
+     "product": "S2C_MSIL2A_20260913T021531_N0512_R003_T50LLR_20260913T063216.SAFE",
+     "processing_baseline": "05.12",
+     "product_doi": "https://doi.org/10.5270/S2_-znk9xsj"
+    },
+    "absolute_orbit": {
+     "level_1c": 10555,
+     "level_2a": 10555,
+     "from": "the granule names (L1C_T50LLR_A..., L2A_T50LLR_A...)"
+    }
+   },
+   "acquired_utc": "2026-09-13T02:15:31.025000Z",
+   "acquired_local": "10:15 WITA (UTC+8), 13 September 2026",
+   "place": {
+    "name": "Mount Batur and Lake Batur, Kintamani, Bali",
+    "contents": "the same crop as demo 1"
+   },
+   "crop": {
+    "crs": "EPSG:32750",
+    "x": [
+     320340,
+     325460
+    ],
+    "y": [
+     9084740,
+     9089860
+    ],
+    "pixel_m": 10,
+    "size_px": [
+     512,
+     512
+    ],
+    "lonlat": {
+     "west": 115.36877,
+     "east": 115.41543,
+     "south": -8.27692,
+     "north": -8.23044
+    },
+    "same_as": "grid"
+   },
+   "source": {
+    "level_1c": {
+     "archive": "Google Cloud public dataset gcp-public-data-sentinel-2 (a copy of the Copernicus archive)",
+     "url": "https://storage.googleapis.com/gcp-public-data-sentinel-2/tiles/50/L/LR/S2C_MSIL1C_20260913T021531_N0512_R003_T50LLR_20260913T055132.SAFE/",
+     "also": "Copernicus Data Space Ecosystem, collection sentinel-2-l1c"
+    },
+    "level_2a": {
+     "archive": "Microsoft Planetary Computer, collection sentinel-2-l2a",
+     "stac_item": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20260913T021531_R003_T50LLR_20260913T063216"
+    }
+   },
+   "licence": {
+    "name": "Copernicus Sentinel data terms (free, full and open; attribution required; modified data must say so)",
+    "url": "https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "credit": "Contains modified Copernicus Sentinel data 2026.",
+   "encoding": {
+    "values": "batur-toa-values-rgb.webp holds B04 (red channel), B03 (green), B02 (blue) at the top of the atmosphere; each 8-bit value v means reflectance v x 0.0025. The surface values are demo 1's batur-values-rgb.webp, pixel for pixel.",
+    "both_levels": "reflectance = (stored number - 1000) / 10000 at both levels; the offset and the scale are read from each product's metadata",
+    "level_1c_is": "top-of-atmosphere reflectance: the sun's angle and the Sun-Earth distance are already applied",
+    "true_colour_stretch": {
+     "max_reflectance": 0.25,
+     "gamma": 2.0,
+     "rule": "display = 255 x (reflectance / 0.25) ^ (1 / 2), clipped to 0-255"
+    },
+    "difference_colours": [
+     {
+      "difference": 0.0,
+      "rgb": [
+       243,
+       240,
+       248
+      ]
+     },
+     {
+      "difference": 0.02,
+      "rgb": [
+       220,
+       210,
+       236
+      ]
+     },
+     {
+      "difference": 0.04,
+      "rgb": [
+       160,
+       146,
+       214
+      ]
+     },
+     {
+      "difference": 0.06,
+      "rgb": [
+       102,
+       84,
+       178
+      ]
+     },
+     {
+      "difference": 0.08,
+      "rgb": [
+       52,
+       30,
+       112
+      ]
+     }
+    ],
+    "difference_colour_rule": "linear between the stops; at or below 0 the lightest colour, above 0.08 the darkest"
+   },
+   "files": [
+    {
+     "file": "batur-toa-values-rgb.webp",
+     "bytes": 242952,
+     "what": "B04, B03, B02 at the top of the atmosphere as 8-bit numbers (lossless)",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "values"
+    },
+    {
+     "file": "batur-toa-true.webp",
+     "bytes": 33282,
+     "what": "true colour at the top of the atmosphere (the same stretch as the surface picture of demo 1)",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "batur-toa-minus-surface-blue.webp",
+     "bytes": 51250,
+     "what": "top of atmosphere minus surface in the blue band, on a colour ramp",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "batur-samples.json",
+     "bytes": 7166,
+     "what": "six sample pixels with their exact stored numbers at both levels",
+     "role": "values"
+    }
+   ],
+   "numbers": {
+    "l1c_quantification_value": {
+     "value": 10000.0,
+     "unit": "",
+     "what": "QUANTIFICATION_VALUE in MTD_MSIL1C.xml"
+    },
+    "l1c_add_offset": {
+     "value": -1000.0,
+     "unit": "",
+     "what": "RADIO_ADD_OFFSET in MTD_MSIL1C.xml",
+     "per_band": {
+      "B02": -1000.0,
+      "B03": -1000.0,
+      "B04": -1000.0,
+      "B08": -1000.0
+     }
+    },
+    "l1c_sun_earth_factor_u": {
+     "value": 0.986045740316347,
+     "unit": "",
+     "what": "U in MTD_MSIL1C.xml: the Sun-Earth distance correction already applied to Level-1C reflectance"
+    },
+    "l2a_quantification_value": {
+     "value": 10000.0,
+     "unit": "",
+     "what": "BOA_QUANTIFICATION_VALUE in MTD_MSIL2A.xml"
+    },
+    "l2a_add_offset": {
+     "value": -1000.0,
+     "unit": "",
+     "what": "BOA_ADD_OFFSET in MTD_MSIL2A.xml",
+     "per_band": {
+      "B02": -1000.0,
+      "B03": -1000.0,
+      "B04": -1000.0,
+      "B08": -1000.0
+     }
+    },
+    "crop_mean": {
+     "value": {
+      "B02": {
+       "toa": 0.1021,
+       "surface": 0.0513,
+       "difference": 0.0508,
+       "share_of_toa": 0.498
+      },
+      "B03": {
+       "toa": 0.0869,
+       "surface": 0.0649,
+       "difference": 0.022,
+       "share_of_toa": 0.253
+      },
+      "B04": {
+       "toa": 0.075,
+       "surface": 0.0637,
+       "difference": 0.0113,
+       "share_of_toa": 0.15
+      },
+      "B08": {
+       "toa": 0.1429,
+       "surface": 0.1519,
+       "difference": -0.009,
+       "share_of_toa": -0.063
+      }
+     },
+     "unit": "reflectance",
+     "what": "crop means at the top of the atmosphere and at the surface, their difference, and the difference as a share of the top-of-atmosphere value"
+    },
+    "lake_mean": {
+     "value": {
+      "B02": {
+       "toa": 0.0945,
+       "surface": 0.0392,
+       "difference": 0.0552,
+       "share_of_toa": 0.585
+      },
+      "B03": {
+       "toa": 0.0744,
+       "surface": 0.0469,
+       "difference": 0.0275,
+       "share_of_toa": 0.37
+      },
+      "B04": {
+       "toa": 0.0523,
+       "surface": 0.0354,
+       "difference": 0.0169,
+       "share_of_toa": 0.323
+      },
+      "B08": {
+       "toa": 0.041,
+       "surface": 0.0311,
+       "difference": 0.0099,
+       "share_of_toa": 0.241
+      }
+     },
+     "unit": "reflectance",
+     "what": "the same over the water class (the lake)"
+    },
+    "vegetation_mean": {
+     "value": {
+      "B02": {
+       "toa": 0.0966,
+       "surface": 0.0419,
+       "difference": 0.0547,
+       "share_of_toa": 0.566
+      },
+      "B03": {
+       "toa": 0.0862,
+       "surface": 0.0628,
+       "difference": 0.0234,
+       "share_of_toa": 0.272
+      },
+      "B04": {
+       "toa": 0.0726,
+       "surface": 0.0591,
+       "difference": 0.0134,
+       "share_of_toa": 0.185
+      },
+      "B08": {
+       "toa": 0.2387,
+       "surface": 0.2649,
+       "difference": -0.0262,
+       "share_of_toa": -0.11
+      }
+     },
+     "unit": "reflectance",
+     "what": "the same over the vegetation class"
+    },
+    "aot_mean": {
+     "value": 0.149,
+     "unit": "",
+     "what": "mean aerosol optical thickness over the crop (Level-2A AOT asset / AOT_QUANTIFICATION_VALUE)"
+    },
+    "dn_median": {
+     "value": {
+      "level_1c": {
+       "B02": 1976,
+       "B03": 1810,
+       "B04": 1640,
+       "B08": 2591
+      },
+      "level_2a": {
+       "B02": 1453,
+       "B03": 1570,
+       "B04": 1500,
+       "B08": 2743
+      }
+     },
+     "unit": "DN",
+     "what": "median stored number per band"
+    },
+    "blue_difference_percentiles": {
+     "value": {
+      "1": 0.0129,
+      "50": 0.0531,
+      "99": 0.0648
+     },
+     "unit": "reflectance",
+     "what": "top of atmosphere minus surface, blue band (B02), percentiles over the crop"
+    },
+    "nodata_pixels": {
+     "value": {
+      "B02": 0,
+      "B03": 0,
+      "B04": 0,
+      "B08": 1
+     },
+     "unit": "pixels",
+     "what": "pixels with a stored number of 0 at either level, left out of the means"
+    }
+   },
+   "samples": [
+    {
+     "label": "lake water",
+     "rule": "water class, a uniform patch with the lake's typical brightness",
+     "col": 471,
+     "row": 325,
+     "ndvi": -0.072,
+     "patch_sd_visible": 0.0007,
+     "lonlat": [
+      115.41164,
+      -8.26005
+     ],
+     "scl_class": 6,
+     "level_1c": {
+      "B02": {
+       "stored": 1931,
+       "reflectance": 0.0931
+      },
+      "B03": {
+       "stored": 1754,
+       "reflectance": 0.0754
+      },
+      "B04": {
+       "stored": 1533,
+       "reflectance": 0.0533
+      },
+      "B08": {
+       "stored": 1398,
+       "reflectance": 0.0398
+      }
+     },
+     "level_2a": {
+      "B02": {
+       "stored": 1386,
+       "reflectance": 0.0386
+      },
+      "B03": {
+       "stored": 1498,
+       "reflectance": 0.0498
+      },
+      "B04": {
+       "stored": 1381,
+       "reflectance": 0.0381
+      },
+      "B08": {
+       "stored": 1330,
+       "reflectance": 0.033
+      }
+     },
+     "difference": {
+      "B02": 0.0545,
+      "B03": 0.0256,
+      "B04": 0.0152,
+      "B08": 0.0068
+     },
+     "share_of_toa_removed": {
+      "B02": 0.585,
+      "B03": 0.34,
+      "B04": 0.285,
+      "B08": 0.171
+     },
+     "page_values": {
+      "level_1c": {
+       "B02": 37,
+       "B03": 30,
+       "B04": 21
+      }
+     }
+    },
+    {
+     "label": "dense vegetation",
+     "rule": "vegetation class, the highest index among uniform patches",
+     "col": 21,
+     "row": 481,
+     "ndvi": 0.938,
+     "patch_sd_visible": 0.0029,
+     "lonlat": [
+      115.37074,
+      -8.27399
+     ],
+     "scl_class": 4,
+     "level_1c": {
+      "B02": {
+       "stored": 1780,
+       "reflectance": 0.078
+      },
+      "B03": {
+       "stored": 1626,
+       "reflectance": 0.0626
+      },
+      "B04": {
+       "stored": 1364,
+       "reflectance": 0.0364
+      },
+      "B08": {
+       "stored": 4764,
+       "reflectance": 0.3764
+      }
+     },
+     "level_2a": {
+      "B02": {
+       "stored": 1144,
+       "reflectance": 0.0144
+      },
+      "B03": {
+       "stored": 1296,
+       "reflectance": 0.0296
+      },
+      "B04": {
+       "stored": 1140,
+       "reflectance": 0.014
+      },
+      "B08": {
+       "stored": 5348,
+       "reflectance": 0.4348
+      }
+     },
+     "difference": {
+      "B02": 0.0636,
+      "B03": 0.033,
+      "B04": 0.0224,
+      "B08": -0.0584
+     },
+     "share_of_toa_removed": {
+      "B02": 0.815,
+      "B03": 0.527,
+      "B04": 0.615,
+      "B08": -0.155
+     },
+     "page_values": {
+      "level_1c": {
+       "B02": 31,
+       "B03": 25,
+       "B04": 15
+      }
+     }
+    },
+    {
+     "label": "dark lava",
+     "rule": "bare class, the darkest uniform patch",
+     "col": 35,
+     "row": 438,
+     "ndvi": 0.173,
+     "patch_sd_visible": 0.0051,
+     "lonlat": [
+      115.37202,
+      -8.2701
+     ],
+     "scl_class": 5,
+     "level_1c": {
+      "B02": {
+       "stored": 1880,
+       "reflectance": 0.088
+      },
+      "B03": {
+       "stored": 1656,
+       "reflectance": 0.0656
+      },
+      "B04": {
+       "stored": 1566,
+       "reflectance": 0.0566
+      },
+      "B08": {
+       "stored": 1698,
+       "reflectance": 0.0698
+      }
+     },
+     "level_2a": {
+      "B02": {
+       "stored": 1298,
+       "reflectance": 0.0298
+      },
+      "B03": {
+       "stored": 1341,
+       "reflectance": 0.0341
+      },
+      "B04": {
+       "stored": 1399,
+       "reflectance": 0.0399
+      },
+      "B08": {
+       "stored": 1566,
+       "reflectance": 0.0566
+      }
+     },
+     "difference": {
+      "B02": 0.0582,
+      "B03": 0.0315,
+      "B04": 0.0167,
+      "B08": 0.0132
+     },
+     "share_of_toa_removed": {
+      "B02": 0.661,
+      "B03": 0.48,
+      "B04": 0.295,
+      "B08": 0.189
+     },
+     "page_values": {
+      "level_1c": {
+       "B02": 35,
+       "B03": 26,
+       "B04": 23
+      }
+     }
+    },
+    {
+     "label": "bright bare ground",
+     "rule": "bare class, the brightest uniform patch",
+     "col": 137,
+     "row": 241,
+     "ndvi": 0.191,
+     "patch_sd_visible": 0.0182,
+     "lonlat": [
+      115.38135,
+      -8.25233
+     ],
+     "scl_class": 5,
+     "level_1c": {
+      "B02": {
+       "stored": 3015,
+       "reflectance": 0.2015
+      },
+      "B03": {
+       "stored": 2943,
+       "reflectance": 0.1943
+      },
+      "B04": {
+       "stored": 3099,
+       "reflectance": 0.2099
+      },
+      "B08": {
+       "stored": 4068,
+       "reflectance": 0.3068
+      }
+     },
+     "level_2a": {
+      "B02": {
+       "stored": 3031,
+       "reflectance": 0.2031
+      },
+      "B03": {
+       "stored": 3164,
+       "reflectance": 0.2164
+      },
+      "B04": {
+       "stored": 3305,
+       "reflectance": 0.2305
+      },
+      "B08": {
+       "stored": 4396,
+       "reflectance": 0.3396
+      }
+     },
+     "difference": {
+      "B02": -0.0016,
+      "B03": -0.0221,
+      "B04": -0.0206,
+      "B08": -0.0328
+     },
+     "share_of_toa_removed": {
+      "B02": -0.008,
+      "B03": -0.114,
+      "B04": -0.098,
+      "B08": -0.107
+     },
+     "page_values": {
+      "level_1c": {
+       "B02": 81,
+       "B03": 78,
+       "B04": 84
+      }
+     }
+    },
+    {
+     "label": "farm plot",
+     "rule": "vegetation class with an index of 0.35-0.6 in the patchwork of fields north-west of the lake (columns 230-470, rows 0-220), the most uniform patch",
+     "col": 272,
+     "row": 130,
+     "ndvi": 0.508,
+     "patch_sd_visible": 0.0035,
+     "lonlat": [
+      115.39365,
+      -8.24234
+     ],
+     "scl_class": 4,
+     "level_1c": {
+      "B02": {
+       "stored": 2019,
+       "reflectance": 0.1019
+      },
+      "B03": {
+       "stored": 1931,
+       "reflectance": 0.0931
+      },
+      "B04": {
+       "stored": 1881,
+       "reflectance": 0.0881
+      },
+      "B08": {
+       "stored": 3230,
+       "reflectance": 0.223
+      }
+     },
+     "level_2a": {
+      "B02": {
+       "stored": 1425,
+       "reflectance": 0.0425
+      },
+      "B03": {
+       "stored": 1632,
+       "reflectance": 0.0632
+      },
+      "B04": {
+       "stored": 1701,
+       "reflectance": 0.0701
+      },
+      "B08": {
+       "stored": 3151,
+       "reflectance": 0.2151
+      }
+     },
+     "difference": {
+      "B02": 0.0594,
+      "B03": 0.0299,
+      "B04": 0.018,
+      "B08": 0.0079
+     },
+     "share_of_toa_removed": {
+      "B02": 0.583,
+      "B03": 0.321,
+      "B04": 0.204,
+      "B08": 0.035
+     },
+     "page_values": {
+      "level_1c": {
+       "B02": 41,
+       "B03": 37,
+       "B04": 35
+      }
+     }
+    },
+    {
+     "label": "shadow in the summit crater",
+     "rule": "the dark-area (shadow) class, the darkest patch",
+     "col": 105,
+     "row": 105,
+     "ndvi": 0.72,
+     "patch_sd_visible": 0.012,
+     "lonlat": [
+      115.3785,
+      -8.24002
+     ],
+     "scl_class": 2,
+     "level_1c": {
+      "B02": {
+       "stored": 1679,
+       "reflectance": 0.0679
+      },
+      "B03": {
+       "stored": 1416,
+       "reflectance": 0.0416
+      },
+      "B04": {
+       "stored": 1262,
+       "reflectance": 0.0262
+      },
+      "B08": {
+       "stored": 1410,
+       "reflectance": 0.041
+      }
+     },
+     "level_2a": {
+      "B02": {
+       "stored": 1128,
+       "reflectance": 0.0128
+      },
+      "B03": {
+       "stored": 1091,
+       "reflectance": 0.0091
+      },
+      "B04": {
+       "stored": 1078,
+       "reflectance": 0.0078
+      },
+      "B08": {
+       "stored": 1479,
+       "reflectance": 0.0479
+      }
+     },
+     "difference": {
+      "B02": 0.0551,
+      "B03": 0.0325,
+      "B04": 0.0184,
+      "B08": -0.0069
+     },
+     "share_of_toa_removed": {
+      "B02": 0.811,
+      "B03": 0.781,
+      "B04": 0.702,
+      "B08": -0.168
+     },
+     "page_values": {
+      "level_1c": {
+       "B02": 27,
+       "B03": 17,
+       "B04": 10
+      }
+     }
+    }
+   ],
+   "folder": "/learn/atlas/levels/",
+   "total_bytes": 334650
+  },
+  "mosaic": {
+   "n": 3,
+   "title": "Stitching",
+   "satellite": "Sentinel-2A, Sentinel-2B, Sentinel-2C",
+   "instrument": "MSI (MultiSpectral Instrument)",
+   "level": "Level-2A (surface reflectance)",
+   "scene": {
+    "tile": "50LKR",
+    "items": [
+     {
+      "index": 0,
+      "item_id": "S2C_MSIL2A_20260913T021531_R003_T50LKR_20260913T063216",
+      "product": "S2C_MSIL2A_20260913T021531_N0512_R003_T50LKR_20260913T063216.SAFE",
+      "acquired_utc": "2026-09-13T02:15:31.025000Z",
+      "satellite": "Sentinel-2C",
+      "relative_orbit": 3,
+      "processing_baseline": "05.12",
+      "add_offset": -1000.0,
+      "quantification_value": 10000.0,
+      "valid_share": 0.7229,
+      "clear_share": 0.4575,
+      "file": "wbali-20260913T0215.webp"
+     },
+     {
+      "index": 1,
+      "item_id": "S2C_MSIL2A_20260916T022531_R046_T50LKR_20260916T061207",
+      "product": "S2C_MSIL2A_20260916T022531_N0512_R046_T50LKR_20260916T061207.SAFE",
+      "acquired_utc": "2026-09-16T02:25:31.025000Z",
+      "satellite": "Sentinel-2C",
+      "relative_orbit": 46,
+      "processing_baseline": "05.12",
+      "add_offset": -1000.0,
+      "quantification_value": 10000.0,
+      "valid_share": 0.8422,
+      "clear_share": 0.5363,
+      "file": "wbali-20260916T0225.webp"
+     },
+     {
+      "index": 2,
+      "item_id": "S2B_MSIL2A_20260918T021559_R003_T50LKR_20260918T055424",
+      "product": "S2B_MSIL2A_20260918T021559_N0512_R003_T50LKR_20260918T055424.SAFE",
+      "acquired_utc": "2026-09-18T02:15:59.024000Z",
+      "satellite": "Sentinel-2B",
+      "relative_orbit": 3,
+      "processing_baseline": "05.12",
+      "add_offset": -1000.0,
+      "quantification_value": 10000.0,
+      "valid_share": 0.7187,
+      "clear_share": 0.3784,
+      "file": "wbali-20260918T0215.webp"
+     },
+     {
+      "index": 3,
+      "item_id": "S2A_MSIL2A_20260918T023131_R046_T50LKR_20260918T074208",
+      "product": "S2A_MSIL2A_20260918T023131_N0512_R046_T50LKR_20260918T074208.SAFE",
+      "acquired_utc": "2026-09-18T02:31:31.024000Z",
+      "satellite": "Sentinel-2A",
+      "relative_orbit": 46,
+      "processing_baseline": "05.12",
+      "add_offset": -1000.0,
+      "quantification_value": 10000.0,
+      "valid_share": 0.8577,
+      "clear_share": 0.4903,
+      "file": "wbali-20260918T0231.webp"
+     },
+     {
+      "index": 4,
+      "item_id": "S2B_MSIL2A_20260921T022549_R046_T50LKR_20260921T052137",
+      "product": "S2B_MSIL2A_20260921T022549_N0512_R046_T50LKR_20260921T052137.SAFE",
+      "acquired_utc": "2026-09-21T02:25:49.024000Z",
+      "satellite": "Sentinel-2B",
+      "relative_orbit": 46,
+      "processing_baseline": "05.12",
+      "add_offset": -1000.0,
+      "quantification_value": 10000.0,
+      "valid_share": 0.8472,
+      "clear_share": 0.4854,
+      "file": "wbali-20260921T0225.webp"
+     },
+     {
+      "index": 5,
+      "item_id": "S2A_MSIL2A_20260925T022131_R003_T50LKR_20260925T071014",
+      "product": "S2A_MSIL2A_20260925T022131_N0513_R003_T50LKR_20260925T071014.SAFE",
+      "acquired_utc": "2026-09-25T02:21:31.024000Z",
+      "satellite": "Sentinel-2A",
+      "relative_orbit": 3,
+      "processing_baseline": "05.13",
+      "add_offset": -1000.0,
+      "quantification_value": 10000.0,
+      "valid_share": 0.7318,
+      "clear_share": 0.564,
+      "file": "wbali-20260925T0221.webp"
+     }
+    ]
+   },
+   "acquired_utc": [
+    "2026-09-13T02:15:31.025000Z",
+    "2026-09-16T02:25:31.025000Z",
+    "2026-09-18T02:15:59.024000Z",
+    "2026-09-18T02:31:31.024000Z",
+    "2026-09-21T02:25:49.024000Z",
+    "2026-09-25T02:21:31.024000Z"
+   ],
+   "acquired_local": [
+    "10:15 WITA (UTC+8), 13 September 2026",
+    "10:25 WITA (UTC+8), 16 September 2026",
+    "10:15 WITA (UTC+8), 18 September 2026",
+    "10:31 WITA (UTC+8), 18 September 2026",
+    "10:25 WITA (UTC+8), 21 September 2026",
+    "10:21 WITA (UTC+8), 25 September 2026"
+   ],
+   "same_day_pairs": [
+    {
+     "scenes": [
+      2,
+      3
+     ],
+     "minutes_apart": 15.5,
+     "tracks": [
+      3,
+      46
+     ]
+    }
+   ],
+   "place": {
+    "name": "West-central Bali, from the north coast near Seririt over the mountains to the south coast",
+    "contents": "Sea at the top and bottom-left, the north-coast towns and farmland, forested ridges, Mount Batukaru's forested cone and Lake Tamblingan near the east edge, and the south coast. Two neighbouring orbit tracks overlap here, so each date covers only part of the crop."
+   },
+   "crop": {
+    "crs": "EPSG:32750",
+    "x": [
+     253180,
+     294140
+    ],
+    "y": [
+     9055360,
+     9096320
+    ],
+    "pixel_m": 80,
+    "size_px": [
+     512,
+     512
+    ],
+    "lonlat": {
+     "west": 114.75774,
+     "east": 115.13146,
+     "south": -8.54131,
+     "north": -8.16912
+    },
+    "window_in_tile_10m": {
+     "col": 5320,
+     "row": 368,
+     "origin": [
+      199980.0,
+      9100000.0
+     ]
+    }
+   },
+   "source": {
+    "archive": "Microsoft Planetary Computer, collection sentinel-2-l2a",
+    "stac_items": [
+     "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20260913T021531_R003_T50LKR_20260913T063216",
+     "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20260916T022531_R046_T50LKR_20260916T061207",
+     "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20260918T021559_R003_T50LKR_20260918T055424",
+     "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2A_MSIL2A_20260918T023131_R046_T50LKR_20260918T074208",
+     "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20260921T022549_R046_T50LKR_20260921T052137",
+     "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/S2A_MSIL2A_20260925T022131_R003_T50LKR_20260925T071014"
+    ],
+    "dataset_page": "https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a"
+   },
+   "licence": {
+    "name": "Copernicus Sentinel data terms (free, full and open; attribution required; modified data must say so)",
+    "url": "https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice"
+   },
+   "credit": "Contains modified Copernicus Sentinel data 2026.",
+   "encoding": {
+    "reflectance": "reflectance = (stored number + offset) / quantification value, with each scene's own values from its metadata",
+    "cloud_mask": "scene classification classes 1 (saturated or defective), 3 (cloud shadow), 8 and 9 (cloud), 10 (thin cirrus), grown by 40 m",
+    "aggregation": "mean of 8 x 8 pixels at 10 m; valid only if all 64 have data; clear only if none of the 16 classification cells (20 m) is masked",
+    "masks": "wbali-valid.png and wbali-clear.png: 8-bit grey; bit i (value 1 << i) set for scene i, i = 0..5 in time order",
+    "source": "wbali-source.png: scene index 0..5 of the latest clear pixel; 255 = never clear",
+    "count": "wbali-count.png: number of clear scenes, 0..6",
+    "true_colour_stretch": {
+     "max_reflectance": 0.25,
+     "gamma": 2.0,
+     "rule": "display = 255 x (reflectance / 0.25) ^ (1 / 2), clipped to 0-255",
+     "applies_to": "every scene and both mosaics"
+    },
+    "no_data": "black in the scene pictures and the mosaics"
+   },
+   "files": [
+    {
+     "file": "wbali-20260913T0215.webp",
+     "bytes": 35828,
+     "what": "true colour, Sentinel-2C, 2026-09-13 02:15 UTC",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "scene",
+     "scene": 0
+    },
+    {
+     "file": "wbali-20260916T0225.webp",
+     "bytes": 40834,
+     "what": "true colour, Sentinel-2C, 2026-09-16 02:25 UTC",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "scene",
+     "scene": 1
+    },
+    {
+     "file": "wbali-20260918T0215.webp",
+     "bytes": 39208,
+     "what": "true colour, Sentinel-2B, 2026-09-18 02:15 UTC",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "scene",
+     "scene": 2
+    },
+    {
+     "file": "wbali-20260918T0231.webp",
+     "bytes": 48558,
+     "what": "true colour, Sentinel-2A, 2026-09-18 02:31 UTC",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "scene",
+     "scene": 3
+    },
+    {
+     "file": "wbali-20260921T0225.webp",
+     "bytes": 40466,
+     "what": "true colour, Sentinel-2B, 2026-09-21 02:25 UTC",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "scene",
+     "scene": 4
+    },
+    {
+     "file": "wbali-20260925T0221.webp",
+     "bytes": 31326,
+     "what": "true colour, Sentinel-2A, 2026-09-25 02:21 UTC",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "scene",
+     "scene": 5
+    },
+    {
+     "file": "wbali-valid.png",
+     "bytes": 2544,
+     "what": "bit i set where scene i has data (i = 0..5 in time order)",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "L",
+     "role": "mask"
+    },
+    {
+     "file": "wbali-clear.png",
+     "bytes": 39887,
+     "what": "bit i set where scene i is clear",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "L",
+     "role": "mask"
+    },
+    {
+     "file": "wbali-latest.webp",
+     "bytes": 45228,
+     "what": "mosaic: the latest clear pixel of the six scenes",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "composite"
+    },
+    {
+     "file": "wbali-median.webp",
+     "bytes": 45474,
+     "what": "mosaic: the median of each pixel's clear observations",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "composite"
+    },
+    {
+     "file": "wbali-source.png",
+     "bytes": 16536,
+     "what": "the scene each latest-clear pixel came from (0..5; 255 = never clear)",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "L",
+     "role": "values"
+    },
+    {
+     "file": "wbali-count.png",
+     "bytes": 28244,
+     "what": "number of clear observations per pixel (0..6)",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "L",
+     "role": "values"
+    }
+   ],
+   "numbers": {
+    "scenes": {
+     "value": 6,
+     "unit": "scenes",
+     "what": "dated scenes used, in time order"
+    },
+    "valid_share": {
+     "value": [
+      0.7229,
+      0.8422,
+      0.7187,
+      0.8577,
+      0.8472,
+      0.7318
+     ],
+     "unit": "fraction",
+     "what": "share of the crop each scene covers with data (its track's edge cuts the rest)"
+    },
+    "clear_share": {
+     "value": [
+      0.4575,
+      0.5363,
+      0.3784,
+      0.4903,
+      0.4854,
+      0.564
+     ],
+     "unit": "fraction",
+     "what": "share of the crop each scene shows clear (data and no masked cloud or shadow)"
+    },
+    "filled_after_each_scene": {
+     "value": [
+      0.4575,
+      0.7412,
+      0.8176,
+      0.8744,
+      0.8873,
+      0.923
+     ],
+     "unit": "fraction",
+     "what": "share of the crop clear in at least one scene after adding scenes 1..k in time order"
+    },
+    "never_clear_share": {
+     "value": 0.077,
+     "unit": "fraction",
+     "what": "share of the crop never clear in any of the six scenes: left empty in the mosaic"
+    },
+    "one_track_share": {
+     "value": 0.4105,
+     "unit": "fraction",
+     "what": "share of the crop that only one of the two tracks covers (three scenes with data, not six)"
+    },
+    "never_clear_in_one_track_share": {
+     "value": 0.8181,
+     "unit": "fraction",
+     "what": "share of the never-clear pixels that lie where only one track has data"
+    },
+    "never_covered_share": {
+     "value": 0.0,
+     "unit": "fraction",
+     "what": "share of the crop with no data in any scene"
+    },
+    "single_clear_share": {
+     "value": 0.1303,
+     "unit": "fraction",
+     "what": "share clear in exactly one scene (its median is that one value)"
+    },
+    "mean_clear_count": {
+     "value": 2.91,
+     "unit": "scenes",
+     "what": "average number of clear observations per pixel"
+    },
+    "clear_count_histogram": {
+     "value": {
+      "0": 0.077,
+      "1": 0.1303,
+      "2": 0.2388,
+      "3": 0.251,
+      "4": 0.09,
+      "5": 0.0863,
+      "6": 0.1265
+     },
+     "unit": "fraction",
+     "what": "share of pixels by number of clear observations"
+    },
+    "source_share": {
+     "value": {
+      "0": 0.0188,
+      "1": 0.0404,
+      "2": 0.0211,
+      "3": 0.0645,
+      "4": 0.2142,
+      "5": 0.564
+     },
+     "unit": "fraction",
+     "what": "share of the latest-clear mosaic taken from each scene (index in time order); 255 never clear"
+    },
+    "latest_vs_median_mean_abs_diff": {
+     "value": 0.009,
+     "unit": "reflectance",
+     "what": "mean absolute difference between the latest-clear and the median mosaics where at least two scenes were clear (visible bands averaged)"
+    },
+    "pixel_m": {
+     "value": 80,
+     "unit": "m",
+     "what": "mosaic pixel (8 x 8 blocks of the 10 m bands)"
+    },
+    "crop_km": {
+     "value": 40.96,
+     "unit": "km",
+     "what": "side of the crop"
+    },
+    "cloud_buffer_m": {
+     "value": 40,
+     "unit": "m",
+     "what": "cloud mask grown by this distance"
+    }
+   },
+   "observed": [
+    "The edges of the two orbit tracks cross the crop as straight diagonal lines; each date has data on one side only.",
+    "Most of the never-clear area lies where only one track has data, so those pixels had three chances instead of six; the largest empty patch is over the western mountains.",
+    "A thin line along both coasts stays empty: on every date the scene classification marks the white surf as cloud (medium probability).",
+    "Small bright specks of cloud edge that the mask missed remain in the mosaic, and the sea changes brightness at the seams, because sun glint differs between dates."
+   ],
+   "folder": "/learn/atlas/mosaic/",
+   "total_bytes": 414133
+  },
+  "radar": {
+   "n": 4,
+   "title": "Radar in decibels",
+   "satellite": "Sentinel-1D",
+   "instrument": "C-SAR, Interferometric Wide swath mode",
+   "level": "radiometrically terrain-corrected backscatter (gamma nought), linear power, VV polarisation",
+   "scene": {
+    "item_id": "S1D_IW_GRDH_1SDV_20261008T212500_20261008T212525_004929_00949E_rtc",
+    "source_grd": "S1D_IW_GRDH_1SDV_20261008T212500_20261008T212525_004929_00949E",
+    "relative_orbit": 163,
+    "orbit_state": "descending",
+    "polarisation": "VV",
+    "look": "right-looking; on this descending pass the radar looked towards the west"
+   },
+   "acquired_utc": "2026-10-08T21:25:13.065862Z",
+   "acquired_local": "05:25 WITA (UTC+8), 9 October 2026",
+   "place": {
+    "name": "Manado, North Sulawesi: the city centre on Manado Bay",
+    "contents": "Calm sea in the bay (dark), the dense city along the shore (bright), the Tondano river through the city, and greener ground to the east."
+   },
+   "crop": {
+    "crs": "EPSG:32651",
+    "x": [
+     701990,
+     707110
+    ],
+    "y": [
+     162220,
+     167340
+    ],
+    "pixel_m": 10,
+    "size_px": [
+     512,
+     512
+    ],
+    "lonlat": {
+     "west": 124.81552,
+     "east": 124.86156,
+     "south": 1.46687,
+     "north": 1.51321
+    },
+    "window_in_item": {
+     "col": 16602,
+     "row": 16949
+    }
+   },
+   "extra_crop": {
+    "name": "Mount Klabat, east of Manado",
+    "crs": "EPSG:32651",
+    "x": [
+     723860,
+     728980
+    ],
+    "y": [
+     160020,
+     165140
+    ],
+    "pixel_m": 10,
+    "size_px": [
+     512,
+     512
+    ],
+    "lonlat": {
+     "west": 125.01199,
+     "east": 125.05803,
+     "south": 1.44681,
+     "north": 1.49314
+    }
+   },
+   "source": {
+    "archive": "Microsoft Planetary Computer, collection sentinel-1-rtc",
+    "stac_item": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc/items/S1D_IW_GRDH_1SDV_20261008T212500_20261008T212525_004929_00949E_rtc",
+    "dataset_page": "https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc"
+   },
+   "licence": {
+    "name": "CC BY 4.0 (the terrain-corrected product); Copernicus Sentinel data terms for the source data",
+    "url": "https://creativecommons.org/licenses/by/4.0/"
+   },
+   "credit": "Sentinel-1 terrain-corrected radar (RTC) from the Microsoft Planetary Computer, processed by Catalyst, licensed CC BY 4.0. Contains modified Copernicus Sentinel data 2026.",
+   "encoding": {
+    "values": "manado-vv-db-values.png: 8-bit grey; dB = value x 0.25 - 35 (0.25 dB steps from -35 to +28.5); 255 = no data. Linear power = 10 ^ (dB / 10).",
+    "to_db": "dB = 10 x log10(linear power)",
+    "db_pictures": "grey = 255 x (dB - (-25)) / 30, clipped: black at -25 dB, white at +5 dB",
+    "linear_pictures": "grey = 255 x linear / white point; the white point is the crop's maximum or its 99th percentile",
+    "filters": "k x k mean of linear power (k = 3, 7), then dB; the page can do the same from the value grid"
+   },
+   "files": [
+    {
+     "file": "manado-vv-db-values.png",
+     "bytes": 152037,
+     "what": "VV backscatter in dB as 8-bit numbers (lossless)",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "L",
+     "role": "values"
+    },
+    {
+     "file": "manado-vv-linear.webp",
+     "bytes": 1300,
+     "what": "linear power, white = the brightest pixel",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "manado-vv-linear-p99.webp",
+     "bytes": 28670,
+     "what": "linear power, white = the 99th percentile",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "manado-vv-db.webp",
+     "bytes": 63348,
+     "what": "decibels",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "manado-vv-db-mean3.webp",
+     "bytes": 36714,
+     "what": "decibels after a 3 x 3 mean in linear power",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "manado-vv-db-mean7.webp",
+     "bytes": 18154,
+     "what": "decibels after a 7 x 7 mean in linear power",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "klabat-vv-db.webp",
+     "bytes": 58868,
+     "what": "Mount Klabat in decibels, the same stretch",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    }
+   ],
+   "numbers": {
+    "db_percentiles": {
+     "value": {
+      "1": -25.5,
+      "5": -23.7,
+      "50": -9.1,
+      "95": 2.4,
+      "99": 8.1
+     },
+     "unit": "dB",
+     "what": "percentiles of VV backscatter over the crop"
+    },
+    "db_max": {
+     "value": 26.8,
+     "unit": "dB",
+     "what": "brightest pixel in the crop"
+    },
+    "db_min": {
+     "value": -32.1,
+     "unit": "dB",
+     "what": "darkest pixel in the crop"
+    },
+    "linear_max": {
+     "value": 483.3,
+     "unit": "linear power (gamma nought)",
+     "what": "brightest pixel in the crop"
+    },
+    "linear_median": {
+     "value": 0.1231,
+     "unit": "linear power",
+     "what": "median pixel"
+    },
+    "linear_p99": {
+     "value": 6.52,
+     "unit": "linear power",
+     "what": "99th percentile (white in the clipped linear picture)"
+    },
+    "share_below_5pct_of_max": {
+     "value": 0.9979,
+     "unit": "fraction",
+     "what": "pixels darker than 5% of the brightest: nearly black when linear power is shown with white = the maximum"
+    },
+    "share_black_in_linear": {
+     "value": 0.8939,
+     "unit": "fraction",
+     "what": "pixels that round to pure black (0 of 255) when linear power is shown with white = the maximum"
+    },
+    "share_saturated_linear_p99": {
+     "value": 0.01,
+     "unit": "fraction",
+     "what": "pixels that saturate (white) when linear power is shown with white = the 99th percentile"
+    },
+    "sea_median_db": {
+     "value": -21.5,
+     "unit": "dB",
+     "what": "median of the sea box",
+     "box": {
+      "west": 124.8155,
+      "east": 124.825,
+      "south": 1.48,
+      "north": 1.51
+     },
+     "pixels": 34860,
+     "linear": 0.0071
+    },
+    "city_median_db": {
+     "value": -4.2,
+     "unit": "dB",
+     "what": "median of the city box",
+     "box": {
+      "west": 124.845,
+      "east": 124.86,
+      "south": 1.47,
+      "north": 1.51
+     },
+     "pixels": 73895,
+     "linear": 0.384
+    },
+    "city_over_sea": {
+     "value": 54.0,
+     "unit": "times",
+     "what": "city median divided by sea median, in linear power"
+    },
+    "city_minus_sea_db": {
+     "value": 17.4,
+     "unit": "dB",
+     "what": "the same ratio in dB"
+    },
+    "city_p98_db": {
+     "value": 7.4,
+     "unit": "dB",
+     "what": "98th percentile in the city box"
+    },
+    "sea_spread_db": {
+     "value": {
+      "none": 2.35,
+      "mean3": 1.93,
+      "mean7": 1.63
+     },
+     "unit": "dB",
+     "what": "standard deviation of dB over the sea box: speckle, before and after averaging"
+    },
+    "sea_cv_linear": {
+     "value": 0.57,
+     "unit": "",
+     "what": "standard deviation over mean of linear power over the sea box (speckle strength)"
+    },
+    "db_averaging_bias_mean7": {
+     "value": 0.53,
+     "unit": "dB",
+     "what": "median of (dB of the 7 x 7 mean of linear power) minus (7 x 7 mean of dB): averaging dB reads lower"
+    },
+    "klabat_db_percentiles": {
+     "value": {
+      "1": -16.4,
+      "50": -7.7,
+      "99": -0.9
+     },
+     "unit": "dB",
+     "what": "Mount Klabat crop"
+    },
+    "klabat_nodata_share": {
+     "value": 0.0,
+     "unit": "fraction",
+     "what": "Mount Klabat crop: share of pixels with no value"
+    },
+    "klabat_db_spread": {
+     "value": 3.0,
+     "unit": "dB",
+     "what": "Mount Klabat crop: standard deviation of dB (bright and dark facets on the slopes)"
+    },
+    "pixel_m": {
+     "value": 10,
+     "unit": "m",
+     "what": "pixel of the terrain-corrected product"
+    }
+   },
+   "folder": "/learn/atlas/radar/",
+   "total_bytes": 359091
+  },
+  "swath": {
+   "n": 5,
+   "title": "Swath to grid",
+   "satellite": "NOAA-21",
+   "instrument": "VIIRS, moderate-resolution bands M03, M04, M05 (750 m at nadir)",
+   "level": "Level-1B (calibrated, in scan geometry) with terrain-corrected geolocation",
+   "scene": {
+    "l1b": "VJ202MOD.A2026230.0624.021.2026230122103.nc",
+    "geolocation": "VJ203MOD.A2026230.0624.021.2026230121225.nc",
+    "collection": "VJ202MOD / VJ203MOD version 2.1",
+    "nadir_companion": {
+     "l1b": "VJ202MOD.A2026238.0536.021.2026238100506.nc",
+     "geolocation": "VJ203MOD.A2026238.0536.021.2026238095110.nc",
+     "acquired_utc": "2026-08-26T05:36:00Z"
+    },
+    "file_attributes": {
+     "granules": {
+      "l1b": "VJ202MOD.A2026230.0624.021.2026230122103.nc",
+      "geo": "VJ203MOD.A2026230.0624.021.2026230121225.nc"
+     },
+     "global": {
+      "time_coverage_start": "2026-08-18T06:24:00.000Z",
+      "time_coverage_end": "2026-08-18T06:30:00.000Z",
+      "platform": "JPSS-2",
+      "instrument": "VIIRS",
+      "product_name": "VJ202MOD.A2026230.0624.021.2026230122103.nc",
+      "LocalGranuleID": "VJ202MOD.A2026230.0624.021.2026230122103.nc",
+      "DayNightFlag": "Day"
+     },
+     "nadir_granules": {
+      "l1b": "VJ202MOD.A2026238.0536.021.2026238100506.nc",
+      "geo": "VJ203MOD.A2026238.0536.021.2026238095110.nc",
+      "global": {
+       "time_coverage_start": "2026-08-26T05:36:00.000Z",
+       "time_coverage_end": "2026-08-26T05:42:00.000Z",
+       "platform": "JPSS-2",
+       "instrument": "VIIRS",
+       "product_name": "VJ202MOD.A2026238.0536.021.2026238100506.nc",
+       "LocalGranuleID": "VJ202MOD.A2026238.0536.021.2026238100506.nc",
+       "DayNightFlag": "Day"
+      }
+     }
+    }
+   },
+   "acquired_utc": "2026-08-18T06:24:00.000Z",
+   "acquired_local": "14:24 WITA (UTC+8), 18 August 2026",
+   "pass": {
+    "day_night": "Day",
+    "direction": "ascending (northbound)"
+   },
+   "place": {
+    "name": "Lombok and Sumbawa, West Nusa Tenggara",
+    "contents": "The two islands with the calderas of Rinjani and Tambora, Saleh Bay and the small islands around them, seen at the east edge of the swath. The native windows (B and D) also take in part of Bali to the west."
+   },
+   "crop": {
+    "scan_window_edge": {
+     "lines": [
+      2528,
+      3040
+     ],
+     "samples": [
+      0,
+      512
+     ]
+    },
+    "map_grid": {
+     "crs": "EPSG:32750",
+     "x": [
+      372000,
+      756000
+     ],
+     "y": [
+      8971000,
+      9163000
+     ],
+     "pixel_m": 750,
+     "size_px": [
+      512,
+      256
+     ],
+     "lonlat": {
+      "west": 115.83453,
+      "east": 119.33044,
+      "south": -9.30884,
+      "north": -7.56598
+     }
+    },
+    "edge_window_in_swath_picture": {
+     "left": 430.1,
+     "top": 28.2,
+     "right": 512.0,
+     "bottom": 110.2
+    }
+   },
+   "bands": [
+    {
+     "band": "M05",
+     "centre_um": 0.672,
+     "use": "red"
+    },
+    {
+     "band": "M04",
+     "centre_um": 0.555,
+     "use": "green"
+    },
+    {
+     "band": "M03",
+     "centre_um": 0.488,
+     "use": "blue"
+    }
+   ],
+   "source": {
+    "archive": "NASA LAADS DAAC (Earthdata login)",
+    "urls": [
+     "https://data.laadsdaac.earthdatacloud.nasa.gov/prod-lads/VJ202MOD/VJ202MOD.A2026230.0624.021.2026230122103.nc",
+     "https://data.laadsdaac.earthdatacloud.nasa.gov/prod-lads/VJ203MOD/VJ203MOD.A2026230.0624.021.2026230121225.nc",
+     "https://data.laadsdaac.earthdatacloud.nasa.gov/prod-lads/VJ202MOD/VJ202MOD.A2026238.0536.021.2026238100506.nc",
+     "https://data.laadsdaac.earthdatacloud.nasa.gov/prod-lads/VJ203MOD/VJ203MOD.A2026238.0536.021.2026238095110.nc"
+    ],
+    "product_pages": [
+     "https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/VJ202MOD/",
+     "https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/VJ203MOD/"
+    ],
+    "user_guide": "https://ladsweb.modaps.eosdis.nasa.gov/api/v2/content/archives/Document%20Archive/Science%20Data%20Product%20Documentation/Processing%20and%20Algorithm%20Version%20History/NASA_VIIRS_L1B_UG_August_2021.pdf"
+   },
+   "licence": {
+    "name": "NASA Earth science data: free and open; cite the product DOI; no implied endorsement",
+    "url": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance"
+   },
+   "credit": "NOAA-21 VIIRS data from NASA's LAADS archive (VJ202MOD and VJ203MOD, version 2.1).",
+   "citations": [
+    "VCST Team (2025). VIIRS/JPSS2 Moderate Resolution 6-Min L1B Swath 750 m, V2.1. NASA LAADS DAAC. doi:10.5067/VIIRS/VJ202MOD.021",
+    "VCST Team (2025). VIIRS/JPSS2 Moderate Resolution Terrain-Corrected Geolocation 6-Min L1 Swath 750 m, V2.1. NASA LAADS DAAC. doi:10.5067/VIIRS/VJ203MOD.021"
+   ],
+   "encoding": {
+    "stored_value": "the M-band numbers are reflectance multiplied by the cosine of the solar zenith angle: stored x scale_factor + add_offset = reflectance x cos(solar zenith)",
+    "stored_value_source": "NASA VIIRS Level-1B Product User Guide, August 2021, version 3.0, section 5.1: \"The stored reflectance is actually the product of the true reflectance and the cosine of the solar zenith angle at the pixel location; you need to divide the reconstituted reflectance by the cosine of solar zenith to obtain reflectance.\"",
+    "pictures_show": "top-of-atmosphere reflectance: stored value x scale_factor / cos(solar zenith), the solar zenith from the geolocation file",
+    "stretch": {
+     "max_reflectance": 0.45,
+     "gamma": 2.2,
+     "rule": "display = 255 x (reflectance / 0.45) ^ (1 / 2.2), clipped (the same for every layer)"
+    },
+    "turn": "layers A, B and D are turned 180 degrees (both axes reversed) so that north is roughly up and east right; no pixel is moved relative to its neighbours",
+    "bowtie_mask": "viirs-edge-bowtie.png: 255 where the pixel was deleted on board (flag 65533), 0 elsewhere; same orientation as viirs-edge.webp",
+    "map": "layer C: each 750 m cell takes the recorded pixel whose centre is nearest, within 2 km (black if none)",
+    "flags": "stored numbers 65532 missing, 65533 deleted (bow-tie), 65534 calibration failed, 65535 fill"
+   },
+   "files": [
+    {
+     "file": "viirs-swath.webp",
+     "bytes": 54934,
+     "what": "A: the whole granule as recorded, area mean to 512 x 515, turned 180 degrees",
+     "size_px": [
+      512,
+      515
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "viirs-edge.webp",
+     "bytes": 27042,
+     "what": "B: the swath's east edge, native pixels, turned 180 degrees; deleted pixels black",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "viirs-edge-bowtie.png",
+     "bytes": 580,
+     "what": "B's pixels deleted on board (bow-tie), 255 = deleted",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "L",
+     "role": "mask"
+    },
+    {
+     "file": "viirs-grid.webp",
+     "bytes": 9722,
+     "what": "C: the same area on a 750 m map grid (UTM zone 50 south), nearest neighbour",
+     "size_px": [
+      512,
+      256
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "viirs-nadir.webp",
+     "bytes": 25000,
+     "what": "D: the same islands near nadir eight days later, native pixels, turned 180 degrees",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "viirs-pixelsize.json",
+     "bytes": 18126,
+     "what": "E: ground spacing along the scan and along the track for every 4th sample (median over the scans)",
+     "role": "values"
+    }
+   ],
+   "numbers": {
+    "granule_lines_samples": {
+     "value": [
+      3216,
+      3200
+     ],
+     "unit": "pixels",
+     "what": "lines x samples in the 6-minute granule (16 detector lines per scan)"
+    },
+    "scans": {
+     "value": 201,
+     "unit": "scans",
+     "what": "scans in the granule"
+    },
+    "along_scan_nadir_km": {
+     "value": 0.774,
+     "unit": "km",
+     "what": "spacing along the scan at nadir",
+     "sample": 1600
+    },
+    "along_scan_edge_km": {
+     "value": 1.601,
+     "unit": "km",
+     "what": "spacing along the scan at the swath edge (sample 0)"
+    },
+    "along_scan_at_sample": {
+     "value": {
+      "10": 1.564,
+      "100": 1.299,
+      "329": 0.904
+     },
+     "unit": "km",
+     "what": "spacing along the scan at a few samples near the edge"
+    },
+    "along_track_nadir_km": {
+     "value": 0.741,
+     "unit": "km",
+     "what": "spacing along the track at nadir"
+    },
+    "along_track_edge_km": {
+     "value": 1.608,
+     "unit": "km",
+     "what": "spacing along the track at the swath edge"
+    },
+    "edge_over_nadir_along_scan": {
+     "value": 2.07,
+     "unit": "times",
+     "what": "edge spacing divided by nadir spacing, along the scan"
+    },
+    "edge_over_nadir_area": {
+     "value": 4.49,
+     "unit": "times",
+     "what": "ground area per pixel at the edge divided by that at nadir (spacing products)"
+    },
+    "aggregation_jumps": {
+     "value": [
+      {
+       "last_sample_of_zone": 639,
+       "first_sample_of_next": 640,
+       "spacing_before_km": 0.641,
+       "spacing_after_km": 1.278
+      },
+      {
+       "last_sample_of_zone": 1007,
+       "first_sample_of_next": 1008,
+       "spacing_before_km": 0.772,
+       "spacing_after_km": 1.155
+      },
+      {
+       "last_sample_of_zone": 2191,
+       "first_sample_of_next": 2192,
+       "spacing_before_km": 1.153,
+       "spacing_after_km": 0.771
+      },
+      {
+       "last_sample_of_zone": 2559,
+       "first_sample_of_next": 2560,
+       "spacing_before_km": 1.276,
+       "spacing_after_km": 0.64
+      }
+     ],
+     "unit": "sample",
+     "what": "the four places where the along-scan spacing steps, because the onboard aggregation changes (3, 2, then 1 detector samples per pixel towards the edges); spacing on either side, in sample order"
+    },
+    "scan_ground_length_km": {
+     "value": 3020.0,
+     "unit": "km",
+     "what": "ground length of one scan, edge to edge (sum of the median spacings)"
+    },
+    "sensor_zenith_edge_deg": {
+     "value": 69.6,
+     "unit": "degrees",
+     "what": "view angle from the vertical at the swath edge"
+    },
+    "islands_sensor_zenith_deg": {
+     "value": [
+      60.2,
+      69.5
+     ],
+     "unit": "degrees",
+     "what": "range of view angles over Lombok and Sumbawa (lines 2632-2952, samples 0-328)"
+    },
+    "islands_solar_zenith_deg": {
+     "value": 39.7,
+     "unit": "degrees",
+     "what": "mean solar zenith angle over the islands"
+    },
+    "bowtie_deleted_share_granule": {
+     "value": 0.1288,
+     "unit": "fraction",
+     "what": "pixels deleted on board in the whole granule (bow-tie)"
+    },
+    "bowtie_deleted_share_edge_window": {
+     "value": 0.25,
+     "unit": "fraction",
+     "what": "pixels deleted in layer B"
+    },
+    "map_cells_filled": {
+     "value": 128697,
+     "unit": "cells",
+     "what": "map cells with a recorded pixel within 2 km",
+     "of": 131072
+    },
+    "map_cells_per_source_pixel": {
+     "value": 2.12,
+     "unit": "cells",
+     "what": "map cells per distinct recorded pixel in layer C: values repeat where pixels are larger than the 750 m cells"
+    },
+    "map_sensor_zenith_deg": {
+     "value": [
+      60.1,
+      69.5
+     ],
+     "unit": "degrees",
+     "what": "view angles of the pixels used in layer C"
+    },
+    "reflectance_scale_factor": {
+     "value": 1.9991757653770037e-05,
+     "unit": "",
+     "what": "scale_factor of M03, M04, M05 in this granule",
+     "per_band": {
+      "M05": 1.9991757653770037e-05,
+      "M04": 1.9991757653770037e-05,
+      "M03": 1.9991757653770037e-05
+     },
+     "add_offset": {
+      "M05": 0.0,
+      "M04": 0.0,
+      "M03": 0.0
+     }
+    },
+    "nadir_window": {
+     "value": {
+      "lines": [
+       1392,
+       1904
+      ],
+      "samples": [
+       1426,
+       1938
+      ]
+     },
+     "unit": "pixels",
+     "what": "native window of layer D"
+    },
+    "nadir_sensor_zenith_deg": {
+     "value": [
+      0.0,
+      20.4
+     ],
+     "unit": "degrees",
+     "what": "view angles in layer D"
+    }
+   },
+   "folder": "/learn/atlas/swath/",
+   "total_bytes": 135404
+  },
+  "geostationary": {
+   "n": 6,
+   "title": "Geostationary to map",
+   "satellite": "Himawari-9",
+   "instrument": "AHI (Advanced Himawari Imager), band 3, 0.64 um",
+   "level": "Level-1b counts, calibrated to albedo (reflectance not divided by the cosine of the solar zenith angle)",
+   "scene": {
+    "slot": "2026-09-28T0300",
+    "bucket": "s3://noaa-himawari9/AHI-L1b-FLDK/",
+    "objects": [
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S0110.DAT.bz2",
+      "bytes": 17352368
+     },
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S0210.DAT.bz2",
+      "bytes": 31153852
+     },
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S0310.DAT.bz2",
+      "bytes": 37343790
+     },
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S0410.DAT.bz2",
+      "bytes": 39150916
+     },
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S0510.DAT.bz2",
+      "bytes": 41254049
+     },
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S0610.DAT.bz2",
+      "bytes": 41538833
+     },
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S0710.DAT.bz2",
+      "bytes": 42548300
+     },
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S0810.DAT.bz2",
+      "bytes": 37354714
+     },
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S0910.DAT.bz2",
+      "bytes": 32607069
+     },
+     {
+      "key": "HS_H09_20260928_0300_B03_FLDK_R05_S1010.DAT.bz2",
+      "bytes": 18076659
+     }
+    ],
+    "segments": [
+     {
+      "segment": 1,
+      "start_utc": "2026-09-28T03:00:21Z",
+      "end_utc": "2026-09-28T03:00:54Z"
+     },
+     {
+      "segment": 2,
+      "start_utc": "2026-09-28T03:00:54Z",
+      "end_utc": "2026-09-28T03:01:41Z"
+     },
+     {
+      "segment": 3,
+      "start_utc": "2026-09-28T03:01:41Z",
+      "end_utc": "2026-09-28T03:02:38Z"
+     },
+     {
+      "segment": 4,
+      "start_utc": "2026-09-28T03:02:38Z",
+      "end_utc": "2026-09-28T03:04:04Z"
+     },
+     {
+      "segment": 5,
+      "start_utc": "2026-09-28T03:04:04Z",
+      "end_utc": "2026-09-28T03:05:05Z"
+     },
+     {
+      "segment": 6,
+      "start_utc": "2026-09-28T03:05:05Z",
+      "end_utc": "2026-09-28T03:06:03Z"
+     },
+     {
+      "segment": 7,
+      "start_utc": "2026-09-28T03:06:03Z",
+      "end_utc": "2026-09-28T03:07:32Z"
+     },
+     {
+      "segment": 8,
+      "start_utc": "2026-09-28T03:07:32Z",
+      "end_utc": "2026-09-28T03:08:27Z"
+     },
+     {
+      "segment": 9,
+      "start_utc": "2026-09-28T03:08:27Z",
+      "end_utc": "2026-09-28T03:09:07Z"
+     },
+     {
+      "segment": 10,
+      "start_utc": "2026-09-28T03:09:07Z",
+      "end_utc": "2026-09-28T03:09:40Z"
+     }
+    ],
+    "satellite_in_header": "Himawari-9",
+    "area": "FLDK"
+   },
+   "acquired_utc": "2026-09-28T03:00:21Z",
+   "acquired_local": {
+    "solar_time_at_subpoint": "12:23",
+    "solar_time_at_lake_toba": "09:35",
+    "rule": "local mean solar time = UTC + longitude / 15 hours, at the first segment's start"
+   },
+   "place": {
+    "name": "The full disk seen from 140.7 E; the map region is Indonesia, with close-ups of Cenderawasih Bay and the Bird's Head (Papua) and of northern Sumatra with Lake Toba"
+   },
+   "crop": {
+    "disk_grid": {
+     "projection": "+proj=geos +lon_0=140.7 +h=35785863 +a=6378137 +b=6356752.3 +sweep=y +units=m +no_defs",
+     "size_px": [
+      5500,
+      5500
+     ],
+     "pixel_km_at_subpoint": 2.0,
+     "CFAC": 20466275,
+     "LFAC": 20466275,
+     "COFF": 2750.5,
+     "LOFF": 2750.5
+    },
+    "indonesia_map": {
+     "west": 94.0,
+     "east": 142.0,
+     "south": -11.5,
+     "north": 6.5,
+     "step": 0.09375,
+     "crs": "EPSG:4326",
+     "size_px": [
+      512,
+      192
+     ]
+    },
+    "closeups": {
+     "papua": {
+      "name": "Cenderawasih Bay and the Bird's Head, Papua (near the point under the satellite)",
+      "west": 131.0,
+      "east": 140.216,
+      "south": -4.608,
+      "north": 0.0,
+      "step": 0.018,
+      "crs": "EPSG:4326",
+      "size_px": [
+       512,
+       256
+      ]
+     },
+     "sumatra": {
+      "name": "Northern Sumatra and Lake Toba (far from the point under the satellite)",
+      "west": 94.8,
+      "east": 104.016,
+      "south": 0.9,
+      "north": 5.508,
+      "step": 0.018,
+      "crs": "EPSG:4326",
+      "size_px": [
+       512,
+       256
+      ]
+     }
+    }
+   },
+   "source": {
+    "archive": "NOAA Open Data Dissemination on AWS, bucket noaa-himawari9 (anonymous)",
+    "urls": [
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S0110.DAT.bz2",
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S0210.DAT.bz2",
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S0310.DAT.bz2",
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S0410.DAT.bz2",
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S0510.DAT.bz2",
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S0610.DAT.bz2",
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S0710.DAT.bz2",
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S0810.DAT.bz2",
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S0910.DAT.bz2",
+     "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/09/28/0300/HS_H09_20260928_0300_B03_FLDK_R05_S1010.DAT.bz2"
+    ],
+    "registry": "https://registry.opendata.aws/noaa-himawari/",
+    "outline": "Natural Earth 1:10m admin 0 countries (public domain), for the Indonesia figures only"
+   },
+   "licence": {
+    "name": "NOAA and JMA open data terms: attribution requested; no implied endorsement; modified data must not be presented as original",
+    "terms": "Himawari data is produced and managed by JMA. NOAA has rights to distribute this data freely and openly to the public. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA and JMA request attribution for the use or dissemination of unaltered data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA or JMA. If you modify these data, you may not state or imply that it is original, unaltered data.",
+    "url": "https://registry.opendata.aws/noaa-himawari/"
+   },
+   "credit": "Himawari-9 data from the Japan Meteorological Agency, distributed by NOAA. Calibrated, averaged to 2 km and reprojected by openstudy.id; not the original data.",
+   "encoding": {
+    "albedo": "albedo = c' x (slope x count + intercept), with the updated slope and intercept and c' from the header; counts 65535 (error), 65534 (outside the scan) and above 2047 are no data",
+    "two_km": "mean of 4 x 4 pixels at 0.5 km, only where all 16 are valid",
+    "pictures": "grey = 255 x sqrt(albedo), clipped at albedo 1, the same for every layer",
+    "disk_alpha": "himawari-disk.webp is transparent off the disk",
+    "footprint": "himawari-footprint.png: 8-bit grey; ground length of one 2 km pixel along the line of sight in km = value / 10; 254 means 25.4 km or more; 255 = off the disk. Across the line of sight a pixel stays between 2.0 and about 2.4 km.",
+    "footprint_rule": "across = d x a and along = d x a / cos(Z): d the distance to the satellite, a = 2 / 35786 radians, Z the view angle from straight up",
+    "geolocation": "column and line to scan angle: x = (column - COFF) x 2^16 / CFAC degrees (columns counted from 1), the same for lines; then the geostationary projection above"
+   },
+   "files": [
+    {
+     "file": "himawari-disk.webp",
+     "bytes": 48166,
+     "what": "A: the full disk, 512 x 512, area mean, space transparent",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "RGBA",
+     "role": "picture"
+    },
+    {
+     "file": "himawari-indonesia.webp",
+     "bytes": 18896,
+     "what": "B: Indonesia on a latitude-longitude map, 0.09375 degree cells, area mean",
+     "size_px": [
+      512,
+      192
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "himawari-papua.webp",
+     "bytes": 34996,
+     "what": "C: Cenderawasih Bay and the Bird's Head, Papua (near the point under the satellite), 0.018 degree cells, nearest neighbour",
+     "size_px": [
+      512,
+      256
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "himawari-sumatra.webp",
+     "bytes": 17650,
+     "what": "C: Northern Sumatra and Lake Toba (far from the point under the satellite), 0.018 degree cells, nearest neighbour",
+     "size_px": [
+      512,
+      256
+     ],
+     "mode": "RGB",
+     "role": "picture"
+    },
+    {
+     "file": "himawari-footprint.png",
+     "bytes": 22835,
+     "what": "D: ground length of one 2 km pixel along the line of sight on the disk grid, km x 10",
+     "size_px": [
+      512,
+      512
+     ],
+     "mode": "L",
+     "role": "values"
+    }
+   ],
+   "numbers": {
+    "disk_pixels": {
+     "value": [
+      5500,
+      5500
+     ],
+     "unit": "pixels",
+     "what": "the full disk at 2 km (band 3 averaged 4 x 4 from 0.5 km)"
+    },
+    "subpoint_lon": {
+     "value": 140.7,
+     "unit": "degrees east",
+     "what": "longitude of the point under the satellite, from the header"
+    },
+    "pixel_at_subpoint_km": {
+     "value": 2.0,
+     "unit": "km",
+     "what": "ground size of one pixel under the satellite"
+    },
+    "footprint_places": {
+     "value": [
+      {
+       "place": "the point under the satellite",
+       "lon": 140.7,
+       "lat": 0.0,
+       "across_km": 2.0,
+       "along_km": 2.0,
+       "stretch": 1.0,
+       "view_zenith_deg": 0.0,
+       "angle_from_subpoint_deg": 0.0
+      },
+      {
+       "place": "Sorong, the Bird's Head",
+       "lon": 131.25,
+       "lat": -0.88,
+       "across_km": 2.01,
+       "along_km": 2.04,
+       "stretch": 1.02,
+       "view_zenith_deg": 11.2,
+       "angle_from_subpoint_deg": 9.5
+      },
+      {
+       "place": "Lake Toba, Sumatra",
+       "lon": 98.83,
+       "lat": 2.61,
+       "across_km": 2.1,
+       "along_km": 3.17,
+       "stretch": 1.59,
+       "view_zenith_deg": 48.4,
+       "angle_from_subpoint_deg": 41.9
+      },
+      {
+       "place": "Weh Island (Sabang), off the northern tip of Sumatra",
+       "lon": 95.32,
+       "lat": 5.87,
+       "across_km": 2.12,
+       "along_km": 3.49,
+       "stretch": 1.75,
+       "view_zenith_deg": 52.6,
+       "angle_from_subpoint_deg": 45.7
+      },
+      {
+       "place": "Colombo, Sri Lanka",
+       "lon": 79.86,
+       "lat": 6.93,
+       "across_km": 2.21,
+       "along_km": 6.21,
+       "stretch": 3.11,
+       "view_zenith_deg": 69.2,
+       "angle_from_subpoint_deg": 61.1
+      }
+     ],
+     "unit": "km",
+     "what": "ground size of one 2 km pixel across and along the line of sight, and the stretch (along / 2 km)"
+    },
+    "indonesia_max_stretch": {
+     "value": 1.76,
+     "unit": "times",
+     "what": "largest stretch of a pixel anywhere in Indonesia (Natural Earth outline): along / 2 km",
+     "at": {
+      "lon": 95.013,
+      "lat": 5.736
+     },
+     "along_km": 3.52,
+     "view_zenith_deg": 52.9,
+     "angle_from_subpoint_deg": 46.0,
+     "where": "the small islands off the north-western tip of Sumatra (Aceh)"
+    },
+    "indonesia_max_angle_from_subpoint_deg": {
+     "value": 46.0,
+     "unit": "degrees",
+     "what": "farthest point of Indonesia from the point under the satellite, as a great-circle angle"
+    },
+    "map_box_max_stretch": {
+     "value": 1.85,
+     "unit": "times",
+     "what": "largest stretch inside the Indonesia map's box (lon 94-142, lat -11.5 to 6.5)",
+     "at": {
+      "lon": 94.047,
+      "lat": -11.453
+     },
+     "where": "over the Indian Ocean, at the map's south-west corner"
+    },
+    "disk_share_stretch_over_2": {
+     "value": 0.2902,
+     "unit": "fraction",
+     "what": "share of the disk picture where a pixel is more than twice its size under the satellite"
+    },
+    "disk_share_stretch_over_4": {
+     "value": 0.0786,
+     "unit": "fraction",
+     "what": "share of the disk picture where a pixel is more than four times its size"
+    },
+    "disk_share_view_over_70deg": {
+     "value": 0.1182,
+     "unit": "fraction",
+     "what": "share of the disk picture seen more than 70 degrees from straight down: too slanted to use"
+    },
+    "footprint_saturates_km": {
+     "value": 25.4,
+     "unit": "km",
+     "what": "the footprint file's largest value; larger pixels near the edge show as 254"
+    },
+    "map_cells_per_source_pixel": {
+     "value": {
+      "papua": 1.02,
+      "sumatra": 1.65
+     },
+     "unit": "cells",
+     "what": "close-ups: map cells per distinct 2 km pixel; above 1 means the same value repeats"
+    },
+    "closeups": {
+     "value": {
+      "papua": {
+       "map_cells_per_source_pixel": 1.02,
+       "pixel_long_axis_km": [
+        2.0,
+        2.06
+       ],
+       "view_zenith_deg": [
+        0.6,
+        12.6
+       ],
+       "cell_km": 2.0
+      },
+      "sumatra": {
+       "map_cells_per_source_pixel": 1.65,
+       "pixel_long_axis_km": [
+        2.83,
+        3.54
+       ],
+       "view_zenith_deg": [
+        42.6,
+        53.1
+       ],
+       "cell_km": 2.0
+      }
+     },
+     "unit": "",
+     "what": "close-up geometry: pixel long axis (km), view zenith angle (degrees), map cell size (km at the equator)"
+    },
+    "indonesia_map_pixels_per_cell": {
+     "value": [
+      9,
+      23,
+      36
+     ],
+     "unit": "pixels",
+     "what": "2 km pixels averaged into each Indonesia map cell: minimum, median, maximum (fewer where pixels are larger)"
+    },
+    "scan_time_minutes": {
+     "value": 9.3,
+     "unit": "minutes",
+     "what": "from the start of the first segment to the end of the last: the disk is not one instant"
+    },
+    "calibration": {
+     "value": {
+      "slope": 0.30901666,
+      "intercept": -6.1803331,
+      "nominal_slope": 0.3051037058823529,
+      "nominal_intercept": -6.102074117647058,
+      "radiance_to_albedo": 0.00192798475658132,
+      "used": "updated"
+     },
+     "unit": "",
+     "what": "count to radiance (radiance = slope x count + intercept) and radiance to albedo, from block 5 of the header"
+    },
+    "valid_bits": {
+     "value": 11,
+     "unit": "bits",
+     "what": "valid bits per count"
+    },
+    "header_projection": {
+     "value": {
+      "CFAC": 81865099,
+      "LFAC": 81865099,
+      "COFF": 11000.5,
+      "LOFF": 11000.5,
+      "Rs_km": 42164.0,
+      "Req_km": 6378.137,
+      "Rpol_km": 6356.7523
+     },
+     "unit": "",
+     "what": "projection constants of the 0.5 km band-3 grid, from block 3; the 2 km grid uses CFAC = LFAC = 20466275, COFF = LOFF = 2750.5"
+    }
+   },
+   "folder": "/learn/atlas/geostationary/",
+   "total_bytes": 142543
+  }
+ }
+}
