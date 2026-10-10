@@ -125,3 +125,19 @@ access_badge beside the data link and accessLine; tasked and daylight_only in pa
 equatorial radius 6378.137 km (orbits.astro uses 6371 at its `R` and in its apogee/perigee helper), or altKm where given;
 re-embed orbits.json (MSS-1A/1B, HydroGNSS-1/2 and Arktika-M No.1 now have CelesTrak elements); the design and
 accessibility findings above.
+
+## APPLIED 2026-10-10, second revision (revise_2026_10_10b.py, logged in revision_2026-10-10b.md)
+The instrument research's inventory contradictions, each re-read at its source: IASI-NG to operating (Level 1c public
+since 7 Oct 2026; drawn as a part of Metop-SGA1); Elektro-L No.3 (images stopped 10 Sep 2026) and COSMIC-2 FM3 (profiles
+stopped 27 May 2025) added to the no-longer-sending list and taken off the excluded list; GOES-17 no longer called the
+backup (label dropped); 3MI's missed 7 Oct release; DMSP F16-F18 newest public SSMIS data 30 Sep 2026; stop dates of FY-3A,
+FY-4A, Aquarius, TROPICS-03/-05, CALIPSO, Aeolus, Jason-1/-2, ERS-2 and Ørsted kept, each with the event it is; FY-3F/FY-3H
+2,800 km, EMIT 75 km, HY-2B/HY-2C 1,350 km, Swarm C's magnetometer stop dated; Tanager-1 and PREFIRE freshness re-read;
+AS_OF 2026-10-10.
+
+Still open from it:
+- DMSP F16, F17, F18: if no public SSMIS file newer than 30 Sep 2026 appears, move them to "No longer sending data" with
+  data stopped 2026-09-30 (GPM 1C at GES DISC, RSS daily at GHRC).
+- Elektro-L No.3: back to operating if its images resume at a new slot; Elektro-L No.1 (archive folders 2014-2016) and
+  No.5 (no page yet) to be judged under the rule; NTs OMZ shows no terms, which the rule asks for.
+- The instrument table has no records for elektro-l-no-3 and cosmic-2-formosat-7-fm3.

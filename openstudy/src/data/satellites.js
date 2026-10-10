@@ -3,8 +3,8 @@
 // Regenerate with:
 //   python3 openstudy/tools/satellites/build.py --inventory <inventory.json> [--reader <reader.json>]
 // and check it is current with --check. Built from the checked satellite inventory (built
-// 2026-10-02, sha256 84d46ad874a9, 195 entries citing 1326 distinct sources: the agencies' own
-// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 7ee8f21939d0, lines for 195 entries).
+// 2026-10-02, sha256 cf626d5bda99, 197 entries citing 1335 distinct sources: the agencies' own
+// pages, WMO OSCAR, the CEOS database and CelesTrak) and reader.json (sha256 7d648895b686, lines for 197 entries).
 // Corrections go into those files, then this is re-run. The only hand-kept inputs are
 // openstudy/tools/satellites/cases.json (which of our cases read which satellite, with the
 // reason for each link) and, in build.py, the family names, blurbs and colours and the words
@@ -107,7 +107,7 @@ export const ACCESS = {
 };
 
 // The date the status, end and access lines describe.
-export const AS_OF = "2026-10-02";
+export const AS_OF = "2026-10-10";
 
 // Case links go to each case's plain-language page: the reader who arrives here is the
 // reader that page was written for.
@@ -239,7 +239,7 @@ export const SATELLITES = {
           "how dust warms or cools the climate",
           "studies of air, life, ice, land and water"
         ],
-        "swath": 72,
+        "swath": 75,
         "look": null,
         "tasked": true,
         "daylight_only": true,
@@ -552,7 +552,7 @@ export const SATELLITES = {
       "label": "NASA GES DISC"
     },
     "statusLabel": "operating",
-    "statusLine": "A backup, but still sending microwave data. The military's pledge to share these data ran through September 2026; from 1 October 2026 they reach NOAA by a new route.",
+    "statusLine": "A backup. The military's pledge to share its microwave data ran through September 2026. The newest public data are from 30 September 2026.",
     "endLine": "No end date announced; the Space Force expects the DMSP satellites to keep working until at least 2028.",
     "accessLine": "As the processed microwave files of NASA's GPM mission. Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 848 km up, and drifting: it now crosses the equator at about 07:15 local time, heading south.",
@@ -676,7 +676,7 @@ export const SATELLITES = {
       "label": "NASA GES DISC"
     },
     "statusLabel": "operating",
-    "statusLine": "The primary DMSP satellite since F19 was lost in February 2016, though two of its microwave channels have failed. The military's pledge to share these data ran through September 2026; from 1 October 2026 they reach NOAA by a new route.",
+    "statusLine": "The primary DMSP satellite since F19 was lost in February 2016, though two of its microwave channels have failed. The military's pledge to share these data ran through September 2026. The newest public data are from 30 September 2026.",
     "endLine": "No end date announced; the Space Force expects the DMSP satellites to keep working until at least 2028.",
     "accessLine": "As the processed microwave files of NASA's GPM mission. Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 848 km up, and drifting: it now crosses the equator at about 05:55 local time, heading south.",
@@ -756,7 +756,7 @@ export const SATELLITES = {
       "label": "NASA GES DISC"
     },
     "statusLabel": "operating",
-    "statusLine": "Working, but its microwave sensor is degraded: only 10 channels have worked since 28 July 2015. The military's pledge to share these data ran through September 2026; from 1 October 2026 they reach NOAA by a new route.",
+    "statusLine": "Working, but its microwave sensor is degraded: only 10 channels have worked since 28 July 2015. The military's pledge to share these data ran through September 2026. The newest public data are from 30 September 2026.",
     "endLine": "No end date announced; the Space Force expects the DMSP satellites to keep working until at least 2028.",
     "accessLine": "As the processed microwave files of NASA's GPM mission. Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 850 km up, and drifting: it now crosses the equator at about 04:20 local time, heading south.",
@@ -1287,7 +1287,7 @@ export const SATELLITES = {
       "label": "ESA Swarm data access"
     },
     "statusLabel": "extended mission",
-    "statusLine": "Its absolute scalar magnetometer is inactive. ESA raised Swarm A and C by about 5 km in July 2026 to lower the risk of their falling out of orbit early.",
+    "statusLine": "Its absolute scalar magnetometer stopped on 5 November 2014, so the field-strength reference it needs is mapped from Swarm A. ESA raised Swarm A and C by about 5 km in July 2026 to lower the risk of their falling out of orbit early.",
     "endLine": "ESA has extended the mission to 2028. Before the July 2026 orbit raise, it expected Swarm A and C to fall out of orbit in 2027, 2028 or 2034, depending on solar activity.",
     "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms.",
     "orbitLine": "About 414 km up, in a near-polar orbit tilted about 87.3° to the equator, flying side by side with Swarm A.",
@@ -2590,7 +2590,7 @@ export const SATELLITES = {
       "sea surface temperature",
       "weather services and ocean models"
     ],
-    "swath": 1300,
+    "swath": 1350,
     "look": null,
     "tasked": false,
     "daylight_only": false,
@@ -3294,7 +3294,7 @@ export const SATELLITES = {
       "sea surface height",
       "weather services and ocean models"
     ],
-    "swath": 1300,
+    "swath": 1350,
     "look": null,
     "tasked": false,
     "daylight_only": false,
@@ -4060,7 +4060,7 @@ export const SATELLITES = {
       "Earth's radiation budget",
       "temperature and humidity soundings for forecasts"
     ],
-    "swath": 2900,
+    "swath": 2800,
     "look": null,
     "tasked": false,
     "daylight_only": false,
@@ -4207,7 +4207,6 @@ export const SATELLITES = {
       "label": "NASA Earthdata: PREFIRE"
     },
     "statusLabel": "extended mission",
-    "statusLine": "The newest processed data are from 29 August 2026.",
     "endLine": "Approved through at least September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
     "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 493-509 km up and slowly sinking, crossing the equator between 07:55 and 08:03 local time, heading north.",
@@ -4285,7 +4284,6 @@ export const SATELLITES = {
       "label": "NASA Earthdata: PREFIRE"
     },
     "statusLabel": "extended mission",
-    "statusLine": "The newest processed data are from 29 August 2026.",
     "endLine": "Approved through at least September 2026; what follows depends on NASA's 2026 review of extended missions, whose results are not yet published.",
     "accessLine": "Sign in with a NASA Earthdata login.",
     "orbitLine": "Sun-synchronous, about 485-499 km up and slowly sinking, crossing the equator between 15:45 and 15:58 local time, heading south.",
@@ -4403,7 +4401,7 @@ export const SATELLITES = {
       "label": "Carbon Mapper data portal"
     },
     "statusLabel": "operating",
-    "statusLine": "The newest public plume detections are from 2 September 2026; Carbon Mapper publishes them 30 days after detection.",
+    "statusLine": "The newest public plume detections are from 9 September 2026; Carbon Mapper publishes them 30 days after detection.",
     "endLine": "No end date announced; expected to last until December 2029.",
     "accessLine": "Only for non-commercial work that helps cut greenhouse-gas emissions, with credit, under a revocable licence from Carbon Mapper; its other data are sold by Planet.",
     "orbitLine": "Sun-synchronous, about 435 km up, crossing the equator at about 11:50 local time, heading south.",
@@ -4786,13 +4784,15 @@ export const SATELLITES = {
     "host": "Metop-SGA1",
     "family": "light",
     "families": [
-      "light"
+      "light",
+      "air"
     ],
     "regime": "sun-synchronous",
     "swath": 2670,
     "look": null,
     "daylight_only": false,
     "tasked": false,
+    "stripOf": "metop-sga1",
     "altKm": 817,
     "incDeg": 98.7,
     "periodMin": 101.3,
@@ -4810,7 +4810,7 @@ export const SATELLITES = {
           "label": "EUMETSAT Data Store"
         },
         "statusLabel": "commissioning",
-        "statusLine": "In commissioning, with data released instrument by instrument: the radio-occultation receiver has been operational since 5 May 2026, the microwave sounder since 27 August 2026, and the imager is out in a pre-operational release. The microwave sounder's humidity channels 19 to 23 have been out of specification since March 2026.",
+        "statusLine": "In commissioning, with data released instrument by instrument: the radio-occultation receiver has been operational since 5 May 2026 and the microwave sounder since 27 August 2026, while the imager and, since 7 October 2026, the infrared sounder are out in pre-operational releases. The microwave sounder's humidity channels 19 to 23 have been out of specification since March 2026.",
         "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years and are then deliberately brought out of orbit.",
         "orbitLine": "Sun-synchronous, about 817 km up, crossing the equator at 09:30 local time, heading south.",
         "owner": "EUMETSAT; ESA designed and built the satellite",
@@ -4829,6 +4829,40 @@ export const SATELLITES = {
         "daylight_only": false,
         "altKm": 817,
         "incDeg": 98.7,
+        "periodMin": 101.3
+      },
+      {
+        "id": "iasi-ng",
+        "name": "IASI-NG (on Metop-SGA1)",
+        "list": "operating",
+        "family": "air",
+        "launched": "2025-08-13",
+        "access": "registration",
+        "access_badge": "Free, with an account",
+        "data": {
+          "url": "https://data.eumetsat.int/product/EO:EUM:DAT:0442",
+          "label": "EUMETSAT Data Store"
+        },
+        "statusLabel": "commissioning",
+        "statusLine": "Its calibrated spectra have been public since 7 October 2026, in a pre-operational release; routine data are planned from the second quarter of 2027.",
+        "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
+        "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
+        "owner": "EUMETSAT, with CNES responsible for the instrument",
+        "operator": "EUMETSAT",
+        "type_line": "Infrared sounder for temperature, humidity and trace gases, on the polar weather satellite Metop-SGA1",
+        "for_line": "Measures temperature and humidity through the atmosphere and gases such as ozone, methane and carbon monoxide, mainly for weather forecasts.",
+        "uses": [
+          "temperature and humidity profiles",
+          "ozone",
+          "methane",
+          "carbon monoxide",
+          "weather forecasts"
+        ],
+        "look": null,
+        "tasked": false,
+        "daylight_only": false,
+        "altKm": 820,
+        "incDeg": 98.74,
         "periodMin": 101.3
       },
       {
@@ -4863,37 +4897,6 @@ export const SATELLITES = {
         "periodMin": 101.3
       },
       {
-        "id": "iasi-ng",
-        "name": "IASI-NG (on Metop-SGA1)",
-        "list": "upcoming",
-        "family": "air",
-        "launched": "2025-08-13",
-        "access": "registration",
-        "access_badge": null,
-        "statusLabel": "commissioning",
-        "statusLine": "Not yet public: a first release planned for 24 September 2026 has not appeared. Routine data are planned from the second quarter of 2027.",
-        "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
-        "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, for any use with credit.",
-        "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
-        "owner": "EUMETSAT, with CNES responsible for the instrument",
-        "operator": "EUMETSAT",
-        "type_line": "Infrared sounder for temperature, humidity and trace gases, on the polar weather satellite Metop-SGA1",
-        "for_line": "Will measure temperature and humidity through the atmosphere and gases such as ozone, methane and carbon monoxide, mainly for weather forecasts.",
-        "uses": [
-          "temperature and humidity profiles",
-          "ozone",
-          "methane",
-          "carbon monoxide",
-          "weather forecasts"
-        ],
-        "look": null,
-        "tasked": false,
-        "daylight_only": false,
-        "altKm": 820,
-        "incDeg": 98.74,
-        "periodMin": 101.3
-      },
-      {
         "id": "3mi",
         "name": "3MI (on Metop-SGA1)",
         "list": "upcoming",
@@ -4902,7 +4905,7 @@ export const SATELLITES = {
         "access": "conditions",
         "access_badge": null,
         "statusLabel": "commissioning",
-        "statusLine": "Not yet public: a first release planned for 22 September 2026 has not appeared.",
+        "statusLine": "Not yet public: a first release, planned for 7 October 2026, has not appeared. A second product is due from 22 October 2026, and routine data from the second quarter of 2027.",
         "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
         "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, and the original data may not be passed on.",
         "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
@@ -4956,7 +4959,7 @@ export const SATELLITES = {
       "rain and water vapour",
       "aurora and ionosphere"
     ],
-    "swath": 2900,
+    "swath": 2800,
     "look": null,
     "tasked": false,
     "daylight_only": false,
@@ -5287,6 +5290,37 @@ export const RETIRED = [
     "data_stopped": "2009-11-19"
   },
   {
+    "id": "elektro-l-no-3",
+    "name": "Elektro-L No.3",
+    "list": "retired",
+    "family": "light",
+    "launched": "2019-12-24",
+    "access": "partial",
+    "access_badge": "Only some data free",
+    "data": {
+      "url": "https://electro.ntsomz.ru/electro/electrol3/",
+      "label": "Roscosmos Elektro-L website"
+    },
+    "statusLine": "Elektro-L No.5 joined it at 76° E in August 2026; Roscosmos said it may move Elektro-L No.3 to 14.5° W, where Elektro-L No.2 still works.",
+    "accessLine": "Only full-disc colour pictures, as JPEG files, including an image archive whose shared login is printed on the page; the calibrated measurements are not posted.",
+    "orbitLine": "Drifting west by about 3° a day, just above geostationary height, about 36,000 km up; on 9 October 2026 it was over the equator at about 5.7° W.",
+    "owner": "Roscosmos and Roshydromet (Russia)",
+    "operator": "Roscosmos and Roshydromet",
+    "type_line": "Geostationary weather satellite",
+    "for_line": "Photographed the whole Earth disc below 76° E every 30 minutes for Russian weather services, until September 2026.",
+    "uses": [
+      "weather forecasting",
+      "sea and ocean conditions",
+      "aviation weather",
+      "climate monitoring",
+      "emergencies"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "data_stopped": "2026-09-10"
+  },
+  {
     "id": "eo-1",
     "name": "EO-1 (Earth Observing-1)",
     "list": "retired",
@@ -5331,13 +5365,13 @@ export const RETIRED = [
       "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "standby",
-    "statusLine": "A backup since FY-4B took over its main role on 5 March 2024. Its real-time data service stopped for its move to 123.5° E in January 2025, and no newer data have reached the public archive, although NSMC still lists its instruments as operational.",
+    "statusLine": "Its main service ended on 5 March 2024, when FY-4B took over. From May 2024 it sent only regional images, from 86.5° E, until its data service stopped for its move to 123.5° E in January 2025; NSMC still lists its instruments as operational.",
     "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "Over the equator at 123.5° E, about 35,800 km up, with its orbit tilted about 2.6°.",
     "owner": "China Meteorological Administration",
     "operator": "National Satellite Meteorological Center of the China Meteorological Administration",
     "type_line": "Geostationary weather satellite",
-    "for_line": "Its public archive holds its cloud images, soundings and lightning maps from before its move in January 2025.",
+    "for_line": "Its public archive holds full-disc images, soundings and lightning maps until March 2024, and regional images until January 2025.",
     "uses": [
       "cloud images and winds from cloud motion",
       "temperature and humidity sounding",
@@ -5392,8 +5426,7 @@ export const RETIRED = [
       "url": "https://registry.opendata.aws/noaa-goes/",
       "label": "NOAA GOES data on AWS"
     },
-    "statusLabel": "standby",
-    "statusLine": "Replaced by GOES-18 as GOES-West on 4 January 2023; now a backup in storage, sending no data, with its main imager working only with limitations.",
+    "statusLine": "Replaced by GOES-18 as GOES-West on 4 January 2023 and kept in on-orbit storage, sending no data; GOES-16 replaced it as NOAA's backup in June 2025. Its main imager works only with limitations.",
     "orbitLine": "Parked over the equator at 89.5° W, about 35,800 km up.",
     "owner": "NOAA",
     "operator": "NOAA",
@@ -6528,7 +6561,7 @@ export const RETIRED = [
       "label": "FENGYUN Satellite Data Service"
     },
     "statusLabel": "retired",
-    "statusLine": "China's satellite centre ended its service on 11 February 2018; several instruments had stopped years earlier.",
+    "statusLine": "China's satellite centre ended its service on 11 February 2018, but the public archive has imager and ozone data until early March 2018; several instruments had stopped years earlier.",
     "accessLine": "The account needs real-name checks, which usually take up to 7 working days, and downloads are capped at 30 GB a day.",
     "orbitLine": "Flew a sun-synchronous orbit about 834 km up, crossing the equator at 09:05 local time, heading south.",
     "owner": "China Meteorological Administration",
@@ -6960,7 +6993,7 @@ export const RETIRED = [
     "access": "conditions",
     "access_badge": "Free, with conditions",
     "statusLabel": "retired",
-    "statusLine": "Retired on 30 April 2023 and guided down in the first assisted re-entry of its kind; it re-entered above Antarctica on 28 July 2023.",
+    "statusLine": "Retired on 30 April 2023. End-of-life tests, whose data are also public, ran until July, and it was then guided down in the first assisted re-entry of its kind, re-entering above Antarctica on 28 July 2023.",
     "accessLine": "With an ESA account, for your own research and applications only; anyone you pass the data to must accept ESA's terms. Registration needs an institutional e-mail address.",
     "orbitLine": "Flew a sun-synchronous dawn–dusk orbit about 320 km up, crossing the equator at 06:00 local time heading south.",
     "owner": "ESA",
@@ -7077,6 +7110,35 @@ export const RETIRED = [
     "data_stopped": "2010-09-19"
   },
   {
+    "id": "cosmic-2-formosat-7-fm3",
+    "name": "COSMIC-2 / FORMOSAT-7 FM3",
+    "list": "retired",
+    "family": "gravity",
+    "launched": "2019-06-25",
+    "access": "open",
+    "access_badge": "Free, no account",
+    "data": {
+      "url": "https://data.cosmic.ucar.edu/gnss-ro/cosmic2/",
+      "label": "UCAR COSMIC data archive"
+    },
+    "statusLine": "In safe mode with its radio-occultation receiver off, while the other five COSMIC-2 satellites still deliver data; no end has been announced, and it is still in orbit.",
+    "orbitLine": "About 535 km up, in a low orbit tilted 24° to the equator that is not sun-synchronous.",
+    "owner": "Taiwan Space Agency and NOAA, with the US Air Force",
+    "operator": "NOAA and the Taiwan Space Agency; UCAR processes the data",
+    "type_line": "Radio-occultation weather satellite, one of six in the COSMIC-2 constellation",
+    "for_line": "Measured temperature and humidity profiles through the atmosphere from how GPS signals bend, and tracked the ionosphere for space weather, from 2019 to 2025.",
+    "uses": [
+      "temperature and humidity profiles for forecasts",
+      "tropical weather and cyclones",
+      "ionosphere and space weather",
+      "climate records of the upper atmosphere"
+    ],
+    "look": null,
+    "tasked": false,
+    "daylight_only": false,
+    "data_stopped": "2025-05-27"
+  },
+  {
     "id": "goce",
     "name": "GOCE",
     "list": "retired",
@@ -7187,12 +7249,12 @@ export const RETIRED = [
       "label": "DTU Space FTP archive"
     },
     "statusLabel": "retired",
-    "statusLine": "Regular operations stopped in January 2014, with occasional contact until November 2014; it is still in orbit.",
+    "statusLine": "Its magnetic-field measurements ended in June 2013; regular operations stopped in January 2014, with occasional contact until November 2014, and it is still in orbit.",
     "orbitLine": "Flies a near-polar orbit tilted 96.5° to the equator, now 627 by 812 km up; it is not sun-synchronous.",
     "owner": "Denmark, with France's CNES",
     "operator": "Terma A/S ran its control centre in Denmark; the Danish Meteorological Institute received and processed the data",
     "type_line": "Magnetic-field satellite",
-    "for_line": "Mapped Earth's magnetic field from 1999 to early 2014, filling the gap left after NASA's Magsat of 1979-80; from about 2005 it could measure only the field's strength, not its direction.",
+    "for_line": "Mapped Earth's magnetic field from 1999 to 2013, filling the gap left after NASA's Magsat of 1979-80; from about 2005 it could measure only the field's strength, not its direction.",
     "uses": [
       "mapping Earth's magnetic field",
       "space weather",
@@ -7396,7 +7458,7 @@ export const UPCOMING = [
     "launched": "2025-08-13",
     "access_badge": null,
     "statusLabel": "commissioning",
-    "statusLine": "Not yet public: a first release planned for 22 September 2026 has not appeared.",
+    "statusLine": "Not yet public: a first release, planned for 7 October 2026, has not appeared. A second product is due from 22 October 2026, and routine data from the second quarter of 2027.",
     "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
     "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, and the original data may not be passed on.",
     "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
@@ -7441,34 +7503,6 @@ export const UPCOMING = [
     "tasked": false,
     "daylight_only": true,
     "host": "MTG-S1"
-  },
-  {
-    "id": "iasi-ng",
-    "name": "IASI-NG (on Metop-SGA1)",
-    "list": "upcoming",
-    "family": "air",
-    "launched": "2025-08-13",
-    "access_badge": null,
-    "statusLabel": "commissioning",
-    "statusLine": "Not yet public: a first release planned for 24 September 2026 has not appeared. Routine data are planned from the second quarter of 2027.",
-    "endLine": "No end date announced; Metop-SG satellites are designed to last 7.5 years, and this one is expected to work until 2034 or later.",
-    "accessLine": "Not released yet; it will need a EUMETSAT Data Store account, for any use with credit.",
-    "orbitLine": "On Metop-SGA1: sun-synchronous, about 820 km up, crossing the equator at 09:30 local time, heading south.",
-    "owner": "EUMETSAT, with CNES responsible for the instrument",
-    "operator": "EUMETSAT",
-    "type_line": "Infrared sounder for temperature, humidity and trace gases, on the polar weather satellite Metop-SGA1",
-    "for_line": "Will measure temperature and humidity through the atmosphere and gases such as ozone, methane and carbon monoxide, mainly for weather forecasts.",
-    "uses": [
-      "temperature and humidity profiles",
-      "ozone",
-      "methane",
-      "carbon monoxide",
-      "weather forecasts"
-    ],
-    "look": null,
-    "tasked": false,
-    "daylight_only": false,
-    "host": "Metop-SGA1"
   },
   {
     "id": "microcarb",
@@ -7527,16 +7561,16 @@ export const UPCOMING = [
 
 export const INVENTORY = {
   "built": "2026-10-02",
-  "as_of": "2026-10-02",
-  "sha256": "84d46ad874a9",
-  "entries": 195,
-  "sources": 1326,
-  "operating": 120,
-  "retired": 63,
-  "upcoming": 12,
+  "as_of": "2026-10-10",
+  "sha256": "cf626d5bda99",
+  "entries": 197,
+  "sources": 1335,
+  "operating": 121,
+  "retired": 65,
+  "upcoming": 11,
   "reader": {
-    "entries": 195,
-    "sha256": "7ee8f21939d0"
+    "entries": 197,
+    "sha256": "7d648895b686"
   }
 };
 

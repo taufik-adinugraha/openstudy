@@ -11,7 +11,9 @@
   them. They ran on 2026-10-02, against research files that were not kept; `inventory.json` holds
   their result. `post_review.py` applied the corrections of the 2026-10-02 reviews;
   `revise_2026_10_10.py` (with `revise_2026_10_10_facts.py` and `revise_2026_10_10_lines.py`) applied
-  the next revision, logged entry by entry in `revision_2026-10-10.md`.
+  the next revision, logged entry by entry in `revision_2026-10-10.md`; `revise_2026_10_10b.py` (with
+  `revise_2026_10_10b_facts.py`) applied the inventory contradictions found by the instrument research
+  (`../atlas/instruments.json`), logged in `revision_2026-10-10b.md`.
 
 Regenerate the site data after editing either file:
 
