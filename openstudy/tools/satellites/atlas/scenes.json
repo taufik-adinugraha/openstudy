@@ -1,0 +1,542 @@
+{
+  "about": "Scenes and processing recipe for the six raw-data demos on /learn/satellites/ (plan: docs/learn-satellites-plan.md, section 3). Each demo has one primary scene, two alternates, the crop, the bands, the processing steps, a size budget, the licence and credit line, and the archive queries that confirmed the scene exists and downloads without a fee. Nothing here has been processed yet; the assets are to be built on the research VM into openstudy/public/learn/atlas/.",
+  "as_of": "2026-10-10",
+  "output_dir": "openstudy/public/learn/atlas/",
+  "conventions": {
+    "times": "UTC unless marked otherwise. Bali, Lombok, Sumbawa and Sulawesi are on WITA (UTC+8); Sumatra on WIB (UTC+7).",
+    "crops": "Each crop is given as the exact projected box (snapped to the source grid) and as the lat/lon box it covers. Boxes were computed with pyproj from the item's own CRS and grid origin.",
+    "sizes": "Budgets are for the files the page loads. Demo 1 and demo 4 sizes were measured on the real crop (via the Planetary Computer tiler, nearest resampling); the others are estimates to confirm on the VM.",
+    "places": "Ordinary places used as examples only; none is one of our cases, and the lesson text should not frame them around harvests, fires or haze, subsidence or ports."
+  },
+  "licences": {
+    "copernicus": {
+      "applies_to": ["demo-1", "demo-2", "demo-3", "demo-4"],
+      "terms": "Legal notice on the use of Copernicus Sentinel Data and Service Information (free, full and open; attribution required; modified data must say so).",
+      "terms_url": "https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "credit": "Contains modified Copernicus Sentinel data 2026."
+    },
+    "planetary_computer_s2_l2a": {
+      "applies_to": ["demo-1", "demo-2", "demo-3"],
+      "collection_licence": "proprietary (link: Copernicus Sentinel data terms), from https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a; msft:requires_account not set",
+      "credit": "Contains modified Copernicus Sentinel data 2026."
+    },
+    "planetary_computer_s1_rtc": {
+      "applies_to": ["demo-4"],
+      "collection_licence": "CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/); providers: Catalyst (processor), Microsoft (host, licensor); collection field msft:requires_account = true",
+      "credit": "Sentinel-1 terrain-corrected radar (RTC) from the Microsoft Planetary Computer, processed by Catalyst, licensed CC BY 4.0. Contains modified Copernicus Sentinel data 2026."
+    },
+    "planetary_computer_s1_grd": {
+      "applies_to": ["demo-4 alternate b"],
+      "collection_licence": "proprietary (link: Copernicus Sentinel data terms); no account needed",
+      "credit": "Contains modified Copernicus Sentinel data 2026."
+    },
+    "google_cloud_s2": {
+      "applies_to": ["demo-2 (Level-1C)"],
+      "terms": "Google Cloud public dataset gcp-public-data-sentinel-2 (copy of the ESA products; Copernicus terms apply). Read anonymously; the bucket is not Requester Pays (an anonymous object listing and a ranged read both succeeded).",
+      "credit": "Contains modified Copernicus Sentinel data 2026."
+    },
+    "nasa_viirs": {
+      "applies_to": ["demo-5"],
+      "terms": "NASA Earth science data, free and open (CMR UseConstraints: FreeAndOpenData true). Download needs an Earthdata login (we have a token); no fee. NASA asks for citation of the product DOI and no implied endorsement.",
+      "citations": [
+        "VCST Team (2025). VIIRS/JPSS2 Moderate Resolution 6-Min L1B Swath 750 m, V2.1. NASA LAADS DAAC. doi:10.5067/VIIRS/VJ202MOD.021",
+        "VCST Team (2025). VIIRS/JPSS2 Moderate Resolution Terrain-Corrected Geolocation 6-Min L1 Swath 750 m, V2.1. NASA LAADS DAAC. doi:10.5067/VIIRS/VJ203MOD.021"
+      ],
+      "credit": "NOAA-21 VIIRS data from NASA's LAADS archive (VJ202MOD and VJ203MOD, version 2.1)."
+    },
+    "himawari": {
+      "applies_to": ["demo-6"],
+      "terms_verbatim": "Himawari data is produced and managed by JMA. NOAA has rights to distribute this data freely and openly to the public. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA and JMA request attribution for the use or dissemination of unaltered data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA or JMA. If you modify these data, you may not state or imply that it is original, unaltered data.",
+      "terms_source": "AWS Open Data Registry entry noaa-himawari (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-himawari.yaml), read 2026-10-10",
+      "credit": "Himawari-9 data from the Japan Meteorological Agency, distributed by NOAA. Calibrated, averaged to 2 km and reprojected by openstudy.id; not the original data."
+    }
+  },
+  "vm": {
+    "where": "research VM (AWS Singapore), never the web server",
+    "disk": "2.7 GB free on 2026-10-09. Raw downloads if every demo is built: about 0.42 GB (demo 2 Level-1C), 0.23 GB (demo 5 edge granule) plus 0.22 GB (demo 5 nadir companion), 0.34 GB (demo 6). Planetary Computer reads are windowed (a few MB). Build one demo at a time and delete its raw files after; the ids here are enough to fetch them again.",
+    "credentials": "Planetary Computer: anonymous SAS tokens (GET https://planetarycomputer.microsoft.com/api/sas/v1/token/<collection>) or the account key once granted. LAADS: EARTHDATA_TOKEN from ~/demo-lab/.env as a Bearer header (the VM renews it; laptop and web-server copies expire 2026-10-28). Google Cloud and NOAA's AWS bucket: none.",
+    "python": "rasterio, numpy, pyproj, pillow, h5py (or netCDF4), pyresample; satpy is optional for demo 6."
+  },
+  "demos": [
+    {
+      "id": "demo-1",
+      "n": 1,
+      "title": "A picture is a grid of numbers",
+      "satellites": ["sentinel-2c"],
+      "instrument": "MSI (MultiSpectral Instrument)",
+      "place": {
+        "name": "Mount Batur and Lake Batur, Kintamani, Bangli, Bali",
+        "contents": "The summit crater and south-east flank of Batur's cone, young lava fields, small farm plots and villages on the lake's western shore, forest, and the western half of Lake Batur. Scene classification over the crop: water 35%, vegetation 28%, bare ground 32%, dark 1%, unclassified 3%, cloud 0%."
+      },
+      "primary": {
+        "archive": "Microsoft Planetary Computer STAC, collection sentinel-2-l2a",
+        "stac_api": "https://planetarycomputer.microsoft.com/api/stac/v1",
+        "item_id": "S2C_MSIL2A_20260913T021531_R003_T50LLR_20260913T063216",
+        "product_uri": "S2C_MSIL2A_20260913T021531_N0512_R003_T50LLR_20260913T063216.SAFE",
+        "acquired": "2026-09-13T02:15:31Z (10:15 WITA)",
+        "tile": "50LLR, relative orbit 3, descending",
+        "processing_baseline": "05.12",
+        "tile_cloud_cover_pct": 2.32,
+        "crop_cloud_and_shadow_fraction": 0.0,
+        "mean_solar_zenith_deg": 26.35,
+        "assets": ["B02", "B03", "B04", "B08", "SCL", "AOT", "product-metadata"],
+        "example_href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/50/L/LR/2026/09/13/S2C_MSIL2A_20260913T021531_N0512_R003_T50LLR_20260913T063216.SAFE/GRANULE/L2A_T50LLR_A010555_20260913T023951/IMG_DATA/R10m/T50LLR_20260913T021531_B04_10m.tif (sign with a SAS token)"
+      },
+      "crop": {
+        "crs": "EPSG:32750 (UTM 50S)",
+        "x": [320340, 325460],
+        "y": [9084740, 9089860],
+        "pixel_m": 10,
+        "size_px": [512, 512],
+        "lonlat": {"west": 115.36877, "east": 115.41543, "south": -8.27692, "north": -8.23044},
+        "window_in_tile": "the 10 m grid of 50LLR starts at x 300000, y 9100000: columns 2034-2545, rows 1014-1525",
+        "smaller_fallback": "if the page budget is tight: 384 x 384 at 10 m, x 321000-324840, y 9085360-9089200 (lon 115.37479-115.40978, lat -8.27130 to -8.23644); measured about 267 KB for four bands"
+      },
+      "bands": [
+        {"band": "B02", "name": "blue", "centre_um": 0.49, "pixel_m": 10},
+        {"band": "B03", "name": "green", "centre_um": 0.56, "pixel_m": 10},
+        {"band": "B04", "name": "red", "centre_um": 0.665, "pixel_m": 10},
+        {"band": "B08", "name": "near infrared", "centre_um": 0.842, "pixel_m": 10}
+      ],
+      "steps": [
+        "Get a SAS token for sentinel-2-l2a and read the 512 x 512 window of B02, B03, B04 and B08 from the item's cloud-optimised GeoTIFFs (rasterio window from the UTM box; no resampling, all four bands are 10 m).",
+        "Read the product metadata (asset product-metadata, MTD_MSIL2A.xml): BOA_QUANTIFICATION_VALUE and BOA_ADD_OFFSET per band. For this product they are 10000 and -1000 for every band. Surface reflectance = (DN + BOA_ADD_OFFSET) / BOA_QUANTIFICATION_VALUE; DN 0 is no data.",
+        "Check SCL over the window (expect no class 3, 8, 9 or 10).",
+        "Store the values for hover as 8-bit numbers: q = clip(round((DN - 1000) / 25), 0, 255), so reflectance = q x 0.0025 (0 to 0.6375; the crop's 98th percentiles are well below that). Write B04, B03, B02 as one lossless RGB image and B08 as one lossless greyscale image (PNG or lossless WebP). Do not pack a band into an alpha channel: browsers premultiply alpha when a canvas reads pixels, which corrupts the numbers.",
+        "The page builds true colour (B04, B03, B02), false colour (B08, B04, B03) and NDVI = (B08 - B04) / (B08 + B04) in the browser from these values, and shows each pixel's four reflectances on hover (stated as rounded to 0.0025).",
+        "Write a sidecar JSON: item id, acquisition time, crop box, band names and wavelengths, the quantisation rule, the offset and quantification values read from the metadata, the credit line."
+      ],
+      "outputs": [
+        {"file": "batur-l2a-rgb.png (or .webp)", "what": "B04, B03, B02 surface reflectance, 8-bit, lossless", "size_px": [512, 512]},
+        {"file": "batur-l2a-nir.png (or .webp)", "what": "B08 surface reflectance, 8-bit, lossless", "size_px": [512, 512]},
+        {"file": "batur.json", "what": "sidecar described in the steps"}
+      ],
+      "budget_kb": "about 430-500 (measured: four 8-bit bands 445 KB as lossless WebP, 497 KB as PNG)",
+      "measured_on_crop": "L2A DN medians: B02 1453, B03 1570, B04 1501, B08 2743 (reflectance 0.045, 0.057, 0.050, 0.174)",
+      "credit": "Contains modified Copernicus Sentinel data 2026.",
+      "fails": "Cloud and cloud shadow hide the ground; a pixel mixes everything inside its 10 m square; the numbers depend on the sun angle and the atmosphere (demo 2).",
+      "alternates": [
+        {
+          "item_id": "S2A_MSIL2A_20260925T022131_R003_T50LLR_20260925T071014",
+          "acquired": "2026-09-25T02:21:31Z",
+          "why": "same tile and track, crop cloud 0%, processing baseline 05.13, mean aerosol optical thickness 0.18 over the crop"
+        },
+        {
+          "item_id": "S2B_MSIL2A_20260630T021529_R003_T50LLR_20260630T055517",
+          "acquired": "2026-06-30T02:15:29Z",
+          "why": "same tile and track, crop cloud 0%, greener (vegetation 44%), aerosol optical thickness 0.10"
+        }
+      ],
+      "checks": [
+        {"query": "POST https://planetarycomputer.microsoft.com/api/stac/v1/search {collections:[sentinel-2-l2a], bbox:[115.33,-8.30,115.42,-8.20], datetime:2026-05-01/2026-10-09, query:{eo:cloud_cover:{lt:15}}}", "result": "51 items on tiles 50MLS and 50LLR, all relative orbit 3; 20 on 50LLR", "date": "2026-10-10"},
+        {"query": "POST https://planetarycomputer.microsoft.com/api/data/v1/item/statistics?collection=sentinel-2-l2a&item=<id>&assets=SCL&categorical=true with the crop polygon (all 20 50LLR items)", "result": "2026-09-13 S2C: cloud+shadow 0.000, water 0.35, vegetation 0.283, bare 0.324; 2026-09-25 S2A: 0.000; 2026-06-30 S2B: 0.000", "date": "2026-10-10"},
+        {"query": "same endpoint, assets AOT,B02,B04,B08 (mean over the crop)", "result": "AOT DN mean 149 (2026-09-13), 182 (2026-09-25), 96.5 (2026-06-30); AOT = DN/1000", "date": "2026-10-10"},
+        {"query": "GET https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-2-l2a, then MTD_MSIL2A.xml and a 100-byte range of the B04 COG", "result": "token 200; MTD 200 (58,361 bytes: BOA_QUANTIFICATION_VALUE 10000, BOA_ADD_OFFSET -1000, AOT_QUANTIFICATION_VALUE 1000, PRODUCT_DOI https://doi.org/10.5270/S2_-znk9xsj); B04 range 206", "date": "2026-10-10"},
+        {"query": "GET .../api/data/v1/item/bbox/<crop>/512x512.npy for B02, B03, B04, B08 (1 MB each, size test)", "result": "quantised four-band layer: 445 KB lossless WebP, 497 KB PNG; 384 x 384: 267 KB", "date": "2026-10-10"}
+      ]
+    },
+    {
+      "id": "demo-2",
+      "n": 2,
+      "title": "What arrives is not a photograph",
+      "satellites": ["sentinel-2c"],
+      "instrument": "MSI",
+      "place": {"name": "the same crop as demo 1 (Mount Batur and Lake Batur, Bali)", "contents": "as demo 1; the lake and the shaded slopes show the atmosphere's added light most clearly"},
+      "primary": {
+        "level_2a": {
+          "archive": "Planetary Computer, sentinel-2-l2a",
+          "item_id": "S2C_MSIL2A_20260913T021531_R003_T50LLR_20260913T063216",
+          "note": "the same values as demo 1; nothing new to fetch"
+        },
+        "level_1c": {
+          "archive": "Google Cloud public bucket gcp-public-data-sentinel-2 (anonymous HTTPS); the same product is in the Copernicus Data Space Ecosystem (needs a free account)",
+          "product": "S2C_MSIL1C_20260913T021531_N0512_R003_T50LLR_20260913T055132.SAFE",
+          "granule": "L1C_T50LLR_A010555_20260913T023951 (same absolute orbit A010555 and datastrip S20260913T023951 as the Level-2A)",
+          "object_prefix": "gs://gcp-public-data-sentinel-2/tiles/50/L/LR/S2C_MSIL1C_20260913T021531_N0512_R003_T50LLR_20260913T055132.SAFE/",
+          "https_prefix": "https://storage.googleapis.com/gcp-public-data-sentinel-2/tiles/50/L/LR/S2C_MSIL1C_20260913T021531_N0512_R003_T50LLR_20260913T055132.SAFE/",
+          "files": [
+            {"key": "GRANULE/L1C_T50LLR_A010555_20260913T023951/IMG_DATA/T50LLR_20260913T021531_B02.jp2", "bytes": 101337230, "md5_base64": "pK7JbqxvEyk1C5EQC9aKgw=="},
+            {"key": "GRANULE/L1C_T50LLR_A010555_20260913T023951/IMG_DATA/T50LLR_20260913T021531_B03.jp2", "bytes": 103737595, "md5_base64": "+o5imlx6pI1+k/Liiih7Rw=="},
+            {"key": "GRANULE/L1C_T50LLR_A010555_20260913T023951/IMG_DATA/T50LLR_20260913T021531_B04.jp2", "bytes": 105427037, "md5_base64": "F971Hwa1lcUJdzWOoSLi2Q=="},
+            {"key": "GRANULE/L1C_T50LLR_A010555_20260913T023951/IMG_DATA/T50LLR_20260913T021531_B08.jp2", "bytes": 110108149, "md5_base64": "WxSlr3LOaMTZU+ObfBCArQ=="},
+            {"key": "MTD_MSIL1C.xml", "bytes": 49232}
+          ],
+          "cdse_stac_id": "S2C_MSIL1C_20260913T021531_N0512_R003_T50LLR_20260913T055132 (s3://eodata/Sentinel-2/MSI/L1C/2026/09/13/...)"
+        },
+        "acquired": "2026-09-13T02:15:31Z"
+      },
+      "crop": "identical to demo 1 (the Level-1C tile grid of 50LLR is the same 10 m grid, origin x 300000, y 9100000; same window)",
+      "bands": ["B02", "B03", "B04 (both levels)", "B08 optional"],
+      "metadata_values": {
+        "level_1c": "QUANTIFICATION_VALUE 10000; RADIO_ADD_OFFSET -1000 for all 13 bands; U (Sun-Earth distance factor) 0.986045740316347; Cloud_Coverage_Assessment 0.6146; PRODUCT_DOI https://doi.org/10.5270/S2_-742ikth",
+        "level_2a": "BOA_QUANTIFICATION_VALUE 10000; BOA_ADD_OFFSET -1000 for all bands; AOT_QUANTIFICATION_VALUE 1000"
+      },
+      "steps": [
+        "Download the four Level-1C JP2 files and MTD_MSIL1C.xml from the bucket (anonymous HTTPS); check each md5 (base64, from the bucket listing).",
+        "Read the same 512 x 512 window as demo 1 from each JP2 (rasterio with the OpenJPEG driver). The pixels line up exactly with the Level-2A ones.",
+        "Top-of-atmosphere reflectance = (DN + RADIO_ADD_OFFSET) / QUANTIFICATION_VALUE = (DN - 1000) / 10000, both values read from MTD_MSIL1C.xml. Level-1C is already reflectance (sun angle and Sun-Earth distance are applied); no other conversion.",
+        "Store B04, B03, B02 at top of atmosphere with the same 8-bit rule as demo 1 (q = round((DN - 1000) / 25)), one lossless RGB image. The page reuses demo 1's surface layers.",
+        "Pick six to eight sample pixels by class from SCL (lake, lava, forest, farm plot, village roof, shaded slope), each at the centre of a uniform 5 x 5 patch, and write their exact DNs at both levels for B02, B03, B04, B08, with the offsets and the reflectances, to a small JSON. This is where the page shows the scale and the offset exactly.",
+        "Also record the crop-mean difference top-of-atmosphere minus surface per band (largest in blue) and the crop-mean aerosol optical thickness from the Level-2A AOT asset (AOT = DN / 1000)."
+      ],
+      "outputs": [
+        {"file": "batur-l1c-rgb.png (or .webp)", "what": "B04, B03, B02 top-of-atmosphere reflectance, 8-bit, lossless", "size_px": [512, 512]},
+        {"file": "batur-levels.json", "what": "sample pixels with exact DNs at both levels, the offsets and quantification values, crop-mean differences, mean AOT"}
+      ],
+      "budget_kb": "about 330 on top of demo 1 (three 8-bit bands measured at about 320-360 KB lossless)",
+      "credit": "Contains modified Copernicus Sentinel data 2026.",
+      "fails": "The correction relies on a modelled atmosphere (aerosol and water vapour estimated from the image); it cannot see through cloud, and over water and in deep shadow small errors become large fractions of a small signal.",
+      "alternates": [
+        {
+          "level_1c": "S2A_MSIL1C_20260925T022131_N0513_R003_T50LLR_20260925T055453.SAFE (granule L1C_T50LLR_A058802_20260925T023242; B02 101,820,004 bytes, B03 103,224,714, B04 106,473,796, B08 111,045,119)",
+          "level_2a": "S2A_MSIL2A_20260925T022131_R003_T50LLR_20260925T071014",
+          "why": "crop cloud 0%; more aerosol (0.18), so the haze removed is easier to see; processing baseline 05.13"
+        },
+        {
+          "level_1c": "S2B_MSIL1C_20260630T021529_N0512_R003_T50LLR_20260630T054847.SAFE (granule L1C_T50LLR_A048649_20260630T023910; B02 91,495,574 bytes, B03 90,334,223, B04 88,748,967, B08 96,933,869)",
+          "level_2a": "S2B_MSIL2A_20260630T021529_R003_T50LLR_20260630T055517",
+          "why": "crop cloud 0%; clean air (0.10); greener"
+        }
+      ],
+      "checks": [
+        {"query": "GET https://storage.googleapis.com/storage/v1/b/gcp-public-data-sentinel-2/o?prefix=tiles/50/L/LR/S2C_MSIL1C_20260913&delimiter=/", "result": "one product: S2C_MSIL1C_20260913T021531_N0512_R003_T50LLR_20260913T055132.SAFE/", "date": "2026-10-10"},
+        {"query": "GET .../o?prefix=<that product>/&fields=items(name,size,md5Hash)", "result": "file list with sizes and md5 (above); the four 10 m bands total 421,106,117 bytes", "date": "2026-10-10"},
+        {"query": "GET https://storage.googleapis.com/gcp-public-data-sentinel-2/<product>/MTD_MSIL1C.xml; ranged GET bytes 0-99 of B02.jp2 (no credentials)", "result": "MTD 200 (49,232 bytes, values above); B02 range 206", "date": "2026-10-10"},
+        {"query": "same listing for the alternates (prefix tiles/50/L/LR/S2A_MSIL1C_20260925, S2B_MSIL1C_20260630) and a range read of each MTD_MSIL1C.xml", "result": "both products present; MTD ranges 206", "date": "2026-10-10"},
+        {"query": "POST https://stac.dataspace.copernicus.eu/v1/search {collections:[sentinel-2-l1c], bbox:<crop>, datetime:2026-09-13}", "result": "1 item, S2C_MSIL1C_20260913T021531_N0512_R003_T50LLR_20260913T055132 (cloud 0.61)", "date": "2026-10-10"}
+      ]
+    },
+    {
+      "id": "demo-3",
+      "n": 3,
+      "title": "Stitching",
+      "satellites": ["sentinel-2a", "sentinel-2b", "sentinel-2c"],
+      "instrument": "MSI",
+      "place": {
+        "name": "West-central Bali, coast to coast: from the north coast near Seririt (Buleleng) over the forested mountains to the south coast of Jembrana and Tabanan",
+        "contents": "Sea at the top and bottom-left, the north-coast towns and farmland, forested ridges, Mount Batukaru's forested cone and Lake Tamblingan near the east edge, the south coast. The crop lies where two neighbouring Sentinel-2 tracks overlap: track 3 (passing about 10:15 WITA) fills the eastern three quarters, track 46 (about 10:25 WITA) the western five sixths, so every date covers only part of it, and their edges cross the crop as diagonal seams. Small afternoon-type cumulus sits over the mountains on most dates (deliberately cloudy: the nearly clear dates 3 and 26 September are left out)."
+      },
+      "primary": {
+        "archive": "Planetary Computer, sentinel-2-l2a",
+        "tile": "50LKR (one tile; both tracks deliver it)",
+        "scenes": [
+          {"item_id": "S2C_MSIL2A_20260913T021531_R003_T50LKR_20260913T063216", "acquired": "2026-09-13T02:15:31Z", "track": 3, "baseline": "05.12", "crop_valid": 0.73, "crop_clear": 0.55},
+          {"item_id": "S2C_MSIL2A_20260916T022531_R046_T50LKR_20260916T061207", "acquired": "2026-09-16T02:25:31Z", "track": 46, "baseline": "05.12", "crop_valid": 0.85, "crop_clear": 0.64},
+          {"item_id": "S2B_MSIL2A_20260918T021559_R003_T50LKR_20260918T055424", "acquired": "2026-09-18T02:15:59Z", "track": 3, "baseline": "05.12", "crop_valid": 0.73, "crop_clear": 0.50},
+          {"item_id": "S2A_MSIL2A_20260918T023131_R046_T50LKR_20260918T074208", "acquired": "2026-09-18T02:31:31Z", "track": 46, "baseline": "05.12", "crop_valid": 0.86, "crop_clear": 0.63},
+          {"item_id": "S2B_MSIL2A_20260921T022549_R046_T50LKR_20260921T052137", "acquired": "2026-09-21T02:25:49Z", "track": 46, "baseline": "05.12", "crop_valid": 0.85, "crop_clear": 0.60},
+          {"item_id": "S2A_MSIL2A_20260925T022131_R003_T50LKR_20260925T071014", "acquired": "2026-09-25T02:21:31Z", "track": 3, "baseline": "05.13", "crop_valid": 0.74, "crop_clear": 0.64}
+        ],
+        "union_clear_fraction": 0.976,
+        "note": "Two scenes fall on 18 September, 15.5 minutes apart on different tracks: order and label by acquisition time, not by date. crop_valid and crop_clear are fractions of the whole crop from a 128 x 128 sample of SCL (clear = not classes 1, 3, 8, 9, 10)."
+      },
+      "crop": {
+        "crs": "EPSG:32750 (UTM 50S)",
+        "x": [253180, 294140],
+        "y": [9055360, 9096320],
+        "pixel_m": 80,
+        "size_px": [512, 512],
+        "lonlat": {"west": 114.75774, "east": 115.13146, "south": -8.54131, "north": -8.16912},
+        "window_in_tile": "50LKR 10 m grid origin x 199980, y 9100000: 10 m columns 5320-9415, rows 368-4463 (4096 x 4096); 20 m SCL columns 2660-4707, rows 184-2231"
+      },
+      "bands": ["B02", "B03", "B04 (10 m)", "SCL (20 m scene classification)"],
+      "steps": [
+        "For each scene, read the 10 m window of B02, B03, B04 and the 20 m window of SCL (SAS-signed COGs).",
+        "Reflectance = (DN + BOA_ADD_OFFSET) / BOA_QUANTIFICATION_VALUE, read from each scene's own MTD_MSIL2A.xml (five scenes are baseline 05.12 and one is 05.13; read, do not assume). DN 0 = outside the track (no data).",
+        "Cloud mask at 20 m: classes 3 (cloud shadow), 8, 9 (cloud), 10 (thin cirrus) and 1 (defective); grow it by 2 pixels (40 m) to trim cloud edges.",
+        "Aggregate to 80 m: mean of each 8 x 8 block of 10 m reflectance; a block is valid only if all 64 pixels have data, and clear only if none of its 16 SCL cells is masked.",
+        "Per scene, write a true-colour image with one fixed stretch for all scenes (for example sqrt of reflectance over 0-0.25), lossy WebP or JPEG about q80, and pack the masks into two 8-bit PNGs: bit i of valid.png = scene i has data, bit i of clear.png = scene i is clear (i = 0..5 in time order).",
+        "On the VM, at full precision, compute: the latest-clear composite and its source map (which scene each pixel came from); the per-pixel median of clear observations per band; and the count of clear observations. Write the composites as images and the source map as an 8-bit PNG (scene index, 255 = never clear).",
+        "The page's slider adds scenes in time order and fills each pixel from the latest clear one (exact, from the per-scene images and masks); a toggle swaps to the VM's median; a toggle shows the source map (the dates each pixel came from) and the seams. Pixels never clear stay marked."
+      ],
+      "outputs": [
+        {"file": "wbali-<yyyymmddThhmm>.webp x 6", "what": "true colour per scene at 80 m", "size_px": [512, 512]},
+        {"file": "wbali-valid.png, wbali-clear.png", "what": "bit masks, 6 bits used"},
+        {"file": "wbali-latest.webp, wbali-median.webp, wbali-source.png, wbali-count.png", "what": "composites, source scene and clear count"},
+        {"file": "wbali.json", "what": "scene ids, times, tracks, satellites, baselines, clear fractions, stretch, credit"}
+      ],
+      "budget_kb": "about 400 (estimate: 6 x 45 + masks 20 + two composites 100 + source and count maps 15)",
+      "credit": "Contains modified Copernicus Sentinel data 2026.",
+      "fails": "A pixel that is cloudy on every date stays empty (about 2-3% here); the cloud mask misses thin cloud, haze and some shadows, which then leak into the mosaic; dates differ in sun glint, haze and plant growth, so seams show; the median needs several clear dates per pixel.",
+      "alternates": [
+        {
+          "why": "same crop, six scenes 12-22 August 2026 (union clear 0.982)",
+          "scenes": [
+            "S2B_MSIL2A_20260812T022529_R046_T50LKR_20260812T052535",
+            "S2C_MSIL2A_20260814T021601_R003_T50LKR_20260814T061218",
+            "S2A_MSIL2A_20260816T022131_R003_T50LKR_20260816T070912",
+            "S2C_MSIL2A_20260817T022531_R046_T50LKR_20260817T061609",
+            "S2B_MSIL2A_20260819T021529_R003_T50LKR_20260819T055416",
+            "S2B_MSIL2A_20260822T022529_R046_T50LKR_20260822T052438"
+          ],
+          "crop_clear": [0.73, 0.53, 0.58, 0.71, 0.44, 0.65]
+        },
+        {
+          "why": "a different place if the Bali scenes fail: Lake Maninjau, Mount Singgalang and Tandikat, and Bukittinggi at the east edge (Agam, West Sumatra); one track only (18), so the seams are between dates, not tracks; much cloudier (union clear 0.914), which shows the method's limit",
+          "tile": "47MPV (EPSG:32747, 10 m grid origin x 600000, y 10000000)",
+          "crop": {"x": [613600, 654560], "y": [9944720, 9985680], "pixel_m": 80, "size_px": [512, 512], "lonlat": {"west": 100.02084, "east": 100.38891, "south": -0.50006, "north": -0.12952}},
+          "scenes": [
+            "S2C_MSIL2A_20260904T032511_R018_T47MPV_20260904T082511",
+            "S2B_MSIL2A_20260909T032529_R018_T47MPV_20260909T071338",
+            "S2C_MSIL2A_20260914T032511_R018_T47MPV_20260914T082918",
+            "S2B_MSIL2A_20260929T032539_R018_T47MPV_20260929T084328",
+            "S2C_MSIL2A_20261004T032601_R018_T47MPV_20261004T091007",
+            "S2A_MSIL2A_20261006T033151_R018_T47MPV_20261006T080609"
+          ],
+          "crop_clear": [0.79, 0.22, 0.53, 0.21, 0.58, 0.55]
+        }
+      ],
+      "checks": [
+        {"query": "POST .../stac/v1/search {collections:[sentinel-2-l2a], bbox:[114.76,-8.54,115.13,-8.17], datetime:2026-07-15/2026-10-09}", "result": "46 items, all tile 50LKR, tracks 3 and 46; three are partial reprocessings (nodata above 0.96) and were excluded", "date": "2026-10-10"},
+        {"query": "POST .../api/data/v1/item/statistics (SCL, categorical) over the crop for every item", "result": "per-scene cloud+shadow and no-data fractions; track 3 covers 68-75% of the crop, track 46 83-90%", "date": "2026-10-10"},
+        {"query": "GET .../api/data/v1/item/bbox/114.76,-8.54,115.13,-8.17/128x128.png?collection=sentinel-2-l2a&item=<id>&assets=SCL&resampling=nearest&nodata=0 (43 items, about 7 KB each), union of clear pixels per set", "result": "primary six: 0.976; August six: 0.982; Maninjau six (box 100.02-100.39, -0.50 to -0.13): 0.914", "date": "2026-10-10"},
+        {"query": "POST .../stac/v1/search {collections:[sentinel-2-l2a], bbox:[100.10,-0.55,100.60,-0.15], datetime:2026-07-01/2026-10-09}", "result": "26 items, all 47MPV track 18 (Maninjau alternate)", "date": "2026-10-10"}
+      ]
+    },
+    {
+      "id": "demo-4",
+      "n": 4,
+      "title": "Radar in decibels",
+      "satellites": ["sentinel-1d"],
+      "instrument": "C-SAR, Interferometric Wide swath mode, VV and VH",
+      "place": {
+        "name": "Manado, North Sulawesi: the city centre on Manado Bay",
+        "contents": "Calm sea in the bay (dark), the dense city along the shore (bright), the Tondano river winding through the city (a dark line), and greener ground to the east. Frame it as a coastal city; the harbour at the river mouth is not the subject."
+      },
+      "primary": {
+        "archive": "Planetary Computer, sentinel-1-rtc (radiometrically terrain-corrected gamma nought, linear power, 10 m, float32)",
+        "item_id": "S1D_IW_GRDH_1SDV_20261008T212500_20261008T212525_004929_00949E_rtc",
+        "source_grd": "S1D_IW_GRDH_1SDV_20261008T212500_20261008T212525_004929_00949E (product S1D_IW_GRDH_1SDV_20261008T212500_20261008T212525_004929_00949E_0804)",
+        "acquired": "2026-10-08T21:25:13Z (05:25 WITA on 9 October)",
+        "orbit": "descending, relative orbit 163, right-looking, so the radar looked towards the west; orbit source RESORB, timeliness Fast-24h",
+        "assets": ["vv", "vh"],
+        "nodata": -32768,
+        "grid": "EPSG:32651 (UTM 51N), origin x 535970, y 336830, 10 m"
+      },
+      "crop": {
+        "crs": "EPSG:32651 (UTM 51N)",
+        "x": [701990, 707110],
+        "y": [162220, 167340],
+        "pixel_m": 10,
+        "size_px": [512, 512],
+        "lonlat": {"west": 124.81552, "east": 124.86156, "south": 1.46687, "north": 1.51321},
+        "window_in_item": "columns 16602-17113, rows 16949-17460 of the primary item (other dates have their own origin; recompute the window from the box)"
+      },
+      "bands": ["vv (main)", "vh (optional second layer)"],
+      "steps": [
+        "SAS-sign the vv href (collection sentinel-1-rtc) and read the 512 x 512 window from the COG.",
+        "Mask no-data (-32768) and values <= 0.",
+        "Decibels: dB = 10 x log10(gamma0). Keep the linear values too: the page shows both.",
+        "Store dB as 8-bit: q = clip(round((dB + 35) x 4), 0, 254), 0.25 dB steps from -35 to +28.5 dB; 255 = no data. The page converts back to linear (10^(dB/10)) for the linear view and for the speckle filter.",
+        "The filter slider averages in linear power (a k x k mean, k = 1, 3, 5, 7, 9; optionally a Lee filter) and then shows linear or dB. Averaging the dB values instead gives a biased result; the page can say so.",
+        "Sidecar JSON: item id, time, polarisation, pass direction and look direction, the quantisation rule, and the measured statistics below."
+      ],
+      "measured_on_crop": "dB percentiles: 1st -25.5, median -9.1, 99th +8.1, maximum +26.8 (linear 483, a single very bright point). 99.8% of pixels are below 5% of the maximum, which is why a linear picture looks almost black. Sea (box 124.8155-124.8250, 1.48-1.51) median gamma0 0.0071 (-21.5 dB); city (box 124.845-124.860, 1.47-1.51) median 0.38 (-4.2 dB), 98th percentile 5.5 (+7.4 dB).",
+      "outputs": [
+        {"file": "manado-vv-db.png (or lossless .webp)", "what": "VV in dB, 8-bit", "size_px": [512, 512]},
+        {"file": "manado-vh-db.png", "what": "optional VH layer", "size_px": [512, 512]},
+        {"file": "manado.json", "what": "sidecar"}
+      ],
+      "optional_where_it_fails_crop": {
+        "place": "Mount Klabat, east of Manado (the same acquisition and item)",
+        "crs": "EPSG:32651",
+        "x": [723860, 728980],
+        "y": [160020, 165140],
+        "pixel_m": 10,
+        "size_px": [512, 512],
+        "lonlat": {"west": 125.01199, "east": 125.05803, "south": 1.44681, "north": 1.49314},
+        "what": "steep slopes: terrain correction leaves bright and dark facets and the slopes facing away from the radar lose signal; from the GRD item (geocoded only with its ground control points) the summit sits visibly displaced. Same steps; about 170 KB."
+      },
+      "budget_kb": "about 170 for VV (measured: 171 KB PNG, 164 KB lossless WebP); about 340 with VH or the Klabat crop",
+      "credit": "Sentinel-1 terrain-corrected radar (RTC) from the Microsoft Planetary Computer, processed by Catalyst, licensed CC BY 4.0. Contains modified Copernicus Sentinel data 2026.",
+      "fails": "Slopes facing the radar are squeezed and bright, slopes facing away fall into shadow and return nothing (terrain shadow); wind roughens water so it is not always dark; a filter that removes speckle also blurs edges and small bright objects.",
+      "alternates": [
+        {
+          "item_id": "S1D_IW_GRDH_1SDV_20260926T212500_20260926T212525_004754_008E75_rtc",
+          "acquired": "2026-09-26T21:25:13Z",
+          "why": "same track and geometry, 12 days earlier; sea slightly rougher (median -18.0 dB), city the same (median 0.39)"
+        },
+        {
+          "item_id": "S1D_IW_GRDH_1SDV_20261008T212500_20261008T212525_004929_00949E",
+          "collection": "sentinel-1-grd (Copernicus terms; no Planetary Computer account needed)",
+          "why": "the primary acquisition by the GRD route, if RTC tokens are refused. Calibrate sigma0 = DN^2 / A_sigma^2 with the calibration annotation (asset schema-calibration-vv), optionally subtract thermal noise (schema-noise-vv), then geocode with the product's ground control points (gdalwarp -tps) or with ESA SNAP Range-Doppler terrain correction onto the same UTM box. The result is sigma0 without terrain flattening."
+        }
+      ],
+      "checks": [
+        {"query": "POST .../stac/v1/search {collections:[sentinel-1-rtc], bbox:[124.81,1.46,124.87,1.52], datetime:2026-07-01/2026-10-09}", "result": "17 items: track 163 descending (Sentinel-1D) and track 141 ascending (Sentinel-1C); the ascending track's edge cuts through the city, so the descending track is used", "date": "2026-10-10"},
+        {"query": "GET https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc", "result": "license CC-BY-4.0; msft:requires_account true", "date": "2026-10-10"},
+        {"query": "GET https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-1-rtc (no account); 100-byte range of measurement/iw-vv.rtc.tiff", "result": "token 200; range 206", "date": "2026-10-10"},
+        {"query": "POST .../api/data/v1/item/statistics (vv) over a sea box and a city box for 2026-10-08, 2026-09-26, 2026-09-14", "result": "sea medians 0.0071, 0.0158, 0.0205; city medians 0.384, 0.389, 0.379", "date": "2026-10-10"},
+        {"query": "GET .../api/data/v1/item/bbox/<crop>/512x512.npy (vv and vh, 2 MB, size test)", "result": "statistics and sizes above", "date": "2026-10-10"},
+        {"query": "POST .../stac/v1/search {collections:[sentinel-1-grd], bbox:<crop>, datetime:2026-09-20/2026-10-09}; SAS token for sentinel-1-grd; 100-byte range of measurement/iw-vv.tiff", "result": "3 items incl. the primary acquisition; token 200; range 206; assets include schema-calibration-vv and schema-noise-vv", "date": "2026-10-10"}
+      ]
+    },
+    {
+      "id": "demo-5",
+      "n": 5,
+      "title": "Swath to grid",
+      "satellites": ["noaa-21"],
+      "instrument": "VIIRS, M-bands (750 m at nadir)",
+      "place": {
+        "name": "Lombok and Sumbawa, West Nusa Tenggara",
+        "contents": "The two islands with Rinjani's and Tambora's calderas, Saleh Bay and the small islands around them, seen at the very east edge of a NOAA-21 swath (sensor zenith 60-70 degrees). Nearly cloud-free in the box (0.5% of sampled pixels brighter than 0.3 in M05)."
+      },
+      "primary": {
+        "archive": "NASA LAADS DAAC (Earthdata login; bearer token)",
+        "l1b": {"granule": "VJ202MOD.A2026230.0624.021.2026230122103.nc", "cmr_id": "G4282309279-LAADS", "mb": 192.3, "url": "https://data.laadsdaac.earthdatacloud.nasa.gov/prod-lads/VJ202MOD/VJ202MOD.A2026230.0624.021.2026230122103.nc", "url_alt": "https://ladsweb.modaps.eosdis.nasa.gov/archive/allData/5201/VJ202MOD/2026/230/VJ202MOD.A2026230.0624.021.2026230122103.nc"},
+        "geo": {"granule": "VJ203MOD.A2026230.0624.021.2026230121225.nc", "cmr_id": "G4282308227-LAADS", "mb": 41.6, "url": "https://data.laadsdaac.earthdatacloud.nasa.gov/prod-lads/VJ203MOD/VJ203MOD.A2026230.0624.021.2026230121225.nc", "url_alt": "https://ladsweb.modaps.eosdis.nasa.gov/archive/allData/5201/VJ203MOD/2026/230/VJ203MOD.A2026230.0624.021.2026230121225.nc"},
+        "acquired": "2026-08-18T06:24:00Z to 06:30:00Z (14:24 WITA), ascending, daytime",
+        "granule_footprint": "corners (lat, lon): (-30.23, 94.60), (-25.60, 125.12), (-5.33, 118.47), (-9.42, 91.54)",
+        "box_in_scan_geometry": "lines 2632-2952, samples 0-328 (sample 0 is the east edge in this granule); sensor zenith 60.2-69.5 degrees"
+      },
+      "file_layout": {
+        "l1b": "observation_data/M03, M04, M05, M15: 3216 lines x 3200 samples (201 scans x 16 detectors), uint16. Reflective bands: scale_factor 1.9991757653770037e-05, add_offset 0 (the same for M03-M05 in this granule); radiance_scale_factor M05 0.009464835748076439. _FillValue 65535; flag_values 65532 Missing_EV, 65533 Bowtie_Deleted, 65534 Cal_Fail; valid_max 65527. M15: radiance scale 0.00036626122891902924, offset 0.004836199805140495, plus M15_brightness_temperature_lut.",
+        "geo": "geolocation_data/latitude, longitude (float32, fill -999.9), sensor_zenith, solar_zenith (int16, scale 0.01), land_water_mask; chunked one scan (16 x 3200) per chunk, gzip 5."
+      },
+      "map_grid": {
+        "crs": "EPSG:32750 (UTM 50S)",
+        "x": [372000, 756000],
+        "y": [8971000, 9163000],
+        "pixel_m": 750,
+        "size_px": [512, 256],
+        "lonlat": {"west": 115.83453, "east": 119.33044, "south": -9.30696, "north": -7.56598}
+      },
+      "bands": [
+        {"band": "M05", "centre_um": 0.672, "use": "red"},
+        {"band": "M04", "centre_um": 0.555, "use": "green"},
+        {"band": "M03", "centre_um": 0.488, "use": "blue"},
+        {"band": "M15", "centre_um": 10.76, "use": "optional thermal layer"}
+      ],
+      "steps": [
+        "Download both files with the Earthdata bearer token (curl -L -H 'Authorization: Bearer ...').",
+        "Read M05, M04, M03. Mask DN >= 65528 (65532 missing, 65533 bow-tie deleted, 65534 calibration failed, 65535 fill). Reflectance = DN x scale_factor + add_offset, read from each variable's attributes. Check the VIIRS L1B user guide on whether to divide by cos(solar zenith) (geolocation solar_zenith x 0.01) before calling the value reflectance; for the picture either is fine if used consistently.",
+        "Layer A, the whole swath as recorded: the 3216 x 3200 true-colour array reduced by block mean to 512 x 515, no geographic resampling. Rotate it 180 degrees (reverse both axes) so north is roughly up and east is right; rotating is not resampling.",
+        "Layer B, the edge as recorded: the native window lines 2528-3039 (scans 158-189, whole scans) x samples 0-511, same rotation, bow-tie-deleted pixels (65533) drawn in a flag colour. The islands look squeezed across the scan and the scan seams step.",
+        "Layer C, on a map: resample all valid pixels of the granule to the 750 m UTM grid above by nearest neighbour using their latitude and longitude (pyresample kd_tree.resample_nearest, radius of influence 2000 m, no-data where nothing is in reach). Bow-tie-deleted pixels are left out; the neighbouring scan fills their place.",
+        "Layer E, pixel size: for the line through the box centre, compute the ground distance between neighbouring samples (along the scan) and between neighbouring detectors of the same scan (along the track) from latitude and longitude, for all 3200 samples, with sensor zenith; write every 4th sample to JSON (800 values each). Measured on one line (2824): 0.771 km at sample 1599 (nadir), 1.243 km at sample 100, 1.557 km at sample 10. The steps where the onboard aggregation changes (3, 2, then 1 detector sample per pixel) show as jumps.",
+        "Optional layer D, the same islands near nadir, from the companion granule below: a native 512 x 512 window in scan geometry centred on the box, same rotation, so the reader compares the islands' shapes at nadir and at the edge."
+      ],
+      "nadir_companion": {
+        "l1b": "VJ202MOD.A2026238.0536.021.2026238100506.nc (171.8 MB, CMR G4288334460-LAADS)",
+        "geo": "VJ203MOD.A2026238.0536.021.2026238095110.nc (45.6 MB, CMR G4288333194-LAADS)",
+        "acquired": "2026-08-26T05:36Z (13:36 WITA), swath centre about 118.0E at 8.5S, so the islands lie near nadir; the GIBS daily image shows them clear"
+      },
+      "outputs": [
+        {"file": "viirs-swath.jpg", "what": "layer A", "size_px": [512, 515]},
+        {"file": "viirs-edge.png", "what": "layer B with the bow-tie flag", "size_px": [512, 512]},
+        {"file": "viirs-grid.jpg", "what": "layer C", "size_px": [512, 256]},
+        {"file": "viirs-nadir.jpg", "what": "optional layer D", "size_px": [512, 512]},
+        {"file": "viirs-pixelsize.json", "what": "layer E plus granule ids and credit"}
+      ],
+      "budget_kb": "about 270 (estimate: A 70, B 70, C 45, D 70, E 15)",
+      "credit": "NOAA-21 VIIRS data from NASA's LAADS archive (VJ202MOD and VJ203MOD, version 2.1).",
+      "fails": "At the edge one pixel covers about twice the ground of a nadir pixel, so detail lost there cannot be restored by gridding; a 750 m grid at the edge repeats the same value over neighbouring cells; the view through more air at the edge looks hazier; terrain-corrected geolocation still shifts tall clouds.",
+      "alternates": [
+        {
+          "l1b": "VJ202MOD.A2026246.0624.021.2026246123316.nc (190.7 MB)",
+          "geo": "VJ203MOD.A2026246.0624.021.2026246121451.nc (41.7 MB)",
+          "acquired": "2026-09-03T06:24Z",
+          "why": "NOAA-21 again, the same geometry 16 days later (east edge about 119.5E at 8.5S); more afternoon cloud over the islands in the GIBS daily image"
+        },
+        {
+          "l1b": "VJ102MOD.A2026270.0630.021.2026270121058.nc (196.8 MB)",
+          "geo": "VJ103MOD.A2026270.0630.021.2026270112756.nc (41.5 MB)",
+          "acquired": "2026-09-27T06:30Z",
+          "why": "NOAA-20 (JPSS-1), east edge about 119.6E at 8.5S, mostly clear; its nadir companion is NOAA-21 on the same day, VJ202MOD.A2026270.0536.021.2026270095928.nc + VJ203MOD.A2026270.0536.021.2026270094826.nc (05:36Z)"
+        }
+      ],
+      "checks": [
+        {"query": "GET https://cmr.earthdata.nasa.gov/search/collections.json?short_name=VJ202MOD (and VJ203MOD, VJ102MOD, VJ103MOD)", "result": "VJ202MOD v2.1 C3478403600-LAADS and VJ203MOD v2.1 C3478458790-LAADS (from 2023-02-10, open-ended); VJ102MOD/VJ103MOD v2.1 C2103811746-LAADS / C2105084593-LAADS", "date": "2026-10-10"},
+        {"query": "GET https://cmr.earthdata.nasa.gov/search/granules.json?short_name=VJ202MOD&version=2.1&bounding_box=116.0,-9.2,119.0,-8.2&temporal=2026-07-15T00:00:00Z,2026-10-09T23:59:59Z&day_night_flag=day", "result": "daytime granules with footprints; the 06:24 granules (every 16 days) put the islands at the east edge, the 05:36 granules near nadir", "date": "2026-10-10"},
+        {"query": "GIBS WMS GetMap VIIRS_NOAA21_CorrectedReflectance_TrueColor and VIIRS_NOAA20_CorrectedReflectance_TrueColor, bbox -10,114.5,-7,120.5, 600 x 300, for 14 dates", "result": "18 August clearest; 3 September partly cloudy; 26 August and 27 September clear for the nadir pass", "date": "2026-10-10"},
+        {"query": "curl -L -r 0-99 -H 'Authorization: Bearer <EARTHDATA_TOKEN>' on each L1B and geolocation URL (primary, companion, both alternates)", "result": "206 for all; the token expires 2026-10-28T13:46Z", "date": "2026-10-10"},
+        {"query": "h5py over HTTP ranges (fsspec): attributes of M03-M05, M15 and geolocation variables; one mid-scan line from every second scan 150-200 of latitude, longitude, sensor_zenith and M05", "result": "layout above; box at lines 2632-2952, samples 0-328, sensor zenith 60.2-69.5; M05 in the box median 0.054, 0.5% above 0.3; along-scan spacing 0.771 / 1.243 / 1.557 km at samples 1599 / 100 / 10", "date": "2026-10-10"},
+        {"query": "GET https://cmr.earthdata.nasa.gov/search/concepts/C3478403600-LAADS.umm_json; https://doi.org/10.5067/VIIRS/VJ202MOD.021", "result": "UseConstraints FreeAndOpenData true; the DOI resolves (302 to the LAADS product page)", "date": "2026-10-10"}
+      ]
+    },
+    {
+      "id": "demo-6",
+      "n": 6,
+      "title": "Geostationary to map",
+      "satellites": ["himawari-9"],
+      "instrument": "AHI (Advanced Himawari Imager), band 3",
+      "place": {
+        "name": "The full disk seen from 140.7E; the map region is Indonesia, with two close-ups: Cenderawasih Bay and the Bird's Head of Papua (near the point under the satellite) and northern Sumatra with Lake Toba (far from it)",
+        "contents": "Full disk at 03:00 UTC on 1 October 2026, late morning over Indonesia, the disk sunlit except its far edges."
+      },
+      "primary": {
+        "archive": "NOAA Open Data Dissemination on AWS, bucket noaa-himawari9 (us-east-1), anonymous",
+        "slot": "2026-10-01 03:00 UTC full disk (observation 03:00:21 UTC for segment 1 to about 03:10 for segment 10)",
+        "prefix": "s3://noaa-himawari9/AHI-L1b-FLDK/2026/10/01/0300/",
+        "objects": [
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S0110.DAT.bz2", "bytes": 17589006},
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S0210.DAT.bz2", "bytes": 30660767},
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S0310.DAT.bz2", "bytes": 36614383},
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S0410.DAT.bz2", "bytes": 39688150},
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S0510.DAT.bz2", "bytes": 42425683},
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S0610.DAT.bz2", "bytes": 42272044},
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S0710.DAT.bz2", "bytes": 42513857},
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S0810.DAT.bz2", "bytes": 39647776},
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S0910.DAT.bz2", "bytes": 31003511},
+          {"key": "HS_H09_20261001_0300_B03_FLDK_R05_S1010.DAT.bz2", "bytes": 17447237}
+        ],
+        "total_bytes": 339862414,
+        "https": "https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/10/01/0300/<key>"
+      },
+      "header_values": {
+        "source": "decompressed from the first 1 MB of segments 1 and 5 (band 3) and segment 5 (band 13)",
+        "block1": "satellite Himawari-9, centre MSC, area FLDK, header 1523 bytes, data 96,800,000 bytes per band-3 segment",
+        "block2": "band 3: 22000 columns x 2200 lines per segment, 16 bits, uncompressed after bunzip2; band 13: 5500 x 550",
+        "block3": "sub_lon 140.7; band 3 CFAC = LFAC = 81865099, COFF = LOFF = 11000.5; band 13 (2 km) CFAC = LFAC = 20466275, COFF = LOFF = 2750.5; Rs 42164 km, Req 6378.137 km, Rpol 6356.7523 km",
+        "block5": "band 3, 0.63972 um, 11 valid bits, error count 65535, outside-scan count 65534; slope 0.3051037058823529, intercept -6.102074117647058; c' (radiance to albedo) 0.00192798475658132; updated calibration (MJD 60940.861, 22 September 2025): slope 0.30901666, intercept -6.1803331",
+        "block7": "10 segments; segment 1 starts at line 1, segment 5 at line 8801"
+      },
+      "steps": [
+        "Download the 10 band-3 segments (aws s3 cp --no-sign-request, or HTTPS).",
+        "Per segment, one at a time: bunzip2 to memory or a temporary file; read the header (lengths from block 1); read 22000 x 2200 little-endian uint16 counts. Invalid: 65535 (error), 65534 (outside the scan), and counts above 2047 (11 valid bits).",
+        "Calibrate: radiance = slope x count + intercept with block 5's updated pair (0.30901666, -6.1803331 here; satpy's calib_mode 'update'); albedo = c' x radiance (c' from block 5). This is reflectance not divided by cos(solar zenith).",
+        "Average 4 x 4 blocks (all 16 valid, else no data) to 2 km: 5500 x 550 per segment; stack the 10 segments into the 5500 x 5500 full disk. The 2 km grid has CFAC = LFAC = 20466275 and COFF = LOFF = 2750.5, the same as a native 2 km band (band 13's header); band 3's 0.5 km values divided by 4 agree to one part in a million.",
+        "Layer A, the full disk as seen: 5500 x 5500 reduced by area mean to 512 x 512 (about 10.7 source pixels per output pixel), stretch sqrt(albedo) clipped at 1, space transparent.",
+        "Geolocation: projection +proj=geos +lon_0=140.7 +h=35785863 +a=6378137 +b=6356752.3 +sweep=y (h = Rs - Req from the header; sweep y is the CGMS convention used by Himawari and Meteosat, GOES uses x). Column and line to scan angles: x = (column - COFF) x 2^16 / CFAC degrees, y = (line - LOFF) x 2^16 / LFAC degrees (CGMS LRIT/HRIT global specification, as in the JMA HSD user's guide). Alternatively satpy: Scene(reader='ahi_hsd'), load B03 with calibration 'reflectance', aggregate(x=4, y=4), resample to the target areas with the nearest resampler.",
+        "Layer B, the map overview: equirectangular (EPSG:4326) lon 94-142, lat -11.5 to 6.5, 0.09375 degree pixels (512 x 192), area mean of the 2 km pixels.",
+        "Layer C, two close-ups at 0.018 degree (about 2 km), nearest neighbour from the 2 km grid: C1 near the sub-satellite point, Cenderawasih Bay and the Bird's Head, lon 131.0-140.216, lat -4.608 to 0 (512 x 256); C2 far from it, northern Sumatra and Lake Toba, lon 94.8-104.016, lat 0.9-5.508 (512 x 256). In C2 each source pixel is about 3.2 km along the line towards the sub-point (east-west there), so it repeats over about 1.6 map pixels.",
+        "Layer D, the pixel footprint (geometry only, no data): on the 512 x 512 disk grid, the ground size of one 2 km pixel across and along the line of sight: across = d x a, along = d x a / cos(Z), with d the slant range, a = 2 / 35786 radians and Z the view zenith angle. Values from this formula: 2.0 km under the satellite, 2.04 at Sorong, 3.17 at Lake Toba, 3.50 at Weh (Indonesia's western tip, 45.7 degrees away), 5.98 at Sri Lanka (60.3 degrees), without limit at the edge of the disk."
+      ],
+      "outputs": [
+        {"file": "himawari-disk.png", "what": "layer A", "size_px": [512, 512]},
+        {"file": "himawari-indonesia.jpg", "what": "layer B", "size_px": [512, 192]},
+        {"file": "himawari-papua.jpg, himawari-sumatra.jpg", "what": "layer C", "size_px": [512, 256]},
+        {"file": "himawari-footprint.png", "what": "layer D (8-bit, km x 10)", "size_px": [512, 512]},
+        {"file": "himawari.json", "what": "slot, keys, header values, grids, credit"}
+      ],
+      "budget_kb": "about 200 (estimate: A 70, B 35, C 2 x 40, D 10)",
+      "credit": "Himawari-9 data from the Japan Meteorological Agency, distributed by NOAA. Calibrated, averaged to 2 km and reprojected by openstudy.id; not the original data.",
+      "fails": "Near the edge of the disk each pixel covers a long strip of ground, so a map there repeats values and cannot add detail; past about 70 degrees the view is too slanted to use, and the poles are never seen; the time differs across the disk (about 10 minutes from top to bottom), which a single map hides.",
+      "alternates": [
+        {"slot": "2026-09-13 03:00 UTC", "prefix": "s3://noaa-himawari9/AHI-L1b-FLDK/2026/09/13/0300/", "keys": "HS_H09_20260913_0300_B03_FLDK_R05_S0110.DAT.bz2 ... S1010 (10 objects, 337,701,471 bytes)", "why": "another dry-season late morning"},
+        {"slot": "2026-10-01 03:10 UTC", "prefix": "s3://noaa-himawari9/AHI-L1b-FLDK/2026/10/01/0310/", "keys": "HS_H09_20261001_0310_B03_FLDK_R05_S0110.DAT.bz2 ... S1010 (10 objects, 338,940,619 bytes)", "why": "the next slot, if a segment of 03:00 is damaged. If band 3 proves too heavy for the VM, band 13 (10.4 um, native 2 km) of the same slot is 24,022,724 bytes for all 10 segments and needs no averaging (brightness temperature through block 5's Planck constants); it shows cloud but less land detail."}
+      ],
+      "checks": [
+        {"query": "aws s3 ls --no-sign-request s3://noaa-himawari9/ ; aws s3 ls --no-sign-request s3://noaa-himawari9/AHI-L1b-FLDK/2026/10/01/0300/", "result": "prefixes AHI-L1b-FLDK, AHI-L1b-Japan, AHI-L1b-Target, AHI-L2-FLDK-Clouds, AHI-L2-FLDK-ISatSS, AHI-L2-FLDK-Winds; the 03:00 slot has 160 objects (16 bands x 10 segments)", "date": "2026-10-10"},
+        {"query": "curl -r 0-999999 https://noaa-himawari9.s3.amazonaws.com/AHI-L1b-FLDK/2026/10/01/0300/HS_H09_20261001_0300_B03_FLDK_R05_S0110.DAT.bz2 (and S0510; B13 S0510), partial bz2 decompression of the header", "result": "206 each; header values above", "date": "2026-10-10"},
+        {"query": "curl -r 0-99 .../HS_H09_20261001_0300_B03_FLDK_R05_S1010.DAT.bz2", "result": "206", "date": "2026-10-10"},
+        {"query": "aws s3 ls --no-sign-request for 2026/09/13/0300/ and 2026/10/01/0310/ (band 3)", "result": "10 segments each, sizes above", "date": "2026-10-10"},
+        {"query": "aws s3 ls --no-sign-request s3://noaa-himawari9/AHI-L2-FLDK-ISatSS/2026/10/01/0300/", "result": "1408 netCDF tiles; band 3 only as OR_HFD-005-B11-M1C03 (0.5 km), so there is no ready-made 2 km band 3: the averaging step is needed", "date": "2026-10-10"},
+        {"query": "GIBS WMS Himawari_AHI_Band3_Red_Visible_1km at 03:00Z for 3, 13, 24 September and 1, 5 October (region 90-150E, 15S-10N, and the two close-up boxes)", "result": "1 October and 13 September show the Bird's Head and Cenderawasih Bay best; northern Sumatra has scattered cumulus on every date (late morning). The GIBS layer only goes back to 2026-08-28.", "date": "2026-10-10"},
+        {"query": "GET https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-himawari.yaml", "result": "licence text quoted under licences.himawari", "date": "2026-10-10"}
+      ]
+    }
+  ],
+  "uncertain": [
+    "Sentinel-1 RTC: the collection says a Planetary Computer account is required for tokens; an anonymous token and a range read both worked on 2026-10-10, but this may stop. The account the owner asked for on 2026-09-26 is the clean route; demo 4's alternate b (GRD) needs no account.",
+    "VIIRS L1B reflectance: whether the stored reflective-band value already includes the cos(solar zenith) division is not confirmed here; check the NASA VIIRS L1B user guide before the page calls the numbers reflectance.",
+    "VJ202MOD v2.1: the CMR collection record's DOI field reads 10.5067/VIIRS/VJ202MOD.002 (the previous version), while the granule links give 10.5067/VIIRS/VJ202MOD.021; both resolve to the same LAADS product page. Cite .021.",
+    "Cloud checks for demos 5 and 6 used GIBS daily images (and, for demo 5, sampled rows of the granule itself). For demo 6, northern Sumatra had scattered cumulus at 03:00 on every date checked; confirm the close-ups on the VM and switch slot if Lake Toba is hidden.",
+    "Demo 6: all of Indonesia lies within 46 degrees of Himawari's sub-point, so inside Indonesia the stretch reaches only about 1.75 times (Weh). The strong stretch near the disk edge happens over the Indian Ocean and beyond; the page should show it through the full disk and the footprint layer, and not claim it for Indonesia.",
+    "Demo 2: the aerosol on the primary date is modest (optical thickness 0.15 at 550 nm), so the difference is mostly the blue scattering of clean air. If it looks too faint, 25 September (0.18) is the hazier alternate.",
+    "Demo 3: the union-clear figures come from a 128 x 128 sample with a simple scene-classification rule; at 80 m with the 40 m cloud buffer a few percent more will stay empty. That remainder is the lesson's own example of where mosaicking fails.",
+    "Google's Sentinel-2 bucket was anonymous and not Requester Pays on 2026-10-10; if Google changes that, the Copernicus Data Space route needs a free account that is not yet in .env.",
+    "Sizes are measured for demos 1 and 4 only (on tiler output, nearest resampling, which matches the native grid closely); the others are estimates.",
+    "Research VM disk was 2.7 GB free on 2026-10-09; build one demo at a time."
+  ]
+}
