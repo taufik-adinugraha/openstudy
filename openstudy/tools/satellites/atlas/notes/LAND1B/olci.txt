@@ -1,0 +1,462 @@
+# https://sentiwiki.copernicus.eu/web/s3-olci-instrument  http 200  text/html  16620 characters
+Skip to main content
+SentiWiki
+Main navigation
+Close navigation
+Main
+SentiWiki
+Main
+SentiWiki
+Copernicus Programme
+Copernicus Applications
+Satellite Missions
+Sentinel-1
+Sentinel-2
+Sentinel-3
+S3 Mission
+S3 OLCI Instrument
+OLCI Applications
+OLCI Products
+OLCI Processing
+S3 SLSTR Instrument
+S3 Altimetry Instruments
+S3 SYNERGY
+Sentinel-5P
+Future Missions
+Copernicus Operations
+General Information
+Document Library
+Ask Copernicus - AI data guide
+Terms and Conditions
+Breadcrumbs
+Satellite Missions
+Sentinel-3
+On this Page
+S3 OLCI Instrument
+Overview
+The OLCI instrument baseline is the successor to ENVISAT MERIS with additional spectral channels, different camera arrangements and simplified on-board processing.
+The OLCI is a push-broom instrument with five camera modules sharing the field of view.
+The field of view of the five cameras is arranged in a fan-shaped configuration in the vertical plane, perpendicular to the platform velocity.
+Each camera has an individual field of view of 14.2° and a 0.6° overlap with its neighbours.
+The whole field of view is shifted across track by 12.6° away from the sun to minimise the impact of sun glint.
+Figure 1: Schematic View of the OLCI Field of View
+This "native" acquisition resolution of approximately 300 m is the one used to compute the product grid of Full Resolution (FR) product. A Reduced Resolution (RR) processing mode provides Level-1B data at sampling rates decreased by a factor of four in both spatial dimensions resulting to resolution of approximately 1.2 km.
+OLCI is equipped with on-board calibration hardware based on sun diffusers. There are three sun diffusers: two "white" diffusers dedicated to radiometric calibration and one dedicated to spectral calibration, with spectral reflectance features.
+Instrument Description
+The main OLCI structure, shown in the figure below, is composed of a base plate, supporting truss structure and a temperature controlled optical bench. An OLCI Electronics Unit (OEU) is mounted on the base plate and includes a power conditioning and distribution module, an instrument control module and a digital processing module responsible for real-time on-board processing of instrument measurement data. Heaters, radiators and heat pipe networks are configured in a similar way to MERIS providing separate thermal control to the electronics unit, the Video Acquisition Module (VAM) and Focal Plane Array (FPA). OLCI is located on top of the Sentinel-3 satellite providing easy access to the sun (via the sun baffle assembly) during calibration views with minimum stray light. In this configuration, instrument radiators can be located away from the sun on the cold face of the spacecraft.
+Figure 2: Schematic Overview of the Sentinel-3 Ocean and Land Colour Imager (OLCI) Instrument. [Credits: TAS-France]
+Radiance passes via a calibration assembly to one of five "cameras", each with a 14.1° Field of View (FOV), mounted in a fan arrangement on a common optical bench. The cameras are arranged to slightly overlap with each other to cover a wide 68.5° across track field of view. The OLCI swath is not centred at nadir (as in the MERIS design) but is tilted 12.6° westwards to mitigate the negative impact of sun glint contamination that affects almost half of the MERIS observations at sub-tropical latitudes. In addition, the OLCI instrument is mounted on the satellite to allow a direct view of the Earth, removing the need for the additional fold mirror used by MERIS.
+Figure 3: Layout of an OLCI Camera [Credits: TAS-France]
+Legend:
+CM: Calibration Mechanism
+SWSA: Scrambling Window Assembly
+COSA: Camera Optics Sub-Assembly
+CCD: Charged-Coupled Device
+FPA: Focal Plane Assembly
+Each OLCI camera includes a Scrambling Window Unit (SWU) mounted on the optical bench using a common support structure. The SWU forms the camera entrance pupil, includes a diaphragm structure to reduce stray light, reduces incoming radiance polarisation sensitivity (depending on the scene, the atmosphere and the illumination geometry), blocks UV radiance using a UV cut-off filter and optimises the incoming signal to the CCD response using an inverse filter.
+The inverse filter has a high transmission in the blue and IR spectral region but attenuates the signal between these spectral limits. Radiance then passes to a Camera Optic Sub Assembly (COSA) that includes a ground imager and a spectrometer. The ground imager collects incoming radiance from the SWU and forms an image of the Earth in the plane of the spectrometer entrance slit. The spectrometer disperses the radiance using a concave grating and forms a dispersed image of the entrance slit on a CCD array mounted on an FPA. The resulting entrance slit image is bi-dimensional: one dimension corresponds to the spatial extension of the slit, and the other corresponds to the decomposition of radiance into spectral components from 390 nm to 1 040 nm.
+Figure 4: Engineering Model of One of the Five Cameras of the Ocean and Land Colour Instrument [Credits: TAS-France]
+The CCD assembly is derived from MERIS heritage and is actively cooled to an operating temperature of 251 K using a Peltier cooler. It operates with a sampling period of 44 ms that corresponds to approximately 300 m spatial ground resolution in the satellite flight direction. A VAM (one for each camera) then converts the output of the CCD into an analogue signal and passes 46 micro-bands (including the smeared data during frame transfer from the CCD) to the OEU for digital processing. Two imaging modes are possible: a raw mode used during instrument calibration when all 46 micro-bands are available (including all MERIS bands and those required to produce SPOT VEGETATION legacy products in synergy with SLSTR) and a nominal operating mode in which on-board spectral relaxation processing delivers 22 micro-bands (including one smear band) providing measurements with high absolute radiometric accuracy.
+Figure 5: Engineering Model of the Focal Plane Assembly of the Ocean and Land Colour Instrument [Credits: TAS-France]
+Heritage
+Remote sensing of ocean colour from space began in 1978 with the launch of NASA's Coastal Zone Colour Scanner (CZCS). A number of other missions have been launched and more are planned by various space agencies. The International Ocean-Colour Coordinating Group (https://ioccg.org/resources/missions-instruments/current-ocean-colour-sensors/ ) coordinates information relating to the various missions and instruments.
+The key mission driver for the Sentinel-3 OLCI instrument is continuity of the ENVISAT MERIS instrument capability.
+The Sentinel-3 OLCI instrument is based on the opto-mechanical and imaging design of ENVISAT MERIS. The instrument is a quasi-autonomous, self-contained, visible push-broom imaging spectrometer and incorporates the following significant improvements when compared to MERIS:
+an increase in the number of spectral bands (from 15 to 21)
+improved SNR and a 14-bit analogue to digital converter
+improved long-term radiometric stability
+mitigation of sun-glint contamination by tilting cameras in a westerly direction
+complete coverage over both land and ocean at 300 m full resolution (for MERIS the reduced resolution was on-board computed)
+improved instrument characterisation including stray light, camera overlap and calibration diffusers
+improved coverage of the global ocean (<4 days), land (<3 days with one satellite, ignoring the effect of clouds), where MERIS is approximately 15 days
+improved data delivery time of 3 hours for Level-1B and Level-2 products
+100% overlap with SLSTR instrument swath and simultaneous acquisitions facilitating the use of OLCI and SLSTR in synergy.
+OLCI bands are optimised to measure ocean colour over open ocean and coastal zones. A new channel at 1.02 μm has been included to improve atmospheric and aerosol correction capabilities. Two additional channels in the O2A absorption line (764.4 and 767.5 nm, in addition to the existing channel at 761.25 nm) are included for improved cloud top pressure (height) with an additional channel at 940 nm in the H2O absorption region, to improve water vapour retrieval. A channel at 673 nm has been added for improved chlorophyll fluorescence measurement.
+The OLCI swath is not centred at nadir (as in the MERIS design) but the whole field-of-view is shifted across track by 12.6° away from the sun to minimise the impact of sun glint (sun glint contamination affects more than half of the MERIS observations at sub-tropical latitudes). In addition, the OLCI instrument is mounted on the satellite to allow a direct view of the Earth, removing the need for an additional fold mirror as used by MERIS.
+Table 1: OLCI specification bands, Meris heritage in cyan, additional bands in yellow
+|
+Band #
+|
+λ center
+|
+Width
+|
+Lmin
+|
+Lref
+|
+Lsat
+|
+SNR @ Lref
+|
+nm
+|
+nm
+|
+W/(m2.sr.μm)
+|
+W/(m2.sr.μm)
+|
+W/(m2.sr.μm)
+|
+Oa1
+|
+400
+|
+15
+|
+21.60
+|
+62.95
+|
+413.5
+|
+2188
+|
+Oa2
+|
+412.5
+|
+10
+|
+25.93
+|
+74.14
+|
+501.3
+|
+2061
+|
+Oa3
+|
+442.5
+|
+10
+|
+23.96
+|
+65.61
+|
+466.1
+|
+1811
+|
+Oa4
+|
+490
+|
+10
+|
+19.78
+|
+51.21
+|
+483.3
+|
+1541
+|
+Oa5
+|
+510
+|
+10
+|
+17.45
+|
+44.39
+|
+449.6
+|
+1488
+|
+Oa6
+|
+560
+|
+10
+|
+12.73
+|
+31.49
+|
+524.5
+|
+1280
+|
+Oa7
+|
+620
+|
+10
+|
+8.86
+|
+21.14
+|
+397.9
+|
+997
+|
+Oa8
+|
+665
+|
+10
+|
+7.12
+|
+16.38
+|
+364.9
+|
+883
+|
+Oa9
+|
+673.25
+|
+7.5
+|
+6.87
+|
+15.70
+|
+443.1
+|
+707
+|
+Oa10
+|
+681.25
+|
+7.5
+|
+6.65
+|
+15.11
+|
+350.3
+|
+745
+|
+Oa11
+|
+708.75
+|
+10
+|
+5.66
+|
+12.73
+|
+332.4
+|
+785
+|
+Oa12
+|
+753.75
+|
+7.5
+|
+4.70
+|
+10.33
+|
+377.7
+|
+605
+|
+Oa13
+|
+761.25
+|
+2.5
+|
+2.53
+|
+6.09
+|
+369.5
+|
+232
+|
+Oa14
+|
+764.375
+|
+3.75
+|
+3.00
+|
+7.13
+|
+373.4
+|
+305
+|
+Oa15
+|
+767.5
+|
+2.5
+|
+3.27
+|
+7.58
+|
+250.0
+|
+330
+|
+Oa16
+|
+778.85
+|
+15
+|
+4.22
+|
+9.18
+|
+277.5
+|
+812
+|
+Oa17
+|
+865
+|
+20
+|
+2.88
+|
+6.17
+|
+229.5
+|
+666
+|
+Oa18
+|
+885
+|
+10
+|
+2.80
+|
+6.00
+|
+281.0
+|
+395
+|
+Oa19
+|
+900
+|
+10
+|
+2.05
+|
+4.73
+|
+237.6
+|
+308
+|
+Oa20
+|
+940
+|
+20
+|
+0.94
+|
+2.39
+|
+171.7
+|
+203
+|
+Oa21
+|
+1020
+|
+40
+|
+1.81
+|
+3.86
+|
+163.7
+|
+152
+Source, Credit: http://www.sciencedirect.com/science/article/pii/S0034425712000685 , C.Donlon et al.
+Instrument Specifications
+The table below shows the engineering requirements of the instrument, which have been derived from the Sentinel-3 mission requirements.
+Table 2: Technical Characteristics of the Sentinel-3 Ocean and Land Colour Imager Instrument
+|
+Swath
+|
+1 440 km
+|
+SSI at SSP (km)
+|
+300 m
+|
+Calibration
+|
+MERIS type calibration arrangement with spectral calibration using a doped Erbium diffuser plate, PTFE diffuser plate and dark current plate viewed approximately every 2 weeks at the South Pole ecliptic. Spare diffuser plate viewed periodically for calibration degradation monitoring
+|
+Detectors
+|
+Envisat MERIS heritage back-illuminated CCD55-20 frame-transfer imaging device (780 columns by 576 row array of 22.5 µm square active elements).
+|
+Optical scanning design
+|
+Push-broom sensor. Five cameras recurrent from MERIS dedicated Scrambling Window Assembly (SWA) supporting five Video Acquisition Modules (VAM) for analogue to digital conversion
+|
+Spectral resolution
+|
+1.25 nm (MERIS heritage), 21 bands.
+|
+Radiometric accuracy
+|
+< 2% with reference to the sun for the 400-900 nm waveband and < 5% with reference to the sun for wavebands > 900 nm. 0.1% stability for radiometric accuracy over each orbit and 0.5% relative accuracy for the calibration diffuser BRDF.
+|
+Radiometric resolution
+|
+< 0.03 W m-2 sr-1 mm-1 (MERIS baseline)
+|
+Mass
+|
+153 kg
+|
+Size
+|
+1.3 m3
+|
+Design lifetime
+|
+7.5 years
+Geophysical Measurements
+Ocean colour sensors are designed to retrieve the spectral distribution of up-welling radiance just above the sea surface (the water-leaving radiance) that is used to estimate a number of geophysical parameters through the application of specific bio-optical algorithms. Atmospheric correction for ocean colour data is challenging, as only about 4% of the radiation measured by a satellite instrument originates from the water surface, and sensors require high Signal to Noise Ratios (SNR), particularly for the ‘blue' bands (approximately 400 nm). Ocean colour instrument design must therefore incorporate extremely sensitive and stable radiometry, dedicated on-board calibration and a large number of spectral channels.
+The OLCI instrument is a programmable, medium-spectral resolution, imaging spectrometer operating in the solar reflective spectral range (400 nm to 1 040nm).
+The instrument scans the Earth's surface using the push-broom method. CCD arrays provide spatial sampling in the across track direction, while the satellite's motion provides scanning in the along track direction. The OLCI swath is tilted 12.6° westwards to mitigate the negative impact of sun glint contamination. OLCI is designed to acquire data over the Earth whenever illumination conditions are suitable. The instrument's 68.5° field of view around nadir covers a swath width of 1 270 km. This wide field of view is shared between five identical optical modules arranged in a fan configuration. The Earth is imaged with a spatial resolution of 300 m (at nadir).
+The scene is imaged simultaneously across the entire spectral range, through a dispersing system, onto the CCD array. Signals from the CCD pass through several processing steps to achieve the required image quality. These CCD processing steps include dumping of spectral information from unwanted bands and spectral integration to obtain the required bandwidth. On-board analogue electronics perform pre-amplification of the signal, correlated double sampling and gain adjustment before digitalisation. The on-board digital electronics system has two major functions: it completes the spectral integration and it performs offset and gain corrections in full processed mode.
+Figure 6: California imaged by Sentinel-3A/OLCI on February 29th 2016 [Credits: ESA]
+Spectral Characterisation Data
+In the frame of pre-launch activities for Sentinel-3's OLCI-A&B instruments, a first version of the instrument Spectral Response Functions (SRFs) based on on-ground characterisation measurements was derived. The spectral characterisation information is provided in the following files for both A&B units with three different levels of detail:
+The full dataset - OLCI-A / OLCI-B
+Includes for each of the 21 OLCI-A or B spectral bands, the centre wavelength, the bandwidth and the in-band solar irradiance at individual OLCI CCD columns (corresponding to the across track dimension of the instrument swath)
+A subset of the dataset - OLCI-A / OLCI-B
+The same as the full file, but reduced to the spectral response functions at only three CCD columns (located at Eastern, centre, and Western part) for each module and each one of the 21 spectral bands
+The mean dataset - OLCI-A / OLCI-B
+The same as the full file, but reduced to a single representative (mean) spectral response function, in-band solar irradiance, bandwidth and centre wavelength per band.
+The way the data are generated and the underlying theoretical model are described in Technical Notes for OLCI-A and OLCI-B.
+The S3 Mission Performance Center have assessed the evolution of the spectral characteristics for both OLCI-A & B and have generated two Look-Up-Tables (LUTs) for enabling the calculation of the best estimate of centre wavelength, bandwidth and in-band solar irradiance for all bands and all pixels at a given absolute orbit number. Users making use of the OLCI bands 13, 14 and 15 around 760 nm, surrounding the O2-A absorption are strongly advised to apply these. It may also be important for the water vapour absorption bands 19 and 20, for the very blue Rayleigh bands 1 and 2 at 400 & 412 nm, for the chlorophyll fluorescence bands and the red-edge bands around 750 nm. The LUT's will be updated in line with the evolution and currently it is not foreseen to apply these in the operational Level-1 processing. As a consequence, only the in-band solar irradiance provided in the Level 1b data shall be used to convert L1b radiance into TOA reflectance. Please be aware that the provided LUTs are not of the same format or content as the SRFs and only replace the corresponding parameters central wavelength, FWHM and in-band irradiance. The Spectral Characterisation Technical Note gives guidelines on how to use the LUTs. Moreover there are two Jupyter Notebook scripts SRF alignment and calculation of centre wavelengths and FWHM, respectively.
+Note: The spectral characteristics of both OLCI-A and OLCI-B will be monitored throughout the entire mission duration and this might again lead to updates of the instrument SRFs at a later stage in the mission lifetime.
+Copyright European Space Agency
+Powered by Scroll Sites & Atlassian Confluence
+Manage cookie preferences

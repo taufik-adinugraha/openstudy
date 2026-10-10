@@ -1,0 +1,288 @@
+# https://sentiwiki.copernicus.eu/web/s3-altimetry-instruments  http 200  text/html  33197 characters
+Skip to main content
+SentiWiki
+Main navigation
+Close navigation
+Main
+SentiWiki
+Main
+SentiWiki
+Copernicus Programme
+Copernicus Applications
+Satellite Missions
+Sentinel-1
+Sentinel-2
+Sentinel-3
+S3 Mission
+S3 OLCI Instrument
+S3 SLSTR Instrument
+S3 Altimetry Instruments
+Altimetry Applications
+Altimetry Products
+Altimetry Processing
+S3 SYNERGY
+Sentinel-5P
+Future Missions
+Copernicus Operations
+General Information
+Document Library
+Ask Copernicus - AI data guide
+Terms and Conditions
+Breadcrumbs
+Satellite Missions
+Sentinel-3
+On this Page
+S3 Altimetry Instruments
+Sentinel-3 Topography Mission Overview
+The main objectives of the joint ESA and EUMETSAT Sentinel-3 Topography Mission (STM) are:
+ESA: The estimation of surface topography over inland waters, sea ice and land ice to support hydrological investigations (water level data assimilation in hydrological models), freeboard & sea-ice thickness determination, and the monitoring of ice sheet surface topography, respectively.
+EUMETSAT: The study of ocean and coastal processes & topography including mean sea level, wave height, wind speed over the surface, sea-ice, ocean currents, Kelvin and Rossby waves, eddies and tides.
+The STM payload is composed of:
+The dual-frequency Sentinel-3 Radar ALtimeter (SRAL), an altimeter with delay-Doppler capabilities to improve the along-track resolution compared to conventional Low Resolution Mode (LRM) altimeters.
+A Microwave Radiometer (MWR) instrument, supporting SRAL in correcting the altimeter range for the excess path delay resulting from the presence of water vapour in the troposphere.
+A Precise Orbit Determination package including a Global Navigation Satellite Systems (GNSS) instrument, a Doppler Orbit determination and Radio-positioning Integrated on Satellite (DORIS) instrument and a Laser Retro-Reflector (LRR).
+Over continental surfaces, the main geophysical parameters estimated are:
+Surface topography estimations of lakes and rivers
+Estimations of the radar freeboard over the Arctic and Antarctic sea ice. The Sea Ice Thickness derived from the freeboard estimates will be available in a near future.
+Surface topography estimations of the Greenland and Antarctic ice sheets
+Over sea surfaces, the main geophysical parameters estimated are:
+Sea Surface Height (SSH)
+Significant Wave Height (SWH)
+Wind Speed (calculated with the SWH and backscatter coefficient parameters)
+Land and Marine responsibilities between ESA and EUMETSAT
+The Sentinel-3 Surface Topography Mission is jointly operated by ESA and EUMETSAT to deliver operational observation services over land and ocean surfaces. ESA is responsible for the generation of Level-2 products covering the continental surfaces and the cryosphere, while EUMETSAT is responsible for the generation of Level-2 products covering the marine surfaces, including coastal areas.
+In agreement with the European Commission, a geographical “Marine/Land Mask” (MLM) has been defined to determine the coverage of the Hydro-Cryo (ESA) and Marine (EUMETSAT) products, as displayed in Figure 1:
+Figure 1: Marine/Land mask used in operation since July 2020
+In all coastal zones, there is a 50 km common and shared area, where Hydro-Cryo and Marine products are both available (25 km on each side of the coastline). Hydro-Cryo and Marine products are also both available over the sea ice surface, as EUMETSAT is responsible for the polar sea level, and ESA for the sea ice freeboard. The Marine/Land Mask remains static over the time, with adjustments that can be made from one Processing Baseline to another.
+For inland waters or cryosphere applications, ESA Hydro-Cryo Level-2 Thematic Products are recommended, whereas for any global ocean and coastal applications, the EUMETSAT MARINE Level-2 products are recommended.
+Since September 2023 (Baseline Collection 005), ESA is generating Level-2 Thematic Products over Inland Waters, Sea Ice and Land Ice, to address the specific needs of the user communities. More information related to the Sentinel-3 STM Thematic Products can be found in the dedicated “products” and “processing” pages, a dedicated User Handbook is also available on-line.
+Information on EUMETSAT MARINE Level-2 products can be found here: https://www.eumetsat.int/sentinel-3 .
+SRAL Instrument Description
+The SRAL instrument comprises one nadir-looking antenna, externally mounted on the satellite's +Zs Earth panel, and a central electronic chain composed of a Digital Processing Unit (DPU) and a Radio Frequency Unit (RFU). The central electronic chain is mounted inside the satellite on the -Ys panel in a cold redundant configuration. The main frequency used for range measurements is the Ku-band (13.575 GHz, bandwidth 320 MHz), while the C-band frequency (5.41 GHz, bandwidth 290 MHz) is used to derive a dual-band ionospheric correction dedicated to ocean measurements.
+The two radar operating modes are:
+Low-Resolution Mode (LRM): conventional altimeter pulse-limited mode based on a 3 Ku / 1 C / 3 Ku pulse pattern. Pulses are emitted at ~2 kHz Pulse Repetition Frequency (PRF). The LRM is only used during the commissioning phase, at the early stage of the missions, as indicated in Figure 2 below.
+Synthetic Aperture Radar (SAR) mode: the chronogram is composed of bursts of 64 Ku-band pulses surrounded by two C-band pulses. Bursts are emitted at ~80 Hz rate, so that 4 bursts are emitted (and received) within a 20 Hz radar cycle. Within a burst, the pulses are emitted at high ~18 kHz PRF. SAR mode provides a significantly enhanced along track (azimuth) resolution compared to LRM. Sentinel-3A is operating on stable SAR mode since 12 April 2016 onwards. Sentinel-3B is operating on stable SAR mode since 11 July 2018 onwards. The 256 (64x4) pulses emitted during a 20 Hz radar cycle can also be processed disregarding the Doppler information, through a pseudo LRM processing. This processing mode is called Pseudo-LRM (P-LRM)
+In addition, there are also two routine calibration modes (CAL1 and CAL2) that allow measurement of the internal instrument impulse response (by looping back a fraction of the transmit signal) and determination of the transfer function of the receive chain. The calibration sequences of SRAL are mostly performed over desert regions such as Sahara, Australia, or south of Africa, to avoid disruption of the key Earth observation goals of the Sentinel-3 mission.
+Figure 2: S3A and S3B timeseries of LRM and SAR operational modes
+SRAL can operate with two on-board tracking modes:
+closed-loop mode: autonomous range window positioning, determined using the previous (P-)LRM measurements build on-board
+open-loop mode: range window position based on a priori knowledge of terrain altitude derived from a Digital Elevation Model (DEM). More information related to open loop is available below in this page.
+Table below presents the main technical parameters of SRAL, along with the on-ground footprints:
+Table 1: Main technical parameters of the Sentinel-3 Radar altimeter (SRAL)
+|
+Parameter
+|
+Value
+|
+Frequency
+|
+13.575 GHz (Ku) / 5.41 (C)
+|
+Effective Bandwidth (MHz)
+|
+320 MHz (Ku) / 290 MHz (C)
+|
+Pulse Repetition Frequency in a burst
+|
+17.825 kHz (Ku) / 2 pulses per burst (C)
+|
+Burst Repetition Frequency
+|
+78.5 Hz
+|
+Pulse duration
+|
+48.95 μs
+|
+Antenna size
+|
+1.2 m diameter, focal length 0.43 mm
+|
+Antenna aperture at -3dB
+|
+1.35°
+|
+Radar footprint diameter (LRM/P-LRM)
+|
+~ 15 km
+|
+Along-track footprint (SAR mode)
+|
+~ 300 m
+|
+First cell resolution: diameter in LRM/P-LRM, across-track length in SAR
+|
+1.6 km (Ku) / 1.7 km (C)
+Figure 3: SRAL Instrument [Credits: TAS-F]
+Figure 4: SRAL Instrument [Credits: TAS-F]
+MWR Instrument Description
+The design and specifications of the Sentinel-3 MWR have been based on those of the Envisat MWR.
+The instrument will measure brightness temperature at 23.8 GHz and 36.5 GHz covering a bandwidth of 200 MHz in each channel. The lower frequency channel is mostly sensitive to atmospheric water vapour and the higher frequency channel to cloud liquid water.
+Conceptually, it is a balanced Dicke radiometer for brightness temperatures below the Dicke load temperature. Balancing is achieved by means of a noise injection circuit. For brightness temperatures higher than the Dicke load temperature, a conventional Dicke mode is used.
+The radiometer employs a single offset reflector of 60 cm diameter and two separate feeds for the two channels. Calibration is achieved through a dedicated horn antenna pointing at the cold sky and the highly stable and precisely monitored internal Dicke load.
+There are three main operational states: observation, monitoring, and calibration.
+During observation, the radiometer is looking through the main antenna towards the Earth and, in case of a brightness temperature lower than the reference temperature, the noise injection pulse is used to retrieve this brightness temperature.
+During monitoring, the MWR L1b monitoring parameters are computed from Level 0 monitoring parameters. The monitoring operation consists of looking through the deep sky through the sky horn, whose brightness temperature is well known. This processing is needed to monitor the level of injected noise and its stability.
+During calibration, the level of noise injection temperature in balanced mode and the receiver gain in non-balanced mode are retrieved. In both cases, the deep sky is used as target with fixed known brightness temperatures.
+The brightness temperatures estimated are used with a radiative transfer model to infer the amount of water vapour and liquid water in the sub-satellite atmospheric column. This enables the calculation of the wet tropospheric delay affecting the radar wave signal. In addition, an atmospheric attenuation coefficient is also derived for correcting the backscatter coefficient (Sigma-0) estimated from altimetry measurements.
+Table below presents the main technical parameters of the Sentinel-3 MWR sensor:
+Table 2: Main technical parameters of Sentinel-3 MicroWave Radiometer (MWR)
+|
+Parameter
+|
+Channel 1
+|
+Channel 2
+|
+Center frequency, bandwidth
+|
+23.8 GHz, 200 MHz
+|
+36.5 GHz, 200 MHz
+|
+Center frequency stability
+|
+180 kHz/ºC
+|
+220 kHz/ºC
+|
+Radiometric performance
+|
+Accuracy: < 3K
+Sensitivity: 0.29 K
+Stability: < 0.6 K
+|
+Accuracy: < 3K
+Sensitivity: 0.34 K
+Stability: < 0.6 K
+|
+Antenna footprint diameter (average HPBW)
+|
+23.5 km
+|
+18.5 km
+|
+Dicke frequency
+|
+78.5 Hz (nominal, programmable within 76-80 Hz range)
+|
+Integration time
+|
+152.88 ms (nominal, within 150-157.9 ms range)
+|
+Dynamic range
+|
+2.7 K to 320 K
+(radiometric performance guaranteed at 150 K - 313 K range)
+|
+Side-lobe level (SLL)
+|
+< -36 dB
+|
+< -45 dB
+|
+Antenna beam pointing
+|
+Along-track: 1.98º
+Cross-track: 0.0º
+|
+Along-track: 1.93º
+Cross-track: 0.0º
+|
+Main antenna diameter
+|
+60 cm
+Figure 5: MWR Instrument [Credits: ESA]
+Figure 6: MWR Instrument [Credits: ESA]
+Precise Orbit Determination (POD) Instruments Description
+To accurately estimate the platform altitude, Sentinel-3 is equipped with the following three different orbithography instruments.
+DORIS
+Doppler Orbitography and Radiopositioning Integrated by Satellite (DORIS) is a satellite tracking system designed by CNES as a new system to provide precise orbits on-board low Earth orbit satellites.
+The relative motion of a satellite with respect to the beacon(s) in view induces a shift in the frequency due to the Doppler effect. This shift is directly proportional to the radial speed of the satellite with respect to the beacon. By combining this information with knowledge of the location of each beacon, it is then possible to derive the orbit of the satellite.
+Sentinel-3 is equipped with a new-generation (multi-channel and digital) receiver developed by CNES, as a Customer Furnished Instrument (CFI) which is able to track up to seven beacons simultaneously. Real-time accuracy is 5 - 10 cm.
+Figure 7: DORIS instrument [Credits: ESA]
+Figure 8: DORIS antenna [Credits: ESA]
+GNSS
+The Sentinel-3 GPS receiver contributes to satellite control, provides accurate on-board timing, controls the open-loop mode of the altimeter by providing real-time radial position data and provides the measurements for the final POD analysis.
+The receiver on-board Sentinel-3A is capable of receiving the L1 C/A, L1P(Y) and the L2P(Y) signals of the GPS constellation. The receiver on-board Sentinel-3B is also capable of receiving the L2C signal of the GPS constellation. They can track up to eight satellites and two signal bands in parallel.
+The receiver on-board Sentinel-3 C&D satellites will be able to track L1 C/A, L1P(Y), L2P(Y), L2C-M and L2C-L, and L5 I/Q signals of the GPS constellation, and the E1 B/C and E5a I/Q of Galileo constellation. It can track up to 18th satellites in two signals bands in parallel.
+The receiver is capable of providing real-time positions with accuracies of 1-2 m (3D RMS) for position, and 2-3 mm/s (3D RMS) for velocity.
+The Sentinel-3 GNSS receiver consists of the antenna, the harness and the receiver unit itself.
+Figure 9: GNSS Instrument [Credits: ESA]
+Figure 10: GNSS Antenna [Credits: ESA]
+LRR
+The Sentinel-3 Laser Retro Reflector (LRR) is a passive device that acts as a target for laser tracking measurements performed by dedicated ground stations. It is mounted on the Earth panel of the satellite and consists of a hemispherical array of seven corner cubes, each reflecting back, and in the same direction, any incoming laser pulse from the stations. The hemispherical arrangement ensures that at least one cube is visible from any station that has the satellite in view. In this way, each ground station is able to determine the range to the satellite with an accuracy of the order of a few millimetres, by measuring the propagation delay of a laser pulse from the station to the LRR and back.
+Altimetry Backgrounds
+General principles
+The main objective of radar altimeters is to determine the Earth’s surface topography beneath the satellite. This is performed by measuring the time taken for an emitted radar pulse to make the round-trip travel time between the satellite and the surface. Subsequently, radar altimetry is classified as “active remote sensing”. As it operates in the microwave spectrum range, one strong asset of radar altimetry is its ability to operate night and day, and whatever the meteorological conditions. This is extremely valuable for providing continuous and uninterrupted measurements, over all types of Earth surfaces.
+Radar altimetry includes three key components:
+Knowing the satellite location at the time of the measurement
+Estimating the round-trip time travel of the electromagnetic pulses, between satellite and the Earth surface
+Correcting for different geophysical effects, that create delays in the radar signal propagation, or biases/errors in the altimetry estimations
+Figure 11: Schematic view of a satellite altimeter, illustrating the measurements taken by the satellite payload, and relationship between main oceanic parameters involved. [Credits: Eumetsat]
+The satellite altitude is the distance between the spacecraft Center Of Gravity, and a reference representing the Earth’s surface. The altitude of the Sentinel-3 satellite can be accurately estimated thanks to GNSS and DORIS instruments.
+The electromagnetic pulses are sent by a radar altimeter, namely SRAL for the Sentinel-3 mission. The system transmits radio waves down to the ground through a dedicated antenna. For Sentinel-3, the same antenna also receives the backscattered pulses. For all altimetry missions launched in the past 30 years, a pulse compression technique is employed to optimise the Signal to Noise Ratio (SNR) and the range resolution of the received signals.
+Figure 12 below illustrates the surface sampled (i.e. the footprint) by the radar pulses in LRM over a perfect flat surface. Once the radar wave is backscattered by the surface, an energy peak is measured by the altimeter. The area contributing to the reflected power has an expanding disk shape, that spread into annulus of increasing diameter but constant surface area.
+Figure 12: Illustration of LRM footprints for different parts of the waveform considering a flat surface scenario (Credits CNES).
+The collected telemetry data is stored in the on-board memory and downlinked on-ground when the satellite is flying close to a ground station. The Payload Data Ground Segment (CGS) is in charge of the data processing, which by convention is splitted into the main processing steps:
+Level-0 processing: The raw telemetry is read, and all useful information is extracted. The radar pulses are dated and geolocated.
+Level-1 processing: Computation and application of calibration corrections, to account for instrumental effects or electronic aging. In LRM, the radar pulses are averaged over ~50 ms, corresponding to the conventional 20 Hz rate. In SAR mode, the delay-Doppler processing is applied. The main output of level-1 processing is a radar waveform.
+Level-2 processing: The geophysical parameters are extracted from the radar waveform during the so-called “retracking” operation. Different geophysical corrections are applied to account for delays due to ionosphere and troposphere, and for tidal effects (oceanic tides, solid Earth tide…).
+The Sentinel-3 on-ground processing is explained in further details in the dedicated section.
+Figure 13 below displays a smooth LRM waveform, generated without speckle noise. The round-trip time travel of the altimetry waveform (or “altimeter range”) can be deduced by estimating the position of the energy peak in the range/time axis, through the “epoch” parameter. This allows the estimation of the surface topography, the primary objective of radar altimetry.
+Over open ocean, the Significant Wave Height (SWH) can be derived from the waveform leading edge slope. The wind speed can be also derived from the Backscatter coefficient (Sigma-0) and the SWH. In LRM only, the waveform trailing edge slope estimated over open ocean provides information to the antenna mispointing.
+Figure 13: Model altimetry waveform in LRM over open ocean, with the estimated sea surface geophysical parameters: Epoch (used for topography), Significant Wave Height (SWH), Backscatter coefficient and antenna mispointing (Nadzir et al.)
+Sentinel-3 delay-Doppler altimetry
+Since the early 1990s, altimetry has provided a continuous time series of Earth’s topography observations of data mostly acquired in the conventional LRM. In particular, two series of satellite have been flying in two different orbits, the Jason-1/2/3 and the ERS/Envisat/AltiKa missions. The 2010’s have seen the advent of satellite delay-Doppler altimetry with the launch of CryoSat-2 in 2010. CryoSat-2 is the first satellite mission carrying a pulse-limited radar altimeter with Synthetic Aperture Radar (SAR) and SAR Interferometry (SARIn) capabilities (Wingham et al., 2006, doi: 10.1016/j.asr.2005.07.027). While CryoSat-2 operates in SAR or SARIn with a partial coverage, Sentinel-3 is the first mission providing continuous SAR mode measurements along the satellite track.
+To enable delay-Doppler (Unfocused SAR, UF-SAR) processing, the radar pulses contained within a burst are emitted at a high PRF, ~17.8 kHz for Sentinel-3. This ensures that the phase of the signals remains relatively constant along consecutives pulses. Since the satellite is in motion, ground scatterers backscatter the emitted signal at different frequencies, depending on the along-track locations, due to the so-called Doppler effect. To make use of the Doppler effect, a Fast Fourier Transform (FFT) is applied to the radar pulses contained within each burst, discriminating the surface sampled on different Doppler strips on ground.
+For Sentinel-3, the width of the Doppler strips is about 300 m in the along-track direction. This ~300 m Doppler band width corresponds to the along-track footprint in SAR mode, which is a significant improvement compared to conventional LRM, as illustrated in Figure 14. The same Doppler strip is seen in the radar footprint during the overfly (2 seconds approximately). Therefore, a given Doppler strip can be sampled at different satellite locations. The combination (or “stacking”) of different samplings of the same Doppler strip smooths the speckle noise inherent to the altimetry measure.
+Figure 14: Illustration of Sentinel-3 SAR mode and P-LRM footprints over a sea surface [Credits: CLS]. (right) Comparison of LRM and SAR footprints, with the discrimination of the surface sampled by the 3 first waveform samples (Jiang et al., 2017).
+Moreover, a conventional pseudo LRM processing is also performed on-ground with the 256 pulses emitted per radar cycles. As, only ~32 pulses over the 256 are considered uncorrelated (Egido et al., 2019, doi: 10.1109/TGRS.2018.2875622), the waveform speckle noise level is significantly higher compared to other traditional LRM missions such as Jason, that perform a conventional LRM processing. The conventional processing of Sentinel-3 radar pulses is called Pseudo-LRM (P-LRM).
+The geophysical parameters available in the Sentinel-3 Land and Marine level-2 products are provided at the conventionnal 20 Hz rate (SAR mode and P-LRM). This corresponds to a posting rate of about ~300 m on-ground. Because this posting rate is equivalent to the Doppler along-track footprint, it implies that the 20 Hz successive footprints are contiguous in SAR Mode (i.e. no footprint overlap from one 20 Hz measurement to another). In contrast, P-LRM 20 Hz consecutive footprints greatly overlap. The sea surface parameters (SSH, SWH, wind speed) are also averaged and provided at 1 Hz rate in the Sentinel-3 level-2 products.
+The Unfocused SAR processing (doi: 10.1109/36.718861), discussed in this section is currently applied within the Sentinel-3 ground segment. Another SAR processing technique is the Fully-Focused SAR (doi: 10.1109/TGRS.2016.2607122), in which the along-track resolution results improved up to 0.5 meters using an advanced delay-Doppler processing.
+Sentinel-3 Open-Loop Tracking Command (OLTC)
+OLTC Tables principle
+Over the past decade, there has been a growing interest for altimetry measurements over inland waters. Studying the water levels of lakes, reservoirs and rivers is of prime importance for the hydrology community to assess the Earth's global resources of fresh water. In the context of the European Union's Copernicus Programme, Sentinel-3 altimeters are key to providing such global and continuous datasets of water surface height. Indeed, much progress has been made in the capability of altimeters to acquire quality measurements over inland waters. In particular, the Open-Loop Tracking Command (OLTC) represents a major evolution of the tracking function. This tracking mode's efficiency has been proven on past missions and it is now stated as operational mode on Sentinel-3 altimeter.
+The objective of the on-board tracking is to get a “first-guess” estimation of the altimeter range, in order to catch the useful backscattered signal within the altimeter reception window. This first-guess estimation is defined as the “tracker range” command. First altimeters have been developed with a “closed loop” tracking mode, using the previous (P-)LRM measurements build on-board, to estimate the tracker range.
+But over continental surfaces the closed-loop tracker can become inefficient due to rapid topography variations, or due to heterogeneities in the radar footprint, in terms of backscattering properties or topography variations. The closed-loop waveform build on-board can have complex shapes, containing off-nadir reflections, which complicates the task of the on-board tracker. As a consequence, the altimeter can sometimes lose track of the signal, and data can be missed during the time the altimeter attempts to retrieve it. Therefore, SRAL has been designed with an OLTC to solve these issues and improve the data coverage of continental surfaces. Moreover, SRAL still has the possibility to operate in a closed-loop tracking mode.
+When operated in OLTC mode, the SRAL altimeter derives the distance between its antenna and the on-ground surface by combining the satellite altitude (Hs) provided by DIODE navigator of DORIS instrument with a given on-ground elevation information (H0) available in the OLTC tables . The water surface height (Hw) can then be derived more “easily” through on-ground processing (see Figure 15).
+Figure 15: Schematic view of water surface height measurement from altimetry in Open-Loop mode. Credits: Biancamaria & Blumstein [Credits: LEGOS]
+OLTC onboard tables are generated using software designed by CNES and operated by NOVELTIS Company . This software merges elevation information from multiple sources (hydrological targets defined by users, global mean sea surface, local Digital Elevation Models) with satellite orbit reference file. The elevation information H0 is referenced with respect to the altimeter height reference (e.g. ellipsoid for Sentinel-3) and sampled every 1 km along the altimeter on-orbit position. For Sentinel-3A and Sentinel-3B, a supplementary optimization step is applied to reduce the size of OLTC tables due to limited on-board memory size: a limited number of segments of constant elevation are generated for each orbit. These OLTC tables are then uploaded in the dedicated on-board memory.
+At the time of writing, more than 170 000 hydrological targets are monitored in open loop tracking mode for the two Sentinel-3 missions, over rivers, lakes and reservoirs, as displayed in Figure 16 below. Several targets are defined in open loop over glaciers located in South America, Asia, Europe and Antarctica. Since August 2023, about 40 track portions (from 50 to 150 km length) are also sampled in open loop mode by Sentinel-3B over the Antarctic and Greenland ice sheet margins, for test purposes. Routine annual updates are performed in the OLTC tables to continue improving the Sentinel-3 on-board tracking.
+Figure 16: Locations of Sentinel-3A and Sentinel-3B OLTC targets, defined over rivers (magenta), lakes (cyan) and reservoirs (blue). Credits: CNES/LEGOS/NOVELTIS.
+OLTC Tables and users' contributions
+It is of high importance to define the most accurate and enriched contents of the OLTC onboard tables. For that matter ESA, together with its partners CNES and NOVELTIS, has developed a website for users to display and contribute to the OLTC contents: OLTC Portal
+Figure 17: snapshot of the https://www.altimetry-hydro.eu/ webpage dedicated to visualising current specific targets identified in the OLTC table and collect information to improve future versions.
+An interactive map allows visitors to view elevations defined onboard Sentinel-3 altimeters and navigate over inland water targets worldwide. Several visualization tools have been added to enhance the OLTC website experience: choice of map layout, display of satellite ground tracks and areas of interest.
+Users wishing to further contribute to OLTC contents may sign up and have access to additional functionalities: once logged in, they have the possibility to submit modifications of existing elevations as well as requesting targets that may not yet be defined in the onboard OLTC tables. For example, adding a virtual station over a river or a lake, in order to enhance the OLTC contents and make sure that the altimeter will acquire quality echoes over the defined targets. Requests may be submitted directly using the “Contribute” tool or by sending a list of targets to the OLTC database management Committee.
+Scientists and Sentinel-3 users may visit the website and contribute to the S3 OLTC content definition and enhance the SRAL altimeter’s measurement capability over inland waters and other suitable targets such as glaciers.
+SRAL acquisition mode mask
+As previously mentioned, SRAL can operate with two on-board tracking modes: open loop or closed loop. The selection of the on-board tracking mode is based on a dedicated geographical mask, called the Zone DataBase (ZDB). Since the launch of Sentinel-3A in 2016, the ZDB evolved over the time. The main changes are summarised below.
+Since Sentinel-3A beginning of life until 9 March 2019, the on-board tracking modes were defined according to the acquisition mode mask displayed in Figure 18. It is worth noting that a modification of this mask occurred on 6 December 2016 to stop acquiring the Greenland and Antarctica ice sheet margins in Open-Loop mode as the OLTC commands over these steepest areas were not precise enough. This modification is illustrated in Figure 19.
+Figure 18: Acquisition mode mask defined for Sentinel-3A from 6 December 2016 to 9 March 2019. Green areas are acquired in Close Loop mode; grey areas are acquired in Open Loop mode.
+Figure 19: Modification, on 6 December 2016, of the Sentinel-3A SRAL acquisition mode mask over Antarctica and Greenland margins.
+In 2018/2019, the ZDB was modified to increase the open loop mask over continental areas, as illustrated in Figure 20. All regions within +/- 60° are monitored using open loop on-board tracking. For Sentinel-3A, this mask was in operation from 9 March 2019 to 7 November 2020. For Sentinel-3B, this mask was in operation from beginning of mission to 10 October 2020 .
+Figure 20: Acquisition mode mask defined for Sentinel-3B from its beginning of life to 7 November 2020 and for Sentinel-3A from 9 March 2019 to 10 October 2020. Blue areas (CL) are acquired in Close Loop mode; grey areas (OL) are acquired in Open Loop mode.
+In the last main update, several high latitude regions located beyond 60°N were shifted from closed loop to open loop mode. The updated mask is displayed in the right figure below. This new ZDB mask was deployed in operation on 7 November 2020 for Sentinel-3A, and on 10 October 2020 for Sentinel-3B.
+|
+|
+Figure 21: Illustration of the Close-Loop mode areas reduction: before (left panel, green polygons) and after (right panel, red polygons) the updates performed on 10/10/2020 for Sentinel-3B and 07/11/2020 for Sentinel-3A
+In a nutshell, Sentinel-3A and Sentinel-3B are currently operating worldwide in OLTC since 7 November 2020 (S3A) and 10 October 2020 (S3B). Except over the Antarctica and Greenland ice sheets, and several Arctic continental regions (displayed in red in the right map above), where a closed-loop tracking mode is employed.
+OLTC performance over Inland waters
+Sentinel-3A OLTC tables were updated (to version 5.0) in March 2019. It consisted of:
+Increasing the number of targets over which an appropriate command of surface elevation is provided to the altimeter tracker
+Updating the a priori elevation encoded in the OLTC previous version. As presented on Figure 22, OLTC v5 presents an improvement with respect to v4.2 (compared over the same targets) as the number of observations with low backscatter coefficients has been drastically reduced (e.g. high backscatter coefficient values measured by the altimeter indicate that the measured surface is most probably water).
+The improved distribution of the reflectivity (illustrated Figure 22) is an indication that the v5 tracking commands allow the altimeter to track water rather than other surfaces with lower reflectivity.
+Figure 22: Distribution of backscatter coefficient for water targets over rivers (common targets have been selected)
+Figure 23 presents the time series of the backscatter coefficient values over one S3A intersection with river Mkuju. Vertical lines consist of high frequency (20 Hz) points over a same transect. Before the OLTC v5 update the coefficients where lower than 40 dB: the command did not allow the tracking of the water. Since March 2019, with the upload of OLTC v5, the coefficients present a drastic improvement and values are consistent with a signal related with water reflectivity.
+Figure 23: Time series of backscatter coefficients over a station on River Mkuju (Tanzania)
+OLTC performance over coastal areas
+The following illustration (Figure 24) shows radargrams acquired by SRAL in Open-Loop or in Close-Loop in a coastal area.
+During the tandem phase, Sentinel-3B (right panel) operated in Close-Loop mode at global scales. Between 48.90 and 48.95° of latitude, one can observe the impact of the land contamination, the leading edge is clearly moved to the right part of the tracking window, meaning that the instrument is tracking the wrong surface and needs some time to adjust its tracking to the ocean surface.
+On the contrary, for Sentinel-3A (left panel) the measurements were acquired in Open-Loop, a better stability of the energy in the tracking window is observed, especially for measurements located between the island and the continent.
+|
+|
+Figure 24: Sentinel-3A (left panel) and Sentinel-3B (right panel) radargrams (SARM waveforms) plotted over a coastal area in the Brittany region. Measurements were acquired during the Sentinel-3 tandem flight period, when Sentinel-3B flew 30 seconds ahead of Sentinel-3A. Sentinel-3A SRAL operates in Open-Loop mode over this region, whereas the Sentinel-3B measurements were acquired in Close-Loop mode.
+Copyright European Space Agency
+Powered by Scroll Sites & Atlassian Confluence
+Manage cookie preferences

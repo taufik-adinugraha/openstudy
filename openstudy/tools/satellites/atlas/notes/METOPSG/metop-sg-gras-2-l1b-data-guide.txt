@@ -1,0 +1,403 @@
+# https://user.eumetsat.int/strapi/api/user-guides?filters%5Bslug%5D=metop-sg-gras-2-l1b-data-guide  http 200  application/json; charset=utf-8  43504 characters
+{"data":[{"id":124,"attributes":{"title":"Metop-SG GRAS-2 L1b data guide","createdAt":"2023-07-18T14:14:57.820Z","updatedAt":"2026-09-10T11:09:05.195Z","publishedAt":"2026-04-29T14:14:27.360Z","content":"
+This guide is aimed at users of the Metop-SG GRAS-2 level 1b data. It provides information about the Radio Occultation (RO) instrument on the Metop-SG satellite series, also known as the GRAS-2 instrument, and its enhanced capabilities.
+The guide is a mission-specific companion to the main EUMETSAT Radio Occultation User Guide. For background on the radio occultation measurement principle, general product descriptions, EUMETSAT RO processing, and options for accessing the data, please refer to the main user guide.
+Metop-SG GRAS-2 instrument
+GRAS‑2 builds on the proven GRAS heritage, but introduces a modernised design tailored to the new GNSS environment. The instrument adopts the AGGA‑4 processor (Rosello 2010), an improvement to AGGA-2, capable of tracking the modernised GNSS signals of GPS, Galileo and BeiDou, in, both, L1 and L5 frequency bands. The instrument enables multi‑constellation and improved open‑loop performance in both GNSS frequency bands, and offers enhanced robustness against interference. These innovations allow GRAS‑2 to deliver more occultations compared to GRAS, and to perform dual‑frequency open-loop tracking with improved data quality at lower altitudes. The increase of channel availability, and occultation antennas whose beam-width ensures adequate vertical coverage, also allow signal tracking in the ionosphere.
+The system consists of one zenith looking POD antenna and two 6x1 array antennas, for tracking rising and setting occultations (see details in Antenna Configuration). Each antenna is connected to a dedicated GNSS Receiver Module (GRM). Each GMR includes a Low Noise Amplifier (LNA), which performs initial filtering and amplification of the incoming GNSS signals. The conditioned signals are then routed to the GRAS-2 Electronics Unit (GEU), which implements all remaining processing functions of the instrument.
+GRAS-2 has a total mass of 27kg, a maximum power consumption of 51W, and supports a maximum data rate of 3.2Mb/s.
+The core of each GRAS-2 Electronics Unit is the AGGA-4 ASIC, which provides 36 tracking channels. Each channel can process either the data or pilot component of a single frequency GNSS signal in both open-loop (OL) and closed-loop (CL) modes. The observables are recorded at 200Hz for GPS and BeiDou signals, and at 250Hz for Galileo signals. On average, about eight channels are required to track one complete neutral atmosphere occultation.
+An optimised channel allocation strategy ensures that GRAS-2 can simultaneously track up to four rising and four setting occultations from GPS, Galileo, or BeiDou, in the neutral atmosphere, as well as two rising and two setting ionospheric occultations. For precise orbit determination (POD), AGGA-4 supports tracking of up to 17 dual frequency signals from GPS and Galileo. To enable proper scheduling of BeiDou occultations, the two remaining channels are assigned to retrieve the BeiDou navigation message.
+GRAS-2 is designed for fully autonomous operation, it requires no routine intervention from either the satellite platform or the ground segment. After initialisation and memory loading, the Local On Board Time (LOBT) is synchronised to the platform OBT, and the instrument enters Standby mode. Provided all built-in tests pass and no telecommands intervene, GRAS-2 automatically transitions to Navigation mode, where the navigation function is initialised and autonomous real-time navigation begins. Once a valid GNSS solution is available, the instrument proceeds autonomously to Occultation mode. Beyond this nominal sequence, GRAS-2 is capable of accurate real-time determination of position, velocity, time, and receiver frequency errors; prediction and selection of GNSS satellites using decoded ephemerides and almanacs; cold start operation without prior timing or constellation knowledge; and comprehensive onboard monitoring and autonomous failure handling.
+Table 1 summarises the main characteristics of the GRAS‑2 receiver onboard Metop-D compared to those of the GRAS instrument flown on the Metop-A, -B and -C satellites.
+|
+Characteristic
+|
+GRAS‑2 on Metop‑SG
+|
+GRAS on Metop
+|
+Timeliness
+|
+since end sensing
+L1b Global: 70 min (95%), 30 min (50%)
+L1b Regional: 60 min (95%), 20 min (50%)
+L2 Global: 150 min
+L2 Regional: 125 min
+|
+since start sensing
+L1b Global: 135 min
+L2 Global: 180 min
+|
+Occultations per day
+|
+1100 occ/day (GPS + Galileo)
++ 50% from BeiDou
+|
+500 occ/day (GPS only)
+|
+Simultaneous occultations
+|
+4 setting + 4 rising
+|
+2 setting + 2 rising
+|
+Tracking
+|
+Pilot/Data components
+CL & OL on L1/L5
+|
+CL on L1 C/A & L2P(Y) (data)
+OL on L1 only
+|
+Vertical coverage (SLTA)
+|
+–300km → 600km
+|
+–250km → 300km
+(up to 80km before 2019).
+|
+Sampling rates
+|
+250Hz (Galileo), OL/CL
+200Hz (GPS & BeiDou), OL/CL
+|
+CL: 50Hz
+OL: 1kHz
+|
+Bending‑angle accuracy
+|
+80 → 35km: 0.5 μrad or 0.2% (whichever larger)
+35 → 10km: 0.2% → 0.5%
+10km → surface: 0.5% → 5%
+|
+0.6 μrad or 0.3% (whichever larger)
+Table 1: Comparison of GRAS‑2 (Metop‑SG) and GRAS (Metop) main characteristics.
+Multi-GNSS tracking capability
+The GRAS-2 receiver relies on the AGGA-4 digital processing chain. This GNSS receiver module acquires and tracks signals transmitted on the L1 (1575.42MHz) and L5 (1176.45MHz) carrier frequencies. Although the architecture could, in principle, support additional constellations, GRAS-2 has been specifically designed to operate with GPS, Galileo, and BeiDou.
+The GRAS-2 receiver can track both the data and pilot components of modern GNSS signals, with the exception of the legacy GPS L1 C/A signal, which only provides a data component. Pilot components are not modulated by navigation data. This enables long coherent integration times and therefore higher tracking sensitivity. In contrast, the data component carries the navigation message, which limits the integration time due to bit transitions. The list of GNSS signals tracked by the GRAS 2 receiver are listed in Table 2.
+|
+Mission Band
+|
+Frequency (MHz)
+|
+Signal component
+|
+System
+|
+L1 C/A
+|
+1575.42
+|
+Data only
+|
+GPS
+|
+L1Cd/L1Cp
+|
+1575.42
+|
+Data/Pilot
+|
+GPS
+|
+L5‑I/L5‑Q
+|
+1176.45
+|
+Data/Pilot
+|
+GPS
+|
+E1‑B/E1‑C
+|
+1575.42ilot
+|
+Data/Pilot
+|
+Galileo
+|
+E5a‑I/E5a‑Q
+|
+1176.45
+|
+Data/Pilot
+|
+Galileo
+|
+B1Cd/B1Cp
+|
+1575.42
+|
+Data/Pilot
+|
+BeiDou
+|
+B2ad/B2ap
+|
+1176.45
+|
+Data/Pilot
+|
+BeiDou
+Table 2: Metop-SG GRAS-2 instrument GNSS signal tracking capability.
+The pilot component, which can be tracked in closed loop using carrier phase tracking loops, is the preferred main component to be tracked, while the corresponding data component is measured in a slaved channel, in order to reconstruct the complete signal and maximise the Signal-to-Noise Ratio (SNR) (also referred to as C/No) during ground processing. For most signals, adding the data component increases the effective C/No by approximately 3dB, improving the reliability and trackability of the measurements. Table 3 provides the nominal transmitted power for each constellation and signal, together with the relative allocation between pilot and data component. However, the actual received power depends strongly on the occultation antenna gain, which varies with azimuth and elevation, as well as on the signal bandwidth associated with the adopted modulation, which affects the estimation of the noise power. It is also apparent from the nominal power budgets that L5 signals are transmitted about 3dB stronger than L1 signals, so L5 occultations are generally expected to yield higher received signal power and, therefore, stronger observations.
+|
+System
+|
+Signal
+|
+Frequency (MHz)
+|
+Approx. Tx Power (dBW)
+|
+GPS
+|
+L1 C/A
+|
+1575.42
+|
+27dBW
+| |
+L1C
+|
+1575.42
+|
+27dBW (split: 25% data/75% pilot)
+| |
+L5
+|
+1176.45
+|
+30dBW (split: 50% data/50% pilot)
+|
+Galileo
+|
+E1 (B+C)
+|
+1575.42
+|
+27dBW (split: 50% data/50% pilot)
+| |
+E5b (I+Q)
+|
+1176.45
+|
+30dBW (split: 50% data/50% pilot)
+|
+BeiDou
+|
+B1C (data+pilot)
+|
+1575.42
+|
+27dBW (split: 50% data/50% pilot)
+| |
+B2a (data+pilot)
+|
+1176.45
+|
+30dBW (split: 50% data/50% pilot)
+Table 3: Transmitted power levels (per signal and constellation). Sources: GPS Interface Control Documents (Tony Anthony 2022, GPS NAVSTAR JPO 2005), Galileo Open Service Signal-In-Space Interface Control Document (European Union 2021), BeiDou Navigation Satellite System Signal In Space Interface Control Documents (China Satellite Navigation Office 2012, China Satellite Navigation Office 2020). Note: ICDs specify minimum received power at Earth (eg. -130dBm for GPS L1 C/A), from which nominal transmitted power at the satellite antenna (~27–30dBW) can be derived considering free-space path loss (~182dB at GNSS frequencies), antenna patterns, polarisation mismatch, atmospheric attenuation.
+Having multi-GNSS tracking capability is an improvement over the GRAS receiver, which is limited to measure occultations from GPS L1 C/A and L2 P(Y) signals. Currently, the GNSS constellations capable of transmitting both L1 and L5 signals are not yet fully deployed. Table 4 summarises the number of Space Vehicles per constellation whose signals are tracked by the GRAS-2 receiver as of March 2026. As the remaining satellites become operational, the number of occultations observed by GRAS-2 is expected to increase. Figure 5 in Occultation Geometry and Coverage shows the improved geographical distribution of nominal occultations derived from observations collected by GRAS-2 and by GRAS on Metop-C.
+|
+System
+|
+Available SVs transmitting L1 & L5 compatible signals
+|
+Comment
+|
+Galileo
+|
+26
+|
+E24 not usable anymore
+|
+GPS
+|
+19
+|
+|
+BeiDou
+|
+22 on MEO orbit + 3 on IGSO orbit
+|
+C46 not usable; C25 not tracked because of an instrument issue (under investigation)
+Table 4: Number of SVs currently transmitting L1 and L5 usable signals (as of March 2026).
+Figure 1: Percentage of occultations per each GNSS system as observed during the Metop-SG GRAS-2 Cal/Val period.
+GNSS Signal tracking strategy
+Beyond its capability to track multi-GNSS occultations, a key enhancement of the GRAS-2 receiver is the implementation of a more advanced open-loop tracking strategy compared to GRAS. This approach provides a more robust phase reconstruction of signals emerging from the lower troposphere. Above the troposphere, standard closed‑loop tracking of both carrier and code phase is used to acquire and track the pilot and data components of the GNSS signals.
+During the rising occultation acquisition phase, 10 correlators (corresponding to two AGGA-4 digital processing chains) are used to start sampling the pilot component only. The data component begins to be sampled in parallel once code phase tracking is established. The same open-loop acquisition concept is applied to both rising and setting occultations, although the acquisition phase for setting occultations is significantly shorter. The use of 10 correlators widens the region in which the signal may lie, allowing the receiver to initially cover the full code phase uncertainty range. This tracking configuration is referred to as wide open-loop tracking. The feasibility of such open-loop tracking relies on an accurate onboard Doppler/range model. The accuracy of this model was assessed during the design phase through comparisons with measured code phase delay and carrier frequency from Metop GRAS data. It has been further refined during the In Orbit Validation activities of GRAS-2, after the launch of Metop-SGA1.
+The fact that, for rising occultations during wide open-loop tracking, the peak of the correlator function is initially not centered on the middle correlator is not an issue, as the signal is subsequently pulled to the centre of the correlator bank by a dedicated correction step in the ground processing.
+At a predefined Straight Line Tangent Altitude (SLTA — the height from the Earth’s surface of the straight line connecting the transmitter and receiver) level, wide open-loop tracking transitions to narrow open-loop tracking, where the initial 10 correlator configuration is replaced by a single AGGA-4 chain exploiting only five correlators. This reduction frees receiver resources, allowing the GRAS-2 receiver to accommodate closed-loop tracking in parallel.
+Figure 2 illustrates the different tracking strategies as a function of SLTA, for both setting and rising occultations. After the pilot and data components from open-loop and closed-loop tracking are combined, a continuous time series of dual frequency phases and SNRs is generated. This constitutes the ‘backbone’ of the level 1a dataset included in the final product (see Level 1b netCDF-4 format).
+Figure 2: GRAS-2 tracking strategies in function of SLTA.
+As shown in Figure 2, another important feature of the GRAS-2 receiver is its ability to track signals well above the stratosphere, up to about 600km. This capability enables the observation of ionospheric occultations. Above approximately 85km, the pilot component of the GNSS signals involved in the occultation is continuously tracked in closed-loop mode, and observations are made available at the maximum sampling rates of 200Hz for GPS and BeiDou, and 250Hz for Galileo. Dual frequency carrier phases, SNR, and signal strength measurements are then used to derive both amplitude and phase scintillation indices, as well as bending angle profiles from approximately 90–100km up to the maximum supported altitude. Slant TEC can currently only be computed with a prototype processor. Its integration into the operational processor is planned, after which Slant TEC profiles will be incorporated into the standard product.
+Electron Density profiles will be provided through a dedicated level 2 product that will be generated and distributed operationally by the ROM SAF (the Radio Occultation Meteorology Satellite Application Facility). During the Metop-SG preparation phase, the ROM SAF developed two alternative approaches to treat ionospheric occultation observations whose SLTA do not reach the maximum orbit height (see Olivares-Pulido and Garcia-Fernandez 2023, Culverwell and Elvidge 2024 and Elvidge and Culverwell 2024). These will be the baseline approaches that will be used for generating and validating the operational generation of the Electron Density profiles products. Another source of ionospheric information is the GNSS Zenith data collected for POD purposes. These measurements can be used to estimate the TEC between the LEO satellite and the GNSS orbits. Although a prototype processor for deriving the so-called topside TEC has been developed, the availability of an operational product is not currently planned. Instead, the original hourly Zenith GNSS data (RINEX format) and the LEO POD solutions (SP3 files) are routinely disseminated (see details in Level 1b netCDF-4 format).
+Antenna configuration
+The GRAS-2 receiver on board the Metop-SG satellites mounts three antennas as depicted in Figure 3. The POD antenna is zenith looking, while occultation antennas are mounted in the velocity (rising antenna) and anti-velocity (setting antenna) directions.
+Figure 3: GRAS-2 antenna beams (courtesy: Beyond Gravity).
+Both occultation antennas consist of a 6x1 element array equipped with a beam forming network. GRAS, instead, uses a larger 6×3 element array for its occultation antennas.
+The GRAS-2 POD Antenna consists of a patch-excited cup with choke rings This represents a simplified evolution compared to the GRAS POD antenna, which uses two separate patches for L1 and L2.
+Ultra-Stable Oscillator
+Another vital component of the GRAS‑2 receiver is the Ultra‑Stable Oscillator (USO). It generates the Instrument Measurement Time (IMT), which is a counter derived from the core clock cycles. The GRAS‑2 USO operates at a nominal IMT clock rate of
+This clock is used to precisely time‑stamp all individual measurement data samples. Each GNSS Receiver Module maintains its own IMT. Although all IMTs are derived from the same frequency source and, therefore, have identical frequencies, their absolute epochs (time‑zero offsets) may differ. Figure 4 shows the Allan deviation of the GRAS‑2 USO, computed from the reduced‑dynamic POD clock bias solution. The USO exhibits a minimum Allan deviation within the most relevant time scales (approximately 1–100 seconds). No significant differences are observed between the initial period right after the first switch off of GRAS-2 on Metop-SGA1 (23–25 August 2025) and a more recent period (9–11 November 2025), confirming a stable and consistent USO performance over the first months in orbit.
+Figure 4: USO Allan deviation from POD clock bias solutions for two periods (see legend).
+DME/TACAN interference mitigation
+The presence of DME/TACAN aircraft navigation systems, which operate within the GNSS L5 frequency band, is a source of interference for RO measurements on this band, in particular over the northern US and Europe. This is a combined radio navigation system that provides aircraft with distance (DME) and azimuth (TACAN) information for en‑route navigation. The expected impact of DME/TACAN emissions on RO tracking performance was analysed during the instrument design phase, indicating that mitigation measures would be necessary to ensure robust signal acquisition.
+To address this, the GNSS Receiver Modules used in the velocity and anti‑velocity occultation chains, implement a Frequency Domain Adaptive Filtering (FDAF) technique (named FRODO) within the internal FPGA to suppress DME/TACAN interference in real time. This FPGA‑based processing introduces an additional delay in the signal path before the AGGA‑4 digital chain processor, compared with signals routed directly (as for L1), and this delay is accounted for in the ground processing.
+The FDAF processing is applied to both rising and setting occultation chains, but is not used for the zenith chain.
+Occultation geometry and coverage
+The benefit of having an instrument capable of measuring occultations from multiple GNSS constellations is immediately evident. Even though the full deployment of GNSS satellites transmitting both L1 and L5 signals is still ongoing, Figure 5 already provides an indication of the expected geographical coverage, comparing GRAS‑2 observations with those from the GRAS receiver on board Metop‑C over a two-days period.
+Figure 5: Geographical coverage of GRAS‑2 compared with GRAS (two-days period). In brackets it is reported the number of nominal occultations generated by the processor.
+To provide further insight, Figure 6 shows the number of daily occultations observed by GRAS-2 on Metop-D between the start of the Cal/Val activities (18 October 2025) and March 2026. The figure is based on all available nominal and degraded level 1b products generated by the RO processor running in the operational environment. As illustrated, the daily number of occultations fluctuates significantly, with some pronounced outages on specific days. These variations have been traced back to several anomalies whose root causes have been now fully understood and resolved. In particular, the complete outage at the beginning of January 2026 was caused by an issue in the POD software triggered by the year change; this could not be immediately resolved because the operational production was not yet fully established. Conversely, the increase in daily occultations after 20 January 2026 is explained by the operational inclusion of occultations from the three BeiDou IGSO satellites.
+Figure 6: Daily occultation generated by Metop-SGA1.
+Note: RO observations are a mission of opportunity, relying on GNSS signals operated by external governmental entities, which are outside EUMETSAT’s control. As a consequence, some occultations may be lost when GNSS satellites are flagged as unhealthy or when specific signals are marked as unusable. In addition, GNSS signal jamming has a strong impact on the availability of observations, particularly in regions where intentional interference is prevalent. All these factors contribute to the day‑to‑day variability in the number of available occultations.
+Data processing
+Level-1b bending angle profiles processing
+RO data processing transforms raw GNSS signal measurements into atmospheric parameters used for numerical weather prediction and atmospheric studies. The fundamental observables measured by the receiver are the carrier phase and amplitude of the GNSS signals tracked during an occultation event. From these measurements, excess phase profiles are derived and subsequently converted into bending angle profiles as a function of height, which represent the primary geophysical observable used in atmospheric retrieval.
+At EUMETSAT, the processing is performed using the YAROS (Yet Another Radio Occultation Software) system. YAROS is a collection of Python modules designed to perform the full RO processing chain, from raw instrument measurements to bending angle profiles. The software architecture separates mission-specific preprocessing from the common RO retrieval algorithms.
+The processing chain consists of two main stages. The first stage converts level 0 (L0) raw instrument data into level 1a (L1a) products containing calibrated phase and Signal-To-Noise Ratio (SNR) measurements. These steps are referred to as calibration routines and are mission-specific, as they depend on the characteristics of the receiver, tracking modes, and instrument configuration. The second stage converts the calibrated L1a measurements into level 1b (L1b) products containing bending angle profiles. This L1a-to-L1b processing is common to all missions and implements the standard RO excess phase to bending angle retrieval algorithms.
+For Metop-SG, the L0-to-L1a calibration implemented in YAROS consists of a sequence of processing steps designed to correct instrumental effects and prepare the measurements for the subsequent bending angle retrieval. The processing begins with phase unwrapping and residual frequency down-conversion of the tracked signals. Instrument hardware delays are then applied to the measurement timestamps in order to ensure a consistent temporal reference. Precise orbit and clock information is introduced to establish the geometric reference of the occultation, and GNSS navigation message modulation is removed from the signals.
+Subsequently, the received signals are reconstructed by combining pilot and data components, and by merging measurements from the different receiver correlators (up to 10 correlators for open-loop tracking), to obtain full-power signal observables. Signal quality diagnostics are then derived through the estimation of the SNR. The calibrated phase measurements are further processed using a zero-differencing approach, based on the precise orbit and clock information. When both open-loop and closed-loop tracking measurements are available, the two datasets are combined to produce a continuous observation time series.
+A quality control procedure is applied to verify the consistency of the calibrated measurements and to remove problematic data segments. The resulting level 1a dataset provides calibrated carrier phase and SNR measurements that constitute the input for the subsequent L1a-to-L1b bending angle processing.
+Precise Orbits Determination (POD) processing
+The Precise Orbit Determination (POD) processor generates high-precision estimates of the satellite position, velocity, and clock parameters for the Low Earth Orbiter (LEO). These products are required as input to the RO processing chain in order to accurately determine the geometry between the GNSS transmitter, the LEO receiver, and the Earth’s atmosphere.
+Precise orbit and clock products for the Metop-SG satellite are generated using the Bernese GNSS Software, following a reduced-dynamic orbit determination approach. Bernese is a well-established scientific software package, developed at the University of Bern, for high-precision GNSS data analysis and Precise Orbit Determination (POD). For Metop-SG, Bernese processes dual-frequency GNSS observations, collected by the onboard Zenith antenna, in order to estimate the position and clock of the LEO satellite.
+The POD processing exploits measurements from both the GPS and Galileo constellations, allowing a multi-GNSS solution that improves the robustness and accuracy of the estimated orbit and clock products. The solution is based on carrier phase and pseudorange observations, together with precise GNSS orbit and clock products, Earth orientation parameters, and detailed dynamic modelling of the satellite motion. The resulting precise LEO orbit and clock estimates are subsequently used in the radio occultation processing chain, to ensure an accurate geometric reference for the derivation of excess phase and bending angle profiles.
+The precise GNSS orbit and clock products used in the POD processing are provided by the International GNSS Service (IGS), within the framework of the Multi-GNSS Experiment (MGEX). The IGS MGEX initiative extends the traditional IGS products to include multiple GNSS constellations, such as GPS and Galileo, providing precise satellite orbit and clock information with high temporal resolution and accuracy.
+These products are generated by combining observations from a global network of tracking stations and applying advanced GNSS analysis techniques. The resulting precise ephemerides and clock corrections enable consistent multi-GNSS processing, and provide the reference information required for high-precision orbit determination of LEO satellites.
+Multi-GNSS processing aspects
+The use of multiple GNSS constellations in radio occultation processing introduces several additional aspects that must be considered in the processing chain. These include differences in clock stability between GNSS systems, the application of constellation-specific clock corrections (eg, for Galileo), the handling of inter-system biases, and the modelling of antenna phase centre variations for the different GNSS frequencies used in the processing.
+In the Metop-SG processing chain particular attention is given to the modelling of the receiver antenna phase centre variations. Since RO measurements rely on precise carrier phase observations, an accurate characterisation of the antenna phase centre is required in order to avoid systematic errors in the derived excess phase measurements. Within the YAROS processing framework, the antenna phase centres for the relevant GNSS frequencies are estimated as part of the calibration and orbit determination processing. This approach allows a consistent treatment of observations from multiple GNSS constellations and frequencies, and contributes to improving the overall geometric accuracy of the RO measurements.
+Differences from Metop GRAS processing
+While the overall radio occultation processing chain remains conceptually similar between the GRAS instrument on Metop and the GRAS-2 instrument on Metop-SG, several improvements have been introduced in the Metop-SG processing, to enhance the quality and altitude coverage of the measurements, these include:
+Vertical coverage of the processing — in the Metop-SG processing chain the radio occultation profiles are extended by default up to the ionosphere, reaching altitudes of about 500km. This allows a consistent treatment of the high-altitude part of the occultation and improves the estimation of excess phase and bending angle profiles at upper atmospheric levels.
+Signal tracking strategy in open-loop mode — GRAS-2 supports a larger number of correlators compared to the GRAS instrument. In Metop-SG processing, up to 10 correlators can be used in wide open-loop mode and up to five correlators in narrow open-loop mode. The availability of multiple correlators allows a better sampling of the correlation function, improving the robustness of signal tracking in challenging atmospheric conditions by enabling the tracking of signals affected by stronger atmospheric dynamics and Doppler variations.
+Data and formats
+Commissioning and early operations
+On 21 August 2025, at around 08:00 UTC, few days after the Metop‑SGA1 launch on 13 August 2025, the GRAS-2 instrument was switched on and In‑Orbit Validation activities began immediately. This enabled EUMETSAT to start Calibration/Validation (Cal/Val) activities soon after, on 18 October 2025. Cal/Val was completed on 30 November 2025, when EUMETSAT started disseminating pre‑operational data to Cal/Val users. The pre‑operational dissemination to all users began on 26 February 2026, and with operational dissemination to the entire user community starting in Spring 2026.
+First data from GRAS-2
+Around a week after the launch of the Metop-SG satellite, GRAS-2 measurements were received at the Svalbard ground station and processed at EUMETSAT.
+Figure 7: Global distribution of radio occultations between 20 and 26 August. The smaller plots show vertical temperature and humidity profiles derived from the instrument’s first measurements on 20 August over the Southern Pacific. The curves are plotted alongside ECMWF forecast data, revealing how radio occultation measurements refine and update temperature structure predictions, particularly in data-sparse regions.
+Formats
+Level 1b netCDF-4 format
+Individual bending angle profiles provide a natural packing unit or granule for GRAS-2 data. GRAS-2 L1b data, produced by EUMETSAT, is organised in individual occultation granules. The output of the GRAS-2 level 1 processor is a netCDF4 binary data file containing the data of a single occultation. The Metop-SG GRAS-2 L1b data file also contain all L1a data, so there are no separate L1a data for the GRAS-2 instrument. This is an approach applicable to the multi-mission radio occultation data processing at EUMETSAT — GRAS on Metop, GNSS Radio Occultation sensor on Sentinel-6, and Commercial providers.
+Metop-SG GRAS-2 L1b products generated by the ground segment are netCDF-4 files, complying with the generic structure and data model set out in the the EPS-SG Generic Product Format Specification. The high-level format structure is shown in Figure 8, depicting the root group, holding global attributes defined in the GPFS and the sub-groups: status, data and quality.
+Figure 8: GRAS-2 L1b netCDF structure.
+The status group characterises the status of the satellite (ephemeris, state vector, subsatellite geolocation, etc.), the instrument and the on-ground processing (with details on related product generation). The information is distributed over the three subgroups status/satellite, status/instrument and status/processing.
+The data group contains all science data from both the GRAS-2 instrument and the on-ground processing, along with auxiliary data required or used during product generation, like precise positions and velocities of all satellites participating in the occultation. This data is organised in a number of subgroups as depicted in Figure 7:
+/data/occultation: metadata for the neutral atmospheric occultation, like the single-point nominal occultation geolocation and time. The nominal occultation georeferencing is performed at a fixed tangent height level (0km SLTA).
+/data/receiver: data characterising the receiver (eg, antenna positions with respect to the spacecraft’s centre of mass), precise positions and velocities for the centre of mass of the satellite and for the antennas phase centre, clock bias estimates.
+/data/transmitter: as for /data/receiver, but for the transmitting GNSS satellite.
+/data/earth_orientation_parameters: Earth Orientation Parameters (EOP) covering the occultation.
+/data/level_1a: The dataset is generated after merging the data and pilot components acquired in both open‑loop and closed‑loop modes. For this reason, it is stored in the /combined subgroup. The dataset includes total and excess NCO phase measurements, I/Q residual components, total and excess phases collected during the occultation, as well as pseudorange, amplitude, and SNR information. This dataset also contains the zenith and azimuth angles of each line of sight, together with precise transmitter and receiver positions and velocities, all these quantities are upsampled to the measurement time stamps. All these variables are supplied for each signal involved in the occultation and are organised into subgroups whose name are the frequency band of the signal (l1 or l5, available in the variable signals). The RINEX code of each signal (available in the variable codes) is appended as a suffix to the variable name. For example, exphase_1x and exphase_5x represent the excess (total) phases for signals with RINEX codes 1x and 5x and are stored under /data/level_1a/l1 and /data/level_1a/l5, respectively.
+/data/level_1b: This group primarily contains the vertical bending‑angle profiles in the neutral atmosphere, provided as a function of the impact parameter. Georeferencing information is included for every point in the profile, along with several diagnostic variables. The dataset is available at both high vertical resolution and on thinned levels, stored in the high_resolution and thinned subgroups, respectively. For variables that depend on the signal frequency, the frequency identifier is appended as a suffix to the variable name (eg, bangle_l1). The list of possible suffixes is provided in the signals variable.
+/data/ionosphere: This group contains the dual‑frequency vertical bending angle profiles and the amplitude and phase scintillation indices, all provided as a function of the impact parameter. As for the neutral atmosphere retrievals, both high‑resolution and thinned versions are available in the high_resolution and thinned subgroups, respectively. As in the other /data/level_1b group, variables that depend on the signal frequency include the frequency identifier as a suffix in the variable name. Unlike neutral atmospheric occultations, the georeferencing of ionospheric measurements is performed at a fixed tangent height level (typically 250km SLTA). Consequently, the geolocation of the ionospheric profile differs slightly from that of the neutral atmospheric profile. The single‑point geolocation and timing information for the ionospheric occultation are provided in the /data/ionosphere/occultation subgroup.
+The quality group collects logical quality control flags set during the level 1 processing of the data. Probably the most important one of those flags is overall_quality_ok; if True, data quality is nominal. Otherwise the product is considered to be degraded
+All the details regarding the data group and variable descriptions can be found in the EPS-SG RO L1B Product Format Specification.
+Filenaming conventions
+File naming conventions for the GRAS-2 level 1b product is explained in EPS-SG RO L1B Product Format Specification, derived from EPS-SG Generic Product Format Specification.
+As an example, Figure 9 provides the major details of the level 1b filename.
+Figure 9: Level 1b GRAS-2 products filename description.
+Level 1b BUFR format
+The Metop-SG radio occultation processor generates level 1b bending angle products encoded in the WMO FM-94 BUFR format.
+Each BUFR message corresponds to a single occultation event and contains the bending angle profile, together with the associated geolocation and observation metadata required for data assimilation. The encoded information typically includes the occultation geometry, time and location of the tangent points, the bending angle values as a function of impact parameter or height, and additional quality and diagnostic parameters. Similar product structures have been operationally used for the GRAS instrument on the Metop satellites, where level 1b bending angle profiles constitute the primary observation disseminated to the meteorological community.
+By following the WMO BUFR standard and established conventions used for Metop GRAS radio occultation products, the Metop-SG GRAS-2 processor ensures interoperability with existing operational processing chains, and enables the timely distribution of bending angle observations to global meteorological centres.
+Zenith GNSS auxiliary output file
+The Metop-SG radio occultation processor generates Zenith GNSS Data (ZGD) products containing GNSS observation data, acquired by the zenith-pointing antenna of the LEO satellites. These products are provided as auxiliary input to the Precise Orbit Determination (POD) processing.
+The ZGD files are encoded in the RINEX (Receiver Independent Exchange Format) observation format, version 3.xx, which is the standard format used for the exchange of GNSS measurement data.
+Each ZGD file contains a time-ordered series of GNSS observations reconstructed from level 0 data collected by the navigation receiver onboard. The observations are provided at a regular sampling interval (one second) over a fixed time span of one hour.
+For each epoch, the file includes GNSS measurements for all tracked satellites, typically comprising:
+Code pseudorange measurements (eg, C1C, C5Q)
+Carrier phase observations (eg, L1C, L5Q)
+Signal-to-noise ratio (SNR) values (eg, S1C, S5Q)
+Observations are provided for multiple GNSS constellations (eg, GPS, Galileo), as specified in the file header.
+The RINEX observation file is composed of two main sections: header and data section.
+The header provides metadata describing the observation data and receiver configuration, including:
+RINEX format version and file type
+Program, agency, and generation timestamp
+Marker name and platform type (spaceborne)
+Receiver and antenna identification
+Approximate receiver position (if applicable)
+Observation types per GNSS constellation
+Sampling interval
+Time of first and last observation
+Phase shift and system-specific corrections (if applicable)
+The data section contains epoch-wise observation records.
+Each epoch is introduced by a time tag line, followed by a list of observed satellites and their corresponding measurements. For each satellite, the recorded observables are provided in the order defined in the header.
+A more detailed description regarding the RINEX format can be found in the RINEX Formats and Standards documentation.
+Filenaming convention
+File naming conventions for Zenith GNSS Data (ZGD) products is detailed in the EPS-SG RO Level 1B Auxiliary Data Specification document.
+Figure 10 provides an example of the filenaming convention.
+Figure 10: Zenith GNSS data file description.
+LEO Orbit and Clock auxiliary output file
+The Metop-SG processor generates precise orbit and clock products for the LEO satellite encoded in the SP3 format. SP3 (Standard Product 3) is a standard ASCII format widely used within the GNSS community for the exchange of precise satellite ephemerides and clock corrections.
+Each SP3 file contains a time-ordered series of satellite state information over a defined validity interval. The data are provided at regular sampling epochs (30 seconds), covering the time period specified in the file name and header.
+Clock corrections are provided in accordance with the SP3 specification, and are referenced to the time system indicated in the file header.
+The SP3 file is composed of two main sections: header and data section.
+The header contains metadata describing the product characteristics, including:
+SP3 format version
+Start epoch, number of epochs, and sampling interval
+List of satellites included in the file
+Reference frame and orbit type
+Processing agency and applied models
+The data section contains epoch-wise records of satellite information, including:
+Satellite position
+Satellite velocity
+Satellite clock corrections
+A more detailed description regarding the SP3 format can be found in the National Geodetic Survey Standard GPS Format SP3.
+Filenaming convention
+File naming conventions for LEO Orbit and Clock Bias (LOC) products is detailed in the EPS-SG RO Level 1B Auxiliary Data Specification document.
+Figure 11 provides an example of the filenaming convention.
+Figure 11: LEO orbit and clock bias file description.
+Test data
+Several releases of test data have been generated during the development of the GRAS‑2 Instrument Data Simulator and the extension of YAROS, to support the processing of RO data for the Metop‑SG mission. These datasets have been used by EUMETSAT for system‑level testing, and can also help the user community become familiar with the format of the various products and auxiliary files generated by the processor, as well as support the fine‑tuning of their own processing chains.
+GRAS-2 L1b test data (v2.1)
+The GRAS-2 level 1b product files are generated by using the EUMETSAT Radio Occultation reference processor. Each level 1b product file refers to an individual occultation, and contains the associated bending angle profiles, and the low level data needed to produce them. Such low level data (level 1a) includes, among the other variables, dual frequency signal phases, excess-phases, signal-to-noise ratios (SNR) and pseudoranges time series, as well as LEO and GNSS orbits arcs and clock biases.
+The product is available in netCDF and BUFR format, and the content is as described in the EPS-SG RO L1b Product Format Specification and EPS-SG Generic Product Format Specification.
+Comprehensive details on the content and format of the latest available test dataset can be found on the RO test data version 2.1 web page. A download link for this dataset is also provided on the same page
+A complete collection test data from all Metop-SG missions is available at Metop-SG test data.
+Disclaimer: These test data are only intended for format familiarisation and system testing.
+Known anomalies/issues and data gaps
+The list of open anomalies for GRAS-2 on Metop-SGA1 is provided below.
+Open anomalies at the instrument level
+No Beidou C25 occultation measurements since 11 Jan 2026
+Time Status flags reporting unexpected values in packets from different VCs
+RO unexpected AcquisitionFailedWarnings (5,2) events
+MMFU PS31 storing unknown (RO) packets
+No RO L0 data generated for rev 189 (06:03-07:42 DOY 238)
+Open anomalies at the processing level
+Increase in the RO receiver clock bias
+Missing POD workorders at the end of some dumps
+Failed TGPS RO_L0R2L1A workflows
+Failed TGPS RO_L1A2L1B workflows
+Below is a list of all the relevant events occurred to the satellite and to the RO instrument that have impacted the processing, after demonstrational data release on 6 November 2025.
+|
+Date
+|
+Time
+|
+Event
+|
+2026‑01‑20
+|
+13:49:50.10
+|
+Manoeuvre start (IPP manoeuvre)
+|
+2026‑01‑20
+|
+13:49:57.90
+|
+Manoeuvre end (IPP manoeuvre)
+|
+2026‑02‑25
+|
+17:03:57.00
+|
+Proc release v2.8 (tag)–Metop-SG GRAS-2 v2.1 release notes
+Table 7: List of all RO events since the demonstrational data dissemination on 6 November 2025.
+Related resources
+This guide is provided as part of EUMET, to help users worldwide access and work with meteorological, environmental, and climatological satellite data. It forms part of a wider collection of instructional materials and documentation supporting the operational and scientific use of meteorological satellite data and services.
+","vuid":"fdf7f25a-cfab-4cbc-9cce-52deeeaba85c","versionNumber":1,"isVisibleInListView":true,"summary":"Information on GRAS-2 instrument and GRAS-2-based L1 products.","slug":"metop-sg-gras-2-l1b-data-guide","date":"2026-04-28","version":"V3","doNotIndex":null,"solrIgnore":null,"url":null,"external":false}}],"meta":{"pagination":{"page":1,"pageSize":25,"pageCount":1,"total":1}}}

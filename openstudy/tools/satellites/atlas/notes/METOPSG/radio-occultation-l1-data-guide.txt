@@ -1,0 +1,452 @@
+# https://user.eumetsat.int/strapi/api/user-guides?filters%5Bslug%5D=radio-occultation-l1-data-guide  http 200  application/json; charset=utf-8  57624 characters
+{"data":[{"id":322,"attributes":{"title":"Radio Occultation L1 data guide","createdAt":"2026-04-28T14:25:28.226Z","updatedAt":"2026-06-11T15:22:40.843Z","publishedAt":"2026-04-28T14:25:44.078Z","content":"
+This user guide provides information about the Global Navigation Satellite System (GNSS) Radio Occultation (RO) sounding data processed and disseminated by EUMETSAT. It is intended to help users understand the measurement principle, the products available, how to access and interpret the data, and how to choose the most appropriate product for a given application.
+The guide covers radio occultation data from the following missions and data sources:
+EPS (EUMETSAT Polar System): the GRAS instrument on board the Metop-A, Metop-B and Metop-C satellites.
+EPS-SG (EUMETSAT Polar System — Second Generation): the GRAS-2 instrument on board the Metop-SG satellite series, starting with Metop-D.
+Copernicus Sentinel-6: the GNSS-RO instrument on board the Copernicus Sentinel-6A Michael Freilich and Sentinel-6B satellites.
+Commercial RO: data procured by EUMETSAT (and by NOAA and redistributed via EUMETSAT) from commercial providers, currently Spire Global and PlanetIQ, processed by EUMETSAT.
+Information that is common to all missions is presented in this guide. Mission-specific detail — including instrument characteristics, mission-specific processing details or data format variations, as well as known anomalies — is documented in dedicated instrument specific user guides documents (see Metop-SG GRAS-2 L1b data guide).
+GNSS Radio Occultation
+Measurement Principle
+Radio Occultations (Kursinski et al. 1997) are a limb-sounding technique that exploits signals transmitted by Global Navigation Satellite System (GNSS) satellites — orbiting at approximately 20, 200km altitude — and received by a dedicated GNSS receiver on board a Low-Earth Orbit (LEO) satellite. As a GNSS satellite rises or sets behind the Earth’s limb, as seen from the LEO satellite, the transmitted signal traverses the atmosphere along a nearly horizontal path. The refractive index of the atmosphere bends and retards the signal; by measuring the carrier phase of the received signal, the bending of the ray path can be inferred.
+The point along the ray path closest to the Earth’s surface is known as the tangent point. During a single occultation event — which typically lasts between one and three minutes — the tangent point scans nearly vertically through the atmosphere, from high altitudes (mesosphere/stratosphere) down into the troposphere. Rising occultations scan in the opposite direction.
+The primary observable is the excess phase, ie, the additional phase delay caused by the atmosphere beyond that expected from the satellite geometry alone. From the excess phase, the bending angle as a function of impact parameter is retrieved — this constitutes the fundamental level 1b product. Through an Abel transform (under the assumption of local spherical symmetry), refractivity profiles are derived. In the dry atmosphere (above approximately 5–8km), refractivity is directly related to temperature and pressure via the equation of state and the hydrostatic equation. In the moist lower troposphere, temperature and humidity are coupled in the refractivity, and additional information (eg, from NWP background fields) is required to separate the two contributions.
+Key characteristics of RO measurements
+RO measurements possess several properties that make them uniquely valuable for atmospheric sounding:
+High vertical resolution: up to 100m in the lower troposphere, increasing to 0.5–1.5km in the upper troposphere, stratosphere, and mesosphere. Note that in practice, the vertical resolution is driven by the smoothing and filtering applied to the data during the processing, not by theoretical limits of, eg, wave optics algorithms.
+Global coverage: occultation locations are distributed quasi-randomly over the globe, including remote ocean areas and polar regions that are poorly covered by conventional observations.
+All-weather capability: GNSS L-band signals (wavelengths of approximately 19cm and 24cm) are negligibly affected by clouds, precipitation, and aerosols, unlike infrared and microwave sounders.
+Self-calibration: the measurement is based on precise timing and frequency standards; it does not depend on radiometric calibration targets and is, therefore, inherently stable over time.
+SI traceability: carrier excess phase measurements and, to a lesser degree, bending angle uncertainties can be traced to the SI definition of the second through the GNSS atomic clocks, making RO data highly suitable for climate monitoring.
+Absence of satellite-to-satellite biases: measurements from different RO missions are, to first order, interchangeable, facilitating the construction of long, homogeneous climate data records.
+RO product levels
+EUMETSAT uses the following product levels for its RO data:
+| Level | Description
+|
+Level 0
+|
+Raw receiver data (carrier phase, SNR/amplitude, pseudorange)
+|
+Level 1a
+|
+Calibrated observables (excess phase, SNR, precise orbits & clocks)
+|
+Level 1b
+|
+Bending angle vs impact parameter
+|
+Level 2
+|
+Refractivity vs geometric/geopotential height; dry temperature, pressure (and 1D-Var: T, q, p) v geometric altitude
+|
+Level 3
+|
+Gridded climatologies
+Table 1: RO data processing levels, from raw observables to geophysical profiles.
+Note that some processing centres other than EUMETSAT apply slightly different conventions for their RO products, often including bending angle data as part of level 2 products (and dropping the level 1b product category). This user guide mostly covers the data produced by EUMETSAT directly, ie, level 1B (bending angle) data; the ROM SAF (who generates level 2 and level 3 data) maintains its own documentation on the ROM SAF website.
+An important aspect of this processing chain is that level 0 and level 1a products are inherently mission-specific: the conversion from raw receiver measurements to excess phase depends on the instrument design, GNSS constellations and frequencies tracked and tracking modes, and has an impact on the configuration of the Precise Orbit Determination (POD). However, from level 1b onwards the retrieval algorithms and their configuration are essentially mission-independent: the same bending angle inversion is applied regardless of the mission. As a result, level 1b and higher-level products from different missions are directly comparable and can be treated as a single consistent dataset for most applications.
+Missions and instruments
+EUMETSAT processes and disseminates radio occultation data from multiple missions, each contributing to the overall observing system. Table 2 provides a summary comparison valid at the time of writing. Note that the exact numbers of occultations per day, tracking frequencies, and other parameters may evolve over time as new satellites are launched, instruments are updated, and processing configurations are refined. Commercial data buys also change dynamically based on procurement contracts. Users are encouraged to refer to the mission-specific companion documents for the most up-to-date information; but the main points are discussed below.
+|
+Parameter
+|
+Metop (GRAS)
+|
+Metop-SG (GRAS-2)
+|
+Sentinel-6 (TriG)
+|
+Spire (Commercial)
+|
+PlanetIQ (Commercial)
+|
+Platform(s)
+|
+Metop-A, -B, -C
+|
+Metop-D
+|
+S-6A (Michael Freilich), S-6B
+|
+Lemur-2
+|
+GNOMES & YAM Longbow
+|
+Orbit altitude (km)
+|
+~817
+|
+~817
+|
+~1,336
+|
+~500–600
+|
+~500–600
+|
+Orbit inclination
+|
+09:30 local time
+sun-synchronous
+|
+09:30 local time
+sun-synchronous
+|
+66° inclination
+drifting
+|
+Various
+|
+Various
+|
+GNSS systems
+|
+GPS
+|
+GPS, Galileo, BeiDou
+|
+GPS, Galileo, GLONASS
+|
+GPS, Galileo, GLONASS, BeiDou
+|
+GPS, Galileo, GLONASS, BeiDou
+|
+Tracking frequencies
+|
+L1, L2
+|
+L1, L5
+|
+L1, L2 (GPS, GLONASS);
+L1, L5 (Galileo)
+|
+L1, L2, L5 and L7 depending on GNSS constellation
+|
+L1, L2, L5, L7 depending on GNSS constellation
+|
+Occultations per day
+|
+~650 per satellite
+|
+~1,400 per satellite
+|
+~800 per satellite
+|
+≥1,000 (EUM) & ~3,000 (NOAA)
+|
+~6,000 (NOAA)
+|
+Operational period
+|
+2006–present (Metop-A retired in 2021)
+|
+2026–2040s
+|
+2020–2030s
+|
+2021–present (contract-dependent)
+|
+2024–present (contract-dependent)
+|
+Instrument developer
+|
+BeyondGravity
+|
+BeyondGravity
+|
+NASA/JPL
+|
+Spire Global
+|
+PlanetIQ
+|
+Maximum tracking height (km)
+|
+~85 (neutral)
+~300 (ionosphere)
+|
+~120 (neutral)
+~600 (ionosphere)
+|
+~80 (neutral)
+|
+~120 (neutral)
+|
+~120 (neutral)
+Table 2: Summary of EUMETSAT RO missions and key instrument parameters. Values are approximate and subject to change.
+In general, EUMETSAT aims to process RO data from level 0 onwards. For commercial data, the approach, so far, has been to rely on excess carrier phases provided. In particular, for Spire data procured by EUMETSAT, we process excess phase data generated by Spire after having iterated on the POD quality provided by the Spire processing. For NOAA-procured data, EUMETSAT currently relies on UCAR-generated excess phase data. In the future, the processing will shift to proper level 0-based processing. For Spire data, this is envisaged to take place during 2026.
+Traditionally, EUMETSAT’s processing focuses on the neutral atmosphere. However, over recent years, interest in space weather applications of RO data has grown. As a result, EUMETSAT has started to generate ionospheric products from RO soundings for its EPS and EPS-SG missions, and, starting in 2026, also for Sentinel-6. Ionospheric observations are also available from the commercial sector, but EUMETSAT is currently not exploiting them. This might change in the future.
+Concerning local times, the Metop satellites from both the EPS and EPS-SG programmes are operated on sun-synchronous orbits, providing measurements around local times of 09:30. In contrast, the Sentinel-6 satellites are flying on medium-inclination orbits, providing measurements at drifting local times. The orbits of commercial missions vary, but, unfortunately, the majority of the data available from the commercial sector also originates from satellites on sun-synchronous orbits with local times around 10:00. Future updates to the respective constellations and orbit configurations of the commercial spacecraft may improve the local time distribution of RO measurements, but will depend on the capability of commercial providers.
+GRAS on Metop
+The GNSS Receiver for Atmospheric Sounding (GRAS) is the radio occultation instrument on the EUMETSAT Polar System (EPS) Metop satellites (Klaes et al. 2007). GRAS was developed by BeyondGravity (formerly RUAG Space AB, Sweden) under contract to ESA and EUMETSAT. It tracks GPS L1 and L2 signals using a zenith-pointing antenna (for precise orbit determination) and two occultation antennas pointing in the velocity and anti-velocity directions, enabling the observation of both rising and setting occultations.
+GRAS has been operational since Metop-A was launched in October 2006. Metop-B (launched 2012) and Metop-C (launched 2018) carry identical instruments (Metop-A was retired in 2021). Each satellite provides approximately 650 occultation profiles per day. Initial measurements were limited to about 80km altitude, but an update of its onboard software 2019 extends the tracking range up to approximately 300km, enabling the sounding of the ionosphere below the F-layer.
+GRAS-2 on Metop-SG
+The radio occultation instrument GRAS-2, for Metop-SG, builds on the GRAS heritage, but introduces significant enhancements, most notably multi-GNSS tracking capability and a different approach to the open-loop tracking of tropospheric measurements under low SNR conditions. In addition to GPS, the instrument is designed to track both Galileo and BeiDou signals using multiple dual-frequency signal combinations. The extended tracking range up to 600km altitude supports ionospheric sounding.
+The Metop-SG GRAS-2 instrument will fly on all the Metop-SG satellites (six satellites planned) in sun-synchronous orbit, providing continuity with the EPS GRAS mission from 2026 onwards.
+For detailed information on the Metop-SG GRAS-2 instrument, the multi-GNSS processing approach, the level 1b product format and test data, see the Metop-SG GRAS-2 L1b data guide.
+Sentinel-6 GNSS-RO
+Copernicus Sentinel-6 is primarily an ocean altimetry mission, but carries a GNSS Radio Occultation receiver (the TriG instrument, developed by NASA/JPL) as a secondary payload. The instrument uses three antennas: one zenith-pointing antenna for precise orbit determination and two limb-pointing antennas for the observation of occultations in the forward and aft directions. It tracks GPS, GLONASS and, since late 2025, also Galileo signals.
+The Sentinel-6 orbit (non-sun-synchronous, 66° inclination, ~1 336km altitude) complements the coverage provided by the sun-synchronous EPS and EPS-SG missions. Sentinel-6A (Michael Freilich) was launched in November 2020; Sentinel-6B in November 2025.
+Radio occultation data from Sentinel-6 are processed in two streams: near-real-time (NRT) processing is performed by NASA/JPL, while non-time-critical (NTC) processing is carried out by EUMETSAT using its operational RO processor.
+Commercial radio occultation data
+Since 2021, EUMETSAT has procured commercial radio occultation data — initially as a pilot programme and subsequently as an operational service — from Spire Global. Spire operates a constellation of Lemur-2 nanosatellites in low-Earth orbit, each equipped with a multi-GNSS receiver capable of tracking GPS, GLONASS, Galileo, and BeiDou signals.
+EUMETSAT receives both level 0 (raw measurement), as well as level 1a (excess phase) data, from Spire in near-real time, processes it through its operational RO processor (the same core algorithms used for GRAS and Sentinel-6), and disseminates the resulting level 1b bending-angle products. This approach ensures consistency in processing and quality monitoring across all RO data sources handled by EUMETSAT.
+In addition, EUMETSAT redistributes NOAA-procured commercial RO data (from both Spire and PlanetIQ) that has been processed by EUMETSAT, further increasing the volume of consistently processed RO data available to the European user community.
+Data processing
+The processing of raw Global Navigation Satellite System (GNSS) Radio Occultation (RO) observations to geophysical products, like vertical bending angle profiles, requires a number of steps. In the first one, the raw level 0 data is unpacked and physical observables are reconstructed from the raw data.
+Next, measurements from the zenith antenna of the instrument are used to determine the precise position, velocity, and clock bias of the spacecraft and its GNSS receiver, using external auxiliary data (the precise positions, velocities, and clock biases of the GNSS satellites involved in the observations) in a process known as Precise Orbit Determination (POD).
+This precise orbit and clock information is then combined with the reconstructed level 0 data to form excess carrier phase observations: carrier phase measurements corrected for clock biases of both transmitter and receiver, with the navigation bit modulation and the effect of the relative motion of the satellites being removed from the measurements. The resulting level 1a (excess carrier phase) data, thus, represents the effect of the neutral atmosphere and ionosphere on the propagation of the RO signals trough the Earth’s atmosphere.
+In the following level 1b processing, the excess phase data is combined with the amplitude (or SNR) measurements, along with precise orbit and clock data to calculate vertical profiles of bending angles versus impact parameter. At EUMETSAT, the level 1b processing is based on a fast version of the phase transform (or phase matching) wave optics algorithm and applied to the entire altitude range, avoiding discontinuities in the retrieved bending angle data or their uncertainty characteristics due to stitching together different parts of the profiles generated by different algorithms.
+Level 1b data is thentransferred to the ROM SAF, who generate level 2 products, such as refractivity, temperature, and humidity profiles.
+Level 0 to level 1a processing
+The transformation of raw RO observations into excess phase constitutes the fundamental level 1a processing step, and forms the basis for all subsequent atmospheric retrievals. Raw RO measurements consist primarily of carrier phase and signal amplitude (or signal-to-noise ratio, SNR) observations acquired by a low-Earth orbit (LEO) receiver tracking GNSS transmitters during an occultation event. The range-related observables (pseudorange and carrier phase measurements) are contaminated by geometric, instrumental, and propagation-related effects, including GNSS satellite and receiver clock errors, and atmospheric delays, which provide the desired information about the Earth’s atmosphere. ‘Excess carrier phase’ refers to carrier phase measurements after all contributions, apart from those related to the neutral atmosphere and ionosphere, have been removed, or corrected for.
+A prerequisite for deriving physically meaningful excess phase is the availability of highly-accurate satellite positions, velocities, and clock estimates obtained through Precise Orbit Determination (POD). In modern RO processing systems, POD is performed consistently with the occultation data processing, providing time-resolved ephemerides and clock corrections for the LEO receiver. The processing further requires similar estimates for the positions and clock errors of the transmitting GNSS satellites provided by the Radio occultation Support Network (RSN), a service provided to EUMETSAT by the Spanish company GMV. Combining these data ensures accurate geometric range computation and enables the separation of atmospheric excess phase from the total measured phase. Importantly, POD also estimates receiver clock behaviour, which is essential in the further processing of the RO data (see below). A validation of both POD results and the data processing implemented at EUMETSAT at the excess phase level has been carried out by Innerkofler et al. (2020) and Innerkofler et al. (2023);
+The raw carrier phase measurements undergo several preprocessing steps before excess phase can be computed. One critical operation is the removal of the navigation data modulation. GNSS signals are modulated by a binary navigation message that introduces π-phase discontinuities into the carrier phase time series. These phase jumps must be corrected — either through real-time demodulation in closed-loop tracking or, more commonly for open-loop and raw sampling modes, via post-processing using external navigation bit information (also provided by the RSN) or phase-jump detection algorithms (Sokolovskiy et al. 2009). Failure to properly demodulate the navigation message leads to artificial phase discontinuities that directly corrupt the excess phase retrieval.
+A central challenge in RO processing is the removal of receiver and transmitter clock errors from the phase observations. Several differencing strategies are used, depending on the stability of the receiver clock. In the so-called zero-differencing approach (Beyerle 2005), clock biases estimated from POD are directly applied, allowing the excess phase to be computed with minimal additional noise. This method is feasible for missions equipped with ultra-stable oscillators (eg, Metop, Metop-SG, or Sentinel-6). For missions with less stable clocks, single differencing is typically used, where the occultation link is differenced with a simultaneous observation of a reference GNSS satellite to eliminate receiver clock errors. Note that in the past, double-differencing provided a way to remove clock errors from the GNSS transmitters, as well without a need for clock errors estimated by the GNSS POD; such methods are, however, not used in EUMETSAT’s data processing.
+Following this preprocessing, the excess phase is finally computed by subtracting the modelled geometric range and clock contributions from the measured carrier phase. The resulting quantity represents the phase delay induced by the neutral atmosphere (and ionosphere, prior to correction) along the ray path. This excess phase is the key geophysical observable in RO and serves as the input for subsequent retrieval steps, including bending angle, refractivity, and atmospheric state variables, such as temperature and humidity.
+The overall processing chain from raw GNSS observations to excess phase has been described in detail in several foundational papers, in particular Kursinski et al. (1997) and Hajj et al. (2002), with further refinemenents, such as zero-differencing described by Beyerle (2005), and the handling of open loop measurements, including their navigation bit modulation by Sokolovskiy et al. (2009). These works highlight that the accuracy of the excess phase product is critically dependent on precise orbit and clock knowledge, robust handling of receiver clock errors through appropriate differencing, and correct demodulation of the GNSS navigation message, all of which are essential for achieving the high precision required for data assimilation and climate-quality RO observations.
+Level 1a to level 1b processing
+The level 1b processing of RO data consists of the calculation of vertical bending angle profiles as function of impact parameter from excess phase observations. This step maps the phase delay, which is naturally observed as a function of time, into a representation of atmospheric refraction along ray paths that is suitable for subsequent inversion. In the processing chain implemented by EUMETSAT, this mapping is performed with a computationally efficient implementation of Phase Matching (Jensen et al. 2004), sometimes referred to as Phase Transform. The underlying method is a generalisation of the wave-optical framework introduced by Jensen et al. (2003) as Full Spectrum Inversion and related Fourier-based formulations (see, eg, Gorbunov et al. 2004), which were developed to retrieve bending angles robustly in the presence of multi-path propagation, due to strong vertical lower-tropospheric refractivity gradients. Note that the need for wave-optics retrievals is well established in the RO literature.
+In EUMETSAT’s implementation, the Phase Transform is evaluated in a fast form based on a Taylor expansion of the occultation geometry about a circular reference orbit (Gorbunov and Lauritsen 2004). We regard this as a computationally-efficient implementation of the phase transform itself, but not as a distinctly different algorithm. For this reason, we refer to it as Fast Phase Transform (FPT) rather than as ‘CT2’, as in the original paper. In fact, Gorbunov and Lauritsen (2004) demonstrated that the Phase Transform is the mathematically equivalent to the solution of the Canonical Transformation (or CT) approach introduced independently by Gorbunov (2002), though in a more general coordinate system. We note, however, the important physical interpretation of the Phase Transform as a geometrical coordinate transform using the canonical-transform framework known from classical mechanics and optics, applied to radio occultation signal processing.
+In contrast to other retrieval setups, the EUMETSAT Fast Phase Transform is applied consistently over the full altitude range of the occultation in the neutral atmosphere. Thus, a single wave-optical framework is used to retrieve bending angles at all altitudes, rather than combining geometrical-optics bending angles in the upper with wave-optical bending angles in the lower atmosphere. Avoiding such stitching removes the need to define a transition region between retrieval regimes, and avoids possible inconsistencies introduced by merging products derived under different assumptions and exhibiting different uncertainty characteristics. This uniform treatment is particularly desirable when the retrieved bending angles are to be accompanied by internally consistent uncertainty estimates.
+Thanks to the availability of dual-frequency GNSS measurements, the ionospheric contribution can be reduced by forming an ionosphere-free linear combination of the L1 and L2 (or L5) observables. In standard RO processing, this correction is commonly applied at the bending-angle level by combining L1 and L2 bending angles at common impact parameter, following Vorob’ev and Krasil’nikova (1994).
+A practically important step is the application of cutoffs to, both, the raw excess carrier phase before carrying out the wave optics retrieval of bending angles, and of the retrieved bending angle profiles after the wave optics retrieval in order to remove measurements that are primarily dominated by noise only. Such truncation is necessary for robust processing, especially in the deep lower troposphere where signal tracking becomes increasingly difficult and where the wave field may be strongly attenuated, defocused, or affected by severe multipath. At the same time, these cutoffs are not neutral with respect to retrieval quality. They are known to influence both the bias and the random uncertainty of bending angles in the lower troposphere. In particular, Sokolovskiy et al. (2010) demonstrated that truncation height and related filtering choices affect the uncertainty characteristics of RO inversions in the lower troposphere and can contribute to systematic retrieval differences in this region.
+Finally, bending angle retrievals are smoothed during the various steps of the level 1b processing, and apart from a high (~25m) vertical resolution, a thinned variant of the retrieved bending angle profile is calculated, which receives additional smoothing. The details of the filtering and smoothing of bending angles (and effects of variations in the latter on the impact in one NWP system) are discussed in detail in Bowler and Marquardt (2026).
+The resulting level 1b product, therefore, consists of an ionosphere-corrected bending angle profile as a function of impact parameter, retrieved with a Fast Phase Transform method over the full altitude range, and subject to quality-control truncation designed to suppress noise-dominated observations. Both a high-resolution, as well as a thinned bending angle profile, are provided. Since lower-tropospheric performance depends sensitively on signal tracking, transform settings, and cutoff choices, this part of the processing remains an area of active research. Continued algorithm development is, therefore, expected, particularly with respect to optimising noise rejection, minimising lower-tropospheric bias, and maintaining a consistent uncertainty characterisation throughout the profile.
+Level 2 and level 3 processing (ROM SAF)
+The Radio Occultation Meteorology Satellite Application Facility (ROM SAF) is an operational EUMETSAT facility that processes RO measurements into higher-level atmospheric data products. In particular, the ROM SAF retrieves vertically-resolved information on refractivity, temperature, pressure, and humidity, both in near-real time for NWP applications, and as consistently reprocessed climate datasets for long-term monitoring.
+A key activity of ROM SAF is the generation of level 2 and level 3 products from RO observations. Level 2 products consist of geophysical profiles for individual occultations, including refractivity and derived temperature and humidity profiles obtained through physical inversion and 1D-Var retrieval techniques. In contrast, level 3 products are aggregated, gridded datasets — typically global monthly means — derived from large ensembles of level 2 profiles. These products form Climate Data Records (CDRs) and Interim CDRs (ICDRs), supporting the analysis of long-term atmospheric variability and trends.
+The scientific basis for these processing steps is fully documented in Algorithm Theoretical Basis Documents (ATBDs) hosted directly on the ROM SAF website. These include dedicated ATBDs for level 2 retrievals (eg, refractivity and 1D-Var temperature/humidity products) and for level 3 gridded climate datasets, describing in detail the inversion methods, quality control, averaging procedures, and uncertainty characterisation. The full set of ATBDs and related Product User Manuals is available via the ROM SAF documentation portal.
+In addition to the data products and documentation, the ROM SAF provides the Radio Occultation Processing Package (ROPP; Culverwell et al. 2015), an open software suite widely used in the NWP and RO research community. ROPP enables users to process RO measurements, perform forward modelling and quality control, and integrate RO observations into data assimilation systems. Information and access to the software are available on the ROM SAF’s ROPP webpages.
+Processing differences across missions
+The processing chain divides naturally into a mission-specific lower half and a mission-independent upper half. Level 0 processing — raw data unpacking, navigation bit removal, and signal preprocessing — is necessarily instrument-specific. Precise Orbit Determination is algorithmically the same across all missions, but requires mission-specific configuration: antenna phase-centre offsets, spacecraft geometry, and receiver clock characteristics all differ between platforms. The same applies to the excess phase computation. From level 1b onwards, the Fast Phase Transform retrieval, ionospheric correction, smoothing, and quality-control truncation are applied identically, and with the same configuration, regardless of mission. An exception are quality control parameters, or thresholds, that might vary between missions.
+Table 3 summarises where the principal mission-specific differences arise.
+|
+Aspect
+|
+Metop (GRAS)
+|
+Metop-SG (GRAS-2)
+|
+Sentinel-6
+|
+Spire (Commercial)
+|
+PlanetIQ (Commercial)
+|
+Input data level
+|
+Level 0
+|
+Level 0
+|
+Level 0
+|
+Level 1a (excess phases)
+|
+Level 1a (excess phases)
+|
+LEO POD orbit/clock products
+|
+NAPEOS
+|
+Bernese
+|
+Bernese
+|
+Spire/UCAR
+|
+PlanetIQ
+|
+GNSS orbit/clock products
+|
+RSN
+|
+RSN
+|
+RSN
+|
+Spire
+|
+PlanetIQ
+|
+Processor name
+|
+PPF
+|
+Yaros
+|
+Yaros
+|
+Yaros
+|
+Yaros
+Table 3: Principal processing differences across missions.
+Products
+Product timeliness streams
+RO products from EUMETSAT and the ROM SAF are organised into several timeliness streams, each reflecting a different trade-off between latency, algorithmic maturity, and homogeneity. Understanding these streams is essential for selecting the right product for a given application.
+NRT (near-real-time) products are generated as quickly as possible after measurement, within a few hours, and are intended primarily for ingestion at NWP centres. Speed takes priority: processing algorithms are fixed at the current operational version and are not reprocessed when upgrades occur. NRT products are disseminated over EUMETCast and the WMO Global Telecommunication System (GTS).
+NTC (non-time-critical) and Offline products are generated with a delay of days to weeks, allowing the use of more accurate ancillary data (eg, precise orbits and high-quality NWP analyses) and the application of updated algorithms. These products are suitable for reanalysis, model validation, and scientific research. The distinction between NTC and Offline is largely one of latency and institutional convention, rather than algorithmic difference.
+CDR (climate data record) products are generated in a dedicated reprocessing campaign using a single, fixed version of the processing software applied consistently across the entire time series. This homogeneity makes CDRs appropriate for climate trend detection and long-term monitoring. CDRs have a fixed end date and are superseded by later reprocessing campaigns.
+ICDR (interim climate data record) products extend a CDR forward in time using the same algorithms, providing a continuously updated homogeneous record between reprocessing campaigns. ICDRs bridge the gap between the end of a CDR and the start of the next full reprocessing.
+A summary on the various timeliness target for RO data is given in Table 4.
+|
+Timeliness class
+|
+Description
+|
+Target delivery
+|
+Missions
+|
+NRT
+|
+Near-real-time
+|
+< 2–3 hours after sensing
+|
+Commercial, EPS, EPS-SG, Sentinel-6 (JPL)
+|
+NTC
+|
+Non-time-critical
+|
+~3 weeks
+|
+EPS, EPS-SG, Sentinel-6 (EUM)
+|
+Offline
+|
+Offline (ROM SAF)
+|
+~30 days
+|
+EPS (ROM SAF)
+|
+CDR / ICDR
+|
+Climate data records
+|
+Reprocessed
+|
+EPS (EUMETSAT, ROM SAF)
+Table 4: Target timeliness of EUMETSAT RO products.
+NRT products
+Near-real-time radio occultation data in the EUMETSAT processing chain are organised into two main product levels.
+Level 1b data are the primary output of EUMETSAT processing. They contain the full set of calibrated measurements for each occultation, including excess phase and amplitude profiles, orbit data, and associated metadata. Level 1b data are the archival reference product and form the input to all downstream processing. Near-real-time BUFR products for operational dissemination — in particular for ingestion at NWP centres — are also generated directly from the level 1b data by EUMETSAT.
+Level 2 data are generated by the ROM SAF from the EUMETSAT level 1b input. These products contain retrieved geophysical quantities, starting with bending angles and refractivity (level 2a), and optionally extending to atmospheric profiles of temperature, humidity, and pressure (levels 2b and 2c), formatted in the ROPP netCDF format described in the following section. The ROM SAF also generates BUFR products from their level 2 output; these include a copy of the underlying bending angle data as produced by EUMETSAT, alongside the ROM SAF retrievals. Looking ahead, future level 2 products may include additional derived parameters, such as planetary boundary layer or tropopause heights.
+Note: the ROM SAF also produces level 3 (gridded) data products; however, these come with longer latencies and are outside the scope of this user guide.
+Level 1b products
+Across all supported missions, EUMETSAT uses a common level 1b granule structure. Each granule corresponds to a single radio occultation event and is technically a netCDF file — the smallest meaningful data unit in the radio occultation context, containing the bending angle profile and the lower-level data (level 1a) from which it was derived: excess-phase time series, signal-to-noise ratios, and precise orbits and clocks for both the LEO and GNSS satellites. What varies between missions is not the granule format itself, but how granules are packaged for near-real-time dissemination and archival.
+For Metop-SG and commercial RO data, granules are disseminated in NRT as individual files without any wrapping. For archival, they are packaged using the Submission Information Package (SIP) structure defined by the OAIS reference model (ISO 14721:2025): a tar or zip archive containing the granule files alongside XML or plain-text metadata. Commercial RO granules are additionally aggregated into hourly batches before archiving. Sentinel-6 data use the SAFE format (Standard Archive Format for Europe), an ESA packaging convention also based on OAIS, using zip archives with XML metadata (SAFE specification).
+Metop products follow a different convention that predates both the OAIS-derived standards and the netCDF format itself. Multiple granule files are concatenated into a single binary bundle accompanied by an ASCII header carrying product metadata; this is a native, EPS-specific legacy format defined as part of the original EPS ground segment design. These wrapped bundles are what is disseminated in NRT, as well as what is stored in the archive. Individual netCDF granules can be extracted from such files using the epsar tool, which operates similarly to tar.
+Table 5 summarises the granularity and packaging conventions by mission.
+|
+Mission
+|
+NRT dissemination
+|
+Archive granularity
+|
+Archive packaging
+|
+EPS (GRAS)
+|
+~15–20 min bundles
+|
+~15–20 min bundles
+|
+EPS (native/legacy)
+|
+EPS-SG (GRAS-2)
+|
+Single granule (unwrapped)
+|
+Single granule
+|
+SIP (OAIS)
+|
+Sentinel-6
+|
+Single granule (unwrapped)
+|
+Single granule
+|
+SAFE (ESA/OAIS)
+|
+Commercial
+|
+Single granule (unwrapped)
+|
+Hourly bundles
+|
+SIP (OAIS)
+Table 5: Level 1b product granularity and packaging conventions by mission.
+In addition to the netCDF-based granule files described above, EUMETSAT disseminates NRT products in WMO BUFR format (FM-94) for all EUMETSAT-processed missions. This is consistent across EPS, EPS-SG, and commercial RO missions, and represents the primary data format for operational meteorological applications, such as NWP assimilation. BUFR products are disseminated only and are not archived; users requiring long-term data records should use the netCDF granule archive. The BUFR format and its content are discussed in detail in Data formats.
+Level 2 products (SAF)
+The ROM SAF is a decentralised processing centre under EUMETSAT, responsible for generating level 2 and level 3 atmospheric profile products from RO data. Using EUMETSAT’s level 1b bending angle profiles as input, the ROM SAF applies its own retrieval algorithms to produce a hierarchy of geophysical products. A full description of all products and their formats is given in the ROM SAF Product User Manual.
+ROM SAF products are organised into four levels:
+Level 1b: in NRT processing, the ROM SAF bending angles are identical to those produced by EUMETSAT and are included in the ROM SAF level 2 products for user convenience. In offline, CDR, and ICDR processing, the ROM SAF applies its own independent bending angle processing baseline.
+Level 2a: refractivity and dry temperature profiles, derived by Abel inversion of the bending angles under the assumption of a dry atmosphere.
+Level 2b/2c: temperature, specific humidity, pressure, surface pressure, and tropopause height, derived by 1D-Var retrieval using ECMWF background fields.
+Level 3: globally gridded monthly-mean climatologies, produced from level 1b and level 2 profile data, intended for climate monitoring and research. These are described in a separate manual.
+The ROM SAF delivers products across all four timeliness streams described in Product timeliness streams: NRT (within ~3 hours for Metop, within ~125–150 minutes for Metop-SG), Offline/NTC, CDR, and ICDR. CDRs are currently available for data from the Metop, COSMIC, GRACE, and CHAMP missions. NRT and ICDR products are Metop-based; NTC products cover Sentinel-6. NRT products are distributed in both BUFR (via GTS and EUMETCast) and netCDF.
+Data formats
+Radio occultation data are distributed in three main formats, each suited to different user communities and application areas.
+The most important format for operational and near-real-time meteorological applications is the WMO BUFR format (FM-94), which is the standard for global exchange of observational data over the GTS and, in the future, WIS2. BUFR is the format of choice for NWP centres ingesting RO data in real time.
+The EUMETSAT level 1b format is a netCDF-based format that serves as the primary format for RO data at EUMETSAT. It is a rich format containing the full set of measurements (including level 1a) and metadata associated with each occultation, and is the format in which data are stored in the long-term archives.
+The ROPP format, developed and maintained by the ROM SAF, is an intermediate netCDF-based format designed to be practical for climate and other scientific applications. In terms of data content, the ROPP and BUFR formats are equivalent — both carry the key level 1b data (bending angle profiles) and (optionally) level 2 products, such as refractivity and retrieved atmospheric profiles, but they differ in their binary representation and in the software ecosystem used to handle them.
+Each of these formats is described in more detail in the sections below.
+BUFR
+The WMO Binary Universal Form for the Representation of meteorological data (BUFR) is a binary code, see more details in our Formats guide.
+The specific BUFR template used for radio occultation (RO) data was developed to meet the requirements of near-real-time dissemination over the WMO Global Telecommunication System (GTS). The template encodes the key RO data products — bending angle profiles as a function of impact parameter, together with derived refractivity, pressure, temperature, and humidity profiles — along with orbit geometry, satellite identifiers, and quality information. The definitive specification of the RO BUFR template is the ROM SAF document WMO FM94 (BUFR) Specification for Radio Occultation Data.
+For reading and writing BUFR files in general, the recommended software library is ECMWF’s ecCodes package. ecCodes provides an application programming interface and a set of tools for decoding and encoding messages in WMO FM-94 BUFR editions 3 and 4, as well as WMO FM-92 GRIB and WMO GTS abbreviated headers, with command-line tools and C, Fortran 90, and Python interfaces all provided. Full documentation and downloads are available from the ecCodes home page. In addition, the ROM SAF’s Radio Occultation Processing Package (ROPP) includes dedicated tools — notably ropp2bufr and bufr2ropp — for encoding and decoding RO BUFR files to and from the ROM SAF’s netCDF-based ROPP format internal netCDF format, making it straightforward to integrate BUFR-format RO data into processing and assimilation workflows. ROPP is available from ROM SAF’s ROPP webpages.
+EUMETSAT level 1b netCDF granules
+The EUMETSAT level 1b granule format is a netCDF4 file organised into a hierarchy of named groups, each containing variables relevant to a particular aspect of the occultation. This structure keeps the different layers of the product — metadata, , orbit data, measurements, and quality information — cleanly separated, whilst allowing the full content of a single occultation to be held in one self-describing file. The group structure is common across all missions processed by EUMETSAT; what varies between missions are the specific variables present and their attributes, which are documented in the mission-specific annexes.
+Global attributes and /status
+The global attributes of each netCDF file, as well as the /status group and its subgroups, contain file-level metadata describing the provenance and processing context of the granule. This includes the processor version, processing time, mission identifier, and references to the auxiliary data (such as GNSS orbit and clock products) used during processing. It does not contain geophysical measurements.
+/data/radio_occultation
+The /data/radio_occultation group holds occultation-level metadata: scalar or low-dimensional quantities characterising the occultation event as a whole. This includes the occultation start and stop times, the nominal geographic coordinates of the tangent point, the satellite identifiers for the LEO receiver and the occulting GNSS transmitter, and related geometric quantities, such as the radius and centre of curvature.
+/data/receiver and /data/transmitter
+The /data/receiver and /data/transmitter groups contain precise ephemeris data for the LEO receiver satellite and the occulting GNSS transmitter, respectively. These include position, velocity, and clock bias time series at low resolution epochs, as obtained from the Precise Orbit Determination processing. This information is included in the granule to allow users to reconstruct the observation geometry, and to validate or reprocess the excess phase independently.
+/data/level1a
+The /data/level1a group contains the calibrated observables from which the level 1b product is derived. These are time-series quantities sampled at the instrument measurement rate. They include the excess carrier phase, signal amplitude or signal-to-noise ratio (SNR), and the precise positions of all satellites (or their antenna phase centres) interpolated to measurement epochs.
+/data/level1b
+The /data/level1b group contains the primary geophysical product: the retrieved bending angle profile as a function of impact parameter. Both a full-resolution profile and a smoothed, thinned variant are included. This is the data group of primary interest for NWP assimilation and atmospheric research applications.
+/quality
+A dedicated quality control group contains flags based on diagnostic quantities produced during the level 1b retrieval. These indicate whether individual profile levels or the occultation as a whole have passed or failed quality screening; the numerical values of the diagnostics themselves are contained in the respective data groups. The detailed flag definitions and thresholds are described in the mission-specific annexes.
+ROM SAF level 2 netCDF (ROPP)
+The ROM SAF distributes its level 2 profile products in a netCDF-based format defined by the ROPP software package. In terms of data content, the ROPP format is closely equivalent to BUFR products: both carry bending angle profiles (level 1b), refractivity and dry temperature (level 2A), and, optionally, the 1D-Var retrievals of temperature, humidity, and pressure (level 2B/2C). The difference lies in the binary representation and the software ecosystem: BUFR is the format of choice for operational NWP assimilation, while the ROPP netCDF format is designed for scientific users who prefer a self-describing, human-readable structure, and direct integration with standard netCDF tools.
+Conversion between the two formats is straightforward using tools included in the ROPP package itself: ropp2bufr encodes ROPP netCDF files into BUFR, and bufr2ropp performs the reverse. ROPP also provides ropp_io utilities for converting level 1b products from both EUMETSAT and other RO data providers directly into the ROPP format, making it a natural entry point for users who wish to work with EUMETSAT data in the ROPP ecosystem without starting from BUFR.
+The full documentation of the ROPP format, including variable definitions and file structure, is available from ROM SAF’s ROPP webpages.
+Additional products
+In addition to near real-time products, EUMETSAT also produces three additional data types that might be of interest to some parts of the user community:
+Measurement data from the zenith antenna of the respective satellite, as used in Precise Orbit Determination processing at EUMETSAT.
+Precise LEO Orbit and clock solutions obtained by the Precise Orbit Determination. In most scenarios, new orbit estimates are is typically obtained every 15 to 20 minutes, resulting in frequent update of these products.
+Navigation Bit data used for removing the data modulation on top of RO carrier phase data. These data are obtained from a global network of GNSS ground station data. The actual contents of these data currently differ by mission, only covering the signals that are tracked by the respective receivers. In the future, they might be combined into a single, multi-mission data set covering all RO missions.
+Note: all these data files are typically available in hourly files, or, in the case of the POD solutions, over longer periods but are updated every 15–20 minutes. They are not disseminated in near-real time, but can be obtained from the Data centre or Data Store.
+Zenith Antenna (POD) data
+Zenith antenna measurements are recorded in the IGS standard RINEX (Receiver Independent Exchange Format) format. RINEX is an open, receiver-agnostic ASCII format originally developed by the Astronomical Institute of the University of Berne, and now maintained by the International GNSS Service (IGS). It defines a standardised way of storing raw GNSS observations — carrier phase, pseudorange, Doppler, and signal-to-noise ratio measurements — along with the associated metadata describing the receiver, antenna, and observation epochs. Because it is independent of any particular manufacturer or receiver type, RINEX has become the de facto interchange format for GNSS measurement data in geodesy and precise positioning. The formal specification for RINEX 3 is published by the IGS.
+EUMETSAT produces RINEX files covering the zenith antenna observations with hourly file coverage. These files are available from EUMETSAT’s archives, but are not disseminated in near-real time. Details specific to each mission — including file naming conventions — are covered in the mission-specific annexes.
+Precise LEO orbit solutions
+Precise orbit and clock solutions for the LEO satellites are available in SP3 (Standard Product 3) format, the IGS standard for precise GNSS satellite and receiver ephemeris exchange. The SP3-d format specification is published by the IGS.
+Each SP3 file covers a period of between six and 24 hours, potentially including a short prediction interval extending into the future. The files are regenerated frequently — typically every 15 to 20 minutes — as updated orbit and clock estimates become available from the POD processing. This gives these products a higher update frequency than the other additional products EUMETSAT provides, while each individual file spans a considerably longer arc. As with the other additional products, precise orbit solutions are not disseminated in near-real time but are available from EUMETSAT’s archives.
+Navigation bit data
+GNSS carrer phase measurements are modulated with navigation data broadcast by each satellite. This data modulation must be removed before the carrier phase can be used for radio occultation retrieval, especially for open-loop measurements. EUMETSAT, through the RSN, collects navigation bit data from a global network of GNSS ground stations and provides these to users as hourly files, available from EUMETSAT’s archives, in the same manner as the other additional products described above. They are not disseminated in near-real time.
+The navigation bit data are provided in a netCDF-based format. Detailed format specifications, including variable definitions and file naming conventions, are given in the mission-specific annexes.
+It should be noted that at present each mission’s navigation bit product covers only the GNSS signals tracked by that mission’s receiver; signals not observed by the respective instrument are not included. This may change in the future, where a single combined navigation bit dataset covering all GNSS signals processed by EUMETSAT would be maintained and shared across missions.
+Contribution of RO to the Global Observing System
+RO observations, thanks to their unique characteristics, provide a distinctive contribution to the global atmospheric observing system. Their primary value emerges in combination with other observing techniques, whose complementary strengths in horizontal coverage, compositional sensitivity, and in situ accuracy, enable a more complete characterisation of the atmospheric state.
+Radiosondes remain the principal in situ observing system for upper-air thermodynamic and kinematic profiling. They provide high-vertical-resolution measurements of temperature, humidity, and wind, with minimal dependence on forward modelling. However, their spatial sampling is uneven and their long-term consistency is affected by instrument changes and procedural variability (see, eg, Sherwood et al. 2008; or Seidel et al. 2012). RO observations complement radiosondes by providing globally homogeneous, bias-stable measurements that can serve as a transfer standard for homogenisation and climate monitoring (Steiner et al. 2020). Radiosondes, in turn, remain essential for constraining lower-tropospheric humidity and for process-level validation, particularly in regimes where RO retrievals are sensitive to temperature–humidity separation.
+Infrared hyperspectral sounders, such as the Infrared Atmospheric Sounding Interferometer (IASI), provide dense global coverage and rich spectral information, enabling retrievals of temperature, humidity, and atmospheric composition, and are extensively used in NWP (Clerbaux et al. 2009; Hilton et al. 2009). Their vertical resolution is limited by broad weighting functions, and their sensitivity is strongly degraded in cloudy conditions. RO observations provide cloud-independent constraints with high vertical resolution, particularly in the upper troposphere–lower stratosphere (UTLS), and are widely used to anchor bias correction in radiance assimilation systems (Healy and Thépaut 2006; Bauer et al. 2014). Conversely, IR sounders provide horizontal continuity and compositional information that are not accessible from RO, making the two observing systems strongly synergistic.
+Microwave sounders provide all-weather observations with near-global coverage and are central to operational NWP systems. Their vertical sensitivity is limited by broad weighting functions, resulting in relatively coarse vertical resolution. RO observations complement microwave radiances by providing vertically resolved, bias-stable information that improves the representation of atmospheric structure and helps constrain radiance biases (Bauer et al. 2014). Microwave sounders, in turn, provide dense sampling that ensures dynamical consistency in data assimilation systems, particularly in cloudy regions where IR observations are unavailable.
+Recent developments in RO observing systems, including the deployment of second-generation constellations, such as COSMIC-2, have significantly increased the number of high-quality profiles, particularly in the tropics, enhancing the impact of RO in both NWP and climate applications (Steiner et al. 2020). Metop-SG further integrates RO into the core observing system, reinforcing its role as a climate benchmark.
+An important recent evolution is the emergence of commercial RO data providers, which have introduced large volumes of additional observations through commercial small-satellite constellations (eg, Spire, PlanetIQ). These data have demonstrated positive impact in NWP when appropriately quality-controlled and assimilated (eg, private-sector data denial and observing system experiments reported by operational centres). The availability of commercial RO data increases sampling density and can partially mitigate the sparsity of traditional RO missions. However, it also introduces new challenges related to licensing, data access, consistency, transparency of processing, and long-term stability, which are critical considerations for both NWP and climate applications. Ensuring consistent processing and quality control measures between commercial and publicly-funded RO observations is, therefore, an active area of research and coordination within the community.
+Overall, the complementarity between RO and other observing systems is most effectively realised within data assimilation frameworks, where their differing error characteristics, vertical sensitivities, and sampling properties can be optimally combined (Bauer et al. 2015). RO plays a distinctive role as a vertically resolved, bias-stable reference that constrains the broader observing system, improving both numerical weather prediction and climate monitoring. Its continued integration with radiance-based and active remote sensing observations, including emerging commercial data streams, is central to the evolution of the global observing system.
+The Radio Occultation Modeling Experiment (ROMEX)
+The Radio Occultation Modeling EXperiment (ROMEX), coordinated by the International Radio Occultation Working Group (IROWG), is a multi-centre initiative designed to quantify the impact of increased GNSS radio occultation (RO) observations on numerical weather prediction (NWP) (Anthes et al. 2024). In contrast to earlier observing system simulation experiments (Harnisch et al. 2013; Privé et al. 2022), ROMEX is based on the assimilation of real observations from multiple RO missions, including both publicly available and commercial datasets, enabling a realistic assessment of observational impact within operational data assimilation frameworks.
+A central feature of ROMEX is the use of substantially enhanced RO data volumes, reaching approximately 30,000–35,000 profiles per day, compared to typical operational usage of around 8,000–12,000 profiles per day at the time the experiment was started. The experimental design involves parallel assimilation experiments, comparing a control configuration with operational data streams against configurations that incorporate the expanded RO dataset. This approach allows systematic evaluation of the incremental impact of increased RO sampling across multiple forecasting systems.
+Early results from ROMEX consistently demonstrate that increasing the number of RO observations leads to measurable improvements in forecast skill, particularly for temperature, wind, and humidity fields, with no clear evidence of saturation at currently tested data volumes (eg, Bowler and Lewis 2025; Zhang et al. 2025). These findings have had direct operational implications: they informed decisions by NOAA to expand their procurement of commercial RO data in September 2025, resulting in an increase to approximately 20,000 daily occultations being now being publicly available to NWP and research. This milestone effectively meets the long-standing IROWG recommendation for enhanced global RO sampling density, marking a significant step toward a more fully optimised RO observing system.
+Related resources
+","vuid":"798002f3-0ef9-45c9-bdfb-03c4670bd666","versionNumber":1,"isVisibleInListView":true,"summary":"Information on radio occultation measurement principles and products.","slug":"radio-occultation-l1-data-guide","date":"2026-04-28","version":"V1","doNotIndex":false,"solrIgnore":false,"url":null,"external":false}}],"meta":{"pagination":{"page":1,"pageSize":25,"pageCount":1,"total":1}}}

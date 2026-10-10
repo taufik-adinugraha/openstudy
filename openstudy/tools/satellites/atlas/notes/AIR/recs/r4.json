@@ -1,0 +1,422 @@
+{"instruments": [
+{
+  "id": "tanager-spectrometer",
+  "acronym": "Tanager",
+  "name": "Tanager-1 hyperspectral imaging spectrometer",
+  "satellites": ["tanager-1"],
+  "type": "hyperspectral imager (imaging spectrometer)",
+  "measures": "Sunlight reflected by the ground and the air above it, split into hundreds of narrow colours from visible to shortwave infrared, so that methane and carbon dioxide plumes show up by the light they absorb.",
+  "spectrum": {
+    "kind": "optical and infrared",
+    "bands": 426,
+    "range": [400, 2500],
+    "unit": "nm",
+    "radar_band": null, "centre_frequency": null, "frequency_unit": null,
+    "wavelength": null, "wavelength_unit": null,
+    "text": "about 426 bands, about 5 nm apart, from 400 to 2500 nm (visible to shortwave infrared)",
+    "src": [0, 1]
+  },
+  "ground_detail": {
+    "best": 30,
+    "typical": 30,
+    "unit": "m",
+    "text": "30 m",
+    "src": [0, 1]
+  },
+  "swath": {"km": 18.6, "text": "18.6 to 24.2 km, depending on look angle", "src": [1]},
+  "revisit": {
+    "text": "pointed at chosen targets: it can turn to aim between them, its orbit repeats every 7 days, and it can image 9,300 to 315,000 km2 a day",
+    "scope": "on request",
+    "src": [2, 4, 3]
+  },
+  "per_satellite": [],
+  "infer": "Methane and carbon dioxide plumes from single facilities, pinpointed and with their emission rates; methane sources of about 50 to 150 kg an hour can be detected. Its hundreds of bands also serve wider environmental and biodiversity studies. Cloud blocks it, and it images only chosen targets.",
+  "sources": [
+    {"url": "https://docs.planet.com/data/imagery/tanager/", "publisher": "Planet Labs (operator), Tanager documentation", "kind": "agency",
+     "quote": "The Tanager satellite is an imaging spectrometer capturing approximately 426 Bands with ~5 nm spacing between an approximate range of 380-2500 nm at 30 meters per pixel resolution, with the first launched in August 2024.",
+     "read": "2026-10-10"},
+    {"url": "https://carbonmapper.org/articles/tanager-methane-performance-specifications", "publisher": "Carbon Mapper", "kind": "agency",
+     "quote": "Tanager performance specifications (final operational orbit) | Swath width | 18.6-24.2 kilometers (varies with look angle) | Spatial resolution of methane image | 30 meters | Plume geolocation accuracy (CE90) | 50 meters | Spectral response (FWHM) | 5.5 nm | Spectral sampling | 5 nm | Spectral range | 400-2500 nm",
+     "read": "2026-10-10"},
+    {"url": "https://docs.planet.com/data/imagery/tanager/", "publisher": "Planet Labs (operator), Tanager documentation", "kind": "agency",
+     "quote": "Each satellite is 3-axis stabilized and agile enough to slew between different targets of interest. ... Tanager Scene products have a swath width of 18km and the length is variable in size dependent on Planet chunking.",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/instrumentsummary.aspx?instrumentID=1924", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Hyperspectral Imaging Spectrometer designed to detect 80 percent of the largest global methane sources as well as the major carbon dioxide emitters. ... Resolution Spatial resolution : 30 m [Best Resolution: 30m] Swath Swath width : 18 km, Area coverage: 9300-315,000 km2 per day per satellite. [Max Swath: 18 km] Accuracy SNR@CH4 detection band (medium bright scene) : 300-600. CH4 Minimum Detection Detection Limit : 50-150 kg/hr, CO2 Minimum Detection Limit : 200,000-600,000 kg/hr Waveband Spectral range : 400-2500 nm.",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/missionsummary.aspx?missionID=956", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Orbit Altitude 400 km Orbit Longitude Orbit LST 12:00 Repeat Cycle 7 days",
+     "read": "2026-10-10"},
+    {"url": "https://carbonmapper.org/", "publisher": "Carbon Mapper", "kind": "agency",
+     "quote": "The Carbon Mapper® data portal includes observations of methane and CO2 super-emitters across the globe. We detect, pinpoint and quantify emissions at a facility-scale",
+     "read": "2026-10-10"},
+    {"url": "https://carbonmapper.org/articles/first-light-images-released-from-the-carbon-mapper-coalition-tanager-1-satellite", "publisher": "Carbon Mapper", "kind": "agency",
+     "quote": "The first light images showcase only a fraction of the satellite’s hyperspectral capabilities, which is expected to provide data across over 400 spectral channels. This capability will unlock a range of environmental and biodiversity insights",
+     "read": "2026-10-10"}
+  ],
+  "disagreements": [
+    {"field": "spectrum",
+     "values": [{"text": "400 to 2500 nm", "src": [1, 3]}, {"text": "about 380 to 2500 nm", "src": [0]}],
+     "show": "400 to 2500 nm",
+     "why": "Carbon Mapper's specification and the handbook give 400-2500 nm; Planet's documentation gives an 'approximate range' of 380-2500 nm."},
+    {"field": "swath",
+     "values": [{"text": "18.6 to 24.2 km, varying with look angle", "src": [1]}, {"text": "18 km", "src": [2, 3]}],
+     "show": "18.6 to 24.2 km, depending on look angle",
+     "why": "Carbon Mapper gives the strip width in the final orbit and how it varies with look angle; Planet's 18 km is the width of its delivered scene products, and the handbook repeats 18 km."}
+  ],
+  "unverified": [],
+  "not_applicable": {},
+  "pointers": ["https://space.oscar.wmo.int/satellites/view/tanager_1"]
+},
+{
+  "id": "methanesat-spectrometers",
+  "acronym": "MethaneSAT",
+  "name": "MethaneSAT infrared imaging spectrometers",
+  "satellites": ["methanesat"],
+  "type": "shortwave-infrared imaging spectrometers (two)",
+  "measures": "Sunlight reflected by the ground in two narrow shortwave-infrared bands, one where oxygen absorbs and one where methane and carbon dioxide absorb, over a wide strip.",
+  "spectrum": {
+    "kind": "infrared",
+    "bands": 2,
+    "range": [1249, 1683],
+    "unit": "nm",
+    "radar_band": null, "centre_frequency": null, "frequency_unit": null,
+    "wavelength": null, "wavelength_unit": null,
+    "text": "two spectrometers: 1249-1305 nm (oxygen) and 1598-1683 nm (methane and carbon dioxide), resolved to 0.20 and 0.25 nm",
+    "src": [0]
+  },
+  "ground_detail": {
+    "best": "100 x 400",
+    "typical": "100 x 400",
+    "unit": "m",
+    "text": "100 m across track x 400 m along track; emissions mapped on 1 km2 grid cells",
+    "src": [1, 2]
+  },
+  "swath": {"km": 200, "text": "200 km", "src": [1]},
+  "revisit": {
+    "text": "about 20 target areas of 200 x 200 km a day; each target could be revisited every two to three days",
+    "scope": "on request",
+    "src": [3]
+  },
+  "per_satellite": [
+    {"satellites": ["methanesat"], "note": "Contact was lost on 20 June 2025 and the satellite is likely not recoverable; data from its year in operation are available.", "src": [4, 5, 7]}
+  ],
+  "infer": "How much methane whole oil and gas basins emit, where spread-out emissions come from, and where large single sources (over 500 kg an hour) are. It also measured emissions from farming. Its record covers about a year of observations, ending in June 2025.",
+  "sources": [
+    {"url": "https://www.methanesat.org/satellite", "publisher": "MethaneSAT (Environmental Defense Fund)", "kind": "agency",
+     "quote": "Two Passive Infrared Littrow Spectrometers | Wavelengths | 1249 – 1305 nm | 1598 – 1683 nm | Target species | O₂ | CH₄ / CO₂ | Spectral resolution / sampling | 0.20 nm / 0.06 nm | 0.25 nm / 0.08 nm",
+     "read": "2026-10-10"},
+    {"url": "https://www.methanesat.org/satellite", "publisher": "MethaneSAT (Environmental Defense Fund)", "kind": "agency",
+     "quote": "Field of view / swath width | 21 deg / 200 km | 21 deg / 200 km | Ground sampling distance | 100 m across track X 400 m along track",
+     "read": "2026-10-10"},
+    {"url": "https://www.methanesat.org/satellite", "publisher": "MethaneSAT (Environmental Defense Fund)", "kind": "agency",
+     "quote": "Heatmaps of 1 km2 areas across targets that are 200 km x 200 km, with a native pixel size of 100m x 400m",
+     "read": "2026-10-10"},
+    {"url": "https://www.methanesat.org/frequently-asked-questions", "publisher": "MethaneSAT (Environmental Defense Fund)", "kind": "agency",
+     "quote": "A MethaneSAT target, a geographic area where the satellite will observe, is 200 km x 200 km. The satellite will routinely measure emissions from ~150 targets globally, which cover more than 80% of the world’s oil and gas producing regions and approximately 50 production basins. MethaneSAT will measure emissions from ~20 targets per day and can revisit each target every two to three days.",
+     "read": "2026-10-10"},
+    {"url": "https://www.methanesat.org/frequently-asked-questions", "publisher": "MethaneSAT (Environmental Defense Fund)", "kind": "agency",
+     "quote": "Until it stopped communicating in June 2025, the MethaneSAT instrument measured methane in target areas across the globe. In addition to oil and gas production, the satellite also collected emissions from the agriculture sector.",
+     "read": "2026-10-10"},
+    {"url": "https://www.edf.org/media/methanesat-loses-contact-satellite", "publisher": "Environmental Defense Fund", "kind": "agency",
+     "quote": "On Friday, June 20, the MethaneSAT mission operations lost contact with MethaneSAT. After pursuing all options to restore communications, we learned this morning that the satellite has lost power, and that it is likely not recoverable.",
+     "read": "2026-10-10"},
+    {"url": "https://www.methanesat.org/satellite", "publisher": "MethaneSAT (Environmental Defense Fund)", "kind": "agency",
+     "quote": "Global mapping MethaneSAT data reveals total emissions from entire basins. ... Local mapping MethaneSAT data shows distinct point sources emitting over 500 kg/hr.",
+     "read": "2026-10-10"},
+    {"url": "https://www.methanesat.org/mission", "publisher": "MethaneSAT (Environmental Defense Fund)", "kind": "agency",
+     "quote": "Global data gathered by MethaneSAT during its year in operation show that",
+     "read": "2026-10-10"}
+  ],
+  "disagreements": [],
+  "unverified": [],
+  "not_applicable": {},
+  "pointers": ["https://space.oscar.wmo.int/satellites/view/methanesat"]
+},
+{
+  "id": "osiris",
+  "acronym": "OSIRIS",
+  "name": "Optical Spectrograph and InfraRed Imaging System",
+  "satellites": ["odin"],
+  "type": "limb-scanning spectrograph and infrared imager",
+  "measures": "Sunlight scattered by the edge of the atmosphere (the limb), scanned up and down through heights from about 7 to 65 km and split into ultraviolet, visible and near-infrared wavelengths.",
+  "spectrum": {
+    "kind": "optical and infrared",
+    "bands": null,
+    "range": [274, 810],
+    "unit": "nm",
+    "radar_band": null, "centre_frequency": null, "frequency_unit": null,
+    "wavelength": null, "wavelength_unit": null,
+    "text": "spectrograph from 274 to 810 nm, resolved to about 1-2 nm; an infrared imager with three channels at 1.263, 1.273 and 1.520 µm",
+    "src": [0, 1]
+  },
+  "ground_detail": {
+    "best": 1,
+    "typical": 1,
+    "unit": "km",
+    "text": "1 km in height (vertical); each view about 40 km wide",
+    "src": [1]
+  },
+  "swath": null,
+  "revisit": {
+    "text": "sunlit limb only: the whole globe from 82°S to 82°N in the months around the equinoxes, otherwise mainly the summer hemisphere; each scan from 7 to 65 km height takes 40 seconds",
+    "scope": "not imaging",
+    "src": [0, 2]
+  },
+  "per_satellite": [
+    {"satellites": ["odin"], "note": "The mission ended on 30 April 2026, and Odin re-entered the atmosphere on 3 August 2026.", "src": [3, 4]}
+  ],
+  "infer": "Height profiles of ozone, nitrogen dioxide and stratospheric aerosol over 25 years, used to follow the ozone layer, including the deep Arctic ozone loss of 2011, and the spread of volcanic particles. It needs sunlight, so outside the equinox months it sees mainly the summer hemisphere.",
+  "sources": [
+    {"url": "https://research-groups.usask.ca/osiris/", "publisher": "University of Saskatchewan (OSIRIS team)", "kind": "agency",
+     "quote": "The OSIRIS spectrograph measures from 274 nm to 810 nm with a single line of sight that is scanned through a range of tangent altitudes. Each scan typically ranges from 7 km to 65 km and takes 40 seconds to acquire. The measurements are used to produce height profiles of O3, NO2, and stratospheric aerosols.",
+     "read": "2026-10-10"},
+    {"url": "https://earth.esa.int/eogateway/missions/odin", "publisher": "ESA Earth Online (Third Party Missions)", "kind": "agency",
+     "quote": "OSIRIS was an ultra violet/visible light/infra red limb sounder. OSIRIS Instrument Specifications | UV/VIS Spectrograph | Wavelength | 280 - 800 nm | Wavelength Resolution | 1 nm from 300-450 nm, < 2nm from 450-800 nm | Slit Orientation | perpendicular to the orbit plane (horizontal) | FOV | 0.02º (vertical) x 0.75º (horizontal) corresponding to 1 km x 40 km on Earth | Spatial Resolution | 1 km at the limb ... IR Imager | Bandpass filter center wavelengths | 1.263 µm, 1.273 µm, 1.520 µm",
+     "read": "2026-10-10"},
+    {"url": "https://research-groups.usask.ca/osiris/", "publisher": "University of Saskatchewan (OSIRIS team)", "kind": "agency",
+     "quote": "This restricts OSIRIS sunlit observations to the Northern hemisphere in May, June, July August and the Southern hemisphere in November, December, January and February. Global coverage from 82°S to 82°N occurs on the months adjoining the equinoxes.",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/missionsummary.aspx?missionID=388", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Full Name Odin Mission Status Mission complete Mission Agencies SNSA, CNES, CSA, ESA, TEKES Launch Date 20 Feb 2001 Mission Links mission site | data access portal EOL Date 30 Apr 2026",
+     "read": "2026-10-10"},
+    {"url": "https://earth.esa.int/eogateway/missions/odin", "publisher": "ESA Earth Online (Third Party Missions)", "kind": "agency",
+     "quote": "After 25 years of operation, the satellite re-entered Earth's atmosphere on 3 August 2026. It completed 135,000 orbits and collected over 3.5 million atmospheric profiles during its lifetime.",
+     "read": "2026-10-10"},
+    {"url": "https://www.asc-csa.gc.ca/eng/satellites/odin.asp", "publisher": "Canadian Space Agency", "kind": "agency",
+     "quote": "OSIRIS measured an unexpectedly large reduction in ozone over the North Pole for the first time in 2011. ... When the Nabro Volcano erupted in June 2011, OSIRIS measured a significant increase in aerosols, first over Asia but eventually around the Northern Hemisphere",
+     "read": "2026-10-10"}
+  ],
+  "disagreements": [
+    {"field": "spectrum",
+     "values": [{"text": "274 to 810 nm", "src": [0]}, {"text": "280 to 800 nm", "src": [1]}],
+     "show": "274 to 810 nm",
+     "why": "The instrument team at the University of Saskatchewan gives 274-810 nm; ESA's specification table gives the rounded design range 280-800 nm."}
+  ],
+  "unverified": [],
+  "not_applicable": {"swath": "it scans the edge of the atmosphere up and down and records height profiles along its track, not a strip of ground"},
+  "pointers": ["https://space.oscar.wmo.int/instruments/view/osiris"]
+},
+{
+  "id": "smr",
+  "acronym": "SMR",
+  "name": "Sub-Millimetre Radiometer",
+  "satellites": ["odin"],
+  "type": "sub-millimetre and microwave limb sounder",
+  "measures": "Natural sub-millimetre and microwave glow from the edge of the atmosphere, which gives height profiles of ozone, chlorine monoxide, nitric acid, water vapour, nitrous oxide and temperature.",
+  "spectrum": {
+    "kind": "microwave",
+    "bands": null,
+    "range": [118.25, 580.4],
+    "unit": "GHz",
+    "radar_band": null, "centre_frequency": null, "frequency_unit": "GHz",
+    "wavelength": null, "wavelength_unit": null,
+    "text": "118.25-119.25 GHz, 486.1-503.9 GHz and 541-580.4 GHz",
+    "src": [0]
+  },
+  "ground_detail": {
+    "best": 1.5,
+    "typical": 3,
+    "unit": "km",
+    "text": "1.5 to 3 km in height (vertical); about 600 km along the track",
+    "src": [1]
+  },
+  "swath": null,
+  "revisit": {
+    "text": "height profiles along its track, from about 5 to 100 km up; until June 2007 the atmosphere got every other day (the rest went to astronomy), and all the time after that",
+    "scope": "not imaging",
+    "src": [1, 2]
+  },
+  "per_satellite": [
+    {"satellites": ["odin"], "note": "The mission ended on 30 April 2026, and Odin re-entered the atmosphere on 3 August 2026.", "src": [3, 4]}
+  ],
+  "infer": "Height profiles of ozone and of gases that control it, such as chlorine monoxide, nitric acid and nitrous oxide, plus water vapour and temperature up into the mesosphere. Its 25-year record helps follow long-term change in the middle atmosphere. Profiles are sparse and smeared over hundreds of kilometres along the track.",
+  "sources": [
+    {"url": "https://earth.esa.int/eogateway/missions/odin", "publisher": "ESA Earth Online (Third Party Missions)", "kind": "agency",
+     "quote": "The SMR onboard Odin was a passive microwave limb sounder. SMR Instrument Specifications | Type | Single sideband heterodyne receivers (use of InP material) | Frequencies | 118.25 - 119.25 GHz, 486.1 - 503.9 GHz, 541 - 580.4 GHz",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/instrumentsummary.aspx?instrumentID=743", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Measures global distributions of ozone and species of importance for ozone chemistry ClO, HNO3, H2O, N2O, (HO2, H2O2). Measures temperature in the height range 15 - 100 km. ... Resolution Vertical resolution 1.5 - 3 km, along track 600 km Swath Altitudes of 5 - 100 km",
+     "read": "2026-10-10"},
+    {"url": "https://research-groups.usask.ca/osiris/", "publisher": "University of Saskatchewan (OSIRIS team)", "kind": "agency",
+     "quote": "The Odin satellite was operated until June 2007 as a joint mission between astronomy and aeronomy disciplines. 50% of the total observation time was dedicated to each discipline where time was split into 1 day segments. Odin has operated as a purely aeronomy mission since June, 2007",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/missionsummary.aspx?missionID=388", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Full Name Odin Mission Status Mission complete Mission Agencies SNSA, CNES, CSA, ESA, TEKES Launch Date 20 Feb 2001 Mission Links mission site | data access portal EOL Date 30 Apr 2026",
+     "read": "2026-10-10"},
+    {"url": "https://earth.esa.int/eogateway/missions/odin", "publisher": "ESA Earth Online (Third Party Missions)", "kind": "agency",
+     "quote": "After 25 years of operation, the satellite re-entered Earth's atmosphere on 3 August 2026. It completed 135,000 orbits and collected over 3.5 million atmospheric profiles during its lifetime.",
+     "read": "2026-10-10"}
+  ],
+  "disagreements": [],
+  "unverified": [],
+  "not_applicable": {"swath": "it scans the edge of the atmosphere and records height profiles along its track, not a strip of ground"},
+  "pointers": ["https://space.oscar.wmo.int/instruments/view/smr"]
+},
+{
+  "id": "microcarb-spectrometer",
+  "acronym": "MicroCarb",
+  "name": "MicroCarb grating spectrometer",
+  "satellites": ["microcarb"],
+  "type": "infrared grating spectrometer",
+  "measures": "Sunlight reflected by the ground in four narrow infrared bands where carbon dioxide and oxygen absorb, all through a single compact instrument.",
+  "spectrum": {
+    "kind": "infrared",
+    "bands": 4,
+    "range": [763.5, 2037],
+    "unit": "nm",
+    "radar_band": null, "centre_frequency": null, "frequency_unit": null,
+    "wavelength": null, "wavelength_unit": null,
+    "text": "4 bands: oxygen at 763.5 nm and 1273.4 nm, carbon dioxide at 1608 nm and 2037 nm",
+    "src": [0, 1]
+  },
+  "ground_detail": {
+    "best": "2 x 2",
+    "typical": "4.5 x 9",
+    "unit": "km",
+    "text": "4.5 x 9 km pixels, three side by side; 2 x 2 km in its highest-resolution mode",
+    "src": [2, 0]
+  },
+  "swath": {"km": 13, "text": "13 km (three pixels side by side); more than 25 km when looking at sun glint over the sea", "src": [0]},
+  "revisit": {
+    "text": "covers the globe in a 25-day revisit cycle",
+    "scope": "one satellite",
+    "src": [2]
+  },
+  "per_satellite": [],
+  "infer": "Where carbon dioxide is released and taken up around the globe, including emissions from cities and from vegetation through the seasons. It is a demonstrator, not an operational service. Clouds block it.",
+  "sources": [
+    {"url": "https://database.eohandbook.com/database/instrumentsummary.aspx?instrumentID=1799", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Resolution 3 FOV size 4,5 km (ACT) x 8.9 km (ALT) simultaneously acquired [Best Resolution: 4500m] Swath 13km with 3 contigous pixels of 4.5x8.9km, up to > 25km in Glint mode [Max Swath: 13 km] ... Waveband B1 (O2): 763.5 nm BW : 10.5nm; B2 ( CO2): 1608 nm BW : 22.2nm; B3 ( CO2): 2037 nm BW: 28.1 nm; B4(O2): 1273.4 nm BW: 17.6 nm",
+     "read": "2026-10-10"},
+    {"url": "https://cnes.fr/en/news/microcarb-innovative-mission-survey-co2-orbit", "publisher": "CNES", "kind": "agency",
+     "quote": "The instrument is a passive infrared spectrometer that splits light reflected from Earth’s surface, like raindrops that form a rainbow when the Sun shines. MicroCarb will split this light into four spectral bands to isolate CO2 and oxygen absorption lines.",
+     "read": "2026-10-10"},
+    {"url": "https://cnes.fr/en/projects/microcarb", "publisher": "CNES", "kind": "agency",
+     "quote": "25-day revisit cycle, 4.5 x 9 km ground pixel resolution at equator 2 x 2 km maximum spatial resolution",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/missionsummary.aspx?missionID=858", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Orbit Altitude 650 km Orbit Longitude Orbit LST 10:30 Repeat Cycle 21 days",
+     "read": "2026-10-10"},
+    {"url": "https://cnes.fr/en/news/microcarb-innovative-mission-survey-co2-orbit", "publisher": "CNES", "kind": "agency",
+     "quote": "Satellite data will enable us to identify the planet’s main carbon sinks, and urban and vegetation emissions through the seasons. ... “MicroCarb is a demonstrator, not an operational mission,” cautions Philippe Landiech",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/instrumentsummary.aspx?instrumentID=1799", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Measurement of CO2 concentration using CO2 absorption bands at 1607nm and 2046nm",
+     "read": "2026-10-10"}
+  ],
+  "disagreements": [
+    {"field": "revisit",
+     "values": [{"text": "25-day revisit cycle", "src": [2]}, {"text": "21-day repeat cycle", "src": [3]}],
+     "show": "25-day revisit cycle",
+     "why": "CNES, which built and runs the mission, gives 25 days; the handbook lists a 21-day repeat cycle."},
+    {"field": "spectrum",
+     "values": [{"text": "carbon dioxide bands at 1608 and 2037 nm", "src": [0]}, {"text": "carbon dioxide bands at 1607 and 2046 nm", "src": [5]}],
+     "show": "1608 nm and 2037 nm",
+     "why": "The handbook's own band table gives 1608 and 2037 nm; its one-line summary on the same page gives 1607 and 2046 nm."},
+    {"field": "ground_detail",
+     "values": [{"text": "4.5 x 9 km", "src": [2]}, {"text": "4.5 x 8.9 km", "src": [0]}],
+     "show": "4.5 x 9 km",
+     "why": "CNES rounds the along-track size to 9 km; the handbook gives 8.9 km. Either is fine."}
+  ],
+  "unverified": [],
+  "not_applicable": {},
+  "pointers": ["https://space.oscar.wmo.int/satellites/view/microcarb"]
+},
+{
+  "id": "uvsq-ers",
+  "acronym": "ERS",
+  "name": "Earth Radiative Sensors (UVSQ-Sat NG)",
+  "satellites": ["uvsq-sat-ng"],
+  "type": "broadband radiometers (Earth's outgoing energy)",
+  "measures": "The total energy leaving the Earth below the satellite, both reflected sunlight and heat, seen across a whole hemisphere of view by tiny heat-sensing thermopiles.",
+  "spectrum": {
+    "kind": "optical and infrared",
+    "bands": null,
+    "range": [0.1, 100],
+    "unit": "µm",
+    "radar_band": null, "centre_frequency": null, "frequency_unit": null,
+    "wavelength": null, "wavelength_unit": null,
+    "text": "two broad wavebands: 0.1-3.0 µm (reflected sunlight) and 0.1-100 µm (reflected sunlight plus heat)",
+    "src": [0]
+  },
+  "ground_detail": {
+    "best": 2500,
+    "typical": 2500,
+    "unit": "km",
+    "text": "about 2,500 km: each sensor sees a whole region at once (a 180° field of view)",
+    "src": [0]
+  },
+  "swath": {"km": 2500, "text": "about 2,500 km", "src": [0]},
+  "revisit": {
+    "text": "the orbit repeats every 15 days",
+    "scope": "one satellite",
+    "src": [1]
+  },
+  "per_satellite": [],
+  "infer": "How much sunlight the Earth reflects and how much heat it sends to space, the two sides of the energy budget that drives warming. It tests whether a small CubeSat can measure this, and its very wide view gives regional averages rather than maps.",
+  "sources": [
+    {"url": "https://database.eohandbook.com/database/instrumentsummary.aspx?instrumentID=2143", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "ERS are sensors based on miniaturized thermopiles (active area of 5 mm × 5 mm, responsivity of ∼ 0.2 μ V per Wm−2 ) designed to measure the heat flux from a 180° field of view angle. ... Resolution 2500 km per element Swath 2500 km Accuracy Waveband 0.1–3.0 μm & 0.1–100.0 μm",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/missionsummary.aspx?missionID=1471", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Full Name UVSQ Next Generation Satellite Mission Status Commissioning Mission Agencies UVSQ-LATMOS Launch Date 15 Mar 2025 ... Repeat Cycle 15 days",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/instrumentsummary.aspx?instrumentID=2143", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Instrument Type Earth radiation budget radiometers ... Radiation budget | Upwelling (Outgoing) Short-wave Radiation at the Earth Surface",
+     "read": "2026-10-10"}
+  ],
+  "disagreements": [],
+  "unverified": [],
+  "not_applicable": {},
+  "pointers": ["https://space.oscar.wmo.int/satellites/view/uvsq_ng"]
+},
+{
+  "id": "uvsq-spectrometer",
+  "acronym": "UVSQ-Sat NG NIR spectrometer",
+  "name": "UVSQ-Sat NG near-infrared spectrometer",
+  "satellites": ["uvsq-sat-ng"],
+  "type": "near-infrared grating spectrometer (CubeSat)",
+  "measures": "Sunlight reflected by the ground in the near infrared, where carbon dioxide and methane absorb, from a spectrometer smaller than a 10 cm cube.",
+  "spectrum": {
+    "kind": "infrared",
+    "bands": null,
+    "range": [1200, 2000],
+    "unit": "nm",
+    "radar_band": null, "centre_frequency": null, "frequency_unit": null,
+    "wavelength": null, "wavelength_unit": null,
+    "text": "1200 to 2000 nm, resolved to 1-6 nm",
+    "src": [0]
+  },
+  "ground_detail": {
+    "best": 2,
+    "typical": null,
+    "unit": "km",
+    "text": "under 2 km per pixel",
+    "src": [0]
+  },
+  "swath": null,
+  "revisit": {
+    "text": "the orbit repeats every 15 days",
+    "scope": "one satellite",
+    "src": [1]
+  },
+  "per_satellite": [],
+  "infer": "A test of whether a spectrometer small enough for a CubeSat can measure carbon dioxide and methane, aiming at about 1 to 2 ppm for carbon dioxide. Access to its data is restricted.",
+  "sources": [
+    {"url": "https://database.eohandbook.com/database/instrumentsummary.aspx?instrumentID=2142", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "This NIR Spectrometer fits within a volume of less than 1 unit (10 × 10 × 10 cm) and has a 15 mm aperture. It is composed of a 300 groves/mm grating and an Indium Gallium Arsenide (InGaAs) linear image sensor ... Data Access Constrained Access Data Format NetCDF Performance Summary Resolution <2 km per pixel [Best Resolution: 2000m] Swath Accuracy Approximately 1–2 ppm for CO₂ Waveband NIR: 1200–2000 nm. Spectral resolution 1-6 nm",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/missionsummary.aspx?missionID=1471", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Full Name UVSQ Next Generation Satellite Mission Status Commissioning Mission Agencies UVSQ-LATMOS Launch Date 15 Mar 2025 ... Repeat Cycle 15 days",
+     "read": "2026-10-10"},
+    {"url": "https://database.eohandbook.com/database/instrumentsummary.aspx?instrumentID=2142", "publisher": "CEOS EO Handbook", "kind": "ceos",
+     "quote": "Trace gases (excluding ozone) | CH4 Mole Fraction | | CO2 Mole Fraction",
+     "read": "2026-10-10"}
+  ],
+  "disagreements": [],
+  "unverified": [{"field": "swath", "why": "no source gives a swath; the handbook's swath field is empty"}],
+  "not_applicable": {},
+  "pointers": ["https://space.oscar.wmo.int/satellites/view/uvsq_ng"]
+}
+]}

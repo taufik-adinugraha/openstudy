@@ -1,0 +1,134 @@
+# https://user.eumetsat.int/strapi/api/user-guides?filters%5Bslug%5D=metop-sg-mws-l1b-data-guide  http 200  application/json; charset=utf-8  18114 characters
+{"data":[{"id":123,"attributes":{"title":"Metop-SG MWS L1b data guide","createdAt":"2023-07-18T14:14:37.328Z","updatedAt":"2026-09-28T15:14:49.539Z","publishedAt":"2026-09-28T15:14:49.530Z","content":"
+This guide is aimed at users of the Metop-SG MWS level 1b data. It provides information about the Microwave Sounder (MWS) instrument, what data will be available, how to access, extract, and interpret the data, plus appropriate applications. It also includes details on the test data that is currently available.
+Microwave Sounder (MWS)
+The Microwave Sounder (MWS) is a total power radiometer which measures the brightness temperature, at various altitudes, and delivers calibrated and geo-located atmospheric temperature and water vapour sounding data.
+The mission of the EPS-SG MWS instrument, to be flown on the polar-orbiting Metop-Second Generation Satellite A (Metop-SG SAT-A) series, is to provide calibrated Earth view radiances derived from direct measurements of emitted and reflected Earth/atmosphere microwave radiation, using satellite-based sensors operated in the low-Earth orbit. The MWS instrument is a passive, across-track scanning radiometer, capable of measuring thermal radiance emitted by the Earth and the atmosphere over 24 spectral bands, in a frequency range from 23.8GHz to 229GHz. The primary role of MWS is to provide temperature and humidity atmosphere sounding. The temperature sounding mainly exploits the oxygen band between 50 and 60GHz, while the water vapour lines at 22.235 and 183.31GHz are used for water vapour retrieval.
+The primary objective of MWS is to support numerical weather prediction (NWP) at regional and global scales, by providing information on atmospheric temperature and water vapour profiles in clear and cloudy conditions. It also provides information on cloud liquid water columns. Observations from these instruments are directly assimilated at most numerical weather prediction (NWP) centres and constitute an important component of operational assimilation systems. In addition to their importance for meteorology, microwave sounding instruments have also been widely used for climate studies — they currently provide a very important contribution towards the development of long-term climate records for global tropospheric and stratospheric temperature distribution.
+\n
+Figure 1: Metop Second Generation A: MWS instrument animation on YouTube.
+MWS instrument specifics
+MWS has a direct heritage from the Metop and NOAA microwave instruments, AMSU-A and MHS, and is similar to the Advanced Technology Microwave Sounder (ATMS). The MWS measurement principle is essentially similar to that of its predecessor instruments, the main difference being the inclusion of the complete range of radiometric frequency channels within a single instrument with a single main antenna. One particular difference is that the two lowest frequency channels (MWS-1 and MWS-2) will be over-sampled with respect to the footprint in the scanning direction, in order to allow the possibility of filtering out RFI (Radio Frequency Interference).
+MWS scanning principle
+The MWS scanning principle is as illustrated in Figure 2. MWS is a cross track scanner with 95 pixels per scan line for each channel. The instrument collects the radiation coming from the Earth, using a scanning flat mirror (rotating reflector) which reflects the energy to the feed-horn assembly through a static parabolic reflector. The rotation of the mirror around an axis which is nearly parallel to the flight direction of the orbiter, results in the cross-track sensing of the instrument. The Earth is viewed at different scanning angles, symmetric around the nadir direction. The scan speed is constant during the Earth view, providing equally spaced measurements in viewing angle. With a scan duration of 2.254 seconds, and an angular sampling amounting to 1.04919°, there are 95 earth view pixels per scan, resulting in a maximum scanning angle of 49.31° and a swatch width of about 2210km in mid-latitude regions.
+Figure 2: MWS scanning principle.
+The instantaneous footprint is circular at nadir, with the diameter increasing towards the scan edges resulting in overlap at the edges. Oversampling of channels 1 and 2 allows the possibility of filtering out Radio Frequency interference in this spectral region. Channels 17-24 are ensured to have contiguous footprints at nadir along track and across track.
+Figure 3: Footprint.
+A comparison of the footprint sizes at nadir with AMSU-A and ATMS is shown in the following table.
+| Observation frequency (GHz) | AMSU-A/MHS | ATMS | MWS
+| 23.8 | 48km | 75km | 40km
+| 31.4 | 48km | 75km | 40km
+| 50-58 | 48km | 32km | 20km
+| 89 | 48km/16km | 32km | 17km
+| 157-167 | 16km | 16km | 17km
+| 183-191 | 16km | 16km | 17km
+| 229 | N/A | N/A | 17km
+Table 1: Instantaneous footprint diameters (3dB level) near nadir.
+MWS channel specifications
+The MWS spectral bands are presented in Table 2. The 14 oxygen-band channels (MWS-3 to MWS-16) provide microwave temperature sounding for regions from the Earth’s near surface up to about 42 kilometres, ie, from surface pressure level to 2hPa. Channels between 54GHz and 57.5GHz (MWS-8 to MWS-16) have a long-term heritage from predecessor instruments — MSU (Microwave Sounding Unit) operated on TIROS N, and NOAA-6 to 14, and AMSU-A1 (Advanced Microwave Sounding Unit) flown onboard NOAA-15, 16, 17, 18, 19, NASA Aqua, and EUMETSAT Metop satellites. Initially, the frequencies in this band have been chosen to closely match with the weighting functions of the infrared sounding channels on the High Resolution Infrared Radiation Sounder (HIRS) instrument.
+Channels MWS-19 to MWS-23 are sensitive to the 183GHz water vapour line, therefore, providing humidity sounding capability. Additionally, the window channel at 166GHz (MWS-18) yields information on the total column water vapour.
+The spectral window channels (MWS-1, MWS-2, MWS-17, and MWS-24) allow checking measurements of other channels for contributions from surface emissivity and clouds. Channels MWS-4 to 6 are affected by cloud liquid water, therefore, channels MWS-1 to 3 being sensitive to cloud liquid water, are essentially allowing the data to be screened. Cloud ice can affect MWS-4 to 8 in situations of severe convection: MWS-17, when used with MWS-1 and 2, allows identification of such conditions. The new channel at 229GHz (MWS-24) provides enhanced sensitivity for the detection of cloud ice that would affect channels MWS-19 to 23, and, thus improve improve humidity sounding information. The window channels also provide information about precipitation, sea ice, and snow coverage (Ferraro et al., 2005).
+The spectral characteristics of MWS are enhanced, in comparison to AMSU-A and MHS. Figure 4 shows the channel central frequencies of MWS in relation to AMSU-A and MHS. The new temperature and three humidity sounding channels (Channels MWS-5, MWS-7, MWS-20, MWS-22, MWS-24) are shown in the figure.
+| Channel | Centre frequency (GHz) | Bandwidth (MHz) | Polarisation | Nadir 3dB footprint size (IFOV) (km) | NEDT
+(K)
+| MWS-1 | 23.8 | 270 | V or H | 40 | 0.25
+| MWS-2 | 31.4 | 180 | V or H | 40 | 0.35
+| MWS-3 | 50.3 | 180 | V or H | 20 | 0.5
+| MWS-4 | 52.8 | 400 | V or H | 20 | 0.35
+| MWS-5 | 53.246±0.08 | 2 x140 | H or V | 20 | 0.4
+| MWS-6 | 53.596±0.115 | 2 x 170 | H | 20 | 0.4
+| MWS-7 | 53.948±0.081 | 2 x 142 | H or V | 20 | 0.4
+| MWS-8 | 54.4 | 400 | H or V | 20 | 0.35
+| MWS-9 | 54.94 | 400 | V or H | 20 | 0.35
+| MWS-10 | 55.5 | 330 | H or V | 20 | 0.4
+| MWS-11 | 57.290344 | 330 | H or V | 20 | 0.4
+| MWS-12 | 57.290344±0.217 | 2 x 78 | H or V | 20 | 0.55
+| MWS-13 | 57.290344±0.3222±0.048 | 4 x 36 | H or V | 20 | 0.6
+| MWS-14 | 57.290344±0.3222±0.022 | 4 x 16 | H or V | 20 | 0.9
+| MWS-15 | 57.290344±0.3222±0.010 | 4 x 8 | H or V | 20 | 1.2
+| MWS-16 | 57.290344±0.3222±0.0045 | 4 x 3 | H or V | 20 | 2.0
+| MWS-17 | 89 | 4000 | V or H | 17 | 0.25
+| MWS-18 | 164-167 | 2 x 1350 | V or H | 17 | 0.5
+| MWS-19 | 183.311±7.0 | 2 x 2000 | V or H | 17 | 0.4
+| MWS-20 | 183.311±4.5 | 2 x 2000 | V or H | 17 | 0.4
+| MWS-21 | 183.311±3.0 | 2 x 1000 | V or H | 17 | 0.6
+| MWS-22 | 183.311±1.8 | 2 x 1000 | V or H | 17 | 0.6
+| MWS-23 | 183.311±1.0 | 2 x 500 | V or H | 17 | 0.75
+| MWS-24 | 229.0 | 2000 | V or H | 17 | 0.70
+Table 2: MWS channel specifications.
+Figure 4: Channel central frequencies of MWS in relation to AMSU-A and MHS.
+MWS processing baseline
+The MWS operational processor comprises two major processing levels:
+Level 0: This step processes raw data contained in instrument source packets. Level 0 products are internal products and are not disseminated to users.
+Level 1b: This step processes the level 0 data to geo-located and calibrated top of atmosphere radiances for each MWS channel.
+The diagram below illustrates the MWS level 0 and level 1B products.
+Figure 5: Schematic view of MWS products at level 0 and level 1B.
+The process is shown in more detail in Figure 6 below, illustrating inputs, the involved algorithms, and produced outputs.
+The calibration is based on the measured counts at OBCT (On-board calibration target) view and space view, which are used as warm and cold calibration points. The temperature of the OBCT is measured by PRTs (Platinum Resistance Thermometers), and for space temperature the known cosmic microwave background temperature is used. With additional auxiliary data obtained from on-ground characterisation of the instrument, such as information on the non-linearity, this calibration process provides the calibration coefficients to convert the counts from Earth view to radiance. The computed antenna radiance is then corrected for unwanted contributions due to sidelobe effects from antenna pattern, and for non-unity mirror reflectivity, again using on-ground characterisation data. Together with the information on geolocation, the final geolocated top of atmosphere radiances are obtained.
+The calibration process is carried out for every scanline.
+Figure 6: MWS L0 to L1 calibration process.
+MWS L1b data
+The level 1B MWS product provides calibrated TOA radiances (and brightness temperatures) at all Earth views, scan lines, and channels.
+It is disseminated in netCDF and BUFR format. The structure of the netCDF files is shown in Figure 7. Further details, as well as the BUFR encoding, are given in the MWS Product Format Specification (PFS) and EPS-SG Generic Product Format Specification documents.
+Figure 7: Structure of MWS L1B product in netCDF format.
+Data access
+MWS L1b global and regional products are available on the following data dissemination services (Table 3). Regional data are held in the Data Store for 30 days only. The data is archived in Data Store in netCDF4 format. BUFR data are available in the Data Store for 30 days only.
+| | EUMETCast Satellite | EUMETCast Terrestrial | Data Store | WIS 2.0
+|
+MWS
+L1B radiances
+| BUFR |
+BUFR
+netCDF4
+|
+BUFR
+netCDF4
+| BUFR
+Table 3: Dissemination baseline for MWS L1b data.
+Appropriate applications
+Microwave soundings greatly enhance the national meteorological services’ (NMS) ability to initialise global and regional NWP models with realistic information on temperature and moisture. The frequent availability of detailed temperature and moisture soundings will also help to fulfil other key requirements common to nowcasting and VSRF at regional scales, such as cloud microphysical structure.
+The availability of MWS radiances (and derived temperatures soundings) is of primary importance to climate monitoring applications, due to the heritage of the temperature records from MSU (Microwave Sounding Unit) onwards (since 1979).
+Known limitations
+Degradation of MWS humidity channels
+An anomaly on the MWS 183GHz front-end receiver, detected in March 2026, resulted in a severe gain drop affecting humidity channels 19 to 23, leaving their NEDT outside specification, and impacting water vapour profiling. The root cause of the anomaly is still under investigation with the manufacturer. Assessment of the impact on MWS L1b data is ongoing. The remaining channels 1 to 18 and 24 continue to perform as expected, but are carefully monitored for detection of cross-channel impacts.
+Data
+First data from MWS
+Around a week after the launch of Metop-SG A satellite, the MWS instrument began sensing and the data was received at the Svalbard Ground Station and processed at EUMETSAT. The imagery from its Channel 2 data during the first scanning orbit clearly shows summer temperatures in Europe and sea ice around the Antarctic.
+Figure 8: Imagery from Channel 2 of the MWS during its first scanning orbit. Channel 2 displays geolocated Earth view brightness temperatures, and Earth’s land surface is clearly visible as red, orange and green areas, including some elevated temperatures in Southern Europe and West Africa. The channel also distinguishes open water and sea ice, as marked by the sharp transition between the blue and green shades to the north of Antarctica.
+Figure 9: Striking 24-hour image from MWS’s Channel 17 on 24 August. Besides Earth’s surface properties, this channel is also sensitive to convective clouds, shown as various filaments and banding structures over the oceans. For instance, the red swirl visible in the North Atlantic reflects the deep convective cloud system of ex-hurricane Erin.
+Note: All Metop-SGA1’s instruments are currently undergoing commissioning and data will be only released at the end of the Calibration/Validation phase.
+Test data
+A complete collection test data from all Metop-SG missions is available at Metop-SG test data.
+Disclaimer: These test data are intended for format familiarisation and system testing.
+FAQ
+Are the Acceleration/Deceleration phases in the Earth scanning with the space view scanning used to reduce time between two scanlines, or is there a callibration reason?
+With the acceleration/deceleration scanning, the integration time for individual pixel is increased and the duration of the full scan is kept to a minimum. There is a requirement for MWS for footprint contigency at nadir and a faster scanning increases the chance for footprint contingency. The acceleration/deceleration maximises the integration time for each pixel, thus, resulting in a better radiometric performance.
+How does the change of polarisation at low and high frequency bands impact the precipitation, water vapour, and cloud products?
+For spherical particles, there is no change in the signal at low and high frequency bands.
+Is there an advantage to MWS 183Ghz QV over ATMS QH polarisation?
+The QV polarised 183GHz channels of MWS offer no particular advantage over the QH polarised ATMS 183GHz channels.
+What is the main reason for including a channel at 229GHz, and are there any new challenges at this frequency?
+The purpose of the channel at 229GHz is for ice cloud detection. Each new channel introduces new challenges for instrument design. The channel was proposed during the post-Metop user consultation process, and the requirement was to have the same resolution as the water vapour channels.
+Is MWS able to provide PBL height information?
+There are other, better instruments that can detect PBL, rather than a microwave instrument. The resolution of the instrument is not sufficient for this kind of application.
+What motivated the change to a single reflector for MWS, when past instruments used multiple reflectors?
+The single reflector simplifies the design. The dimension of the instrument, as well as the weight and the power consumption, is considerably reduced due to the design. Currently, we have the technical means to design an instrument with a wide frequency spectrum with a single reflector.
+Is there any 5G mitigation built into the design?
+This is included. There is one ATMS channel that is not covered in MWS, because this channel is not frequency-protected.
+For one full orbit level 1b data, is there a rough comparison of file sizes between netCDF and BUFR formats?
+BUFR contains a subset of the data available in netCDF format. The contents of BUFR are decided in discussion with the NWP SAF. The BUFR data is 50-70% of the original netCDF data uncompressed (80Mb/orbit).
+What is provided in level 2 data other than TPW?
+Limb corrected TBs. This is internal only product. The core L2 product from EUMETSAT, including temperature, is a combined microwave and IASI product.
+Will the SGP4 model be used for calculating NAVATT parameters in the operational phase?
+NAVATT information does not use any orbit propagation model, but instead the contained satellite parameters are calculated using actual GPS and Star Tracker measurements, available on board. Orbit state vectors predicted from an orbit propagation model are used during processing only in case of missing/corrupted NAVATT information.
+Will MWS NEdT part of the BUFR data?
+Yes.
+Will the temperature profiles be put in the level 2 product?
+The core L2 product from EUMETSAT, including temperature and humidity profiles, is a combined MWS and IASI-NG product.
+Which algorithm is used for MWS limb correction?
+The Goldberg and Crossby (1999) limb-correction algorithm is used.
+Is there a sidelobe correction in the processing of MWS data?
+Calibration process converts from raw counts to brightness temperatures. There is a sidelobe correction in the processing scheme for MWS. The Earth views and space views are corrected for sidelobes.
+Related resources
+This guide is provided as part of EUMET, to help users worldwide access and work with meteorological, environmental, and climatological satellite data. It forms part of a wider collection of instructional materials and documentation supporting the operational and scientific use of meteorological satellite data and services.
+","vuid":"d4e2ca94-a0f0-4874-83c1-cfe1af30f28f","versionNumber":1,"isVisibleInListView":true,"summary":"Information on MWS instrument and MWS based L1 products.","slug":"metop-sg-mws-l1b-data-guide","date":"2026-09-28","version":"V4.1","doNotIndex":null,"solrIgnore":null,"url":null,"external":false}}],"meta":{"pagination":{"page":1,"pageSize":25,"pageCount":1,"total":1}}}

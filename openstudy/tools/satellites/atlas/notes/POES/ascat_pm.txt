@@ -1,0 +1,1998 @@
+# https://scatterometer.knmi.nl:443/publications/pdf/ASCAT_Product_Manual.pdf  http 200  application/pdf  58520 characters
+Ocean and Sea Ice SAF
+EUMETSAT Advanced Retransmission Service
+
+ASCAT Wind Product User Manual
+Global OSI SAF 25 km wind product (OSI-102 - discontinued, OSI-102-b, and OSI-102-c)
+Global OSI SAF 12.5 km wind product (OSI-103 - discontinued)
+Global OSI SAF coastal wind product (OSI-104 - discontinued, OSI-104-b, and OSI-104-c)
+Regional EARS 25 km wind products
+Regional EARS coastal wind products
+
+Version: 1.17
+Date: 01/12/2021
+OSI SAF/EARS Winds Team
+
+Document Change record
+Document Date
+version
+
+Author Change description
+
+0.1
+
+Feb 2007
+
+AV
+
+Draft version
+
+1.0
+
+Mar 2007
+
+AV
+
+First external version
+
+1.1
+
+Sep 2007
+
+AV
+
+Added release note (sec. 1.4)
+
+1.2
+
+Oct 2007
+
+AV
+
+Single transponder calibrated L1 data (version 5.2.1)
+
+1.3
+
+Oct 2007
+
+AV
+
+Take some comments of ORR-A part 1 into account
+
+1.4
+
+Mar 2008
+
+AV
+
+Three-transponder calibrated L1 data
+(version 5.5.0)
+
+1.5
+
+Nov 2008
+
+AV
+
+Change to neutral winds
+
+1.6
+
+Jan 2009
+
+AV
+
+Comments of 12.5-km DRI included
+
+1.7
+
+Aug 2009
+
+AV
+
+NetCDF product format included
+
+1.8
+
+Jan 2010
+
+AV
+
+Editorial changes, included section 1.7.
+
+1.9
+
+Feb 2011
+
+AV
+
+Included coastal product and changes for merging of
+soil moisture and winds
+
+1.10
+
+Aug 2011
+
+AV
+
+Some editorial changes
+
+1.11
+
+Feb 2012
+
+AV
+
+Changes for timeliness and EARS coverage
+
+1.12
+
+Aug 2012
+
+AV
+
+Implementation of Bayesian ice screening
+
+1.13
+
+May 2013
+
+AV
+
+Removed information which is now in the ATBD;
+include Metop-B; include comments from Metop-B
+ORR
+
+1.14
+
+Mar 2016
+
+AV
+
+Discontinuation of 12.5 km Hamming filter products
+
+1.15
+
+May 2018
+
+AV
+
+Change to CMOD7 and stress-equivalent model winds
+
+1.16
+
+Oct 2019
+
+AV
+
+Version to include Metop-C ASCAT winds
+
+1.17
+
+Dec 2021
+
+AV
+
+Discontinuation of Metop-A winds, some other
+corrections
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+2/28
+
+Table of contents
+1. Introduction ............................................................................................................................................. 4
+1.1. Overview .......................................................................................................................................... 4
+1.2. Disclaimer ........................................................................................................................................ 5
+1.3. Useful links ...................................................................................................................................... 5
+1.4. Limitations of the ASCAT winds....................................................................................................... 6
+1.5. History of product changes .............................................................................................................. 6
+2. The ASCAT scatterometer...................................................................................................................... 8
+3. Processing scheme ................................................................................................................................ 9
+3.1. Backscatter slice averaging ............................................................................................................. 9
+3.2. Backscatter calibration .................................................................................................................... 9
+3.3. NWP collocation .............................................................................................................................. 9
+3.4. Quality control and monitoring....................................................................................................... 10
+4. Helpdesk and data availability...............................................................................................................11
+5. Data description ................................................................................................................................... 12
+5.1. Wind product characteristics ......................................................................................................... 12
+5.1.1. Physical definition ................................................................................................................... 12
+5.1.2. Units and range ....................................................................................................................... 12
+5.1.3. Input satellite data ................................................................................................................... 12
+5.1.4. Geographical definition ........................................................................................................... 12
+5.1.5. Coverage................................................................................................................................. 12
+5.1.6. Output product ........................................................................................................................ 12
+5.1.7. Delivery time ........................................................................................................................... 13
+5.1.8. Expected accuracy.................................................................................................................. 13
+5.2. File formats .................................................................................................................................... 13
+5.2.1. File name conventions ............................................................................................................ 13
+5.2.2. File contents ............................................................................................................................ 14
+6. Data quality........................................................................................................................................... 17
+7. References ........................................................................................................................................... 20
+8. Abbreviations and acronyms ................................................................................................................ 21
+9. Appendix A: ASCAT BUFR data descriptors ........................................................................................ 23
+10. Appendix B: NetCDF data format....................................................................................................... 26
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+3/28
+
+1. Introduction
+1.1. Overview
+The EUMETSAT Ocean and Sea Ice Satellite Application Facility (OSI SAF) produces a range of airsea interface products, namely: wind, sea ice characteristics, Sea Surface Temperatures (SST) and
+radiative fluxes, Surface Solar Irradiance (SSI) and Downward Long wave Irradiance (DLI). The Product
+Requirements Document [1] provides an overview of the committed products and their characteristics in
+the current OSI SAF project phase, the Service Specification Document [2] provides specifications and
+detailed information on the services committed towards the users by the OSI SAF in a given stage of
+the project.
+KNMI is involved in the OSI SAF and the EUMETSAT Advanced Retransmission Service (EARS)
+ASCAT service as the centre where the Level 1b to Level 2 wind processing is carried out. This
+document is the Product User Manual to the ASCAT wind products. Quality monitoring information on
+this product and more general information on the whole OSI SAF project, is available on the OSI SAF
+web site: https://osi-saf.eumetsat.int/. The user is strongly encouraged to register on this web site in
+order to receive the service messages and the latest information about the OSI SAF products.
+The wind products are distributed in two resolutions: a 50-km resolution product with 25-km cell spacing
+and a 25-km resolution coastal product with 12.5-km cell spacing. In the coastal products the individual
+backscatter observations are not averaged using a Hamming spatial filtering (like in the 25 km grid
+spacing product) but using a boxcar filtering. The boxcar spatial filtering yields comparable wind
+characteristics in full sea regions and additionally more wind data closer to the coast. Both resolutions
+are available as a regional (mainly covering the Northern Hemisphere) EARS product with a timeliness
+of approximately 25 minutes from sensing time and as a global OSI SAF product with a timeliness of
+approximately 1.5-2 hours from sensing time. A global 12.5-km Hamming filter product was available for
+Metop-A only and it was discontinued in April 2015.
+The scatterometer is an instrument that provides information on the wind field near the ocean surface,
+and scatterometry is the knowledge of extracting this information from the instrument’s output. Spacebased scatterometry has become of great benefit to meteorology and climate in the past years. This is
+extensively described in the Algorithm Theoretical Basis Document; see [3].
+KNMI has a long experience in scatterometer processing and is developing generic software for this
+purpose. Processing systems have been developed for the ERS, NSCAT, SeaWinds, ASCAT, OSCAT,
+RapidScat, and HSCAT (HY-2 series) scatterometers. Scatterometer processing software is distributed
+through the EUMETSAT Numerical Weather Prediction Satellite Application Facility (NWP SAF)
+website, whereas wind processing is performed operationally in the Ocean and Sea Ice SAF (OSI SAF)
+and in the EARS project.
+EUMETSAT makes available near real-time Level 1b scatterometer products from the Metop-A,
+Metop-B, and Metop-C satellites through EUMETCast (global data) and through a private network
+(regional data). These products are used as basis for further processing at KNMI.
+The OSI SAF and EARS products are delivered on request through the KNMI FTP server to all users
+and through the EUMETCast system. See also https://scatterometer.knmi.nl/ for real-time graphical
+examples of the products and up-to-date information and documentation.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+4/28
+
+This user manual outlines user information for the OSI SAF and EARS products based on the ASCAT
+scatterometer. Section 2 presents a brief description of the ASCAT instrument and section 3 gives an
+overview of the data processing configuration. Section 4 provides details on how to access the
+products. Detailed information on the file content and format is given in section 5, while in section 6 the
+product quality is elaborated.
+This manual covers the following products:
+•
+
+OSI SAF ASCAT 25-km wind product (OSI-102, OSI-102-b, OSI-102-c, acronym ASCAT25).
+
+•
+
+OSI SAF ASCAT 12.5-km wind product (OSI-103, acronym ASCAT12), for Metop-A only,
+discontinued in April 2015, but still available from archive.
+
+•
+
+OSI SAF ASCAT 12.5-km coastal wind product (OSI-104, OSI-104-b, OSI-104-c, acronym
+ASCAT12+)
+
+•
+
+EARS ASCAT 25-km wind product (acronym EARS-ASCAT-25)
+
+•
+
+EARS ASCAT 12.5-km coastal wind product (acronym EARS-ASCAT-12).
+
+Products OSI-102/OSI-102-b and OSI-103 also contain soil moisture information over land, the coastal
+and EARS products do not contain soil moisture information.
+
+1.2. Disclaimer
+All intellectual property rights of the OSI SAF products belong to EUMETSAT. The use of these
+products is granted to every interested user, free of charge. If you wish to use these products,
+EUMETSAT's copyright credit must be shown by displaying the words "copyright (year) EUMETSAT" on
+each of the products used.
+The OSI SAF and EUMETSAT are much interested in receiving your feedback, would appreciate your
+acknowledgment in using and publishing about the data, and we like to receive a copy of any
+publication about the application of the data. Your feedback, e.g., directed to scat@knmi.nl, helps us in
+maintaining the resources for the OSI SAF wind services.
+
+1.3. Useful links
+KNMI scatterometer web site: https://scatterometer.knmi.nl/
+Information on OSI SAF activities at KNMI: https://scatterometer.knmi.nl/osisaf/
+Information on EARS activities at KNMI: https://scatterometer.knmi.nl/ears/
+ASCAT visual products: https://scatterometer.knmi.nl/ascat_b_osi_25_prod/
+https://scatterometer.knmi.nl/ascat_b_osi_co_prod/
+https://scatterometer.knmi.nl/ascat_b_ear_25_prod/
+https://scatterometer.knmi.nl/ascat_b_ear_co_prod/
+https://scatterometer.knmi.nl/ascat_c_osi_25_prod/
+https://scatterometer.knmi.nl/ascat_c_osi_co_prod/
+https://scatterometer.knmi.nl/ascat_c_ear_25_prod/
+https://scatterometer.knmi.nl/ascat_c_ear_co_prod/
+Information on EARS and EUMETCast: https://www.eumetsat.int/
+OSI SAF wind product documentation on https://osi-saf.eumetsat.int/
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+5/28
+
+NWP SAF website: https://nwp-saf.eumetsat.int/
+EUMETSAT ASCAT documentation (including ASCAT product guide): https://www.eumetsat.int/ascat
+
+1.4. Limitations of the ASCAT winds
+The BUFR identifier 0-08-085 (Beam identifier) in the ASCAT BUFR format products is not used
+according to the WMO specifications. According to the WMO documentation (WMO 306 - Code Tables
+and Flag Tables associated with BUFR/CREX Table B) the value should be 0 for fore beam, 1 for mid
+beam and 2 for aft beam. In the wind products, 1 is used for fore beam, 2 for mid beam and 3 for aft
+beam.
+
+1.5. History of product changes
+Here is an historical overview of the changes in the ASCAT wind products:
+28-Mar-2007
+
+OSI SAF ASCAT 25-km demonstration wind product available on EUMETCast. ASCAT
+Wind Data Processor software version is 1_0i.
+
+23-May-2007 Processing transferred to operational KNMI server.
+10-Oct-2007
+
+AWDP version 1_0k: adapted to the improved calibration of the Level 1 product. Wind
+product status is pre-operational now.
+
+12-Dec-2007 AWDP version 1_0l: OSI SAF ASCAT 25-km winds are available on the GTS.
+18-Mar-2008
+
+AWDP version 1_0_13: adapted to the three-transponder calibration of the Level 1
+product.
+
+20-Nov-2008 AWDP version 1_0_15: change to neutral winds (0.2 m/s added to the wind speeds) and
+improved calibration of the level 1 product (activated at 2 December).
+03-Dec-2008 OSI SAF ASCAT 25-km wind product has the operational status.
+11-Dec-2008
+
+EARS ASCAT 25-km and 12.5-km winds are available to all users.
+
+03-Mar-2009
+
+OSI SAF ASCAT 12.5-km wind product is available with the operational status.
+
+21-Apr-2009
+
+AWDP version 1_0_17: upgrades in BUFR encoding.
+
+01-Sep-2009 AWDP version 1_0_18: wind products are available in NetCDF now on the KNMI FTP
+server.
+08-Sep-2009 EARS ASCAT data are available on the GTS.
+12-Jan-2010
+
+AWDP version 1_0_19: products in BUFR Edition 4 and up to four wind solutions
+present in 25-km BUFR products.
+
+02-Feb-2010
+
+OSI-SAF products disseminated on EUMETCast are also available to users in Africa
+and the Americas now.
+
+28-Feb-2011
+
+Both wind and soil moisture information are available in a multi-parameter BUFR
+product.
+
+16-Aug-2011
+
+AWDP version 2_1_00: up to four wind solutions present in the 12.5-km and coastal
+BUFR products, use of NWP Ocean Calibration for more uniform wind characteristics
+across the swath.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+6/28
+
+23-Aug-2011
+
+AHRPT data from a number of ground stations are now available in addition to the
+EARS ASCAT data acquired at Svalbard.
+
+18-Sep-2012 Implementation of Bayesian ice screening.
+14-Nov-2012 First development version of ASCAT-B 25-km and coastal global wind products. AWDP
+version is 2_1_01.
+14-May-2013 AWDP version 2_2_00: preparation for level 1b data format change.
+19-Jun-2013
+
+AWDP version 2_2_01: preparation for ASCAT-B backscatter calibration change.
+
+12-Feb-2014
+
+AWDP version 2_3_00: preparation for change of Metop-A level 1 calibration (activated
+at 12 March).
+
+28-Apr-2015
+
+The Metop-A global 12.5-km wind product was discontinued.
+
+29-Mar-2016
+
+The EARS 12.5-km wind products have been replaced by 12.5-km coastal wind
+products. ASCAT-A backscatter data correction to compensate for the instrument
+anomalies that occurred in autumn 2014.
+
+25-Sep-2018 Introduction of CMOD-7 Geophysical Model Function and stress-equivalent background
+model winds.
+12-Feb-2019
+
+First development version of ASCAT-C global wind products. AWDP version is 3_2_02.
+
+02-Oct-2019
+
+ASCAT-C winds have the operational status now. AWDP version is 3_2_03.
+
+28-Nov-2019 ASCAT-C winds are available on EUMETCast for all users. Only the wind parameter has
+operational status - the soil moisture parameter in the 25-km global product (from the H
+SAF) currently has demonstration status.
+15-Nov-2021 The Metop-A satellite was retired in November 2021. The Metop-A ASCAT regional
+(EARS) winds were discontinued on 15th October 2021 and the Metop-A ASCAT global
+winds were discontinued on 15th November 2021.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+7/28
+
+2. The ASCAT scatterometer
+The Advanced SCATterometer (ASCAT) is one of the instruments carried on-board the Meteorological
+Operational (Metop) polar satellites launched by the European Space Agency (ESA) and operated by
+the EUropean organisation for the exploitation of METeorological SATellites (EUMETSAT). Metop-A, the
+first in a series of three satellites, was launched on 19 October 2006, Metop-B was launched on 17
+September 2012 and Metop-C was launched on 7 November 2018.
+ASCAT is a real aperture radar using vertically polarised antennas. It transmits a long pulse with Linear
+Frequency Modulation (‘chirp’). Ground echoes are received by the instrument and, after de-chirping,
+the backscattered signal is spectrally analysed and detected. In the power spectrum, frequency can be
+mapped into slant range provided the chirp rate and the Doppler frequency are known. The above
+processing is in effect a pulse compression, which provides range resolution.
+Two sets of three antennas are used to generate radar beams looking 45 degrees forward, sideways,
+and 45 degrees backwards with respect to the satellite's flight direction, on both sides of the satellite
+ground track. These beams illuminate approximately 550 km-wide swaths (separated by about 700 km)
+as the satellite moves along its orbit, and each provide measurements of radar backscatter from the
+sea surface on a 25 km or 12.5 km grid, i.e. each swath is divided into 21 or 41 so-called Wind Vector
+Cells (WVCs). This brings the effective swath width to 525 km (21x25) or 512.5 km (41x12.5) for the
+25-km and 12.5-km products, respectively. For the left and right swaths together, this results in 42
+WVCs per row for 25-km and 82 WVCs per row for 12.5-km products. For each WVC, we obtain three
+independent backscatter measurements using the three different viewing directions and separated by a
+short time delay. As the backscatter depends on the sea surface roughness as a function of the wind
+speed and direction at the ocean surface, it is possible to calculate the surface wind speed and
+direction by using these 'triplets' within a mathematical model.
+The instrument operates at a frequency of 5.255 GHz (C-band), which makes it rather insensitive to
+rain.
+
+Figure 1: ASCAT wind scatterometer geometry (source: EUMETSAT web site).
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+8/28
+
+3. Processing scheme
+KNMI has a processing chain running in near real-time with ASCAT data, including wind maps
+displayed on the OSI SAF web site. This processor is based on the OSI SAF ASCAT Wind Data
+Processor (AWDP) software and runs in the KNMI operational environment. The processing includes
+monitoring and archiving functionalities. A brief overview of the modules of the ASCAT scatterometer
+processor is given below. General information about the scatterometer wind processing algorithms can
+be found in the ATBD [3]. The products are distributed through several means (e.g., FTP, EUMETCast,
+see section 4) and the software packages are available on the NWP SAF software portal.
+
+3.1. Backscatter slice averaging
+In this step, which is performed only for the coastal product, the full resolution ASCAT level 1 product is
+used to re-compute backscatter values (σ 0s) in the Wind Vector Cells. The full resolution backscatter
+data are averaged using a spatial box filter rather than the Hamming filter that is used in the spatial
+averaging of the σ 0s of the nominal level 1 products. All full resolution σ 0s within 15 km from the Wind
+Vector Cell centre are used in the averaging [4]. Also the time difference between the Wind Vector Cell
+time and the full resolution data acquisition time is considered to prevent mixing up of data from
+different orbits which may be close to the same location. Moreover, in Wind Vector Cells close to the
+coast, only those full resolution σ 0s are used that are entirely over sea. As the position of the averaged
+σ 0 is an averaged value of the positions of the full resolution σ 0s, the coastal Wind Vector Cell is
+slightly displaced away from the coast. On the other hand, it is possible to compute winds as close as
+~15 km from the coast, while in the nominal 12.5-km product, Wind Vector Cells closer than ~35 km
+from the coast are flagged because of land contamination. See [4] for more information on the coastal
+product.
+
+3.2. Backscatter calibration
+The backscatter values in the Level 1 product are calibrated by adding a WVC and beam dependent
+bias in dB to the incoming σ 0s. The calibration table was obtained by fitting the actual measurements to
+the theoretical GMF function. More details are provided in [5] and [6]. Note that the calibrated
+backscatter values are only available within the wind processing software; the σ 0 data in the wind
+product are identical to those in the Level 1 product.
+
+3.3. NWP collocation
+KNMI receives NWP model data from ECMWF twice a day through the Regional Meteorological Data
+Communication Network (RMDCN).
+NWP model sea surface temperature (SST) data are used to support the Bayesian sea ice
+discrimination [3]. The SST values of the four surrounding model grid points around the WVC location
+are bi-linearly interpolated. Note that the ECMWF model data do not contain SST values over land; if
+one or more of the four surrounding grid points has missing SST data, the SST value of the grid point
+closest to the WVC is taken. WVCs with a sea surface temperature above 5 °C are assumed to be
+always open water. The Bayesian ice screening procedure may sometimes assign rainy WVCs
+erroneous as ice; using the extra SST criterion, WVCs in areas warmer than 5 °C will never be labelled
+as ice. Due to its rather ‘warm’ threshold value, the NWP-based SST ice screening will only be active in
+regions far away from the ice extents.
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+9/28
+
+For the 25 km products, land presence within each WVC is determined by using the land-sea mask
+available from the model data. The weighted mean value of the land fractions of all model grid points
+within 80 km of the WVC centre is calculated. The weight of each grid point scales with 1/r2, where r is
+the distance between the WVC centre and the model grid point. If this mean land fraction value
+exceeds a threshold of 0.02, no wind retrieval is performed. Also the land fractions present in the beam
+information in the level 1b product are considered: if any land fraction in the fore, mid or aft beam
+exceeds 0.02, no wind retrieval is performed.
+NWP forecast wind data are necessary in the ambiguity removal step of the processing. Wind forecasts
+are available twice a day (00 and 12 GMT analysis time) with hourly forecast time steps of +3h, +4h,
++5h, …, +30h. The model wind data are quadratically interpolated with respect to time and bi-linearly
+interpolated with respect to location and put into the level 2 information part of each WVC (see section
+5.2). The ECMWF winds stored in the wind products are stress-equivalent winds [9] which have been
+computed from the equivalent neutral model winds.
+
+3.4. Quality control and monitoring
+In each WVC, the σ 0 data is checked for quality and completeness and the inversion residual [3], called
+MLE, is checked. Degraded WVCs are flagged; see section 5.2 for more details.
+An information file is made for each product. The content of the file is identical whatever the product
+and results from a compilation of all the global information concerning this product. From these files,
+various graphs are produced to visually display the confidence levels of the products and their evolution
+with time. These graphs are available on the product visualisation websites via
+https://scatterometer.knmi.nl/osisaf/, after clicking on the ‘Monitoring information’ link. Any deviations
+from nominal behaviour would be immediately visible as steps in these graphs. Data and overall
+product quality is also available to the users within the products; see section 5 for a description of
+quality flags.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+10/28
+
+4. Helpdesk and data availability
+For a swift response management procedure, user requests on the OSI SAF data products should be
+issued at the Ocean and Sea Ice SAF website (https://osi-saf.eumetsat.int/). User requests on the
+EARS products can be sent to scat@knmi.nl. User requests on the Soil Moisture content in the
+products can be sent to ops@eumetsat.int.
+The ASCAT BUFR L2 products are disseminated on EUMETCast. Please consult
+https://www.eumetsat.int/, under ‘Access to Data’ for more information on EUMETCast dissemination
+and how to receive these and other EUMETSAT meteorological satellite products, or contact
+ops@eumetsat.int.
+The BUFR and NetCDF products are also made available on a password-protected ftp site (data from
+the last three days only). The access details are provided to new users by email request. Please send
+your requests to scat@knmi.nl.
+The Metop-C ASCAT 25-km global winds in BUFR format are disseminated on the GTS. The messages
+are distributed to the Exeter node and can be identified by: header (T1T2A1A2ii) = ISXX[01-06]; CCCC
+= EHDB. Note that Metop-B winds are not available on the GTS. Over the past years, more and more
+users are getting the products through EUMETCast or FTP and very few users are still using the GTS,
+only as a backup means to receive the products. EUMETCast and FTP are considered as the preferred
+distribution channels for OSI SAF wind products.
+A BUFR reader is available at https://scatterometer.knmi.nl/bufr_reader/.
+The OSI SAF ASCAT data are archived in the EUMETSAT Data Centre Archive, see
+https://www.eumetsat.int/eumetsat-data-centre (BUFR and NetCDF). For data not (yet) present in the
+EUMETSAT Data Centre, KNMI also keeps an off line archive of the global products. You can send a
+request to scat@knmi.nl.
+The OSI SAF ASCAT data in NetCDF are also archived in the NASA Physical Oceanography
+Distributed
+Active
+Archive
+Center
+(PO.DAAC)
+archive,
+see
+https://podaac.jpl.nasa.gov/datasetlist?values=ASCAT::ASCAT&view=list&ids=Instruments.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+11/28
+
+5. Data description
+5.1. Wind product characteristics
+5.1.1. Physical definition
+Horizontal stress-equivalent wind vector at 10 m height, obtained using the CMOD7 GMF, see [3] [9].
+
+5.1.2. Units and range
+Wind speed is measured in m/s. The wind speed range is from 0-50 m/s, but wind speeds exceeding
+25 m/s are generally less reliable [3]. In the BUFR products, the wind direction is in meteorological
+(World Meteorological Organisation, WMO) convention relative to North: 0 degrees corresponds to a
+wind flowing to the South with a clockwise increment. In the NetCDF products, the wind direction is in
+oceanographic convention: 0 degrees corresponds to a wind flowing to the North with a clockwise
+increment.
+
+5.1.3. Input satellite data
+The generation of ASCAT level 1b data by EUMETSAT is described in their technical documentation
+[10]. The global ASCAT data are acquired in Svalbard (Norway) and transmitted to the EUMETSAT
+central processing facilities in Darmstadt, where they are processed up to level 1b. Regional EARS
+data are acquired at Svalbard and other ground stations, processed up to level 1b and then transmitted
+to KNMI via a dedicated private network. The product contains geo-located measurement triplets on a
+satellite swath WVC grid of 25 km or 12.5 km size.
+
+5.1.4. Geographical definition
+The Metop satellites fly in a near-polar sun synchronous orbit at 98 degrees inclination at approximately
+800 km orbit height. The two satellite swaths are located to the left and to the right of the satellite
+ground track. The swath width is either 21 25-km size WVCs, corresponding to 525 km or 41 12.5-km
+size WVCs, corresponding to 512.5 km. Products are organised in rows of 42 or 82 WVCs, respectively.
+The Geodetic Datum used for geo-referencing is WGS-84.
+
+5.1.5. Coverage
+The OSI SAF products have global coverage. For the ascending Metop-A tracks, the EARS data
+correspond to the last 30 minutes of the X-band data dump when the satellite passes the Svalbard
+ground station. For the descending tracks, also AHRPT data from several ground stations are used,
+adding coverage in the European seas and Atlantic and Indian oceans. For Metop-B and Metop-C, only
+AHRPT data are used. An up-to-date list of ground stations in use is available on
+https://www.eumetsat.int/EARS-regional-data-service. Actual wind coverage is available on the OSI
+SAF and EARS ASCAT product visualisation websites (see https://scatterometer.knmi.nl/).
+
+5.1.6. Output product
+The input product is processed into a BUFR output product including a unique wind solution (chosen),
+its corresponding ambiguous wind solutions and quality information (distance to cone, quality flag). The
+products contain up to four wind solutions. See section 9 for an overview of the used descriptors in the
+BUFR data format. The products are also available in NetCDF format; see section 10 for more details.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+12/28
+
+5.1.7. Delivery time
+A wind product is available for distribution within 10 minutes after the input product reception at KNMI.
+For the global product, the delivery time between acquisition of the data and availability for the user
+ranges from 40 to 120 minutes. The regional product is available within 25 minutes after data
+acquisition. Timeliness statistics are available on the product visualisation websites, after clicking on the
+‘Monitoring information’ link. The NetCDF files contain a full orbit of data (~100 minutes) contrary to the
+3 minutes contained in the BUFR files. This means that a NetCDF file is only produced after the start of
+a new orbit, when the last BUFR file of the previous orbit has become available. This results in a higher
+average latency for the NetCDF data, in particular for the first data after the start of a new orbit.
+
+5.1.8. Expected accuracy
+The expected accuracy is defined as the expected bias and standard deviation of the primary
+calculations. The accuracy is validated against in situ wind measurements from buoys, and against
+NWP data. Even better, the errors of all NWP model winds, in situ data, and scatterometer winds are
+computed in a triple collocation exercise [11]. The performance is pretty constant over the globe and
+depends mainly on the sub footprint wind variability. According to the OSI SAF product requirements [2],
+the accuracy should be better than 2 m/s in wind component standard deviation with a bias of less than
+0.5 m/s in wind speed. More validation information is available in [7] and [8], showing that the actual
+product accuracy well exceeds the requirements.
+
+5.2. File formats
+Wind products are in BUFR Edition 4 or in NetCDF format. A complete description of BUFR can be
+found in WMO publication No 306, Manual on Codes. A list of descriptors (fields) contained in each
+WVC is provided in section 9. The NetCDF format is described in section 10.
+
+5.2.1. File name conventions
+The file name convention for the Level 2 BUFR product is
+ascat_YYYYMMDD_HHMMSS_SAT_ORBIT_SRV_T_SMPL(_CONT).l2_bufr, where
+•
+
+ascat denotes the instrument
+
+•
+
+YYYYMMDD denotes the date of the first data in the file
+
+•
+
+HHMMSS denotes the time (UTC) of the first data in the file
+
+•
+
+SAT denotes the satellite name: ‘metopa’, ‘metopb’, or ‘metopc’
+
+•
+
+ORBIT is the orbit number (00000-99999)
+
+•
+
+SRV is the service (‘eps’ for global OSI SAF or ‘ear’ for regional EARS)
+
+•
+
+T is the processing type (‘o’ for operational, ‘t’ for test)
+
+•
+
+SMPL is the WVC sampling (cell spacing): it contains ‘250’ or ‘125’, or ‘coa’ for the coastal product
+which has a WVC spacing of 12.5 km, as well.
+
+•
+
+CONT (optional field) refers to the product contents: it contains ‘ovw’ for a product containing only
+Ocean Vector Winds and no soil moisture information, CONT is omitted if the product contains both
+winds and soil moisture.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+13/28
+
+•
+
+l2_bufr (l is the lowercase L) denotes Level 2 product in BUFR
+
+Examples of file names are
+ascat_20070213_021503_metopa_01653_eps_t_250.l2_bufr for a global test product containing soil
+moisture information, or
+ascat_20070213_021503_metopa_01653_ear_o_coa_ovw.l2_bufr for a regional operational product
+containing no soil moisture information.
+The wind product is stored in the BUFR format as proposed for ASCAT and described in the WMO
+Manual on Codes, a list of descriptors (fields) contained in each WVC is provided in section 9.
+The NetCDF data have almost the same file name convention as the BUFR data, only the part ‘l2_bufr’
+is replaced by ‘.l2.nc’, for example:
+ascat_20070213_021503_metopa_01653_eps_o_250_ovw.l2.nc
+
+5.2.2. File contents
+The BUFR data contain three main sections: level 1 information (fields 1-62), level 2 Soil Moisture
+information (fields 63-82) and level 2 wind information (fields 83 and up). The L1 information is simply
+copied into the L2 data, except for the coastal product, where the backscatter data are recalculated
+based on the data in the ASCAT full resolution level 1 product [4]. More information on the L1 data can
+be found in the EUMETSAT ASCAT Product Guide, see the link in section 1.3. The Soil Moisture data
+are produced by and under the responsibility of the EUMETSAT central facilities. The coastal product
+does not contain Soil Moisture information since it contains recalculated backscatter information which
+is not input to the Soil Moisture computations. In this way, inconsistency between the backscatter data
+and Soil Moisture in one product is avoided.
+Field 2 (‘Identification of originating/generating sub-centre’) is set to 0 for OSI SAF products. For EARS
+products, a value of 1 refers to X-band data dumps from Svalbard, whereas other values refer to
+AHRPT ground stations. For a list of ground stations, see https://www.eumetsat.int/EARS-regional-dataservice.
+Field 84 (‘Generating Application’) contains the value 91 which means that first guess model winds are
+used for ambiguity removal. The interpolated model winds are in the fields 85-86.
+The Wind Vector Cell Quality Flag (field 89, table 021155) is redefined with respect to the WMO
+conventions and has the following definitions:
+Description
+
+BUFR bit
+
+Fortran
+bit
+
+Not used
+
+1
+
+23
+
+Not enough good sigma-0 available for wind retrieval
+
+2
+
+22
+
+4194304
+
+Poor azimuth diversity among sigma-0 for wind retrieval
+
+3
+
+21
+
+2097152
+
+Any beam noise content above threshold
+
+4
+
+20
+
+1048576
+
+Product monitoring not used
+
+5
+
+19
+
+524288
+
+Product monitoring flag
+
+6
+
+18
+
+262144
+
+KNMI Quality Control data rejection
+
+7
+
+17
+
+131072
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+Integer
+value
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+14/28
+
+Description
+
+BUFR bit
+
+Fortran
+bit
+
+Integer
+value
+
+Variational Quality Control data rejection
+
+8
+
+16
+
+65536
+
+Some portion of wind vector cell is over land
+
+9
+
+15
+
+32768
+
+Some portion of wind vector cell is over ice
+
+10
+
+14
+
+16384
+
+Wind inversion not successful for wind vector cell
+
+11
+
+13
+
+8192
+
+Reported wind speed is greater than 30 m/s
+
+12
+
+12
+
+4096
+
+Reported wind speed is less than or equal to 3 m/s
+
+13
+
+11
+
+2048
+
+Not used
+
+14
+
+10
+
+Not used
+
+15
+
+9
+
+No meteorological background used
+
+16
+
+8
+
+256
+
+Data are redundant
+
+17
+
+7
+
+128
+
+Distance to GMF too large
+
+18
+
+6
+
+64
+
+19-23
+
+5-1
+
+All 24 set
+
+All 24 set
+
+Not used
+Missing value
+
+In Fortran, if the Wind Vector Cell Quality is stored in an integer I then use BTEST(I,NDW-NB) to test
+BUFR bit NB, where NDW=24 is the width in bits of the data element in BUFR. The BTEST function is
+equivalent to (I/2^NF) modulo 2 where NF is the Fortran bit number. The last column in the table
+shows the integer value if only the given bit is set.
+If the ‘product monitoring not used’ bit, Fortran bit 19, is set to zero, the product is monitored. If the
+product is monitored and the ‘product monitoring flag’ bit, Fortran bit 18, is set to zero, the product is
+valid; otherwise it is rejected by the monitoring, see [3]. The monitoring bits are set to the same value in
+all WVCs in one BUFR output file.
+If the KNMI QC flag, Fortran bit 17, is set in a WVC this means that the backscatter information is of
+poor usability for various reasons, such as a too large inversion residual, or a too high noise value in
+the input product. WVCs in which the KNMI QC flag is set, are not used in the calculation of the
+analysis field in the ambiguity removal step. However, after the ambiguity removal the wind solution
+closest to the analysis field is chosen (if wind solutions are present in the WVC). This means that such
+a WVC may contain a selected wind solution, but it is suspect.
+Land presence flag, Fortran bit 15, is set if a land fraction (see section 3.3) larger than zero is
+calculated for the WVC. As long as the land fraction is below the limit value, a reliable wind solution
+may however still be present so there is normally no reason to reject WVCs with the land flag set.
+Ice presence flag, Fortran bit 14, is set if the Bayesian sea ice screening algorithm calculates ice for the
+WVC (see [3]). Note that the products contain wind solutions also over sea ice regions. These bogus
+winds are flagged both by the KNMI quality control flag and by the ice flag. Hence it is important to
+reject any winds with the KNMI quality control flag set when ingesting the products. Note that WVCs
+that are rejected due to a large inversion residual (e.g., in case of rain), only have the KNMI quality
+control flag set. On the other hand, WVCs that are rejected due to sea ice, have both the KNMI quality
+control flag and the ice flag set.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+15/28
+
+If the variational QC flag, Fortran bit 16, is set, the wind vector in the WVC is rejected during ambiguity
+removal due to spatial inconsistency. A wind solution is present, but it may be suspect.
+The redundancy flag, Fortran bit 7, is set when a specific WVC has been sent out before. This is the
+case for WVCs which are present both in the regional EARS data stream and in the global OSI SAF
+data stream. In most cases, the EARS wind vector cell will be sent out earlier than the corresponding
+OSI SAF wind vector cell and in such cases the redundancy flag will be set in the OSI SAF wind vector
+cell. Note that the OSI SAF global products still have full coverage and users not ingesting EARSASCAT winds can simply ignore the redundancy flag. On the other hand, users who use both data
+streams can simply filter out any duplicate wind vector cells by evaluating the redundancy flag.
+It is recommended not to use WVCs with the product monitoring flag, the KNMI quality control flag or
+the variational quality control flag set. See [3] for more information on product reliability.
+The ‘likelihood computed for solution’ (descriptor 021104) actually contains the log10 of the calculated
+likelihood for the wind solution. This is done since otherwise values close to zero will be rounded to
+zero in the BUFR encoding. In order to recalculate the probability, the user should compute 10 to the
+power <value from BUFR>.
+Contrary to the BUFR products, the NetCDF data do not contain backscatter information but only the
+level 2 wind (selected wind solution only) and sea ice information. They are intended to be an easy to
+handle wind-only product, see section 10.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+16/28
+
+6. Data quality
+As stated in the OSI SAF product requirements [2], the accuracy should be better than 2 m/s in wind
+component standard deviation with a bias of less than 0.5 m/s in wind speed.
+
+Figure 2: Two-dimensional scatter density plots of wind speed, direction (w.r.t. wind coming from the North),
+u and v components of 25 km (top, 1-3 March 2017) and 12.5 km (bottom, 1 March 2017) Metop-B ASCAT
+wind product versus the ECMWF model forecast winds.
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+17/28
+
+Figure 3: Two-dimensional scatter density plots of wind speed, direction (w.r.t. wind coming from the North),
+u and v components of 25 km (top) and 12.5 km (bottom) Metop-B ASCAT wind product versus moored buoy
+winds from January – March 2017.
+
+Figure 2 shows two-dimensional scatter density plots of the retrieved winds from Metop-B versus
+ECMWF 10 m stress-equivalent background winds for the 25 km and 12.5 km wind products, after
+rejection of Quality Controlled (KNMI QC flagged) wind vectors. The top left plot in each panel
+corresponds to wind speed (bins of 0.5 m/s) and the top right plot to wind direction (bins of 2.5°). The
+latter are computed for only ECMWF winds larger than 4 m/s. The bottom plots show the u and v wind
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+18/28
+
+component statistics (bins of 0.5 m/s). The contour lines are in logarithmic scale. Metop-A and Metop-C
+statistics are not shown here, but they resemble the Metop-B statistics very closely.
+From these results, it is clear that the spread in the distributions is small. The wind speed bias is
+0.00 m/s for 25 km and 0.02 m/s for 12.5 km, close to zero. The wind component standard deviations of
+the differences are around 1.4 m/s for the 25 km product and around 1.5 m/s for the 12.5 km product.
+Figure 3 shows the results of collocations of ASCAT winds from Metop-B with winds from moored
+buoys. These results cover the period of January to March 2017 (3 months). For more details about the
+collocation method, please see [7]. We find a wind speed bias of 0.07 m/s for 25 km and 0.04 m/s for
+12.5 km. Standard deviations of u and v wind components are 1.72 m/s and 1.78 m/s for 25 km and
+1.71 m/s and 1.78 m/s for 12.5 km, respectively. These figures are all well within the OSI SAF
+requirements.
+More validation information can be found in [7] and [8].
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+19/28
+
+7. References
+[1]
+
+OSI SAF,
+Product Requirements Document,
+SAF/OSI/CDOP3/MF/MGT/PL/2-001, 2018
+
+[2]
+
+OSI SAF,
+Service Specification Document,
+SAF/OSI/CDOP3/MF/MGT/PL/003, 2018
+
+[3]
+
+OSI SAF,
+Algorithm Theoretical Basis Document for the OSI SAF wind products,
+SAF/OSI/CDOP2/KNMI/SCI/MA/197, 2018 (*)
+
+[4]
+
+Verhoef, A., M. Portabella and A. Stoffelen,
+High-resolution ASCAT scatterometer winds near the coast,
+IEEE Transactions on Geoscience and Remote Sensing, 2012, 50, 7, 2481-2487,
+doi:10.1109/TGRS.2011.2175001
+
+[5]
+
+Verspeek, J., M. Portabella, A. Stoffelen and A. Verhoef,
+ASCAT Calibration and Validation,
+OSI SAF Technical Report, SAF/OSI/CDOP/KNMI/TEC/TN/163 (*)
+
+[6]
+
+Verspeek, J., A. Verhoef and A. Stoffelen,
+ASCAT-B NWP Ocean Calibration and Validation,
+OSI SAF Technical Report, SAF/OSI/CDOP2/KNMI/TEC/RP/199, 2013 (*)
+
+[7]
+
+Verhoef, A. and A. Stoffelen,
+ASCAT wind validation report,
+OSI SAF report, SAF/OSI/CDOP3/KNMI/TEC/RP/326, 2018 (*)
+
+[8]
+
+Verhoef, A., J. Verspeek and A. Stoffelen,
+ASCAT-C wind product calibration and validation,
+OSI SAF report, SAF/OSI/CDOP3/KNMI/TEC/RP/345, 2019 (*)
+
+[9]
+
+de Kloe, J., A. Stoffelen and A. Verhoef,
+Improved Use of Scatterometer Measurements by Using Stress-Equivalent Reference Winds,
+IEEE Journal of Selected Topics in Applied Earth O, 2017, 10, 5, 2340-2347,
+doi:10.1109/JSTARS.2017.2685242.
+
+[10] EUMETSAT,
+ASCAT Level 1 Product Generation Function Specification,
+EUM.EPS.SYS.SPE.990009
+[11] Thesis Scatterometry by Ad Stoffelen, 1998 (*)
+References marked with a (*) are available on https://scatterometer.knmi.nl/publications/.
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+20/28
+
+8. Abbreviations and acronyms
+2DVAR
+
+Two-dimensional Variational Ambiguity Removal
+
+AR
+
+Ambiguity Removal
+
+ASCAT
+
+Advanced Scatterometer
+
+ATBD
+
+Algorithm Theoretical Basis Document
+
+BUFR
+
+Binary Universal Format Representation
+
+DLI
+
+Downward Long wave Irradiance
+
+EARS
+
+EUMETSAT Advanced Retransmission Service
+
+ECMWF
+
+European Centre for Medium-Range Weather Forecasts
+
+EPS
+
+EUMETSAT Polar System
+
+ERS
+
+European Remote-Sensing Satellite
+
+EUMETCast
+
+EUMETSAT’s Digital Video Broadcast Data Distribution System
+
+EUMETSAT
+
+European Organisation for the Exploitation of Meteorological Satellites
+
+GMF
+
+Geophysical Model Function
+
+HDF
+
+Hierarchical Data Format
+
+JPL
+
+Jet Propulsion Laboratory (NASA)
+
+KNMI
+
+Royal Netherlands Meteorological Institute
+
+Metop
+
+Meteorological operational satellite
+
+MLE
+
+Maximum Likelihood Estimator
+
+NASA
+
+National Aeronautics and Space Administration (USA)
+
+NetCDF
+
+Network Common Data Form
+
+NSCAT
+
+NASA Scatterometer
+
+NWP
+
+Numerical Weather Prediction
+
+OSCAT
+
+Scatterometer on-board the Oceansat-2 and ScatSat-1 satellites (India)
+
+OSI SAF
+
+Ocean and Sea Ice SAF
+
+PO.DAAC
+
+Physical Oceanography Distributed Active Archive Center
+
+QC
+
+Quality Control
+
+QuikSCAT
+
+US Quick Scatterometer mission carrying the SeaWinds scatterometer
+
+RMDCN
+
+Regional Meteorological Data Communication Network
+
+SAF
+
+Satellite Application Facility
+
+SeaWinds
+
+Scatterometer on-board QuikSCAT platform (USA)
+
+SM
+
+Soil Moisture
+
+SSI
+
+Surface Solar Irradiance
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+21/28
+
+SST
+
+Sea Surface Temperature
+
+u
+
+West-to-east (zonal) wind component
+
+v
+
+South-to-north (meridional) wind component
+
+WMO
+
+World Meteorological Organisation
+
+WVC
+
+Wind Vector Cell
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+22/28
+
+9. Appendix A: ASCAT BUFR data descriptors
+Number
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+
+Descriptor
+001033
+001034
+025060
+001007
+002019
+001012
+004001
+004002
+004003
+004004
+004005
+004006
+005001
+006001
+005033
+005040
+006034
+010095
+021157
+021150
+008085
+002111
+002134
+021062
+021063
+021158
+021159
+021160
+021161
+021162
+021163
+021164
+021165
+021166
+008085
+002111
+002134
+021062
+021063
+021158
+021159
+021160
+021161
+021162
+021163
+021164
+021165
+
+Parameter
+Identification Of Originating/Generating Centre
+Identification Of Originating/Generating Sub-Centre
+Software Identification
+Satellite Identifier
+Satellite Instruments
+Direction Of Motion Of Moving Observing Platform
+Year
+Month
+Day
+Hour
+Minute
+Second
+Latitude (High Accuracy)
+Longitude (High Accuracy)
+Pixel Size On Horizontal-1
+Orbit Number
+Cross Track Cell Number
+Height Of Atmosphere Used
+Loss Per Unit Length Of Atmosphere Used
+Beam Collocation
+Beam Identifier
+Radar Incidence Angle
+Antenna Beam Azimuth
+Backscatter
+Radiometric Resolution (Noise Value)
+ASCAT Kp Estimate Quality
+ASCAT Sigma-0 Usability
+ASCAT Use Of Synthetic Data
+ASCAT Synthetic Data Quality
+ASCAT Satellite Orbit And Attitude Quality
+ASCAT Solar Array Reflection Contamination
+ASCAT Telemetry Presence And Quality
+ASCAT Extrapolated Reference Function
+ASCAT Land Fraction
+Beam Identifier
+Radar Incidence Angle
+Antenna Beam Azimuth
+Backscatter
+Radiometric Resolution (Noise Value)
+ASCAT Kp Estimate Quality
+ASCAT Sigma-0 Usability
+ASCAT Use Of Synthetic Data
+ASCAT Synthetic Data Quality
+ASCAT Satellite Orbit And Attitude Quality
+ASCAT Solar Array Reflection Contamination
+ASCAT Telemetry Presence And Quality
+ASCAT Extrapolated Reference Function
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+Unit
+Code Table
+Code Table
+Numeric
+Code Table
+Code Table
+Degree True
+Year
+Month
+Day
+Hour
+Minute
+Second
+Degree
+Degree
+m
+Numeric
+Numeric
+m
+dB/m
+Flag Table
+Code Table
+Degree
+Degree
+dB
+%
+Code Table
+Code Table
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+Code Table
+Degree
+Degree
+dB
+%
+Code Table
+Code Table
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+23/28
+
+Number
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+
+Descriptor
+021166
+008085
+002111
+002134
+021062
+021063
+021158
+021159
+021160
+021161
+021162
+021163
+021164
+021165
+021166
+025060
+025062
+040001
+040002
+021062
+021151
+021152
+021153
+021154
+021062
+021088
+040003
+040004
+040005
+040006
+040007
+020065
+040008
+040009
+040010
+025060
+001032
+011082
+011081
+020095
+020096
+021155
+021101
+021102
+031001
+011012
+011011
+021156
+021104
+011012
+011011
+
+Parameter
+ASCAT Land Fraction
+Beam Identifier
+Radar Incidence Angle
+Antenna Beam Azimuth
+Backscatter
+Radiometric Resolution (Noise Value)
+ASCAT Kp Estimate Quality
+ASCAT Sigma-0 Usability
+ASCAT Use Of Synthetic Data
+ASCAT Synthetic Data Quality
+ASCAT Satellite Orbit And Attitude Quality
+ASCAT Solar Array Reflection Contamination
+ASCAT Telemetry Presence And Quality
+ASCAT Extrapolated Reference Function
+ASCAT Land Fraction
+Software Identification
+Database Identification
+Surface Soil Moisture (Ms)
+Estimated Error In Surface Soil Moisture
+Backscatter
+Estimated Error In Sigma0 At 40 Deg Incidence Angle
+Slope At 40 Deg Incidence Angle
+Estimated Error In Slope At 40 Deg Incidence Angle
+Soil Moisture Sensitivity
+Backscatter
+Wet Backscatter
+Mean Surface Soil Moisture
+Rain Fall Detection
+Soil Moisture Correction Flag
+Soil Moisture Processing Flag
+Soil Moisture Quality
+Snow Cover
+Frozen Land Surface Fraction
+Inundation And Wetland Fraction
+Topographic Complexity
+Software Identification
+Generating Application
+Model Wind Speed At 10 m
+Model Wind Direction At 10 m
+Ice Probability
+Ice Age (A-Parameter)
+Wind Vector Cell Quality
+Number Of Vector Ambiguities
+Index Of Selected Wind Vector
+Delayed Descriptor Replication Factor
+Wind Speed At 10 m
+Wind Direction At 10 m
+Backscatter Distance
+Likelihood Computed For Solution
+Wind Speed At 10 m
+Wind Direction At 10 m
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+Unit
+Numeric
+Code Table
+Degree
+Degree
+dB
+%
+Code Table
+Code Table
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+Numeric
+%
+%
+dB
+dB
+dB/Degree
+dB/Degree
+dB
+dB
+dB
+Numeric
+Numeric
+Flag Table
+Flag Table
+%
+%
+%
+%
+%
+Numeric
+Code Table
+m/s
+Degree True
+Numeric
+dB
+Flag Table
+Numeric
+Numeric
+Numeric
+m/s
+Degree True
+Numeric
+Numeric
+m/s
+Degree True
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+24/28
+
+Number
+99
+100
+
+Descriptor
+021156
+021104
+
+Parameter
+Backscatter Distance
+Likelihood Computed For Solution
+
+Unit
+Numeric
+Numeric
+
+Note that descriptor numbers 93-96 can be repeated 1 to 144 times, depending on the value of the
+Delayed Descriptor Replication Factor (descriptor number 92)
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+25/28
+
+10. Appendix B: NetCDF data format
+The global wind products are also available in the NetCDF format, with the following characteristics:
+•
+
+The data are organised in full orbits rather than in 3-minute granules.
+
+•
+
+The data format meets the NetCDF Climate and Forecast Metadata Convention version 1.6
+(http://cf-pcmdi.llnl.gov/).
+
+•
+
+The data contain, contrary to the BUFR data, only level 2 wind and sea ice information, no sigma0
+nor soil moisture information. The aim was to create a compact and easy to handle product for
+oceanographic and climatological users.
+
+•
+
+The data contain only the selected wind solutions, no ambiguity information.
+
+•
+
+The wind directions are in oceanographic rather than meteorological convention (see section 5.1)
+
+•
+
+The format is identical for ASCAT, SeaWinds, OSCAT and any other scatterometer data.
+
+•
+
+The data has file sizes comparable to those of the corresponding BUFR data (e.g., one orbit of
+ASCAT 25-km wind data is 2.6 MB in BUFR and 2.2 MB in NetCDF). When compressed with gzip,
+the size of one orbit in NetCDF reduces to ~820 kB.
+
+The NetCDF data in near real-time are only available on the KNMI FTP server, but EUMETCast
+dissemination can be considered on user request.
+The file name convention for the g-zipped NetCDF product is
+•
+
+ascat_YYYYMMDD_HHMMSS_SAT_ORBIT_SRV_T_SMPL_VERS(_CONT).l2.nc.gz
+where
+the
+meaning of the fields is identical to those in the BUFR file names (see section 5.2). Note that in NetCDF
+the SRV is always “eps” (global data) and the CONT is always “ovw” (Ocean Vector Winds). The VERS
+part of the file name denotes the software version. A file name example is:
+ascat_20090826_051502_metopa_14797_eps_o_250_1018_ovw.l2.nc.gz
+Below are some meta data contained in the NetCDF data files:
+dimensions:
+NUMROWS = 1581 ;
+NUMCELLS = 42 ;
+variables:
+int time(NUMROWS, NUMCELLS) ;
+time:long_name = "time" ;
+time:units = "seconds since 1990-01-01 00:00:00" ;
+int lat(NUMROWS, NUMCELLS) ;
+lat:long_name = "latitude" ;
+lat:units = "degrees_north" ;
+int lon(NUMROWS, NUMCELLS) ;
+lon:long_name = "longitude" ;
+lon:units = "degrees_east" ;
+short wvc_index(NUMROWS, NUMCELLS) ;
+wvc_index:long_name = "cross track wind vector cell number" ;
+wvc_index:units = "1" ;
+short model_speed(NUMROWS, NUMCELLS) ;
+model_speed:long_name = "model wind speed at 10 m" ;
+model_speed:units = "m s-1" ;
+short model_dir(NUMROWS, NUMCELLS) ;
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+26/28
+
+model_dir:long_name = "model wind direction at 10 m" ;
+model_dir:units = "degree" ;
+short ice_prob(NUMROWS, NUMCELLS) ;
+ice_prob:long_name = "ice probability" ;
+ice_prob:units = "1" ;
+short ice_age(NUMROWS, NUMCELLS) ;
+ice_age:long_name = "ice age (a-parameter)" ;
+ice_age:units = "dB" ;
+int wvc_quality_flag(NUMROWS, NUMCELLS) ;
+wvc_quality_flag:long_name = "wind vector cell quality" ;
+wvc_quality_flag:flag_masks = 64, 128, 256, 512, 1024, 2048, 4096, 8192,
+16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304 ;
+wvc_quality_flag:flag_meanings = "distance_to_gmf_too_large
+data_are_redundant no_meteorological_background_used rain_detected rain_flag_not_usable
+small_wind_less_than_or_equal_to_3_m_s large_wind_greater_than_30_m_s
+wind_inversion_not_successful some_portion_of_wvc_is_over_ice
+some_portion_of_wvc_is_over_land variational_quality_control_fails
+knmi_quality_control_fails product_monitoring_event_flag product_monitoring_not_used
+any_beam_noise_content_above_threshold poor_azimuth_diversity
+not_enough_good_sigma0_for_wind_retrieval" ;
+short wind_speed(NUMROWS, NUMCELLS) ;
+wind_speed:long_name = "wind speed at 10 m" ;
+wind_speed:units = "m s-1" ;
+short wind_dir(NUMROWS, NUMCELLS) ;
+wind_dir:long_name = "wind direction at 10 m" ;
+wind_dir:units = "degree" ;
+short bs_distance(NUMROWS, NUMCELLS) ;
+bs_distance:long_name = "backscatter distance" ;
+bs_distance:units = "1" ;
+// global attributes:
+:title = "MetOp-A ASCAT Level 2 25.0 km Ocean Surface Wind Vector Product" ;
+:title_short_name = "ASCAT-L2-25km" ;
+:Conventions = "CF-1.4" ;
+:institution = "EUMETSAT/OSI SAF/KNMI" ;
+:source = "MetOp-A ASCAT" ;
+:software_identification_level_1 = 702 ;
+:instrument_calibration_version = 0 ;
+:software_identification_wind = 1018 ;
+:pixel_size_on_horizontal = "25.0 km" ;
+:service_type = "eps" ;
+:processing_type = "O" ;
+:contents = "ovw" ;
+:granule_name = "ascat_20090826_051502_metopa_14797_eps_o_250_1018_ovw.l2.nc" ;
+:processing_level = "L2" ;
+:orbit_number = 14797 ;
+:start_date = "2009-08-26" ;
+:start_time = "05:15:02" ;
+:stop_date = "2009-08-26" ;
+:stop_time = "06:53:56" ;
+:equator_crossing_longitude = " 244.606" ;
+:equator_crossing_date = "2009-08-26" ;
+:equator_crossing_time = "05:12:26" ;
+:rev_orbit_period = "6081.7" ;
+:orbit_inclination = "98.7" ;
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+27/28
+
+:history = "N/A" ;
+:references = "ASCAT Wind Product User Manual, http://www.osi-saf.org/,
+http://www.knmi.nl/scatterometer/" ;
+:comment = "Orbit period and inclination are constant values. All wind directions in
+oceanographic convention (0 deg. flowing North)" ;
+:creation_date = "2009-08-26" ;
+:creation_time = "08:31:31" ;
+
+The interpretation of the wvc_quality_flag integer value is as follows. The flag_masks correspond to
+certain flag bits that may or may not be set. This means that e.g. the 'flag_mask' 64 corresponds to
+'distance_to_gmf_too_large' and so on. The flag masks are powers of 2. The way to handle this is to
+take the integer value of the wvc_quality_flag and find out how it is composed of powers of 2. Suppose
+that one wants to test if the 'knmi_quality_control_fails' flag bit is set. This is the 12th item in the flag list,
+corresponding to an integer value of 131072 (=2^17) in the flag_masks table. You can test if this value
+is set using the function:
+(integer flag value / 2^17) modulo 2
+which gives 1 if the ‘knmi_quality_control_fails’ is set and 0 if the ‘knmi_quality_control_fails’ is not set.
+The other flag bits can be tested in the same way. See the table below for the flag bits present in the
+wvc_quality_flag.
+Description
+
+Bit number
+
+Distance to GMF too large
+
+6
+
+Data are redundant
+
+7
+
+No meteorological background used
+
+8
+
+Not used
+
+9
+
+Not used
+
+10
+
+Reported wind speed is less than or equal to 3 m/s
+
+11
+
+Reported wind speed is greater than 30 m/s
+
+12
+
+Wind inversion not successful for wind vector cell
+
+13
+
+Some portion of wind vector cell is over ice
+
+14
+
+Some portion of wind vector cell is over land
+
+15
+
+Variational Quality Control data rejection
+
+16
+
+KNMI Quality Control data rejection
+
+17
+
+Product monitoring flag
+
+18
+
+Product monitoring not used
+
+19
+
+Any beam noise content above threshold
+
+20
+
+Poor azimuth diversity among sigma-0 for wind retrieval
+
+21
+
+Not enough good sigma-0 available for wind retrieval
+
+22
+
+ASCAT Wind Product User Manual
+01/12/2021
+
+Version 1.17
+
+SAF/OSI/CDOP/KNMI/TEC/MA/126
+28/28
+
+

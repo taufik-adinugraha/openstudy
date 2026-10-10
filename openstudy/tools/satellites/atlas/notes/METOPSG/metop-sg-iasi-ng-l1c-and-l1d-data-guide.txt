@@ -1,0 +1,86 @@
+# https://user.eumetsat.int/strapi/api/user-guides?filters%5Bslug%5D=metop-sg-iasi-ng-l1c-and-l1d-data-guide  http 200  application/json; charset=utf-8  7445 characters
+{"data":[{"id":127,"attributes":{"title":"Metop-SG IASI-NG L1c and L1d data guide","createdAt":"2023-07-18T14:16:13.608Z","updatedAt":"2026-09-10T11:04:19.949Z","publishedAt":"2026-09-02T09:53:46.912Z","content":"
+This guide is aimed at users of the Metop-SG IASI-NG level 1b data. It provides information about the Infrared Atmospheric Sounding Interferometer - New Generation (IASI-NG) instrument, what data will be available, how to access, extract, and interpret the data, plus appropriate applications. It also includes details on the test data that is currently available.
+IASI-NG
+IASI-NG is a passive infrared sounder which has the capability to measure the temperature and water vapour profiles of the Earth’s atmosphere. In addition to this, IASI-NG has a huge potential to measure greenhouse gases, clouds, aerosols, ozone, and trace gases.
+IASI-NG has a direct heritage from the IASI instrument on the Metop satellites. IASI-NG will ensure continuity to IASI, with improved spectral and radiometric performances.
+\n
+Figure 1: Metop Second Generation A: IASI-NG instrument animation on YouTube.
+IASI-NG instrument specifics
+IASI-NG spectral characteristics
+IASI-NG is a Fourier transform spectrometer, with 16921 spectral samples between 645 and 2760cm-1. The table shows the spectral bands of IASI-NG. The spectral resolution of IASI-NG is 0.25cm-1 after apodisation (0.5cm-1 for IASI) and spectral sampling is 0.125cm-1 (0.25cm-1 for IASI). The reduction in radiometric noise is expected to be at least a factor of two, compared to IASI. The increase in spectral resolution of IASI-NG will provide products with better vertical resolution and the reduced radiometric noise will result in better accuracy of the IASI-NG products compared to IASI.
+| Spectral band | Wavenumber or Wavenumber Range (cm-1) | Purpose | Radiometric Resolution (NEΔT@280K) apodised (K)
+| IAS-1 |
+645
+655
+663
+690
+|
+Temperature profile
+C2H2, HCN
+|
+0.39
+0.26
+0.225
+0.225
+| IAS-2 | 690–770 | 0.130
+| IAS-3 | 770–1000 | Temperature and water vapour profiles, SST, surface and cloud properties. PAN, HNO3, NH3, C2H4 | 0.130
+| IAS-4 | 1000–1070 | O3 column, O3 profile, CH3OH | 0.195
+| IAS-5 | 1070–1150 | Surface and cloud properties, HCOOH, volcanic SO2 | 0.195
+| IAS-6 | 1150–1650 | Water vapour profile, PAN, NH3, N2O, CH4, volcanic SO2 | 0.130
+| IAS-7 | 1650–2100 | Water vapour profile | 0.449
+| IAS-8 | 2100–2180 | Temperature profile, CO profile | 0.156
+| IAS-9 | 2180–2250 | Temperature profile | 0.26
+| IAS-10 | 2250–2420 | Temperature profile | 0.26
+| IAS-11 |
+2420
+2450
+2600
+2700
+| SST, surface and cloud properties |
+0.26
+0.26
+0.65
+1.138
+| IAS-12 |
+2700
+2760
+| CH4 |
+1.138
+1.43
+Table 1: Spectral bands of IASI-NG, their main purpose and radiometric resolution
+Figure 2 is a pictorial representation of table 1, showing the spectrum of IASI-NG labelled by the parameters or species the bands are sensitive to.
+Figure 2: IASI-NG spectrum.
+IASI-NG scanning geometry
+IASI-NG scans across the track in a step and stare mode, with each scan cycle consisting of 14 earth views, one cold space view and one black body view. The duration of a scan cycle is 15.6 seconds and the swath width is 2000km.
+The scan pattern is such that on either side of the nadir, seven Earth views or Field of Regards (FOR) are placed symmetrically. The instrument scans left to right according to in-flight direction (Sunward). There are 14 earth views per scanline, as shown in Figure 3. Each FOR contains 4×4 fields of view (FOV), which implies 14x16 FOVS per scan line. Each FOV has a 12km ground resolution corresponding to a satellite altitude range of 823–848km (dependent on latitudes). Detailed scanning characteristics of IASI-NG are shown in the following figures.
+In short:
+1 FOR (±30 x ±30) = 4x4 FOVs
+1 FOV = 12km at nadir
+Inter-pixel = 24km
+inter-scan = 32km/4.9km
+inter-line = 32km
+Figure 3: IASI-NG showing the seven FORs on either side of the nadir.
+Figure 4: Zoom-in showing the central part of the scan.
+Figure 5: A further zoom-in on Figures, showing the spatial sampling distances.
+Appropriate applications
+The primary objective of the IAS (Infra-red Atmospheric Sounding) mission is to support numerical weather prediction (NWP) at regional and global scales, through the provision of infrared radiance spectra measurements with information on:
+Atmospheric temperature profiles at high vertical resolution in clear and partly cloudy air.
+Atmospheric water vapour profiles at high vertical resolution in clear and partly cloudy air.
+Surface temperature over sea, ice, and land surfaces.
+Cloud variables.
+A number of atmospheric trace gases like ozone, carbon dioxide, carbon monoxide, sulphur dioxide, methane, nitric acid, ammonia, and nitrogen dioxide.
+On a regional scale, IASI-NG, with its high resolution temperature and moisture sounding, will be able to improve nowcasting and very short-range forecasts, through the provision of monitoring of atmospheric instability and cloud microphysical structure. This will particularly be useful for high latitudes where geostationary satellites have only sparse coverage.
+The secondary objectives of the IAS mission are to support air quality monitoring at global and regional scales by observation of pollutants in the free troposphere, and the assessment of composition — climate interaction by the observation of greenhouse gases.
+Furthermore, IASI-NG will support climate monitoring by providing well calibrated radiance spectra.
+IASI-NG test data
+IASI-NG L1c and L1d test data
+The full resolution IASI-NG L1c radiance product and the IASI-NG L1d principal components product are available for user familiarisation at the EUMETSAT sftp site.
+Both IASI-NG L1c and L1d test data are disseminated in netCDF and BUFR format, the format descriptions are as in the EPS-SG IASI-NG L1C Product Format Specification, EPS-SG IASI-NG L1D Product Format Specification and the EPS-SG Generic Product Format Specification.
+The test data in netCDF format is available from the above sftp link. The test data link above also includes the auxiliary data which contains full resolution, original L1c radiances of any outlier spectra. The auxiliary data also contains the mean and standard deviation of the compression residuals computed over all non-outlier spectra of the output product, as described in the EPS-SG IASI-NG 1D Auxiliary Data Specification (V4B) and EPS-SG Generic Auxiliary Data Specification (see related resources).
+The Readme file describes the scenarios considered in this test data package.
+A complete collection test data from all Metop-SG missions is available at Metop-SG test data.
+Disclaimer: These test data are intended for format familiarisation and system testing.
+Related resources
+This guide is provided as part of EUMET, to help users worldwide access and work with meteorological, environmental, and climatological satellite data. It forms part of a wider collection of instructional materials and documentation supporting the operational and scientific use of meteorological satellite data and services.
+","vuid":"f5c52e89-e754-484a-8e2f-68b4ccf6ca52","versionNumber":1,"isVisibleInListView":true,"summary":"Information on IASI-NG instrument and its L1 products.","slug":"metop-sg-iasi-ng-l1c-and-l1d-data-guide","date":"2026-09-02","version":"V1.5","doNotIndex":null,"solrIgnore":null,"url":null,"external":false}}],"meta":{"pagination":{"page":1,"pageSize":25,"pageCount":1,"total":1}}}

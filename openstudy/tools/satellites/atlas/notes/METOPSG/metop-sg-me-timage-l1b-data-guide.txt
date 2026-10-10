@@ -1,0 +1,308 @@
+# https://user.eumetsat.int/strapi/api/user-guides?filters%5Bslug%5D=metop-sg-me-timage-l1b-data-guide  http 200  application/json; charset=utf-8  18047 characters
+{"data":[{"id":122,"attributes":{"title":"Metop-SG METimage L1b data guide","createdAt":"2023-07-18T14:02:44.544Z","updatedAt":"2026-09-10T11:04:43.611Z","publishedAt":"2026-08-26T12:35:18.329Z","content":"
+This guide is aimed at users of the Metop-SG METimage level 1b data. It provides information about the METimage instrument, what data will be available, how to access, extract, and interpret the data, plus appropriate applications.
+METimage
+METimage is a multi-spectral (visible and IR) imaging passive radiometer, which provides detailed information on clouds, wind, aerosols, and surface properties that are essential for meteorological and climate applications.
+METimage provides continuity to the AVHRR (Advanced Very High Resolution Radiometer) series on the Metop and NOAA satellites, and VIIRS on the NOAA satellites. METimage is expected to be a major improvement on AVHRR, and have comparable performance with VIIRS.
+The primary objective of the mission is to provide high quality imagery data for global and regional numerical weather prediction (NWP), nowcasting, and climate monitoring, through the provision of:
+High horizontal resolution cloud products, including microphysical analysis.
+Sea surface temperature.
+Vegetation, snow coverage, and fire monitoring products.
+Aerosol products.
+Polar atmospheric motion vectors.
+The mission objectives also include providing information on aerosols, cloud size, surface albedo, fire, land and ice surface temperature, snow cover, and soil moisture. An important objective of METimage is to support the sounders onboard Metop-SG A satellite, for their geolocation, cloud characterisation, and scene inhomogeneity quantification for correction of the spectral response.
+METimage instrument specifics
+Compared to its predecessor AVHRR, METimage has many more channels for the benefit of measuring significantly more geophysical variables. This, combined with onboard radiometric calibration of solar channels and the enhanced spatial sampling (500m compared to 1km at nadir), provides a breakthrough in several application areas: numerical weather forecast, very short-range forecasting and nowcasting, oceanography, hydrology, land-surface applications, and climate monitoring.
+\n
+Figure 1: Metop Second Generation A: METImage animation on YouTube.
+Derived from a whisk-broom scanner principle, the instrument records 24 image lines simultaneously during each scan across-track, with a swath width of ±54 degrees. By proper selection of rotation frequency, the scanner produces a gap-free scan pattern on ground. This produces an image sampled at discrete locations.
+METimage has an across track swath of ~2670km, corresponding to a scan angle of ±53deg, with a constant spatial sampling angle across the swath, and a spatial resolution of 500m at nadir. The scan period of 1.729s is defined by the satellite orbit (sun-synchronous, average altitude of 830km) and the spatial resolution.
+Figure 2: A METimage swath.
+This imaging radiometer measures the thermal radiance emitted by the Earth, and solar backscattered radiation. It covers a broad spectral range in 20 spectral bands from 0.443µm to 13.345µm. METimage provides images in a number of spectral channels, as listed below. The following table shows the central wavelength of the 20 channels of METimage, primary use, their bandwidth, and signal to noise ratio.
+|
+Channel
+|
+Central
+wavelength
+(µm)
+|
+Primary use
+|
+FWHM
+(µm)
+|
+SNR or NEΔT @ specified input
+|
+VII-4
+|
+0.443
+|
+Aerosol, ‘true colour imagery’ (blue channel), vegetation
+|
+0.03
+|
+221 (at 42 W m-2 sr-1 µm-1)
+|
+VII-8
+|
+0.555
+|
+Clouds, vegetation, ‘true colour imagery’ (green channel)
+|
+0.02
+|
+215 (at 22 W m-2 sr-1 µm-1)
+|
+VII-12
+|
+0.668
+|
+Clouds, vegetation, ‘true colour imagery’ (red channel)
+|
+0.02
+|
+66 (at 9.5 W m-2 sr-1 µm-1)
+|
+VII-15
+|
+0.752
+|
+Atmospheric corrections (aerosol), optical cloud top height assignment, vegetation
+|
+0.01
+|
+400 (at 28 W m-2 sr-1 µm-1)
+|
+VII-16
+|
+0.763
+|
+0.0115
+|
+400 (at 20 W m-2 sr-1 µm-1)
+|
+VII-17
+|
+0.865
+|
+Vegetation, aerosol, clouds, surface features
+|
+0.02
+|
+60 (at 6.04 W m-2 sr-1 µm-1)
+|
+VII-20
+|
+0.914
+|
+Water vapour imagery
+Water vapour total column
+|
+0.02
+|
+250 (at 15 W m-2 sr-1 µm-1)
+|
+VII-22
+|
+1.24
+|
+Vegetation, aerosol
+|
+0.02
+|
+75 (at 5.4 W m-2 sr-1 µm-1)
+|
+VII-23
+|
+1.375
+|
+High level aerosol, cirrus clouds, water vapour imagery
+|
+0.04
+|
+300 (at 6 W m-2 sr-1 µm-1)
+|
+VII-24
+|
+1.63
+|
+Cloud phase, snow and ice, vegetation, aerosol, fire
+|
+0.02
+|
+300 (at 7.3 W m-2 sr-1 µm-1)
+|
+VII-25
+|
+2.25
+|
+Cloud microphysics at cloud top, vegetation, aerosol over land, fire (effects)
+|
+0.05
+|
+110 (at 1 W m-2 sr-1 µm-1)
+|
+VII-26
+|
+3.74
+|
+Cloud variables, cloud microphysics at cloud top, absorbing aerosol, SST, LST, fire, sea and land ice, snow
+|
+0.18
+|
+0.050 (at 300K)
+|
+VII-28
+|
+3.959
+|
+SST, LST, fire
+|
+0.06
+|
+0.074 (at 300K)
+|
+VII-30
+|
+4.05
+|
+SST, LST, fire
+|
+0.06
+|
+0.074 (at 300K)
+|
+VII-33
+|
+6.725
+|
+Water vapour imagery (including wind in polar regions), water vapour profile (coarse vertical resolution)
+|
+0.37
+|
+0.215 (at 238K)
+|
+VII-34
+|
+7.325
+|
+0.29
+|
+0.200 (at 250K)
+|
+VII-35
+|
+8.54
+|
+Cirrus clouds, cloud emissivity
+|
+0.29
+|
+0.050 (at 300K)
+|
+VII-37
+|
+10.69
+|
+Cloud variables, including cirrus detection, surface temperatures, and other radiative variables, surface imagery (snow, ice etc.)
+|
+0.5
+|
+0.050 (at 300K)
+|
+VII-39
+|
+12.02
+|
+0.5
+|
+0.050 (at 300K)
+|
+VII-40
+|
+13.345
+|
+CO2 slicing for accurate cloud top height. Temperature profile (coarse vertical resolution)
+|
+0.31
+|
+0.2 (at 260K)
+Table 1: Spectral channels of METimage. The primary purpose of the channel is also shown. Channels in bold are AVHRR heritage channels.
+METimage Spectral Response Function (SRF)
+METimage spectral response functions are available for download from the EUMETSAT sftp site. Figure 3 shows the spectral response functions of all channels. The provided data represent the channel-averaged values over all 24 detector elements (macro-pixels). The spectral response functions are normalised to the range (0, 1), with the maximum response set to 1.
+Figure 3: Spectral response functions of all METimage channels. CW = Central Wavelength.
+METimage level 1b product format description
+The EPS-SG Generic Product Format Specification document describes the format aspects common to all Metop-SG products generated in netCDF format. Product specific format details are described in dedicated product format specification documents. For METimage L1b, these details are provided in the EPS-SG VII Level 1B Product Format Specification.
+Figure 4 gives the overall generic structure of an Metop-SG product. Each group (Status, Data and Quality) is described in detail in the EPS-SG VII Level 1B Product Format Specification.
+Figure 4: Overall generic structure of an Metop-SG product.
+The Data group contains the following subgroups:
+Calibration Data
+The calibration data consists of Instrument Spectral Response Functions (ISRF) for each channel and conversion coefficients for radiance to reflectance conversion and radiance to brightness temperature conversion.
+Measurement Data
+Calibrated radiances in W/(m2/sr/µm) per channel in FULL resolution and geolocation parameters. Geolocation variables (longitude, latitude, solar zenith, solar azimuth, observation zenith, and observation azimuth) are spatially sub-sampled by providing them on tie point resolution, significantly reducing the product size. The extraction of geolocation data in full resolution from the tie points is described in detail in the EPS-SG VII Level 1B Product Format Specification, plus information on bow tie effect and removal of duplicate pixels.
+Quality Information
+This provides flags for data quality, calibration quality, and geolocation quality.
+Processing flags
+These are flags indicating problems encountered during the processing, for example incomplete processing due to missing data, saturation, sun glint etc.
+Near real-time data dissemination
+METimage L1b product is released in netCDF format on EUMETCast Europe Satellite, EUMETCast Terrestrial and Data Store. The format and content of the data is described in the EPS-SG VII Level 1B Product Format Specification.
+The L1b operational products or ‘granules’ will contain data within a one minute processing window, defined in the filename and sensing start/stop times global attributes.
+Figure 5: Example filename showing granules.
+All products contain a whole number of scans. As the instrument scan period is 1.728 s, there will be either 34 or 35 scans pf data per product, depending on the phasing of the start time of the first scan with respect to the start time of the granule one minute window.
+Figure 6: Granule size of one-minute product METimage L1b product.
+Known limitations
+The following limitations apply to METimage L1b data in pre-operational status. Users should consider these factors when using the data for quantitative or operational applications.
+Solar channels striping
+Observation: Residual striping may occasionally be visible in a limited number of solar channel scenes, primarily under sun-glint conditions and along the scan direction.
+Cause: Residual gain non-uniformities between detectors lines.
+Impact on user: The effect is limited to isolated scenes and may result in minor visible striping. For most scenes, radiometric uniformity is not noticeably affected.
+Mitigation: Detector equalisation corrections were improved in the current processing, resolving the issue in most cases.
+Status: The issue is largely resolved. Isolated residual striping may still be visible in a small number of sun-glint scenes. These cases are currently under review, and the equalisation method will be further adjusted if necessary.
+Gain drop in 1.24µm channel
+Observation: A gain drop has been identified in a couple of macro-pixels of 1.24µm, leading to localised radiometric inconsistency within the channel. Compensation of bias via regular calibration; monitoring ongoing.
+Cause: Likely caused by a particle contamination in the optical path, currently under investigation.
+Impact on user: Local degradation of radiometric noise may affect image quality and consistency for users of data from the 1.24µm.
+Status: Open
+Non-physical negative radiances
+Observation: Significant occurrences of non-physical negative radiance values are observed predominantly in channels VII-23(1.375µm), VII-24(1.63µm), and VII-25(2.25µm). These effects are mainly observed under low-signal conditions, with the largest fraction occurring in twilight situations.
+Cause: Channel-specific radiometric issues, likely driven by a combination of noise-dominated measurements and incomplete handling of edge cases in the calibration and/or correction chain. A potential contribution from channel-dependent processing steps (eg, straylight correction or calibration offsets) is under investigation.
+Impact on user: These effects may compromise the quantitative use of affected pixels in the impacted channels. Care is required in scientific applications and downstream product generation, and masking or quality flagging may be necessary.
+Status: Under investigation
+All geolocation products have MISSING values for one scan for files over equator
+Observation: METimage L1b files may contain missing values (-999.) for one complete scan in the tie-point geometry products. The affected variables include longitude, latitude, and other geometric parameters (eg, viewing angles and solar angles).
+A common characteristic of all affected files is that they cross the equator, ie, the minimum latitude is below 0° while the maximum latitude is above 0°.
+Cause: Software implementation issue.
+Impact on user: Users routines that interpolate tie-point geometry to full-resolution data may fail, or produce invalid results, due to the missing values.
+Status: The issue was expected to be resolved in the current of the processor; however, isolated occurrences are still being observed. Current monitoring indicates approximately three affected granules per day out of about 1,440 granules (~0.2%). The remaining cases are under investigation to determine whether they originate from the same underlying cause, and whether further software adjustments are required.
+Residual moon-intrusion handling
+Observation: Sporadic contamination of the dark space view window by the Moon is rejected by the operational quality flags, but a small number of intrusion events have been observed to produce a brighter calibration footprint over a single retrace; the operational rejection logic is being refined and is being tracked.
+Cause: The current handling of these events is not yet fully matured.
+Impact on user: The impact on users is very sporadic (about four times a year). When these events occur, the thermal channels can become significantly degraded in calibration quality, and the resulting thermal radiances may be higher than nominal. When it does occur, the effect is typically limited to individual scan lines only, since the Moon does not contaminate the full Dark Space View (DSV) granule, but only intersects it locally.
+Mitigation: The events are monitored, and affected data are flagged in the quality flags.
+Status: Open
+ISRFs provided in level 1B files
+Observation: The ISRFs provided in the level 1b files may contain an incorrect number of samples. Following the update of the ISRF characterisation and spectral alignment, the software continued to use a fixed sampling size that is no longer consistent with the updated ISRF representation. As a result, some ISRFs may contain either too many or too few samples.
+Cause: Software implementation issue. The ISRF sampling size was not adapted to the updated ISRF characterisation.
+Impact on user: Users relying on the ISRF information contained in the level 1b files should be aware that the provided ISRF sampling may be incomplete, or may contain additional samples, and, therefore, may not correctly represent the intended ISRF data structure. There is no impact on the level 1b radiance values. The correct ISRF data are available in the spectral response function section.
+Mitigation: Until the issue is corrected in the level 1b files, users requiring ISRF information should use the correct ISRF data available in the spectral response function section. The software implementation will be updated to ensure that the number of ISRF samples included in the level 1b files is consistent with the corresponding ISRF characterisation.
+Status: Open. A correction is planned for the next processor update.
+Diffuse straylight correction not activated
+Observation: The diffuse straylight correction is not yet activated in the level 1b processing chain used by the current processor.
+Cause: The correction is not yet included in the current operational processing configuration.
+Impact on user: Imagery and applications sensitive to diffuse straylight effects may experience residual straylight contributions in the level 1b radiances. The impact depends on the spectral channel and scene conditions, and is currently estimated to be in the sub-percent range, but further analysis is ongoing.
+Status: Under investigation
+Monitoring
+MATRICS provides a centralised interface for monitoring METimage data quality and instrument performance.
+Appropriate applications
+Main application areas of METimage are:
+Nowcasting — high resolution imagery from METimage supports nowcasting over northern latitudes, where the the resolution of images from geostationary satellites gets lower and is affected by parallax shift.
+Weather — measurement of cloud parameters by several spectral channels and their combinations, water vapour imagery (0.914µm in the NIR, and channels from 6.725µm to 8.5µm).
+Air quality — aerosol optical depth measured at visible and near-IR channels (0.443µm, 0.555µm, 0.670µm and 0.865µm) and information on aerosol size distribution; oxygen-A band (0.763µm) providing information on aerosol height.
+Land — land surface temperature measured in spectral region around 10 and 12µm,; channels at 0.4 43µm–0.7µm in the photosynthetically active region of the spectrum will provide the fraction of photosynthetically active radiation (FPAR) absorbed by vegetation; the combination of VIS and NIR channels (eg, 0.670µm and 0.865µm) can be used to generate normalized differential vegetation indices and leaf area index (LAI), because green photosynthetically active vegetation appears dark in the photosynthetically active radiation region but very bright in the NIR.
+Ocean — sea surface temperature measurements using channels at 3.74µm, 3.959µm in the mid IR, and the 10.79µm and 12.02µm channels in the far IR.
+Cryosphere — measurements of snow detection, snow cover, snow albedo, sea ice cover, and land ice (only large scale features). The visible and near infrared channels from 0.4–0.7µm and 1.6µm support these observations.
+Fire — fire detection using 3.959µm. In combination with the 1.6µm channel, smouldering and flaming areas can be distinguished, because the 1.6µm channel is not sensitive to smouldering fire, while the 3.959µm channel is sensitive to both. The 10.8µm channel will also be used in combination with the 3.959µm channel in support of fire detection, while the 12.02µm channel provides cloud screening.
+NWP — support the geolocation of sounding instruments, assimilation of polar wind.
+Related resources
+This guide is provided as part of EUMET, to help users worldwide access and work with meteorological, environmental, and climatological satellite data. It forms part of a wider collection of instructional materials and documentation supporting the operational and scientific use of meteorological satellite data and services.
+","vuid":"d951225b-e800-4a30-8a9f-88f8289a1262","versionNumber":1,"isVisibleInListView":true,"summary":"Information on METimage instrument and its L1 products.","slug":"metop-sg-me-timage-l1b-data-guide","date":"2026-08-26","version":"V2","doNotIndex":null,"solrIgnore":null,"url":null,"external":false}}],"meta":{"pagination":{"page":1,"pageSize":25,"pageCount":1,"total":1}}}

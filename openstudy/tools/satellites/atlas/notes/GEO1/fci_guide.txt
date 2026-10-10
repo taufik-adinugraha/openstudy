@@ -1,0 +1,1297 @@
+# https://user.eumetsat.int/strapi/api/user-guides?filters%5Bslug%5D=mtg-fci-level-1c-data-guide  http 200  application/json; charset=utf-8  70574 characters
+{"data":[{"id":169,"attributes":{"title":"MTG FCI level 1c data guide","createdAt":"2023-09-02T18:39:04.333Z","updatedAt":"2026-09-10T10:50:19.990Z","publishedAt":"2026-02-20T13:38:52.900Z","content":"
+This guide provides user-relevant background to the Flexible Combined Imager (FCI) spectral imaging instrument onboard the geostationary MTG-I satellites. It describes the level 1 (spectral) data provided operationally to users as part of the priority ('day-1') baseline.
+Video recordings from the User Preparation Webinar on the FCI L1 data are available for background, see Related resources.
+FCI
+The FCI instrument enables the geostationary spectral imaging mission of the Meteosat Third Generation programme and is deployed on the MTG-I satellites. FCI continues the very successful operation of the Spinning Enhanced Visible and Infrared Imager (SEVIRI) on Meteosat Second Generation (MSG). Requirements have been formulated by regional and global numerical weather prediction (NWP) and nowcasting communities. These requirements are reflected in the design which allows for scanning the full Earth disc in 10 minutes in support of the full disc scanning service (FDSS), or the upper quarter of the disc, ie, Europe) in 2.5 minutes in support of the rapid scanning service (RSS).
+\n
+Figure 1: Animation showing FCI functions and sample images.
+Instrument specifics
+The FCI has channels over 16 spectral ranges covering visible to infrared wavelengths. The table below shows the FCI spectral channel spectral and spatial requirements. The spectral channels VIS 0.6, NIR 2.2, IR 3.8 and IR 10.5 are delivered both in Normal Resolution (NR) and High Resolution (HR) spatial sampling configurations. The latter is indicated by (HR) in the table. NR is also referred to as FDHSI (Full Disc High Spectral Resolution Imagery), and HR is referred to as HRFI (High Spatial Resolution Fast Imagery).
+|
+Spectral channel
+|
+Central wavelength, lambda_0
+|
+Spectral width, delta lambda_0
+|
+Spatial Sampling Distance (SSD)
+|
+VIS 0.4
+|
+0.444µm
+|
+0.060µm
+|
+1.0km
+|
+VIS 0.5
+|
+0.510µm
+|
+0.040µm
+|
+1.0km
+|
+VIS 0.6
+|
+0.640µm
+|
+0.050µm
+|
+1.0km
+0.5km (HR)
+|
+VIS 0.8
+|
+0.865µm
+|
+0.050µm
+|
+1.0km
+|
+VIS 0.9
+|
+0.914µm
+|
+0.020µm
+|
+1.0km
+|
+NIR 1.3
+|
+1.380µm
+|
+0.030µm
+|
+1.0km
+|
+NIR 1.6
+|
+1.610µm
+|
+0.050µm
+|
+1.0km
+|
+NIR 2.2
+|
+2.250µm
+|
+0.050µm
+|
+1.0km
+0.5km (HR)
+|
+IR 3.8
+|
+3.800µm
+|
+0.400µm
+|
+2.0km
+1.0km (HR)
+|
+WV 6.3
+|
+6.300µm
+|
+1.000µm
+|
+2.0km
+|
+WV 7.3
+|
+7.350µm
+|
+0.500µm
+|
+2.0km
+|
+IR 8.7
+|
+8.700µm
+|
+0.400µm
+|
+2.0km
+|
+IR 9.7
+|
+9.660µm
+|
+0.300µm
+|
+2.0km
+|
+IR 10.5
+|
+10.500µm
+|
+0.700µm
+|
+2.0km
+1.0km (HR)
+|
+IR 12.3
+|
+12.300µm
+|
+0.500µm
+|
+2.0km
+|
+IR 13.3
+|
+13.300µm
+|
+0.600µm
+|
+2.0km
+Table 1: FCI spectral channel spectral and spatial properties
+Spectral Response Function (SRF)
+Figure 2 shows the SRFs for each of the FCI spectral channels as obtained from a combination of theoretical modelling and measurements by industry. These plots do not represent the final SRFs which are still to be measured. Users can access the Spectral Response Functions via sftp.
+Figure 2: Averaged FCI Spectral Response Functions of each spectral channel as a function of wavelength.
+Image acquisition principle
+The FCI data is acquired by scanning the Earth across the detector arrays in an alternating east to west (E-W) and west to east (W-E) direction, with a south to north (S-N) movement between the alternating scans. The band of data collected in a single scan is referred to as a swath. The swaths are numbered from south to north starting from 1. The Earth full disc is imaged by 70 swaths in approximately 9 minutes and 30 seconds. Subsequently, the scan mirror is repositioned to the first acquisition position. This movement is called retrace. Due to the nature of the scan the level 1b swaths are inclined with respect to the level 1c grid, see Figure 3.
+Each swath is 180km wide (excluding the required overlap) and the time between points at either side of the swath boundary varies between 0 to 20 seconds maximum at the equator. The duration of a swath is approximately three seconds duration at the pole and 10 seconds at the equator. The spacecraft performs a yaw flip between summer and winter observation modes, which reverses the detector, but the scan pattern is programmed to remain almost the same no matter the yaw flip orientation. The yaw flip has no impact on the geographical position of the level 1c pixels, it only slightly affects the timing of the pixels with respect to the beginning of the repeat cycle.
+Figure 3: FCI Winter Full Disc Swath Pattern: The swaths are displayed as blue lines. The red circle indicates the Earth radius, ie, deep space is observed at the beginning/end of each scan line.
+Scanning services
+The FCI provides follow-on services to the Full Disc Scanning Service (FDSS) and Rapid Scanning Service (RSS) provided by the MSG SEVIRI.
+Two imagery missions are defined that are combined in the FCI instrument design capabilities:
+Full Disc Scanning Service (FDSS) — provides samples in all of the 16 spectral channels (NR) and 4 spectral channels at high resolution (HR) (see Table 1) over the full disc visible from the geostationary 0° longitude position.
+Rapid Scanning Service (RSS) — provides samples in all of the 16 spectral channels (NR) and 4 spectral channels at high resolution (HR) (see Table 1) over the quarter of the disc (LAC4_4)
+The nominal operational mode is based on two imager satellites. In the full operational constellation, one MTG-I satellite performs the full Earth-disc scanning in a 10-minute repeat cycle, the second covers the northern quarter of the full disc, ie, LAC4_4 (Figure 4), over Europe in 2.5 minutes.
+Figure 4: FCI coverage nomenclature for the full disc (FDC) and the different Local Area Coverage (LAC).
+In nominal operational use, two coverage missions are defined: the full disc coverage (designated in the dataset name as FD) or quarter disc local area coverage (LAC) for Europe (designated as Q4). Each FD or Q4 dataset corresponds to a single FCI repeat cycle.
+Figure 5: Animation of the FCI scanning patterns in support of the full disc service (FDSS) (left) and the rapid scanning service (RSS) (right).
+NRT data dissemination via EUMETCast is as follows (see MTG Products Distribution Baseline [MTGDIS])
+| |
+16 channels at NR
+|
+4 channels at HR
+|
+FDSS
+|
+EUMETCast Satellite
+EUMETCast Terrestrial
+|
+Only EUMETCast Terrestrial
+|
+RSS
+|
+EUMETCast Satellite
+EUMETCast Terrestrial
+|
+EUMETCast Satellite
+EUMETCast Terrestrial
+Table 2: FCI channels
+Pixel size on ground
+Figures 6–8 illustrate the variation of average pixel area in km2 for imagery with 1km spatial sampling distance at nadir, and approximate pixel contours for four selected locations in Europe.
+Figure 6: Approximate pixel area in kilometre squared of FCI imagery with 1km spatial resolution at nadir.
+Figure 7: Approximate pixel area in kilometre squared of FCI imagery with 1km spatial resolution at nadir, over Europe.
+Figure 8: Pixel projections for FCI imagery with 1km spatial resolution at nadir, for six selected locations, using a transverse mercator projection.
+On-board calibration principle
+Calibration activities are necessary to update some parameters needed for the level 1 processing. Different methods are used for the VIS and NIR channels on one hand and the IR channels on the other hand. In-flight VIS/NIR calibration is done in two steps. Observations of the deep space at the end of each scan are used to update the offset calibration coefficients.
+Every six months during the 1.5 months of the equinox period the instrument looks at the sun (through a dedicated filter) to allow an update of the gain coefficients. The determination of the IR offset calibration coefficients is similar to the VIS/NIR ones, ie, using the deep space measurements during each swath. The IR gain calibration coefficients are determined during the retrace period between two consecutive repeat cycles through the measurement of an internal blackbody with known temperature which is inserted into the instrument’s optical path.
+FCI level 1 processing algorithms
+This section will describe the core processing steps for generating FCI L1c datasets and detail the possible configurations for these steps.
+Different data levels names are used to describe the conditions of the science data at various points in the data processing.
+|
+Definition
+|
+Explanation
+|
+Level 0
+|
+Raw data
+|
+Level 1a
+|
+Level 0 science data in counts after removal from the packets, whilst maintaining the spatio-temporal sequencing of the data
+|
+Level 1b
+|
+Level 1a science data radiometrically calibrated and geolocated
+|
+Level 1c
+|
+Level 1b science data rectified to a reference grid
+|
+Level 2
+|
+Level 1b or level 1c science data converted to geophysical values (temperature, humidity, radiative flux…)
+Table 3: Processing levels
+Level 1C registered radiance dataset characteristics
+Row and column numbering
+A row is defined as a line of spatial samples or pixels running in a (nominal) East to West and West to East direction. The rows are numbered from the south to north starting from 1.
+Figure 9: Illustration of row numbering within a swath used for level 1b data.
+Figure 10: Illustration of row numbering within a level 1c rectified image.
+A column is defined as a line of spatial samples or pixels running in a (nominal) South to North direction. The columns are numbered from the west to east starting from 1.
+Figure 11: Illustration of column numbering within a swath used for level 1b data.
+Figure 12: Illustration of column numbering within a level 1c rectified image.
+Level 1c reference grid
+The reference grid defines the geo-referenced position of the image pixel centroids at level 1c in a normalised geostationary projection. The normalised geostationary projection describes the view from a virtual satellite to an idealised Earth. The virtual satellite is in a geostationary orbit, perfectly located in the Equator plane at the given longitude, λD (normally 0° longitude). This point on the equator is the origin of the projection. The distance between virtual satellite and centre of Earth (the geostationary radius) is given by the geostationary altitude above the surface and the equatorial radius of the Earth’s reference ellipsoid.
+The level 1c reference grid steps are equiangular both in the virtual satellite azimuth and elevation and equal to the spatial sampling angle of the considered channel. The corresponding projected distance at the sub-satellite point is the spatial sampling distance (SSD).
+Figure 13: Diagram illustrating the spatial coordination of the three L1c reference grids, starting with the SW corner origin.
+The diagram in Figure 13 illustrates how the reference grids for the three SSD values are aligned, with the origin pixel at position (1,1) located in the SW corner. Information to generate the FDSS reference grid in the GEOS normalised geostationary projection is provided in the dataset. Information on how to use the parameters given in the level 1c data to reconstruct the reference grid are provided in Reconstructing reference grids. Other reduced scans (eg, for RSS) are defined as fixed subsets of the FDSS grid. More information about the Meteosat grids.
+The normalised geostationary projection defines the line of sight of each pixel centre P as a vector representing the view from the virtual satellite. This vector is expressed as a function of the two angles elevation (φS) and azimuth (λS) and is defined as follows:
+Figure 14: Angular definition of the reference grid.
+The diagram in Figure 14 shows the angular definition of the reference grid where:
+the frame (s1,s2,s3) has its origin at the satellite position, (s3) points northwards, and (s1) directs to the centre of the Earth;
+the vector r of coordinates (r1, r2, r3) in the frame (s1,s2,s3) is a pixel line of sight vector with r = XP/norm(XP).
+In order to geolocate the radiances, the user must first calculate the corresponding azimuth, elevation coordinate for each row and column pixel, and then calculate the corresponding latitude, longitude coordinate from the azimuth, elevation information. This is described in the following:
+Let (r,c) be the coordinates (row and column) of any pixel of the L1c image. Row and columns are counted increasingly when going from bottom to up (south to north) and left to right (west to east) and beginning at 1. Therefore, the South-West corner of a L1c image has coordinates (1,1). For each channel, the correspondence between the row and column position (r, c) and the azimuth and elevation position (λ, f) of the pixel centre is written:
+λs = λ0 –(c-1) · Azimuth_Grid_Sampling
+fs = f0 + (r-1) · Elevation_Grid_Sampling
+where:
+Azimuth_Grid_Sampling and Elevation_Grid_Sampling are the reference grid spatial sampling angles, representing viewing angle increments between pixels in the W-E and S-N directions, respectively. The corresponding values are given in Table 4.
+λ0 and f0 are the angles from the centre of the projection to the centre of the pixel in the first row and first column of the reference grid, respectively. Note that the first row, column of the reference grid is indexed (1,1) (Figure 10). The values correspond to Azimuth_Grid_Sampling * (columns–1)/2 or Elevation_Grid_Sampling * (rows–1)/2, respectively, and are also given in Table 4.
+Note: E-W viewing angle (λ0) does not correspond to the standard definition of azimuth, for an observation from the instrument perspective, which runs from negative to positive from West to East. Instead, it runs from negative to positive from East to West.
+The N-S viewing angle corresponds to the standard definition of elevation, for an observation from the instrument perspective.
+|
+SSD
+(km)
+|
+λ0 degrees
+|
+λ0 radians
+|
+f0 degrees
+|
+f0 radians
+|
+Grid sampling degrees
+|
+Grid sampling radians
+|
+Columns in Full Disc
+|
+Rows in Full Disc
+|
+0.5
+|
+8.9142405037
+|
+0.1555828471
+|
+-8.9142405037
+|
+-0.1555828471
+|
+0.000800524494
+|
+1.3971788E-05
+|
+22272
+|
+22272
+|
+1
+|
+8.9138402398
+|
+0.1555758612
+|
+-8.9138402398
+|
+-0.1555758612
+|
+0.001601048988
+|
+2.7943576E-05
+|
+11136
+|
+11136
+|
+2
+|
+8.9130397083
+|
+0.1555618893
+|
+-8.9130397083
+|
+-0.1555618893
+|
+0.003202097973
+|
+5.5887153E-05
+|
+5568
+|
+5568
+Table 4: Values per SSD for the three corresponding reference grids used for FCI L1c
+With these values, the coordinates of the Earth centre (origin of the projection) in the Full Disc image are (11136.5, 11136.5), (5568.5, 5568.5) and (2784.5, 2784.5) for the 0.5, 1, and 2km channels, respectively.
+The following definitions are currently envisaged (this may evolve in the future) for the L1c LAC data (the row numbers correspond to the full disc row numbering):
+|
+LAC type
+|
+first row
+0.5km SSD
+|
+first row
+1km SSD
+|
+first row
+2km SSD
+|
+last row
+0.5km SSD
+|
+last row
+1km SSD
+|
+last row
+2km SSD
+|
+nb rows in each LAC
+0.5km SSD
+|
+nb rows in each LAC
+1km SSD
+|
+nb rows in each LAC
+2km SSD
+|
+LAC 1/2 nb 1
+|
+1
+|
+1
+|
+1
+|
+11413
+|
+5707
+|
+2854
+|
+11413
+|
+5707
+|
+2854
+|
+LAC 1/2 nb 2
+|
+10869
+|
+5434
+|
+2717
+|
+22272
+|
+11136
+|
+5568
+|
+11404
+|
+5703
+|
+2852
+|
+LAC 1/3 nb 1
+|
+1
+|
+1
+|
+1
+|
+8399
+|
+4200
+|
+2100
+|
+8399
+|
+4200
+|
+2100
+|
+LAC 1/3 nb 2
+|
+7225
+|
+3612
+|
+1806
+|
+14671
+|
+7336
+|
+3669
+|
+7447
+|
+3725
+|
+1864
+|
+LAC 1/3 nb 3
+|
+14192
+|
+7096
+|
+3548
+|
+22272
+|
+11136
+|
+5568
+|
+8081
+|
+4041
+|
+2021
+|
+LAC 1/4 nb 1
+|
+1
+|
+1
+|
+1
+|
+6851
+|
+3426
+|
+1714
+|
+6851
+|
+3426
+|
+1714
+|
+LAC 1/4 nb 2
+|
+5445
+|
+2722
+|
+1361
+|
+11413
+|
+5707
+|
+2854
+|
+5969
+|
+2986
+|
+1494
+|
+LAC 1/4 nb 3
+|
+10869
+|
+5434
+|
+2717
+|
+16482
+|
+8241
+|
+4121
+|
+5614
+|
+2808
+|
+1405
+|
+LAC 1/4 nb 4
+|
+15715
+|
+7857
+|
+3929
+|
+22272
+|
+11136
+|
+5568
+|
+6558
+|
+3280
+|
+1640
+Table 5: Offset positions and extents of the 4 LAC coverage areas (cf. Figure 2) in the 3 full disc reference grids
+The level 1c LACs cover the full West-East range, ie, all of the Full Disc columns.
+Normalised geostationary projection
+The virtual satellite is in a geostationary orbit, perfectly located in the Equator plane at the given longitude, λD (normally 0° longitude). The transformation from satellite viewing angles (λs,fs) to geographical coordinates (lon, lat) is given by the inverse projection function:
+where:
+The shape of the Earth is described by an oblate ellipsoid with a single flattening parameter f
+where req and rpol denote the equatorial and polar radius of the Earth, respectively. The appropriate values for the Earth are f = 1/298.257223563 and req = 6378.137km. The parameter h in the equations above refers to the geostationary radius. The geostationary radius is the distance from the Earth’s centre to the satellite in geostationary orbit and can be calculated from the sum of the geostationary altitude (35786.4km) and the equatorial Earth radius req.
+Naming convention
+All MTG data have a WMO-compatible name, following the WMO file naming convention.
+The filename will consist of the dataset name with a file_type and a compression field:
+(dataset_name). (file_type) (compression)
+Where:
+dataset_name is composed of the following fields, separated by underscore symbols, “_”:
+(pflag)_(productidentifier)_(oflag)_(originator)_(yyyyMMddhhmmss)_(freeformat)
+productidentifier is composed of the following fields, separated by commas:
+(locationindicator),(datadesignator),(freedescription)
+freedescription is composed of the following fields with plus symbol or dash symbol separators:
+(spacecraftid)-(data_source)-(processing_level)-(type)-(subtype)-(coverage)-(subsetting)-(component1)-(component2)-(component3)-(purpose)-(format)
+freeformat is composed of the following fields, separated by underscore symbols, “_”:
+(facility_or_tool) _(environment)_(start_time)_(end_time)_
+(processing_mode)_(special_compression)_(disposition_mode)_
+(repeat_cycle_in_day)_(count_in_repeat_cycle)
+The order of the fields is mandatory.
+Note: If there is no relevant value within the freeformat section, the field is left out. This can lead to the allowable repetition of underscores.
+See also the schematic in Figure 15.
+Figure 15: WMO file naming convention.
+The following table shows the fully expanded set of name fields in the correct order, with values described for FCI L1c datasets. Following the main table, subsequent subsections describes the allowed values for the selected fields in greater detail. Where a field has 'no value' as a setting this implies no character is present in the file name.
+|
+Name field
+|
+Description
+|
+FCI-1C-RAD values
+|
+pflag
+|
+WMO mandated
+|
+'W'
+|
+locationindicator
+|
+WMO mandated
+|
+'XX-EUMETSAT-Darmstadt'
+|
+datadesignator
+|
+The type of data with respect to the categories and subcategories defined in Manual on the Global Telecommunication System
+|
+'IMG+SAT'
+|
+spacecraftid
+|
+Spacecraft indicator
+|
+'MTIn' for MTG Imager n where n = 1, 2, 3 or 4
+|
+data_source
+|
+Instrument, platform or SAF
+|
+'FCI'
+|
+processing_level
+|
+Processing level
+|
+'1C'
+|
+type
+|
+Identifies the type of data
+|
+'RRAD' for rectified radiances
+|
+subtype
+|
+Identifies a sub-type for the type.
+|
+'FDHSI' for FDHSI data
+'HRFI' for HRFI data
+|
+coverage
+|
+Coverage of the full accumulation interval
+|
+'FD' for full disc,
+'Q4' for LAC4
+|
+subsetting
+|
+Identification of the type of subsetting performed
+|
+No value
+|
+component1
+|
+Identifies a first level component of the data
+|
+'CHK' for chunk
+|
+component2
+|
+Identifies a second level component of the data
+|
+'BODY' for a body chunk
+'TRAIL' for a trailer chunk
+|
+component3
+|
+Identifies a third level component of the data
+|
+No Value
+|
+purpose
+|
+The intended purpose of the dataset. This normally refers to the intended final recipient.
+|
+No Value
+'DIS' for a dissemination dataset (has CharLS compression)
+|
+format
+|
+The intended encoding format of the dataset.
+|
+'NC4E' for netCDF-4 enhanced model
+'PNG' for a quick-look PNG image
+|
+oflag
+|
+WMO mandated
+|
+'C'
+|
+originator
+|
+WMO mandated
+|
+'EUMT'
+|
+yyyyMMddhhmmss
+|
+Is the UTC time of the processing, defined as the time of the formatting of the data/dataset by the processor, formatted in Abbreviated Generalised Time format eg,:
+yyyy = year
+MM = month
+dd = day of month
+hh = hour of day
+mm = minute of hour
+ss = second of minute
+|
+|
+facility_or_tool
+|
+Facility or tool producing the dataset
+|
+'IDPFI' = Instrument Data Processing Facility for MTG-I
+'GTT' = Generic Test Tool
+|
+environment
+|
+Ground Segment Environment producing the dataset
+|
+'OPE' - Operational
+|
+start_time
+|
+UTC Time of start of Sensing Data formatted in Abbreviated Generalised Time format (see above).
+|
+For the body chunk, this will be the time of the first measurement in the chunk.
+For a trailer chunk or a quick-look, this is the start time of the first body chunk in the repeat cycle.
+|
+end_time
+|
+UTC Time of end of Sensing Data formatted in Abbreviated Generalised Time format (see above).
+|
+For the body chunk, this will be the time of the last measurement in the chunk.
+For a trailer chunk or a quick-look, this is the end time of the last body chunk in the repeat cycle.
+|
+processing_mode
+|
+Identification of the mode of processing
+|
+'N' = nominal
+|
+special_compression
+|
+This field provides identification of a special compression technique that has been applied to one or more variables in the dataset. Special compression does not include the standard netCDF data compression or 'deflation' using in-built zlib support which is transparent to the user.
+|
+'JLS' = JPEG-LS. Lossless JPEG compression has been applied internally.
+blank–no special compression
+|
+disposition_mode
+|
+Shows disposition of the dataset from the perspective of an end-user's needs.
+|
+'O' = operational
+'C' = commissioning
+'T' = testing
+|
+repeat_cycle_in_day
+|
+4-digit number (right-justified, zero-filled) indicating the expected current repeat cycle or group accumulation interval in the day for this particular dataset. The counter starts at 0001 for the first repeat cycle at or after midnight and resets for the next repeat cycle at or after the following midnight.
+|
+Variable
+|
+count_in_repeat_cycle
+|
+4-digit number (right-justified, zero-filled) indicating the expected count value of the dataset chunk in the repeat cycle. The counter will have discontinuities when chunks are not produced. The counter starts from 1 and resets when the repeat_cycle_in_day value changes. The counter increments for each chunk in a repeat cycle or accumulation interval (whether header, body or trailer). A value of 0 is used for datasets for which the counter is not applicable (eg, datasets which are not chunk-able).
+|
+Variable
+|
+file_type
+|
+Indicator of the encoding format of the data, according to WMO conventions.
+|
+'.nc'–netCDF
+|
+compression
+|
+Indicator of compression applied to the dataset as a whole according to WMO conventions (as opposed to the internal compression of variable indicated by the 'special_compression' name field).
+|
+No value
+Table 6: Breakdown of the fields in the FCI L1c dataset naming convention
+Level 1C registered radiance datasets structure and presentation
+An FCI level 1c rectified radiance dataset consists of a set of files that contain the level 1c science data rectified to a reference grid together with the auxiliary data associated with the processing configuration and the quality assessment of the dataset. The FCI L1c datasets are netCDF-4 files and use the enhanced data model. More details on the netCDF format are given in Appendix B in MTG FCI L1 product user guide - Appendices.
+Coverage mission and imagery mission datasets
+A format ID defined as
+<DATA_SOURCE>-<PROCESSING_LEVEL>-<TYPE>-<SUBTYPE>-<COMPONENT1>-<COMPONENT2>-<FORMAT>
+is used to identify the different datasets (Table 6). All datasets will have the same format specification as below.
+|
+Format ID
+|
+#/RC
+|
+FCI-1C-RRAD-FDHSI-CHK-BODY-NC4E
+|
+multiple
+|
+FCI-1C-RRAD-FDHSI-CHK-TRAIL-NC4E
+|
+1
+|
+FCI-1C-RRAD-HRFI-CHK-BODY-NC4E
+|
+multiple
+|
+FCI-1C-RRAD-HRFI-CHK-TRAIL-NC4E
+|
+1
+Table 7: FCI level 1c datasets for routine operations
+Format
+Data chunks
+An FCI-1C-RRAD dataset covers the full repeat cycle and is divided into a series of individual files or 'chunks' which facilitate dissemination. These same chunks are sent to the archive for storage and can be retrieved in this form. The main bulk of the dataset are a series of body chunks that contain the observational data for the repeat cycle. There is also a trailer chunk that contains information applicable to or derived from the complete repeat cycle (Table 7).
+The division of the dataset in this way provides benefits for timely and efficient transfer rates for near-real time dissemination. It also provides a rapid method for retrieving geographically subsetted data from the archive by returning only those chunks that intersect the region of interest.
+Each body chunk will contain about the same number of rows from the reference grid, but the time duration will vary from 10 to 48 seconds in line with the varying duration of the swaths. This will produce circa 40 body chunks for a full disc repeat cycle and up to 13 body chunks for a LAC4 repeat cycle. The exact numbers may be refined to optimise the ground processing timeliness.
+Figure 16: Example of data chunks.
+Note: Level 1b swaths appear tilted when projected onto the reference grid due to the fan shaped scan pattern and may contribute to a more than one level 1c body chunk (see Figure 4).
+FCI L1c rectified radiance (FCI-1C-RRAD) dataset
+The FCI level 1c rectified radiance dataset contains the level 1c science data together with the auxiliary data associated with the processing configuration and the quality assessment of the dataset.
+The dataset is represented by different format IDs that can be found as a string in the filename as described in Table 6:
+FCI-1C-RRAD-FDHSI-CHK-BODY-NC4E
+FCI-1C-RRAD-HRFI-CHK-BODY-NC4E
+The level 1c full repeat cycle science data, for the NR (FDHSI) or HR (HRFI) spectral channels, is divided into a number of L1c body data chunks for dissemination and storage in the data archive. The division of the dataset in this way provides benefits for timely and efficient transfer rates to other environments and for geographically subsetted retrieval from the archive. See FCI-1C-RRAD body chunk for details.
+FCI-1C-RRAD-FDHSI-CHK-TRAIL-NC4E
+FCI-1C-RRAD-HRFI-CHK-TRAIL-NC4E
+The level 1c trailer, for the NR (FDHSI) or HR (HRFI) spectral channels, is used to contain information that is calculated at the end of the repeat cycle, eg, repeat cycle quality metrics, and information that help in the interpretation of the data but would present too large an overhead if transmitted for every L1c body data chunk, eg, radiometric noise estimates. See FCI-1C-RRAD trailer chunk for details.
+FCI-1C-RRAD body chunk
+The groups available, to the FDHSI and HRFI subtypes, in the FCI level 1c Body data chunk are given in Table 7, with the nesting applied given in Figure 17.
+Figure 17: Overview of netCDF groups in the FCI L1c body chunk file for an FDHSI dataset.
+Group overview
+|
+Group
+|
+Description
+|
+Generic type
+|
+netCDF name
+|
+| |
+root
+|
+Root level metadata
+|
+data
+|
+Information common to all channels
+|
+'channel' groups
+|
+FDHSI
+|
+vis_04
+vis_05
+vis_06
+vis_08
+vis_09
+nir_13
+nir_16
+nir_22
+ir_38
+wv_63
+wv_73
+ir_87
+ir_97
+ir_105
+ir_123
+ir_133
+|
+All 'channel' groups share a common generic format and contain information specific to that channel.
+FDHSI channel groups are found in the FDHSI dataset.
+| |
+HRFI
+|
+vis_06_hr
+nir_22_hr
+ir_38_hr
+ir_105_hr
+|
+HRFI channel groups are found in the HRFI dataset.
+| |
+swath
+|
+Swath information
+|
+measured
+|
+Measured radiances
+|
+quality_channel
+|
+Associated quality information specific to a channel
+|
+state
+|
+State information
+|
+platform
+|
+Satellite state information
+|
+instrument
+|
+Instrument state information
+|
+processor
+|
+Processor state information
+|
+celestial
+|
+Celestial state information
+Table 8: Description of the groups in an FCI L1c body chunk
+Channel subsetting
+As each channel group contains only information specific to that channel, they may be removed from the dataset without affecting its integrity. The user can remove channel groups with his own tools and leave only the subset of channels needed. This functionality will be provided for the FCI level 1c data obtained from the EUMETSAT archive.
+Swath information
+Dependent upon the rectification method used, a given level 1c grid pixel may have contributions from a number of level 1b samples. However, the overlapping nature of the swaths allows the processing to ensure that a given pixel in the level 1c dataset only has contributions from level 1b samples from a single swath. In order to preserve the information related to the time at which a pixel’s data has been derived a 'swath' group for each channel providing the ideal location of the swath boundary and the direction in which the swath was scanned is included within the FCI level 1c data. Within the swath group, the variable swath_boundary indicates which swath has contributed to a given pixel by recording the northernmost row per column of the last pixel in this chunk to have been created from a particular swath. The column number takes the valid_range of 1 to number_of_columns. In the example in Figure 13 the northernmost pixels in the level 1c data constructed from samples from swaths are indicated by dashed blue boxes, thus, the row indexing associated with the swath_boundary is as given in Table 9.
+The number of the row and column are such that:
+The column and row refer to the position in the level 1c reference grid, thus, the position relative to the data chunk for a swath_boundary value is given by the equation below.
+row_chunk(a,b) = data.<channel>.swath.swath_boundary(a,b)
+data.<channel>.measured.start_position_row + 1
+column_chunk(a,b) = b–data.<channel>.measured.start_position_column + 1
+Where
+- row_chunk and column_chunk are the indices (not appearing in the dataset) in the chunk data array giving the location of the swath boundary (starting at 1,1)
+- a is the swath number
+- b is the column number in the swath_boundary array (running from 1 to number_of_columns)
+2. For pixels where the swath boundary lies outside of the area of data to be generated given by the mask the swath_boundary is set to _FillValue.
+3. For swaths laying completely within the masked-out region of the data, no swath boundary information is generated.
+Figure 18: Swath boundary (dashed lines) appearing in the level 1c grid indicated by the horizontal and vertical solid lines. Note that the swath edge can take a positive or negative slope when projected in the level 1c grid.
+|
+Column
+|
+Row
+|
+i
+|
+j+3
+|
+i+1
+|
+j+3
+|
+i+2
+|
+j+2
+|
+i+3
+|
+j+2
+|
+...
+|
+...
+|
+i+7
+|
+j+2
+|
+i+8
+|
+j+1
+|
+...
+|
+...
+|
+i+13
+|
+j+1
+|
+i+14
+|
+j
+|
+...
+|
+...
+Table 9: Values of swath_boundary for the example in Figure 18
+The swath_boundary for the lowermost and uppermost swaths contributing to the FCI level 1c body data chunk may run outside the coverage area contained in the chunk when moving from west to east or east to west. The means of identifying the values for swath_boundary for the upper and lower swath boundaries are illustrated in Figure 19.
+The following cases are considered:
+For a given chunk, where a swath_boundary occurs North of the northernmost row in the chunk, its value is capped to the index of this northernmost row in the chunk (ie, data.<channel>.measured.end_position_row). See Figure 19 (top panel).
+For a given chunk, where a swath_boundary occurs south of the southernmost row in the chunk, its value is set to _FillValue See Figure 19 (centre panel).
+In the case of the full dataset (all the chunks) the two sets of swath_boundary information given with chunk n and n+1 for the boundary between swaths s to s+1 needs to be combined to create a single set of values. This information is not provided in the trailer and if needed can be reconstructed by the user.
+Figure 19: Swath boundary for chunks and trailer.
+In instances where a packet of data is missing from the telemetry downlinked from the satellite an area of effective_radiance values will be generated that are set to the_FillValue. In areas where there is a swath overlap with the next/previous swath, and in case the next/previous swath data is not missing, the missing data will be replaced with data measured from the next/previous swath, as illustrated in Figure 20.
+Figure 20: Swath boundary appearing in the level 1c grid including filling of missing data.
+Index mapping
+Within the 'measurement' group for each channel an array, the index_map, is introduced in which an index is recorded per pixel. The index represents an integer number of time intervals from the start of the repeat cycle. The default time interval is 0.1s, but can be modified within the range 0.01 to 1s by the ground processing, if needed.
+A collection of geometric parameters is included within the data and is applicable to all channel data groups. The geometric parameters are data.swath_direction, data.swath_number, time (of acquisition), state.platform.subsatellite_latitude, state.platform.subsatellite_longitude, state.platform.platform_altitude (of the satellite), state.celestial.subsolar_latitude, state.celestial.subsolar_longitude, state.celestial.earth_sun_distance, and state.celestial.sun_satellite_distance. They all have the dimension index. The geometric parameters are calculated for each of the time intervals covered during the repeat cycle. Using the index value from the index_map for a particular pixel the geometrical parameters applicable at the time of acquisition of that pixel can be established, as indicated in Figure 21. The values of data.swath_number and data.swath_direction are taken from the reference scan law. The value of data.swath_direction is set to 0 for East-to-West scans, to 1 for West-to-East scans, and 2 during u-turns and retrace.
+Attention is paid to ensure no _FillValue index is referenced by an Earth pixel in the index_map, except in the case of missing data.
+Figure 21: Pixel index mapping relationship to the geometric parameters table.
+Radiance encoding
+The 'measured' group includes the level 1c science data. The 12 (resp. 13 for IR3.8) bits of the netCDF 16-bit integer are used to encode and compress the effective radiance for all spectral channels except the IR 3.8 channel. Attributes scale_factor and add_offset are used to rescale the 12-bit counts to an effective radiance in units of mWm-2sr-1(cm-1)-1:
+radiance = (counts * scale_factor) + add_offset
+The attributes scale_factor and add_offset are standard for netCDF files. If present for a variable, add_offset is to be added to the data after it is read by the application that accesses the data. If both scale_factor and add_offset attributes are present, the data are first scaled before the offset is added.
+The IR 3.8 channel is a special case. Instead of 12 bit as for the other spectral channels, 13 bit are used to store the data. For IR3.8 the additional attributes valid_cold_range, warm_scale_factor and warm_add_offset are used to encode and compress the counts above 212-1 (4095) to cover the extended radiometric range. For counts below and equal to 4095, the same conversion with scale_factor and add_offset as for the other channels is used (Figure 22).
+radiance = (counts * scale_factor) + add_offset for counts below or equal to 4095
+radiance = (counts * warm_scale_factor) + warm_add_offset for counts above 4095
+Figure 22: Illustration of the encoding of the combined IR 3.8m channel with offsets and scale factors for the 'cold' (green) and 'warm' (red) measurements.
+_FillValue will be used for data that cannot be produced due to missing level 0 data. The conversion from effective radiance into brightness temperatures and reflectances is described in Converting from effective radiance to brightness temperature for IR channels and Converting from effective radiance to reflectance for VNIR channels, respectively.
+Pixel quality
+An 8 bit pixel_quality variable, associated with each effective_radiance, is provided in the measurement group. The possible values are given in Table 10.
+|
+Bit
+|
+Name
+|
+Interpretation
+|
+0
+|
+missing_warning
+|
+Pixel has a contribution from missing samples following rectification.
+|
+1
+|
+radiometric_warning
+|
+Pixel may have radiometric errors due to a contribution from samples with radiometric errors following rectification. Radiometric errors in this sense arise from calibration processes occurring during the repeat cycle that do not impact the calibration of the complete repeat cycle.
+|
+2
+|
+noise_warning
+|
+Pixel may be noisy (have a non-nominal noise level) due to a contribution from noisy samples following rectification.
+|
+3
+|
+geolocation_warning
+|
+Pixel may not have a very accurate geolocation since missing geometric data have been interpolated to compute it.
+|
+4
+|
+saturation_warning
+|
+Pixel has a contribution from saturated samples following rectification.
+|
+5
+|
+straylight_correction_warning
+|
+Pixel has a contribution from samples corrected for solar stray light contamination
+|
+6
+|
+extended_dynamic_range_warning
+|
+For the IR3.8 channel only: Pixel has a contribution from samples selected from the FAIR3.8 detector measurements
+|
+7
+|
+encoding_saturation_warning
+|
+Pixel is saturated from the process of encoding into 12-bits (13-bits for FAIR3.8).
+Table 10: Description of the quality flags in the pixel_quality variable
+Special compression
+In order to reduce the size of the FCI-1C-RRAD dataset, a compression is applied by by default to the following variables: effective_radiance, pixel_quality and index_map. In order to achieve greater compression than allowed by the default netCDF zipping algorithms, L1c datasets disseminated in near real-time will use CharLS compression implemented at the HDF layer. Users need to install the FCIDECOMP package locally to decompress these datasets.
+FCI-1C-RRAD trailer chunk
+The groups available, to the FDHSI and HRFI subtypes, in the FCI level 1c Trailer data chunk are given in Table 10, with the nesting applied given in Figure 23.
+Figure 23: Overview of netCDF groups in the FCI L1c trailer chunk file for an FDHSI dataset.
+|
+Group
+|
+Description
+|
+Generic type
+|
+netCDF name
+|
+| |
+root
+|
+Root level metadata
+|
+data
+|
+Information common to all channels
+|
+'channel' groups
+|
+FDHSI
+|
+vis_04
+vis_05
+vis_06
+vis_08
+vis_09
+nir_13
+nir_16
+nir_22
+ir_38
+wv_63
+wv_73
+ir_87
+ir_97
+ir_105
+ir_123
+ir_133
+|
+All 'channel' groups share a common generic format and contain information specific to that channel.
+FDHSI channel groups are found in the FDHSI dataset.
+| |
+HRFI
+|
+vis_06_hr
+nir_22_hr
+ir_38_hr
+ir_105_hr
+|
+HRFI channel groups are found in the HRFI dataset.
+| |
+swath
+|
+Swath information for the repeat cycle
+|
+measured
+|
+Metadata about the measured radiances
+|
+quality
+|
+Associated repeat cycle quality information common to all channels
+|
+quality_channel
+|
+Associated repeat cycle quality information specific to a channel
+|
+external_calibration_coefficients
+|
+GSICS radiance corrections
+|
+state
+|
+State information
+|
+platform
+|
+Satellite state information
+|
+instrument
+|
+Instrument state information
+|
+processor
+|
+Processor state information
+|
+celestial
+|
+Celestial state information
+Table 11: Description of the groups in an FCI L1c trailer chunk
+Example filenames
+As mentioned above, the FCI-1C-RRAD dataset covers the full repeat cycle and is divided into a series individual files or 'chunks' for timely dissemination. Table 11 shows an example of FCI level 1c RRAD files names for one swath assuming a total number of 40 body chunks. The 40 body chunk files are numbered from 1 to 40 and the single trailer chunk file has the number 41.
+|
+W_XX-*IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--CHK-BODY--*_0001.nc
+|
+W_XX-*IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--CHK-BODY--*_0002.nc
+|
+W_XX-*IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--CHK-BODY--*_0003.nc
+|
+……..
+|
+W_XX-*IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--CHK-BODY--*_0040.nc
+|
+W_XX-*IMG+SAT,MTI1+FCI-1C-RRAD-FDHSI-FD--CHK-TRAIL--*_0041.nc
+Table 12: Example FCI level 1c datasets file names
+FCI L1 dataset usage
+Reconstructing reference grids
+Pixel-related data (radiances and pixel quality flags) do not have associated geolocation coordinate variables included in the data in order to reduce the size of the data.
+NetCDF Climate and Forecast (CF) convention grid_mapping variables for the geostationary projection are included in the data to allow CF-Convention-aware tools to geolocate the grid_mapping associated variables (cf. variable data.mtg_geos_projection). In addition, the pixel positions are provided as coordinate variables data.<channel>.measured.x (X coordinate in mtg_geos_projection, corresponding to the azimuth direction) and data.<channel>.measured.y (Y coordinate in mtg_geos_projection, corresponding to the elevation direction). Their raw counts (packed values) correspond to the column and row numbers, respectively.
+Alternatively, the geolocation grids may be calculated and associated to the variables using the equations given in Level 1c reference grid and the relevant parameters included in the data. The variables reference_grid_spatial_sampling_angle_ns and reference_grid_spatial_sampling_angle_ew contain the value for Azimuth_Grid_Sampling and Elevation_Grid_Sampling in radians units, respectively. Note that the equations in Level 1c reference grid assume pixel positions start at (1,1) and not (0,0) so the array indexing of the particular programming language used for constructing the grids should be taken into account if the coordinate variable values are not used.
+Note that the azimuth and elevation scanning angles for the geostationary projection reference grid can be arbitrarily defined in two ways, depending on which of the two rotation axes is kept to a fixed orientation during the scanning. The geometry selected by EUMETSAT can be recognised in Figure 11. Here, the azimuth scanning (rotation by the angle λS) is performed around the fixed axis S3, while the elevation scanning (rotation by the angle fS) is performed around the rotated axis S2’ (S2 rotated by λS). The alternative geometry would perform the elevation scanning fS around the fixed axis S2, and the azimuth scanning λS around the rotated axis S3’ (S3 rotated by fS). This ambiguity is adressed in the CF-convention by the sweep angle axis variable (data variable data.mtg_geos_projection.sweep_angle_axis). For its geostationary data, EUMETSAT adopts the geometry corresponding to sweep angle axis equal to 'y'.
+Unpacking coded radiances
+Radiances are stored in a compressed form as integer values with associated offsets and scale factors as per the standard (see CF conventions [CF]). However, the extended 3.8 channel has an additional set of offset and scale factors that have been used to compress the data into 13 bits. These need to be unpacked as per the explanation in Radiance encoding.
+Effective radiance unit conversion
+Radiances in the FCI L1c dataset (variable effective_radiance) have units of mW.m-2.sr-1.(cm-1)-1. If these radiances are multiplied with the variable data.<channel>.measured.radiance_unit_conversion_coefficient, the effective radiances in units W.m-2.sr-1.µm-1 are obtained.
+Converting from effective radiance to brightness temperature for IR channels
+The effective brightness temperature of a surface is the temperature of a spatially uniform blackbody that emits the equivalent amount of radiant energy as the surface within a spectral band characterized by the spectral response function of the instrument. Given the band-average spectral radiance per wavenumber LV , ie, the effective radiance determined in Radiance encoding, the effective brightness temperature Teff can be approximated as follows:
+The set of coefficients {νc, a, b}, corresponding to a given spectral response function, are found by regression over the required range of temperatures. Constants c1 = 2hc2 and c2 = hc/k are radiation constants where c, h, and k are the speed of light, Planck, and Boltzmann constant, respectively.
+The variable data.<channel>.measured. radiance_to_bt_conversion_coefficient_wavenumber contains the wavenumber corresponding to νc.
+The variables data.<channel>.measured.radiance_to_bt_conversion_coefficient_a and data.<channel>.measured.radiance_to_bt_conversion_coefficient_b contain the conversion coefficients a and b for IR channels, respectively. They are set to the _FillValue for VNIR channels.
+The variables data.<channel>.measured.radiance_to_bt_conversion_constant_c1 and data.<channel>.measured.radiance_to_bt_conversion_constant_c2 contain the constants c1 and c2 for IR channels. Note that the values given in the dataset are c1=2·1011·hc2 =1.19104282E-05 and c2=100 hc/k=1.43877513 due to unit conversions. They are set to the _FillValue for visible and near-infrared channels.
+Converting from effective radiance to reflectance for VNIR channels
+The Bidirectional Reflectance Factor (BRF) for the FCI VIS-NIR channels can be calculated as follows:
+Where
+i is the channel number
+r is the Bidirectional Reflectance Factor (BRF) for the channel
+R is the measured radiance in mW·m-2sr-1·(cm-1)-1, ie, the effective radiance determined in Radiance encoding
+d(t) is the Sun-Earth distance in AU at time t
+I is the channel solar irradiance for the channel at 1 AU in mW·m-2(cm-1)-1
+θ(t,x) is the Solar Zenith Angle in Radians at time t and location x
+The variable data.<channel>.measured.channel_effective_solar_irradiance contains the channel effective solar irradiance at 1 AU to be used in the derivation of the reflectance. The variable is set to _FillValue for IR spectral channels.
+The vector variable state.celestial.earth_sun_distance, in combination with the index map, can be used to extract the precise Sun-Earth distance inkm at the acquisition time of each pixel (see Index mapping).
+The definition of BRF follows the nomenclature in [Schaepman-Strub] for a Lambertian surface:
+with
+Recombining chunks
+As noted in Level 1C registered radiance datasets structure and presentation, each FCI level 1 repeat cycle dataset (either FDHSI or HRFI) is distributed as a set of multiple netCDF files referred to as chunks. There are two types of chunks: 'body' and 'trailer'. Typically, a FDHSI data will consist of 40 body chunks, and a HRFI data up to 13 body chunks. Both datas have final trailer chunk containing repeat cycle-based information.
+The start_position_column, start_position_row, end_position_column and end_position_row variables within the data.<channel>.measured group may be used to locate the pixel-based data (radiances, index map and pixel-quality flags) in each chunk with the correct position in the level 1c reference grid (see Level 1c reference grid and Figure 24).
+Figure 24: Illustration of the location of a typical body chunk within a LAC 4 repeat cycle dataset. The scan direction is from West to East.
+In addition, each of pixel-based variables are linked to row and column 2D coordinate variables (as per the CF conventions [CF]) that contain the position of the pixel in the reference grid. These coordinate variables can also be used to locate the chunk within the reference grid and should allow CF-aware tools to combine the chunks into a complete repeat cycle image. However, at the time of this issue, this functionality appears to be available only for geolocated datasets.
+The user currently has three paths to recombine the chunks into a complete repeat cycle image for each channel:
+Create arrays based on the correct-sized reference grid for each channel and copy the pixel data into the correct area of the grid based upon either the associated corner coordinate variables or the linked 2D coordinate variable in the coordinate attribute.
+Extend the method of option (1) by also geolocating the reference grid by calculating the relevant latitude and longitude variables, and associating them as 2D coordinate variables with the pixel data. This may require the creation of a new netCDF file on disk or, if supported by the netCDF libraries, a netCDF object in memory.
+Special compression of radiances, index map and quality flags
+If the special_compression field in the filename (see Table 5) is set to 'JLS', then the effective_radiance, index_map and pixel_quality variables in the dataset have been compressed using the CharLS algorithm, a fast lossless JPEG compression. The user is required to download and install the FCIDECOMP filter for CharLS decompression, available from the FCIDECOMP Repository.
+Radiometric noise and accuracy look-up tables
+The trailer chunk contains radiometric noise look-up tables for each channel presented as pairs of arrays, where their elements represent (x,y):
+The estimated noise for a given radiance is represented by the arrays <channel>.measured.radiometric_noise_lut_radiance (x-axis) and the data.<channel>.measured.radiometric_noise_lut_noise (y-axis).
+Timing information
+The Coordinated Universal Time (UTC) associated to each pixel is given by the global variable time using the index provided by the variable index_map (Index mapping) provide in the FCI L1c body chunks.
+Satellite manoeuvre information in the data
+The FCI level 1C datasets include variables regarding a recent or upcoming satellite manoeuvre. They are present in each body chunk in the group /state/platform. The variable upcoming_manoeuvre_time_window is configurable and currently set to seven days, because this corresponds to the time when the detailed manoeuvre information is available. The variable manoeuvre_type currently covers the cases no manoeuvre (None = 0), North-South Station Keeping (NSSK = 1), East-West Station Keeping (EWSK = 2), Station Relocation (SR = 3), Momentum Unloading (MU = 4), and combined North-South East-West Station Keeping (NSEWSK = 5) manoeuvres. The variables upcoming_manoeuvre_start_time and upcoming_manoeuvre_end_time give the manoeuvre start and end time, respectively. The upcoming_manoeuvre_delta_vx/y/z and the upcoming_manoeuvre_spacecraft_delta_mass provide more detailed information regarding the manoeuvre. After the manoeuvre, the same manoeuvre information is available in the recent manoeuvre variables instead. The variables and their attributes are very similar. The variable recent_manoeuvre_time_window is configurable and currently set to 56 days, to insure that the information of the recent manoeuvre is available until the next one, see FCI L1c format description.
+Known limitations
+The on-board calibration device anomaly in early 2024 has been mitigated via an inter-calibration approach for the IR channels, and radiometric performances can be considered nominal and reliable. Continuous monitoring and assessment are ongoing.
+The radiometric noise look-up tables are currently not populated in the Meteosat-12 FCI data files. This issue is due to missing blackbody measurements caused by the FCI on-board calibration device anomaly.
+The NIR1.6 and NIR2.2 channels show a bias of 7–10% for the absolute radiometric accuracy. These channels also show a gain loss of about 4–5% over six months, which is mitigated by the decontamination procedure. It was not possible to assess the NIR1.3 channel with the current techniques and it is still relying on pre-launch characterisation.
+Residual non-linearity-like error was observed for the WV7.3 channel, therefore radiometric performance may be degraded.
+Sporadic localised brighter banding artefacts might be visible in the images when there is a contamination of the deep space by the Moon or Sun due to a wrong flagging of such event. This is a rare event but may be more frequent during the eclipse season around the equinoxes.
+Small image-to-image co-registration stability effects (jitter) are observed; these are quantified to be within requirement.
+Quality flags in the level 1c trailer products are not considered reliable.
+Minor data format issues are known to affect some of the disseminated products.
+See also the FCI L1 Operational Product Validation Report (10 Dec 2024)
+Last updated: 20 Feb 2026
+Near-real time data dissemination
+EUMETCast is EUMETSAT’s primary dissemination mechanism for the near-real time (NRT) delivery of satellite data. It uses commercial telecommunication geostationary satellites using DVB standards and research networks to multi-cast data to the user community.
+FCI level 1c FDHSI channels from the FCI-FDSS and FCI-RSS services will be disseminated via the EUMETCast services. They will be sent as a stream of data chunks in order to achieve better timeliness and efficiency (as described in Data chunks). The stream will consists of a number of body chunks (around 40 for the FDSS) each containing a similar number of grid lines but of varying duration (ranging from about 4 to 10 seconds) and a trailer chunk containing information pertaining to the complete repeat cycle. The dissemination baseline is described in MTG Products Distribution Baseline [MTGDIS].
+Due to the parallelised nature of the FCI level 1 processing and the varying duration of the chunks, there is a possibility that chunks may arrive out of order, with later, shorter chunks arriving before earlier, longer chunks. In addition, the trailer chunk may not be the last chunk from the repeat cycle to arrive, and under some circumstances, chunks from repeat cycle N+1 may start to arrive before the last chunk from repeat cycle N has been received.
+The FCI L1C format has a number of features to help handle these issues.
+Each body chunk is a self-contained and independent of the other body chunks
+The noise look-up-table appropriate for repeat cycle N is sent in the trailer chunk of repeat cycle N-1
+Each chunk has a counter field in the name and a root metadata attribute called count_in_repeat_cycle that indicates the nominal chunk count. This is a fixed value for a given coverage and increments nominally from 1 to N for the body chunks, with the trailer chunk being assigned the value N+1. Any gaps in this counter indicates missing chunks.
+Each chunk has root metadata attribute called processed_count_in_repeat_cycle that contains the count of processed chunks. If this is the same as the count_in_repeat_cycle counter, then it indicates that all expected chunks have been processed and that any currently missing chunks should be disseminated. If this counter is less than the count_in_repeat_cycle counter, then it indicates that some chunks have not been processed, most likely due to missing level 0 data, and that a complete repeat cycle will not be disseminated.
+The trailer chunk contains a list of chunk names of all body chunks comprising the repeat cycle.
+FAQ
+See the User Preparation Webinar recording for reference.
+Will there be an opportunity somewhere to find out about SAF products from MTG?
+Yes, by searching the data catalogue.
+What is the difference between radiometric accuracy and NEdT?
+NEdT is a measure of radiometric noise [K] in the FCI IR channels. In the VIS/NIR channels, radiometric noise is expressed as SNR. Radiometric accuracy is a measure for the absolute calibration in any given image, expressed in [%] for VIS/NIR, and in [K] for IR channels. If the real whole disc was of uniform radiance, the radiometric accuracy would be the average bias and the NEdT would be the standard deviation of the radiometric error.
+How long is the period of parallel operations of SEVIRI and FCI?
+At the 0° position, parallel operations of FCI and SEVIRI in full-disc scan mode are currently planned to run for at least 18 months, from the start of operations of FCI in the December 2024 until the second FCI on MTG-I2 is declared operational, ie, in mid-2026.
+Was the additional LI payload the only reason for MTG-I to be 3-axis stabilised rather than spinning?
+No, this was not the only reason. LI is constantly look at Earth, hence no rotating platform. In addition, to improve performance (SNR etc) of FCI compared to SEVIRI, a 3-axis stabilised platform was chosen, to increase the signal acquisition time per pixel.
+What is the format of level 1c data?
+The FCI L1c datasets will be provided in netCDF. See the Format section above.
+What is the status of the NIR1.3 straylight problem?
+The radiometric noise from the 1.3um channel is better than expected. Concerning the Earth straylight effects in the 1.3um channel, indeed there has been a problem which was addressed by very accurate on-ground characterisation by ESA and industry. These characterisation data allow to (i) partly correct for the Earth straylight effects, and (ii) implement a change of design by adding a mask to the detector window for the recurrent FCI flight models (on MTG-I2, -I3, -I4). (i) has been done, and the straylight effects are strongly reduced in the operational product, although not completely eliminated. There will be improved performance in the 1.3um channel starting from the second mission on MTG-I2 onward.
+When (How) do you switch 1km and 2km resolution for 3.8um and 10.5um band?
+For the 10.5um channel, the 2km spatial sampling distance (SSD) pixels are derived from the 1km SSD samplings by averaging over 2x2 pixels, and by applying a Modulation Transfer Function to maintain focus, as part of the L0/L1 processing. For the 3.8um channel, the counts of the ‘cold’ and ‘warm’ ranges of the 1km samplings are merged, and then averaged to 2km SSD.
+Does (redundant) detector selection have any impact on geolocation or band-to-band?
+The detector mapping has well-known effects on pixel location which are corrected, so no impact on geo-location or band-to-band pointing knowledge. Rectification is done on a fixed grid.
+What is the NeDT for IR3.8 at high res (1km) vs normal (2km) for temperatures > 400?
+The IR3.8 NEdT is around 0.04K at 2km resolution and about twice that amount at 1km resolution.
+Do you know how much adjusting the Modulation Transfer Function (the spatial frequency adjustment) will extend the spatial error correlation (very important for NWP data assimilation)? Is this procedure publicly documented?
+Currently, there is no public documentation; the next version of this guide will include details on the MTF. All channels are designed to have the same MTF at L1c.
+For image navigation, does FCI have star observations based on the star catalogue (like ABI)?
+Yes. The FCI Image Navigation relies on star observations. It measures shifts between expected star positions (from the catalogue) and measured star positions (from the level 0 data).
+What will the average volume of all channels data be for one scanning time Full Disc?
+The average product size for one full disc of FCI-FDHSI L1c data (ie, 16 channels with nominal resolution) will be around 1517Mb with compression or 6220Mb without compression. With 144 repeat cycles per day this results in an average daily data volume of 218GB for the compressed data disseminated in near-real time via EUMETCast services.
+The average product size for one full disc of FCI-HRFI L1c (four channels with high resolution) will be around 1515Mb with compression or 6210Mb without compression. This results in an average daily data volume of 218GB/day.
+In total, the daily average volume of one FCI full-disc L1c datasets disseminated in near real-time via EUMETCast services is ~440GB/day.
+What will be the MSG mode of RSS scanning until MTG-I2 is in operations (scans every 5 min or 2.5 min)?
+RSS services based on Met-11 will provide imagery every 5 min.
+Can you tell us some improvement on CO2 channel in MTG in comparison to MSG?
+The noise level of the CO2 channel (13.3um) is twice as low for FCI as for SEVIRI, despite having smaller pixels (2 vs 3km). The calibration accuracy is also about twice as good for FCI.
+Will the level 1b data be available to users?
+No, the FCI level 1b data will not be available to users.
+Will it be possible to get the limb scanning or will the data be cut out like on SEVIRI?
+The data will be cut out like on SEVIRI, because the level 1c radiances are resampled on the Earth surface in the rectification process. The limb scanning will be used in the on-line and off-line processing in EUMETSAT to assess the FCI performances.
+Does level 1c data from MTG equal level 1b data from MSG?
+This question probably refers to MSG SEVIRI level 1.5 data (not L1b). These are similar to FCI L1c.
+Can we expect that actual radiometric calibration performance would be (much) better than the requirements (eg, 0.7K for IR channels) as well as SNR/NEdT?
+Yes, the radiometric calibration performance will be much better than the requirement over most of the dynamic range. For some channels we expect non-conformances at very cold temperatures, because of the shape of Planck's law. See the FCI L1 Operational Product Validation Report.
+Will the MTG-I1 FCI instrument have four enhanced channels?
+Yes, the FCI on MTG-I1 will operationally acquire full-disc data in all four high-resolution channels, and these will be disseminated at L1c in NRT to users via EUMETCast Terrestrial. Cf. on the MTG data dissemination baseline.
+What is the total amount of (daily) data we have to reckon with?
+FCI L1c data produced by MTG-I1 FCI Full-disc Scanning Service (FDSS) and disseminated in compressed form in near real-time via EUMETCast services amount to ~440GB/day (all channels, at normal FDHSI and high resolution HRFI).
+Including FDSS-derived L2 products and some SAF products, adds another ~130GB/day to the daily volume derived from MTG-I1 FCI and disseminated in NRT via EUMETCast services.
+L1c data from the MTG-I2 FCI Rapid Scanning Service (RSS) will be added to the near real-time dissemination via EUMETCast services as of 2025, amounting to ~440GB/day.
+Adding all contributions together, the total amount of MTG FCI-derived data and products disseminated in near real-time via EUMETCast services amount to ~1TB/day.
+The current estimate for the total amount of NRT data from MTG in the full operational MTG constellation as of 2025 (both I and S, all instruments and including Copernicus Sentinel-4) is ~1.7TB/day.
+How do users request test data?
+EUMETSAT publishes MTG test datasets for user familiarisation.
+Is it possible using the FCI level 1C test data to generate the Natural Colour RGB image, as shown in the example RGB image of FCI generated from MODIS data?
+Yes, it is possible to create a Natural/True colour RGB from the test data. However, the image data in the files is based on SEVIRI imagery, therefore, the ground resolution is the same of SEVIRI (3km grid). Additionally, the new FCI channels, ie, the ones not available from SEVIRI, are generated from simulations, and, therefore, might require adaptations to the RGB recipe.
+What are the minimal technical requirements for the MTG data receiving, processing, and transferring server?
+If this refers to receiving NRT MTG data via EUMETCast Europe (Satellite), the minimum setup is described in the MTG EUMETCast access guide. Contact the EUMETSAT User Helpdesk for more information. The increase in NRT data rate from MTG vs MSG is around a factor of 30.
+Will the digital counts from the sensor be available directly or indirectly in the L1c data?
+The digital counts at sensor level, ie, the uncorrected/uncalibrated instrument readouts, will not be distributed to users. The L1c image data is stored in the files as integer counts, that, however, have been calibrated by the ground processor; the ‘unpacked’ counts (counts multiplied by scale_factor and added with add_offset), therefore, represent the calibrated physical radiances.
+Does FCI oversample for E-W/N-S directions in orbit? Are the on-board sampling sizes the same as L1C spatial sampling distances (eg, 2km for WV channels)?
+In the E-W direction, all channels acquire samples at 500m spatial sampling distance, which are subsequently averaged to pixels at 0.5–2km resolution, depending on channel and acquisition mode. In the N-S direction, the channels are acquired without oversampling.
+Does the discrete nature of the index-map imply that the resampling of L1b to L1c is using a nearest-neighbour approach?
+The discrete nature of the index map is not related to the L1b–L1c resampling algorithm; it is a mechanism to tune the temporal precision of the geometric/acquisition parameter retrieval, in a trade off with computational efforts and file size constraints. The algorithm used for the L1b to L1c radiance resampling is bi-cubic. The L1c pixel acquisition time will be computed as the average of the acquisition times of the L1b pixels involved in the resampling, and will be used for the pixel's index computation.
+Will the CharLS be available as a DLL for Windows? Or in SatPY?
+The CharLS filter in the FCIDECOMP package is currently not supported to run standalone in Windows environments. FCIDECOMP is supported for Ubuntu/RockyLinux standalone and as conda package, and for Windows as conda package. Regarding the pytroll Satpy package: once the CharLS plug-in and related libraries are installed correctly in your system, Satpy is able to automatically decompress the files on-the-fly during the reading.
+What is the time plan for an updated CharLS plugin working with recent versions of libraries?
+EUMETSAT has published FCIDECOMP on git and is committed to maintain it.
+Is the CharLS compression also planned to implement for Windows system?
+EUMETSAT has published the FCIDECOMP package that includes CharLS-based decompression. FCIDECOMP is supported for Ubuntu/RockyLinux standalone and as conda package, and for Windows as conda package. The CharLS filter in the FCIDECOMP package is currently not supported to run standalone in Windows environments. Regarding the pytroll Satpy package; once the CharLS plug-in and related libraries are installed correctly in your system, Satpy is able to automatically decompress the files on-the-fly during the reading.
+Yaw-flip. Is this needed to be done on an exact time, or can it be adjusted to avoid weekends etc?
+Twice per year, around equinox dates +/- 3 days, a yaw rotation of the spacecraft of 180° has to be executed in order to insure the protection of the spacecraft–Ys/c face from direct sunlight. This gives flexibility to avoid weekends for such system operations. The data outage during a yaw flip manoeuvre is around four hours.
+I understand that chunks will be disseminated on the fly, not waiting until the RC is finished. Will this improve timeliness significantly?
+Absolutely. If we were to wait for the completion of the level 1c acquisition and processing before starting to disseminate it, we would delay the reception of the level 1c products at the user's facility by 10 minutes for the FDHSI.
+What is the radius_of_influence keyword?
+The radius_of_influence keyword for Satpy's Scene resample call determines the search radius around each target pixel in metres for finding neighbouring pixels. The pixels within the search radius are candidates for the resampling. This keyword has an effect on, for example, the nearest neighbour and the bilinear resamplers. Tuning this value helps closing possible resampling gaps in the case that the input data is sparse, eg, at high latitudes with geostationary images. Refer to Satpy/Pyresample's documentation for more information.
+On FCI impact on applications — nowcasting, NWP, climate monitoring, research — where do you see the biggest improvements?
+FCI data is expected to lead to enhancements in many applications, including nowcasting, NWP and climate monitoring, building on the heritage in using SEVIRI products. Nowcasting severe weather is expected to benefit from higher spatial and temporal resolution, and new channels, eg, 0.9um channel, that allow for delineating low-level moisture boundaries. A significant enhancement is expected in the area of fire detection and monitoring, via a much-improved 3.8um channel, and in other land and ocean surface applications.
+Rayleigh correction of visible channels gives a much better looking true colour RGB. Will this be included in the true colour RGB recipe?
+Rayleigh correction has been applied in True Colour RGBs from GOES ABI (green channel), giving much clearer views. This will be considered in the standard True Colour recipe to be updated for FCI.
+What is the difference between time stamping of FCI and LI?
+For FCI, the timestamping at level 1C is defined by the sensing time of the pixels included in each chunk. An FCI RC is defined by 40 chunks. At level 2, the timestamping of one RC is rounded to an exact 10-min-long timeslot (in line with SEVIRI): start-end minutes are 00-10, 10-20, …, 50-00. For FCI, any user that is interested in the acquisition-time at pixel level must refer to level 1C products.
+For LI level 2 point-like products (ie, Groups and Flashes), the timestamping is inherited from the timestamping at level 1B (not visible to users). The timestamping at level 1B is not following a pre-defined/fixed timeslot, it is set by the time of the beginning of the processing, ie, by the time at which the level 1 processing facility starts producing data. For LI level 2 point-like products, the design of the end-to-end processing prioritises the link between level 1B and level 2. Therefore, the alignment with FCI RCs is missing. To have all level 2 products consistently organised, Events and Groups linked to those Flashes that finish in the next chunk (flashes have a duration, differently from Events and Groups) are carried in the next chunk too, as the Flashes.
+Conversely, LI level 2 Accumulated Products were designed to be easily combined/overlaid to FCI level 2 products (both in space and time). They employ the FCI IR grid and they cover a fixed 30-sec-long timeslot. At EUMETSAT, we overlay LI level 2 AFA and FCI level 2 products by disregarding the RC number and selecting/accumulating manually LI level 2 AFA over five minutes. Thus, we obtain two LI level 2 AFA accumulation maps for each FCI RC. This process is very intuitive, and no further improvement seems to be required. This process is employed to produce images in EUMETView.
+How is information about satellite manoeuvres stored in FCI L1c data?
+See section Satellite manoeuvre information in the data.
+Related resources
+This guide is provided as part of EUMET, to help users worldwide access and work with meteorological, environmental, and climatological satellite data. It forms part of a wider collection of instructional materials and documentation supporting the operational and scientific use of meteorological satellite data and services.
+","vuid":"ba395fff-a77b-4343-b37c-70caf0b7cfff","versionNumber":1,"isVisibleInListView":true,"summary":"This guide provides information and support for users of FCI-based L1c data.","slug":"mtg-fci-level-1c-data-guide","date":"2026-03-20","version":"V1.9","doNotIndex":null,"solrIgnore":null,"url":null,"external":false}}],"meta":{"pagination":{"page":1,"pageSize":25,"pageCount":1,"total":1}}}
