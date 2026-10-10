@@ -1931,6 +1931,17 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     terra: 25994, aqua: 27424, hima: 41836, s1c: 62261, s1d: 66315, s5p: 42969 };
   const LEGACY_SETS = { cameras: [40697, 42063, 60989, 39084, 49260], wide: [37849, 43013, 25994, 27424, 42969], himawari: [41836] };
   const SLUG = Object.fromEntries(ORDER.map((id) => [SATELLITES[id].id, id]));
+  // ?sat=<id>: open with that satellite selected (the satellite atlas links here). An
+  // instrument's id selects the spacecraft that carries it (?sat=ecostress, the space
+  // station). The address keeps it only while it stays the selected one.
+  const SAT_OF = { ...Object.fromEntries(ORDER.flatMap((id) => (SATELLITES[id].parts ?? []).map((p) => [p.id, id]))), ...SLUG };
+  let satParam = null;
+  function dropSat(id) {
+    if (satParam === null || id === satParam) return;
+    satParam = null;
+    const u = new URLSearchParams(location.search); u.delete("sat");
+    history.replaceState(null, "", `${location.pathname}${u.toString() ? `?${u}` : ""}${location.hash}`);
+  }
   function readURL(q) {
     resetFilter();
     const show = (q.get("show") || "").toLowerCase();
@@ -2347,7 +2358,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
       orbits: orbitsData, reducedMotion: reduced, labels: $("#labels"),
       textures: { day: "/learn/earth-day.jpg", night: "/learn/earth-night.jpg", land: "/learn/earth-land.png",
                   day4k: "/learn/earth-day-4k.jpg", night4k: "/learn/earth-night-4k.jpg" },
-      onTick, onSelect: (id) => { curSel = id ?? null; if (id) selectedId = id; syncFar(id); },
+      onTick, onSelect: (id) => { curSel = id ?? null; if (id) selectedId = id; syncFar(id); dropSat(id); },
       onPin: ({ lat, lon }) => movePin(lat, lon, null),
       onLost: (lost) => (lost ? showFallback({ lost: true }) : ($("#fallback").hidden = true)),
       onZoomHint: zoomHint,
@@ -2357,12 +2368,18 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     if (r && !r.failed) present = new Set(r.ids);
     // the table was built from the page's own copy of the orbits; a fresher copy may draw more
     document.querySelectorAll("#owners-table tr[data-norad]").forEach((tr) => { if (present.has(+tr.dataset.norad)) tr.querySelector("[data-noorbit]")?.remove(); });
-    // Shareable entry points: ?place=Medan, ?mode=often|ride|far|place, ?speed=600, ?tour, and
-    // the filter (?fam=radar,air, ?cases=1, ?q=..., ?only=<ids>, or an old ?show=).
+    // Shareable entry points: ?place=Medan, ?mode=often|ride|far|place, ?speed=600, ?tour,
+    // ?sat=<id> (the selected satellite), and the filter (?fam=radar,air, ?cases=1, ?q=...,
+    // ?only=<ids>, or an old ?show=).
     const q = new URLSearchParams(location.search);
     readURL(q);
     if (!r || r.failed) { applyFilter({ quiet: true }); showFallback(r); panelWithoutGlobe(orbitsData); }
-    else { sim = r; applyFilter({ quiet: true }); sim.select(isVisible(S2B) ? S2B : [...visibleIds][0] ?? null); setSpeed(speed); if (!playing) setPlaying(false); }
+    else {
+      sim = r; applyFilter({ quiet: true });
+      const want = SAT_OF[q.get("sat") ?? ""];
+      if (want && isVisible(want)) satParam = want;
+      sim.select(satParam ?? (isVisible(S2B) ? S2B : [...visibleIds][0] ?? null)); setSpeed(speed); if (!playing) setPlaying(false);
+    }
     updateLayout();
     caption(...defaultCap());
     if (q.has("pick")) toggleChooser(true);

@@ -11,6 +11,8 @@ import Page from "../../layouts/Page.astro";
 import ORBITS from "../../data/orbits.json";
 import { SATELLITES, FAMILIES, ORDER, CASE } from "../../data/satellites.js";
 import { stripSpan } from "../../scripts/learn/strip.js";
+import MODELS from "../../data/atlas-models.json";
+import { atlasEntries, launchYear } from "../../scripts/learn/atlas-entries.js";
 
 // The lesson's globe draws every satellite it has an element set for; the count says so.
 const HAVE = new Set(ORBITS.sats.map((s) => s.id));
@@ -25,12 +27,32 @@ const CARD_FAMILIES = Object.entries(FAMILIES).filter(([k]) => Object.values(CAR
 // ...and only their element sets, for when the daily refresh cannot be reached.
 const CARD_ORBITS = { ...ORBITS, sats: ORBITS.sats.filter((s) => CARD[s.id]) };
 
+// The atlas card's timeline: every entry of the atlas by launch year, what it measures and its
+// list (0 operating, 1 data not yet public, 2 no longer sending data), handed to the card's
+// script so the hub never loads the inventory.
+const ATLAS = atlasEntries();
+const FAM_KEYS = Object.keys(FAMILIES);
+const ATLAS_YEARS = ATLAS.map(launchYear).filter(Boolean);
+const ATLAS_CARD = {
+  y0: Math.min(...ATLAS_YEARS), y1: Math.max(...ATLAS_YEARS),
+  fams: FAM_KEYS.map((k) => ({ label: FAMILIES[k].label, color: FAMILIES[k].color })),
+  dots: ATLAS.filter((e) => launchYear(e)).sort((a, b) => String(a.launched).localeCompare(String(b.launched)))
+    .map((e) => ({ y: launchYear(e), f: FAM_KEYS.indexOf(e.family), l: ["operating", "upcoming", "retired"].indexOf(e.list) })),
+};
+const N_ATLAS = ATLAS.length;
+const N_ATLAS_MODEL = ATLAS.filter((e) => MODELS.satellites[e.id]).length;
+
 const LESSONS = [
   { href: "/learn/orbits/", viz: "orbits", kind: "Satellites",
     title: "Where satellites are",
     play: `${N_DRAWN} real satellites on a turning globe: Earth-observing satellites whose data anyone can get free, at least in part. Pick one, speed up time and watch it paint the strip of ground it records.`,
     learn: "Why Sentinel-2 always crosses Indonesia at half past ten, why imaging radar looks sideways, and why some volcanoes are almost never seen.",
     // The cases that read these satellites, from the same register the lesson links to.
+    cases: Object.values(CASE).map((c) => c.short).join(", ") },
+  { href: "/learn/satellites/", viz: "atlas", kind: "Satellites",
+    title: "The satellite atlas",
+    play: `${N_ATLAS} Earth-observing satellites and instruments to browse: what each one carries, its orbit, who owns it and how to get its data, ${N_ATLAS_MODEL} of them in 3D.`,
+    learn: "How raw numbers become a picture: pixels and bands, haze taken out, passes stitched past cloud, radar in decibels, a swath put on a map, and a geostationary disk stretched near its edge.",
     cases: Object.values(CASE).map((c) => c.short).join(", ") },
   { href: "/learn/trees/", viz: "trees", kind: "Models", title: "A tree of questions",
     play: "A boosted-tree model trains in your browser on points you can see. Change its step size, its trees, its leaves and its bins, and watch what each one does.",
@@ -83,6 +105,11 @@ const LESSONS = [
                 <li><i style="background:#f0a35e"></i>Orange points</li>
                 <li><i class="ramp"></i>The network's guess for every spot</li>
               </ul>
+            ) : l.viz === "atlas" ? (
+              <ul class="key" aria-label="Colours and marks in the picture">
+                {ATLAS_CARD.fams.map((f) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
+                <li><i class="hollow"></i>No longer sending data</li>
+              </ul>
             ) : l.viz === "orbits" ? (
               <ul class="key" aria-label="Colours on the globe">
                 {CARD_FAMILIES.map(([, f]) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
@@ -111,6 +138,14 @@ const LESSONS = [
                 <p class="hud-t">Round <b id="cn-round">0</b> of 160</p>
                 <p class="hud-s">Unseen points right <b id="cn-acc">–</b></p>
                 <p class="hud-n">Made-up points · 2 inputs, 6 + 6 neurons, 1 answer</p>
+              </div>
+            </div>
+          ) : l.viz === "atlas" ? (
+            <div class="view" id="card-atlas" aria-hidden="true" data-atlas={JSON.stringify(ATLAS_CARD)}>
+              <div class="hud">
+                <p class="hud-t">Launched by <b id="ca-year">{ATLAS_CARD.y0}</b></p>
+                <p class="hud-s"><b id="ca-n">0</b> of {N_ATLAS}</p>
+                <p class="hud-n">One dot each · filled: operating · hollow: no longer sending data · dashed: data not yet public</p>
               </div>
             </div>
           ) : l.viz === "orbits" ? (
@@ -158,6 +193,7 @@ const LESSONS = [
   import { mountCardTrees } from "../../scripts/learn/card-trees.js";
   import { mountCardNetworks } from "../../scripts/learn/card-networks.js";
   import { mountCardCv } from "../../scripts/learn/card-cv.js";
+  import { mountCardAtlas } from "../../scripts/learn/card-atlas.js";
   import { loadOrbits } from "../../scripts/learn/orbit-data.js";
   const view = document.getElementById("card-globe");
   const orbits = () => loadOrbits(JSON.parse(view.dataset.orbits || '{"sats":[]}'), { timeoutMs: 1500 });
@@ -166,6 +202,13 @@ const LESSONS = [
     reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
     hud: { round: document.getElementById("cn-round"), acc: document.getElementById("cn-acc") },
     hoverTarget: netView.closest(".card"),
+  });
+  const atlasView = document.getElementById("card-atlas");
+  if (atlasView) mountCardAtlas(atlasView, {
+    data: JSON.parse(atlasView.dataset.atlas || "{}"),
+    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    hud: { year: document.getElementById("ca-year"), count: document.getElementById("ca-n") },
+    hoverTarget: atlasView.closest(".card"),
   });
   const cvView = document.getElementById("card-cv");
   if (cvView) mountCardCv(cvView, {
@@ -242,6 +285,7 @@ const LESSONS = [
   .key i.bar { width: 16px; height: 2px; border-radius: 1px; background: #4FD8C0; }
   .hud-s.stack { text-align: right; line-height: 1.55; }
   .hud-s.stack :global(b) { color: var(--ink); font-weight: 600; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+  .key i.hollow { background: none; border: 1.5px solid var(--muted); width: 7px; height: 7px; }
   .key i.pin { background: var(--locus); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px color-mix(in srgb, var(--locus) 55%, transparent); }
   .view { position: relative; min-height: 25rem; background: #060909; overflow: hidden; border-left: 1px solid var(--rule); }
   .view :global(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
