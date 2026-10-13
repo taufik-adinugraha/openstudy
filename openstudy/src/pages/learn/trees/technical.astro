@@ -5,6 +5,9 @@
 // The lab's settings are read from the lesson page (src/data/lab-settings.js) and the
 // comparison from src/data/gbm-check.json.
 import Technical from "../../../layouts/Technical.astro";
+import Eqs from "../../../components/Eqs.astro";
+import { tex } from "../../../data/mathml.js";
+import { TREE_DEMO } from "../../../scripts/learn/tech-trees.js";
 import CHECK from "../../../data/gbm-check.json";
 import { labSettings } from "../../../data/lab-settings.js";
 import { TEST_SHARE, SHAPES } from "../../../scripts/learn/toydata.js";
@@ -21,20 +24,23 @@ const list = (a, f = (v) => v) => a.map(f).join(", ");
 const worstGap = Math.max(...shapes.map((k) => Math.abs(E.shapes[k].test_acc - L.shapes[k].test_acc)));
 const binGap = Math.max(...shapes.map((k) => Math.abs(L.shapes[k].test_acc - L.shapes_63[k].test_acc)));
 
-const EQ = [
-  "model       F(x) = F0 + η · ( tree 1 (x) + tree 2 (x) + … )",
-  "            two colours: chance of orange = 1 / (1 + exp(−F))          a curve: the guess is F",
-  "",
-  "start       two colours: F0 = log( p / (1 − p) ), p the share of orange     a curve: F0 = the mean of y",
-  "",
-  "each point  two colours: g = chance − y,   h = chance · (1 − chance)",
-  "            a curve:     g = F − y,        h = 1",
-  "",
-  "a question  gain = GL² / (HL + λ) + GR² / (HR + λ) − G² / (H + λ)",
-  "            G, H: the sums of g and h over the points in a leaf; L and R: its two halves",
-  "",
-  "a leaf      value = − G / (H + λ), then multiplied by η",
-].join("\n");
+// The formulas, typeset at build time.
+const F = {
+  gain: String.raw`\mathrm{gain} = \frac{G_L^2}{H_L + \lambda} + \frac{G_R^2}{H_R + \lambda} - \frac{G^2}{H + \lambda}`,
+  leaf: String.raw`w = -\frac{G}{H + \lambda}`,
+  model: String.raw`F(x) = F_0 + \eta \sum_{t=1}^{T} f_t(x)`,
+};
+const EQS = [
+  ["The model", F.model, "f is one tree: the value of the leaf that x falls in. η is the learning rate and T the number of trees."],
+  ["Two colours", String.raw`p(x) = \frac{1}{1 + e^{-F(x)}}`, "The chance of orange. For a curve, the guess is F itself."],
+  ["Starting score", String.raw`F_0 = \log \frac{\bar{y}}{1 - \bar{y}} \;\text{ for two colours}, \qquad F_0 = \bar{y} \;\text{ for a curve}`, "ȳ is the mean answer over the training points."],
+  ["Gradient and curvature", String.raw`g_i = \frac{\partial \ell_i}{\partial F}, \qquad h_i = \frac{\partial^2 \ell_i}{\partial F^2}`, "ℓ is the loss of point i at its current score F."],
+  ["With log loss", String.raw`g_i = p_i - y_i, \qquad h_i = p_i \, (1 - p_i)`, "y is 1 for orange and 0 for blue."],
+  ["With squared error", String.raw`g_i = F_i - y_i, \qquad h_i = 1`, "For the loss ½ (F − y)²."],
+  ["Gain of a question", F.gain, "G and H are the sums of g and h over the points in a leaf; L and R are the two halves the question makes. λ is a penalty on leaf values, 0 in the lab."],
+  ["Leaf value", F.leaf, "The best single correction for the leaf's points, by one step of Newton's method."],
+  ["Update", String.raw`F(x_i) \leftarrow F(x_i) + \eta \, w_{q(x_i)}`, "q(x) is the leaf that x falls in. The next tree starts from the new scores."],
+];
 ---
 
 <Technical
@@ -61,13 +67,8 @@ const EQ = [
         value is added to the point's score. A tree is a list of questions of the form "is this
         column at most this bin edge?". Nothing else is stored.
       </p>
-      <h3>The arithmetic</h3>
-      <pre class="eq">{EQ}</pre>
-      <p>
-        <code>g</code> and <code>h</code> are the first and second derivative of the loss with respect
-        to a point's score: log loss for two colours, squared error for a curve. <code>η</code> is the
-        learning rate. <code>λ</code> is a penalty on leaf values, which the lab leaves at 0.
-      </p>
+      <h3>The formulas</h3>
+      <Eqs rows={EQS} />
     </div>
   </section>
 
@@ -75,6 +76,22 @@ const EQ = [
     <div class="rail">Training<span>one tree at a time</span></div>
     <div class="col">
       <h2>How the model is built</h2>
+      <h3>One tree, a question at a time</h3>
+      <figure class="anim" id="split">
+        <div class="anim-eq" set:html={tex(F.gain)} />
+        <figcaption>
+          {TREE_DEMO.points} made-up points on a curve, {TREE_DEMO.bins} bins, a tree of {TREE_DEMO.leaves} leaves with at least {TREE_DEMO.minLeaf} points in each.
+          The dashed line is the starting score, and the green lines are the tree's leaves. The tree is grown by the lesson's own code.
+        </figcaption>
+      </figure>
+      <h3>The model, a tree at a time</h3>
+      <figure class="anim" id="boost">
+        <div class="anim-eq" set:html={tex(F.model)} />
+        <figcaption>
+          The same points, {TREE_DEMO.trees} trees of {TREE_DEMO.leaves} leaves. The faint line is the model one tree earlier.
+          Orange and blue sticks show how far each point still sits above or below the model.
+        </figcaption>
+      </figure>
       <h3>Before the first tree</h3>
       <ol>
         <li><b>Bins.</b> Each column's values in the training rows are sorted. If there are no more distinct values than max_bin, a bin edge goes halfway between each neighbouring pair.
@@ -156,3 +173,14 @@ const EQ = [
     </div>
   </section>
 </Technical>
+
+<script>
+  import { mountSplitWalk, mountBoosting } from "../../../scripts/learn/tech-trees.js";
+  const split = document.getElementById("split"), boostFig = document.getElementById("boost");
+  if (split) {
+    const w = mountSplitWalk(split);
+    const step = Number(new URLSearchParams(location.search).get("step"));
+    if (step >= 2 && step <= 3) w.go(step - 1);
+  }
+  if (boostFig) mountBoosting(boostFig);
+</script>

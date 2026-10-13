@@ -102,6 +102,24 @@ function bestSplit(hG, hH, hN, G, H, N, nb, off, F, featOn, minLeaf, lambda) {
   return best;
 }
 
+// The gain of every possible question on one column, for the rows of one leaf: what bestSplit
+// weighs, laid out so a page can draw it. gains[t] is for "bin <= t goes left" (NaN where the
+// question is not allowed); G, H and N are the leaf's totals. Rows with a missing value are
+// left out, so use it on columns without any.
+export function splitGains(ds, g, h, rows, f, { minLeaf = 20, lambda = 0 } = {}) {
+  const { bins, nb, F } = ds, m = nb[f], hG = new Float64Array(m + 1), hH = new Float64Array(m + 1), hN = new Int32Array(m + 1);
+  let G = 0, H = 0, N = 0;
+  for (const i of rows) { const b = bins[i * F + f]; if (!b) continue; hG[b] += g[i]; hH[b] += h[i]; hN[b]++; G += g[i]; H += h[i]; N++; }
+  const gains = new Float64Array(m).fill(NaN), left = [], parent = (G * G) / (H + lambda);
+  let GL = 0, HL = 0, NL = 0;
+  for (let t = 1; t < m; t++) {
+    GL += hG[t]; HL += hH[t]; NL += hN[t]; left[t] = { G: GL, H: HL, N: NL };
+    if (NL < minLeaf || N - NL < minLeaf || HL < 1e-3 || H - HL < 1e-3) continue;
+    gains[t] = (GL * GL) / (HL + lambda) + ((G - GL) * (G - GL)) / (H - HL + lambda) - parent;
+  }
+  return { gains, left, G, H, N, hG, hN };
+}
+
 // Grow one tree from gradients g and hessians h over the rows listed in `rows`.
 // order: "leaf" (LightGBM: next question where it helps most) or "level" (every leaf at
 // one depth before any deeper). leaves caps the size, maxDepth the depth, and steps stops

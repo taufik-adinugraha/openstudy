@@ -64,7 +64,36 @@ const { title, description, lesson, lead } = Astro.props;
   .tech table.spec tr.sum td { color: var(--ink); font-weight: 600; border-bottom: 0; }
   .tech table.spec td.mono { font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; }
 
-  .tech pre.eq { font-family: var(--mono); font-size: 0.8rem; line-height: 1.7; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 0.4rem 0 1.4rem; overflow-x: auto; max-width: 62rem; }
+  /* formulas: a name on the left, the mathematics on the right, typeset by the browser */
+  .tech .eqs { margin: 0.4rem 0 1.4rem; max-width: 62rem; border-top: 1px solid var(--rule); }
+  .tech .eq-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.2rem 1.2rem; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--rule); }
+  .tech .eq-name { margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--ink); }
+  .tech .eq-math, .tech .anim-eq { display: flex; justify-content: flex-start; }
+  .tech .eq-math { overflow-x: auto; overflow-y: hidden; padding: 0.15rem 0; }
+  .tech .eq-note { margin: 0.3rem 0 0; font-size: 0.8rem; color: var(--muted); max-width: 70ch; }
+  .tech math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math; font-size: 1.12rem; color: var(--ink); }
+  .tech math[display="block"] { text-align: left; margin: 0; }
+  @media (max-width: 640px) { .tech .eq-row { grid-template-columns: minmax(0, 1fr); } }
+
+  /* animations: a canvas, its buttons, one line saying what the frame shows, and the stage's formula */
+  .tech .anim { margin: 0.6rem 0 1.6rem; max-width: 62rem; border: 1px solid var(--rule); border-radius: 8px; background: #070c0e; padding: 0.8rem 0.9rem 0.9rem; }
+  .tech .anim-view { position: relative; }
+  .tech .anim-view canvas { display: block; width: 100%; }
+  .tech .anim-bar { display: flex; flex-wrap: wrap; gap: 0.45rem 0.9rem; align-items: center; margin: 0.7rem 0 0; }
+  .tech .anim-btn { font-family: var(--sans); font-size: 0.76rem; color: var(--ink); background: rgba(255, 255, 255, 0.04); border: 1px solid var(--grid); border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer; }
+  .tech .anim-btn:hover { border-color: var(--accent); }
+  .tech .anim-btn.play { min-width: 2.3rem; border-color: rgba(79, 216, 192, 0.6); background: rgba(79, 216, 192, 0.14); }
+  .tech .anim-grp { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+  .tech .anim-lbl { font-family: var(--sans); font-size: 0.72rem; color: var(--faint); }
+  .tech .anim .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--grid); border-radius: 9px; padding: 2px; gap: 2px; background: rgba(0, 0, 0, 0.25); }
+  .tech .anim .seg button { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 0.24rem 0.5rem; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .tech .anim .seg button:hover { color: var(--ink); }
+  .tech .anim .seg button[aria-checked="true"] { color: var(--ink); background: rgba(79, 216, 192, 0.16); box-shadow: inset 0 0 0 1px rgba(79, 216, 192, 0.45); }
+  .tech .anim-read { margin: 0.7rem 0 0; font-size: 0.86rem; line-height: 1.55; color: var(--muted); max-width: 86ch; min-height: 4.2em; }
+  .tech .anim-eq { margin: 0.5rem 0 0; padding: 0.55rem 0.8rem; border-left: 2px solid rgba(79, 216, 192, 0.5); overflow-x: auto; overflow-y: hidden; }
+  .tech .anim-eq[hidden] { display: none; }
+  .tech .anim figcaption { font-family: var(--sans); font-size: 0.78rem; color: var(--faint); margin-top: 0.6rem; max-width: 86ch; }
+
   .tech .src { font-size: 0.78rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
   .tech .fold-fig { margin: 0.6rem 0 1.4rem; max-width: 44rem; }
   .tech .fold-fig svg { display: block; width: 100%; height: auto; }

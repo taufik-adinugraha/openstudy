@@ -1,0 +1,19 @@
+---
+// A list of named formulas for a technical page, typeset as MathML at build time
+// (src/data/mathml.js). rows: [name, formula in TeX, optional note in plain words].
+import { tex } from "../data/mathml.js";
+
+const { rows } = Astro.props;
+---
+
+<div class="eqs">
+  {rows.map(([name, formula, note]) => (
+    <div class="eq-row">
+      <p class="eq-name">{name}</p>
+      <div class="eq-body">
+        <div class="eq-math" set:html={tex(formula)} />
+        {note && <p class="eq-note">{note}</p>}
+      </div>
+    </div>
+  ))}
+</div>

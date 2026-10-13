@@ -7,6 +7,8 @@
 // are those of the CNTK tutorial the Model Zoo names as the network's recipe (read
 // 2026-10-14); they are an outside source, so they are written once, below, with the link.
 import Technical from "../../../layouts/Technical.astro";
+import Eqs from "../../../components/Eqs.astro";
+import { tex } from "../../../data/mathml.js";
 import MODEL from "../../../data/digit-cnn.json";
 import CHECK from "../../../data/cnn-check.json";
 import { SHAPE, PEN, SOFT, BOX, TRACE } from "../../../scripts/learn/cnn.js";
@@ -48,15 +50,29 @@ const TUT = { digits: 60000, batch: 64, passes: 10, rate: 0.2,
 const steps = (TUT.digits * TUT.passes) / TUT.batch;
 
 const M = CHECK.mnist, pc = (a, b) => ((100 * a) / b).toFixed(1) + "%";
-const EQ = [
-  "convolution   out[f][y][x] = b[f] + Σc Σi Σj  w[f][c][i][j] · in[c][y + i − " + pad + "][x + j − " + pad + "]",
-  "              values outside the picture count as 0; the filter is not flipped",
-  "ReLU          a = max(0, z)",
-  "max pooling   out[f][y][x] = the largest of in[f][s·y … s·y + k − 1][s·x … s·x + k − 1]",
-  "scores        score[d] = b[d] + Σn  w[n][d] · v[n]            n = 1 … " + flat,
-  "softmax       p[d] = exp(score[d]) / Σe exp(score[e])",
-  "loss          L = − log p[the right digit]",
-].join("\n");
+// The formulas, typeset at build time. Sizes come from the engine's shape constants.
+const k1 = K - 1, last = OUT - 1;
+const F = {
+  conv1: "z_{f,y,x} = b_f + \\sum_{i=0}^{" + k1 + "} \\sum_{j=0}^{" + k1 + "} w_{f,i,j} \\, x_{y+i-" + pad + ",\\, x+j-" + pad + "}",
+  conv2: "z_{f,y,x} = b_f + \\sum_{c=1}^{" + C1 + "} \\sum_{i=0}^{" + k1 + "} \\sum_{j=0}^{" + k1 + "} w_{f,c,i,j} \\, p_{c,\\, y+i-" + pad + ",\\, x+j-" + pad + "}",
+  relu: "a = \\max(0, z)",
+  pool: (k) => "p_{f,y,x} = \\max_{0 \\le i,j < " + k + "} a_{f,\\, " + k + "y+i,\\, " + k + "x+j}",
+  scores: "s_d = b_d + \\sum_{n=1}^{" + flat + "} w_{n,d} \\, v_n",
+  shares: "p_d = \\frac{e^{s_d}}{\\sum_{k=0}^{" + last + "} e^{s_k}}",
+};
+const STAGE_EQ = { conv1: F.conv1, relu1: F.relu, pool1: F.pool(pool1), conv2: F.conv2, relu2: F.relu, pool2: F.pool(pool2), scores: F.scores, shares: F.shares };
+const EQS = [
+  ["Convolution", "z_{f,y,x} = b_f + \\sum_{c} \\sum_{i=0}^{" + k1 + "} \\sum_{j=0}^{" + k1 + "} w_{f,c,i,j} \\, x_{c,\\, y+i-" + pad + ",\\, x+j-" + pad + "}",
+    "x is the layer before, f a filter and c one of that layer's maps. Values outside the picture count as 0, and the filter is not flipped."],
+  ["ReLU", F.relu, "Applied to every sum."],
+  ["Max pooling", "p_{f,y,x} = \\max_{0 \\le i,j < k} a_{f,\\, sy+i,\\, sx+j}", "k is the patch size and s the stride: " + pool1 + " and " + pool1 + " the first time, " + pool2 + " and " + pool2 + " the second."],
+  ["Size after pooling", "n_{\\text{out}} = \\left\\lfloor \\frac{n - k}{s} \\right\\rfloor + 1", "With n = " + P1 + ", k = s = " + pool2 + " this gives " + P2 + ", and " + unread + " rows and columns are left over."],
+  ["Weights in a convolution", "C_{\\text{out}} \\left( C_{\\text{in}} k^2 + 1 \\right)", "C is a number of maps. The 1 is the bias of each filter."],
+  ["Scores", F.scores, "v is the " + flat + " numbers of the last shrunk maps, laid end to end; d is a digit."],
+  ["Softmax", F.shares, "The shares are positive and add to 1."],
+  ["Loss, in training", "L = -\\log p_t", "t is the right digit. The loss is 0 when its share is 1 and grows as the share falls."],
+];
+const TRAIN_EQ = "w \\leftarrow w - \\eta \\, \\frac{1}{m} \\sum_{n=1}^{m} \\frac{\\partial L_n}{\\partial w}";
 ---
 
 <Technical
@@ -73,6 +89,15 @@ const EQ = [
         {LAYERS.map((l) => <li class={l.learned ? "learned" : ""}><b>{l.name}</b><i>{dims(l.out)}</i></li>)}
       </ol>
       <p class="pipe-key"><i></i>Layers with weights that training sets. The others have none.</p>
+      <h3>One digit, a layer at a time</h3>
+      <figure class="anim" id="walk">
+        {Object.entries(STAGE_EQ).map(([key, f]) => <div class="anim-eq" data-stage={key} set:html={tex(f)} />)}
+        <figcaption>
+          Every number is the network's own for the chosen digit. Left: what a layer receives. Right: what it passes on.
+          Orange and blue are positive and negative sums; green is how strongly a unit fires.
+          The second filter shown is the one that fires most for the digit.
+        </figcaption>
+      </figure>
       <div class="scroll">
         <table class="spec">
           <thead><tr><th>Layer</th><th>What it does</th><th>Output</th><th class="n">Weights</th><th>One unit sees</th></tr></thead>
@@ -93,13 +118,9 @@ const EQ = [
         {nf(LAYERS[8].w)} in the last layer. The first convolution, which does all the work on
         the raw pixels, has {LAYERS[1].w}.
       </p>
-      <h3>The arithmetic</h3>
-      <pre class="eq">{EQ}</pre>
-      <p>
-        In the formulas, <code>f</code> is a filter, <code>c</code> a map of the layer before,
-        <code>k</code> the patch size and <code>s</code> the stride. One picture takes at most
-        {nf(mults)} multiplications.
-      </p>
+      <h3>The formulas</h3>
+      <Eqs rows={EQS} />
+      <p>One picture takes at most {nf(mults)} multiplications.</p>
     </div>
   </section>
 
@@ -137,6 +158,7 @@ const EQ = [
           Through a max pooling layer, the change passes only to the unit that won its patch; through a ReLU, only where the value was positive.</li>
         <li>Move every weight against its gradient by {TUT.rate} times the gradient.</li>
       </ol>
+      <Eqs rows={[["The update", TRAIN_EQ, "w is any one weight, η the learning rate (" + TUT.rate + "), m the batch size (" + TUT.batch + ") and L the loss of one digit."]]} />
       <p>
         Nothing on the lesson page trains. The weights there are fixed, and what you see is the
         forward pass only.
@@ -197,3 +219,14 @@ const EQ = [
     LeCun, Cortes and Burges, the MNIST database of handwritten digits.
   </p>
 </Technical>
+
+<script>
+  import { mountLayerWalk } from "../../../scripts/learn/tech-cnn.js";
+  const fig = document.getElementById("walk");
+  if (fig) {
+    const w = mountLayerWalk(fig);
+    // a link can open the walk on one of its steps: ?step=4
+    const step = Number(new URLSearchParams(location.search).get("step"));
+    if (step >= 2 && step <= 8) w.go(step - 1);
+  }
+</script>

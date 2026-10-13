@@ -5,6 +5,8 @@
 // The lab's settings are read from the lesson page itself (src/data/lab-settings.js), the
 // engine's constants from the engine, and the check results from src/data/nn-check.json.
 import Technical from "../../../layouts/Technical.astro";
+import Eqs from "../../../components/Eqs.astro";
+import { tex } from "../../../data/mathml.js";
 import CHECK from "../../../data/nn-check.json";
 import { labSettings } from "../../../data/lab-settings.js";
 import { ADAM } from "../../../scripts/learn/mlp.js";
@@ -29,18 +31,30 @@ const G = CHECK.gradients, T = CHECK.training;
 const worst = Math.max(...Object.values(G).map((g) => g.worst_relative_error));
 const sci = (v) => v.toExponential(0).replace("e-", " × 10^-");
 
-const EQ = [
-  "forward    z[l][j] = b[l][j] + Σi  w[l][j][i] · a[l−1][i]         a[l][j] = φ( z[l][j] )",
-  "output     p = 1 / (1 + exp(−z))                                 the chance that the point is orange",
-  "loss       L = −( y · log p + (1 − y) · log(1 − p) )             y is 1 for orange, 0 for blue",
-  "",
-  "backward   δ[last] = p − y",
-  "           δ[l][i] = φ′( z[l][i] ) · Σj  w[l+1][j][i] · δ[l+1][j]",
-  "           ∂L/∂w[l][j][i] = δ[l][j] · a[l−1][i]                   ∂L/∂b[l][j] = δ[l][j]",
-  "",
-  "step       w ← w − η · ( mean gradient over the batch + λ · w )",
-  "           b ← b − η · ( mean gradient over the batch )",
-].join("\n");
+// The formulas, typeset at build time.
+const F = {
+  neuron: String.raw`z^{(l)}_j = b^{(l)}_j + \sum_i w^{(l)}_{ji} \, a^{(l-1)}_i, \qquad a^{(l)}_j = \varphi\left(z^{(l)}_j\right)`,
+  output: String.raw`p = \frac{1}{1 + e^{-z^{(L)}}}`,
+  loss: String.raw`\ell = -\left( y \log p + (1 - y) \log (1 - p) \right)`,
+  blameOut: String.raw`\delta^{(L)} = p - y`,
+  blame: String.raw`\delta^{(l)}_i = \varphi'\left(z^{(l)}_i\right) \sum_j w^{(l+1)}_{ji} \, \delta^{(l+1)}_j`,
+  grad: String.raw`\frac{\partial \ell}{\partial w^{(l)}_{ji}} = \delta^{(l)}_j \, a^{(l-1)}_i, \qquad \frac{\partial \ell}{\partial b^{(l)}_j} = \delta^{(l)}_j`,
+  step: String.raw`w \leftarrow w - \eta \left( \frac{1}{m} \sum_{n=1}^{m} \frac{\partial \ell_n}{\partial w} + \lambda w \right)`,
+  start: String.raw`w \sim N\left(0, \frac{2}{n_{\text{in}}}\right) \text{ for ReLU}, \qquad w \sim N\left(0, \frac{2}{n_{\text{in}} + n_{\text{out}}}\right) \text{ otherwise}`,
+  adam: String.raw`m \leftarrow \beta_1 m + (1 - \beta_1)\, g, \qquad v \leftarrow \beta_2 v + (1 - \beta_2)\, g^2, \qquad w \leftarrow w - \eta \, \frac{m / (1 - \beta_1^t)}{\sqrt{v / (1 - \beta_2^t)} + \epsilon}`,
+};
+const STAGE_EQ = { forward: F.neuron, loss: F.loss, backward: F.blame, update: F.step, fast: F.step };
+const EQS = [
+  ["A neuron", F.neuron, "l is a layer and j one of its neurons. The values of layer 0 are the two inputs. φ is the activation."],
+  ["The output", F.output, "L is the last layer. p is the chance that the point is orange."],
+  ["Loss", F.loss, "y is 1 for an orange point and 0 for a blue one. This is log loss, also called binary cross-entropy."],
+  ["Blame at the output", F.blameOut, "With a sigmoid output and log loss, it is simply the guess minus the answer."],
+  ["Blame further back", F.blame, "A neuron's blame is what comes back through its outgoing weights, times the slope of its activation."],
+  ["Gradients", F.grad, "A weight's gradient is the blame of the neuron it feeds times the value it carried."],
+  ["One step", F.step, "m is the batch size, η the learning rate and λ the weight shrinkage. Biases move the same way, without the λ term."],
+  ["Starting weights", F.start, "Normal draws with mean 0 and the variance shown; n counts a layer's inputs and outputs."],
+];
+const LAB_NET = JSON.stringify({ sizes: sizesOf(D.layers, D.width), act: D.act, lr: D.lr, batch: BATCH, shape: D.shape, n: D.n, noise: D.noise });
 ---
 
 <Technical
@@ -93,14 +107,8 @@ const EQ = [
         always starts by the Glorot rule. The random numbers come from a fixed seed, so every
         reader starts from the same weights.
       </p>
-      <h3>The arithmetic</h3>
-      <pre class="eq">{EQ}</pre>
-      <p>
-        Here <code>l</code> is a layer, <code>a[0]</code> the two inputs, <code>η</code> the learning
-        rate and <code>λ</code> the weight shrinkage. The loss is log loss, also called binary
-        cross-entropy. With a sigmoid output and this loss, the error at the output is simply the
-        guess minus the answer.
-      </p>
+      <h3>The formulas</h3>
+      <Eqs rows={EQS} />
     </div>
   </section>
 
@@ -108,6 +116,14 @@ const EQ = [
     <div class="rail">Training<span>in the lab</span></div>
     <div class="col">
       <h2>Plain gradient descent, {BATCH} points at a time</h2>
+      <h3>One step, a neuron at a time</h3>
+      <figure class="anim" id="walk" data-lab={LAB_NET}>
+        {Object.entries(STAGE_EQ).map(([key, f]) => <div class="anim-eq" data-stage={key} set:html={tex(f)} />)}
+        <figcaption>
+          The lab's starting network on the lab's own points. The numbers in the circles belong to one point of the batch, ringed on the right:
+          its values on the way forward, its blame (amber) on the way back. Orange lines are positive weights, blue negative, thicker for larger.
+        </figcaption>
+      </figure>
       <div class="scroll">
         <table class="spec">
           <tbody>
@@ -136,6 +152,7 @@ const EQ = [
         second. Each example sets its own learning rate. The curve examples use a network with one
         input and a plain output, trained on squared error.
       </p>
+      <Eqs rows={[["Adam", F.adam, "g is a weight's mean gradient, t the number of steps so far, and ε = " + ADAM.eps + "."]]} />
     </div>
   </section>
 
@@ -168,3 +185,13 @@ const EQ = [
     </div>
   </section>
 </Technical>
+
+<script>
+  import { mountStepWalk } from "../../../scripts/learn/tech-networks.js";
+  const fig = document.getElementById("walk");
+  if (fig) {
+    const w = mountStepWalk(fig);
+    const step = Number(new URLSearchParams(location.search).get("step"));
+    if (step >= 2 && step <= 5) w.go(step - 1);
+  }
+</script>

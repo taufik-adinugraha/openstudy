@@ -6,6 +6,9 @@
 // read from the lesson page (src/data/lab-settings.js), and the check results come from
 // src/data/cv-check.json.
 import Technical from "../../../layouts/Technical.astro";
+import Eqs from "../../../components/Eqs.astro";
+import { tex } from "../../../data/mathml.js";
+import { FOLD_DEMO } from "../../../scripts/learn/tech-validation.js";
 import CHECK from "../../../data/cv-check.json";
 import { labSettings } from "../../../data/lab-settings.js";
 import { kFold, blockedKFold, timeSeriesSplit } from "../../../scripts/learn/cv.js";
@@ -42,30 +45,33 @@ const FIG_W = X0 + FN * CW, FIG_H = 6 + SCHEMES.length * BLOCK;
 const SK = CHECK.scikit_learn, EN = CHECK.engine;
 const DIFF = SK.neighbours.max_abs_difference;
 
-const EQ_SPLIT = [
-  "k folds        sizes: ⌊n / k⌋ rows, plus one more in the first (n mod k) folds",
-  "               shuffled: the rows are put in random order first      blocks: they keep their order",
-  "               each fold is tested once and trained on all the other rows",
-  "",
-  "gap of g       also left out of training: the g rows before the test block and the g rows after it",
-  "",
-  "past → future  test size s = ⌊n / (k + 1)⌋ unless set",
-  "               fold j (1 … k) tests rows n − (k − j + 1)·s  to  n − (k − j)·s − 1",
-  "               and trains on every row before them, less a gap if one is set",
-].join("\n");
-const EQ_SCORE = [
-  "the model      guess(q) = the mean answer of the k training rows nearest to q",
-  "",
-  "one fold       RMSE[f] = √( mean over the fold's test rows of (guess − answer)² )",
-  "the lab        score = √( Σf n[f] · RMSE[f]² / Σf n[f] )            n[f]: test rows in fold f",
-].join("\n");
-const EQ_TRUTH = [
-  "a series       y[t] = m · y[t−1] + √(1 − m²) · e[t]       e[t] and y[0] are standard normal draws",
-  "its truth      √( mean over h = 1 … " + H + " of [ ( m^h · y[last] − guess(h) )² + 1 − m^(2h) ] )",
-  "",
-  "separate draws y = curve(x) + noise       x uniform on 0 … 1, noise normal with standard deviation " + NOISE,
-  "their truth    √( mean over x of ( guess(x) − curve(x) )² + " + NOISE + "² )",
-].join("\n");
+// The formulas, typeset at build time. K is the number of folds; k is the model's number of neighbours.
+const F = {
+  model: String.raw`\hat{y}(q) = \frac{1}{k} \sum_{i \in N_k(q)} y_i`,
+  fold: String.raw`\mathrm{RMSE}_f = \sqrt{ \frac{1}{n_f} \sum_{i \in \text{test}_f} \left( \hat{y}_i - y_i \right)^2 }`,
+  score: String.raw`\mathrm{score} = \sqrt{ \frac{\sum_f n_f \, \mathrm{RMSE}_f^2}{\sum_f n_f} }`,
+};
+const EQS_SPLIT = [
+  ["Fold sizes", String.raw`n_f = \left\lfloor \frac{n}{K} \right\rfloor + 1 \;\text{ for the first } n \bmod K \text{ folds}, \qquad n_f = \left\lfloor \frac{n}{K} \right\rfloor \;\text{ for the rest}`,
+    "n rows, K folds. Shuffled: the rows are put in random order first. Blocks: they keep their order. Each fold is tested once and trained on all the other rows."],
+  ["With a gap of g rows", String.raw`\text{train}_f = \{ \, i : i < a_f - g \;\text{ or }\; i > b_f + g \, \}`, "a and b are the first and last row of fold f's test block."],
+  ["Past → future: test size", String.raw`s = \left\lfloor \frac{n}{K + 1} \right\rfloor`, "Unless a size is set."],
+  ["Past → future: fold j", String.raw`\text{test}_j = \{ \, n - (K - j + 1)s, \; \dots, \; n - (K - j)s - 1 \, \}, \qquad \text{train}_j = \{ \, 0, \; \dots, \; n - (K - j + 1)s - g - 1 \, \}`,
+    "j runs from 1 to K. Rows are numbered from 0. g is the gap, 0 unless set."],
+];
+const EQS_SCORE = [
+  ["The model", F.model, "N is the k training rows nearest to q."],
+  ["One fold", F.fold, "n is the number of test rows in fold f."],
+  ["The lab's score", F.score, "The root of the mean squared miss over every tested row."],
+];
+const EQS_TRUTH = [
+  ["A series", String.raw`y_t = m \, y_{t-1} + \sqrt{1 - m^2} \; \varepsilon_t, \qquad \varepsilon_t \sim N(0, 1)`, "m is the memory. The first day is a standard normal draw too."],
+  ["Its truth", String.raw`\sqrt{ \frac{1}{H} \sum_{h=1}^{H} \left[ \left( m^h y_T - \hat{y}_{T+h} \right)^2 + 1 - m^{2h} \right] }`, "T is the last day and H = " + H + " the number of days ahead."],
+  ["Separate draws", String.raw`y = c(x) + \varepsilon, \qquad \varepsilon \sim N(0, \sigma^2)`, "c is one fixed wavy line, x is uniform between 0 and 1, and σ = " + NOISE + "."],
+  ["Their truth", String.raw`\sqrt{ \mathrm{E}_x \left[ \left( \hat{y}(x) - c(x) \right)^2 \right] + \sigma^2 }`, "E is the mean over x between 0 and 1."],
+];
+const STAGE_EQ = Object.fromEntries([...Array.from({ length: FOLD_DEMO.folds }, (_, j) => ["f" + (j + 1), F.fold]), ["score", F.score]]);
+const LAB_CV = JSON.stringify({ memory: D.memory, k: D.k });
 ---
 
 <Technical
@@ -89,7 +95,7 @@ const EQ_TRUTH = [
           Drawn by the same code the lesson runs.
         </figcaption>
       </figure>
-      <pre class="eq">{EQ_SPLIT}</pre>
+      <Eqs rows={EQS_SPLIT} />
       <ul>
         <li><b>Shuffled</b> and <b>blocks</b> follow scikit-learn's KFold, with and without shuffling.</li>
         <li><b>A gap</b> removes the training rows that sit closest to the test block, on both sides.</li>
@@ -109,16 +115,29 @@ const EQ_TRUTH = [
         averages the answers of the k rows closest to it. When two rows are equally close, the
         earlier one counts first. With fewer than k training rows, it averages them all.
       </p>
-      <pre class="eq">{EQ_SCORE}</pre>
+      <h3>The model, one spot at a time</h3>
+      <figure class="anim" id="knn">
+        <div class="anim-eq" set:html={tex(F.model)} />
+        <figcaption>{FOLD_DEMO.draws} made-up examples. The dashed line is the spot being guessed; the green line is the model's guess for every spot passed so far.</figcaption>
+      </figure>
+      <h3>One test, a fold at a time</h3>
+      <figure class="anim" id="folds" data-lab={LAB_CV}>
+        {Object.entries(STAGE_EQ).map(([key, f]) => <div class="anim-eq" data-stage={key} set:html={tex(f)} />)}
+        <figcaption>
+          {FOLD_DEMO.days} made-up days and {FOLD_DEMO.folds} folds, with the lab's starting memory and number of neighbours. Ringed days are tested;
+          a green dot is the model's guess and the stick is its miss. In the strips: yellow is tested, green trained on, red left out as a gap, dark not used.
+        </figcaption>
+      </figure>
+      <Eqs rows={EQS_SCORE} />
       <p>
         The score is a root mean squared error: the typical size of a miss. The lab pools every
         tested row's squared miss before taking the root. Averaging the folds' own root errors
         instead gives a slightly lower number when folds differ a lot, as they do on a series.
       </p>
       <h3>The made-up data, and the truth</h3>
-      <pre class="eq">{EQ_TRUTH}</pre>
+      <Eqs rows={EQS_TRUTH} />
       <p>
-        <code>m</code> is the memory: how much of each day carries into the next, and <code>curve</code> is one fixed wavy line. The spread of the
+        The memory m is how much of each day carries into the next. The spread of the
         series is 1 at any memory, so only the dependence between days changes. Because the data
         is made by a known rule, the model's real error on new rows can be worked out exactly,
         with no test set. For the series it is the typical miss over the next {H} days, over every
@@ -167,3 +186,14 @@ const EQ_TRUTH = [
     </div>
   </section>
 </Technical>
+
+<script>
+  import { mountFoldWalk, mountNeighbours } from "../../../scripts/learn/tech-validation.js";
+  const folds = document.getElementById("folds"), knn = document.getElementById("knn");
+  if (knn) mountNeighbours(knn);
+  if (folds) {
+    const w = mountFoldWalk(folds);
+    const step = Number(new URLSearchParams(location.search).get("step"));
+    if (step >= 2 && step <= 5) w.go(step - 1);
+  }
+</script>
