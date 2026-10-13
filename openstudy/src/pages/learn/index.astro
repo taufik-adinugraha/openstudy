@@ -63,6 +63,10 @@ const LESSONS = [
     play: "A small neural network trains in your browser. Add layers and neurons, change how it learns, and see what every neuron picks out.",
     learn: "What one neuron does, how a network learns by rolling downhill, how the blame for a mistake flows backwards, what \"deep\" adds, and where networks go wrong.",
     cases: "Rice, haze" },
+  { href: "/learn/cnn/", viz: "cnn", kind: "Models", title: "How a network reads a picture",
+    play: "Draw a digit and watch a convolutional network read it, in 3D: every unit lights up, and beams of light trace its answer back to your pen.",
+    learn: "What filters find, how layers build parts out of strokes, why it still answers when there is no digit, and why a small shift can break it.",
+    cases: "Rice, haze" },
   { href: "/learn/validation/", viz: "cv", kind: "Models", title: "How do you know it works",
     play: "Test one simple model with shuffled folds, blocks, or past against future, and see each score set beside the truth.",
     learn: "Why a model's score on its own examples flatters it, how cross-validation tests it fairly, and why days that follow one another break the usual rules.",
@@ -106,6 +110,11 @@ const LESSONS = [
                 <li><i style="background:#f0a35e"></i>Orange points</li>
                 <li><i class="ramp"></i>The network's guess for every spot</li>
               </ul>
+            ) : l.viz === "cnn" ? (
+              <ul class="key" aria-label="What the picture shows">
+                <li><i style="background:#E8EFEC"></i>The pen</li>
+                <li><i class="bar"></i>The network's certainty for each digit</li>
+              </ul>
             ) : l.viz === "atlas" ? (
               <ul class="key" aria-label="Colours and marks in the picture">
                 {ATLAS_CARD.fams.map((f) => <li><i style={`background:${f.color}`}></i>{f.label}</li>)}
@@ -139,6 +148,14 @@ const LESSONS = [
                 <p class="hud-t">Round <b id="cn-round">0</b> of 160</p>
                 <p class="hud-s">Unseen points right <b id="cn-acc">–</b></p>
                 <p class="hud-n">Made-up points · 2 inputs, 6 + 6 neurons, 1 answer</p>
+              </div>
+            </div>
+          ) : l.viz === "cnn" ? (
+            <div class="view" id="card-cnn" aria-hidden="true">
+              <div class="hud">
+                <p class="hud-t">It reads <b id="cd-digit">–</b></p>
+                <p class="hud-s">Sure <b id="cd-sure">–</b></p>
+                <p class="hud-n">Digits written by the page · a network trained by others on 60,000 digits</p>
               </div>
             </div>
           ) : l.viz === "atlas" ? (
@@ -193,6 +210,7 @@ const LESSONS = [
   import { mountCardGlobe } from "../../scripts/learn/card-globe.js";
   import { mountCardTrees } from "../../scripts/learn/card-trees.js";
   import { mountCardNetworks } from "../../scripts/learn/card-networks.js";
+  import { mountCardCnn } from "../../scripts/learn/card-cnn.js";
   import { mountCardCv } from "../../scripts/learn/card-cv.js";
   import { mountCardAtlas } from "../../scripts/learn/card-atlas.js";
   import { loadOrbits } from "../../scripts/learn/orbit-data.js";
@@ -203,6 +221,12 @@ const LESSONS = [
     reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
     hud: { round: document.getElementById("cn-round"), acc: document.getElementById("cn-acc") },
     hoverTarget: netView.closest(".card"),
+  });
+  const cnnView = document.getElementById("card-cnn");
+  if (cnnView) mountCardCnn(cnnView, {
+    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    hud: { digit: document.getElementById("cd-digit"), sure: document.getElementById("cd-sure") },
+    hoverTarget: cnnView.closest(".card"),
   });
   const atlasView = document.getElementById("card-atlas");
   if (atlasView) mountCardAtlas(atlasView, {
