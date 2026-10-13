@@ -8,7 +8,9 @@
 // square shows what that one unit reads in the wall before it.
 //
 // The page owns the network and the pad; this file only draws what it is given.
-//   const scene = createScene(host, { reducedMotion, onPick });
+//   const scene = createScene(host, { reducedMotion, onPick, insets });
+//   insets(): { l, r, t, b } in px, the parts of the stage that panels cover; the network is fitted and
+//   centred in what is left, while the glow still fills the whole stage
 //   scene.update(A, links, rival)   A: cnn.js activations; links, rival: trace() results
 //   scene.look(unit, looksAt)       mark one unit and what it reads; null to clear
 
@@ -45,8 +47,8 @@ export function unitPos(layer, map, row, col, v = new THREE.Vector3()) {
 }
 
 // linear-light colours; values above 1 bloom
-const OFF = [0.008, 0.017, 0.02], TEAL = [0.1, 0.86, 0.66], HOT = [1.7, 2.5, 2.2];
-const INK = [1.9, 1.75, 1.45], LASER = [0.12, 1.0, 0.78], RIVAL = [1.0, 0.38, 0.1], AMBER = [1.0, 0.64, 0.19];
+const OFF = [0.008, 0.017, 0.02], TEAL = [0.1, 0.86, 0.66], HOT = [1.25, 1.9, 1.7];
+const INK = [1.45, 1.36, 1.15], LASER = [0.12, 1.0, 0.78], RIVAL = [1.0, 0.38, 0.1], AMBER = [1.0, 0.64, 0.19];
 function ramp(v, out, k) {
   if (v <= 0) { out[k] = OFF[0]; out[k + 1] = OFF[1]; out[k + 2] = OFF[2]; return; }
   const t = Math.pow(v > 1 ? 1 : v, 0.72);
@@ -80,7 +82,7 @@ function makeBeams(N, { width, dashed = false, dashSize = 1, gapSize = 1 }) {
   };
 }
 
-export function createScene(host, { reducedMotion = false, onPick } = {}) {
+export function createScene(host, { reducedMotion = false, onPick, insets } = {}) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" }); }
   catch (e) { return { failed: true }; }
@@ -99,7 +101,7 @@ export function createScene(host, { reducedMotion = false, onPick } = {}) {
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 2000);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.6, 0.5, 0.82);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.42, 0.45, 0.86);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -149,8 +151,8 @@ export function createScene(host, { reducedMotion = false, onPick } = {}) {
 
   // ── beams ──
   const PERIOD = 2.5 * D, SPEED = 46;
-  const glow = makeBeams(420, { width: 1.5 });
-  const packets = makeBeams(420, { width: 3.2, dashed: true, dashSize: 5, gapSize: PERIOD - 5 });
+  const glow = makeBeams(420, { width: 1.2 });
+  const packets = makeBeams(420, { width: 2.4, dashed: true, dashSize: 4, gapSize: PERIOD - 4 });
   const probe = makeBeams(200, { width: 1.6 });
   root.add(glow.line, packets.line, probe.line);
   packets.line.visible = !reducedMotion;
@@ -176,7 +178,12 @@ export function createScene(host, { reducedMotion = false, onPick } = {}) {
   controls.addEventListener("start", () => { took = true; });
   controls.addEventListener("change", () => { dirty = true; });
   function fit() {
-    const aspect = W / Math.max(1, H);
+    const ins = insets?.() ?? { l: 0, r: 0, t: 0, b: 0 };
+    const xr = Math.max(0.2, (W - ins.l - ins.r) / W), yr = Math.max(0.2, (H - ins.t - ins.b) / H);   // the free share of the stage
+    const cx = (ins.l - ins.r) / W, cy = (ins.b - ins.t) / H;                                           // its centre, in -1..1
+    // a view offset slides the whole picture, so the network sits in the free part without the camera turning
+    if (cx || cy) camera.setViewOffset(W, H, -(ins.l - ins.r) / 2, -(ins.t - ins.b) / 2, W, H); else camera.clearViewOffset();
+    const aspect = (W * xr) / Math.max(1, H * yr);
     let dir;
     if (took) dir = camera.position.clone().sub(target).normalize();
     else {
@@ -186,7 +193,7 @@ export function createScene(host, { reducedMotion = false, onPick } = {}) {
     const v = new THREE.Vector3(); let lo = 40, hi = 900;
     const inside = (R) => {
       camera.position.copy(target).addScaledVector(dir, R); camera.lookAt(target); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
-      for (const x of [BOX.x0, BOX.x1]) for (const y of [-BOX.y - 5, BOX.y]) for (const z of [-BOX.z, BOX.z]) { v.set(x, y, z).project(camera); if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.93) return false; }
+      for (const x of [BOX.x0, BOX.x1]) for (const y of [-BOX.y - 5, BOX.y]) for (const z of [-BOX.z, BOX.z]) { v.set(x, y, z).project(camera); if (Math.abs(v.x - cx) > 0.95 * xr || Math.abs(v.y - cy) > 0.93 * yr) return false; }
       return true;
     };
     for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; if (inside(mid)) hi = mid; else lo = mid; }
@@ -195,7 +202,7 @@ export function createScene(host, { reducedMotion = false, onPick } = {}) {
   function resize() {
     const w = host.clientWidth, h = host.clientHeight; if (w < 20 || h < 20) return;
     W = w; H = h; renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
-    camera.aspect = w / h; camera.updateProjectionMatrix(); labels.classList.toggle("tight", w < 620); fit(); dirty = true;
+    camera.aspect = w / h; camera.updateProjectionMatrix(); fit(); labels.classList.toggle("tight", w * Math.max(0.2, 1 - ((insets?.().l ?? 0) + (insets?.().r ?? 0)) / w) < 620); dirty = true;
   }
 
   // ── what the page gives us ──
@@ -222,8 +229,8 @@ export function createScene(host, { reducedMotion = false, onPick } = {}) {
     glow.begin(); packets.begin();
     for (const [list, rgb, k] of [[links, LASER, 1], [rival, RIVAL, 0.7]]) for (const L of list) {
       unitPos(...L.from, a); unitPos(...L.to, b);
-      glow.add(a, b, rgb, k * (0.1 + 0.36 * L.s), L.from[0] * D);
-      packets.add(a, b, rgb, k * (0.5 + 1.6 * L.s), L.from[0] * D);
+      glow.add(a, b, rgb, k * (0.045 + 0.17 * L.s), L.from[0] * D);
+      packets.add(a, b, rgb, k * (0.28 + 0.8 * L.s), L.from[0] * D);
     }
     glow.end(); packets.end();
     dirty = true;

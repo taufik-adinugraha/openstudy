@@ -104,20 +104,21 @@ export function centred(X) { const out = new Float64Array(X.length); for (let k 
 // Adam: gradient descent that keeps a running average of each weight's recent gradients
 // and of their size, and steps by the one scaled by the other. Used where the page trains
 // a network for you, so the demo converges in a moment; the lab itself uses plain steps.
+export const ADAM = { b1: 0.9, b2: 0.999, eps: 1e-8, lr: 0.02 };
 export function makeAdam(net) {
   return { t: 0, mW: net.W.map((w) => new Float64Array(w.length)), vW: net.W.map((w) => new Float64Array(w.length)),
     mb: net.b.map((v) => new Float64Array(v.length)), vb: net.b.map((v) => new Float64Array(v.length)) };
 }
-export function adamStep(net, st, X, y, rows, lr = 0.02, dim = 2) {
+export function adamStep(net, st, X, y, rows, lr = ADAM.lr, dim = 2) {
   zeroGrad(net);
   for (const i of rows) { dim === 2 ? forward(net, X[i * 2], X[i * 2 + 1]) : forward1(net, X[i]); backward(net, y[i]); }
   st.t++;
-  const b1 = 0.9, b2 = 0.999, c1 = 1 - b1 ** st.t, c2 = 1 - b2 ** st.t, m = rows.length;
+  const { b1, b2 } = ADAM, c1 = 1 - b1 ** st.t, c2 = 1 - b2 ** st.t, m = rows.length;
   for (const [P, G, M, V] of [[net.W, net.gW, st.mW, st.vW], [net.b, net.gb, st.mb, st.vb]]) {
     for (let l = 0; l < P.length; l++) for (let k = 0; k < P[l].length; k++) {
       const g = G[l][k] / m;
       M[l][k] = b1 * M[l][k] + (1 - b1) * g; V[l][k] = b2 * V[l][k] + (1 - b2) * g * g;
-      P[l][k] -= (lr * (M[l][k] / c1)) / (Math.sqrt(V[l][k] / c2) + 1e-8);
+      P[l][k] -= (lr * (M[l][k] / c1)) / (Math.sqrt(V[l][k] / c2) + ADAM.eps);
     }
   }
 }

@@ -85,14 +85,15 @@ export function forward(M, x, A = makeActs()) {
 // mass in the middle. The same is done here, from the strokes themselves, so a digit drawn
 // large or small, anywhere on the pad, reaches the network at the size and place it expects,
 // with one pen width. strokes: arrays [x0, y0, x1, y1, ...] in any one unit, y downwards.
-const PEN = 1.35, SOFT = 0.55;                    // pen radius and edge softness, in pixels of the 28x28
+export const PEN = 1.35, SOFT = 0.55;             // pen radius and edge softness, in pixels of the 28x28
+export const BOX = 20;                             // the drawing's longer side, pen included, in those pixels
 // fit: false skips the scaling and centring and takes the strokes as drawn on a pad one unit wide.
 export function prepare(strokes, out = new Float32Array(784), { fit = true } = {}) {
   out.fill(0);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, n = 0;
   for (const s of strokes) for (let i = 0; i + 1 < s.length; i += 2) { n++; if (s[i] < x0) x0 = s[i]; if (s[i] > x1) x1 = s[i]; if (s[i + 1] < y0) y0 = s[i + 1]; if (s[i + 1] > y1) y1 = s[i + 1]; }
   if (!n) return out;
-  const span = Math.max(x1 - x0, y1 - y0, 1e-6), sc = fit ? (20 - 2 * PEN) / span : 28;
+  const span = Math.max(x1 - x0, y1 - y0, 1e-6), sc = fit ? (BOX - 2 * PEN) / span : 28;
   if (!fit) { x0 = 0; x1 = 1; y0 = 0; y1 = 1; }
   const segs = [];
   for (const s of strokes) {
@@ -130,7 +131,10 @@ export function prepare(strokes, out = new Float32Array(784), { fit = true } = {
 // weighted step a unit's support is weight x value of the unit below, and only support in
 // favour is followed; at a pooling step the one unit that won the window. Returns links
 // { from, to, s } with s in 0..1 (from is the lower layer), strongest paths first.
-export function trace(M, A, digit, { top = 22, deep = 9, fan = 3, pix = 3 } = {}) {
+// How much is followed: `top` supporters of the digit; for the `deep` strongest of them, `fan` inputs
+// each; the `first` strongest first-layer units; `pix` pixels each.
+export const TRACE = { top: 22, deep: 9, fan: 3, first: 14, pix: 3 };
+export function trace(M, A, digit, { top = TRACE.top, deep = TRACE.deep, fan = TRACE.fan, pix = TRACE.pix } = {}) {
   const links = [];
   const rank = (list, k) => list.filter((e) => e.v > 0).sort((a, b) => b.v - a.v).slice(0, k);
   const out = [];
@@ -157,7 +161,7 @@ export function trace(M, A, digit, { top = 22, deep = 9, fan = 3, pix = 3 } = {}
       if (!seen1.has(key) || seen1.get(key).s < s2) seen1.set(key, { c: b.c, yy: b.yy, xx: b.xx, s: s2 });
     }
   });
-  for (const u of [...seen1.values()].sort((a, b) => b.s - a.s).slice(0, 14)) {
+  for (const u of [...seen1.values()].sort((a, b) => b.s - a.s).slice(0, TRACE.first)) {
     const at = A.a1[u.c * 196 + u.yy * 14 + u.xx], cy = Math.floor(at / 28), cx = at % 28;
     links.push({ from: [1, u.c, cy, cx], to: [2, u.c, u.yy, u.xx], s: u.s });
     const ins = [];

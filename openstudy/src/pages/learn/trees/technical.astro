@@ -1,0 +1,158 @@
+---
+// Technical page of the trees lesson: the boosted-tree model's exact recipe, how each tree
+// is grown, the lab's settings, and how it compares with LightGBM itself.
+//
+// The lab's settings are read from the lesson page (src/data/lab-settings.js) and the
+// comparison from src/data/gbm-check.json.
+import Technical from "../../../layouts/Technical.astro";
+import CHECK from "../../../data/gbm-check.json";
+import { labSettings } from "../../../data/lab-settings.js";
+import { TEST_SHARE, SHAPES } from "../../../scripts/learn/toydata.js";
+
+const LAB = labSettings("trees"), D = LAB.defaults, O = LAB.options;
+const TREES = LAB.pick(/const TREES = (\d+);/, "the number of trees");
+const GA = LAB.pick(/const GA = ([\d.]+)/, "the GOSS top share"), GB = LAB.pick(/GB = ([\d.]+)/, "the GOSS sample share");
+for (const k of ["lr", "leaves", "minLeaf", "bins", "order", "n", "noise"]) if (!O[k]) throw new Error("trees technical page: lab option " + k + " not found");
+
+const E = CHECK.engine, L = CHECK.lightgbm, P = E.params;
+const shapes = Object.keys(E.shapes);
+const pct = (v) => Math.round(v * 100) + "%", p1 = (v) => (v * 100).toFixed(1) + "%";
+const list = (a, f = (v) => v) => a.map(f).join(", ");
+const worstGap = Math.max(...shapes.map((k) => Math.abs(E.shapes[k].test_acc - L.shapes[k].test_acc)));
+const binGap = Math.max(...shapes.map((k) => Math.abs(L.shapes[k].test_acc - L.shapes_63[k].test_acc)));
+
+const EQ = [
+  "model       F(x) = F0 + η · ( tree 1 (x) + tree 2 (x) + … )",
+  "            two colours: chance of orange = 1 / (1 + exp(−F))          a curve: the guess is F",
+  "",
+  "start       two colours: F0 = log( p / (1 − p) ), p the share of orange     a curve: F0 = the mean of y",
+  "",
+  "each point  two colours: g = chance − y,   h = chance · (1 − chance)",
+  "            a curve:     g = F − y,        h = 1",
+  "",
+  "a question  gain = GL² / (HL + λ) + GR² / (HR + λ) − G² / (H + λ)",
+  "            G, H: the sums of g and h over the points in a leaf; L and R: its two halves",
+  "",
+  "a leaf      value = − G / (H + λ), then multiplied by η",
+].join("\n");
+---
+
+<Technical
+  title="The boosted trees: architecture and training"
+  description="The exact recipe of the gradient-boosted trees on the trees lesson: binning, gradients, how each tree is grown, the lab's settings, and a comparison with LightGBM itself."
+  lesson={{ href: "/learn/trees/", name: "A tree of questions" }}
+  lead="A sum of small trees, each fitted to the mistakes of the ones before it, following LightGBM's recipe. This page gives the recipe step by step, the lab's settings, and how the lesson's model compares with LightGBM."
+>
+  <section class="sec wide" id="architecture">
+    <div class="rail">Architecture<span>a sum of trees</span></div>
+    <div class="col">
+      <h2>A starting score, plus a small correction from every tree</h2>
+      <ol class="pipe">
+        <li><b>Bin the values</b><i>once</i>each column into at most max_bin bins</li>
+        <li><b>Starting score</b><i>F0</i>the same for every point</li>
+        <li class="learned"><b>Gradients</b><i>per point</i>how wrong, and how sure</li>
+        <li class="learned"><b>Grow one tree</b><i>from histograms</i>best leaf first</li>
+        <li class="learned"><b>Shrink and add</b><i>× η</i>to every point's score</li>
+        <li><b>Answer</b><i>F</i>after the last tree</li>
+      </ol>
+      <p class="pipe-key"><i></i>Repeated once per tree.</p>
+      <p>
+        The model is a list of trees. A point drops through each tree to one leaf, and the leaf's
+        value is added to the point's score. A tree is a list of questions of the form "is this
+        column at most this bin edge?". Nothing else is stored.
+      </p>
+      <h3>The arithmetic</h3>
+      <pre class="eq">{EQ}</pre>
+      <p>
+        <code>g</code> and <code>h</code> are the first and second derivative of the loss with respect
+        to a point's score: log loss for two colours, squared error for a curve. <code>η</code> is the
+        learning rate. <code>λ</code> is a penalty on leaf values, which the lab leaves at 0.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="training">
+    <div class="rail">Training<span>one tree at a time</span></div>
+    <div class="col">
+      <h2>How the model is built</h2>
+      <h3>Before the first tree</h3>
+      <ol>
+        <li><b>Bins.</b> Each column's values in the training rows are sorted. If there are no more distinct values than max_bin, a bin edge goes halfway between each neighbouring pair.
+          Otherwise the edges are placed so that the bins hold equal numbers of rows. One extra bin is kept for missing values. From here on, the model sees bin numbers, not values.</li>
+        <li><b>Starting score.</b> Every point starts at F0, set from the training rows as in the formulas above.</li>
+      </ol>
+      <h3>For each tree</h3>
+      <ol>
+        <li><b>Gradients.</b> Work out g and h for every training point from its current score.</li>
+        <li><b>Histograms.</b> All training points start in one leaf. For that leaf, add up g, h and the number of points in every bin of every column.</li>
+        <li><b>The best question.</b> Every bin edge of every column is a candidate. Its gain comes from the histogram sums alone, by the formula above.
+          A question is allowed only if both sides keep at least min_data_in_leaf points and a sum of h of at least 0.001. Missing values are tried on each side.</li>
+        <li><b>Best leaf first.</b> Of all the leaves that can still be split, split the one whose best question has the largest gain. Repeat until the tree has num_leaves leaves or no question helps.
+          The lab can also grow level by level, to show the difference.</li>
+        <li><b>Half the counting.</b> After a split, only the smaller child's histogram is counted from its points. The larger child's is the parent's minus the smaller's.</li>
+        <li><b>Leaf values.</b> Each leaf gets the value −G / (H + λ), multiplied by the learning rate.</li>
+        <li><b>Update.</b> The value of the leaf a point falls in is added to its score. The next tree starts from the new scores.</li>
+      </ol>
+      <h3>The lab's settings</h3>
+      <div class="scroll">
+        <table class="spec">
+          <thead><tr><th>Setting</th><th>LightGBM's name</th><th>The lab starts at</th><th>Choices</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Step size</td><td class="mono">learning_rate</td><td>{D.lr}</td><td>{list(O.lr)}</td></tr>
+            <tr><td class="k">Leaves per tree</td><td class="mono">num_leaves</td><td>{D.leaves}</td><td>{list(O.leaves)}</td></tr>
+            <tr><td class="k">Smallest leaf</td><td class="mono">min_data_in_leaf</td><td>{D.minLeaf}</td><td>{list(O.minLeaf)}</td></tr>
+            <tr><td class="k">Bins</td><td class="mono">max_bin</td><td>{D.bins}</td><td>{list(O.bins)}</td></tr>
+            <tr><td class="k">Growth</td><td></td><td>{O.order.find((o) => o.value === D.order).label}</td><td>{list(O.order, (o) => o.label)}</td></tr>
+            <tr><td class="k">Trees</td><td class="mono">num_iterations</td><td>{TREES}</td><td>Fixed; a slider chooses how many of them to use</td></tr>
+            <tr><td class="k">Loss</td><td class="mono">objective</td><td>Log loss (binary)</td><td>Squared error in the curve examples</td></tr>
+            <tr><td class="k">Points</td><td></td><td>{D.n}, {pct(D.noise)} wrongly coloured</td><td>{list(O.n)} points; {list(O.noise, pct)} wrong</td></tr>
+            <tr><td class="k">Unseen points</td><td></td><td>Each point held back with a chance of {pct(TEST_SHARE)}</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The step size, leaves, smallest leaf and bins start at LightGBM's own defaults. The model scores itself on the training
+        points and on the unseen points after every tree, which is what the lab's curve shows.
+      </p>
+      <h3>Not in the lab's model</h3>
+      <ul>
+        <li>Row and column sampling. The lesson shows LightGBM's sampling by gradient (GOSS) in its own section, keeping the {pct(GA)} of points with the largest gradients and a random {pct(GB)} of the rest, counted {Math.round(((1 - GA) / GB) * 100) / 100} times each. The lab's model does not use it.</li>
+        <li>LightGBM's own bin-finding routine. Equal-count bins stand in for it.</li>
+        <li>Bundling of columns that are rarely non-zero together, and columns of categories.</li>
+        <li>Penalties on leaf values, a minimum gain, a depth limit, and early stopping.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec wide" id="checks">
+    <div class="rail">Checks<span>{CHECK.checked}</span></div>
+    <div class="col">
+      <h2>Compared with LightGBM {L.version}</h2>
+      <p>
+        Both models were trained on the lesson's five patterns with the same settings: {P.trees} trees,
+        {P.leaves} leaves, at least {P.minLeaf} points per leaf, step {P.lr}. The table gives the share
+        of unseen points coloured correctly.
+      </p>
+      <div class="scroll">
+        <table class="spec">
+          <thead><tr><th>Pattern</th><th class="n">The lesson's model, {P.maxBin} bins</th><th class="n">LightGBM, {P.maxBin} bins</th><th class="n">LightGBM, 63 bins</th></tr></thead>
+          <tbody>
+            {shapes.map((k) => <tr><td class="k">{SHAPES[k].label}</td><td class="n">{p1(E.shapes[k].test_acc)}</td><td class="n">{p1(L.shapes[k].test_acc)}</td><td class="n">{p1(L.shapes_63[k].test_acc)}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The two do not match tree for tree, because the bins differ. On unseen points they differ
+        by at most {p1(worstGap)} on any pattern, and LightGBM's own result moves by up to
+        {p1(binGap)} when only its bin count changes. On the curve, the typical miss is
+        {E.line.test_rmse.toFixed(3)} for the lesson's model and {L.line.test_rmse.toFixed(3)} for LightGBM.
+      </p>
+      <h3>Limits</h3>
+      <ul>
+        <li>It is a teaching model. Use LightGBM itself for real work.</li>
+        <li>Trees cut the plane into boxes with sides along the axes, so a slanted edge becomes a staircase.</li>
+        <li>Outside the range of the training points, the score stays flat at the last leaf's value.</li>
+      </ul>
+    </div>
+  </section>
+</Technical>

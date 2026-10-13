@@ -1,0 +1,169 @@
+---
+// Technical page of the validation lesson: how each kind of fold is built, the model the
+// folds test, how the score and "the truth" are computed, and the checks against scikit-learn.
+//
+// The fold picture is drawn here by the lesson's own split functions, the lab's settings are
+// read from the lesson page (src/data/lab-settings.js), and the check results come from
+// src/data/cv-check.json.
+import Technical from "../../../layouts/Technical.astro";
+import CHECK from "../../../data/cv-check.json";
+import { labSettings } from "../../../data/lab-settings.js";
+import { kFold, blockedKFold, timeSeriesSplit } from "../../../scripts/learn/cv.js";
+
+const LAB = labSettings("validation"), D = LAB.defaults, O = LAB.options;
+const N_IND = LAB.pick(/const N_IND = (\d+)/, "the number of separate draws"), NOISE = LAB.pick(/NOISE = ([\d.]+)/, "the noise");
+const N_SER = LAB.pick(/N_SER = (\d+)/, "the length of the series"), H = LAB.pick(/, H = (\d+)/, "the horizon");
+for (const k of ["memory", "folds", "k", "scheme", "data"]) if (!O[k]) throw new Error("validation technical page: lab option " + k + " not found");
+const list = (a, f = (v) => v) => a.map(f).join(", ");
+const label = (opts, v) => opts.find((o) => o.value === v).label;
+
+// the four kinds of split, drawn for a small table of rows by the lesson's own functions
+const FN = 24, FK = 4, FGAP = 2;
+const SCHEMES = [
+  ["Shuffled", kFold(FN, FK, { shuffle: true, seed: 1 })],
+  ["Blocks", kFold(FN, FK)],
+  ["Blocks, gap of " + FGAP, blockedKFold(FN, FK, { gap: FGAP })],
+  ["Past → future", timeSeriesSplit(FN, FK)],
+];
+const COL = { train: "#3f5f58", test: "#d9b35f", gap: "#8a4f47", unused: "#141d1b" };
+const CW = 15, RH = 9, RG = 3, X0 = 118, BLOCK = FK * (RH + RG) + 12;
+let svg = "";
+SCHEMES.forEach(([name, folds], s) => {
+  const y0 = 6 + s * BLOCK;
+  svg += '<text x="0" y="' + (y0 + 9) + '">' + name + "</text>";
+  folds.forEach((f, j) => {
+    const role = Array(FN).fill("unused");
+    for (const i of f.train) role[i] = "train"; for (const i of f.test) role[i] = "test"; for (const i of f.gap) role[i] = "gap";
+    role.forEach((r, i) => { svg += '<rect x="' + (X0 + i * CW) + '" y="' + (y0 + j * (RH + RG)) + '" width="' + (CW - 1.5) + '" height="' + RH + '" rx="1.5" fill="' + COL[r] + '"/>'; });
+  });
+});
+const FIG_W = X0 + FN * CW, FIG_H = 6 + SCHEMES.length * BLOCK;
+
+const SK = CHECK.scikit_learn, EN = CHECK.engine;
+const DIFF = SK.neighbours.max_abs_difference;
+
+const EQ_SPLIT = [
+  "k folds        sizes: ⌊n / k⌋ rows, plus one more in the first (n mod k) folds",
+  "               shuffled: the rows are put in random order first      blocks: they keep their order",
+  "               each fold is tested once and trained on all the other rows",
+  "",
+  "gap of g       also left out of training: the g rows before the test block and the g rows after it",
+  "",
+  "past → future  test size s = ⌊n / (k + 1)⌋ unless set",
+  "               fold j (1 … k) tests rows n − (k − j + 1)·s  to  n − (k − j)·s − 1",
+  "               and trains on every row before them, less a gap if one is set",
+].join("\n");
+const EQ_SCORE = [
+  "the model      guess(q) = the mean answer of the k training rows nearest to q",
+  "",
+  "one fold       RMSE[f] = √( mean over the fold's test rows of (guess − answer)² )",
+  "the lab        score = √( Σf n[f] · RMSE[f]² / Σf n[f] )            n[f]: test rows in fold f",
+].join("\n");
+const EQ_TRUTH = [
+  "a series       y[t] = m · y[t−1] + √(1 − m²) · e[t]       e[t] and y[0] are standard normal draws",
+  "its truth      √( mean over h = 1 … " + H + " of [ ( m^h · y[last] − guess(h) )² + 1 − m^(2h) ] )",
+  "",
+  "separate draws y = curve(x) + noise       x uniform on 0 … 1, noise normal with standard deviation " + NOISE,
+  "their truth    √( mean over x of ( guess(x) − curve(x) )² + " + NOISE + "² )",
+].join("\n");
+---
+
+<Technical
+  title="The folds: how each test is built and scored"
+  description="How the validation lesson builds shuffled folds, blocks, gaps and past-to-future folds, the model they test, how the score and the truth are computed, and the checks against scikit-learn."
+  lesson={{ href: "/learn/validation/", name: "How do you know it works" }}
+  lead="Four ways to split rows into training and test, one small model to test, and one score. This page gives the rule for each split, the formulas for the score and for the truth it is compared with, and the checks against scikit-learn."
+>
+  <section class="sec wide" id="architecture">
+    <div class="rail">The splits<span>four rules</span></div>
+    <div class="col">
+      <h2>Each split is a rule for which rows train and which test</h2>
+      <figure class="fold-fig">
+        <svg viewBox={"0 0 " + FIG_W + " " + FIG_H} role="img" aria-label={"Four ways to split " + FN + " rows into " + FK + " folds"} set:html={svg}></svg>
+        <figcaption>
+          {FN} rows in order, {FK} folds, one line per fold.
+          <span style={"color:" + COL.test}>■</span> tested on
+          <span style={"color:" + COL.train}>■</span> trained on
+          <span style={"color:" + COL.gap}>■</span> left out as a gap
+          <span style="color:#3a4a45">■</span> not used.
+          Drawn by the same code the lesson runs.
+        </figcaption>
+      </figure>
+      <pre class="eq">{EQ_SPLIT}</pre>
+      <ul>
+        <li><b>Shuffled</b> and <b>blocks</b> follow scikit-learn's KFold, with and without shuffling.</li>
+        <li><b>A gap</b> removes the training rows that sit closest to the test block, on both sides.</li>
+        <li><b>Past → future</b> follows scikit-learn's TimeSeriesSplit. Each fold trains only on rows that come before its test rows, so the first rows are never tested.
+          A limit on the number of training rows turns it into a sliding window.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec wide" id="training">
+    <div class="rail">The model and the score<span>what is tested</span></div>
+    <div class="col">
+      <h2>A model with nothing to fit, so the split is the only thing that changes</h2>
+      <p>
+        The model is k nearest neighbours along one number: a position on a line, or a day. It is
+        not trained in the usual sense. It keeps its training rows, and to guess a new row it
+        averages the answers of the k rows closest to it. When two rows are equally close, the
+        earlier one counts first. With fewer than k training rows, it averages them all.
+      </p>
+      <pre class="eq">{EQ_SCORE}</pre>
+      <p>
+        The score is a root mean squared error: the typical size of a miss. The lab pools every
+        tested row's squared miss before taking the root. Averaging the folds' own root errors
+        instead gives a slightly lower number when folds differ a lot, as they do on a series.
+      </p>
+      <h3>The made-up data, and the truth</h3>
+      <pre class="eq">{EQ_TRUTH}</pre>
+      <p>
+        <code>m</code> is the memory: how much of each day carries into the next, and <code>curve</code> is one fixed wavy line. The spread of the
+        series is 1 at any memory, so only the dependence between days changes. Because the data
+        is made by a known rule, the model's real error on new rows can be worked out exactly,
+        with no test set. For the series it is the typical miss over the next {H} days, over every
+        way those days could go. That is the number the lab calls the truth.
+      </p>
+      <h3>The lab's settings</h3>
+      <div class="scroll">
+        <table class="spec">
+          <thead><tr><th>Setting</th><th>The lab starts at</th><th>Choices</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Data</td><td>{label(O.data, D.data)}</td><td>{list(O.data, (o) => o.label)}. The series has {N_SER} days; the separate draws are {N_IND} points.</td></tr>
+            <tr><td class="k">Memory m</td><td>{D.memory}</td><td>{list(O.memory)}</td></tr>
+            <tr><td class="k">Split</td><td>{label(O.scheme, D.scheme)}</td><td>{list(O.scheme, (o) => o.label)}</td></tr>
+            <tr><td class="k">Folds</td><td>{D.folds}</td><td>{list(O.folds)}</td></tr>
+            <tr><td class="k">Neighbours k</td><td>{D.k}</td><td>{list(O.k)}</td></tr>
+            <tr><td class="k">Past → future on the series</td><td>Test blocks of {H} days</td><td>The same {H} days ahead that the truth is measured over</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wide" id="checks">
+    <div class="rail">Checks<span>{CHECK.checked}</span></div>
+    <div class="col">
+      <h2>Compared with scikit-learn {SK.version}</h2>
+      <div class="scroll">
+        <table class="spec">
+          <thead><tr><th>Check</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td class="k">KFold</td><td>The folds are identical, row for row, in {SK.kfold.identical} of {SK.kfold.configs} settings.</td></tr>
+            <tr><td class="k">TimeSeriesSplit</td><td>Identical in {SK.time_series_split.identical} of {SK.time_series_split.configs} settings, including the {SK.time_series_split.refused_by_both} that both refuse as impossible.</td></tr>
+            <tr><td class="k">The model</td><td>{SK.neighbours.guesses} guesses agree with scikit-learn's nearest-neighbour model {DIFF === 0 ? "exactly" : "to within " + DIFF.toExponential(0).replace("e-", " × 10^-")}.</td></tr>
+            <tr><td class="k">Shuffled folds</td><td>Every row is tested exactly once, in all {EN.shuffled_folds_partition} settings tried.</td></tr>
+            <tr><td class="k">Gaps</td><td>No training row sits inside the gap, in all {EN.blocked_gaps_hold} folds tried.</td></tr>
+            <tr><td class="k">Past → future</td><td>Every training row comes before the fold's test rows and outside its gap, in all {EN.time_order_holds} folds tried.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Not built into the lab</h3>
+      <ul>
+        <li>Folds that keep the share of each class equal, and folds that keep a group's rows together.</li>
+        <li>Repeating the folds with new shuffles, and folds inside folds for choosing settings.</li>
+        <li>Any model other than nearest neighbours. The splits do not depend on the model.</li>
+      </ul>
+    </div>
+  </section>
+</Technical>

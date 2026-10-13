@@ -1,0 +1,170 @@
+---
+// Technical page of the networks lesson: the small network's exact architecture, how the
+// lab trains it, and what was checked.
+//
+// The lab's settings are read from the lesson page itself (src/data/lab-settings.js), the
+// engine's constants from the engine, and the check results from src/data/nn-check.json.
+import Technical from "../../../layouts/Technical.astro";
+import CHECK from "../../../data/nn-check.json";
+import { labSettings } from "../../../data/lab-settings.js";
+import { ADAM } from "../../../scripts/learn/mlp.js";
+import { TEST_SHARE, SHAPES } from "../../../scripts/learn/toydata.js";
+
+const LAB = labSettings("networks"), D = LAB.defaults, O = LAB.options;
+const BATCH = LAB.pick(/order\.slice\(k, k \+ (\d+)\)/, "the batch size");
+for (const k of ["n", "noise", "layers", "width", "lr", "l2", "act"]) if (!O[k]) throw new Error("networks technical page: lab option " + k + " not found");
+
+const sizesOf = (layers, width) => [2, ...Array(layers).fill(width), 1];
+const count = (s) => s.slice(1).reduce((sum, n, l) => sum + s[l] * n + n, 0);
+const maxL = Math.max(...O.layers), maxW = Math.max(...O.width);
+const NETS = [
+  { name: "No hidden layer", sizes: sizesOf(0, D.width) },
+  { name: "The lab's starting network", sizes: sizesOf(D.layers, D.width) },
+  { name: "The largest the lab allows", sizes: sizesOf(maxL, maxW) },
+].map((n) => ({ ...n, weights: count(n.sizes) }));
+const list = (a, f = (v) => v) => a.map(f).join(", ");
+const acts = O.act.map((a) => a.label);
+const pct = (v) => Math.round(v * 100) + "%";
+const G = CHECK.gradients, T = CHECK.training;
+const worst = Math.max(...Object.values(G).map((g) => g.worst_relative_error));
+const sci = (v) => v.toExponential(0).replace("e-", " × 10^-");
+
+const EQ = [
+  "forward    z[l][j] = b[l][j] + Σi  w[l][j][i] · a[l−1][i]         a[l][j] = φ( z[l][j] )",
+  "output     p = 1 / (1 + exp(−z))                                 the chance that the point is orange",
+  "loss       L = −( y · log p + (1 − y) · log(1 − p) )             y is 1 for orange, 0 for blue",
+  "",
+  "backward   δ[last] = p − y",
+  "           δ[l][i] = φ′( z[l][i] ) · Σj  w[l+1][j][i] · δ[l+1][j]",
+  "           ∂L/∂w[l][j][i] = δ[l][j] · a[l−1][i]                   ∂L/∂b[l][j] = δ[l][j]",
+  "",
+  "step       w ← w − η · ( mean gradient over the batch + λ · w )",
+  "           b ← b − η · ( mean gradient over the batch )",
+].join("\n");
+---
+
+<Technical
+  title="The small network: architecture and training"
+  description="The exact architecture of the neural network on the networks lesson, the equations of its forward and backward pass, how the lab trains it, and what was checked."
+  lesson={{ href: "/learn/networks/", name: "Learning from examples" }}
+  lead="A fully connected network with two inputs and one output. This page gives its layers, its equations, the way the lab trains it, and the checks on the code."
+>
+  <section class="sec wide" id="architecture">
+    <div class="rail">Architecture<span>fully connected</span></div>
+    <div class="col">
+      <h2>Two inputs, up to {maxL} hidden layers, one output</h2>
+      <ol class="pipe">
+        <li><b>Input</b><i>2</i>x and y of a point</li>
+        <li class="learned"><b>Hidden layer</b><i>1 to {maxW} neurons</i>weighted sum, then activation</li>
+        <li class="learned"><b>… more hidden layers</b><i>0 to {maxL} in all</i>each reads the one before</li>
+        <li class="learned"><b>Output</b><i>1</i>weighted sum, then sigmoid</li>
+      </ol>
+      <p class="pipe-key"><i></i>Layers with weights that training sets.</p>
+      <p>
+        Every neuron reads every value of the layer before it. The lab offers {list(O.layers)} hidden
+        layers of {list(O.width)} neurons each, with {list(acts)} as the hidden layers' activation.
+        The output neuron always uses a sigmoid, so the answer is a chance between 0 and 1.
+        A point's x and y run from 0 to 1 on the page and are moved to −1 … 1 before the network sees them.
+      </p>
+      <div class="scroll">
+        <table class="spec">
+          <thead><tr><th>Network</th><th>Neurons per layer</th><th class="n">Weights and biases</th></tr></thead>
+          <tbody>
+            {NETS.map((n) => <tr><td class="k">{n.name}</td><td class="mono">{n.sizes.join(" – ")}</td><td class="n">{n.weights}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        A layer of n neurons reading m values has m × n weights and n biases. The network on the
+        lesson is small on purpose: every weight can be drawn as a line.
+      </p>
+      <div class="scroll">
+        <table class="spec">
+          <thead><tr><th>Activation φ</th><th>Value</th><th>Slope φ′</th><th>Starting weights</th></tr></thead>
+          <tbody>
+            <tr><td class="k">ReLU</td><td class="mono">max(0, z)</td><td class="mono">1 if z &gt; 0, else 0</td><td>Normal, standard deviation √(2 / inputs); biases 0.01</td></tr>
+            <tr><td class="k">tanh</td><td class="mono">tanh(z)</td><td class="mono">1 − a²</td><td>Normal, standard deviation √(2 / (inputs + outputs)); biases 0</td></tr>
+            <tr><td class="k">sigmoid</td><td class="mono">1 / (1 + exp(−z))</td><td class="mono">a · (1 − a)</td><td>Normal, standard deviation √(2 / (inputs + outputs)); biases 0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        These are the He rule for ReLU and the Glorot rule for the other two. The output layer
+        always starts by the Glorot rule. The random numbers come from a fixed seed, so every
+        reader starts from the same weights.
+      </p>
+      <h3>The arithmetic</h3>
+      <pre class="eq">{EQ}</pre>
+      <p>
+        Here <code>l</code> is a layer, <code>a[0]</code> the two inputs, <code>η</code> the learning
+        rate and <code>λ</code> the weight shrinkage. The loss is log loss, also called binary
+        cross-entropy. With a sigmoid output and this loss, the error at the output is simply the
+        guess minus the answer.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="training">
+    <div class="rail">Training<span>in the lab</span></div>
+    <div class="col">
+      <h2>Plain gradient descent, {BATCH} points at a time</h2>
+      <div class="scroll">
+        <table class="spec">
+          <tbody>
+            <tr><td class="k">Data</td><td>Made-up points on a square, in one of {Object.keys(SHAPES).length} patterns ({list(Object.values(SHAPES), (s) => s.label.toLowerCase())}); {list(O.n)} points.</td></tr>
+            <tr><td class="k">Wrong colours</td><td>A chosen share of points is given the wrong colour: {list(O.noise, pct)}.</td></tr>
+            <tr><td class="k">Unseen points</td><td>Each point is held back with a chance of {pct(TEST_SHARE)}. Held-back points are never trained on; they give the "unseen" score.</td></tr>
+            <tr><td class="k">One round</td><td>The training points are put in random order and cut into batches of {BATCH}. Each batch gives one step.</td></tr>
+            <tr><td class="k">One step</td><td>Forward pass and backward pass for each point of the batch, gradients averaged, then every weight and bias moved against its gradient.</td></tr>
+            <tr><td class="k">Learning rate η</td><td>{list(O.lr)}. The lab starts at {D.lr}.</td></tr>
+            <tr><td class="k">Weight shrinkage λ</td><td>{list(O.l2, (v) => (v === 0 ? "off" : v))}. An L2 penalty on the weights, not the biases. The lab starts with it {D.l2 === 0 ? "off" : "at " + D.l2}.</td></tr>
+            <tr><td class="k">Stopping</td><td>None. Rounds continue until the reader pauses.</td></tr>
+            <tr><td class="k">Not used</td><td>Momentum, a learning-rate schedule, dropout, batch normalisation, early stopping.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The lab starts with {D.layers} hidden layers of {D.width} {D.act} neurons on the {SHAPES[D.shape].label.toLowerCase()} pattern,
+        {D.n} points, {pct(D.noise)} of them wrongly coloured.
+      </p>
+      <h3>The ready-made examples further down the lesson</h3>
+      <p>
+        Where the lesson shows a network already trained, it uses Adam instead of plain steps, on
+        all the training points at once, so the picture is ready in a moment. Adam keeps a running
+        average of each weight's gradient (decay {ADAM.b1}) and of its square (decay {ADAM.b2}),
+        corrects both for their start at zero, and steps by the first divided by the root of the
+        second. Each example sets its own learning rate. The curve examples use a network with one
+        input and a plain output, trained on squared error.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="checks">
+    <div class="rail">Checks<span>{CHECK.checked}</span></div>
+    <div class="col">
+      <h2>What was checked</h2>
+      <div class="scroll">
+        <table class="spec">
+          <thead><tr><th>Check</th><th>Result</th></tr></thead>
+          <tbody>
+            {Object.entries(G).map(([act, g]) => <tr><td class="k">Gradients, {act === "relu" ? "ReLU" : act}</td>
+              <td>All {g.parameters} derivatives of a small network agree with a finite-difference estimate of the same slope, to within a relative error of {sci(g.worst_relative_error)}.</td></tr>)}
+            <tr><td class="k">Training</td><td>Two hidden layers of {T.layers[0]} {T.activation} neurons, {T.epochs} rounds at learning rate {T.lr} on the {T.pattern} pattern
+              with {pct(T.noise)} wrong colours: {pct(T.test_acc)} of unseen points right. With that much noise, {pct(1 - T.noise)} is the most any model can expect.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The gradient check is the standard test of hand-written backpropagation: nudge one weight
+        up and down, measure how the loss moves, and compare with what the backward pass says. The
+        worst relative error across the three activations is {sci(worst)}.
+      </p>
+      <h3>Limits</h3>
+      <ul>
+        <li>It is a teaching network. It handles one point at a time and uses no matrix library.</li>
+        <li>Plain steps with a fixed learning rate can stall or overshoot; the lesson shows both on purpose.</li>
+        <li>Two inputs only. For pictures, see <a href="/learn/cnn/technical/">the digit network</a>.</li>
+      </ul>
+    </div>
+  </section>
+</Technical>

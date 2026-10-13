@@ -1,0 +1,199 @@
+---
+// Technical page of the pictures lesson: the digit network's exact layers, how its makers
+// trained it, how this site runs it, and what was checked.
+//
+// Layer sizes and weight counts are worked out here from the engine's own shape constants
+// and must add up to the published file's count, or the build stops. The training settings
+// are those of the CNTK tutorial the Model Zoo names as the network's recipe (read
+// 2026-10-14); they are an outside source, so they are written once, below, with the link.
+import Technical from "../../../layouts/Technical.astro";
+import MODEL from "../../../data/digit-cnn.json";
+import CHECK from "../../../data/cnn-check.json";
+import { SHAPE, PEN, SOFT, BOX, TRACE } from "../../../scripts/learn/cnn.js";
+
+const { N, C1, P1, C2, P2, K, OUT } = SHAPE;
+const pad = (K - 1) / 2, pool1 = N / P1, pool2 = Math.floor(P1 / P2), flat = C2 * P2 * P2;
+const unread = P1 - P2 * pool2;
+const nf = (v) => v.toLocaleString("en");
+const dims = (a) => a.join(" × ");
+
+// how much of the picture one unit can see: grows with each filter and each shrinking step
+let rf = 1, jump = 1;
+const see = (k, s) => { rf += (k - 1) * jump; jump *= s; return rf + " × " + rf + " pixels"; };
+
+const LAYERS = [
+  { name: "Input", what: "One grey picture. 0 is empty, 1 is full ink.", out: [1, N, N], w: 0, sees: "" },
+  { name: "Convolution 1", learned: true, what: C1 + " filters of " + K + " × " + K + ", stride 1, " + pad + " pixels of zero padding on every side.",
+    out: [C1, N, N], w: C1 * (K * K) + C1, sees: see(K, 1) },
+  { name: "ReLU", what: "Negative values become 0.", out: [C1, N, N], w: 0, sees: "" },
+  { name: "Max pooling 1", what: "The largest value of each " + pool1 + " × " + pool1 + " patch, stride " + pool1 + ".", out: [C1, P1, P1], w: 0, sees: see(pool1, pool1) },
+  { name: "Convolution 2", learned: true, what: C2 + " filters of " + K + " × " + K + ", each reading all " + C1 + " maps at once; stride 1, padding " + pad + ".",
+    out: [C2, P1, P1], w: C2 * (C1 * K * K) + C2, sees: see(K, 1) },
+  { name: "ReLU", what: "Negative values become 0.", out: [C2, P1, P1], w: 0, sees: "" },
+  { name: "Max pooling 2", what: "The largest of each " + pool2 + " × " + pool2 + " patch, stride " + pool2 + ". The last " + unread + " rows and columns of each map are not read.",
+    out: [C2, P2, P2], w: 0, sees: see(pool2, pool2) },
+  { name: "Flatten", what: "The " + C2 + " small maps laid end to end.", out: [flat], w: 0, sees: "" },
+  { name: "Fully connected", learned: true, what: "One weight from each of the " + flat + " numbers to each of " + OUT + " scores, and one bias per score.",
+    out: [OUT], w: flat * OUT + OUT, sees: "the whole picture" },
+  { name: "Softmax", what: "The scores become shares that add to 1. The published file stops at the scores; the page applies this step.", out: [OUT], w: 0, sees: "" },
+];
+const total = LAYERS.reduce((s, l) => s + l.w, 0);
+if (total !== MODEL.parameters) throw new Error("cnn technical page: layers hold " + total + " weights, the file " + MODEL.parameters);
+const units = N * N + C1 * N * N + C1 * P1 * P1 + C2 * P1 * P1 + C2 * P2 * P2 + OUT;
+const mults = N * N * C1 * K * K + P1 * P1 * C2 * C1 * K * K + flat * OUT;
+
+// The tutorial's training settings (CNTK 103D, "Solution" model).
+const TUT = { digits: 60000, batch: 64, passes: 10, rate: 0.2,
+  url: "https://github.com/microsoft/CNTK/blob/master/Tutorials/CNTK_103D_MNIST_ConvolutionalNeuralNetwork.ipynb" };
+const steps = (TUT.digits * TUT.passes) / TUT.batch;
+
+const M = CHECK.mnist, pc = (a, b) => ((100 * a) / b).toFixed(1) + "%";
+const EQ = [
+  "convolution   out[f][y][x] = b[f] + Σc Σi Σj  w[f][c][i][j] · in[c][y + i − " + pad + "][x + j − " + pad + "]",
+  "              values outside the picture count as 0; the filter is not flipped",
+  "ReLU          a = max(0, z)",
+  "max pooling   out[f][y][x] = the largest of in[f][s·y … s·y + k − 1][s·x … s·x + k − 1]",
+  "scores        score[d] = b[d] + Σn  w[n][d] · v[n]            n = 1 … " + flat,
+  "softmax       p[d] = exp(score[d]) / Σe exp(score[e])",
+  "loss          L = − log p[the right digit]",
+].join("\n");
+---
+
+<Technical
+  title="The digit network: architecture and training"
+  description="The exact layers and weight counts of the convolutional network on the pictures lesson, how its makers trained it, how the page runs it, and what was checked."
+  lesson={{ href: "/learn/cnn/", name: "How a network reads a picture" }}
+  lead={"Every layer of the network on the lesson, with its " + nf(total) + " weights: what each layer does, how the network was trained, how the lesson page runs it, and what we checked."}
+>
+  <section class="sec wide" id="architecture">
+    <div class="rail">Architecture<span>layer by layer</span></div>
+    <div class="col">
+      <h2>Two rounds of filter and shrink, then one weighted sum</h2>
+      <ol class="pipe">
+        {LAYERS.map((l) => <li class={l.learned ? "learned" : ""}><b>{l.name}</b><i>{dims(l.out)}</i></li>)}
+      </ol>
+      <p class="pipe-key"><i></i>Layers with weights that training sets. The others have none.</p>
+      <div class="scroll">
+        <table class="spec">
+          <thead><tr><th>Layer</th><th>What it does</th><th>Output</th><th class="n">Weights</th><th>One unit sees</th></tr></thead>
+          <tbody>
+            {LAYERS.map((l) => <tr><td class="k">{l.name}</td><td>{l.what}</td><td class="mono">{dims(l.out)}</td><td class="n">{l.w ? nf(l.w) : "–"}</td><td>{l.sees}</td></tr>)}
+            <tr class="sum"><td>Total</td><td></td><td></td><td class="n">{nf(total)}</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Output sizes read maps × rows × columns. The 3D picture on the lesson draws every value in
+        the table: {nf(units)} squares. A unit in the last small maps depends on a {rf} × {rf}
+        patch of the {N} × {N} picture, so no single filter ever sees the whole digit; only the
+        last layer combines them.
+      </p>
+      <p>
+        Most of the weights sit in two places: {nf(LAYERS[4].w)} in the second convolution and
+        {nf(LAYERS[8].w)} in the last layer. The first convolution, which does all the work on
+        the raw pixels, has {LAYERS[1].w}.
+      </p>
+      <h3>The arithmetic</h3>
+      <pre class="eq">{EQ}</pre>
+      <p>
+        In the formulas, <code>f</code> is a filter, <code>c</code> a map of the layer before,
+        <code>k</code> the patch size and <code>s</code> the stride. One picture takes at most
+        {nf(mults)} multiplications.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="training">
+    <div class="rail">Training<span>by its makers</span></div>
+    <div class="col">
+      <h2>Trained once, by others, on 60,000 digits</h2>
+      <p>
+        The network comes from the ONNX Model Zoo. Its page says it was trained in CNTK by
+        following Microsoft's tutorial "CNTK 103: Part D", using the tutorial's model with
+        alternating convolution and max pooling. That model is the one in the table above, layer
+        for layer. The Model Zoo publishes the trained weights and a test error of
+        {(MODEL.source.published_test_error * 100).toFixed(1)}%, not a record of the training run,
+        so the settings below are the tutorial's.
+      </p>
+      <div class="scroll">
+        <table class="spec">
+          <tbody>
+            <tr><td class="k">Training data</td><td>The MNIST training set: {nf(TUT.digits)} handwritten digits, {N} × {N} pixels, grey, each labelled 0 to 9.</td></tr>
+            <tr><td class="k">Input scaling</td><td>Pixel values divided by 255, so they run from 0 to 1.</td></tr>
+            <tr><td class="k">Starting weights</td><td>Random, drawn by the Glorot uniform rule.</td></tr>
+            <tr><td class="k">Loss</td><td>Cross-entropy on the softmax of the ten scores.</td></tr>
+            <tr><td class="k">Optimiser</td><td>Stochastic gradient descent, learning rate {TUT.rate}, no momentum.</td></tr>
+            <tr><td class="k">Batch</td><td>{TUT.batch} digits, drawn in random order.</td></tr>
+            <tr><td class="k">Length</td><td>{TUT.passes} passes over the {nf(TUT.digits)} digits: {nf(steps)} steps.</td></tr>
+            <tr><td class="k">Not used</td><td>Dropout, a weight penalty, or altered copies of the digits (augmentation).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>One training step</h3>
+      <ol>
+        <li>Take {TUT.batch} digits and run each through the network to get its ten scores.</li>
+        <li>For each digit, the loss is minus the logarithm of the share given to the right answer. Average it over the batch.</li>
+        <li>Work backwards through the layers to find how the loss changes with each of the {nf(total)} weights.
+          Through a max pooling layer, the change passes only to the unit that won its patch; through a ReLU, only where the value was positive.</li>
+        <li>Move every weight against its gradient by {TUT.rate} times the gradient.</li>
+      </ol>
+      <p>
+        Nothing on the lesson page trains. The weights there are fixed, and what you see is the
+        forward pass only.
+      </p>
+    </div>
+  </section>
+
+  <section class="sec wide" id="page">
+    <div class="rail">On the lesson page<span>how it runs</span></div>
+    <div class="col">
+      <h2>The published weights, run by hand</h2>
+      <div class="scroll">
+        <table class="spec">
+          <tbody>
+            <tr><td class="k">Weights</td><td>The six weight arrays of the published file, unchanged. The file's SHA-256 is <code>{MODEL.source.sha256.slice(0, 16)}…</code></td></tr>
+            <tr><td class="k">Code</td><td>The forward pass is written out as plain loops in JavaScript, with no machine-learning library.</td></tr>
+            <tr><td class="k">Your drawing</td><td>Your strokes are redrawn at {N} × {N} with a pen {(2 * PEN).toFixed(1)} pixels wide and a soft edge of {(2 * SOFT).toFixed(1)} pixels.
+              They are scaled so the longer side fills {BOX} pixels, then moved so the centre of mass of the ink sits in the middle.
+              MNIST's digits were prepared the same way: fitted to a {BOX} × {BOX} box and centred by mass.</td></tr>
+            <tr><td class="k">The beams</td><td>For the chosen digit, the {TRACE.top} units of the last small maps with the largest weight × value in its favour.
+              Each is followed to the unit that won its pooling patch. For the strongest {TRACE.deep}, the {TRACE.fan} inputs that pushed that unit most are followed too.
+              The {TRACE.first} strongest of those are followed through the first shrinking step to {TRACE.pix} pixels each. Support against the answer is not drawn.</td></tr>
+            <tr><td class="k">Brightness</td><td>Each pair of walls (a filter layer and its shrunk copy) is scaled to its own largest value, with a floor so that a blank pad stays dark. Brightness compares units within a layer, not across layers.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec wide" id="checks">
+    <div class="rail">Checks<span>{CHECK.checked}</span></div>
+    <div class="col">
+      <h2>What was checked</h2>
+      <div class="scroll">
+        <table class="spec">
+          <thead><tr><th>Check</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td class="k">The model's own sample</td><td>Our ten scores differ from the published ten by at most {CHECK.sample.worst_difference.toExponential(0).replace("e-", " × 10^-")}; the largest score is {CHECK.sample.largest_score}.</td></tr>
+            <tr><td class="k">MNIST test set</td><td>{nf(M.right)} of {nf(M.images)} read correctly ({pc(M.right, M.images)}). The published error of {(MODEL.source.published_test_error * 100).toFixed(1)}% is {nf(Math.round(M.images * MODEL.source.published_test_error))} wrong; we count {M.wrong}.</td></tr>
+            <tr><td class="k">Confidence when wrong</td><td>{M.wrong_over_90_sure} of the {M.wrong} mistakes came with a share over 90%. The mean share was {pc(M.mean_sure_when_wrong, 1)} when wrong and {pc(M.mean_sure_when_right, 1)} when right.</td></tr>
+            {CHECK.shifted.map((s) => <tr><td class="k">Test digits moved {s.pixels} pixels right</td><td>{nf(s.right)} of {nf(M.images)} correct ({pc(s.right, M.images)}); {nf(s.wrong_over_90_sure)} wrong answers over 90% sure.</td></tr>)}
+            <tr><td class="k">The page's own strokes</td><td>{CHECK.drawn_right} of the 10 digits the page writes are read correctly. A blank pad gets a top share of {pc(CHECK.blank.sure, 1)}.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Limits</h3>
+      <ul>
+        <li>It has ten outputs and no "none of these", so it gives a digit for any picture.</li>
+        <li>Its shares are not measured chances of being right, as the row on confidence shows.</li>
+        <li>It was trained on centred digits of one size and style. Moved digits fail, as the rows on shifting show.</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="src">
+    Sources: ONNX Model Zoo, "MNIST — Handwritten Digit Recognition" (<a href={MODEL.source.page}>github.com/onnx/models</a>), {MODEL.source.licence} licence.
+    Microsoft, "CNTK 103: Part D — Convolutional Neural Network with MNIST" (<a href={TUT.url}>github.com/microsoft/CNTK</a>).
+    LeCun, Cortes and Burges, the MNIST database of handwritten digits.
+  </p>
+</Technical>

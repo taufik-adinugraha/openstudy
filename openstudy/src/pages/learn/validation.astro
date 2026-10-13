@@ -35,6 +35,7 @@ const DIFF_E = DIFF ? Math.floor(Math.log10(DIFF)) : 0, DIFF_M = DIFF ? Math.rou
         <h1>How do you know it works</h1>
         <p class="truth">One simple model, tested the way you choose. Because the data is made up, the
           real error on new data is known exactly, so you can see whether each test tells the truth.</p>
+        <p class="tech-row"><a class="tech-link" href="/learn/validation/technical/">Technical details: how the folds are built and scored →</a></p>
       </header>
       <div class="plotwrap">
         <svg id="main" viewBox="0 0 900 360" role="img" aria-label="The data, which rows the model learned from and was tested on, and its guesses"></svg>
@@ -417,6 +418,7 @@ const DIFF_E = DIFF ? Math.floor(Math.log10(DIFF)) : 0, DIFF_M = DIFF ? Math.rou
         {SK.neighbours.guesses} guesses match its nearest-neighbour model {DIFF === 0 ? "exactly" : <>to within {DIFF_M} × 10<sup>{DIFF_E}</sup></>}. Shuffled folds use
         every row exactly once, gaps hold, and no past-to-future fold ever trains on the future.
       </p>
+      <p class="note">The rule for each split and the formulas for the score and the truth are on <a href="/learn/validation/technical/">the technical page</a>.</p>
     </div>
   </section>
 
@@ -551,6 +553,9 @@ const DIFF_E = DIFF ? Math.floor(Math.log10(DIFF)) : 0, DIFF_M = DIFF ? Math.rou
   .cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
   .cases li span { color: var(--muted); font-size: 0.8rem; }
   .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+  .tech-row { margin: 0.7rem 0 0; }
+  .tech-link { display: inline-block; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.32rem 0.8rem; text-decoration: none; }
+  .tech-link:hover { background: rgba(79, 216, 192, 0.2); }
 </style>
 
 <script>

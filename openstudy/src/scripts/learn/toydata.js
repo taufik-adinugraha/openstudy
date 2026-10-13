@@ -34,9 +34,10 @@ export const SHAPES = {
   } },
 };
 
-// n points of a shape; `noise` is the share given the wrong colour; 30% held out as
-// "unseen" (test) points.
-export function makePoints(shape, { n = 500, noise = 0.1, seed = 1, testShare = 0.3 } = {}) {
+// n points of a shape; `noise` is the share given the wrong colour; each point is held out
+// as "unseen" (test) with chance TEST_SHARE.
+export const TEST_SHARE = 0.3;
+export function makePoints(shape, { n = 500, noise = 0.1, seed = 1, testShare = TEST_SHARE } = {}) {
   const r = rng(seed * 7919 + Object.keys(SHAPES).indexOf(shape) * 104729 + n);
   const X = new Float64Array(n * 2), y = new Float64Array(n), isTest = new Uint8Array(n);
   for (let i = 0; i < n; i++) {

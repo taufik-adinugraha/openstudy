@@ -1,0 +1,73 @@
+---
+// The shell of a lesson's technical page (/learn/<lesson>/technical/): the exact
+// architecture, how the model is trained, what the lab's settings are, and what was
+// checked. One per model lesson, reached by a button on the lesson. The lesson shows;
+// this page specifies, for a reader who wants to rebuild it or judge it.
+//
+// The styles are global but all sit under .tech, because the content arrives through a
+// slot and so carries the page's scope, not this file's.
+import Page from "./Page.astro";
+
+const { title, description, lesson, lead } = Astro.props;
+---
+
+<Page title={title} description={description} current="/learn/">
+  <div class="tech">
+    <header class="tech-head">
+      <p class="crumbs"><a href="/learn/">Learn</a> / <a href={lesson.href}>{lesson.name}</a> / Technical details</p>
+      <h1>{title}</h1>
+      <p class="lead">{lead}</p>
+      <p class="tech-nav"><a class="tech-back" href={lesson.href}>← Back to the lesson</a></p>
+    </header>
+    <slot />
+  </div>
+</Page>
+
+<style is:global>
+  .tech .crumbs { margin: 0 0 0.6rem; font-family: var(--sans); font-size: 0.76rem; color: var(--muted); }
+  .tech .crumbs a { color: var(--muted); }
+  .tech-head h1 { margin: 0 0 0.8rem; }
+  .tech-head .lead { max-width: 62ch; }
+  .tech-nav { margin: 1.2rem 0 0; }
+  .tech-back, .tech-link {
+    display: inline-block; font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--ink);
+    background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px;
+    padding: 0.4rem 0.9rem; text-decoration: none;
+  }
+  .tech-back:hover, .tech-link:hover { background: rgba(79, 216, 192, 0.2); }
+  .tech .sec { margin-top: 3rem; }
+  .tech p, .tech li { font-family: var(--sans); font-size: 0.92rem; line-height: 1.65; color: var(--muted); max-width: 76ch; }
+  .tech p { margin: 0 0 1.1rem; }
+  .tech p b, .tech li b, .tech td b { color: var(--ink); font-weight: 600; }
+  .tech h2 { margin: 0 0 0.9rem; }
+  .tech h3 { font-family: var(--sans); font-size: 0.95rem; font-weight: 600; color: var(--ink); margin: 1.8rem 0 0.6rem; }
+  .tech ol, .tech ul { margin: 0 0 1.2rem; padding-left: 1.3rem; }
+  .tech li { margin: 0 0 0.45rem; }
+  .tech code { font-family: var(--mono); font-size: 0.86em; color: var(--ink); }
+
+  /* a model drawn as a chain of boxes; wraps on a narrow screen */
+  .tech .pipe { list-style: none; padding: 0; margin: 0.4rem 0 1.4rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; max-width: none; }
+  .tech .pipe li { position: relative; margin: 0; max-width: none; padding: 0.55rem 0.75rem; border: 1px solid var(--grid); border-radius: 6px; background: var(--panel); font-size: 0.8rem; line-height: 1.35; color: var(--muted); }
+  .tech .pipe li b { display: block; color: var(--ink); font-size: 0.84rem; }
+  .tech .pipe li i { display: block; font-style: normal; font-family: var(--mono); font-size: 0.74rem; color: var(--accent); }
+  .tech .pipe li:not(:last-child)::after { content: "→"; position: absolute; right: -1.15rem; top: 50%; transform: translateY(-50%); color: var(--faint); }
+  .tech .pipe li.learned { border-color: rgba(79, 216, 192, 0.55); }
+  .tech .pipe-key { font-size: 0.78rem; color: var(--faint); margin: -0.6rem 0 1.4rem; }
+  .tech .pipe-key i { display: inline-block; width: 0.8rem; height: 0.8rem; border: 1px solid rgba(79, 216, 192, 0.55); border-radius: 3px; vertical-align: -0.1rem; margin-right: 0.35rem; }
+
+  .tech .scroll { overflow-x: auto; margin: 0.4rem 0 1.4rem; }
+  .tech table.spec { border-collapse: collapse; font-family: var(--sans); font-size: 0.84rem; color: var(--muted); min-width: 34rem; width: 100%; max-width: 62rem; }
+  .tech table.spec th { text-align: left; font-weight: 600; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); padding: 0.45rem 0.9rem 0.45rem 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  .tech table.spec td { padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; line-height: 1.5; }
+  .tech table.spec td.n, .tech table.spec th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tech table.spec td.k { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .tech table.spec tr.sum td { color: var(--ink); font-weight: 600; border-bottom: 0; }
+  .tech table.spec td.mono { font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; }
+
+  .tech pre.eq { font-family: var(--mono); font-size: 0.8rem; line-height: 1.7; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1.1rem; margin: 0.4rem 0 1.4rem; overflow-x: auto; max-width: 62rem; }
+  .tech .src { font-size: 0.78rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+  .tech .fold-fig { margin: 0.6rem 0 1.4rem; max-width: 44rem; }
+  .tech .fold-fig svg { display: block; width: 100%; height: auto; }
+  .tech .fold-fig figcaption { font-family: var(--sans); font-size: 0.78rem; color: var(--muted); margin-top: 0.4rem; }
+  .tech .fold-fig text { font-family: var(--sans); font-size: 10px; fill: var(--muted); }
+</style>

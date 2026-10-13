@@ -34,6 +34,7 @@ const sh = Object.fromEntries(CHECK.shifted.map((s) => [s.pixels, s]));
       <p class="truth">Draw a digit on the pad. A small convolutional network, trained by others on
         60,000 handwritten digits, reads it live. Every square is one unit and glows with what it
         sees; the beams show the evidence for its answer, from your pen to the digit.</p>
+      <p class="tech-row"><a class="tech-link" href="/learn/cnn/technical/">Technical details: architecture and training →</a></p>
     </header>
     <div class="padbox">
       <div class="pad" id="padwrap">
@@ -174,8 +175,8 @@ const sh = Object.fromEntries(CHECK.shifted.map((s) => [s.pixels, s]));
         The network is "{MODEL.source.name}", published under the {MODEL.source.licence} licence
         and trained with {MODEL.source.trained_with} on {MODEL.source.trained_on}. Its weights are
         used unchanged: two convolutions of 5 × 5 filters (8, then 16), ReLU after each, largest-of-patch
-        shrinking by 2 and by 3, and one weighted sum to ten scores. The page runs them in about
-        200 lines of JavaScript, with no library.
+        shrinking by 2 and by 3, and one weighted sum to ten scores. The page runs them in plain
+        JavaScript, with no machine-learning library.
       </p>
       <p class="note">
         Checked ({CHECK.checked}): on the model's own sample, our ten scores differ from the ten its
@@ -185,6 +186,7 @@ const sh = Object.fromEntries(CHECK.shifted.map((s) => [s.pixels, s]));
         is {Math.round(M.images * 0.011)} wrong. The ten digits the page writes by itself are all read
         correctly ({CHECK.drawn_right} of 10), and a blank pad gets no firm answer ({Math.round(CHECK.blank.sure * 100)}%).
       </p>
+      <p class="note">Every layer, its weights and how the network was trained are on <a href="/learn/cnn/technical/">the technical page</a>.</p>
     </div>
   </section>
 
@@ -204,7 +206,7 @@ const sh = Object.fromEntries(CHECK.shifted.map((s) => [s.pixels, s]));
     height: clamp(640px, calc(100svh - 57px), 960px);
     background: #030608; border-bottom: 1px solid var(--rule); overflow: hidden;
   }
-  .stage { position: absolute; inset: 0 17rem 0 17.5rem; }
+  .stage { position: absolute; inset: 0; }
   .stage :global(.ds-canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .stage :global(.ds-labels) { position: absolute; inset: 0; pointer-events: none; overflow: hidden; font-family: var(--sans); }
   .stage :global(.ds-labels span) { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; }
@@ -281,6 +283,9 @@ const sh = Object.fromEntries(CHECK.shifted.map((s) => [s.pixels, s]));
   .cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
   .cases li span { color: var(--muted); font-size: 0.8rem; }
   .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+  .tech-row { margin: 0.7rem 0 0; }
+  .tech-link { display: inline-block; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.32rem 0.8rem; text-decoration: none; }
+  .tech-link:hover { background: rgba(79, 216, 192, 0.2); }
 </style>
 
 <script>
@@ -312,7 +317,14 @@ const sh = Object.fromEntries(CHECK.shifted.map((s) => [s.pixels, s]));
   // ── the 3D stage ──
   let scene = null, hover = null, probe = null;
   const stageEl = $("#stage");
-  const made = createScene(stageEl, { reducedMotion: reduced, onPick: (u) => { hover = u; showUnit(); } });
+  // on a wide screen the pad, the answer panel and the title lie over the stage: the network keeps clear of them
+  const wide = matchMedia("(min-width: 1001px)");
+  const insets = () => {
+    if (!wide.matches) return { l: 0, r: 0, t: 0, b: 0 };
+    const s = stageEl.getBoundingClientRect(), box = (q) => document.querySelector(q).getBoundingClientRect();
+    return { l: box(".padbox").right - s.left, r: s.right - box(".read").left, t: (box(".title").bottom - s.top) * 0.5, b: 0 };
+  };
+  const made = createScene(stageEl, { reducedMotion: reduced, insets, onPick: (u) => { hover = u; showUnit(); } });
   if (made.failed) { $("#nogl").hidden = false; } else scene = made;
 
   const bars = $("#bars");

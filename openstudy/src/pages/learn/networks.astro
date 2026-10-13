@@ -32,6 +32,7 @@ const worst = Math.max(...Object.values(G).map((g) => g.worst_relative_error));
         <p class="truth">A neural network training in your browser, right now, on points you can see.
           Every small square is one neuron, showing what it has learned to notice. Point at one to
           see it large.</p>
+        <p class="tech-row"><a class="tech-link" href="/learn/networks/technical/">Technical details: architecture and training →</a></p>
       </header>
       <div class="work">
         <div class="plotbox" id="plotbox">
@@ -346,10 +347,11 @@ const worst = Math.max(...Object.values(G).map((g) => g.worst_relative_error));
       <p class="note">
         Checked ({CHECK.checked}): every gradient the code computes agrees with a numerical
         estimate of the same slope to within a relative {worst.toExponential(0).replace("e-", " × 10^-")},
-        for each activation; and the lab's first network, trained for {T.epochs} rounds on the circle
+        for each activation; and a network with two hidden layers of {T.layers[0]} neurons, trained for {T.epochs} rounds on the circle
         with {Math.round(T.noise * 100)}% of points wrongly coloured, gets {Math.round(T.test_acc * 100)}% of
         unseen points right, where {Math.round((1 - T.noise) * 100)}% is the best possible.
       </p>
+      <p class="note">The equations, the starting weights and every setting are on <a href="/learn/networks/technical/">the technical page</a>.</p>
     </div>
   </section>
 
@@ -491,6 +493,9 @@ const worst = Math.max(...Object.values(G).map((g) => g.worst_relative_error));
   .cases li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--rule); }
   .cases li span { color: var(--muted); font-size: 0.8rem; }
   .src { font-family: var(--sans); font-size: 0.74rem; color: var(--muted); max-width: 90ch; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+  .tech-row { margin: 0.7rem 0 0; }
+  .tech-link { display: inline-block; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; color: var(--ink); background: rgba(79, 216, 192, 0.12); border: 1px solid rgba(79, 216, 192, 0.5); border-radius: 8px; padding: 0.32rem 0.8rem; text-decoration: none; }
+  .tech-link:hover { background: rgba(79, 216, 192, 0.2); }
 </style>
 
 <script>
