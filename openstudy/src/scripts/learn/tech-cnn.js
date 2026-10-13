@@ -198,9 +198,9 @@ export function mountLayerWalk(fig) {
   compute();
   const refreshAll = () => { compute(); a1all = 1e-9; for (const v of A.p1) a1all = Math.max(a1all, v); w.refresh(); w.player.restart(); };
   const w = walk(fig, [
-    { key: "conv1", name: "1 Filter", ...conv(false) }, { key: "relu1", name: "2 ReLU", ...relu(false) }, { key: "pool1", name: "3 Shrink", ...pool(false) },
-    { key: "conv2", name: "4 Filter again", ...conv(true) }, { key: "relu2", name: "5 ReLU", ...relu(true) }, { key: "pool2", name: "6 Shrink", ...pool(true) },
-    { key: "scores", name: "7 Scores", ...scores }, { key: "shares", name: "8 Shares", ...shares },
+    { key: "conv1", name: "1. Filter", ...conv(false) }, { key: "relu1", name: "2. ReLU", ...relu(false) }, { key: "pool1", name: "3. Shrink", ...pool(false) },
+    { key: "conv2", name: "4. Filter again", ...conv(true) }, { key: "relu2", name: "5. ReLU", ...relu(true) }, { key: "pool2", name: "6. Shrink", ...pool(true) },
+    { key: "scores", name: "7. Scores", ...scores }, { key: "shares", name: "8. Shares", ...shares },
   ], {
     label: "One digit taken through the network, a layer at a time",
     segs: [

@@ -108,7 +108,7 @@ export function mountStepWalk(fig) {
   const colour = (y) => (y > 0.5 ? "orange" : "blue");
 
   const stages = [
-    { key: "forward", name: "1 Forward", frames: fwd.length, fps: 1.15, hold: 900, onRestart: fresh,
+    { key: "forward", name: "1. Forward", frames: fwd.length, fps: 1.15, hold: 900, onRestart: fresh,
       draw(ctx, W, H, pos) { const k = Math.min(fwd.length - 1, Math.floor(pos)); drawSide(ctx, W, H, drawNet(ctx, W, H, { mode: "forward", seenF: pos >= fwd.length ? fwd.length : k + 1, cur: pos >= fwd.length ? null : fwd[k] })); },
       read(pos) {
         if (pos >= fwd.length) return `<b>Forward, done.</b> For this ${colour(snap.y)} point the network says the chance of orange is <b>${f2(snap.p)}</b>.`;
@@ -117,11 +117,11 @@ export function mountStepWalk(fig) {
         return `<b>Forward, ${where(l, j)}.</b> Each input times its weight, plus the bias: ${terms} + ${f2(snap.b[l - 1][j])} = <b>${f2(snap.z[l][j])}</b>. ` +
           (l === L ? `The sigmoid turns it into a chance: <b>${f2(snap.a[l][j])}</b>.` : `Then ${act}: <b>${f2(snap.a[l][j])}</b>.`);
       } },
-    { key: "loss", name: "2 Loss", frames: 1, fps: 0.4, hold: 1200, onRestart: fresh,
+    { key: "loss", name: "2. Loss", frames: 1, fps: 0.4, hold: 1200, onRestart: fresh,
       draw(ctx, W, H) { drawSide(ctx, W, H, drawNet(ctx, W, H, { mode: "forward", cur: [L, 0] })); },
       read: () => `<b>Loss.</b> The point is ${colour(snap.y)}, so the right answer is ${snap.y}. The network said ${f2(snap.p)}. ` +
         `Its loss is −log ${f2(snap.y > 0.5 ? snap.p : 1 - snap.p)} = <b>${(-Math.log(Math.max(1e-12, snap.y > 0.5 ? snap.p : 1 - snap.p))).toFixed(3)}</b>. Over the batch of ${cfg.batch} points, the mean loss is ${snap.loss0.toFixed(3)}.` },
-    { key: "backward", name: "3 Backward", frames: bwd.length, fps: 1.15, hold: 900, onRestart: fresh,
+    { key: "backward", name: "3. Backward", frames: bwd.length, fps: 1.15, hold: 900, onRestart: fresh,
       draw(ctx, W, H, pos) { const k = Math.min(bwd.length - 1, Math.floor(pos)); drawSide(ctx, W, H, drawNet(ctx, W, H, { mode: "backward", seenB: pos >= bwd.length ? bwd.length : k + 1, cur: pos >= bwd.length ? null : bwd[k] })); },
       read(pos) {
         if (pos >= bwd.length) return `<b>Backward, done.</b> Every neuron now has its share of the blame (in amber). A weight's gradient is the blame of the neuron it feeds times the value it carried.`;
@@ -131,7 +131,7 @@ export function mountStepWalk(fig) {
         const terms = Array.from({ length: nOut }, (_, o) => `${f2(snap.W[l][o * sizes[l] + j])} × ${f2(snap.d[l + 1][o])}`).join(" + ");
         return `<b>Backward, ${where(l, j)}.</b> The blame coming back through its outgoing weights is ${terms}. Times the slope of ${act} at this neuron, ${f2(slope)}, that gives <b>${f2(snap.d[l][j])}</b>.`;
       } },
-    { key: "update", name: "4 Update", frames: 2, fps: 0.7, hold: 1600, then: "forward", onRestart() { fresh(); apply(); },
+    { key: "update", name: "4. Update", frames: 2, fps: 0.7, hold: 1600, then: "forward", onRestart() { fresh(); apply(); },
       draw(ctx, W, H) { drawSide(ctx, W, H, drawNet(ctx, W, H, { mode: "forward", flash: true })); },
       read: () => `<b>Update.</b> The same two passes are done for all ${cfg.batch} points of the batch and the gradients averaged. Every weight then moves against its gradient by the learning rate, ${cfg.lr}. ` +
         `The largest move was <b>${snap.maxD.toFixed(4)}</b> (brightest line). The batch's loss went from ${snap.loss0.toFixed(4)} to <b>${snap.loss1.toFixed(4)}</b>. Step ${steps} done; the next batch follows.` },
