@@ -25,6 +25,11 @@ import { CASES, word, Word } from "../data/cases.js";
 const blob = (f) => `${S.blob}/${f}`;
 const n = (x) => x.toLocaleString("en-US");
 const LEARNED = S.learned ?? [];
+// Seventy-odd sources read better in the five kinds ops/stack files them under than as one list, and the heading
+// counts shapes (the part of `kind` before " · ": raster, tables, vector, ...) rather than claiming every source
+// arrives in a shape of its own, which stopped being true once the list outgrew sixteen.
+const SHAPES = new Set(S.sources.map((s) => s.kind.split(" · ")[0])).size;
+const GROUPS = [...new Set(S.sources.map((s) => s.group))].map((g) => ({ g, rows: S.sources.filter((s) => s.group === g) }));
 
 // what each package is for, in this repository specifically
 const BLURB = {
@@ -118,14 +123,15 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
   <section class="sec wide" id="data">
     <div class="rail">Data<span>where it comes from</span></div>
     <div class="col wide">
-      <h2>{Word(S.sources.length)} sources, {word(S.sources.length)} different shapes</h2>
+      <h2>{Word(S.sources.length)} sources, {word(SHAPES)} different shapes</h2>
       <p class="note">
         This is most of the work and the least visible part of it. Black Marble arrives as
         HDF5 on an authenticated NASA endpoint; ERA5 arrives through a request queue that
-        can take hours; Sentinel-1 arrives as compressed GRD scenes that have to be found
-        by STAC query, orbit-corrected and reduced to per-cell time series before a model
-        sees anything. The counts below are cases whose <em>pipeline code</em> reads the
-        source, not cases that cite it.
+        can take hours; Sentinel-1 arrives as terrain-corrected radar scenes that have to be
+        found by STAC query and reduced to per-cell time series before a model sees anything.
+        The counts below are cases whose <em>pipeline code</em> reads the source, not cases
+        that cite it: a source named only in a comment, a reference list or a figure quoted
+        from someone's report is not counted.
       </p>
       <div class="tw">
         {/* Two columns changed here after a reader asked two fair questions.
@@ -141,16 +147,19 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
             <th>Source</th><th>What it gives</th><th>Structure</th>
             <th class="num">Cases using it</th>
           </tr></thead>
-          <tbody>
-            {S.sources.map((s) => (
-              <tr>
-                <td><b>{s.name}</b></td>
-                <td>{s.what}</td>
-                <td class="kind">{s.kind}</td>
-                <td class="num dim">{s.n_cases}</td>
-              </tr>
-            ))}
-          </tbody>
+          {GROUPS.map(({ g, rows }) => (
+            <tbody>
+              <tr class="grp"><th colspan="4">{g} <span>{rows.length}</span></th></tr>
+              {rows.map((s) => (
+                <tr>
+                  <td><b>{s.name}</b></td>
+                  <td>{s.what}</td>
+                  <td class="kind">{s.kind}</td>
+                  <td class="num dim">{s.n_cases}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       </div>
       <div class="callout">
@@ -410,6 +419,10 @@ const pySpec = S.python.filter((p) => p.n_cases === 1);
     font-size: 0.72rem; line-height: 1.45; color: var(--muted); }
 
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.grp th { padding-top: 1.4rem; font-family: var(--sans); font-size: 0.7rem; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); text-align: left; }
+  tr.grp th span { margin-left: 0.4rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  tbody:first-of-type tr.grp th { padding-top: 0.6rem; }
   td.mono { font-family: var(--mono); font-size: 0.8rem; }
   td.dim { color: var(--muted); }
 
