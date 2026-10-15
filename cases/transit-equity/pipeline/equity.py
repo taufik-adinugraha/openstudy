@@ -162,6 +162,14 @@ def main() -> None:
             "median_access_delta": round(A["median_jobs_share"] - W["median_jobs_share"], 6),
             "mean_access_delta": round(A["mean_jobs_share"] - W["mean_jobs_share"], 6),
             "note": "the whole public-transport system against walking alone."}
+    if "no_rail" in out["scenarios"] and "walk" in out["scenarios"]:
+        N, W = out["scenarios"]["no_rail"], out["scenarios"]["walk"]
+        out["bus_contribution"] = {
+            "gini_delta": None if N["gini"] is None or W["gini"] is None else round(N["gini"] - W["gini"], 4),
+            "median_access_delta": round(N["median_jobs_share"] - W["median_jobs_share"], 6),
+            "mean_access_delta": round(N["mean_jobs_share"] - W["mean_jobs_share"], 6),
+            "note": "what the buses and minibuses (TransJakarta, Mikrotrans, Bogor angkot) add to walking alone, "
+                    "before the trains."}
 
     # The hour is a choice, so publish what the other choices give. A cumulative-opportunity
     # measure is only as stable as its cutoff, and here it is not stable at all: inequality
@@ -195,10 +203,11 @@ def main() -> None:
     inc_df["dki"] = inc_df.adm1_name.str.contains("Jakarta", case=False, na=False)
     tot_pop = float(inc_df["pop"].sum())
     incidence = {"dki_pop_share": round(float(inc_df.loc[inc_df.dki, "pop"].sum() / tot_pop), 4)}
-    for layer, base in (("rail", "no_rail"), ("transit", "walk")):
-        if base not in inc_df.columns or "all" not in inc_df.columns:
+    # rail: the trains on top of buses; bus: buses and minibuses on top of walking; transit: the whole system
+    for layer, top, base in (("rail", "all", "no_rail"), ("bus", "no_rail", "walk"), ("transit", "all", "walk")):
+        if base not in inc_df.columns or top not in inc_df.columns:
             continue
-        d = inc_df["all"] - inc_df[base]
+        d = inc_df[top] - inc_df[base]
         gain = d * inc_df["pop"]
         tot = float(gain.sum())
         srt = inc_df.assign(g=gain, d=d).sort_values("d")

@@ -14,9 +14,10 @@
 //
 // View 2 is the one worth clicking. The rail network is the visible, expensive,
 // politically legible part of the system, and switching to it turns almost the whole
-// region matte: it changes nothing for 1,219 of 1,511 places. The bus and minibus
-// layer, which nobody photographs, moves the spread of access nearly twenty times
-// further. A paragraph saying that is easy to skip; a map that goes dark is not.
+// region matte: it changes nothing for 1,219 of 1,511 places. A paragraph saying that
+// is easy to skip; a map that goes dark is not. Neither layer evens access out: the
+// buses and the trains both raise the spread, the buses far more, because both add
+// most inside DKI, where access was already best.
 //
 // Every figure is imported from pipeline/plain_extract.py, which reads the same
 // records the technical pages read. Geometry is projected here, at build time, from
@@ -265,6 +266,11 @@ const SEG: Record<string, { c: string; t: string }> = {
   bus: { c: MODE.brt, t: "what buses and minibuses add" },
   rail: { c: MODE.krl, t: "what the trains add" },
 };
+// The first bar from which the buses add more than the trains in every bar to its right.
+// The second bar is a sliver, and what little there is of it is mostly rail.
+const BUS_FROM = CH.bars.findIndex((_: any, i: number) => CH.bars.slice(i).every((x: any) => x.bus > x.rail)) + 1;
+const ORD = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+if (!ORD[BUS_FROM]) throw new Error(`plain.astro: the buses never outweigh the trains from bar ${BUS_FROM} on`);
 
 const QT = P.quintiles as any[];
 const KAB = (P.kabupaten as any[]).slice().sort((a, b) => b.median - a.median);
@@ -670,10 +676,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           {" "}{F.mikrotrans_routes} Mikrotrans routes, {F.angkot_routes} Bogor angkot
           routes, {n(F.total_stops)} stops between them, of which {n(F.frequent_stops)}
           {" "}see a scheduled bus at least every {F.headway_max_min} minutes at peak —
-          does something quite different. It raises the average share reachable by
-          {" "}{f4(F.transit_mean_delta)} against {f4(F.rail_mean_delta)} for rail, and
-          the top tenth captures {pc(F.transit_top_decile)} of that rather than
-          {" "}{pc(F.rail_top_decile)}.
+          adds more, and to more people. It improves access for
+          {" "}<b>{n(F.units_gaining_bus)}</b> neighbourhoods against {F.units_gaining_rail}
+          {" "}for rail. It raises the average share reachable by {f4(F.bus_mean_delta)},
+          against {f4(F.rail_mean_delta)} for rail, and the top tenth captures
+          {" "}{pc(F.bus_top_decile)} of its gain rather than {pc(F.rail_top_decile)}.
+          But it lands in the same place: <b>{pc(F.bus_dki_share)}</b> of what the buses
+          add falls inside DKI Jakarta.
         </p>
 
         <figure class="chart">
@@ -701,9 +710,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             </span>
             The leftmost bar is not missing — it is that short. For the tenth of the
             region with the worst walking access, the whole public transport system
-            delivers so little that it does not register at this scale. And in every bar
-            that does register, the orange segment, not the blue one, is what makes the
-            difference.
+            delivers so little that it does not register at this scale. And from the
+            {" "}{ORD[BUS_FROM]} bar on, the orange segment, not the blue one, is what
+            makes the difference.
           </figcaption>
         </figure>
 
@@ -711,10 +720,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           Summarised in the single number that describes how unevenly access is spread
           across the region — 0 would mean every neighbourhood reaches the same amount,
           1 would mean one neighbourhood reaches all of it — walking alone gives
-          {" "}{f4(F.spread_walk)}. Adding the buses and minibuses moves it by
-          {" "}<b>{f4(F.transit_spread_delta)}</b>. Adding the trains on top of that
-          moves it by <b>{f4(F.rail_spread_delta)}</b>. The unglamorous half of the
-          system is doing nearly all of the work.
+          {" "}{f4(F.spread_walk)}. Adding the buses and minibuses raises it by
+          {" "}<b>{f4(F.bus_spread_delta)}</b>, to {f4(F.spread_no_rail)}. Adding the
+          trains on top raises it by <b>{f4(F.rail_spread_delta)}</b>, to
+          {" "}{f4(F.spread_all)}. Both layers leave access less even than they found it,
+          because both add most inside DKI, where access was already best. Nearly all of
+          the rise comes with the buses, which add about
+          {" "}{Math.round(F.bus_mean_delta / F.rail_mean_delta)} times as much as the
+          trains.
         </p>
         <div class="callout">
           <p>
@@ -937,16 +950,16 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <p>Three things follow, and the first surprises most people.</p>
         <ol class="acts">
           <li>
-            <b>Buses do the distributional work, and it is not close.</b> Adding the bus
-            network moves the spread of access by {f3(P.fig.transit_spread_delta)};
-            adding rail moves it by {f3(P.fig.rail_spread_delta)} — roughly
-            {" "}{Math.round(P.fig.transit_spread_delta / P.fig.rail_spread_delta)} times
-            less. Rail's gains land {pc(P.fig.rail_top_decile, 0)} in the top decile of
-            areas against {pc(P.fig.transit_top_decile, 0)} for buses, and buses improve
-            {" "}{n(P.fig.units_gaining_bus)} areas against
-            {" "}{n(P.fig.units_gaining_rail)}. That does not make rail wrong — it makes
-            it a different instrument, bought for capacity rather than for equity — and a
-            programme justified on fairness should say which one it is buying.
+            <b>As scheduled today, public transport makes access less even, not
+            more.</b> On foot alone the spread of access is {f3(P.fig.spread_walk)}. The
+            buses raise it to {f3(P.fig.spread_no_rail)}, and the trains to
+            {" "}{f3(P.fig.spread_all)}. Buses improve more places than rail,
+            {" "}{n(P.fig.units_gaining_bus)} against {n(P.fig.units_gaining_rail)}, and
+            share their gain more widely: the tenth who gain most take
+            {" "}{pc(P.fig.bus_top_decile, 0)} of it, against {pc(P.fig.rail_top_decile, 0)}
+            {" "}for rail. But {pc(P.fig.bus_dki_share, 0)} of what the buses add still lands
+            inside DKI. A programme justified on fairness should say where its new access
+            will land, and show that the spread goes down.
           </li>
           <li>
             <b>Count the people reached, not the kilometres built.</b> The median

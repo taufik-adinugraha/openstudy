@@ -501,7 +501,14 @@ def main() -> int:
         "spread_walk": inc["scenarios"]["walk"]["gini"],
         "units_gaining_rail": sum(1 for b in bands["r" + CUT] if b > 0),
         "units_gaining_rail_30": sum(1 for b in bands["r30"] if b > 0),
-        "units_gaining_bus": sum(1 for u in units if u[10] > 0),
+        # u[12] is what the bus layer adds (no-rail minus walking); u[10] is km2 reached by everything,
+        # which once stood here and counted the neighbourhoods reaching anything at all
+        "units_gaining_bus": sum(1 for u in units if u[12] > 0),
+        "bus_spread_delta": eq["bus_contribution"]["gini_delta"],
+        # the review computes rail and the whole system only; the bus layer on its own is in equity.json
+        "bus_mean_delta": eq["incidence"]["bus"]["mean_delta"],
+        "bus_dki_share": eq["incidence"]["bus"]["dki_share_of_gain"],
+        "bus_top_decile": eq["incidence"]["bus"]["top_decile_share_of_gain"],
         # poverty
         "poverty_rho": G["spearman_rho"],
         "poverty_kecamatan": G["kecamatan_matched"],
