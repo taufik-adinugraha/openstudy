@@ -27,6 +27,7 @@ import json
 import pathlib
 import ast
 import re
+import subprocess
 import sys
 import io
 import tokenize
@@ -237,13 +238,33 @@ def published_dirs() -> set[str]:
     return _PUBLISHED
 
 
+_TRACKED: set[str] | None = None
+
+
+def tracked() -> set[str]:
+    """The files git tracks. Only these are the repository: a working tree also holds untracked work (the laptop's
+    video scripts, drafts in docs/), which the server never has, so counting it made the laptop and the server
+    disagree by some thirty files and `ops/stack check` fail on whichever machine had not written the JSON."""
+    global _TRACKED
+    if _TRACKED is None:
+        try:
+            out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True).stdout
+            _TRACKED = {p for p in out.decode().split("\0") if p}
+        except (OSError, subprocess.CalledProcessError):
+            _TRACKED = set()
+    return _TRACKED
+
+
 def walk(pattern: str):
     # Sorted, because callers take "a source file" for a package and glob order is not
     # guaranteed to match across filesystems. Unsorted, `ops/stack check` could fail on
     # a different machine purely because SHAP was attributed to a different one of the
     # two files that import it.
+    known = tracked()
     for p in sorted(ROOT.glob(pattern)):
         if SKIP_DIRS & set(p.parts):
+            continue
+        if known and str(p.relative_to(ROOT)) not in known:
             continue
         if UNPUBLISHED_CASES & set(p.parts):
             continue
