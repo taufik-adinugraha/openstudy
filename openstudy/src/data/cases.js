@@ -100,7 +100,7 @@ export const CASES = [
     question: "Can a satellite tell you which districts are poor?",
     audience: "If you decide where aid goes",
     answer: "Between provinces, yes. Within one, no — and the usual way of checking "
-      + "such a map makes it look nearly twice as accurate as it is.",
+      + "such a map makes it look much more accurate than it is.",
     methods: "/poverty/article/",
     // Whether this could run in daily operations, and what stops it. Stated once,
     // because a judgement written into ten templates drifts.
