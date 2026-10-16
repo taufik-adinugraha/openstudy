@@ -22,7 +22,6 @@ import AR from "../data/article.json";
 import H from "../data/hero.json";
 import PS from "../data/province_shapes.json";
 import CX from "../data/context.json";
-import LY from "../data/layers.json";
 import Pill from "../components/Pill.astro";
 import NO2Hero from "../components/NO2Hero.astro";
 import ProvinceMap from "../components/ProvinceMap.astro";
@@ -181,12 +180,10 @@ const QS = [["coal-car", "Does an electric car run on coal?"], ["q-mix", "What d
   ["q-nuclear", "What about nuclear?"], ["q-neighbours", "How does Indonesia compare with its neighbours?"],
   ["readiness", "Do “readiness” scores show where clean energy will come?"]];
 // the ten kinds of power plant in ESDM's books, summed over the provinces; gas made from coal is counted with coal
-const MIXMW = {};
-for (const r of LY.capacity) if (r.owner === "all") MIXMW[`${r.edition}:${r.plant_type}`] = (MIXMW[`${r.edition}:${r.plant_type}`] ?? 0) + (r.mw ?? 0);
-const mixOf = (y, ts) => ts.reduce((t, k) => t + (MIXMW[`${y}:${k}`] ?? 0), 0);
+const mixOf = (y, ts) => ts.reduce((t, k) => t + (CX.mix.mw[String(y)]?.[k] ?? 0), 0);
 const KINDS = [["Coal", ["coal", "gasified_coal"], "k-B"], ["Gas", ["gas"], "k-G"], ["Hydro", ["hydro"], "k-A"], ["Diesel", ["diesel"], "k-X"],
   ["Bioenergy", ["bio"], "k-A"], ["Geothermal", ["geothermal"], "k-A"], ["Solar", ["solar"], "k-A"], ["Wind", ["wind"], "k-A"], ["Other", ["other"], "k-X"]];
-const TOT = KINDS.reduce((t, k) => t + mixOf(YC, k[1]), 0);
+const TOT = CX.mix.total[String(YC)];
 const mixRows = KINDS.map(([label, ts, cls]) => ({ label, v: mixOf(YC, ts), cls, lab: `${int(mixOf(YC, ts))} MW`,
   tip: `${label}\n${Y0}: ${int(mixOf(Y0, ts))} MW, ${YC}: ${int(mixOf(YC, ts))} MW\n${pc(mixOf(YC, ts) / TOT, 1)} of all power plants in ${YC}` }));
 const mixAria = `Power plant capacity by kind in ${YC}, in megawatts, from the energy ministry's books`;

@@ -199,6 +199,19 @@ def readiness() -> dict:
             "villages_median": ren["median"], "regencies_none": ren["share_zero"], "regencies_n": ren["n"], "source": "readiness"}
 
 
+def mix() -> dict:
+    """Capacity by kind of power plant in ESDM's two books, summed over the provinces' rows (owner 'all'), so the page
+    prints totals a record holds rather than sums it made itself."""
+    cap = json.loads((OUT.parent / "layers.json").read_text())["capacity"]
+    mw = {}
+    for r in cap:
+        if r["owner"] == "all":
+            e = mw.setdefault(str(r["edition"]), {})
+            e[r["plant_type"]] = e.get(r["plant_type"], 0) + (r["mw"] or 0)
+    mw = {y: {k: round(v, 1) for k, v in e.items()} for y, e in mw.items()}
+    return {"mw": mw, "total": {y: round(sum(e.values()), 1) for y, e in mw.items()}, "source": "esdm-stat"}
+
+
 def grid_coal() -> dict:
     """Coal's share of Indonesia's electricity, from the study's own record of Ember's figures (article.json), so the
     page and the article print the same number."""
@@ -233,6 +246,7 @@ def main() -> None:
         "icct": ICCT,
         "stainless": STAINLESS,
         "grid": grid_coal(),
+        "mix": mix(),
         "ruptl": RUPTL,
         "rooftop": ROOFTOP,
         "oversupply": OVERSUPPLY,
