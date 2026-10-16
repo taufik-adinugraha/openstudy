@@ -31,6 +31,26 @@ run_frame() {   # $1 site $2 track $3 block(1)/try(0); returns 0 done, 1 failed,
   nice -n 10 $PY -W ignore coverage.py > ../data/coverage.log 2>&1 || echo "coverage refresh failed"
   return 0
 }
+# A named list of frames, run in that order and blocking on disk, then exit (the Java north-coast study,
+# 2026-10-16): run_licsar_serial.sh "jakarta 47D" "semarang_demak 76D" ...  With WAIT_FOR=<file>, start only
+# once that file exists and no film render is running (the VM renders films too); with LAYERS=<sites>, build
+# those sites' static layers first (phase-2 sites have none yet).
+if [ "$#" -gt 0 ]; then
+  FR=("$@")
+  if [ -n "${WAIT_FOR:-}" ]; then
+    echo "$(date -u +%FT%TZ) waiting for $WAIT_FOR and the end of any film render"
+    while [ ! -e "$WAIT_FOR" ] || pgrep -f "[h]yperframes render" > /dev/null; do sleep 120; done
+  fi
+  if [ -n "${LAYERS:-}" ]; then
+    echo "$(date -u +%FT%TZ) static layers for $LAYERS"
+    nice -n 10 $PY -W ignore static_layers.py --sites "$LAYERS" natural_earth ghsl io_lulc gedtm30 worldpop osm_industrial open_buildings >> ../data/static_layers_amended.log 2>&1 || echo "static layers failed for $LAYERS"
+  fi
+  for s in "${FR[@]}"; do
+    set -- $s; run_frame "$1" "$2" 1 || { echo "$(date -u +%FT%TZ) named frames stopped: $1 $2 failed"; exit 1; }
+  done
+  echo "$(date -u +%FT%TZ) named frames finished: ${FR[*]}"
+  exit 0
+fi
 pending=("${P1[@]}")
 while [ ${#pending[@]} -gt 0 ]; do
   next=()
