@@ -81,6 +81,10 @@ SOURCES = [
      "url": "https://ourworldindata.org/electricity-mix", "what": "Each neighbour's electricity by source", "terms": "CC BY 4.0"},
     {"id": "readiness", "name": "openstudy.id, Ready for the Energy Transition? (the readiness study this case carries), technical article",
      "url": "/readiness/article/", "what": "Readiness scores for 501 regencies, and villages using renewable energy in 2025", "terms": "Ours"},
+    {"id": "nasa-no2", "name": "NASA Goddard, OMI tropospheric NO2: frequently asked questions",
+     "url": "https://so2.gsfc.nasa.gov/tropno2/FAQs.htm", "what": "Where nitrogen oxides come from", "terms": "US government publication; cited"},
+    {"id": "noaa-no2", "name": "NOAA Science On a Sphere, Nitrogen Dioxide (dataset page)",
+     "url": "https://sos.noaa.gov/catalog/datasets/32/", "what": "Why NO2 stays close to where it is made", "terms": "US government publication; cited"},
     {"id": "epa-no2", "name": "US Environmental Protection Agency, Basic information about NO2",
      "url": "https://www.epa.gov/no2-pollution/basic-information-about-no2",
      "what": "What breathing NO2 does to people", "terms": "US government publication; cited"},
@@ -146,6 +150,14 @@ NEIGHBOURS = {"IDN": "Indonesia", "MYS": "Malaysia", "VNM": "Vietnam", "THA": "T
 OWID = "https://ourworldindata.org/grapher/{chart}.csv?v=1&csvType=full&useColumnShortNames=true&country=" + "~".join(NEIGHBOURS)
 CHARTS = {"coal": "share-electricity-coal", "solar": "share-electricity-solar", "wind": "share-electricity-wind",
           "clean": "share-electricity-low-carbon"}
+
+# Where NO2 comes from and why a satellite map of it points at its sources, in the words of the EPA, NASA and NOAA.
+NO2_WHAT = {"quote": ["NO2 primarily gets in the air from the burning of fuel. NO2 forms from emissions from cars, trucks and buses, "
+                      "power plants, and off-road equipment.",
+                      "Nitrogen oxides (NOx = NO + NO2) are produced during combustion processes (e.g., from vehicles, power plants, and factories).",
+                      "NO2 is a pollutant with a relatively short atmospheric lifetime, so it does not get transported far from its source. "
+                      "Thus, these satellite images provide a direct indication of where NO2 sources are located."],
+            "sources": ["epa-no2", "nasa-no2", "noaa-no2"]}
 
 # What NO2 does to people who breathe it, in the EPA's words.
 NO2_HEALTH = {"source": "epa-no2", "quote": [
@@ -253,6 +265,7 @@ def main() -> None:
         "nuclear": NUCLEAR,
         "neighbours": neighbours(),
         "readiness": readiness(),
+        "no2_what": NO2_WHAT,
         "no2_health": NO2_HEALTH,
         "sources": SOURCES,
     }

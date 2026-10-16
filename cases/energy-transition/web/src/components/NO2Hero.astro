@@ -80,7 +80,8 @@ const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${wor
   )}
   {still ? (
     <figcaption id="no2-cap-still" class="caption">
-      <b>NO2 in the air over Indonesia, the average of the {word(H.window)} months to {mlabel(H.last)}.</b>
+      <b>Nitrogen dioxide (NO2) in the air over Indonesia, the average of the {word(H.window)} months to {mlabel(H.last)}.</b>
+      {" "}It comes from burning fuel: power plants, smelters and traffic.
       {sameTop ? <>{" "}{topPark.short}, a nickel park in {topPark.province_name}, now shows in the brightest colour, like {sur.short}{surBiggest ? ", the largest coal complex in the study's list" : ""}. In {y0} its average was {int(topPark.value_base)}; now it is {int(topPark.value_last)}.{otherPark ? <>{" "}{otherPark.short} in {otherPark.province_name} rose from {int(otherPark.value_base)} to {int(otherPark.value_last)}.</> : ""}</>
         : risers.length > 0 && <>{" "}The {word(H.window)}-month average rose over {join(risers.map(moved))}.</>}
       {" "}The figures are in {UNIT}, the number of NO2 molecules above each square centimetre of ground. Under {lows[1]}
@@ -89,7 +90,8 @@ const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${wor
     </figcaption>
   ) : (
     <figcaption id="no2-cap" class="caption">
-      <b>NO2 in the air over Indonesia, {mlabel(H.first)} to {mlabel(H.last)}.</b>
+      <b>Nitrogen dioxide (NO2) in the air over Indonesia, {mlabel(H.first)} to {mlabel(H.last)}.</b>
+      {" "}It comes from burning fuel, in power plants, smelters and traffic, and it does not last long in the air, so it stays near where it is made.
       {risers.length > 0 && <>{" "}Press play and watch {join(risers.map((r) => r.short))}: the {word(H.window)}-month average rose over {join(risers.map(moved))}, as the parks and their coal plants grew.{topNote}</>}
       {" "}Each frame is the average of the {word(H.window)} months ending that month, so clouds and seasons do not flicker.
       The colours show how much nitrogen dioxide sits over each place, in {UNIT} (NO2 molecules above each square

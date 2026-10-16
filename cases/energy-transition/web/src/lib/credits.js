@@ -9,7 +9,7 @@ export const SHORT = {
   geoboundaries: "geoBoundaries", crea: "CREA", celios: "CELIOS", suralaya: "Reuters, via Malay Mail",
   // context.json's sources: facts from outside the study, beside its measurements on the plain page
   "crea-nickel": "CREA", "ev-sales": "Gaikindo, via KatadataOTO", "byd-blade": "CnEVPost", "wuling-lfp": "detikOto",
-  lfp: "Climate Home News, citing the IEA", "epa-no2": "US EPA", icct: "ICCT", "smm-stainless": "SMM",
+  lfp: "Climate Home News, citing the IEA", "epa-no2": "US EPA", "nasa-no2": "NASA", "noaa-no2": "NOAA", icct: "ICCT", "smm-stainless": "SMM",
   ruptl: "Enerdata", rooftop: "Kontan, quoting ESDM", "rooftop-quota": "Kompas", "rooftop-queue": "CNBC Indonesia",
   "permen-2-2024": "Investortrust", oversupply: "Indonesia Business Post", energywatch: "Kontan, quoting Energy Watch",
   "nuclear-first": "Antara", "nuclear-2060": "CNBC Indonesia", thorcon: "Indonesia Business Post",

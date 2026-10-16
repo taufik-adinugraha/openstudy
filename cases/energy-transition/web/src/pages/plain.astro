@@ -86,7 +86,7 @@ const BAN = ruleFig(S.policy_context?.text, /^Since (\w+ \d{4})/);
 // the opening, and the first-minute box
 const STANDFIRST = `Indonesia's nickel push was aimed at electric cars. In ${NI.year}, ${NI.stainless_pct > 50 ? "most of the nickel" : `${NI.stainless_pct}% of the nickel`} went into stainless steel instead, and ${halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia had no nickel in their batteries. Meanwhile the smelters run on coal: from ${Y0} to ${YC}, companies built ${int(CAPN)} MW of coal power for their own use in the ${word(NICKEL.size)} provinces where nickel is smelted, ${xTimes(capVsClean)} all the clean power Indonesia added.`;
 const GL_WHAT = `The story of Indonesia's new power plants from ${Y0} to ${YC}, coal and clean, from the energy ministry's own statistics, and of the air over the biggest sites, measured from space. Then your province: what it built, and how many of its homes have electricity.`;
-const GL_WHY = `${cap(halfish(N.coal_share))} of Indonesia's power plant capacity is still coal (${pc(N.coal_share)} in ${YC}). The new coal by the nickel smelters puts more NO2 into the air, a gas that irritates the airways. And if you are choosing an electric car, its battery may hold no nickel at all.`;
+const GL_WHY = `${cap(halfish(N.coal_share))} of Indonesia's power plant capacity is still coal (${pc(N.coal_share)} in ${YC}). The new coal by the nickel smelters puts more nitrogen dioxide (NO2) into the air, a gas from burning fuel that irritates the airways. And if you are choosing an electric car, its battery may hold no nickel at all.`;
 const MAP0 = String(H.first ?? "").slice(0, 4) || Y0;
 const GL_USE = `Find your province below: the coal and clean power it added, and how many of its homes have electricity. On the dashboard, play the satellite map from ${MAP0} and watch the air over the nickel parks change.`;
 
@@ -158,7 +158,8 @@ const bigRatio = BIG ? ex(BIG.id, yB) / ex(BIG.id, yA) : null;
 const fromNone = PARKS.filter((s) => ex(s.id, yA) < 0.1 * ex(s.id, yB)).map(shortOf);
 const ranked = SRC.filter((s) => ex(s.id, yB) != null).sort((a, b) => ex(b.id, yB) - ex(a.id, yB));
 const TOP = ranked[0];
-const AIR_P1 = "Burning fuel puts NO2, nitrogen dioxide, into the air, and the nickel parks burn a great deal of coal. NO2 is not harmless: breathing air with a lot of it irritates the airways and can make asthma worse, and breathing it for longer may help cause asthma, the US Environmental Protection Agency says.";
+const AIR_P0 = "NO2, nitrogen dioxide, is a gas that comes from burning fuel: in car, truck and bus engines, in power plants and in factories, smelters among them. At a nickel park it comes from both the coal power plants and the smelters; over a city, traffic adds its own. It does not last long in the air, so it stays close to where it is made, and a satellite map of it shows where it comes from.";
+const AIR_P1 = "NO2 is not harmless: breathing air with a lot of it irritates the airways and can make asthma worse, and breathing it for longer may help cause asthma, the US Environmental Protection Agency says.";
 const AIR_P2 = `A satellite measures NO2 over Indonesia every day. Over each big site we compare the air above it with the countryside around it; the difference is the extra NO2 the site puts into the air. Over ${allUp ? `all ${word(N.parks)}` : `${word(N.parks_up)} of the ${word(N.parks)}`} nickel parks there was more of it in ${yB} than in ${yA}.${BIG && bigRatio > 1 ? ` At ${shortOf(BIG)}, the biggest park, there was ${xTimes(bigRatio)} as much as in ${yA}.` : ""}${fromNone.length ? ` At ${join(fromNone)} it rose from almost none.` : ""}`;
 const AIR_P3 = TOP && TOP.kind === "park" && SUR ? `In ${yB}, the satellite saw more extra NO2 over ${shortOf(TOP)} than over any of the other ${ranked.length - 1} big sites it watches, including ${shortOf(SUR)}, the largest coal complex.` : "";
 const AIR_P4 = `The satellite sees the gas in the whole column of air, not what people breathe at street level, so it cannot say how much anyone breathes in. Nor can it split a park's NO2 between its power plants and its smelters.${parkPeaks.map((p) => ` At ${shortOf(p)} it peaked in ${p.year}.`).join("")}`;
@@ -275,7 +276,7 @@ const CRED = [...cred(["esdm-stat", "heesi", "bps", "temis", "climatetrace", "ge
 const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
 const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText;
 const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, NICKEL_P, EV_P, EV_P2, COAL_P1, COAL_P2, AIR_P1, AIR_P2, AIR_P3, AIR_P4,
-  CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_GRID, FLOW_CAR, QS.map((q) => q[1]), Q_MIX, Q_PLN, Q_ROOF1, Q_ROOF2, Q_NUC, Q_NB, Q_READY1, Q_READY2, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text, C.map((c) => [c.name, c.plain]),
+  CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_GRID, FLOW_CAR, QS.map((q) => q[1]), Q_MIX, Q_PLN, Q_ROOF1, Q_ROOF2, Q_NUC, Q_NB, Q_READY1, Q_READY2, AIR_P0, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text, C.map((c) => [c.name, c.plain]),
   [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), H.source, P, CRED.map((s) => s.text)];
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
 ---
@@ -367,6 +368,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p class="note" id="konawe">† {L.konawe}</p>
 
         <h2 id="satellites">Satellites see it in the air</h2>
+        <p>{AIR_P0} <span class="srcin">({ccred(["epa-no2", "nasa-no2", "noaa-no2"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
         <p>{AIR_P1} <span class="srcin">({ccred(["epa-no2"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
         <p>{AIR_P2}</p>
         <figure class="pfig viz">
