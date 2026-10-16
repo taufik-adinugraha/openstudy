@@ -325,12 +325,14 @@ const LEAD = [
   `Satellites see more NO2 over ${allUp ? "every" : `${word(N.parks_up)} of the ${word(N.parks)}`} nickel park${allUp ? "" : "s"} in ${yB} than in ${g4Years[0]}${TOPS?.kind === "park" && SURS ? `, and in ${yB} more over ${shortName(TOPS)} than over any of the other ${ranked.length - 1} big sites, ${shortName(SURS)} included` : ""}.`,
   `Below: a satellite map you can play, every province's numbers, and the ${word(S.n_checks)} checks we set before seeing the results, ${word(passed.length)} of which passed.`,
 ].join(" ");
+const ST = CX.stainless, GR = CX.grid, IC = CX.icct;
+const CAR_CTX = `Partly, but not on the coal at the nickel parks: those plants make metal, and much of it is sold abroad as stainless steel (about ${f(ST.exports_mt, 1)} million tonnes in ${ST.year}). A car is charged from the public grid, ${f(GR.coal_pct, 0)}% coal in ${GR.year}. Even so, over its life an electric car sold in ${IC.year_sold} causes ${IC.lo_pct}–${IC.hi_pct}% less climate-warming gas than a comparable petrol car, the ICCT found.`;
 const NICKEL_CTX = `In ${NI.year}, ${NI.stainless_pct}% of the nickel Indonesia produced went into stainless steel and ${NI.battery_pct}% towards electric-car batteries, by CREA's count. Of the ${int(EV.total)} electric cars sold in Indonesia that year, at least ${pc(EV.lfp_known.share)} had LFP batteries, which hold no nickel: every BYD, and Wuling's ${join(EV.wuling_lfp.models)}.`;
 
 // the glossary: terms this page uses, case terms first in meaning, shared ones beside them
 const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
 const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText;
-const __rendered = [LEAD, NICKEL_CTX, L.konawe, S.policy_context?.text, S.new_energy, C.map((c) => [c.name, c.verdict, c.plain, c.rules_out]),
+const __rendered = [LEAD, NICKEL_CTX, CAR_CTX, L.konawe, S.policy_context?.text, S.new_energy, C.map((c) => [c.name, c.verdict, c.plain, c.rules_out]),
   P, AR.exposure, AR.sources.map((s) => [s.name, s.terms]), D2.published.map((p) => p.counts), (D2.steps ?? []).map((s) => s.what), D1.caution, D1.papua_note,
   TABS.map((t) => [t.title, t.note]), CX.sources.map((x) => x.name)];
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
@@ -483,6 +485,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <div class="notes">
           <p class="context"><b>Where the nickel goes.</b> {NICKEL_CTX} <a href={`${CASE_BASE}/plain/`}>The plain-language page</a> tells the
             whole story. <span class="src">Sources: {ccred(["crea-nickel", "ev-sales", "byd-blade", "wuling-lfp"]).map((x, i) => <>{i ? "; " : ""}<a href={x.href}>{x.text}</a></>)}.</span></p>
+          <p class="context"><b>Does an electric car run on coal?</b> {CAR_CTX} <a href={`${CASE_BASE}/plain/#coal-car`}>The two kinds of coal power</a>,
+            drawn. <span class="src">Sources: {[...cred(["ember"]), ...ccred(["smm-stainless", "icct"])].map((x, i) => <>{i ? "; " : ""}<a href={x.href}>{x.text}</a></>)}.</span></p>
           {S.policy_context?.text && <p class="context"><b>Why new coal can still be built.</b> {S.policy_context.text} <span class="src">Sources: {(S.policy_context.sources ?? []).map((id, i) => <>{i ? "; " : ""}<a href={SRCS[id]?.url}>{regName(SRCS[id])}</a></>)}.</span></p>}
           <p class="context" id="konawe">† {L.konawe}</p>
         </div>

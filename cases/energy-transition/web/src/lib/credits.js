@@ -9,7 +9,7 @@ export const SHORT = {
   geoboundaries: "geoBoundaries", crea: "CREA", celios: "CELIOS", suralaya: "Reuters, via Malay Mail",
   // context.json's sources: facts from outside the study, beside its measurements on the plain page
   "crea-nickel": "CREA", "ev-sales": "Gaikindo, via KatadataOTO", "byd-blade": "CnEVPost", "wuling-lfp": "detikOto",
-  lfp: "Climate Home News, citing the IEA", "epa-no2": "US EPA",
+  lfp: "Climate Home News, citing the IEA", "epa-no2": "US EPA", icct: "ICCT", "smm-stainless": "SMM",
 };
 const ATTRIBUTION = new Set(["temis", "osm", "geoboundaries", "tzsam", "gem", "climatetrace", "ember", "xu"]);
 // lower-case the first letter only when it starts an ordinary word ("Contains modified …"), never a licence code

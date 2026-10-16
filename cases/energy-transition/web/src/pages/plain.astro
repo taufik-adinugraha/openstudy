@@ -164,7 +164,17 @@ const AIR_P3 = TOP && TOP.kind === "park" && SUR ? `In ${yB}, the satellite saw 
 const AIR_P4 = `The satellite sees the gas in the whole column of air, not what people breathe at street level, so it cannot say how much anyone breathes in. Nor can it split a park's NO2 between its power plants and its smelters.${parkPeaks.map((p) => ` At ${shortOf(p)} it peaked in ${p.year}.`).join("")}`;
 const SLOPE_TITLE = allUp ? "More NO2 over every nickel park" : "The air over the nickel parks";
 
-// clean power, and picture 6
+// does an electric car run on coal? the two kinds of coal power, and picture 6
+const ST = CX.stainless, GR = CX.grid, IC = CX.icct;
+const CAR_P1 = `Partly, but not on the coal at the nickel parks. Those plants make metal, and most of the nickel becomes stainless steel, much of it sold abroad: in ${ST.year}, Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel, more than China did. China bought ${ST.to_china_pct}% of it, down from ${ST.to_china_pct_base}% in ${ST.base_year}.`;
+const CAR_P2 = `An electric car is charged from the public grid, and that is mostly coal too: ${f(GR.coal_pct, 0)}% of the electricity made in Indonesia in ${GR.year} came from coal, by Ember's count.`;
+const CAR_P3 = `Even so, it is better for the climate. Over its life, an electric car sold in ${IC.year_sold} causes ${IC.lo_pct}–${IC.hi_pct}% less climate-warming gas than a comparable petrol car, counting the coal power it is charged with and the making of its battery, the ICCT found. On renewable power the cut would be ${IC.renew_lo_pct}–${IC.renew_hi_pct}%. An electric motor wastes much less energy than a petrol engine, so even coal electricity goes further.`;
+const CAR_P4 = `For a city's air, an electric car moves the exhaust from the street, where people walk, to the power plant's chimney: the street gets cleaner, and the plant's neighbours carry the exhaust instead. What makes the electricity itself cleaner is the power plants, not the cars, and from ${Y0} to ${YC} Indonesia added ${xTimes(N.coal_to_clean_ratio)} as much coal power as clean power.`;
+const FLOW_STEEL = `${NI.stainless_pct}% of the nickel, ${NI.year}. Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel in ${ST.year}.`;
+const FLOW_GRID = `${f(GR.coal_pct, 0)}% of its electricity came from coal in ${GR.year}`;
+const FLOW_CAR = `At least ${EV.lfp_known.share >= 0.5 ? "half" : pc(EV.lfp_known.share)} sold in ${EV.year} have an LFP battery: no nickel`;
+
+// clean power, and picture 7
 const RBO = S.after?.renewables_by_owner;
 const OWNBY = Object.fromEntries((RBO?.provinces ?? []).map((r) => [r.code, r]));
 const named = [...new Set([...S.top.A.map((t) => t.code), ...RA.slice(0, 3).map((r) => r.code)])];
@@ -180,7 +190,7 @@ const cleanN = hbars(cleanRows.map((r) => ({ ...r, lab: `${sint(r.v)}` })), { W:
 const CLEAN_P1 = `From ${Y0} to ${YC}, Indonesia's renewable power capacity grew by ${int(N.renewable_added_mw)} MW, to ${int(NAT[`all_${YC}`]?.renewable_mw)} MW: ${pc(N.renewable_share, 1)} of all its power capacity. That counts hydro, geothermal, bioenergy, solar and wind.`;
 const CLEAN_P2 = `About ${pc(N.renewable_top3_share)} of the new clean power is in ${join(N.renewable_top3)}.${ownMostNote}`;
 
-// who is connected, and picture 7
+// who is connected, and picture 8
 const byC1 = [...PV].sort((a, b) => a.indicators.C1 - b.indicators.C1);
 const byC2 = [...PV].sort((a, b) => b.indicators.C2 - a.indicators.C2);
 const byGap = [...PV].sort((a, b) => (b.indicators.C1 - b.pln_household_share * 100) - (a.indicators.C1 - a.pln_household_share * 100));
@@ -228,7 +238,7 @@ const CRED = [...cred(["esdm-stat", "heesi", "bps", "temis", "climatetrace", "ge
 const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
 const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText;
 const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, NICKEL_P, EV_P, EV_P2, COAL_P1, COAL_P2, AIR_P1, AIR_P2, AIR_P3, AIR_P4,
-  CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text, C.map((c) => [c.name, c.plain]),
+  CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_GRID, FLOW_CAR, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text, C.map((c) => [c.name, c.plain]),
   [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), H.source, P, CRED.map((s) => s.text)];
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
 ---
@@ -332,6 +342,38 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </figure>
         {AIR_P3 && <p>{AIR_P3}</p>}
         <p>{AIR_P4}</p>
+
+        <h2 id="coal-car">Does an electric car run on coal?</h2>
+        <p>{CAR_P1} <span class="srcin">({ccred(["smm-stainless"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
+        <figure class="pfig viz flowfig">
+          <figcaption><span class="ptitle">Two kinds of coal power</span>
+            <span class="pdeck">The coal at the nickel parks makes metal. A car is charged from the public grid.</span></figcaption>
+          <div class="lanes">
+            <div class="lane">
+              <p class="lane-h">Making metal</p>
+              <ol class="flow">
+                <li class="node n-coal"><b>Coal plants companies built for their own use</b><span>{int(CAPN)} MW added in {join(nickelNames)}, where nickel is smelted, {Y0} to {YC}</span></li>
+                <li class="node n-mid"><b>Smelters</b><span>turn nickel ore into metal</span></li>
+                <li class="split">
+                  <div class="node n-steel"><b>Stainless steel</b><span>{FLOW_STEEL}</span></div>
+                  <div class="node n-batt"><b>Battery materials</b><span>{NI.battery_pct}% of the nickel, {NI.year}</span></div>
+                </li>
+              </ol>
+            </div>
+            <div class="lane">
+              <p class="lane-h">Driving</p>
+              <ol class="flow">
+                <li class="node n-coal"><b>The public grid</b><span>{FLOW_GRID}</span></li>
+                <li class="node n-mid"><b>Charging</b><span>at home or at a public charger</span></li>
+                <li class="node n-batt"><b>Electric car</b><span>{FLOW_CAR}</span></li>
+              </ol>
+            </div>
+          </div>
+          <p class="psrc">Sources: {[...cred(["esdm-stat", "ember"]), ...ccred(["crea-nickel", "smm-stainless", "ev-sales"])].map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
+        </figure>
+        <p>{CAR_P2} <span class="srcin">({cred(["ember"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
+        <p>{CAR_P3} <span class="srcin">({ccred(["icct"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
+        <p>{CAR_P4}</p>
 
         <h2 id="clean">Clean power is growing, slowly</h2>
         <p>{CLEAN_P1}</p>
@@ -574,6 +616,23 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       .pfig .pm-figure { padding: 0; border: 0; background: transparent; }
       .psrc { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin: 8px 0 0; }
       .pfig .legend { margin: 0 0 6px; }
+
+      /* two kinds of coal power: two lanes that never meet */
+      .flowfig .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 6px 0 4px; }
+      @media (max-width: 34rem) { .flowfig .lanes { grid-template-columns: 1fr; } }
+      .flowfig .lane { border: 1px dashed var(--hairline); border-radius: var(--radius); padding: 12px 12px 14px; }
+      .flowfig .lane-h { margin: 0 0 10px; font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-muted); }
+      .flowfig .flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 26px; }
+      .flowfig .flow > li { position: relative; }
+      .flowfig .flow > li + li::before { content: "\2193"; position: absolute; top: -24px; left: 14px; font-size: 1.05rem; line-height: 1; color: var(--ink-muted); }
+      .flowfig .node { display: grid; gap: 3px; padding: 9px 12px; border-left: 4px solid var(--ink-muted); border-radius: 0 6px 6px 0; background: var(--surface-raised);
+        font-family: "IBM Plex Sans", sans-serif; }
+      .flowfig .node b { font-size: 0.92rem; font-weight: 600; color: var(--ink); line-height: 1.3; }
+      .flowfig .node span { font-size: 0.8rem; line-height: 1.45; color: var(--ink-muted); }
+      .flowfig .n-coal { border-left-color: var(--coal); }
+      .flowfig .n-steel { border-left-color: color-mix(in srgb, var(--ink-muted) 82%, var(--surface)); }
+      .flowfig .n-batt { border-left-color: var(--access); }
+      .flowfig .split { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; }
 
       table.vals { font-size: 0.8rem; margin: 0.4rem 0 0.8rem; }
       details.allchecks { margin: 1rem 0 0; border: 1px solid var(--hairline); border-radius: var(--radius); }
