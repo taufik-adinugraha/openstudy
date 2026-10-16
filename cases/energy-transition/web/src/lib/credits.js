@@ -7,6 +7,9 @@ export const SHORT = {
   gem: "Global Energy Monitor", temis: "KNMI/TEMIS", blackmarble: "NASA Black Marble", xu: "Xu et al.", tzsam: "TransitionZero TZ-SAM",
   flaring: "NOAA, the Payne Institute and the World Bank", geoportal: "ESDM One Map geoportal", osm: "OpenStreetMap",
   geoboundaries: "geoBoundaries", crea: "CREA", celios: "CELIOS", suralaya: "Reuters, via Malay Mail",
+  // context.json's sources: facts from outside the study, beside its measurements on the plain page
+  "crea-nickel": "CREA", "ev-sales": "Gaikindo, via KatadataOTO", "byd-blade": "CnEVPost", "wuling-lfp": "detikOto",
+  lfp: "Climate Home News, citing the IEA", "epa-no2": "US EPA",
 };
 const ATTRIBUTION = new Set(["temis", "osm", "geoboundaries", "tzsam", "gem", "climatetrace", "ember", "xu"]);
 // lower-case the first letter only when it starts an ordinary word ("Contains modified …"), never a licence code

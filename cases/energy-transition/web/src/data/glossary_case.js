@@ -8,7 +8,7 @@ export const CASE_GLOSSARY = {
   NO2: { term: "NO2 (nitrogen dioxide)", plain: "A gas made when fuel burns hot: in power plants, smelters, engines and fires. A satellite measures how much of it sits in the air above each patch of ground. It lasts only hours, so it stays close to where it was made." },
   TROPOMI: { term: "TROPOMI", plain: "The instrument on the European Sentinel-5P satellite that measures NO2 and other gases, passing over Indonesia once a day. The monthly means used here are processed and published by KNMI's TEMIS service." },
   TEMIS: { term: "TEMIS", plain: "A service of the Royal Netherlands Meteorological Institute (KNMI) that publishes monthly maps of NO2 measured by TROPOMI. Every NO2 value here comes from those maps." },
-  "excess NO2": { term: "excess NO2", plain: "How much more NO2 the satellite measured over a source than over the countryside tens of kilometres around it. It shows that a place adds NO2 to the air. It is not one plant's emissions: nearby plants, smelters, towns and ships add to it, and wind and sunlight change it." },
+  "excess NO2": { term: "excess NO2 (extra NO2)", plain: "How much more NO2 the satellite measured over a source than over the countryside tens of kilometres around it. It shows that a place adds NO2 to the air. It is not one plant's emissions: nearby plants, smelters, towns and ships add to it, and wind and sunlight change it." },
   "captive power": { term: "captive power (plants for own use)", plain: "Power that industrial and commercial companies generate for themselves, such as the coal plants inside the nickel parks; some of it can be sold to PLN. ESDM counts its capacity, and publishes its output only as a national total, from 2025: nothing by plant, park or province." },
   IUPTLS: { term: "IUPTLS", plain: "Izin Usaha Penyediaan Tenaga Listrik untuk Kepentingan Sendiri: the licence to generate electricity for one's own use. Plants holding it are the plants for own use in ESDM's books; the 2019 book calls them IO (izin operasi)." },
   IPP: { term: "IPP (independent power producer)", plain: "A private plant that sells its power to PLN under contract." },
@@ -24,6 +24,9 @@ export const CASE_GLOSSARY = {
   score: { term: "score", plain: "A province's place on one measure, from 0 (the lowest province) to 100 (the highest). It is not an absolute level: a score of 0 on access can go with most households having electricity." },
   "rank correlation": { term: "rank correlation (Spearman's rho)", plain: "Whether two measures put the same things in the same order: 1 means the same order, 0 no link, and −1 the reverse order. Only the order counts, not the size of the values." },
   "nickel industrial park": { term: "nickel industrial park", plain: "An industrial estate where nickel ore is smelted and refined, with its own coal power plants. The parks in this study are Morowali (Indonesia Morowali Industrial Park, IMIP) and Konawe in Sulawesi, and Weda Bay (Indonesia Weda Bay Industrial Park, IWIP) and Obi Island in North Maluku." },
+  LFP: { term: "LFP battery (lithium iron phosphate)", plain: "A kind of battery for electric cars made with lithium, iron and phosphate. It holds no nickel or cobalt. BYD's Blade battery is one." },
+  "stainless steel": { term: "stainless steel", plain: "Steel that does not rust, because chromium and, usually, nickel are mixed into it: the metal of sinks, pans, cutlery and much factory and building equipment." },
+  Gaikindo: { term: "Gaikindo", plain: "Gabungan Industri Kendaraan Bermotor Indonesia, the association of Indonesia's car makers. Its monthly figures count the cars makers sell to dealers, model by model." },
   smelter: { term: "smelter", plain: "A plant that extracts metal from ore with heat. Nickel smelters use a great deal of electricity, often from their own coal plants." },
   capacity: { term: "capacity", plain: "How much electricity a plant can produce running flat out, in megawatts (MW). It says nothing about how much the plant actually runs, and ESDM's books count plants still on the asset books, idle ones included." },
   "net change in recorded capacity": { term: "net change in recorded capacity", plain: "The capacity in ESDM's later statistics book minus the capacity in its earlier one. It counts new plants, but also plants entering or leaving the books and changes in how they are classed, so a negative number is a change in the records, not a closure." },
@@ -55,7 +58,7 @@ const ALIAS = { smelters: "smelter", "nickel industrial parks": "nickel industri
   fingerprints: "fingerprint", fingerprinted: "fingerprint", "rank correlations": "rank correlation",
   "captive coal": "captive power", "plants for own use": "captive power", "own use": "captive power",
   "net change": "net change in recorded capacity", "independent producers": "IPP", "private utilities": "PPU",
-  "solar-lamp kits": "LTSHE", "off grid": "off-grid", "on grid": "on-grid" };
+  "solar-lamp kits": "LTSHE", "off grid": "off-grid", "on grid": "on-grid", "extra NO2": "excess NO2" };
 for (const [a, k] of Object.entries(ALIAS)) CASE_GLOSSARY[a] = CASE_GLOSSARY[k];
 
 // A developer's note or a variable name is not prose a reader meets: code is stripped before matching, as the
