@@ -3,7 +3,8 @@
 // province: the lead and four headline tiles, the opening NO2 map, the province map with its measures and a card for
 // any one province (no single ranking: check 8 failed), where coal was added and who built it, the air over the large
 // sources, clean power built, who is connected, readiness against results, the three renewable shares, the eight
-// checks against their pass marks, limits, what was fixed when, sources and a glossary.
+// checks against their pass marks, limits, sources and a glossary. The opening tells the story first (the nickel boom
+// runs on coal); where the nickel goes and which electric cars carry none come from context.json, with their sources.
 //
 // Every figure, outcome word and fixed sentence comes from the records in web/src/data/*.json; nothing on this page
 // is typed. Measurement only: no sentence says a plant, company, province or agency broke a rule, or that an
@@ -23,6 +24,7 @@ import LY from "../data/layers.json";
 import AR from "../data/article.json";
 import H from "../data/hero.json";
 import PS from "../data/province_shapes.json";
+import CX from "../data/context.json";
 import Pill from "../components/Pill.astro";
 import NO2Hero from "../components/NO2Hero.astro";
 import ProvinceMap from "../components/ProvinceMap.astro";
@@ -89,10 +91,10 @@ const SECTIONS = [["map", "Map"], ["provinces", "Provinces"], ["coal", "Coal"], 
 const vals = (fn) => Object.fromEntries(PV.map((p) => [p.code, fn(p)]));
 const mw = (v) => `${sint(v)} MW`;
 const TABS = [
-  { id: "coal", label: "Coal added", title: `Coal power added, ${Y0} to ${YC}, MW (net change in recorded capacity)`, values: ADDED, ramp: "coal", zero: 0.5,
+  { id: "coal", label: "Coal added", title: `Coal power added, ${Y0} to ${YC}, MW (the change between the two books)`, values: ADDED, ramp: "coal", zero: 0.5,
     fmt: mw, bfmt: (v) => int(v), neg: "less recorded: a change in the books", zeroText: "no change recorded",
     note: `A province shaded grey-blue lists less coal in the ${YC} book than in the ${Y0} book: a change in the records, not a plant closed. † Southeast Sulawesi: see the note under Coal.` },
-  { id: "clean", label: "Clean power added", title: `Renewable capacity added, ${Y0} to ${YC}, MW (net change in recorded capacity)`, values: RADDED, ramp: "clean", zero: 0.5,
+  { id: "clean", label: "Clean power added", title: `Clean power added, ${Y0} to ${YC}, MW (the change between the two books)`, values: RADDED, ramp: "clean", zero: 0.5,
     fmt: mw, bfmt: (v) => int(v), neg: "less recorded: a change in the books", zeroText: "no change recorded" },
   { id: "a", label: P.A.name, title: `${P.A.name}, score`, values: vals((p) => p.pillars.A), ramp: "clean", fixed: [0, 100], fmt: (v) => f(v, 0), bfmt: (v) => f(v, 0),
     note: `0 is the lowest of the ${NP} provinces on this score and 100 the highest, not an absolute level.` },
@@ -129,14 +131,14 @@ const coalTop = CA.slice(0, TOPN), coalRest = CA.slice(TOPN);
 const restSum = coalRest.reduce((s, r) => s + r.added_shown, 0);
 const coalRows = [
   ...coalTop.map((r) => ({ label: `${r.name}${flag(r.code)}`, v: r.added_shown, emph: NICKEL.has(r.code),
-    tip: `${r.name}\n${Y0}: ${int(r.mw_2019_shown)} MW, ${YC}: ${int(r.mw_2024_shown)} MW\nnet change ${sint(r.added_shown)} MW` })),
-  { label: `The other ${coalRest.length} provinces`, v: restSum, emph: false, tip: `The other ${coalRest.length} provinces, together\nnet change ${sint(restSum)} MW` },
+    tip: `${r.name}\n${Y0}: ${int(r.mw_2019_shown)} MW, ${YC}: ${int(r.mw_2024_shown)} MW\nchange ${sint(r.added_shown)} MW` })),
+  { label: `The other ${coalRest.length} provinces`, v: restSum, emph: false, tip: `The other ${coalRest.length} provinces, together\nchange ${sint(restSum)} MW` },
 ];
 const nickelIdx = coalTop.map((r, i) => (NICKEL.has(r.code) ? i : -1)).filter((i) => i >= 0);
 const contiguous = nickelIdx.length > 0 && nickelIdx.every((v, i) => v === nickelIdx[0] + i);
 const bracket = contiguous ? { from: nickelIdx[0], to: nickelIdx[nickelIdx.length - 1], label: [pc(N.nickel_provinces_share), "of all coal added"] } : null;
-const coalAria = `Net change in recorded coal capacity from ${Y0} to ${YC} in the ${TOPN} provinces with the largest change, and in the other provinces together, in megawatts; ${join(nickelNames)} highlighted`;
-const coalW = hbars(coalRows, { W: 960, lw: 220, r: 190, rh: 30, bh: 16, cls: "k-B", fmt: (v) => sint(v), tickFmt: (v) => int(v), bracket, axis: `MW, net change in recorded coal capacity, ${Y0} to ${YC}`, aria: coalAria });
+const coalAria = `Coal capacity added from ${Y0} to ${YC} in the ${TOPN} provinces with the largest change, and in the other provinces together, in megawatts; ${join(nickelNames)} highlighted`;
+const coalW = hbars(coalRows, { W: 960, lw: 220, r: 190, rh: 30, bh: 16, cls: "k-B", fmt: (v) => sint(v), tickFmt: (v) => int(v), bracket, axis: `MW of coal added, ${Y0} to ${YC}`, aria: coalAria });
 const coalN = hbars(coalRows, { W: 360, lw: 160, r: 56, small: true, cls: "k-B", fmt: (v) => sint(v), tickFmt: (v) => int(v), axis: `MW, ${Y0} to ${YC}`, aria: coalAria });
 const java = CA.filter((r) => island(r.code) === "Java");
 const javaAdded = N.java_coal_added_mw;     // the record's own sum, so the printed figure traces to it
@@ -166,8 +168,8 @@ const plantsBySize = SRC.filter((s) => s.kind !== "park").sort((a, b) => b.mw - 
 const inkIds = new Set(plantsBySize.slice(0, 3).map((s) => s.id));
 const slopeLines = SRC.map((s) => ({ label: shortName(s), a: ex(s.id, g4Years[0]), b: ex(s.id, g4Years[1]),
   kind: s.kind === "park" ? "emph" : inkIds.has(s.id) ? "ink" : "mute", cls: "k-B",
-  tip: `${s.name}\n${s.kind === "park" ? KIND.park : `${KIND.plant}, ${(s.fuels ?? []).map((x) => FUEL[x] ?? x).join(", ")}`} · ${int(s.mw)} MW in the register\nexcess NO2, ${g4Years[0]}: ${int(ex(s.id, g4Years[0]))}; ${g4Years[1]}: ${int(ex(s.id, g4Years[1]))} ${UNIT}` }));
-const slopeAria = `Excess NO2 over each source in the study's list, annual mean, ${g4Years[0]} against ${g4Years[1]}: the ${word(S.parks.length)} nickel parks and the three largest power plants labelled`;
+  tip: `${s.name}\n${s.kind === "park" ? KIND.park : `${KIND.plant}, ${(s.fuels ?? []).map((x) => FUEL[x] ?? x).join(", ")}`} · ${int(s.mw)} MW in the register\nextra NO2, ${g4Years[0]}: ${int(ex(s.id, g4Years[0]))}; ${g4Years[1]}: ${int(ex(s.id, g4Years[1]))} ${UNIT}` }));
+const slopeAria = `Extra NO2 over each site in the study's list, yearly average, ${g4Years[0]} against ${g4Years[1]}: the ${word(S.parks.length)} nickel parks and the three largest power plants labelled`;
 const slopeW = slope(slopeLines, { W: 960, H: 430, l: 52, r: 250, years: g4Years, fmt: (v) => int(v), aria: slopeAria });
 const slopeN = slope(slopeLines.map((d) => (d.kind === "ink" ? { ...d, kind: "mute" } : d)), { W: 360, H: 360, l: 40, r: 128, years: g4Years, fmt: (v) => int(v), aria: slopeAria });
 const large = [...G1.numbers.sources].sort((a, b) => (a.kind === b.kind ? b.capacity_mw - a.capacity_mw : a.kind === "park" ? -1 : 1));
@@ -176,8 +178,8 @@ const panel = (s) => {
   const src = SRCBY[s.source_id];
   return { s, src, svg: spark(YEARS.map((y) => ({ x: y, y: ex(s.source_id, y) })), {
     ymax, nice: true, cls: "k-B", shape: s.kind === "park" ? "ring" : "dot", label: src?.name ?? s.name,
-    what: "excess NO2 ", unit: UNIT, fmt: (v) => int(v),
-    aria: `${src?.name ?? s.name}: excess NO2 in each year from ${YEARS[0]} to ${YEARS[YEARS.length - 1]}, on the scale all panels share` }) };
+    what: "extra NO2 ", unit: UNIT, fmt: (v) => int(v),
+    aria: `${src?.name ?? s.name}: extra NO2 in each year from ${YEARS[0]} to ${YEARS[YEARS.length - 1]}, on the scale all panels share` }) };
 };
 const parkPanels = large.filter((s) => s.kind === "park").map(panel);
 const plantPanels = large.filter((s) => s.kind !== "park").map(panel);
@@ -188,10 +190,10 @@ const PLACES = A.crea_places ?? [];
 const creaAll = G3.numbers.sensitivity_all_29_at_crea_coordinates;
 const creaPeriod = ruleFig(G3.rule, /our (\d{4}-\d{4}) mean/)?.replace("-", "–");
 const creaPts = PLACES.map((p) => ({ x: p.crea_nox_kt, y: p.our_excess, shape: SRCBY[p.source_id]?.kind === "park" ? "ring" : "dot", cls: "k-B",
-  tip: `${p.place}\nCREA: ${f(p.crea_nox_kt, 1)} thousand tonnes of NOx a year (its rank ${p.crea_rank})\nexcess NO2 over ${p.source_name}: ${int(p.our_excess)} ${UNIT}\n${f(p.km, 1)} km apart` }));
-const creaAria = `${PLACES.length} places in both lists: CREA's NOx estimate against the excess NO2 measured here`;
-const creaW = scatter(creaPts, { W: 640, H: 340, xlab: "CREA's NOx estimate, thousand tonnes a year", ylab: `Excess NO2 here, mean ${creaPeriod ?? ""}, ${UNIT}`, aria: creaAria });
-const creaN = scatter(creaPts, { W: 360, H: 300, xlab: "CREA, kt NOx a year", ylab: `Excess NO2, ${UNIT}`, aria: creaAria });
+  tip: `${p.place}\nCREA: ${f(p.crea_nox_kt, 1)} thousand tonnes of NOx a year (its rank ${p.crea_rank})\nextra NO2 over ${p.source_name}: ${int(p.our_excess)} ${UNIT}\n${f(p.km, 1)} km apart` }));
+const creaAria = `${PLACES.length} places in both lists: CREA's NOx estimate against the extra NO2 measured here`;
+const creaW = scatter(creaPts, { W: 640, H: 340, xlab: "CREA's NOx estimate, thousand tonnes a year", ylab: `Extra NO2 here, mean ${creaPeriod ?? ""}, ${UNIT}`, aria: creaAria });
+const creaN = scatter(creaPts, { W: 360, H: 300, xlab: "CREA, kt NOx a year", ylab: `Extra NO2, ${UNIT}`, aria: creaAria });
 const sur = SRC.find((s) => s.id === G5.numbers?.source_id);
 // the reported cut, as the record states it (date and size), credited to the report it comes from
 const SUR = S.suralaya;
@@ -213,8 +215,8 @@ const typeLine = (code) => RENEWABLE.map((t) => `${TYPE_NAME[t]} ${int(capBy[cod
 const renTop = RA.slice(0, 10);
 const renPts = renTop.map((r) => ({ label: `${r.name}${flag(r.code)}`, a: r.mw_2019_shown, b: r.mw_2024_shown,
   lab: `${int(r.mw_2024_shown)} MW${OWNBY[r.code] ? ` · ${pc(OWNBY[r.code].captive_share)} own use` : ""}`,
-  tip: `${r.name}\n${Y0}: ${int(r.mw_2019_shown)} MW, ${YC}: ${int(r.mw_2024_shown)} MW (net change ${sint(r.added_shown)} MW)\n${YC} by type, MW: ${typeLine(r.code)}${OWNBY[r.code] ? `\nplants for own use: ${pc(OWNBY[r.code].captive_share)} of ${YC} renewable capacity` : ""}` }));
-const renAria = `Recorded renewable capacity in ${Y0} and ${YC}, in megawatts, for the ten provinces with the largest net change, with each one's share held by plants for own use`;
+  tip: `${r.name}\n${Y0}: ${int(r.mw_2019_shown)} MW, ${YC}: ${int(r.mw_2024_shown)} MW (change ${sint(r.added_shown)} MW)\n${YC} by type, MW: ${typeLine(r.code)}${OWNBY[r.code] ? `\nplants for own use: ${pc(OWNBY[r.code].captive_share)} of ${YC} renewable capacity` : ""}` }));
+const renAria = `Renewable capacity in ${Y0} and ${YC}, in megawatts, for the ten provinces with the largest change, with each one's share held by plants for own use`;
 const renW = dumbbell(renPts, { W: 960, lw: 190, r: 210, cls: "k-A", label: true, fmt: (v) => int(v), axis: "MW of recorded renewable capacity, all owners", aria: renAria });
 const renN = dumbbell(renPts.map((r) => ({ ...r, lab: undefined })), { W: 360, lw: 140, r: 48, small: true, cls: "k-A", label: true, fmt: (v) => int(v), axis: "MW, all owners", aria: renAria });
 const sumType = (y, t) => Object.values(capBy).reduce((s, e) => s + (e[y]?.[t] ?? 0), 0);
@@ -285,12 +287,12 @@ const rhoAx = { min: -0.2, max: 1, fmt: rho };
 const BUL = {
   "G-T1": { o: { min: 0, max: 1, fmt: (v) => pc(v) }, rows: [{ title: "Share of the large sources seen", v: G1.numbers.share_seen, ref: TH("G-T1").share, dir: ">=", status: G1.status,
     mark: A.g_t1_null ? { v: A.g_t1_null.null_3x3.share_at_least_mark, label: "land far from any source" } : null }] },
-  "G-T2": { o: rhoAx, rows: [{ title: "Rank correlation, capacity and excess NO2", v: G2.numbers.rho, ref: TH("G-T2").rho, dir: ">=", status: G2.status,
+  "G-T2": { o: rhoAx, rows: [{ title: "Rank correlation, capacity and extra NO2", v: G2.numbers.rho, ref: TH("G-T2").rho, dir: ">=", status: G2.status,
     lo: A.g_t2?.bootstrap?.lo, hi: A.g_t2?.bootstrap?.hi, bandLabel: "95% interval" }] },
   "G-T3": { o: rhoAx, rows: [{ title: "Rank correlation with CREA", v: G3.numbers.rho, ref: TH("G-T3").rho, dir: ">=", status: G3.status }] },
   "G-T4": { o: { min: 0, max: G4.numbers.of, fmt: (v) => f(v, 0) }, rows: [{ title: "Nickel parks with more NO2", v: G4.numbers.parks_higher, lab: `${G4.numbers.parks_higher} of ${G4.numbers.of}`,
     ref: TH("G-T4").parks_up, dir: ">=", status: G4.status }] },
-  "G-T5": { o: { min: -0.6, max: 0.6, fmt: (v) => spc(v, 0) }, rows: [{ title: "Change in Suralaya's excess NO2", v: G5.numbers.change, ref: -TH("G-T5").drop, dir: "<=", status: G5.status,
+  "G-T5": { o: { min: -0.6, max: 0.6, fmt: (v) => spc(v, 0) }, rows: [{ title: "Change in Suralaya's extra NO2", v: G5.numbers.change, ref: -TH("G-T5").drop, dir: "<=", status: G5.status,
     lo: A.g_t5_noise ? -A.g_t5_noise.median_abs_change : null, hi: A.g_t5_noise?.median_abs_change, bandLabel: "a typical month's change, either way" }] },
   "G-T6": { o: rhoAx, rows: [
     { label: "levels, weakest year", title: "Levels, weakest year", v: lvl(G6), ref: TH("G-T6").rho_levels, dir: ">=", status: lvl(G6) >= TH("G-T6").rho_levels ? "pass" : "fail" },
@@ -303,18 +305,34 @@ const BUL = {
 };
 const bulletOf = (c) => (BUL[c.id] ? bullet(BUL[c.id].rows, { W: 300, ...BUL[c.id].o, aria: `Check ${c.number}, ${c.name}: the result against its pass mark` }) : "");
 
-// ── limits and what was fixed ───────────────────────────────────────────────────────────────────────────────────
-const FP = AR.fingerprints;
+// ── limits ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const B0 = A.pillars?.b3_zero;
 const shared = SRC.filter((s) => (s.shares_cells_with ?? []).length);
 const sharedNote = shared.length ? ` (${join(shared.slice(0, 1).map((s) => `${s.name} and ${s.shares_cells_with[0].name}`))})` : "";
 
+// ── the opening: the story in three sentences, and where the nickel goes ───────────────────────────────────────
+const NI = CX.nickel, EV = CX.ev;
+const ccred = (ids) => credits(CX.sources, ids);
+const roughly = (r) => (Math.abs(r - Math.round(r)) < 0.15 ? "about" : r < Math.round(r) ? "nearly" : "more than");
+const xTimes = (r) => (Math.round(r) === 2 ? `${roughly(r)} twice` : `${roughly(r)} ${times(r)} times`);
+const halfish = (v) => (v >= 0.4 && v < 0.5 ? "nearly half" : v >= 0.5 && v < 0.6 ? "more than half" : pc(v));
+const allUp = N.parks_up === N.parks;
+const yB = g4Years[1];
+const ranked = SRC.filter((s) => ex(s.id, yB) != null).sort((a, b) => ex(b.id, yB) - ex(a.id, yB));
+const TOPS = ranked[0], SURS = SRCBY[H.refs?.find((r) => r.kind !== "park")?.id];
+const LEAD = [
+  `From ${Y0} to ${YC}, Indonesia added ${xTimes(N.coal_to_clean_ratio)} as much coal power as clean power, and ${halfish(N.nickel_provinces_share)} of the new coal (${pc(N.nickel_provinces_share)}) went to ${join(nickelNames)}, where companies built most of it for their own nickel smelters.`,
+  `Satellites see more NO2 over ${allUp ? "every" : `${word(N.parks_up)} of the ${word(N.parks)}`} nickel park${allUp ? "" : "s"} in ${yB} than in ${g4Years[0]}${TOPS?.kind === "park" && SURS ? `, and in ${yB} more over ${shortName(TOPS)} than over any of the other ${ranked.length - 1} big sites, ${shortName(SURS)} included` : ""}.`,
+  `Below: a satellite map you can play, every province's numbers, and the ${word(S.n_checks)} checks we set before seeing the results, ${word(passed.length)} of which passed.`,
+].join(" ");
+const NICKEL_CTX = `In ${NI.year}, ${NI.stainless_pct}% of the nickel Indonesia produced went into stainless steel and ${NI.battery_pct}% towards electric-car batteries, by CREA's count. Of the ${int(EV.total)} electric cars sold in Indonesia that year, at least ${pc(EV.lfp_known.share)} had LFP batteries, which hold no nickel: every BYD, and Wuling's ${join(EV.wuling_lfp.models)}.`;
+
 // the glossary: terms this page uses, case terms first in meaning, shared ones beside them
 const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
 const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText;
-const __rendered = [L.sentences, L.konawe, S.policy_context?.text, S.new_energy, AR.x1_missing, C.map((c) => [c.name, c.verdict, c.plain, c.rules_out]),
+const __rendered = [LEAD, NICKEL_CTX, L.konawe, S.policy_context?.text, S.new_energy, C.map((c) => [c.name, c.verdict, c.plain, c.rules_out]),
   P, AR.exposure, AR.sources.map((s) => [s.name, s.terms]), D2.published.map((p) => p.counts), (D2.steps ?? []).map((s) => s.what), D1.caution, D1.papua_note,
-  TABS.map((t) => [t.title, t.note])];
+  TABS.map((t) => [t.title, t.note]), CX.sources.map((x) => x.name)];
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
 ---
 <html lang="en" data-case="energy" data-theme="dark">
@@ -323,8 +341,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="article" />
-    <meta property="og:description" content={DESC} />
-    <meta name="twitter:description" content={DESC} />
+    <meta property="og:description" content={LEAD} />
+    <meta name="twitter:description" content={LEAD} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
     <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
@@ -333,7 +351,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
     <meta property="og:title" content="Energy Transition, Measured" />
-    <meta name="description" content={DESC} />
+    <meta name="description" content={LEAD} />
     <title>Energy Transition, Measured</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
@@ -349,9 +367,9 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
     <main id="content">
       <section class="hero wrap">
-        <p class="eyebrow">Indonesia, province by province · satellite NO2 and open statistics · checks fixed in advance</p>
-        <h1>{S.question}</h1>
-        <p class="lead">{L.sentences.join(" ")}</p>
+        <p class="eyebrow">{S.question} · province by province, from satellites and open statistics</p>
+        <h1>Indonesia's nickel boom runs on coal</h1>
+        <p class="lead">{LEAD}</p>
 
         <div class="kpis" role="list">
           <a class="kpi" role="listitem" href="#coal">
@@ -361,7 +379,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
               <span class="kbar"><i class="k-B" style="width: 100%"></i></span>
               <span class="kbar"><i class="k-A" style={`width: ${(100 * N.renewable_added_mw / N.coal_added_mw).toFixed(1)}%`}></i></span>
             </span>
-            <span class="ks"><i class="dot k-B"></i>coal {int(N.coal_added_mw)} MW · <i class="dot k-A"></i>clean {int(N.renewable_added_mw)} MW, net change in recorded capacity</span>
+            <span class="ks"><i class="dot k-B"></i>coal {int(N.coal_added_mw)} MW · <i class="dot k-A"></i>clean {int(N.renewable_added_mw)} MW, the change between the {Y0} and {YC} books</span>
           </a>
           <a class="kpi" role="listitem" href="#coal">
             <span class="kl">Coal added in {join(nickelNames)}</span>
@@ -372,10 +390,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             <span class="ks">of all coal capacity added, where nickel ore is smelted</span>
           </a>
           <a class="kpi" role="listitem" href="#shares">
-            <span class="kl">Renewables' share of installed capacity, {YC}</span>
+            <span class="kl">Clean power's share of all power plants, {YC}</span>
             <span class="kv">{pc(share1, 1)}</span>
             <span class="meter" aria-hidden="true"><i style={`width: ${(share1 * 100).toFixed(2)}%`}></i><b style={`left: ${(share0 * 100).toFixed(2)}%`}></b></span>
-            <span class="ks">{share1 < share0 ? "down" : "up"} from {pc(share0, 1)} in {Y0} (tick); the bar runs from 0 to 100%</span>
+            <span class="ks">{share1 < share0 ? "down" : "up"} from {pc(share0, 1)} in {Y0} (the tick); the bar runs from 0 to 100%</span>
           </a>
           <div class="kpi" role="listitem">
             <a class="kl" href="#checks">Checks set in advance</a>
@@ -420,10 +438,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             ))}
           </dl>
           <div class="notes-two">
-            <p class="small">Each indicator is scaled across the provinces from 0 to 100 after its extremes are capped, and a score averages its
-              indicators with equal weights. {papua && <>{papua.name} scores {f(papua.pillars.C, 0)} on {lc(P.C.name)}, yet {f(papua.indicators.C1, 1)}% of its
+            <p class="small">Each measure is put on a scale from 0, the lowest province, to 100, the highest, after the most extreme values are
+              trimmed, and each score is the plain average of its measures. {papua && <>{papua.name} scores {f(papua.pillars.C, 0)} on {lc(P.C.name)}, yet {f(papua.indicators.C1, 1)}% of its
               households have electricity as ESDM counts them.</>}</p>
-            <p class="small">Highest on the registered weights: for {lc(P.A.name)}, {topNames("A")}; for {lc(P.B.name)}, {topNames("B")}; for
+            <p class="small">Highest with the weights set in advance: for {lc(P.A.name)}, {topNames("A")}; for {lc(P.B.name)}, {topNames("B")}; for
               {" "}{lc(P.C.name)}, {topNames("C")}.{AWB?.top3_variant ? ` Without bioenergy, whose recorded capacity jumps between the books, the highest on ${lc(P.A.name)} would be ${join(AWB.top3_variant)}.` : ""}
               {" "}<a href={`${CASE_BASE}/article/#sensitivities`}>How these lists move</a>.</p>
           </div>
@@ -432,10 +450,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p class="finding">Mining's share of the economy in {GY} is largest in {join(byX2.slice(0, 3).map((p) => `${p.name} (${pc(p.exposure.X2)})`))}.
           {x2noCoal.map((p) => ` ${p.name}'s mining is ${p.code === "94" ? "copper and gold, " : ""}not coal: it has no operating coal mine in Global Energy Monitor's tracker.`).join("")}
           {" "}Coal mining sits in a few provinces: {join(x3top.map((p) => p.name))} hold {pc(x3topShare)} of the operating coal mine capacity listed.
-          {AR.x1_missing ? ` ${AR.x1_missing}` : ""}</p>
+          </p>
         <details class="data"><summary>Every province, as a table</summary>
           <div class="tw"><table class="vals">
-            <caption>The three scores (0 to 100), the net change in recorded coal and clean power capacity, {Y0} to {YC}, and mining, by province, west to east</caption>
+            <caption>The three scores (0 to 100), the coal and clean power added from {Y0} to {YC}, and mining, by province, west to east</caption>
             <thead><tr><th scope="col">Province</th>{["A", "B", "C"].map((k) => <th scope="col">{P[k].name}</th>)}<th scope="col">Coal added, MW</th><th scope="col">Clean power added, MW</th><th scope="col">Mining share of GDP, {GY}</th><th scope="col">Coal mine capacity, Mt a year</th></tr></thead>
             <tbody>{WEST.map((p) => (<tr><th scope="row" class="l">{p.name}{flag(p.code)}</th><td>{f(p.pillars.A, 1)}</td><td>{f(p.pillars.B, 1)}</td><td>{f(p.pillars.C, 1)}</td><td>{sint(ADDED[p.code])}</td><td>{sint(RADDED[p.code])}</td><td>{pc(p.exposure.X2, 1)}</td><td>{f(p.exposure.X3, 0)}</td></tr>))}</tbody>
           </table></div>
@@ -448,9 +466,9 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <h2 id="h-coal">Coal grew {times(N.coal_to_clean_ratio)} times as much as clean power</h2>
         <p class="deck">{pc(N.nickel_provinces_share)} of the coal power capacity added from {Y0} to {YC} was in {join(nickelNames)}, where nickel ore
           is smelted; Java's {word(java.length)} provinces, which share one grid, added {pc(N.java_coal_added_share)}.</p>
-        <p class="intro small">Here and below, "added" is the net change in recorded capacity between ESDM's {Y0} and {YC} statistics books: a
-          negative change is a change in the records, not a plant closed. Indonesia's recorded coal capacity grew by {int(N.coal_added_mw)} MW,
-          its clean power by {int(N.renewable_added_mw)} MW.</p>
+        <p class="intro small">Here and below, "added" is the change between ESDM's {Y0} and {YC} statistics books. It counts new plants, and also
+          plants that entered or left the books, so a minus sign is a change in the books, not a plant closed. Indonesia's coal capacity grew by
+          {" "}{int(N.coal_added_mw)} MW, its clean power by {int(N.renewable_added_mw)} MW.</p>
         <ul class="legend" aria-label="Key"><li><i class="k-B"></i>{join(nickelNames)}</li><li><i class="k-dim"></i>other provinces</li></ul>
         <div class="chartbox boxed viz"><div class="cw"><Fragment set:html={coalW} /></div><div class="cn"><Fragment set:html={coalN} /></div></div>
         <p class="src">Source: {cred(["esdm-stat"]).map((s) => <a href={s.href}>{s.text}</a>)}, {Y0} and {YC} editions; all owners, plants for own use included.</p>
@@ -463,13 +481,15 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <div class="chartbox boxed viz"><div class="cw"><Fragment set:html={ownW} /></div><div class="cn"><Fragment set:html={ownN} /></div></div>
         <p class="src">Source: {cred(["esdm-stat"]).map((s) => <a href={s.href}>{s.text}</a>)}, {Y0} and {YC} editions: coal capacity by owner group. Plants for own use are IUPTLS in the {YC} book and IO in the {Y0} book.</p>
         <div class="notes">
-          {S.policy_context?.text && <p class="context">{S.policy_context.text} <span class="src">Sources: {(S.policy_context.sources ?? []).map((id, i) => <>{i ? "; " : ""}<a href={SRCS[id]?.url}>{regName(SRCS[id])}</a></>)}.</span></p>}
+          <p class="context"><b>Where the nickel goes.</b> {NICKEL_CTX} <a href={`${CASE_BASE}/plain/`}>The plain-language page</a> tells the
+            whole story. <span class="src">Sources: {ccred(["crea-nickel", "ev-sales", "byd-blade", "wuling-lfp"]).map((x, i) => <>{i ? "; " : ""}<a href={x.href}>{x.text}</a></>)}.</span></p>
+          {S.policy_context?.text && <p class="context"><b>Why new coal can still be built.</b> {S.policy_context.text} <span class="src">Sources: {(S.policy_context.sources ?? []).map((id, i) => <>{i ? "; " : ""}<a href={SRCS[id]?.url}>{regName(SRCS[id])}</a></>)}.</span></p>}
           <p class="context" id="konawe">† {L.konawe}</p>
         </div>
         <details class="data"><summary>Every province, as a table</summary>
           <div class="tw"><table class="vals">
-            <caption>Recorded coal capacity by province, {Y0} and {YC} (MW), and the net change in recorded capacity between the books</caption>
-            <thead><tr><th scope="col">Province</th><th scope="col">{Y0}</th><th scope="col">{YC}</th><th scope="col">Net change in recorded capacity</th><th scope="col">Share of the national net change</th></tr></thead>
+            <caption>Coal capacity by province in the {Y0} and {YC} books (MW), and the change between them</caption>
+            <thead><tr><th scope="col">Province</th><th scope="col">{Y0}</th><th scope="col">{YC}</th><th scope="col">Change</th><th scope="col">Share of the national change</th></tr></thead>
             <tbody>{CA.map((r) => (<tr class={NICKEL.has(r.code) ? "emph" : ""}><th scope="row" class="l">{r.name}{flag(r.code)}</th><td>{int(r.mw_2019_shown)}</td><td>{int(r.mw_2024_shown)}</td><td>{sint(r.added_shown)}</td><td>{pc(r.added_shown / N.coal_added_mw, 1)}</td></tr>))}</tbody>
           </table></div>
         </details>
@@ -477,16 +497,17 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
       <section class="wrap" id="space" aria-labelledby="h-space">
         <h2 id="h-space">Satellites see more NO2 over {of(N.parks_up, N.parks)} nickel parks</h2>
-        <p class="deck">Excess NO2 over each source in the study's list, {g4Years[0]} against {g4Years[1]}: the {word(S.parks.length)} nickel parks in
-          amber, the three largest power plants in grey, the other sources faint.</p>
-        <ul class="legend" aria-label="Key"><li><i class="k-slope-B"></i>{KIND.park}</li><li><i class="k-slope-ink"></i>the three largest power plants</li><li><i class="k-slope-mute"></i>other sources</li></ul>
+        <p class="deck">Extra NO2 over each site in the study's list, {g4Years[0]} against {g4Years[1]}: the {word(S.parks.length)} nickel parks in
+          amber, the three largest power plants in grey, the other sites faint.</p>
+        <ul class="legend" aria-label="Key"><li><i class="k-slope-B"></i>{KIND.park}</li><li><i class="k-slope-ink"></i>the three largest power plants</li><li><i class="k-slope-mute"></i>other sites</li></ul>
         <div class="chartbox boxed viz"><div class="cw"><Fragment set:html={slopeW} /></div><div class="cn"><Fragment set:html={slopeN} /></div></div>
-        <p class="small">Excess NO2 is how much more NO2 the satellite measured over a source than over the countryside around it, in {UNIT}, as an
-          annual mean. It is shared air: it includes nearby plants, smelters, towns and ships, and it is not any named company's emissions.</p>
+        <p class="small">Extra NO2 (the checks call it excess NO2) is how much more NO2 the satellite measured over a site than over the countryside
+          around it, in {UNIT}, as a yearly average. It is shared air: it includes nearby plants, smelters, towns and ships, and it is not any named
+          company's emissions.</p>
         <p class="src">Sources: {cred(["temis", "climatetrace"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}. The register's
           modelled output is used only to tell whether a plant ran in {RAN}, never as evidence; the nickel parks are placed where CREA's report places them.</p>
-        <p class="small">Three of the checks below and others further down use a rank correlation (Spearman's rho): it runs from −1 to 1, where 1
-          means two lists put things in the same order and 0 means no link between the orders.</p>
+        <p class="small">Some checks use a rank correlation (Spearman's rho): a number from −1 to 1 that says whether two lists put things in the
+          same order. 1 means the same order, 0 no link.</p>
         <ul class="verdicts">
           {[G1, G2, G4].map((c) => (
             <li><span class="cnum">Check {c.number} · {c.name}</span> <Pill status={c.status} words={W8(c)} /> <span>{c.verdict}</span>
@@ -497,7 +518,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p class="small">{S.no2_versions?.text} <a href={S.no2_versions?.url}>TEMIS's note on data versions</a>.</p>
         <details class="data"><summary>Each large source, year by year</summary>
           <p class="small">The {word(large.length)} large sources the first two checks use: coal-burning power plants and nickel industrial parks of
-            {" "}{LARGE} MW or more that were running in {RAN}. Each line is the source's excess NO2 in each full year from {YEARS[0]} to
+            {" "}{LARGE} MW or more that were running in {RAN}. Each line is the site's extra NO2 in each full year from {YEARS[0]} to
             {" "}{YEARS[YEARS.length - 1]}; all panels share one scale, in {UNIT}.</p>
           <ul class="legend" aria-label="Key"><li><i class="k-ring"></i>{KIND.park}</li><li><i class="k-dot"></i>{KIND.plant}</li></ul>
           <div class="sm-grid">
@@ -511,7 +532,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </details>
         <details class="data"><summary>Every source, as a table</summary>
           <div class="tw"><table class="vals">
-            <caption>Excess NO2 over each source in the study's list, annual mean ({UNIT}), with fuels, capacity and owners as the register lists them. The NO2 over a source is shared air: it includes nearby plants, smelters, towns and ships, and it is not the named owners' emissions.</caption>
+            <caption>Extra NO2 over each site in the study's list, yearly average ({UNIT}), with fuels, capacity and owners as the register lists them. The NO2 over a source is shared air: it includes nearby plants, smelters, towns and ships, and it is not the named owners' emissions.</caption>
             <thead><tr><th scope="col">Source</th><th scope="col" class="l">Kind</th><th scope="col" class="l">Fuels</th><th scope="col" class="l">Province</th><th scope="col">MW</th>{YEARS.map((y) => <th scope="col">{y}</th>)}<th scope="col" class="l">Owners as listed (for a park, owners of its coal plants)</th></tr></thead>
             <tbody>{srcTable.map((s) => (<tr><th scope="row" class="l wrap">{s.name}{(s.shares_cells_with ?? []).length ? <span class="small"> (shares grid cells with {join(s.shares_cells_with.map((x) => `${x.name}, ${f(x.km, 0)} km away`))})</span> : null}</th><td class="l">{KIND[s.kind] ?? s.kind}</td><td class="l">{fuels(s)}</td><td class="l">{s.province_name}{flag(s.province)}</td><td>{int(s.mw)}</td>{YEARS.map((y) => <td>{int(ex(s.id, y))}</td>)}<td class="l wrap">{(s.owners ?? "").replace(/\s+;/g, ";").trim()}</td></tr>))}</tbody>
           </table></div>
@@ -531,7 +552,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <div class="crea-side">
             <table class="vals fit">
               <caption>The {PLACES.length} places in both lists, in CREA's order</caption>
-              <thead><tr><th scope="col">CREA's place</th><th scope="col">CREA, kt NOx a year</th><th scope="col">Excess NO2 here</th></tr></thead>
+              <thead><tr><th scope="col">CREA's place</th><th scope="col">CREA, kt NOx a year</th><th scope="col">Extra NO2 here</th></tr></thead>
               <tbody>{creaRows.map((r) => (<tr><th scope="row" class="l">{r.place}{r.park ? " ◦" : ""}</th><td>{r.nox}</td><td>{r.ex}</td></tr>))}</tbody>
             </table>
             <p class="small">◦ a nickel industrial park. The emitters CREA names at each place are in the full table below.</p>
@@ -540,8 +561,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p class="src">Sources: <a href={SRCS.crea?.url}>{SRCS.crea?.name}</a>; <a href={SRCS.temis?.url}>KNMI/TEMIS</a> ({lc(SRCS.temis?.terms)}).</p>
         <details class="data"><summary>The {PLACES.length} places in both lists, as a table</summary>
           <div class="tw"><table class="vals">
-            <caption>CREA's place and the emitters it names there, CREA's NOx estimate (thousand tonnes a year), and the excess NO2 over the nearest source in this study (mean {creaPeriod}, {UNIT})</caption>
-            <thead><tr><th scope="col">CREA's place</th><th scope="col" class="l">Emitters CREA names there</th><th scope="col">CREA's rank</th><th scope="col">CREA, kt NOx a year</th><th scope="col" class="l">Source in this study</th><th scope="col">Excess NO2 here</th><th scope="col">km apart</th></tr></thead>
+            <caption>CREA's place and the emitters it names there, CREA's NOx estimate (thousand tonnes a year), and the extra NO2 over the nearest site in this study (mean {creaPeriod}, {UNIT})</caption>
+            <thead><tr><th scope="col">CREA's place</th><th scope="col" class="l">Emitters CREA names there</th><th scope="col">CREA's rank</th><th scope="col">CREA, kt NOx a year</th><th scope="col" class="l">Site in this study</th><th scope="col">Extra NO2 here</th><th scope="col">km apart</th></tr></thead>
             <tbody>{[...PLACES].sort((a, b) => a.crea_rank - b.crea_rank).map((p) => (<tr><th scope="row" class="l wrap">{p.place}</th><td class="l wrap">{p.key_emitters}</td><td>{p.crea_rank}</td><td>{f(p.crea_nox_kt, 1)}</td><td class="l wrap">{p.source_name}</td><td>{int(p.our_excess)}</td><td>{f(p.km, 1)}</td></tr>))}</tbody>
           </table></div>
           <p class="tw-hint">Scroll the table sideways for more columns.</p>
@@ -558,14 +579,14 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
       <section class="wrap" id="clean" aria-labelledby="h-clean">
         <h2 id="h-clean">Clean power grew in a few provinces, much of it at mills</h2>
-        <p class="deck">Recorded renewable capacity grew from {int(NAT[`all_${Y0}`]?.renewable_mw)} MW in {Y0} to {int(NAT[`all_${YC}`]?.renewable_mw)} MW
-          in {YC}; about {pc(N.renewable_top3_share)} of the net change was in {join(N.renewable_top3)}.</p>
+        <p class="deck">Renewable capacity grew from {int(NAT[`all_${Y0}`]?.renewable_mw)} MW in {Y0} to {int(NAT[`all_${YC}`]?.renewable_mw)} MW
+          in {YC}; about {pc(N.renewable_top3_share)} of the growth was in {join(N.renewable_top3)}.</p>
         {RBO && <p class="finding">Much of it is plants for their owners' own use, mostly bioenergy at mills: {int(RBO.bio_captive_mw)} of the
           {" "}{int(RBO.bio_total_mw)} MW of bioenergy is of this kind.{ownMostNote}</p>}
         <ul class="legend" aria-label="Key"><li><i class="k-hollow-A"></i>{Y0}</li><li><i class="k-dot-A"></i>{YC}</li></ul>
         <div class="chartbox boxed viz"><div class="cw"><Fragment set:html={renW} /></div><div class="cn"><Fragment set:html={renN} /></div></div>
         <p class="src">Source: {cred(["esdm-stat"]).map((s) => <a href={s.href}>{s.text}</a>)}, {Y0} and {YC} editions; renewable means hydro, geothermal,
-          bioenergy, solar and wind, all owners. The ten provinces with the largest net change; "own use" is the share of the province's {YC} renewable
+          bioenergy, solar and wind, all owners. The ten provinces with the largest change; "own use" is the share of the province's {YC} renewable
           capacity held by plants for their owners' own use.</p>
         <div class="two">
           <div>
@@ -582,8 +603,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </div>
         <details class="data"><summary>Every province by type, as a table</summary>
           <div class="tw"><table class="vals">
-            <caption>Recorded renewable capacity by province and type, {YC} (MW, all owners), with the {Y0} total, the net change in recorded capacity, the share held by plants for own use, and the renewable share of the province's own capacity</caption>
-            <thead><tr><th scope="col">Province</th>{RENEWABLE.map((t) => <th scope="col">{cap(TYPE_NAME[t])}</th>)}<th scope="col">Total, {YC}</th><th scope="col">Total, {Y0}</th><th scope="col">Net change in recorded capacity</th><th scope="col">Plants for own use</th><th scope="col">Renewable share of own capacity</th></tr></thead>
+            <caption>Recorded renewable capacity by province and type, {YC} (MW, all owners), with the {Y0} total, the change between the books, the share held by plants for own use, and the renewable share of the province's own capacity</caption>
+            <thead><tr><th scope="col">Province</th>{RENEWABLE.map((t) => <th scope="col">{cap(TYPE_NAME[t])}</th>)}<th scope="col">Total, {YC}</th><th scope="col">Total, {Y0}</th><th scope="col">Change</th><th scope="col">Plants for own use</th><th scope="col">Renewable share of own capacity</th></tr></thead>
             <tbody>{[...RA].sort((x, y) => y.mw_2024_shown - x.mw_2024_shown).map((r) => (<tr><th scope="row" class="l">{r.name}{flag(r.code)}</th>{RENEWABLE.map((t) => <td>{int(capBy[r.code]?.[YC]?.[t] ?? 0)}</td>)}<td>{int(r.mw_2024_shown)}</td><td>{int(r.mw_2019_shown)}</td><td>{sint(r.added_shown)}</td><td>{OWNBY[r.code] ? pc(OWNBY[r.code].captive_share) : "—"}</td><td>{pc(PVBY[r.code]?.indicators?.A2, 1)}</td></tr>))}</tbody>
           </table></div>
           <p class="tw-hint">Scroll the table sideways for more columns.</p>
@@ -591,14 +612,14 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
         <h3 class="sub" id="solar">Solar farms seen from space</h3>
         <p class="intro">Solar capacity here is ESDM's. Satellites can check the solar farms: TZ-SAM, a public map drawn from satellite
-          images{tzWhen ? ` (${tzWhen})` : ""}, has {int(G7.numbers.tzsam_polygons)} solar-farm polygons in Indonesia.</p>
+          images{tzWhen ? ` (${tzWhen})` : ""}, outlines {int(G7.numbers.tzsam_polygons)} solar farms in Indonesia.</p>
         <p class="verdict"><span class="cnum">Check {G7.number} · {G7.name}</span> <Pill status={G7.status} words={W8(G7)} /> {G7.verdict}
           {" "}<span class="pm">Needed: {needed(G7, TH("G-T7"))}; found: {found(G7)}.</span></p>
         {context(G7, S, CTX).map((t) => <p class="small">{t}</p>)}
         <details class="data"><summary>The known solar farms, as a table</summary>
           <div class="tw"><table class="vals fit">
-            <caption>Known solar farms and the nearest TZ-SAM polygon</caption>
-            <thead><tr><th scope="col">Solar farm</th><th scope="col">MW</th><th scope="col" class="l">Listed by</th><th scope="col">Nearest polygon, km</th><th scope="col" class="l">Found</th></tr></thead>
+            <caption>Known solar farms and the nearest farm on the TZ-SAM map</caption>
+            <thead><tr><th scope="col">Solar farm</th><th scope="col">MW</th><th scope="col" class="l">Listed by</th><th scope="col">Nearest mapped farm, km</th><th scope="col" class="l">Found</th></tr></thead>
             <tbody>{G7.numbers.plants.map((p) => (<tr><th scope="row" class="l">{p.name}</th><td>{f(p.mw, p.mw % 1 ? 1 : 0)}</td><td class="l">{p.source}</td><td>{f(p.nearest_km, 2)}</td><td class="l">{p.found ? "yes" : "no"}</td></tr>))}</tbody>
           </table></div>
         </details>
@@ -721,14 +742,14 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <ul class="limits">
           <li>Capacity is counted where a plant stands, not where its power is used. Java's provinces share one grid, so a province that draws
             power from its neighbours shows fewer plants than its use.</li>
-          <li>"Added" is the net change in recorded capacity between two statistics books: it mixes new plants with plants entering or leaving the
-            books and changes in how they are classed. ESDM's books also count idle plants still on the asset books.</li>
+          <li>"Added" is the change between two statistics books: it mixes new plants with plants entering or leaving the books and changes in
+            how they are classed. ESDM's books also count idle plants still on the asset books.</li>
           <li>† {L.konawe}</li>
           <li>ESDM publishes the output of plants for own use and private utilities only as a national total, from {OU?.year}: nothing by plant, park or
             province.</li>
           <li>NO2 is a monthly mean on a coarse grid. It cannot split a nickel park's NO2 between its power plants and its smelters, or a plant's from a
             town beside it, and clouds thin the wet-season months.</li>
-          <li>Excess NO2 is not emissions. Climate TRACE's register gives locations, fuels, capacity and owners; its modelled output is used only to tell
+          <li>Extra NO2 is not emissions. Climate TRACE's register gives locations, fuels, capacity and owners; its modelled output is used only to tell
             whether a plant ran in {RAN}, never as evidence.</li>
           {B0 && <li>On the NO2 part of {lc(P.B.name)}, the {B0.provinces_without_change} provinces without a listed source score
             {" "}{f(B0.scaled_value, 1)}, above provinces whose sources' NO2 fell; and sources close together share grid cells
@@ -740,34 +761,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <li>Capacity tables were read from the PDF statistics books, whose layouts change between editions; each table was checked against the book's
             own national totals.</li>
         </ul>
-      </section>
-
-      <section class="wrap" id="fixed" aria-labelledby="h-fixed">
-        <h2 id="h-fixed">What was fixed, and when</h2>
-        <div class="fixed-grid">
-          <div>
-            <h3>Rules</h3>
-            <p class="small">The plan's checks and main pass marks, then the minimums and the rules for results that cannot be settled, then the
-              sentence for every outcome, were committed in {word(AR.prereg_timeline.length)} steps, all before any check was run:
-              {" "}{AR.prereg_timeline.map((t, i) => <>{i ? ", " : ""}<span class="mono">{t.commit}</span></>)}.</p>
-          </div>
-          <div>
-            <h3>How each is computed</h3>
-            <p class="small">The plan left some choices open; {AR.decisions.length} dated decisions settle them, each before the result it affects, and
-              {" "}{word(AR.amendments.length)} dated amendments correct or add to them; none changes a pass mark.</p>
-          </div>
-          <div>
-            <h3>Fingerprints</h3>
-            <p class="small">The code and inputs were fingerprinted {word(FP.length)} times, the first after every input was loaded and before any check
-              or score was computed. If anyone changes the code or data after a fingerprint, the results are no longer accepted. The technical
-              article lists each fingerprint and why it was taken.</p>
-          </div>
-          <div>
-            <h3>Seen before the rules were written</h3>
-            <ul class="small seen">{AR.disclosed.map((d) => <li>{unit(d)}</li>)}</ul>
-          </div>
-        </div>
-        <p class="onward">Every rule as registered, each decision and amendment, and the method behind each layer are in
+        <p class="onward">Every rule as it was written down, and the method behind each layer, are in
           {" "}<a href={`${CASE_BASE}/article/`}>the technical article</a>. The same results in plain words are on
           {" "}<a href={`${CASE_BASE}/plain/`}>the plain-language page</a>.</p>
       </section>
