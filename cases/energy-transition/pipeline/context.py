@@ -3,8 +3,9 @@ electric cars Indonesians bought, and which of those cars have batteries with no
 quoted from its source, with the link, here and nowhere else; the shares the page prints are worked out below from
 the quoted figures, so the page types none (ops/gates typed). No check rests on them, and they are outside the freeze.
 
-Battery chemistry is counted only where a source below says it, so the share of cars with nickel-free batteries is
-a floor: models the sources do not cover are counted as not checked, never as nickel.
+Battery chemistry is counted only where a source below says it, and only the 20 best-selling models are listed, so
+the share of cars with nickel-free batteries is a floor: a brand's count covers its best-sellers alone, and models the
+sources do not cover are counted as not checked, never as nickel.
 
 Writes web/src/data/context.json.
 

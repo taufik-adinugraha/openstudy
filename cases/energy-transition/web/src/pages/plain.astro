@@ -103,15 +103,15 @@ const nickN = waffle(nickGroups(true), { cols: 20, size: 12, aria: nickelAria })
 // the electric cars Indonesians bought, and picture 2 (squares of a thousand cars; the size is stated on the page)
 const SQE = 1000;
 const bestIsByd = EV.best.brand === "BYD";
-const EV_P = `${EV.lfp_known.share > 0.5 ? "Most" : "Many"} of the electric cars sold in Indonesia do without nickel. In ${EV.year}, ${int(EV.total)} were sold, ${xTimes(EV.growth)} as many as the year before. At least ${pc(EV.lfp_known.share)} of them have a battery with no nickel in it: an LFP battery, short for lithium iron phosphate, made with iron instead. Every BYD electric car has one, and BYDs were ${pc(EV.byd.share)} of all the electric cars sold${bestIsByd ? `, including the best-seller, the ${EV.best.model} (${int(EV.best.units)} sold)` : ""}. Wuling's ${join(EV.wuling_lfp.models)} have one too.`;
+const EV_P = `${EV.lfp_known.share > 0.5 ? "Most" : "Many"} of the electric cars sold in Indonesia do without nickel. In ${EV.year}, ${int(EV.total)} were sold, ${xTimes(EV.growth)} as many as the year before. At least ${pc(EV.lfp_known.share)} of them have a battery with no nickel in it: an LFP battery, short for lithium iron phosphate, made with iron instead. Every BYD electric car has one, and BYDs were at least ${pc(EV.byd.share)} of all the electric cars sold${bestIsByd ? `, including the best-seller, the ${EV.best.model} (${int(EV.best.units)} sold)` : ""}. Wuling's ${join(EV.wuling_lfp.models)} have one too.`;
 const EV_P2 = `We did not check the batteries of the other models, so the share with no nickel may be higher. It is not only Indonesia: around the world, ${LW.words} of the electric cars sold in ${LW.year} had LFP batteries, the International Energy Agency found.`;
-const evAria = `Electric cars sold in Indonesia in ${EV.year} in squares of ${int(SQE)}: BYD's, with no nickel in the battery, ${int(EV.byd.units)}; Wuling's ${join(EV.wuling_lfp.models)}, with none either, ${int(EV.wuling_lfp.units)}; other models, battery not checked, ${int(EV.not_checked.units)}`;
+const evAria = `Electric cars sold in Indonesia in ${EV.year} in squares of ${int(SQE)}: BYD's best-sellers, with no nickel in the battery, ${int(EV.byd.units)}; Wuling's ${join(EV.wuling_lfp.models)}, with none either, ${int(EV.wuling_lfp.units)}; other models, battery not checked, ${int(EV.not_checked.units)}`;
 const evGroups = (short) => [
-  { label: short ? `BYD: ${int(EV.byd.units)}` : `BYD, every model: ${int(EV.byd.units)} cars`, n: Math.round(EV.byd.units / SQE), cls: "k-C",
-    tip: `BYD, ${EV.year}\n${int(EV.byd.units)} cars, ${pc(EV.byd.share)} of all electric cars\nLFP battery: no nickel` },
+  { label: short ? `BYD: ${int(EV.byd.units)}` : `BYD: ${int(EV.byd.units)} cars`, n: Math.round(EV.byd.units / SQE), cls: "k-C",
+    tip: `BYD, ${EV.year}: its ${word(EV.byd.n_models)} models among the ${word(EV.models.length)} best-sellers\n${int(EV.byd.units)} cars, ${pc(EV.byd.share)} of all electric cars\nLFP battery: no nickel` },
   { label: short ? `Wuling: ${int(EV.wuling_lfp.units)}` : `Wuling ${join(EV.wuling_lfp.models)}: ${int(EV.wuling_lfp.units)} cars`, n: Math.round(EV.wuling_lfp.units / SQE), cls: "k-C",
     tip: `Wuling ${join(EV.wuling_lfp.models)}, ${EV.year}\n${int(EV.wuling_lfp.units)} cars\nLFP battery: no nickel` },
-  { label: short ? `Others: ${int(EV.not_checked.units)}` : `Other models: ${int(EV.not_checked.units)} cars`, n: Math.round(EV.not_checked.units / SQE), cls: "k-X",
+  { label: short ? `Others: ${int(EV.not_checked.units)}` : `All other models: ${int(EV.not_checked.units)} cars`, n: Math.round(EV.not_checked.units / SQE), cls: "k-X",
     tip: `Other models, ${EV.year}\n${int(EV.not_checked.units)} cars\nbattery not checked here` },
 ];
 const evW = waffle(evGroups(false), { cols: 26, size: 13, aria: evAria });
@@ -161,7 +161,7 @@ const TOP = ranked[0];
 const AIR_P1 = "Burning fuel puts NO2, nitrogen dioxide, into the air, and the nickel parks burn a great deal of coal. NO2 is not harmless: breathing air with a lot of it irritates the airways and can make asthma worse, and breathing it for longer may help cause asthma, the US Environmental Protection Agency says.";
 const AIR_P2 = `A satellite measures NO2 over Indonesia every day. Over each big site we compare the air above it with the countryside around it; the difference is the extra NO2 the site puts into the air. Over ${allUp ? `all ${word(N.parks)}` : `${word(N.parks_up)} of the ${word(N.parks)}`} nickel parks there was more of it in ${yB} than in ${yA}.${BIG && bigRatio > 1 ? ` At ${shortOf(BIG)}, the biggest park, there was ${xTimes(bigRatio)} as much as in ${yA}.` : ""}${fromNone.length ? ` At ${join(fromNone)} it rose from almost none.` : ""}`;
 const AIR_P3 = TOP && TOP.kind === "park" && SUR ? `In ${yB}, the satellite saw more extra NO2 over ${shortOf(TOP)} than over any of the other ${ranked.length - 1} big sites it watches, including ${shortOf(SUR)}, the largest coal complex.` : "";
-const AIR_P4 = `The satellite sees the gas in the whole column of air, not what people breathe at street level, so it cannot say how much anyone breathes in. Nor can it split a park's NO2 between its power plants and its smelters.${parkPeaks.map((p) => ` At ${p.name} it peaked in ${p.year}.`).join("")}`;
+const AIR_P4 = `The satellite sees the gas in the whole column of air, not what people breathe at street level, so it cannot say how much anyone breathes in. Nor can it split a park's NO2 between its power plants and its smelters.${parkPeaks.map((p) => ` At ${shortOf(p)} it peaked in ${p.year}.`).join("")}`;
 const SLOPE_TITLE = allUp ? "More NO2 over every nickel park" : "The air over the nickel parks";
 
 // clean power, and picture 6
