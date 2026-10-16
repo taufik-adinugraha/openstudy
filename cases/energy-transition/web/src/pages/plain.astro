@@ -202,8 +202,12 @@ const idn = NBY.IDN, mys = NBY.MYS, vnm = NBY.VNM;
 const Q_NB = `Indonesia makes more of its electricity from coal than most of its neighbours, and the least from sun and wind. In ${NB.latest}, coal made ${f(idn.latest.coal, 1)}% of Indonesia's electricity, against ${f(mys.latest.coal, 1)}% in Malaysia and ${f(vnm.latest.coal, 1)}% in Vietnam. Sun and wind made ${f(idn.sun_wind_latest, 1)}% of Indonesia's; Vietnam's rose from ${f(vnm.sun_wind_first, 1)}% in ${NB.first} to ${f(vnm.sun_wind_latest, 1)}%, with plenty of coal in its mix too.`;
 const nbRows = (key, cls) => NB.countries.map((c) => ({ label: cap(c.name), v: key === "sw" ? c.sun_wind_latest : c.latest[key], emph: c.code === "IDN",
   lab: `${f(key === "sw" ? c.sun_wind_latest : c.latest[key], 1)}%`, tip: `${cap(c.name)}, ${NB.latest}\n${f(key === "sw" ? c.sun_wind_latest : c.latest[key], 1)}% of its electricity` }));
-const nbCoalW = hbars(nbRows("coal"), { W: 360, lw: 116, r: 56, small: true, cls: "k-B", fmt: (v) => f(v, 1), tickFmt: (v) => `${f(v, 0)}%`, ticks: 3, axis: `coal, % of electricity, ${NB.latest}`, aria: `Coal's share of electricity in ${NB.latest}, Indonesia and its neighbours` });
-const nbSunW = hbars(nbRows("sw"), { W: 360, lw: 116, r: 56, small: true, cls: "k-A", fmt: (v) => f(v, 1), tickFmt: (v) => `${f(v, 0)}%`, ticks: 3, axis: `sun and wind, % of electricity, ${NB.latest}`, aria: `Solar and wind's share of electricity in ${NB.latest}, Indonesia and its neighbours` });
+const nbChart = (key, cls, what, aria, wide) => hbars(nbRows(key), wide
+  ? { W: 640, lw: 150, r: 70, rh: 28, bh: 15, cls, fmt: (v) => f(v, 1), tickFmt: (v) => `${f(v, 0)}%`, axis: `${what}, % of electricity, ${NB.latest}`, aria }
+  : { W: 360, lw: 116, r: 56, small: true, cls, fmt: (v) => f(v, 1), tickFmt: (v) => `${f(v, 0)}%`, ticks: 3, axis: `${what}, % of electricity, ${NB.latest}`, aria });
+const nbCoalAria = `Coal's share of electricity in ${NB.latest}, Indonesia and its neighbours`, nbSunAria = `Solar and wind's share of electricity in ${NB.latest}, Indonesia and its neighbours`;
+const nbCoalW = nbChart("coal", "k-B", "coal", nbCoalAria, true), nbCoalN = nbChart("coal", "k-B", "coal", nbCoalAria, false);
+const nbSunW = nbChart("sw", "k-A", "sun and wind", nbSunAria, true), nbSunN = nbChart("sw", "k-A", "sun and wind", nbSunAria, false);
 const Q_READY1 = `No. We also scored ${RD.scored} of Indonesia's ${RD.regencies} regencies and cities on how ready they are for the move from coal, oil and gas, from free government data, for ${RD.waves[0]} and ${RD.waves[1]}. Regencies that scored higher in ${RD.waves[0]} did not have more villages using renewable energy by ${RD.outcome_year}, and no single ranking held: the order changed too much with how the parts were weighed.`;
 const Q_READY2 = `Village clean energy is still rare. In the typical regency, ${pc(RD.villages_median, 1)} of villages used some renewable energy in ${RD.outcome_year}, such as solar panels, micro-hydro or biogas, and in ${pc(RD.regencies_none)} of regencies none did. They may follow the lack of a grid instead of readiness. The scores put regencies in much the same order as CELIOS's readiness index.`;
 
@@ -485,7 +489,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <figure class="pfig viz">
           <figcaption><span class="ptitle">More coal, less sun and wind</span>
             <span class="pdeck">Each source's share of the electricity made in {NB.latest}.</span></figcaption>
-          <div class="nb-two"><div><Fragment set:html={nbCoalW} /></div><div><Fragment set:html={nbSunW} /></div></div>
+          <p class="nb-h">Coal</p>
+          <div class="chartbox"><div class="cw"><Fragment set:html={nbCoalW} /></div><div class="cn"><Fragment set:html={nbCoalN} /></div></div>
+          <p class="nb-h">Sun and wind</p>
+          <div class="chartbox"><div class="cw"><Fragment set:html={nbSunW} /></div><div class="cn"><Fragment set:html={nbSunN} /></div></div>
           <p class="psrc">Source: {ccred(["owid-ember"]).map((s) => <a href={s.href}>{s.text}</a>)} ({ccred(["owid-ember"])[0]?.terms}).</p>
         </figure>
 
@@ -690,9 +697,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       .qlist { margin: 0.4rem 0 0.6rem; padding-left: 1.2rem; }
       .qlist li { margin: 0.2rem 0; }
       h3.q { font-size: 1.18rem; line-height: 1.3; margin: 2rem 0 0.5rem; text-wrap: balance; }
-      .nb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-      @media (max-width: 34rem) { .nb-two { grid-template-columns: 1fr; } }
-      .nb-two svg { width: 100%; height: auto; }
+      .nb-h { margin: 12px 0 2px; font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; font-weight: 600; color: var(--ink); }
       .flowfig .node { align-content: start; }
 
       /* two kinds of coal power: two lanes that never meet */
