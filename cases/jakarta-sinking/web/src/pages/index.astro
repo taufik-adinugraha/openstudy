@@ -34,13 +34,25 @@ const soon = S?.soonest_0m?.[0];
 const b1 = S?.below?.["1m"], b0 = S?.below?.["0m"];
 const generated = S?.generated ?? "—";
 const gateRows = ["G-C1", "G-C2", "G-C3", "G-C4", "G-C5"].map((k) => ({ k, ...(S?.gates?.[k] ?? { label: "—", pass: null }) }));
+// the checks in plain words for this page; the records keep their own wording for the technical article
+const PLAIN_CHECK = { "G-C1": "Matches published studies", "G-C2": "Matches GPS stations in the ground", "G-C3": "Our own reprocessing of the radar",
+  "G-C4": "People counts match the census", "G-C5": "Matches where floods happen" };
 const gateDetail = (g) => {
   const d = g.detail;
+  // checks 1 to 3 keep their pass marks in the record's own sentence: read them out of it, or show the sentence as it is
+  const m1 = g.k === "G-C1" && typeof d === "string" && d.match(/fastest decile ≥ ([\d.]+) cm\/yr and neighbourhood median ≥ ([\d.]+) cm\/yr; central Jakarta within ±([\d.]+) cm\/yr/);
+  if (m1) return `North-west coast hotspots sink at least ${m1[1]} cm a year in their fastest parts and ${m1[2]} cm typically; central Jakarta moves less than ${m1[3]} cm a year either way.`;
+  const m2 = g.k === "G-C2" && typeof d === "string" && d.match(/within ±([\d.]+) mm\/yr of (.+) at (.+)$/);
+  if (m2) return `The radar is within ${m2[1]} mm a year of the GPS (${m2[2]}) at ${m2[3]}.`;
+  const m3 = g.k === "G-C3" && typeof d === "string" && d.match(/^Not yet run\..*r ≥ ([\d.]+), hotspot medians within ([\d.]+) cm\/yr/);
+  if (m3) return `Not run yet. Set in advance: the two maps must agree closely spot by spot (correlation of at least ${m3[1]}), and the hotspots within ${m3[2]} cm a year.`;
   if (!d || typeof d === "string") return d ?? "";
   if (g.k === "G-C4")
-    return `${d.kelurahan_n} kelurahan · WorldPop ${fmtN(d.worldpop_total)} (${d.worldpop_vs_official > 0 ? "+" : ""}${pct(d.worldpop_vs_official, 1)} vs census ${fmtM(d.official_2020)}) · GHSL ${d.ghsl_vs_worldpop > 0 ? "+" : ""}${pct(d.ghsl_vs_worldpop, 1)} vs WorldPop · ${pct(d.mainland_covered_share)} of mainland kelurahan with ≥30% InSAR coverage`;
+    return `${d.kelurahan_n} neighbourhoods · population map ${fmtN(d.worldpop_total)} (${d.worldpop_vs_official > 0 ? "+" : ""}${pct(d.worldpop_vs_official, 1)} against the census, ${fmtM(d.official_2020)}) · ${pct(d.mainland_covered_share)} of the mainland neighbourhoods measured by the radar`;
   if (g.k === "G-C5")
-    return `Spearman ρ exposure index vs BPBD flood events = ${d.rho_index_vs_flood_events} (threshold ${d.threshold}; low-ground share ${d.rho_low1_vs_flood_events}, sinking rate ${d.rho_p10_vs_flood_events}) · 2020 flood covered ${pct(d.top20_exposure_2020_share)} of the 20 most exposed kelurahan vs ${pct(d.all_2020_share)} of all`;
+    return `How well the ranking by sinking and low land matches recorded floods: ${d.rho_index_vs_flood_events} (needed ${d.threshold}; 1 is a perfect match, 0 none) · the 2020 flood covered ${pct(d.top20_exposure_2020_share)} of the 20 most exposed neighbourhoods against ${pct(d.all_2020_share)} of the city`;
+  return JSON.stringify(d);
+}; low-ground share ${d.rho_low1_vs_flood_events}, sinking rate ${d.rho_p10_vs_flood_events}) · 2020 flood covered ${pct(d.top20_exposure_2020_share)} of the 20 most exposed kelurahan vs ${pct(d.all_2020_share)} of all`;
   return JSON.stringify(d);
 };
 // spec §C4 gate ranges (G-C1): NW-coast hotspots 2–6 cm/yr; central Jakarta within ±1
@@ -93,19 +105,19 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
            alt="Greater Jakarta rendered in the bathymetric ramp — stable ground in navy, the fastest-subsiding north coast in luminous cyan" />
       <canvas id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero-copy">
-        <span class="eyebrow">Land subsidence + flood exposure</span>
+        <span class="eyebrow">Sinking ground and who lives on it</span>
         <h1>The ground under Jakarta is moving.</h1>
         <p>This dashboard maps how fast the ground moved under each of Jakarta's
-        {S?.n_ranked ?? "—"} mainland kelurahan (neighbourhoods) from
+        {S?.n_ranked ?? "—"} mainland neighbourhoods (kelurahan) from
         {S?.window?.replace("–", " to ") ?? "—"}, using a published satellite radar dataset. It
         matters because <b>{fmtN(S?.pop_fast2)}</b> people live on ground that sank faster than
         2 cm a year. Below: where the ground sank fastest, how low it gets if those rates simply
         continue, who lives on the lowest ground, and how the checks came out.</p>
-        <span class="stamp dim" id="hero-status">OHENHEN ET AL. 2026 · VERTICAL VELOCITY · 2017–2023 · NEGATIVE = SUBSIDENCE</span>
+        <span class="stamp dim" id="hero-status">OHENHEN ET AL. 2026 · GROUND GOING UP OR DOWN · 2017–2023 · NEGATIVE = SINKING</span>
       </div>
       <div class="hero-hud" id="hero-hud" aria-live="off">
         <span class="hud-num" id="hud-cm">{fastest?.v_p10 != null ? `−${Math.round(Math.abs(fastest.v_p10) * (2025 - 2017))} cm` : "—"}</span>
-        <span class="stamp dim">LOST SINCE 2017 · {(fastest?.name ?? "NORTH COAST").toUpperCase()} · FASTEST DECILE</span>
+        <span class="stamp dim">SUNK SINCE 2017 · {(fastest?.name ?? "NORTH COAST").toUpperCase()} · FASTEST-SINKING PARTS</span>
       </div>
       <div class="hero-legend" aria-hidden="true">
         <i></i>
@@ -117,44 +129,44 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <section class="chapter">
       <span class="eyebrow">01 · How fast, where</span>
       <h2>Where the city sinks fastest</h2>
-      <p class="big-stat"><b class="cyan">{fmtN(S?.pop_fast2)}</b> people in DKI Jakarta live on ground
+      <p class="big-stat"><b class="cyan">{fmtN(S?.pop_fast2)}</b> people in Jakarta live on ground
       sinking faster than <b class="cyan">2 cm a year</b>. In <b class="cyan">{S?.n_kel_p10_fast2 ?? "—"}</b> of
-      {S?.n_ranked ?? "—"} measured kelurahan the fastest tenth of the ground drops more than that.</p>
-      <p>The map colours every kelurahan by its rate over 2017–2023: the fastest decile (p10)
-      shows the hotspot cores the way the literature's peak values do; the median tells the
-      neighbourhood story. Fastest single decile: <b>{fastest?.name ?? "—"}</b> ({fastest?.kota ?? "—"}),
-      {cm(fastest?.v_p10)} cm/yr, {cm(fastest?.v_med)} at the median.
-      Toggle the velocity field to see the measurement itself — including Tangerang and Bekasi,
-      which the kelurahan table does not cover.</p>
+      {S?.n_ranked ?? "—"} measured neighbourhoods, a tenth of the land sinks faster than that.</p>
+      <p>The map colours each neighbourhood by how fast its ground sank in 2017–2023. <i>Fastest-sinking
+      parts</i> shows the speed a tenth of its land sinks at or faster, the way published hotspot figures
+      do; <i>typical rate</i> shows the neighbourhood as a whole. Fastest of all: <b>{fastest?.name ?? "—"}</b>
+      ({fastest?.kota ?? "—"}), {cm(fastest?.v_p10)} cm a year in its fastest parts, {cm(fastest?.v_med)} typical.
+      Switch on the <i>full radar map</i> to see the measurement itself, including Tangerang and Bekasi,
+      which the neighbourhood table does not cover.</p>
       {R?.geography && (
-        <p><b>It is not only a coastal story any more.</b> Of the 20 fastest-subsiding kelurahan by
-        median rate, {R.geography.top20_by_kota["Jakarta Barat"] ?? 0} are in West Jakarta and only
+        <p><b>It is not only a coastal story any more.</b> Of the 20 neighbourhoods sinking fastest,
+        {" "}{R.geography.top20_by_kota["Jakarta Barat"] ?? 0} are in West Jakarta and only
         {" "}{R.geography.top20_by_kota["Jakarta Utara"] ?? 0} in North Jakarta; just
-        {" "}{R.geography.n_top20_coastal} of the 20 sit in the coastal belt. Across the city, sinking
-        rate and low ground are close to independent (rank correlation ρ = {R.geography.rho_rate_vs_lowground}):
-        the fastest ground includes inland West Jakarta kelurahan whose low ground sits several metres
-        up, which is a foundation and buried-pipe problem rather than a flooding one.</p>
+        {" "}{R.geography.n_top20_coastal} of the 20 are on the coast. Across the city, how fast the ground
+        sinks and how low it is are barely related: some of the fastest-sinking ground is inland, in West
+        Jakarta, several metres above the sea. There it is a problem for foundations and buried pipes, not
+        for flooding.</p>
       )}
-      <p class="footnote"><b>Why it sinks:</b> decades of groundwater extraction compacting the young
-      alluvial and marine clays under the coastal plain, with the load of the built city on top —
-      the mechanism is well documented (Abidin et al. 2011; Chaussard et al. 2013; Ohenhen et al. 2026).
-      {cjktEarly ? ` And it has slowed: on the continuous GNSS record the central-Jakarta station CJKT drops from −${Math.abs(cjktEarly.early).toFixed(1)} mm/yr over 2010–2016 to −${Math.abs(cjktEarly.late).toFixed(1)} mm/yr over 2017–2022, and all ${R.decel.west.n} stations inside this working area slowed, while ${R.decel.east.n - R.decel.east.n_slower} of ${R.decel.east.n} elsewhere on the north Java coast got faster.` : ""}
+      <p class="footnote"><b>Why it sinks:</b> decades of pumping groundwater have squeezed the soft,
+      young clay under the coastal plain, with the weight of the city on top. This is well documented
+      (Abidin et al. 2011; Chaussard et al. 2013; Ohenhen et al. 2026).
+      {cjktEarly ? ` And it has slowed: at the GPS station in central Jakarta (CJKT) the ground sank ${Math.abs(cjktEarly.early).toFixed(1)} mm a year in 2010–2016 and ${Math.abs(cjktEarly.late).toFixed(1)} mm a year in 2017–2022. At all ${R.decel.west.n} stations around Jakarta the sinking slowed, while at ${R.decel.east.n - R.decel.east.n_slower} of ${R.decel.east.n} elsewhere on Java's north coast it sped up.` : ""}
       The 10–25 cm/yr figures still quoted for Jakarta are from the 1990s and 2000s.</p>
     </section>
 
     <section class="explore">
       <div class="explore-head">
         <div class="toggle" role="group" aria-label="map metric" id="metric-toggle">
-          <button data-m="p10" class="on">FASTEST DECILE</button><button data-m="med">MEDIAN RATE</button><button data-m="flood">FLOOD EVENTS 2021–24</button><button data-m="low1">GROUND BELOW +1 M</button>
+          <button data-m="p10" class="on">FASTEST-SINKING PARTS</button><button data-m="med">TYPICAL RATE</button><button data-m="flood">FLOOD EVENTS 2021–24</button><button data-m="low1">LAND UNDER 1 M</button>
         </div>
-        <button id="btn-field" class="chip-btn">VELOCITY FIELD</button>
+        <button id="btn-field" class="chip-btn">FULL RADAR MAP</button>
       </div>
       <div class="map-wrap">
         <div id="map1" class="map"></div>
         <div class="legend" id="legend1"><i></i><div></div></div>
       </div>
       <div class="hotspots">
-        <h3 class="stamp">NAMED HOTSPOTS · CM/YR · 2017–2023 · MEDIAN | FASTEST DECILE · PUBLISHED RANGE</h3>
+        <h3 class="stamp">NAMED HOTSPOTS · CM A YEAR · 2017–2023 · TYPICAL | FASTEST PARTS · PUBLISHED RANGE</h3>
         <ol class="ranked">
           {(S?.hotspots ?? []).slice().sort((a, b) => (a.p10 ?? 0) - (b.p10 ?? 0)).map((h) => (
             <li>
@@ -165,55 +177,48 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
             </li>
           ))}
         </ol>
-        <p class="footnote">These rates are lower than the peaks in circulation for Jakarta, for two
-        separate reasons. Part is scale: this field averages ~75 m cells, so a core reads lower than a
-        persistent-scatterer point. Part is time — the ground genuinely slowed between the 2000s surveys
-        and this window, which the GNSS record confirms. Contemporaneous Sentinel-1 studies of the same
-        city over the same years still disagree with each other by a factor of about four, so read these
-        numbers to one significant figure, not two. The review article works through both.</p>
+        <p class="footnote">These speeds are lower than the peaks often quoted for Jakarta, for two
+        reasons. One is scale: this map averages patches about 75 m across, so a hotspot reads lower than
+        the single fastest point. The other is time: the ground really did slow down after the 2000s, as
+        the GPS stations confirm. Radar studies of the same years still differ by about four times, so
+        read these numbers roughly: about 3 cm, not 3.27. The technical article explains both.</p>
       </div>
     </section>
 
     <section class="chapter">
       <span class="eyebrow">02 · The clock</span>
       <h2>Where the ground goes next — if nothing changes</h2>
-      <p class="big-stat">On this model <b class="coral">{fmtM(b1?.["2025"]?.pop)}</b> people stand on
-      ground below +1 m today, <b class="coral">{fmtM(b1?.["2030"]?.pop)}</b> by 2030 and
-      <b class="coral">{fmtM(b1?.["2050"]?.pop)}</b> by 2050 if the 2017–2023 rates hold; below mean sea
-      level, {fmtM(b0?.["2025"]?.pop)} → {fmtM(b0?.["2050"]?.pop)}.</p>
+      <p class="big-stat">On this map <b class="coral">{fmtM(b1?.["2025"]?.pop)}</b> people live on
+      land less than 1 m above sea level today, <b class="coral">{fmtM(b1?.["2030"]?.pop)}</b> by 2030 and
+      <b class="coral">{fmtM(b1?.["2050"]?.pop)}</b> by 2050 if the 2017–2023 speeds continue. Below sea
+      level: {fmtM(b0?.["2025"]?.pop)} today, {fmtM(b0?.["2050"]?.pop)} by 2050.</p>
       {R?.estimator && (
-        <p><b>Read those as an ordering, not as counts.</b> "Ground" here is the <i>lowest</i> of the
-        roughly nine 30 m elevation pixels in each 100 m cell — a way of finding roads and yards rather
-        than roofs in a surface model, but also a minimum of nine noisy samples. Computed on the cell
-        mean instead, the same grid and the same population give <b>{fmtN(estMean)}</b> below +1 m rather
-        than {fmtN(estMin)} — a factor of {R.estimator.min_vs_mean_1m_2025}. The published figure is,
-        on the cell mean, the population below +{R.estimator.equivalent_mean_height_m} m. The
-        <i>ranking</i> of kelurahan survives this; the absolute counts do not.</p>
+        <p><b>Read these as a ranking, not exact counts.</b> Each 100 m patch is measured at its
+        <i>lowest</i> spot, to find roads and yards rather than rooftops. Measured at its average height
+        instead, the same data give <b>{fmtN(estMean)}</b> people below 1 m rather than {fmtN(estMin)}:
+        {" "}{Math.round(R.estimator.min_vs_mean_1m_2025)} times fewer. Which neighbourhoods come first does not
+        change; the totals do.</p>
       )}
-      <p><b>This is a linear extrapolation, not a forecast</b>, and its assumptions are worth more than
-      its signal. Each 100 m cell's ground drops at its measured 2017–2023 rate, year after year; cells
-      without radar coverage are held still. Groundwater policy, the sea wall, drainage, rainfall and
-      sea-level rise are all outside the model. Ground height comes from Copernicus GLO-30 — a 30 m
-      <i>surface</i> model acquired 2011–2015, with ±2–4 m vertical accuracy.
-      {soon ? ` At its median rate, ${soon.name} (${soon.kota}) — low ground at ${soon.ground_p10?.toFixed(1)} m — reaches mean sea level in about ${Math.round(soon.clock_med_0m)} years; ${S?.already_below_0m ?? 0} kelurahan already have low ground below it, and exactly ${R?.clock?.within_horizon ?? "—"} more crosses it inside the window this clock animates.` : ""}</p>
+      <p><b>This is not a forecast.</b> It simply carries on each patch's 2017–2023 speed, year after
+      year; patches the radar did not measure stay still. Groundwater rules, the sea wall, drainage, rain
+      and the rising sea are all left out. Ground height comes from a satellite elevation map (Copernicus
+      GLO-30) made in 2011–2015, accurate to within 2–4 m.
+      {soon ? ` At its typical speed, ${soon.name} (${soon.kota}), where a tenth of the land is ${soon.ground_p10?.toFixed(1)} m above sea level or lower, reaches sea level in about ${Math.round(soon.clock_med_0m)} years. ${S?.already_below_0m ?? 0} neighbourhoods already have land below it, and ${R?.clock?.within_horizon ?? "—"} more reaches it within the years this clock plays.` : ""}</p>
       {R?.epoch && R?.decay && (
-        <p class="footnote"><b>Three assumptions, priced.</b> Correcting the twelve-year-old elevation
-        model for subsidence since acquisition moves today's count from {fmtN(R.epoch.published["1m"]["2025"])}
-        to {fmtN(R.epoch.counts["1m"]["2025"])} — a number this clock does not otherwise reach until
-        {" "}{R.epoch.clock_year_equivalent}. Raising the sea-level datum 15 cm, within the range implied by
-        measured Java Sea rise, takes 2050 to {fmtN(R.datum.pop_1m_2050[3])}. Letting the rate decay at
-        the halving time the Jakarta GNSS station actually shows, instead of holding it flat, takes 2050
-        down to {fmtN(R.decay.pop_1m_2050)}. Two of those make the clock optimistic and one makes it
-        pessimistic: the honest 2050 bracket is {fmtN(R.decay.pop_1m_2050)}–{fmtN(R.epoch.counts["1m"]["2050"])}
-        on assumptions alone. The review article works through all three.</p>
+        <p class="footnote"><b>Three assumptions change the numbers.</b> The elevation map is about
+        twelve years old: allowing for the sinking since then moves today's count from
+        {" "}{fmtN(R.epoch.published["1m"]["2025"])} to {fmtN(R.epoch.counts["1m"]["2025"])}, a number this clock would
+        otherwise reach only in {R.epoch.clock_year_equivalent}. Setting sea level 15 cm higher, as the Java Sea
+        has risen, takes 2050 to {fmtN(R.datum.pop_1m_2050[3])}. If the sinking keeps slowing, as the Jakarta GPS
+        station shows, 2050 drops to {fmtN(R.decay.pop_1m_2050)}. So on assumptions alone, 2050 lies between
+        {" "}{fmtN(R.decay.pop_1m_2050)} and {fmtN(R.epoch.counts["1m"]["2050"])}. The technical article explains all three.</p>
       )}
       {R?.series?.below0m && (
-        <p class="footnote"><b>And one number here is a rounding artefact.</b> The elevation model pins
-        water and near-shore cells to exactly 0.00 m, where {fmtN(R.estimator.pop_at_exact_zero)} people
-        live. They sit one arbitrary millimetre above the mean-sea-level threshold, so the below-MSL
-        count jumps {fmtN(R.series.below0m.first_step)} between 2025 and 2026 — {pct(R.series.below0m.first_share)}
-        of the entire 25-year rise — and then adds a median of {fmtN(R.series.below0m.median_rest)} a year.
-        Use the below-MSL series for its shape after 2026, not for its 2025 level.</p>
+        <p class="footnote"><b>One caution.</b> The elevation map sets sea and shore patches to exactly
+        0 m, and {fmtN(R.estimator.pop_at_exact_zero)} people live in them. So the "below sea level" count jumps by
+        {" "}{fmtN(R.series.below0m.first_step)} between 2025 and 2026 ({pct(R.series.below0m.first_share)} of the whole
+        25-year rise), then grows by about {fmtN(R.series.below0m.median_rest)} a year. Use that series for its
+        trend after 2026, not for its 2025 level.</p>
       )}
     </section>
 
@@ -223,11 +228,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <div class="clock-stats">
           <div><span class="stamp dim">PEOPLE BELOW</span><b id="hud-pop">—</b></div>
           <div><span class="stamp dim">BUILT-UP BELOW</span><b id="hud-built">—</b></div>
-          <div><span class="stamp dim">KELURAHAN MOSTLY BELOW</span><b id="hud-kel">—</b></div>
+          <div><span class="stamp dim">NEIGHBOURHOODS MOSTLY BELOW</span><b id="hud-kel">—</b></div>
         </div>
         <div class="clock-controls">
           <div class="toggle" role="group" aria-label="threshold" id="thr-toggle">
-            <button data-t="1" class="on">+1 M</button><button data-t="0">MEAN SEA LEVEL</button>
+            <button data-t="1" class="on">1 M ABOVE SEA</button><button data-t="0">SEA LEVEL</button>
           </div>
           <button id="clock-play" class="play" aria-label="play">▶</button>
           <input type="range" id="clock-range" min="2025" max="2050" step="1" value="2025" aria-label="year" />
@@ -235,27 +240,25 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       </div>
       <div class="map-wrap">
         <div id="map2" class="map"></div>
-        <div class="legend" id="legend2"><i></i><div><span>0%</span><span>50%</span><span>100%</span><span class="cap">residents below threshold</span></div></div>
+        <div class="legend" id="legend2"><i></i><div><span>0%</span><span>50%</span><span>100%</span><span class="cap">share of residents below that height</span></div></div>
       </div>
       <div id="clock-chart" class="chart"></div>
-      <p class="footnote">City totals by year for both thresholds; hover the chart to move the clock.
-      Only kelurahan on the mainland are counted; Kepulauan Seribu lies outside the velocity field.</p>
+      <p class="footnote">City totals by year, for both heights; hover over the chart to move the clock.
+      Only mainland neighbourhoods are counted: the radar did not cover the Thousand Islands (Kepulauan Seribu).</p>
     </section>
 
     <section class="chapter wide">
       <span class="eyebrow">03 · Who is exposed</span>
       <h2>Who stands on the lowest ground</h2>
-      <p>Ranked by residents (WorldPop 2020) or built-up surface (GHSL 2020) on ground below the
-      threshold in the clock's year. Click a bar to open the kelurahan; the maps follow.</p>
+      <p>Neighbourhoods ranked by how many people (WorldPop 2020), or how much built-up land (GHSL 2020),
+      sit below the chosen height in the clock's year. Click a bar to open the neighbourhood; the maps follow.</p>
       {radarOff != null && (
-        <p class="footnote"><b>What this ranking is made of.</b> It is overwhelmingly an elevation
-        ranking. Recomputed with the radar switched off — every velocity set to zero — the 2050 order is
-        rank-correlated ρ = {radarOff} with the published one and shares
-        {" "}{R.ranking.top20_shared_no_radar} of its top 20. Against the measured sinking rate the
-        published ranking correlates only ρ = {R.ranking.drivers.find((d) => d.k.includes("sinking")).rho}.
-        Twenty-five years of subsidence move the city total from {fmtN(R.ranking.city_2050_without)} to
-        {" "}{fmtN(R.ranking.city_2050_with)}. Treat this as a low-ground map with a subsidence
-        adjustment; for the subsidence signal itself, read chapter 01.</p>
+        <p class="footnote"><b>What decides this ranking: mostly how low the land is.</b> With the
+        radar's sinking speeds switched off, the 2050 ranking barely changes: it keeps
+        {" "}{R.ranking.top20_shared_no_radar} of its top 20, and it follows the sinking speed only weakly.
+        Twenty-five years of sinking move the city total from {fmtN(R.ranking.city_2050_without)} to
+        {" "}{fmtN(R.ranking.city_2050_with)}. So read this as a map of low land, adjusted for sinking; for the
+        sinking itself, see chapter 01.</p>
       )}
       <div class="controls">
         <div class="toggle" role="group" aria-label="quantity" id="who-toggle">
@@ -268,15 +271,14 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
     <section class="chapter">
       <span class="eyebrow">04 · Does it hold up?</span>
-      <h2>Checks before the story</h2>
-      <p>Three things sit beside the radar field: continuous GNSS stations (Susilo et al. 2023,
-      millimetre-level vertical rates), the published literature on Jakarta's hotspots, and the
-      depositors' own published statistics for the same data. Then the exposure numbers are checked
-      against the census and against floods that actually happened. Two of these checks were
-      described wrongly in an earlier version of this page; the corrections are below the tables.</p>
+      <h2>How the measurement is checked</h2>
+      <p>The radar's speeds are checked three ways: against GPS stations fixed in the ground (Susilo et
+      al. 2023), against published studies of Jakarta's hotspots, and against the study authors' own
+      published figures. Then the counts of people are checked against the census, and the map against
+      floods that actually happened.</p>
       <div class="table-scroll">
         <table class="data-table">
-          <thead><tr><th>GNSS station</th><th>GNSS vertical mm/yr</th><th>InSAR mm/yr</th><th>Δ</th><th>Cells</th><th>±5 mm/yr</th></tr></thead>
+          <thead><tr><th>GPS station</th><th>GPS, mm a year</th><th>Radar, mm a year</th><th>Difference</th><th>Radar patches</th><th>Within 5 mm a year</th></tr></thead>
           <tbody>
             {(S?.gnss ?? []).map((g) => (
               <tr><td>{g.station}</td><td>{g.gnss_mm}</td><td>{g.insar_mm ?? "—"}</td>
@@ -291,7 +293,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <thead><tr><th>#</th><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
           <tbody>
             {gateRows.map((g, gi) => (
-              <tr><td>{gi + 1}</td><td>{g.label}</td>
+              <tr><td>{gi + 1}</td><td>{PLAIN_CHECK[g.k] ?? g.label}</td>
                   <td class={g.pass === true ? "ok" : g.pass === false ? "bad" : "defer"}>{g.pass === true ? "PASS" : g.pass === false ? "FAIL" : "DEFERRED"}</td>
                   <td class="detail">{gateDetail(g)}</td></tr>
             ))}
@@ -299,76 +301,68 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </table>
       </div>
       {c5 && S?.gates?.["G-C5"]?.pass === false && (
-        <p><b>The plausibility check fails, and the failure is the finding — not an apology.</b>
-        Where Jakarta floods and where Jakarta sinks are different places, and an agency that plans
-        drainage from a subsidence map will defend the wrong neighbourhoods. BPBD's 2021–2024 record is
-        dominated by riverine floods along the Ciliwung and its tributaries in East Jakarta —
-        {flooded.slice(0, 3).map((f) => `${f.name} (${f.fl_events} event dates)`).join(", ")} — kelurahan on
-        higher ground that barely subside. Across the city, flood frequency is <i>inversely</i> related to
-        low ground (ρ = {c5.rho_low1_vs_flood_events}) and only weakly to the sinking rate
-        (ρ = {c5.rho_p10_vs_flood_events}). Subsidence-driven exposure is a coastal, tidal and drainage
-        problem, and it is the January 2020 extent — one extreme event seen by Sentinel-1 — that overlaps
-        the most-exposed kelurahan disproportionately: {pct(c5.top20_exposure_2020_share)} of their area
-        against {pct(c5.all_2020_share)} city-wide. We keep the gate red rather than redefine it to pass.</p>
+        <p><b>The flood check fails, and that is a finding, not an apology.</b> Where Jakarta floods
+        and where it sinks are different places: plan drainage from a sinking map and you defend the wrong
+        neighbourhoods. BPBD's 2021–2024 flood record is dominated by river floods along the Ciliwung and
+        its branches in East Jakarta —
+        {flooded.slice(0, 3).map((f) => `${f.name} (${f.fl_events} flood dates)`).join(", ")} — on higher
+        ground that barely sinks. Across the city, the lower the land, the <i>less</i> often it flooded in this
+        record, and how fast it sinks makes little difference. Sinking matters for floods from the sea, the
+        tide and blocked drains: the January 2020 flood, seen by the Sentinel-1 satellite, covered
+        {" "}{pct(c5.top20_exposure_2020_share)} of the most exposed neighbourhoods against {pct(c5.all_2020_share)} of the
+        city. We keep this check marked failed rather than change it to pass.</p>
       )}
       {R?.gnss && (
-        <p><b>Correction: the GNSS gap is a period gap, not a frame offset.</b> This page previously
-        explained the ≈2 mm/yr difference in the table above as an InSAR reference-frame effect. That was
-        wrong. The depositors transform their field into the same global frame family the GNSS solutions
-        use, and the published GNSS rates are fitted over each station's <i>whole</i> record — at CJKT,
-        2010–2022 — while the radar covers 2017–2023. Refitting each station on the radar's own window
-        (with annual and semi-annual terms removed) collapses the disagreement from
+        <p><b>Why the radar and GPS differ by about 2 mm a year.</b> The GPS speeds in the table are
+        averaged over each station's <i>whole</i> record (at CJKT, 2010–2022), while the radar covers
+        2017–2023. Compared over the same years, the difference shrinks from
         {" "}{R.gnss.mean_d_full > 0 ? "+" : "−"}{Math.abs(R.gnss.mean_d_full).toFixed(2)} ± {R.gnss.sd_d_full.toFixed(2)} mm/yr
         to {R.gnss.mean_d_late > 0 ? "+" : "−"}{Math.abs(R.gnss.mean_d_late).toFixed(2)} ± {R.gnss.sd_d_late.toFixed(2)}.
-        The field is tied far better than the table suggests, and the residual it was hiding is the real
-        signal in chapter 01 — the ground slowed down between the two windows.</p>
+        mm a year. What is left is real: the ground slowed down between the two periods (chapter 01).</p>
       )}
       {R?.replication_max_err != null && (
-        <p><b>The strongest check is a replication.</b> The depositors publish per-municipality statistics
-        for this same field (Ohenhen et al. 2026, table S2). Regridding their point cloud independently —
-        different resampling, different boundary file, different zonal method — reproduces that table
-        across all five Jakarta municipalities, with a largest disagreement in the mean of
-        {" "}<b>{R.replication_max_err.toFixed(3)} cm/yr</b>. The steps that read, filter, grid and
-        summarise the field are faithful.</p>
+        <p><b>The strongest check: we rebuilt the study authors' own figures.</b> They publish the average
+        speed for each of Jakarta's five municipalities (Ohenhen et al. 2026, table S2). Starting from their
+        raw points, with our own methods, we match all five to within
+        {" "}<b>{R.replication_max_err.toFixed(3)} cm a year</b>. Our processing is faithful to the data.</p>
       )}
-      <p class="footnote">The GNSS comparison is a consistency check rather than an independent one: the
-      depositors used stations from this same archive to align their field to the global frame, so it
-      cannot fail unless something is badly broken. Genuinely independent reprocessing — our own LiCSBAS
-      run over LiCSAR frame 098A (2017–2024) against this deposited field — has not been run yet.</p>
+      <p class="footnote">One limit: the GPS comparison is not fully independent, because the study
+      authors used stations from the same network to line up their radar map. A fully independent check,
+      reprocessing the radar ourselves, has not been run yet.</p>
     </section>
 
     <section class="chapter review-cta">
       <span class="eyebrow">05 · Technical article</span>
-      <h2>Audited adversarially, by its own author.</h2>
-      <p>A second read of the same data against the published literature, and against the GNSS record — written to attack the first. It was done by the person who built the instrument. No one outside has checked it yet. If you can show one of its checks is wrong, that is worth more to us than another case.</p>
+      <h2>Every check, in full</h2>
+      <p>The technical article has the methods, every check and how it came out, and what is still uncertain. If you can show that one of its checks is wrong, tell us: that is worth more to us than another case.</p>
       <a class="cta big" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/article`}>Read the technical article →</a>
     </section>
 
     <footer class="method">
       <span class="eyebrow">Methodology &amp; sources</span>
-      <p><b>Velocity:</b> Ohenhen et al. 2026 (Science Advances), Java-wide Sentinel-1 InSAR vertical land
+      <p><b>Ground movement:</b> Ohenhen et al. 2026 (Science Advances), Java-wide Sentinel-1 radar (InSAR) vertical land
       motion 2017–2023, point cloud ~75 m, Zenodo 10.5281/zenodo.15786356, CC BY 4.0 — {fmtN(S?.points)} points
       in the Jakarta window, duplicates from overlapping frames averaged, points with sd &gt; 1 cm/yr dropped,
-      gridded to 0.001°. Negative = subsidence. <b>Ground truth:</b> Susilo et al. 2023 (Scientific Data),
-      continuous GNSS north Java, Zenodo 10.5281/zenodo.7775016, CC BY 4.0. <b>Elevation:</b> Copernicus
+      gridded to 0.001°. Negative = sinking. <b>GPS check:</b> Susilo et al. 2023 (Scientific Data),
+      continuous GPS (GNSS) on Java's north coast, Zenodo 10.5281/zenodo.7775016, CC BY 4.0. <b>Elevation:</b> Copernicus
       GLO-30 DEM (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under
       COPERNICUS by the European Union and ESA; all rights reserved) — a surface model; the per-cell minimum
-      is our ground proxy. <b>Population:</b> WorldPop 2020 constrained 100 m (CC BY 4.0; totals
+      stands in for ground height. <b>Population:</b> WorldPop 2020 constrained 100 m (CC BY 4.0; totals
       {fmtM(S?.pop_total)} vs census {fmtM(S?.official_pop)}); GHSL GHS-POP E2020 as cross-check
       ({fmtM(S?.ghs_pop_total)}) and GHS-BUILT-S E2020 for built-up surface (JRC, CC BY 4.0).
       <b>Admin units and observed floods:</b> Jakarta Satu / DKI Jakarta (267 kelurahan) and BPBD DKI Jakarta
       flood history 2021–2024 (RT-level polygons, depth and date) via ArcGIS REST — no explicit licence text;
       used with attribution. <b>January 2020 flood:</b> UNOSAT FL20200101IDN Sentinel-1 water extent
       (2 Jan 2020) and EOS-ARIA Singapore flood proxy map v1.5. <b>Fusion:</b> one 100 m analysis grid
-      (WorldPop's cells); kelurahan assigned by cell centre; velocity bilinear; kelurahan p10 = fastest decile
-      of covered cells; flood frequency = distinct BPBD event dates with a flooded RT inside the kelurahan.
+      (WorldPop's cells); each patch belongs to the neighbourhood its centre falls in; a neighbourhood's "fastest-sinking parts"
+      is the speed its fastest tenth of measured patches sink at or faster; flood frequency = distinct BPBD flood dates with a flooded RT inside the neighbourhood.
       <b>The clock:</b> ground(y) = ground(2025) + v·(y−2025), linear, no scenarios, cells without coverage
       held still, sea level held at its 2008 datum — an illustration of momentum, not a prediction; the
-      assumption bracket is priced in chapter 02 and in the review. <b>Checks:</b> literature range, GNSS,
+      effect of the assumptions is shown in chapter 02 and in the technical article. <b>Checks:</b> published studies, GPS,
       exposure sanity and flood plausibility evaluated above, plus the eight tests in the
-      technical article (replication against the depositors' own district table; GNSS refits
-      on matched windows; three ground estimators; elevation epoch; datum sweep; radar-off ranking; decaying
-      rate). Independent interferometric reprocessing is deferred.</p>
+      technical article (rebuilding the study authors' district figures; GPS compared over the same years; three
+      ways to measure ground height; the elevation map's age; sea-level height; the ranking with the radar off; a
+      slowing rate). Our own reprocessing of the radar has not been run yet.</p>
       <span class="stamp dim">AN OPENSTUDY.ID INSTRUMENT · STATIC SNAPSHOT · GENERATED {generated} · ALL SOURCES OPEN</span>
     </footer>
 
@@ -423,10 +417,10 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
       const state = { metric: "p10", field: false, year: Y0, thr: "1", who: "pop", sel: null };
       const floodMax = d3.max(ids, (id) => K[id].fl_ev) || 1;
       const METRICS = {
-        p10: { label: "fastest decile", value: (k) => k.v_p10, color: (v) => (v == null ? NODATA : rampV(v)), legend: "v" },
-        med: { label: "median rate", value: (k) => k.v_med, color: (v) => (v == null ? NODATA : rampV(v)), legend: "v" },
+        p10: { label: "fastest-sinking parts", value: (k) => k.v_p10, color: (v) => (v == null ? NODATA : rampV(v)), legend: "v" },
+        med: { label: "typical rate", value: (k) => k.v_med, color: (v) => (v == null ? NODATA : rampV(v)), legend: "v" },
         flood: { label: "flood events 2021–24", value: (k) => k.fl_ev, color: (v) => (v == null ? NODATA : rampX(v / floodMax)), legend: "flood" },
-        low1: { label: "ground below +1 m", value: (k) => k.low1, color: (v) => (v == null ? NODATA : rampX(v)), legend: "share" },
+        low1: { label: "land under 1 m", value: (k) => k.low1, color: (v) => (v == null ? NODATA : rampX(v)), legend: "share" },
       };
       const tip = document.getElementById("tip");
       const showTip = (e, html) => { tip.hidden = false; tip.innerHTML = html; tip.style.left = e.pageX + 14 + "px"; tip.style.top = e.pageY + 14 + "px"; };
@@ -702,22 +696,22 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         document.getElementById("panel-name").textContent = k.name;
         document.getElementById("panel-sub").textContent = `${k.kec.toUpperCase()} · ${k.kota.toUpperCase()} · ${fmt1(k.area)} KM²`;
         const rows = [
-          ["FASTEST DECILE", k.cov ? `${cm(k.v_p10)} cm/yr` : "no coverage"], ["MEDIAN RATE", k.cov ? `${cm(k.v_med)} cm/yr · 2017–2023` : "—"],
-          ["INSAR COVERAGE", fmtP(k.cov ?? 0)], ["PEOPLE 2020", `${fmtN(k.pop)} (GHSL ${fmtN(k.ghs_pop)})`],
+          ["FASTEST-SINKING PARTS", k.cov ? `${cm(k.v_p10)} cm a year` : "not measured"], ["TYPICAL RATE", k.cov ? `${cm(k.v_med)} cm a year · 2017–2023` : "—"],
+          ["MEASURED BY RADAR", fmtP(k.cov ?? 0)], ["PEOPLE 2020", `${fmtN(k.pop)} (GHSL ${fmtN(k.ghs_pop)})`],
           ["BUILT-UP", `${fmt1(k.built)} km² · ${fmtP(k.built_share ?? 0)}`],
-          ["LOW GROUND (P10)", k.ground_p10 == null ? "—" : `${fmt1(k.ground_p10)} m · median ${fmt1(k.ground_med)} m`],
-          ["GROUND BELOW +1 M", fmtP(k.low1 ?? 0)], ["FLOOD EVENTS 2021–24", `${k.fl_ev ?? 0} dates · ${k.fl_rt ?? 0} RT · ${fmtP(k.fl_share ?? 0)} of area`],
+          ["HOW LOW ITS LAND GOES", k.ground_p10 == null ? "—" : `a tenth of it ${fmt1(k.ground_p10)} m above sea or lower · typical ${fmt1(k.ground_med)} m`],
+          ["LAND UNDER 1 M", fmtP(k.low1 ?? 0)], ["FLOOD EVENTS 2021–24", `${k.fl_ev ?? 0} dates · ${k.fl_rt ?? 0} RT · ${fmtP(k.fl_share ?? 0)} of area`],
           ["JAN 2020 FLOOD", fmtP(k.f20 ?? 0)],
         ];
         document.getElementById("panel-stats").innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
         const yrs = (v) => (v == null ? null : `${Math.round(v)} yr (${Y0 + Math.round(v)})`);
         const line = (label, med, p10) =>
-          med === 0 ? `<b>${label}:</b> low ground already below.` :
+          med === 0 ? `<b>${label}:</b> part of its land is already below.` :
           med == null && p10 == null ? `<b>${label}:</b> not at current rates.` :
-          `<b>${label}:</b> ${yrs(med) ?? "not at the median rate"}; ${yrs(p10) ?? "—"} at the fastest decile.`;
+          `<b>${label}:</b> ${yrs(med) ?? "not at its typical speed"} at its typical speed; ${yrs(p10) ?? "—"} at its fastest parts' speed.`;
         document.getElementById("panel-clock").innerHTML = k.cov
-          ? `${line("Mean sea level", k.clk_med_0m, k.clk_p10_0m)} ${line("Below +1 m", k.clk_med_1m, k.clk_p10_1m)} <span class="dim">Linear extrapolation of 2017–2023 rates from the GLO-30 low-ground proxy — momentum, not a forecast.</span>`
-          : `<span class="dim">No InSAR coverage — the clock cannot run here.</span>`;
+          ? `${line("Sea level", k.clk_med_0m, k.clk_p10_0m)} ${line("Under 1 m", k.clk_med_1m, k.clk_p10_1m)} <span class="dim">Linear extrapolation of 2017–2023 rates from the GLO-30 low-ground proxy — momentum, not a forecast.</span>`
+          : `<span class="dim">The radar did not measure here, so the clock cannot run.</span>`;
         const sp = d3.select("#panel-spark").html("");
         const Wd = 264, Hd = 76, M = { l: 44, r: 26, t: 10, b: 18 };
         const x = d3.scaleLinear([Y0, YEARS.at(-1)], [M.l, Wd - M.r]);
@@ -1097,9 +1091,9 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         including the failures.</p>
       </div>
       <div>
-        <h3>Domain interpretation · open</h3>
-        <p>This instrument has no domain author yet. Someone in geodesy or hydrogeology. The instrument measures how fast the ground is moving and which kelurahan move fastest. What is missing is the mechanism — how much is groundwater extraction against natural compaction and load, what the coastal defence programme assumes, and which measurements would settle it.</p>
-        <p class="sm">Write the interpretation and take <b>first author</b>; the instrument's author above becomes <b>methods co-author</b> for the analysis and evaluation already built here.</p>
+        <h3>Wanted: someone to explain why</h3>
+        <p>This page has no expert author yet: someone who knows how land sinks, in geodesy or groundwater. It measures how fast the ground moves and which neighbourhoods move fastest. What it cannot say is why, in detail: how much is groundwater pumping and how much is soft soil settling under its own weight and the city's, what the coastal defence plans assume, and which measurements would settle it.</p>
+        <p class="sm">Write that explanation and take <b>first authorship</b>; the author of the analysis here becomes <b>methods co-author</b>.</p>
       </div>
     </section>
       <div class="wrap">
