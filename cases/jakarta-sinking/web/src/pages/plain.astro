@@ -52,7 +52,7 @@ const spelled = (x: number) => {
 
 const T = N.tally as Record<string, number>;
 // The search and social description, from the map's own tally, so it cannot drift.
-const DESC = `Jakarta is not sinking evenly. ${spelled(T["already below"])} neighbourhoods are already below the line and `
+const DESC = `Most of Jakarta is barely sinking. ${spelled(T["already below"])} neighbourhoods already have land at or below sea level, and `
   + `${T["rising"]} are rising. Find yours on the map.`;
 const P = N.pop_by_verdict as Record<string, number>;
 const D = N.derived;
@@ -148,7 +148,7 @@ const ROWS = N.kel.map((k: any) => [
   k.pop, k.low1, k.clk_0m, k.fl_ev, k.fl_depth, k.id,
 ]);
 const VERDICT_NOTE: Record<string, string> = {
-  "already below": "The lowest tenth of this neighbourhood's ground is already at or below the reference line. A measurement of today, not a forecast.",
+  "already below": "At least a tenth of this neighbourhood's land is already at or below sea level. A measurement of today, not a forecast.",
   "sinking fast": "Ground here is falling faster than two centimetres a year — among the fastest in the city.",
   "sinking": "Ground here is falling between one and two centimetres a year.",
   "sinking slowly": "Ground here is falling, but slowly — under a centimetre a year. This is most of Jakarta.",
@@ -156,16 +156,16 @@ const VERDICT_NOTE: Record<string, string> = {
   "rising": "Ground here is going up, not down.",
 };
 const VIEWS = [
-  { key: "How fast the ground is falling", cap: "Six bands, from ground that is rising to ground already under the line. Most of Jakarta is the muted middle." },
-  { key: "How low the ground already is", cap: "Brightest is at or below the reference line. This — not the rate — is what decides who is exposed first." },
+  { key: "How fast the ground is falling", cap: "Six bands, from ground that is rising to land already at or below sea level. Most of Jakarta is in the muted middle." },
+  { key: "How low the ground already is", cap: "Brightest is land at or below sea level. How low the land is, more than how fast it sinks, decides who is exposed first." },
   { key: "Where it has actually flooded", cap: "Recorded flood events. Compare this with the first view: they do not line up, and that mismatch is a published failed check." },
 ];
 // Swatch colours are read back out of the same ramp functions rather than retyped, so
 // a legend cannot come to disagree with the map it explains.
 const LEGENDS = [
   ["already below", "sinking fast", "sinking", "sinking slowly", "stable", "rising"]
-    .map((k) => ({ c: V1[k], t: k === "already below" ? "already below the line" : k })),
-  [[-1, "at or below the line"], [0.5, "under 1 m above"], [1.5, "1–2 m"], [3, "2–4 m"], [9, "more than 4 m"]]
+    .map((k) => ({ c: V1[k], t: k === "already below" ? "already at or below sea level" : k })),
+  [[-1, "at or below sea level"], [0.5, "under 1 m above"], [1.5, "1–2 m"], [3, "2–4 m"], [9, "more than 4 m"]]
     .map(([v, t]) => ({ c: groundColour(v as number), t })),
   [[0, "none on record"], [1, "1–2 floods"], [4, "3–5"], [8, "6–10"], [40, "more than 10"]]
     .map(([v, t]) => ({ c: floodColour(v as number), t })),
@@ -230,12 +230,12 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
     <main id="content">
       <section class="hero">
         <p class="eyebrow">Jakarta's ground · written for anyone</p>
-        <h1>Jakarta is not sinking. {spelled(T["already below"])} of its neighbourhoods already have.</h1>
+        <h1>Most of Jakarta is barely sinking. {spelled(T["already below"])} neighbourhoods already have land at or below sea level.</h1>
         <p class="standfirst">
           Jakarta's ground is not going down evenly. From {A.window.replace("–", " to ")},
           {T["sinking slowly"] * 2 > N.n ? "most" : "many"} of its neighbourhoods sank by less than a centimetre a year, and {T["rising"]} rose. But in
-          {T["already below"]} of them, home to {n(P["already below"])} people, the lowest ground is
-          already at or below sea level. The map below calls that level the line.
+          {T["already below"]} of them, home to {n(P["already below"])} people, at least a tenth of the land is
+          already at or below sea level.
         </p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>A map of Jakarta's {N.n} neighbourhoods showing how fast the
@@ -326,7 +326,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 <p class="cnote" id="c-note"></p>
                 <dl class="cfacts">
                   <div><dt>Ground movement</dt><dd id="c-rate"></dd></div>
-                  <div><dt>Low ground height</dt><dd id="c-ground"></dd></div>
+                  <div><dt>How low its land goes</dt><dd id="c-ground"></dd></div>
                   <div><dt>People living there</dt><dd id="c-pop"></dd></div>
                   <div><dt>Recorded floods</dt><dd id="c-flood"></dd></div>
                 </dl>
@@ -353,7 +353,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <div class="output">
           <p>
             <b>What this gives you:</b> an answer for one neighbourhood — how fast its
-            ground is moving, whether its low ground is already under the reference line,
+            ground is moving, whether part of it is already at or below sea level,
             and how often it has actually flooded.
           </p>
           <p>
@@ -379,7 +379,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
               {["already below", "sinking fast", "sinking", "sinking slowly", "stable", "rising"].map((k) => (
                 <tr class={k === "already below" || k === "sinking fast" ? "hot" : undefined}>
                   <td><i class="sw" style={`background:${V1[k]}`} aria-hidden="true"></i>
-                      <b>{k === "already below" ? "already below the line" : k}</b></td>
+                      <b>{k === "already below" ? "already at or below sea level" : k}</b></td>
                   <td class="num">{T[k]}</td>
                   <td class="num">{n(P[k])}</td>
                 </tr>
@@ -388,21 +388,20 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           </table>
         </div>
         <p>
-          So <b>{D.sinking_kel} neighbourhoods</b> are either already under the line or
+          So <b>{D.sinking_kel} neighbourhoods</b> are either partly at or below sea level already, or
           losing a centimetre or more of ground a year, and <b>{D.steady_kel}</b> are
-          stable or rising outright. The city's middle neighbourhood is falling
+          stable or rising. A typical neighbourhood is sinking
           {f2(Math.abs(A.velocity.med_q.p50))} centimetres a year — about the thickness of
-          two coins. <b>{n(P["already below"])} people</b> live in the fourteen where the
-          low ground has already gone under, and that is a measurement, not a projection.
+          two coins. <b>{n(P["already below"])} people</b> live in the fourteen where part of the
+          land is already at or below sea level. That is a measurement, not a projection.
         </p>
 
         <div class="callout">
           <p>
-            <b>"Already below" needs saying precisely.</b> It means the lowest tenth of
-            that neighbourhood's ground sits at or under the reference line — not that the
-            neighbourhood is underwater, and not that anyone's house is. Land below the
-            line stays dry as long as something keeps the water out. What it loses is the
-            margin.
+            <b>What "already below" means.</b> At least a tenth of the neighbourhood's land is
+            at or below sea level. It does not mean the neighbourhood is underwater, and it does
+            not mean anyone's house is. Land below sea level stays dry as long as something keeps
+            the water out: a sea wall, a pump, a canal. It has no height left to spare.
           </p>
         </div>
 
@@ -428,7 +427,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </p>
         <p>
           The harder problem is that studies of <em>the same years</em> still disagree, and
-          all of them are right. Published Sentinel-1-era figures for Jakarta run from
+          all of them are right. Radar studies of recent years put Jakarta at anywhere from
           {" "}<b>{Math.min(...BM.spread.map((x: any) => x.v))}</b> to
           {" "}<b>{Math.max(...BM.spread.map((x: any) => x.v))} cm a year</b>:
         </p>
@@ -438,73 +437,71 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           ))}
         </ul>
         <p>
-          None of those is wrong. One reports the single fastest point in the whole
-          metropolitan area; another the fastest pixel in one district; another an average
-          across a region. This page reports the fastest tenth of a neighbourhood, because a
-          neighbourhood is the thing a reader can find themselves in. Ask "how fast is
-          Jakarta sinking" and the honest reply is another question — fastest where, and
-          averaged over what — and the fourfold spread above is what that question is
-          worth.
+          None of those is wrong. One reports the single fastest spot in the whole
+          metropolitan area; another the fastest spot in one district; another an average
+          across a region. This page gives each neighbourhood one speed: how fast its
+          fastest-sinking parts go down, the speed a tenth of its land sinks at or faster.
+          A neighbourhood is a place you can find yourself in. So when someone asks how fast
+          Jakarta is sinking, the honest reply is another question: fastest where, and
+          averaged over what? That question is the fourfold spread above.
         </p>
 
 
         <h2>Why there is no year on this page</h2>
         <p>
           The obvious thing to build here is a countdown: pick a neighbourhood, get the
-          year it goes under. This case can compute that, and the reason it is not the
-          headline is that the honest version is almost empty.
+          year it goes under. This case can compute that. It is not the headline, because the
+          honest version is almost empty.
         </p>
         <p>
           At the rate the radar measured, of the {N.n} neighbourhoods with a reading,
-          <b>{clock.already_below} are already below</b>,
-          <b>{clock.within_horizon} crosses the line within the next {clock.horizon} years</b>,
-          {D.clock_between} cross it later this century, and
-          <b>{clock.beyond_century} would not cross it for over a century</b>.
+          <b>{clock.already_below} already have land at or below sea level</b>,
+          <b>{clock.within_horizon} would reach sea level within the next {clock.horizon} years</b>,
+          {D.clock_between} later this century, and
+          <b>{clock.beyond_century} not for over a century</b>.
           The remaining {clock.no_clock} have no countdown at all, because their ground is
           steady or rising. A countdown clock would show a blank for almost everyone who
           typed their name into it.
         </p>
 
-        <h2 class="limits">The number that moves elevenfold before anyone forecasts anything</h2>
+        <h2 class="limits">How many people live below one metre? It depends on one choice</h2>
         <p>
           Here is the part a government or an NGO should read before quoting any figure
           from work like this — including this work.
         </p>
         <p>
-          "How many people live on land below one metre" sounds like a count. It is a
-          count plus a decision, and the decision does more work than the data. A
-          neighbourhood is not one height; it is thousands of small patches at different
-          heights. If you take each patch's <em>lowest</em> point you get
-          <b>{n(est.min["1m"]["2025"])} people</b> below the one-metre line today. If you
-          take each patch's <em>average</em> you get <b>{n(est.mean["1m"]["2025"])}</b>.
+          "How many people live on land below one metre" sounds like a simple count. But the
+          answer depends on a choice. A neighbourhood is not one height; it is thousands of
+          small patches at different heights. Measure each patch at its <em>lowest</em> spot
+          and you get <b>{n(est.min["1m"]["2025"])} people</b> below one metre today. Measure
+          it at its <em>average</em> height and you get <b>{n(est.mean["1m"]["2025"])}</b>.
         </p>
         <div class="tw">
           <table>
             <thead>
-              <tr><th>Counting each patch by its…</th><th class="num">Below 1 m, 2025</th><th class="num">Below 1 m, 2050</th></tr>
+              <tr><th>Measuring each patch at its…</th><th class="num">Below 1 m, 2025</th><th class="num">Below 1 m, 2050</th></tr>
             </thead>
             <tbody>
-              <tr><td><b>lowest point</b> — the cautious reading</td><td class="num">{n(est.min["1m"]["2025"])}</td><td class="num">{n(est.min["1m"]["2050"])}</td></tr>
+              <tr><td><b>lowest spot</b> — the cautious count</td><td class="num">{n(est.min["1m"]["2025"])}</td><td class="num">{n(est.min["1m"]["2050"])}</td></tr>
               <tr><td><b>lower quarter</b></td><td class="num">{n(est.q25["1m"]["2025"])}</td><td class="num">{n(est.q25["1m"]["2050"])}</td></tr>
-              <tr><td><b>average</b> — the flattering reading</td><td class="num">{n(est.mean["1m"]["2025"])}</td><td class="num">{n(est.mean["1m"]["2050"])}</td></tr>
+              <tr><td><b>average height</b> — the flattering count</td><td class="num">{n(est.mean["1m"]["2025"])}</td><td class="num">{n(est.mean["1m"]["2050"])}</td></tr>
             </tbody>
           </table>
         </div>
         <p>
-          Same radar, same year, same city: the count differs by a factor of
-          <b>{f2(A.estimator.min_vs_mean_1m_2025)}</b> on one methodological choice, with
-          no forecasting involved. This page and its map use the cautious reading
-          throughout and say so. <b>Any headline number of this kind that does not tell
-          you which choice it made is not a number you can regulate on.</b>
+          Same radar, same year, same city: one choice makes the count
+          <b>{Math.round(A.estimator.min_vs_mean_1m_2025)} times</b> bigger, before anyone forecasts
+          anything. This page and its map use the cautious count throughout, and say so. <b>If a
+          number like this does not say which choice it made, do not make rules with it.</b>
         </p>
         <p>
           The projection to 2050 then sits on top of that. It assumes the ground keeps
           falling at the rate it fell during {A.window}, in a straight line. Ground does
-          not do that. Assume instead that subsidence halves every
-          {f2(decay.halving_years)} years — what happens when groundwater extraction is
-          curbed — and the 2050 figure below one metre is <b>{n(decay.pop_1m_2050)}</b>
+          not do that. Assume instead that the sinking halves every
+          {f2(decay.halving_years)} years, which is what happens when less groundwater is
+          pumped, and the 2050 figure below one metre is <b>{n(decay.pop_1m_2050)}</b>
           rather than <b>{n(decay.linear_1m[decay.linear_1m.length - 1])}</b>. Neither is
-          a prediction. Both are arithmetic on an assumption someone picked.
+          a prediction: each follows from an assumption, and we say which.
         </p>
 
         <h2>And it is not a flood map</h2>
@@ -519,7 +516,7 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         </p>
         <p>
           Counted in neighbourhoods rather than in correlations, the mismatch is starker.
-          Of the {D.below_n} whose low ground is already under the line, only
+          Of the {D.below_n} neighbourhoods already partly at or below sea level, only
           <b>{D.below_with_any_flood}</b> have any recorded flood at all. And of the
           {D.below_n} neighbourhoods that have flooded <em>most</em> often,
           <b>not one</b> is among them.
@@ -531,12 +528,11 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           <a class="lnk" data-jump="2">Show me that on the map</a>.
         </p>
         <p>
-          That result is not a defect in the measurement. Our processing of the ground
-          movement reproduces the depositors' own published district table to within
-          {" "}{f2(A.replication_max_err)} centimetres a year, and the field agrees with
-          independent ground stations. It is a fact about flooding: what
-          floods in Jakarta is decided by drainage, rivers, rainfall and sea walls, and
-          subsidence is one slow input among them. <b>Sinking ground raises the long-run
+          That is not a fault in the measurement. Our processing matches the study authors'
+          own published figures to within {f2(A.replication_max_err)} centimetres a year, and
+          the radar agrees with GPS stations on the ground. It is a fact about flooding: in
+          Jakarta, floods are decided by drainage, rivers, rain and sea walls. Sinking is one
+          slow ingredient among them. <b>Sinking ground raises the long-run
           risk. It does not tell you which street floods next season.</b>
         </p>
 
@@ -545,15 +541,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         <ol class="acts">
           <li>
             <b>Target, do not blanket.</b> The problem is concentrated:
-            {" "}{D.priority_kel} neighbourhoods carry {n(D.priority_pop)} people, and
+            {" "}{D.priority_kel} neighbourhoods, partly at sea level already or sinking fastest, are home to {n(D.priority_pop)} people, and
             {" "}{T["rising"]} neighbourhoods are rising. Money spent evenly across the
             city is mostly spent where the ground is fine.
           </li>
           <li>
-            <b>The lever is groundwater, and the effect size is knowable.</b> Curbing
-            extraction is what turns the straight line into a curve, and the difference
-            between those two arithmetics is {n(D.decay_saving_1m_2050)} people by 2050
-            — a benefit worth costing against a regulation.
+            <b>The lever is groundwater, and its effect can be estimated.</b> Pumping less
+            groundwater slows the sinking. If it slows as described above, about
+            {n(D.decay_saving_1m_2050)} fewer people would live below one metre by 2050: a
+            benefit to weigh against the cost of the rules.
           </li>
           <li>
             <b>There is no evidence yet that it is working city-wide.</b> Ground stations
@@ -592,8 +588,8 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
           each came out, the comparison against ground stations and against the published
           literature, and everything still uncertain are on
           <a href={`${CASE_BASE}/article/`}>the technical article</a>, and the
-          <a href={`${CASE_BASE}/`}>technical dashboard</a> carries the full velocity field and the
-          statistics behind it. Every figure here is read from the same record as those,
+          <a href={`${CASE_BASE}/`}>technical dashboard</a> has the full map of ground movement and the
+          numbers behind it. Every figure here is read from the same record as those,
           so they cannot drift apart.
         </p>
 
@@ -660,14 +656,15 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
         $("c-where").textContent = ` — ${row[F.kec]}, ${row[F.kota]}`;
         const v = row[F.verdict];
         const pill = $("c-pill");
-        pill.textContent = v === "already below" ? "already below the line" : v;
+        pill.textContent = v === "already below" ? "already at or below sea level" : v;
         pill.dataset.v = v.replace(/ /g, "-");
         $("c-note").textContent = VERDICT_NOTE[v] || "";
         $("c-rate").textContent = rateWords(row[F.v_med]);
         const g = row[F.ground];
         $("c-ground").textContent = g === null || g === undefined
           ? "not measured"
-          : `${g.toFixed(2)} m above the line (lowest tenth)`;
+          : g > 0 ? `a tenth of its land is ${g.toFixed(2)} m above sea level or lower`
+          : `a tenth of its land is at or below sea level`;
         $("c-pop").textContent = nf(row[F.pop]);
         const ev = row[F.fl_ev], d = row[F.fl_depth];
         $("c-flood").textContent = !ev
@@ -676,13 +673,13 @@ const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
         const c = row[F.clk], el = $("c-clock");
         if (c === 0)
-          el.textContent = "Its low ground is already under the line — there is no countdown to give.";
+          el.textContent = "Part of its land is already at or below sea level: there is no countdown to give.";
         else if (c === null || c === undefined)
-          el.textContent = "No countdown: at this rate its ground is not heading below the line.";
+          el.textContent = "No countdown: at this rate its land is not heading below sea level.";
         else if (c > 100)
-          el.textContent = `At exactly this rate its low ground would reach the line in about ${Math.round(c)} years — beyond a century, far longer than a straight-line rate can honestly be projected.`;
+          el.textContent = `At exactly this rate, a tenth of its land would reach sea level in about ${Math.round(c)} years — beyond a century, far longer than a straight-line rate can honestly be projected.`;
         else
-          el.textContent = `At exactly this rate its low ground would reach the line in about ${Math.round(c)} years. Arithmetic on today's rate, not a forecast.`;
+          el.textContent = `At exactly this rate, a tenth of its land would reach sea level in about ${Math.round(c)} years. Arithmetic on today's rate, not a forecast.`;
 
         for (const p of paths) p.classList.toggle("sel", p.dataset.id === row[F.id]);
       }
