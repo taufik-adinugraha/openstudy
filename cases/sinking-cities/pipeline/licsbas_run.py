@@ -74,6 +74,20 @@ def run_0203_batched(root, env, logs, stats, stats_path, cmd02, cmd03, batch: in
             (bdir / p).symlink_to((geoc / p).resolve())
         print(f"[licsbas] steps 02-03, pairs {i + 1}-{i + len(chunk)} of {len(todo)}", flush=True)
         for sid, c in (("02", c02), ("03", cmd03)):
+            if sid == "03":
+                # LiCSBAS02 skips a pair whose raster is not the frame's size ("has different dimensions") but
+                # leaves its folder behind, empty, and step 03 then stops on the first one (Jakarta 47D, 2026-09-26:
+                # 23 of the first 250 pairs, mostly 2017). Record each, remove its folder, carry on; step 12 still
+                # checks that the network of pairs joins every date. If most of a batch is skipped, stop: that is
+                # not a few odd rasters.
+                skipped = sorted(q for q in chunk if (root / "GEOCml1" / q).is_dir() and not any((root / "GEOCml1" / q).iterdir()))
+                for q in skipped:
+                    (root / "GEOCml1" / q).rmdir()
+                rec["skipped_by_02"] = sorted(set(rec.get("skipped_by_02", [])) | set(skipped))
+                write_json(stats_path, stats)
+                if len(skipped) > 0.2 * len(chunk):
+                    raise SystemExit(f"step 02 skipped {len(skipped)} of {len(chunk)} pairs in batch {i // batch + 1}")
+                print(f"[licsbas] step 02 skipped {len(skipped)} pairs of another size in this batch", flush=True)
             with open(logs / f"step{sid}.log", "a") as lf:
                 rc = subprocess.run(["nice", "-n", "10"] + c, cwd=root, env=env, stdout=lf,
                                     stderr=subprocess.STDOUT).returncode
