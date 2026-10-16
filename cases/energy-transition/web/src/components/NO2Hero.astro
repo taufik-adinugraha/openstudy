@@ -11,7 +11,7 @@
 import H from "../data/hero.json";
 import S from "../data/summary.json";
 import AR from "../data/article.json";
-import { int, word, join, mlabel, unit, cap } from "../lib/fmt.js";
+import { int, word, join, mlabel, unit, cap, ruleFig } from "../lib/fmt.js";
 interface Props { still?: boolean }
 const { still = false } = Astro.props;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
@@ -25,6 +25,9 @@ const parks = S.parks;
 const y0 = S.base_year;
 const y1 = Number(Object.keys(parks[0] ?? {}).map((k) => (k.match(/^excess_(\d{4})$/) || [])[1]).find((y) => y && Number(y) !== y0));
 const temis = AR.sources.find((s) => s.id === "temis");
+// the countryside each park is compared with, as check 1's registered rule states it ("its ring 60-100 km out")
+const ring = ruleFig(AR.rules_registered.find((r) => r.id === "G-T1")?.rule, /ring (\d+-\d+) km/);
+const ringText = ring ? ` ${ring.replace("-", " to ")} km` : "";
 const markers = JSON.stringify(H.markers.map((m) => [m.lat, m.lon, m.mw, m.kind === "park" ? 1 : 0, m.name, m.short ?? "", m.always ? 1 : 0]));
 // reference figures read from the frames (hero.py): the parks labelled at every width, ordered by how far their
 // colour rose, and Suralaya
@@ -105,7 +108,7 @@ const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${wor
   <details class="data">
     <summary>The {word(parks.length)} nickel parks, {y0} against {y1}</summary>
     <div class="tw"><table class="vals">
-      <caption>Excess NO2 over each nickel park, annual mean ({UNIT}): how much more NO2 than in the countryside 60 to 100 km around it</caption>
+      <caption>Excess NO2 over each nickel park, annual mean ({UNIT}): how much more NO2 than in the countryside{ringText} around it</caption>
       <thead><tr><th scope="col">Park</th><th scope="col" class="l">Province</th><th scope="col">Coal capacity in the register</th><th scope="col">{y0}</th><th scope="col">{y1}</th><th scope="col">Change</th></tr></thead>
       <tbody>{parks.map((p) => {
         const a = p[`excess_${y0}`], b = p[`excess_${y1}`];

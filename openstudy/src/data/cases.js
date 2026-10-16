@@ -298,17 +298,21 @@ export const CASES = [
       blocker: "Three checks failed: no single ranking of provinces held when the scores were weighed differently, a reported cut in output at Suralaya from late August 2023 did not show in that September's NO2, and the growth in night lights did not follow the growth in electricity sold. ESDM's yearly books list capacity by province, not by plant, and show far less coal in Southeast Sulawesi than the plant register puts at the Konawe nickel park; the output of plants built for their owners' own use is published only as a national total.",
       needs: "ESDM's plant list with each plant's capacity, owner and start date; the output of plants for own use by province or plant; and NO2 from one consistent satellite processing for comparisons between years.",
     },
-    dash: "Satellite map and scores",
+    dash: "Explore the data",
   },
 ];
 
 export const BY_SLUG = Object.fromEntries(CASES.map((c) => [c.slug, c]));
 
-/** The plain-language URL for a case, or null if it has no such page yet. */
-export const plainUrl = (slug) => (BY_SLUG[slug] ? `/${slug}/plain/` : null);
+// Cases whose dashboard and plain-language page are one main page at /<slug>/: the story first, then the tools under
+// "Explore the data" (#explore). Their old /<slug>/plain/ address forwards to the main page.
+const MERGED = new Set(["energy"]);
 
-/** The interactive dashboard, and what to call the link — a map for some cases. */
-export const dashUrl = (slug) => `/${slug}/`;
+/** The plain-language URL for a case, or null if it has no such page yet. A merged case tells it on its main page. */
+export const plainUrl = (slug) => (BY_SLUG[slug] ? (MERGED.has(slug) ? `/${slug}/` : `/${slug}/plain/`) : null);
+
+/** The interactive dashboard, and what to call the link — a map for some cases. A merged case's tools sit under the story. */
+export const dashUrl = (slug) => (MERGED.has(slug) ? `/${slug}/#explore` : `/${slug}/`);
 export const dashLabel = (slug) => BY_SLUG[slug]?.dash ?? "Dashboard";
 
 /** Where "how it was checked" should go for this case. */

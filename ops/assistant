@@ -327,13 +327,24 @@ def _rowsets(o):
                 yield from _rowsets(v)
 
 
+def forwards(c: str) -> bool:
+    """True when the case's /plain/ page only forwards to its main page (a meta refresh)."""
+    h = fetch(f"{c}/plain/")
+    return bool(h) and 'http-equiv="refresh"' in h
+
+
 def build_index() -> dict:
     pages, missing = [], []
     for p in SITE_PAGES:
         h = fetch(p)
         (pages.append(page_record(p, h)) if h else missing.append(f"/{p}"))
     for c in CASES:
+        # A case whose plain page only forwards (energy, 2026-10-17) tells its story on the main
+        # page: that page is recorded as the plain-language view, and the stub is not indexed.
+        fwd = forwards(c)
         for view in ("", "plain/", "article/"):
+            if view == "plain/" and fwd:
+                continue
             path = f"{c}/{view}"
             h = fetch(path)
             if not h:
@@ -343,6 +354,8 @@ def build_index() -> dict:
             rec["case"] = c
             rec["view"] = {"": "dashboard", "plain/": "plain language",
                            "article/": "technical article"}[view]
+            if view == "" and fwd:
+                rec["view"] = "plain language"
             pages.append(rec)
 
     glossary = {}
@@ -916,7 +929,7 @@ def main() -> int:
         for c in CASES:
             rec = {}
             for view, key in (("article/", "article"), ("plain/", "plain")):
-                h = fetch(f"{c}/{view}")
+                h = fetch(f"{c}/{'' if view == 'plain/' and forwards(c) else view}")
                 if not h:
                     print(f"  COULD NOT FETCH /{c}/{view}", file=sys.stderr)
                     continue
@@ -1147,7 +1160,7 @@ def main() -> int:
                     gloss.add(part)
         seen: dict[str, set] = {}
         for c in CASES:
-            h = fetch(f"{c}/plain/")
+            h = fetch(f"{c}/" if forwards(c) else f"{c}/plain/")
             if not h:
                 continue
             body = strip(h)

@@ -710,6 +710,12 @@ def stray_furniture() -> list[str]:
 CASE_PAGES = ("index.astro", "plain.astro", "article.astro")
 
 
+def _forwards(f) -> bool:
+    """A page that only sends the reader on to another address (a meta refresh): a case folded into
+    another, or a plain page whose story moved onto the case's main page."""
+    return 'http-equiv="refresh"' in pathlib.Path(f).read_text(errors="ignore")
+
+
 def case_shape() -> list[str]:
     """Published cases that are not exactly the three standard pages.
 
@@ -748,7 +754,11 @@ def case_shape() -> list[str]:
         # gap survived because nothing looked, and because an audit that grepped for the
         # variable name `__glossary` also mis-reported trade-complexity, which had a
         # glossary under the name `glossary`. This tests for the rendered element instead.
+        # A case whose plain page only forwards to its main page (energy, 2026-10-17: story and
+        # dashboard became one page) carries the glossary on that main page instead.
         plain = d / "plain.astro"
+        if plain.exists() and _forwards(plain):
+            plain = d / "index.astro"
         if plain.exists() and 'class="glossary"' not in _markup(plain):
             problems.append(f"{case}: plain.astro renders no glossary, and it is the page "
                             f"written for the reader least likely to know the words")
@@ -887,6 +897,8 @@ def view_labels() -> list[str]:
     # of mine report a page as done when it was not.
     marks = {}
     for f in sorted(ROOT.glob("cases/*/web/src/pages/*.astro")):
+        if _forwards(f):          # a page that only forwards shows nothing, so it carries no mark
+            continue
         m = re.search(r'<a class="home" href="/"[^>]*>\s*<svg.*?</svg>', f.read_text(errors="ignore"), re.S)
         if not m:
             bad.append(f"{f.relative_to(ROOT)}: no openstudy.id mark — the drawn one, not "

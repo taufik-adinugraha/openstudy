@@ -63,7 +63,12 @@ Whether the story is any good is a judgement and is printed as UNDECIDED, the wa
 ops/review handles its J rules — a checker that pretended to score prose quality would
 be worse than one that admits it cannot.
 
-    ops/article check [case...]     check the rendered plain pages
+A case whose plain page only forwards (a meta refresh) has told its story on its main page
+since its dashboard and plain page became one: energy first. The rules follow the story
+there, to the rendered index.html, and A7 reads the main page's template together with
+the components it imports, since the tools under the story are one of them.
+
+    ops/article check [case...]     check the rendered plain pages (main pages, where merged)
     ops/article rules               print the standard
 """
 
@@ -85,14 +90,41 @@ SCALE_WORDS = re.compile(
     r"|\b\d[\d,.]*\s+(?:rows|images|scenes|granules|files|records|cells)\b",
     re.I)
 ALLOWED_BARE = {Decimal(d) for d in range(0, 13)}          # small counts, dates, leads
+REFRESH = re.compile(r"""<meta\s[^>]*http-equiv=["']?refresh""", re.I)
+COMPONENT = re.compile(r'^import \w+ from "\.\./components/([\w-]+\.astro)";', re.M)
+
+
+def forwards(case: str) -> bool:
+    """Is the case's plain page only a forwarding page?
+
+    When a case's dashboard and plain page became one main page, plain.astro stayed as a
+    meta refresh so old links still land. Checked as it was, the case would be judged on a
+    one-line stub that cannot carry an output sentence, a limits section or a misuse note,
+    and would fail A1, A4 and A6 for having done the merge."""
+    f = ROOT / f"cases/{case}/web/src/pages/plain.astro"
+    return f.exists() and bool(REFRESH.search(f.read_text()))
 
 
 def rendered(case: str) -> pathlib.Path | None:
-    for p in (ROOT / f"cases/{case}/web/dist/plain/index.html",
-              ROOT / f"cases/{case}/web/dist/plain.html"):
+    web = ROOT / f"cases/{case}/web/dist"
+    pages = (web / "index.html",) if forwards(case) else (web / "plain/index.html", web / "plain.html")
+    for p in pages:
         if p.exists():
             return p
     return None
+
+
+def templates(case: str) -> list[pathlib.Path]:
+    """The templates whose text a reader of the story meets: the plain page, or, where that
+    only forwards, the main page and the components it imports (not ?raw source reads)."""
+    pages = ROOT / f"cases/{case}/web/src/pages"
+    if not forwards(case):
+        return [pages / "plain.astro"]
+    main = pages / "index.astro"
+    if not main.exists():
+        return []
+    front = main.read_text().split("\n---\n", 1)[0]
+    return [main] + [pages.parent / "components" / c for c in COMPONENT.findall(front)]
 
 
 def numbers_in(text: str):
@@ -246,42 +278,46 @@ def text_of(html: str) -> str:
 
 
 def typed_figures(case: str) -> list[tuple[str, str]]:
-    """Digit literals in the TEXT positions of the case's plain-language template.
+    """Digit literals in the TEXT positions of the case's plain-language template (or of
+    the main page and its components, where the plain page only forwards).
 
     Years and one-token round constants are excluded: those are prose, not measurements.
+    A hit in a component names the component, so it can be found.
     """
-    f = ROOT / f"cases/{case}/web/src/pages/plain.astro"
-    if not f.exists():
-        return []
-    body = f.read_text().split("\n---\n", 1)[-1]
-    body = re.sub(r"(?s)<(style|script)[^>]*>.*?</\1>", " ", body)
-    body = re.sub(r"(?s)\{/\*.*?\*/\}", " ", body)
-    body = re.sub(r"(?s)<!--.*?-->", " ", body)
-    for _ in range(6):
-        nxt = re.sub(r"\{[^{}]*\}", " ", body)
-        if nxt == body:
-            break
-        body = nxt
-    body = re.sub(r"<[^>]+>", " ", body)
     out = []
-    for m in re.finditer(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?", body):
-        whole, frac = m.group(1).replace(",", ""), m.group(2)
-        val = float(whole + ("." + frac if frac else ""))
-        if frac is None and val <= 12:
+    for f in templates(case):
+        if not f.exists():
             continue
-        if frac is None and 1900 <= val <= 2100:          # a year is prose
-            continue
-        if val in (100.0, 1.0, 0.0, 10.0, 50.0):          # explanatory constants
-            continue
-        ctx = re.sub(r"\s+", " ", body[max(0, m.start() - 50):m.end() + 40]).strip()
-        out.append((m.group(0), ctx))
+        where = "" if f.parent.name == "pages" else f"{f.name}: "
+        body = f.read_text().split("\n---\n", 1)[-1]
+        body = re.sub(r"(?s)<(style|script)[^>]*>.*?</\1>", " ", body)
+        body = re.sub(r"(?s)\{/\*.*?\*/\}", " ", body)
+        body = re.sub(r"(?s)<!--.*?-->", " ", body)
+        for _ in range(6):
+            nxt = re.sub(r"\{[^{}]*\}", " ", body)
+            if nxt == body:
+                break
+            body = nxt
+        body = re.sub(r"<[^>]+>", " ", body)
+        for m in re.finditer(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?", body):
+            whole, frac = m.group(1).replace(",", ""), m.group(2)
+            val = float(whole + ("." + frac if frac else ""))
+            if frac is None and val <= 12:
+                continue
+            if frac is None and 1900 <= val <= 2100:          # a year is prose
+                continue
+            if val in (100.0, 1.0, 0.0, 10.0, 50.0):          # explanatory constants
+                continue
+            ctx = re.sub(r"\s+", " ", body[max(0, m.start() - 50):m.end() + 40]).strip()
+            out.append((m.group(0), where + ctx))
     return out
 
 
 def check_case(case: str) -> tuple[int, list[str]]:
     p = rendered(case)
     if p is None:
-        return 1, [f"{case}: no rendered plain page (build the app first)"]
+        page = "main page (its plain page forwards there)" if forwards(case) else "plain page"
+        return 1, [f"{case}: no rendered {page} (build the app first)"]
     html = p.read_text()
     txt = text_of(html)
     fails = []

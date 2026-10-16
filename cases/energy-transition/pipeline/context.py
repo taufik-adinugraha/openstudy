@@ -68,6 +68,8 @@ SOURCES = [
     {"id": "energywatch", "name": "Kontan, Revisi Permen PLTS atap dinilai bisa tekan beban negara, 29 February 2024, quoting Energy Watch",
      "url": "https://industri.kontan.co.id/news/revisi-permen-plts-atap-dinilai-bisa-tekan-beban-negara",
      "what": "The argument for the 2024 rule: oversupply, and what each extra gigawatt costs", "terms": "Cited"},
+    {"id": "usgs-nickel", "name": "USGS, Mineral Commodity Summaries 2026: Nickel", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nickel.pdf",
+     "what": "Nickel mined by country, and reserves", "terms": "US government publication; public domain"},
     {"id": "nuclear-first", "name": "Antara, Indonesia targets first nuclear power plant by 2032-2034, 4 March 2026",
      "url": "https://mataram.antaranews.com/berita/538171/indonesia-targets-first-nuclear-power-plant-by-2032-2034",
      "what": "The first nuclear plant: when, how big and where", "terms": "Cited"},
@@ -123,6 +125,12 @@ ICCT = {"year_sold": 2023, "lo_pct": 47, "hi_pct": 56, "renew_lo_pct": 85, "rene
 STAINLESS = {"year": 2025, "exports_mt": 4.70, "china_exports_mt": 4.21, "base_year": 2021, "to_china_pct_base": 52,
              "to_china_pct": 25, "to_india_mt": 0.8, "source": "smm-stainless",
              "quote": "exported 4.70 million mt in 2025 against China's 4.21 million"}
+
+# Nickel mined in Indonesia and the world, and reserves, from the USGS's 2026 summary (2025 is the USGS's estimate).
+USGS = {"year": 2025, "indonesia_t": 2600000, "world_t": 3900000, "indonesia_2024_t": 2310000, "world_2024_t": 3710000,
+        "indonesia_reserves_t": 62000000, "world_reserves_t_more_than": 140000000, "source": "usgs-nickel",
+        "quote": "Estimated global nickel mine production increased by 5% to an estimated 3.9 million tons in 2025. Production in "
+                 "Indonesia increased by an estimated 13% as new operations continued to ramp up production."}
 
 # PLN's plan for 2025-2034 as Enerdata reports it.
 RUPTL = {"years": "2025–2034", "new_gw": 69.5, "clean_storage_pct": 76, "solar_gw": 17.1, "first_years": "2025–2030",
@@ -224,6 +232,37 @@ def mix() -> dict:
     return {"mw": mw, "total": {y: round(sum(e.values()), 1) for y, e in mw.items()}, "source": "esdm-stat"}
 
 
+def air_rank() -> dict:
+    """Which watched site had the most extra NO2 in the study's last full year, from its own record (sources.json)."""
+    src = json.loads((OUT.parent / "sources.json").read_text())
+    years = sorted({int(y) for s in src for y in (s.get("excess_by_year") or {})})
+    y = years[-1]
+    ranked = sorted((s for s in src if (s.get("excess_by_year") or {}).get(str(y)) is not None),
+                    key=lambda s: -s["excess_by_year"][str(y)])
+    return {"year": y, "top_id": ranked[0]["id"], "top_kind": ranked[0]["kind"], "n_sites": len(ranked), "others": len(ranked) - 1}
+
+
+def policy() -> dict:
+    """The conditions of the coal-plant rule's exception, read from the policy sentence the pages print (summary.json)."""
+    text = json.loads((OUT.parent / "summary.json").read_text())["policy_context"]["text"]
+    m = re.search(r"cut their emissions by (\d+)% within (\w+) years and close by (\d{4})", text)
+    words = {"five": 5, "ten": 10, "fifteen": 15, "twenty": 20}
+    return {"cut_pct": int(m.group(1)), "within_years": words.get(m.group(2), m.group(2)), "close_by": int(m.group(3)),
+            "ban_since": re.search(r"^Since (\w+ \d{4})", text).group(1)}
+
+
+def access() -> dict:
+    """Who has electricity: the province with the fewest households connected, and the gap in PLN's sales per person
+    between the provinces that buy the most and the least, from the study's own record (provinces.json)."""
+    pv = json.loads((OUT.parent / "provinces.json").read_text())
+    lo = min(pv, key=lambda p: p["indicators"]["C1"])
+    hi_k, lo_k = max(pv, key=lambda p: p["indicators"]["C2"]), min(pv, key=lambda p: p["indicators"]["C2"])
+    return {"lowest_name": lo["name"], "lowest_pct": lo["indicators"]["C1"], "lowest_without_per_100": round(100 - lo["indicators"]["C1"]),
+            "kwh_max_name": hi_k["name"], "kwh_max": hi_k["indicators"]["C2"], "kwh_min_name": lo_k["name"], "kwh_min": lo_k["indicators"]["C2"],
+            "kwh_ratio": hi_k["indicators"]["C2"] / lo_k["indicators"]["C2"],
+            "year": json.loads((OUT.parent / "summary.json").read_text())["capacity_year"], "source": "esdm-stat"}
+
+
 def grid_coal() -> dict:
     """Coal's share of Indonesia's electricity, from the study's own record of Ember's figures (article.json), so the
     page and the article print the same number."""
@@ -259,6 +298,10 @@ def main() -> None:
         "stainless": STAINLESS,
         "grid": grid_coal(),
         "mix": mix(),
+        "usgs": USGS,
+        "air_rank": air_rank(),
+        "policy": policy(),
+        "access": access(),
         "ruptl": RUPTL,
         "rooftop": ROOFTOP,
         "oversupply": OVERSUPPLY,
