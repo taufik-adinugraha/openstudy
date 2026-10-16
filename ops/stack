@@ -221,6 +221,16 @@ UNPUBLISHED_CASES = {"cascade-cold"}
 # ops/readiness read.
 REGISTER = ROOT / "openstudy" / "src" / "data" / "cases.js"
 
+# A study folded into another case keeps its own directory, pipeline and technical article, but it is no longer a case
+# of its own: the readiness study answers one of the energy case's questions (2026-10-16). Its directory is read as part
+# of the case it was folded into, under that case's name, and it is not counted as a case.
+FOLDED = {"energy-readiness": "energy-transition"}
+
+
+def case_of(d: str) -> str:
+    """The published case a case directory belongs to."""
+    return FOLDED.get(d, d)
+
 # Platform components that are not part of this site. platform/knowledge is the separate
 # commercial knowledge product (/about/ and /standards/ both say it is not part of the
 # site); the site's assistant is platform/assistant, and it is read.
@@ -235,6 +245,7 @@ def published_dirs() -> set[str]:
         src = "\n".join("" if ln.lstrip().startswith("//") else ln
                         for ln in REGISTER.read_text().splitlines())
         _PUBLISHED = set(re.findall(r'\bdir:\s*"([^"]+)"', src))
+        _PUBLISHED |= {d for d, parent in FOLDED.items() if parent in _PUBLISHED}
     return _PUBLISHED
 
 
@@ -293,7 +304,7 @@ def python_deps() -> list[dict]:
     # Cases AND the site's platform component. The assistant is platform/assistant, so
     # listing only case dependencies left its web API off the page that exists to say
     # what this is built with. (platform/knowledge is a separate product; walk() skips it.)
-    projects = [(f, f.parts[len(ROOT.parts) + 1])
+    projects = [(f, case_of(f.parts[len(ROOT.parts) + 1]))
                 for f in sorted(walk("cases/*/pyproject.toml"))]
     projects += [(f, "platform/" + f.parts[len(ROOT.parts) + 1])
                  for f in sorted(walk("platform/*/*/pyproject.toml"))]
@@ -369,7 +380,7 @@ def undeclared() -> list[str]:
     """
     out = []
     projects = [(f, ROOT / "cases" / f.parts[len(ROOT.parts) + 1] / "pipeline",
-                 f.parts[len(ROOT.parts) + 1])
+                 case_of(f.parts[len(ROOT.parts) + 1]))
                 for f in sorted(walk("cases/*/pyproject.toml"))]
     projects += [(f, f.parent, "platform/" + f.parts[len(ROOT.parts) + 1])
                  for f in sorted(walk("platform/*/*/pyproject.toml"))]
@@ -414,7 +425,7 @@ def js_deps() -> list[dict]:
     spec: dict[str, set] = collections.defaultdict(set)
     for p in sorted(walk("*/package.json")) + sorted(walk("cases/*/web/package.json")):
         j = json.loads(p.read_text())
-        app = p.parent.name if p.parent.name != "web" else p.parent.parent.name
+        app = p.parent.name if p.parent.name != "web" else case_of(p.parent.parent.name)
         for k, v in {**j.get("dependencies", {}), **j.get("devDependencies", {})}.items():
             apps[k].add(app)
             spec[k].add(v)
@@ -428,7 +439,7 @@ def sources() -> list[dict]:
     for p in walk("cases/*/**/*.py"):
         lines = [ln for ln in code_only(p.read_text(errors="ignore")) if ln.strip() and not NOT_USED.search(ln)]
         text = "\n".join(lines)
-        case = p.parts[len(ROOT.parts) + 1]
+        case = case_of(p.parts[len(ROOT.parts) + 1])
         for name, (rx, _what, _kind, _group) in SOURCES.items():
             if re.search(rx, text, re.I):
                 hits[name].add(case)
@@ -481,7 +492,7 @@ def models() -> list[dict]:
     files: dict[str, str] = {}
     for p in walk("cases/*/pipeline/*.py"):
         t = p.read_text(errors="ignore")
-        case = p.parts[len(ROOT.parts) + 1]
+        case = case_of(p.parts[len(ROOT.parts) + 1])
         for rx, (name, _) in known.items():
             if re.search(rx, t):
                 found[name].add(case)
@@ -552,8 +563,8 @@ def build() -> dict:
         "javascript": js_deps(),
         "sources": sources(),
         "models": models(),
-        "apps": len(list(walk("cases/*/web/package.json"))) + 1,
-        "cases": len(list(walk("cases/*/pyproject.toml"))),
+        "apps": len({case_of(p.parts[len(ROOT.parts) + 1]) for p in walk("cases/*/web/package.json")}) + 1,
+        "cases": len({case_of(p.parts[len(ROOT.parts) + 1]) for p in walk("cases/*/pyproject.toml")}),
         "learned": learned(),
     }
 
