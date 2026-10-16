@@ -372,7 +372,12 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
           <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
           <div><dt>What you can do here</dt><dd>{GL_USE} Words you may not know are explained in the
-            {" "}<a href="#glossary">word list</a> at the end of the page.</dd></div>
+            {" "}<a href="#glossary">word list</a> at the end of the page.
+            <span class="gl-acts">
+              <a class="go" href="#explore">Explore the data <span aria-hidden="true">&darr;</span></a>
+              <a href="#map">Play the satellite map</a>
+              <a href="#your-province">Find your province</a>
+            </span></dd></div>
         </dl>
       </section>
       <div class="wrap" id="map"><NO2Hero /></div>
@@ -799,6 +804,15 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       .glance dt { font-family: "IBM Plex Sans", sans-serif; font-size: 0.72rem; font-weight: 600;
         letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent, #FF8A65); }
       .glance dd { margin: 0; font-size: 1.02rem; line-height: 1.55; }
+      /* the three things to do, as buttons: the data to explore first, filled */
+      .gl-acts { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.8rem; font-family: "IBM Plex Sans", sans-serif; }
+      .gl-acts a { padding: 0.5rem 0.9rem; border: 1px solid var(--accent); border-radius: var(--radius, 3px); color: var(--accent);
+        font-size: 0.88rem; font-weight: 600; line-height: 1.2; text-decoration: none; transition: background .16s ease, color .16s ease; }
+      .gl-acts a.go { background: var(--accent); color: var(--ground); }
+      .gl-acts a:hover, .gl-acts a:focus-visible { background: var(--accent); color: var(--ground); }
+      .gl-acts a.go:hover, .gl-acts a.go:focus-visible { background: var(--ground); color: var(--accent); }
+      .gl-acts a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      @media (prefers-reduced-motion: reduce) { .gl-acts a { transition: none; } }
       /* running text in the reading column, at the specificity a bare p had on the plain page, so every class still wins */
       :where(.hero, .col) p, :where(.hero, .col) li { font-size: 1.08rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 90%, var(--ground)); }
       :where(.hero, .col) p b, :where(.hero, .col) li b { color: var(--ink); font-weight: 600; }
