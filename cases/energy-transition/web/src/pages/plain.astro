@@ -22,6 +22,7 @@ import AR from "../data/article.json";
 import H from "../data/hero.json";
 import PS from "../data/province_shapes.json";
 import CX from "../data/context.json";
+import LY from "../data/layers.json";
 import Pill from "../components/Pill.astro";
 import NO2Hero from "../components/NO2Hero.astro";
 import ProvinceMap from "../components/ProvinceMap.astro";
@@ -174,6 +175,41 @@ const FLOW_STEEL = `${NI.stainless_pct}% of the nickel, ${NI.year}. Indonesia ex
 const FLOW_GRID = `${f(GR.coal_pct, 0)}% of its electricity came from coal in ${GR.year}`;
 const FLOW_CAR = `At least ${EV.lfp_known.share >= 0.5 ? "half" : pc(EV.lfp_known.share)} sold in ${EV.year} have an LFP battery: no nickel`;
 
+// questions people ask, each answered from the records or from a quoted source (context.json)
+const QS = [["coal-car", "Does an electric car run on coal?"], ["q-mix", "What does Indonesia's electricity run on?"],
+  ["q-pln", "Is PLN switching to clean power?"], ["q-rooftop", "Will rooftop solar help, and why can't I sell my rooftop power to PLN?"],
+  ["q-nuclear", "What about nuclear?"], ["q-neighbours", "How does Indonesia compare with its neighbours?"],
+  ["readiness", "Do “readiness” scores show where clean energy will come?"]];
+// the ten kinds of power plant in ESDM's books, summed over the provinces; gas made from coal is counted with coal
+const MIXMW = {};
+for (const r of LY.capacity) if (r.owner === "all") MIXMW[`${r.edition}:${r.plant_type}`] = (MIXMW[`${r.edition}:${r.plant_type}`] ?? 0) + (r.mw ?? 0);
+const mixOf = (y, ts) => ts.reduce((t, k) => t + (MIXMW[`${y}:${k}`] ?? 0), 0);
+const KINDS = [["Coal", ["coal", "gasified_coal"], "k-B"], ["Gas", ["gas"], "k-G"], ["Hydro", ["hydro"], "k-A"], ["Diesel", ["diesel"], "k-X"],
+  ["Bioenergy", ["bio"], "k-A"], ["Geothermal", ["geothermal"], "k-A"], ["Solar", ["solar"], "k-A"], ["Wind", ["wind"], "k-A"], ["Other", ["other"], "k-X"]];
+const TOT = KINDS.reduce((t, k) => t + mixOf(YC, k[1]), 0);
+const mixRows = KINDS.map(([label, ts, cls]) => ({ label, v: mixOf(YC, ts), cls, lab: `${int(mixOf(YC, ts))} MW`,
+  tip: `${label}\n${Y0}: ${int(mixOf(Y0, ts))} MW, ${YC}: ${int(mixOf(YC, ts))} MW\n${pc(mixOf(YC, ts) / TOT, 1)} of all power plants in ${YC}` }));
+const mixAria = `Power plant capacity by kind in ${YC}, in megawatts, from the energy ministry's books`;
+const mixW = hbars(mixRows, { W: 640, lw: 110, r: 110, rh: 28, bh: 15, cls: "k-A", fmt: (v) => int(v), tickFmt: (v) => int(v), axis: `MW of power plants, ${YC}`, aria: mixAria });
+const mixN = hbars(mixRows.map((r) => ({ ...r, lab: int(r.v) })), { W: 360, lw: 92, r: 58, small: true, cls: "k-A", fmt: (v) => int(v), tickFmt: (v) => int(v), ticks: 2, axis: "MW", aria: mixAria });
+const coalMW = mixOf(YC, ["coal", "gasified_coal"]), gasMW = mixOf(YC, ["gas"]), solarMW = mixOf(YC, ["solar"]), windMW = mixOf(YC, ["wind"]);
+const Q_MIX = `Mostly coal. Of the ${int(TOT)} MW of power plants in the energy ministry's ${YC} books, coal makes ${pc(coalMW / TOT)} and gas ${pc(gasMW / TOT)}; the five clean kinds together make ${pc(N.renewable_share, 1)}. Solar is ${pc(solarMW / TOT, 1)} and wind ${pc(windMW / TOT, 1)}, and the books list no ocean or nuclear power. Counted by the electricity they make rather than by their size, coal's share is higher: ${f(GR.coal_pct, 0)}% in ${GR.year}.`;
+const RP = CX.ruptl, RF = CX.rooftop, OS = CX.oversupply, NU = CX.nuclear, NB = CX.neighbours, RD = CX.readiness;
+const share0 = NAT[`all_${Y0}`].renewable_mw / NAT[`all_${Y0}`].total_mw, share1 = NAT[`all_${YC}`].renewable_mw / NAT[`all_${YC}`].total_mw;
+const Q_PLN = `So far, slowly. From ${Y0} to ${YC}, clean power's share of Indonesia's power plants ${share1 < share0 ? "fell" : "rose"} from ${pc(share0, 1)} to ${pc(share1, 1)}, because coal grew faster. PLN's plan for ${RP.years} is bolder: about ${RP.clean_storage_pct}% of the ${f(RP.new_gw, 1)} GW of new plants it plans would be renewable or storage, such as batteries, including ${f(RP.solar_gw, 1)} GW of solar. In its first five years, ${RP.first_years}, it also adds ${f(RP.first_gas_gw, 1)} GW of gas and ${f(RP.first_coal_gw, 1)} GW of coal already being built, beside ${f(RP.first_renew_gw, 1)} GW of renewables.`;
+const Q_ROOF1 = `It helps the household more than the grid, so far. By ${RF.as_of}, ${int(RF.customers)} of PLN's customers had panels on their roofs, ${int(RF.mwp)} MW of them at full sun. All the solar power plants in the energy ministry's books came to ${int(solarMW)} MW in ${YC}, out of ${int(TOT)} MW of power plants. Power from a roof cuts what a home buys from a grid that is mostly coal; there are still too few roofs to change the grid.`;
+const Q_ROOF2 = `Since ${RF.rule_year}, the power a rooftop sends back to the grid no longer lowers its owner's bill, and new panels need a share of a quota set by PLN: ${f(RF.quota_gw, 0)} GW up to ${RF.quota_to}. Supporters of the rule point to oversupply: in ${OS.year} PLN had about ${OS.gw} GW more power than it needed, and its contracts with many private plants make it pay for their power whether it is used or not, about Rp ${OS.rp_trillion_per_gw} trillion for each extra gigawatt. The quota has not kept up with demand: in ${RF.queue_year} the ministry asked for a bigger one because customers were queuing.`;
+const Q_NUC = `Not yet: Indonesia has no nuclear power plant. The national energy council plans the first, ${int(NU.first_mw)} MW, between ${NU.first_from} and ${NU.first_by} in ${NU.where}, preferring small modular reactors. The national energy policy of 2025 (${NU.policy}) no longer treats nuclear as a last resort and aims for ${NU.target_gw} GW by ${NU.target_year}: ${NU.power_gw} GW for electricity and ${NU.hydrogen_gw} GW to make hydrogen. The project furthest along, ThorCon's on Kelasa Island in Bangka Belitung, had its site evaluation approved in ${NU.thorcon_approved}; that is not yet a licence to build.`;
+const NBY = Object.fromEntries(NB.countries.map((c) => [c.code, c]));
+const idn = NBY.IDN, mys = NBY.MYS, vnm = NBY.VNM;
+const Q_NB = `Indonesia makes more of its electricity from coal than most of its neighbours, and the least from sun and wind. In ${NB.latest}, coal made ${f(idn.latest.coal, 1)}% of Indonesia's electricity, against ${f(mys.latest.coal, 1)}% in Malaysia and ${f(vnm.latest.coal, 1)}% in Vietnam. Sun and wind made ${f(idn.sun_wind_latest, 1)}% of Indonesia's; Vietnam's rose from ${f(vnm.sun_wind_first, 1)}% in ${NB.first} to ${f(vnm.sun_wind_latest, 1)}%, with plenty of coal in its mix too.`;
+const nbRows = (key, cls) => NB.countries.map((c) => ({ label: cap(c.name), v: key === "sw" ? c.sun_wind_latest : c.latest[key], emph: c.code === "IDN",
+  lab: `${f(key === "sw" ? c.sun_wind_latest : c.latest[key], 1)}%`, tip: `${cap(c.name)}, ${NB.latest}\n${f(key === "sw" ? c.sun_wind_latest : c.latest[key], 1)}% of its electricity` }));
+const nbCoalW = hbars(nbRows("coal"), { W: 360, lw: 116, r: 56, small: true, cls: "k-B", fmt: (v) => f(v, 1), tickFmt: (v) => `${f(v, 0)}%`, ticks: 3, axis: `coal, % of electricity, ${NB.latest}`, aria: `Coal's share of electricity in ${NB.latest}, Indonesia and its neighbours` });
+const nbSunW = hbars(nbRows("sw"), { W: 360, lw: 116, r: 56, small: true, cls: "k-A", fmt: (v) => f(v, 1), tickFmt: (v) => `${f(v, 0)}%`, ticks: 3, axis: `sun and wind, % of electricity, ${NB.latest}`, aria: `Solar and wind's share of electricity in ${NB.latest}, Indonesia and its neighbours` });
+const Q_READY1 = `No. We also scored ${RD.scored} of Indonesia's ${RD.regencies} regencies and cities on how ready they are for the move from coal, oil and gas, from free government data, for ${RD.waves[0]} and ${RD.waves[1]}. Regencies that scored higher in ${RD.waves[0]} did not have more villages using renewable energy by ${RD.outcome_year}, and no single ranking held: the order changed too much with how the parts were weighed.`;
+const Q_READY2 = `Village clean energy is still rare. In the typical regency, ${pc(RD.villages_median, 1)} of villages used some renewable energy in ${RD.outcome_year}, such as solar panels, micro-hydro or biogas, and in ${pc(RD.regencies_none)} of regencies none did. They may follow the lack of a grid instead of readiness. The scores put regencies in much the same order as CELIOS's readiness index.`;
+
 // clean power, and picture 7
 const RBO = S.after?.renewables_by_owner;
 const OWNBY = Object.fromEntries((RBO?.provinces ?? []).map((r) => [r.code, r]));
@@ -238,7 +274,7 @@ const CRED = [...cred(["esdm-stat", "heesi", "bps", "temis", "climatetrace", "ge
 const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
 const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText;
 const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, NICKEL_P, EV_P, EV_P2, COAL_P1, COAL_P2, AIR_P1, AIR_P2, AIR_P3, AIR_P4,
-  CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_GRID, FLOW_CAR, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text, C.map((c) => [c.name, c.plain]),
+  CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_GRID, FLOW_CAR, QS.map((q) => q[1]), Q_MIX, Q_PLN, Q_ROOF1, Q_ROOF2, Q_NUC, Q_NB, Q_READY1, Q_READY2, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text, C.map((c) => [c.name, c.plain]),
   [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), H.source, P, CRED.map((s) => s.text)];
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
 ---
@@ -423,6 +459,42 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             province on a shared grid gets most of its power from plants elsewhere, so a small province's renewable share describes a few
             local plants{yogya ? `: in ${yogya.name}, ${pc(PVBY["34"]?.indicators?.A2)} is ${int(yogya.mw_2024_shown)} MW` : ""}. † See <a href="#konawe">the note on Southeast Sulawesi</a>.</p>
         </details>
+
+        <h2 id="questions">Questions people ask</h2>
+        <ul class="qlist">{QS.map(([id, q]) => <li><a href={`#${id}`}>{q}</a></li>)}</ul>
+
+        <h3 id="q-mix" class="q">What does Indonesia's electricity run on?</h3>
+        <p>{Q_MIX} <span class="srcin">({cred(["esdm-stat", "ember"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">Indonesia's power plants, by what they run on</span>
+            <span class="pdeck">Capacity in the energy ministry's {YC} books; gas made from coal is counted with coal.</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-B"></i>coal</li><li><i class="k-G"></i>gas</li><li><i class="k-X"></i>diesel and other</li><li><i class="k-A"></i>clean power</li></ul>
+          <div class="chartbox"><div class="cw"><Fragment set:html={mixW} /></div><div class="cn"><Fragment set:html={mixN} /></div></div>
+          <p class="psrc">Source: {cred(["esdm-stat"]).map((s) => <a href={s.href}>{s.text}</a>)}, {YC} book.</p>
+        </figure>
+
+        <h3 id="q-pln" class="q">Is PLN switching to clean power?</h3>
+        <p>{Q_PLN} <span class="srcin">({ccred(["ruptl"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
+
+        <h3 id="q-rooftop" class="q">Will rooftop solar help, and why can't I sell my rooftop power to PLN?</h3>
+        <p>{Q_ROOF1} <span class="srcin">({ccred(["rooftop"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
+        <p>{Q_ROOF2} <span class="srcin">({ccred(["permen-2-2024", "rooftop-quota", "oversupply", "energywatch", "rooftop-queue"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
+
+        <h3 id="q-nuclear" class="q">What about nuclear?</h3>
+        <p>{Q_NUC} <span class="srcin">({ccred(["nuclear-first", "nuclear-2060", "thorcon"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
+
+        <h3 id="q-neighbours" class="q">How does Indonesia compare with its neighbours?</h3>
+        <p>{Q_NB}</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">More coal, less sun and wind</span>
+            <span class="pdeck">Each source's share of the electricity made in {NB.latest}.</span></figcaption>
+          <div class="nb-two"><div><Fragment set:html={nbCoalW} /></div><div><Fragment set:html={nbSunW} /></div></div>
+          <p class="psrc">Source: {ccred(["owid-ember"]).map((s) => <a href={s.href}>{s.text}</a>)} ({ccred(["owid-ember"])[0]?.terms}).</p>
+        </figure>
+
+        <h3 id="readiness" class="q">Do “readiness” scores show where clean energy will come?</h3>
+        <p>{Q_READY1}</p>
+        <p>{Q_READY2} <span class="srcin">(<a href="/readiness/article/">the full readiness study</a>)</span></p>
 
         <h2 id="limits">What this does not show</h2>
         <ul class="limits">
@@ -616,6 +688,15 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       .pfig .pm-figure { padding: 0; border: 0; background: transparent; }
       .psrc { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin: 8px 0 0; }
       .pfig .legend { margin: 0 0 6px; }
+
+      /* questions people ask */
+      .qlist { margin: 0.4rem 0 0.6rem; padding-left: 1.2rem; }
+      .qlist li { margin: 0.2rem 0; }
+      h3.q { font-size: 1.18rem; line-height: 1.3; margin: 2rem 0 0.5rem; text-wrap: balance; }
+      .nb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      @media (max-width: 34rem) { .nb-two { grid-template-columns: 1fr; } }
+      .nb-two svg { width: 100%; height: auto; }
+      .flowfig .node { align-content: start; }
 
       /* two kinds of coal power: two lanes that never meet */
       .flowfig .lanes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 6px 0 4px; }

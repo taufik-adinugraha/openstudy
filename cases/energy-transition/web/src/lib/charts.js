@@ -117,7 +117,7 @@ export function hbars(rows, o = {}) {
   rows.forEach((r, i) => {
     const yy = m.t + i * rh + rh / 2;
     s += `<text class="${lc}" x="${lw - 8}" y="${r1(yy + 4)}" text-anchor="end">${esc(r.label)}</text>`;
-    const cls = r.emph ? o.cls : `${o.cls} dim`;
+    const cls = r.cls ?? (r.emph ? o.cls : `${o.cls} dim`);     // a row may carry its own colour class
     s += hbar(x(0), yy, x(r.v) - x(0), bh, cls);
     const tx = r.v >= 0 ? x(r.v) + 6 : x(r.v) - 6;
     s += `<text class="val" x="${r1(tx)}" y="${r1(yy + 4)}" text-anchor="${r.v >= 0 ? "start" : "end"}">${esc(r.lab ?? fm(r.v))}</text>`;

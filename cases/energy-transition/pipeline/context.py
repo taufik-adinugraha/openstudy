@@ -1,6 +1,9 @@
 """Facts from outside the study, set beside its measurements on the plain page: where Indonesia's nickel goes, which
 electric cars Indonesians bought, which of those cars have batteries with no nickel in them, where the stainless steel
-is sold, and what an electric car does for the climate on Indonesia's coal-heavy grid. Each figure is
+is sold, and what an electric car does for the climate on Indonesia's coal-heavy grid; then the questions people ask about
+the power side: PLN's plan, rooftop solar and the 2024 rule, nuclear, the neighbours (Ember's data, read from Our World in
+Data at run time), and whether readiness scores show where clean energy comes (read from the readiness study's records,
+cases/energy-readiness, which this case now carries). Each figure is
 quoted from its source, with the link, here and nowhere else; the shares the page prints are worked out below from
 the quoted figures, so the page types none (ops/gates typed). No check rests on them, and they are outside the freeze.
 
@@ -44,6 +47,40 @@ SOURCES = [
     {"id": "smm-stainless", "name": "SMM, The Sideways Champion: Five Years of Rerouting Indonesia's Stainless Steel, 27 July 2026",
      "url": "https://news.metal.com/en/newscontent/104026584-smm-analysis-the-sideways-champion-five-years-of-rerouting-indonesias-stainless-steel",
      "what": "Indonesia's stainless steel exports and where they go", "terms": "Cited"},
+    {"id": "ruptl", "name": "Enerdata, Indonesia aims to add 69.5 GW of new power capacity between 2025 and 2034, 28 May 2025 "
+     "(PLN's electricity business plan, RUPTL 2025-2034)", "url": "https://www.enerdata.net/publications/daily-energy-news/indonesia-aims-add-695-gw-new-power-capacity-between-2025-and-2034.html",
+     "what": "What PLN plans to build from 2025 to 2034", "terms": "Cited"},
+    {"id": "rooftop", "name": "Kontan, Realisasi terpasang PLTS atap sebesar 538 MWp hingga Juli 2025, 3 September 2025, quoting ESDM",
+     "url": "https://industri.kontan.co.id/news/realisasi-terpasang-plts-atap-sebesar-538-mwp-hingga-juli-2025",
+     "what": "Rooftop solar installed, and the number of PLN customers with it", "terms": "Cited"},
+    {"id": "rooftop-quota", "name": "Kompas, Kapasitas PLTS atap di Indonesia ditargetkan capai 1 GW tahun ini, 2 September 2025",
+     "url": "https://lestari.kompas.com/read/2025/09/02/151320886/kapasitas-plts-atap-di-indonesia-ditargetkan-capai-1-gw-tahun-ini",
+     "what": "The rooftop solar quota to 2028", "terms": "Cited"},
+    {"id": "rooftop-queue", "name": "CNBC Indonesia, Pada antre, ESDM bakal tambah kuota PLTS atap tahun ini, 29 April 2025",
+     "url": "https://www.cnbcindonesia.com/news/20250429153537-4-629673/pada-antre-esdm-bakal-tambah-kuota-plts-atap-tahun-ini",
+     "what": "The ministry asks for a larger quota because customers are queuing", "terms": "Cited"},
+    {"id": "permen-2-2024", "name": "Investortrust, ESDM terbitkan Permen baru tentang PLTS atap, ini poin krusialnya, 5 March 2024 "
+     "(ESDM Regulation 2/2024)", "url": "https://investortrust.id/business/9417/esdm-terbitkan-permen-baru-tentang-plts-atap-ini-poin-krusialnya",
+     "what": "Rooftop power sent to the grid no longer lowers the bill; new panels need a quota", "terms": "Cited"},
+    {"id": "oversupply", "name": "Indonesia Business Post, PLN targets resolution to Indonesia's electricity oversupply, 16 November 2023",
+     "url": "https://indonesiabusinesspost.com/risks-opportunities/pln-targets-resolution-to-indonesias-electricity-oversupply-paving-way-for-large-scale-new-renewable-energy-development/",
+     "what": "PLN's oversupply and its take-or-pay contracts", "terms": "Cited"},
+    {"id": "energywatch", "name": "Kontan, Revisi Permen PLTS atap dinilai bisa tekan beban negara, 29 February 2024, quoting Energy Watch",
+     "url": "https://industri.kontan.co.id/news/revisi-permen-plts-atap-dinilai-bisa-tekan-beban-negara",
+     "what": "The argument for the 2024 rule: oversupply, and what each extra gigawatt costs", "terms": "Cited"},
+    {"id": "nuclear-first", "name": "Antara, Indonesia targets first nuclear power plant by 2032-2034, 4 March 2026",
+     "url": "https://mataram.antaranews.com/berita/538171/indonesia-targets-first-nuclear-power-plant-by-2032-2034",
+     "what": "The first nuclear plant: when, how big and where", "terms": "Cited"},
+    {"id": "nuclear-2060", "name": "CNBC Indonesia, Ambisi RI 2060 bisa punya 44 GW pembangkit nuklir, 3 March 2026",
+     "url": "https://www.cnbcindonesia.com/news/20260303145941-4-715590/ambisi-ri-2060-bisa-punya-44-gw-pembangkit-nuklir",
+     "what": "The national energy policy's nuclear target for 2060", "terms": "Cited"},
+    {"id": "thorcon", "name": "Indonesia Business Post, Indonesia moves closer to 1st nuclear power plant, approved site in Bangka Belitung, 8 August 2025",
+     "url": "https://indonesiabusinesspost.com/4948/energy-and-resources/indonesia-moves-closer-to-1st-nuclear-power-plant-approved-site-in-bangka-belitung",
+     "what": "BAPETEN's approval of ThorCon's site evaluation on Kelasa Island", "terms": "Cited"},
+    {"id": "owid-ember", "name": "Ember, Yearly Electricity Data, via Our World in Data (shares of electricity by source), read 16 October 2026",
+     "url": "https://ourworldindata.org/electricity-mix", "what": "Each neighbour's electricity by source", "terms": "CC BY 4.0"},
+    {"id": "readiness", "name": "openstudy.id, Ready for the Energy Transition? (the readiness study this case carries), technical article",
+     "url": "/readiness/article/", "what": "Readiness scores for 501 regencies, and villages using renewable energy in 2025", "terms": "Ours"},
     {"id": "epa-no2", "name": "US Environmental Protection Agency, Basic information about NO2",
      "url": "https://www.epa.gov/no2-pollution/basic-information-about-no2",
      "what": "What breathing NO2 does to people", "terms": "US government publication; cited"},
@@ -83,6 +120,33 @@ STAINLESS = {"year": 2025, "exports_mt": 4.70, "china_exports_mt": 4.21, "base_y
              "to_china_pct": 25, "to_india_mt": 0.8, "source": "smm-stainless",
              "quote": "exported 4.70 million mt in 2025 against China's 4.21 million"}
 
+# PLN's plan for 2025-2034 as Enerdata reports it.
+RUPTL = {"years": "2025–2034", "new_gw": 69.5, "clean_storage_pct": 76, "solar_gw": 17.1, "first_years": "2025–2030",
+         "first_gw": 27.9, "first_renew_gw": 12.2, "first_storage_gw": 3, "first_gas_gw": 9.2, "first_coal_gw": 3.5, "source": "ruptl",
+         "quote": "around 76% would come from renewables and storage systems"}
+
+# Rooftop solar, the 2024 rule, the quota, the queue, and the oversupply given as the reason, each as its source says it.
+ROOFTOP = {"as_of": "July 2025", "mwp": 538, "customers": 10882, "source": "rooftop",
+           "quota_gw": 2, "quota_to": 2028, "quota_source": "rooftop-quota", "queue_year": 2025, "queue_source": "rooftop-queue",
+           "rule": "ESDM Regulation 2/2024", "rule_year": 2024, "rule_source": "permen-2-2024",
+           "rule_quote": "Nilai kelebihan energi listrik dari sistem PLTS Atap pelanggan ke jaringan pemegang IUPTLU tidak diperhitungkan"}
+OVERSUPPLY = {"year": 2022, "gw": 6, "rp_trillion_per_gw": 3, "source": "oversupply", "argument_source": "energywatch",
+              "argument": "aturan ini merupakan langkah mitigasi untuk mengatasi situasi oversupply",
+              "quote": ["In 2022, the oversupply reached around 6 GW",
+                        "The take-or-pay scheme in power purchase agreements results in financial strain for PLN when there is a surplus",
+                        "costing approximately Rp 3 trillion for every excess 1 GW"]}
+
+# Nuclear: the first plant, the 2060 target, and the project furthest along.
+NUCLEAR = {"first_mw": 500, "first_from": 2032, "first_by": 2034, "where": "Sumatra and Kalimantan", "source": "nuclear-first",
+           "target_gw": 44, "target_year": 2060, "power_gw": 35, "hydrogen_gw": 9, "hydrogen_from": 2045, "policy": "PP 40/2025",
+           "target_source": "nuclear-2060", "thorcon_approved": "July 2025", "thorcon_source": "thorcon"}
+
+# The neighbours, from Ember's data as Our World in Data serves it: share of electricity by source, in per cent.
+NEIGHBOURS = {"IDN": "Indonesia", "MYS": "Malaysia", "VNM": "Vietnam", "THA": "Thailand", "PHL": "the Philippines", "OWID_WRL": "the world"}
+OWID = "https://ourworldindata.org/grapher/{chart}.csv?v=1&csvType=full&useColumnShortNames=true&country=" + "~".join(NEIGHBOURS)
+CHARTS = {"coal": "share-electricity-coal", "solar": "share-electricity-solar", "wind": "share-electricity-wind",
+          "clean": "share-electricity-low-carbon"}
+
 # What NO2 does to people who breathe it, in the EPA's words.
 NO2_HEALTH = {"source": "epa-no2", "quote": [
     "Breathing air with a high concentration of NO2 can irritate airways in the human respiratory system.",
@@ -92,6 +156,47 @@ NO2_HEALTH = {"source": "epa-no2", "quote": [
 
 def lfp_source(brand: str, model: str) -> str | None:
     return LFP_MODELS.get((brand, model)) or LFP_BRANDS.get(brand)
+
+
+def neighbours() -> dict:
+    """Each neighbour's shares for the first year compared and the latest year every one of them has."""
+    import csv
+    import io
+    import urllib.request
+    rows = {}
+    for key, chart in CHARTS.items():
+        req = urllib.request.Request(OWID.format(chart=chart), headers={"User-Agent": "openstudy.id context.py"})
+        text = urllib.request.urlopen(req, timeout=60).read().decode("utf-8")
+        for r in csv.DictReader(io.StringIO(text)):
+            if r["code"] not in NEIGHBOURS:
+                continue
+            col = [k for k in r if k not in ("entity", "code", "year")][0]
+            if r[col] != "":
+                rows.setdefault(r["code"], {}).setdefault(int(r["year"]), {})[key] = float(r[col])
+    latest = min(max(y for y, v in rows[c].items() if len(v) == len(CHARTS)) for c in NEIGHBOURS)
+    first = 2019
+    out = {"first": first, "latest": latest, "source": "owid-ember", "countries": []}
+    for code, name in NEIGHBOURS.items():
+        a, b = rows[code][first], rows[code][latest]
+        out["countries"].append({"code": code, "name": name, "first": a, "latest": b,
+                                 "sun_wind_first": a["solar"] + a["wind"], "sun_wind_latest": b["solar"] + b["wind"]})
+    return out
+
+
+def readiness() -> dict:
+    """The readiness study's findings, from its own records, for the question this case now answers for it."""
+    base = OUT.parent.parent.parent.parent.parent / "energy-readiness" / "web" / "src" / "data"
+    summ = json.loads((base / "summary.json").read_text())
+    checks = {c["id"]: c for c in json.loads((base / "checks.json").read_text())}
+    art = json.loads((base / "article.json").read_text())
+    rules = {r["id"]: r for r in art.get("rules_registered", [])}
+    r6 = rules.get("R-6", {}).get("threshold", {})
+    num = summ["lead"]["numbers"]
+    ren = summ["after"]["renewables_2025"]
+    return {"regencies": num["regencies"], "scored": num["regencies_scored_2024"], "waves": [2021, 2024], "outcome_year": 2025,
+            "r6_rho": num["r6_rho"], "r6_status": checks["R-6"]["status"], "r6_plain": checks["R-6"]["plain"], "r6_threshold": r6,
+            "r3_status": checks["R-3"]["status"], "celios_rho": [num["r2_rho_2021"], num["r2_rho_2024"]],
+            "villages_median": ren["median"], "regencies_none": ren["share_zero"], "regencies_n": ren["n"], "source": "readiness"}
 
 
 def grid_coal() -> dict:
@@ -128,6 +233,12 @@ def main() -> None:
         "icct": ICCT,
         "stainless": STAINLESS,
         "grid": grid_coal(),
+        "ruptl": RUPTL,
+        "rooftop": ROOFTOP,
+        "oversupply": OVERSUPPLY,
+        "nuclear": NUCLEAR,
+        "neighbours": neighbours(),
+        "readiness": readiness(),
         "no2_health": NO2_HEALTH,
         "sources": SOURCES,
     }

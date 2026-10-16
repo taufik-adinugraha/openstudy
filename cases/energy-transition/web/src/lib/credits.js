@@ -10,8 +10,12 @@ export const SHORT = {
   // context.json's sources: facts from outside the study, beside its measurements on the plain page
   "crea-nickel": "CREA", "ev-sales": "Gaikindo, via KatadataOTO", "byd-blade": "CnEVPost", "wuling-lfp": "detikOto",
   lfp: "Climate Home News, citing the IEA", "epa-no2": "US EPA", icct: "ICCT", "smm-stainless": "SMM",
+  ruptl: "Enerdata", rooftop: "Kontan, quoting ESDM", "rooftop-quota": "Kompas", "rooftop-queue": "CNBC Indonesia",
+  "permen-2-2024": "Investortrust", oversupply: "Indonesia Business Post", energywatch: "Kontan, quoting Energy Watch",
+  "nuclear-first": "Antara", "nuclear-2060": "CNBC Indonesia", thorcon: "Indonesia Business Post",
+  "owid-ember": "Ember, via Our World in Data", readiness: "openstudy.id's readiness study",
 };
-const ATTRIBUTION = new Set(["temis", "osm", "geoboundaries", "tzsam", "gem", "climatetrace", "ember", "xu"]);
+const ATTRIBUTION = new Set(["temis", "osm", "geoboundaries", "tzsam", "gem", "climatetrace", "ember", "xu", "owid-ember"]);
 // lower-case the first letter only when it starts an ordinary word ("Contains modified …"), never a licence code
 const lc = (s) => String(s ?? "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase());
 
