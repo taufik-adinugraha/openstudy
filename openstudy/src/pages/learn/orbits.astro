@@ -192,6 +192,14 @@ const CITIES = [["Jakarta", -6.2, 106.85, 7], ["Medan", 3.59, 98.67, 7], ["Ponti
   ["Surabaya", -7.25, 112.75, 7], ["Denpasar", -8.65, 115.22, 8], ["Makassar", -5.15, 119.43, 8],
   ["Ambon", -3.7, 128.18, 9], ["Jayapura", -2.53, 140.72, 9], ["Anak Krakatau", -6.1, 105.42, 7]];
 const CLOCK_OFF = Math.round(Math.max(...CITIES.map(([, , lo, tz]) => Math.abs(lo / 15 - tz) * 60)));
+// ── the places the "how often" chart can count over: Jakarta, and places the site's studies look at ──
+// [name, lat, lon, clock zone (hours ahead of UTC), what is there]
+const LOOK_PLACES = [["Jakarta", -6.2, 106.85, 7, "the capital, on Java's north coast"],
+  ["Palangka Raya", -2.21, 113.91, 7, "Central Kalimantan, among the peatlands"],
+  ["Pelalawan", 0.38, 101.95, 7, "Riau, Sumatra: forest and oil palm"],
+  ["Karawang", -6.32, 107.34, 7, "West Java's rice fields"],
+  ["Morowali", -2.82, 122.17, 8, "Central Sulawesi: the nickel smelters"],
+  ["Jayapura", -2.53, 140.72, 9, "Papua"]];
 
 // ── where this leads: cases, each with the satellites that fed it ──
 const caseRows = Object.entries(CASE).map(([k, c]) => ({ ...c,
@@ -247,7 +255,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     data-leo-min={Math.floor(LEO_MIN / 10) * 10} data-leo-max={Math.ceil(LEO_MAX / 10) * 10}
     data-leo-period={LEO_PERIOD} data-most-polar={MOST_POLAR ? "1" : "0"}
     data-look-days={LOOK_DAYS} data-label-max={LABEL_MAX} data-table-first={TABLE_FIRST}
-    data-as-of={AS_OF} data-s2-time={S2_TIME} data-cities={JSON.stringify(CITIES)}>
+    data-as-of={AS_OF} data-s2-time={S2_TIME} data-cities={JSON.stringify(CITIES)} data-look-places={JSON.stringify(LOOK_PLACES)}>
     <div class="stage" id="stage">
       <div class="labels" id="labels"></div>
       <aside class="selcard" id="sel-card" aria-live="off" aria-label="Selected satellite" hidden></aside>
@@ -531,14 +539,20 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
         <figcaption id="strip-cap">{STRIPS[2]?.note ?? STRIP_CAP}</figcaption>
       </figure>
 
-      <h3>How often each one records Jakarta</h3>
+      <h3>How often each one records <span id="looks-place">Jakarta</span></h3>
       <p class="note">
         Over {LOOK_DAYS} days{LANDSAT_REPEAT?.days === LOOK_DAYS && <>, which is how long Landsat
         takes to fly its whole pattern once, so even the slowest pattern here completes</>}. A tick
-        means Jakarta was inside the strip, and in daylight for the cameras that need sunlight.
+        means the place was inside the strip, and in daylight for the cameras that need sunlight.
         Instruments that record only when someone asks them to point at a place are not
-        counted. The globe's panel counts any other place, for whichever satellites are shown.
+        counted. Pick a place the site's studies look at, or wherever you put the globe's pin.
       </p>
+      <div class="tfams lookplaces" role="group" aria-label="Count the passes over">
+        {LOOK_PLACES.map(([n, , , , what], i) => (
+          <button type="button" data-look={i} aria-pressed={i === 0 ? "true" : "false"} title={what}>{n}</button>
+        ))}
+        <button type="button" data-look="pin" aria-pressed="false">The globe's pin</button>
+      </div>
       <figure class="fig looksfig">
         <div class="tw"><svg id="looks" viewBox="0 0 900 440" role="img"
           aria-label={`Times each satellite records Jakarta over ${LOOK_DAYS} days`}></svg></div>
@@ -1295,6 +1309,17 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   const hhmm = (h) => `${String(Math.floor(h)).padStart(2, "0")}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`;
   const jakarta = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", weekday: "short",
     day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  // The "how often" chart's place: one of the study places, or the globe's pin. Times are on the
+  // place's own clock: Indonesia's three zones for the named places, whole hours from the sun for a pin.
+  const ZONE = { 7: "Asia/Jakarta", 8: "Asia/Makassar", 9: "Asia/Jayapura" };
+  const lookClock = (p) => {
+    const off = p.tz ?? Math.max(-12, Math.min(14, Math.round(p.lon / 15)));
+    const zone = ZONE[off] ?? (off === 0 ? "Etc/GMT" : `Etc/GMT${off > 0 ? "-" : "+"}${Math.abs(off)}`);
+    return new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  };
+  const lookName = () => lookAt.name || "your pin";
+  // Himawari, over the equator at 140.7° E, sees about 70° of longitude and latitude either side
+  const himaSees = (p) => Math.abs((((p.lon - 140.7) % 360) + 540) % 360 - 180) < 70 && Math.abs(p.lat) < 65;
   const andList = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
   const someNames = (ids, max = 4) => {
     const n = ids.map((id) => SATELLITES[id].name);
@@ -1307,6 +1332,8 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
   const LOOK_DAYS = +D.lookDays, LABEL_MAX = +D.labelMax, TABLE_FIRST = +D.tableFirst, S2_TIME = D.s2Time;
   const AS_OF_TEXT = dateText(D.asOf);
   const CITIES = JSON.parse(D.cities);
+  const LOOK_PLACES = JSON.parse(D.lookPlaces);
+  let lookAt = { name: LOOK_PLACES[0][0], lat: LOOK_PLACES[0][1], lon: LOOK_PLACES[0][2], tz: LOOK_PLACES[0][3] };
   // The section is full-bleed; 100vw includes a desktop scrollbar, so subtract it.
   const setSbw = () => document.documentElement.style.setProperty("--sbw", `${innerWidth - document.documentElement.clientWidth}px`);
   setSbw(); addEventListener("resize", setSbw);
@@ -1434,6 +1461,7 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     $("#place-name").textContent = name || "Your pin";
     $("#pill-place").textContent = name || placeText();
     renderCities(); computePin(); shownId = undefined;
+    if (lookPinMode) { lookAt = { name, lat, lon, tz: null }; runLooks(); }
     if (mode === "often") startCoverage();
     if (mode === "place") sim?.view("wide");
     freeCaption();
@@ -2239,8 +2267,8 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     const svg = $("#looks"); svg.replaceChildren();
     const ids = Object.keys(res).map(Number).filter(hasStrip)
       .sort((a, b) => res[b].looks.length - res[a].looks.length);
-    const rows = present.has(HIMA) ? [HIMA, ...ids] : ids;
-    const L = 150, Rr = 70, T = 12, rowH = 28, W = 900, H = T + rows.length * rowH + 30;
+    const rows = present.has(HIMA) && himaSees(lookAt) ? [HIMA, ...ids] : ids;
+    const L = 150, Rr = 70, T = 12, rowH = 28, W = 900, H = T + rows.length * rowH + 30, clock = lookClock(lookAt);
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const x = (ms) => L + ((ms - startMs) / (days * 86400000)) * (W - L - Rr);
     for (let d = 0; d <= days; d += 2) {
@@ -2261,12 +2289,48 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
       }
       for (const m of res[id].looks) {
         const t = el("rect", { x: x(m) - 1.5, y: y - 8, width: 3, height: 16, rx: 1, fill: col });
-        t.append(el("title", {}, `${s.name} records Jakarta: ${jakarta.format(new Date(m))}`));
+        t.append(el("title", {}, `${s.name} records ${lookName()}: ${clock.format(new Date(m))}`));
         svg.append(t);
       }
       svg.append(el("text", { x: W - Rr + 8, y: y + 4, fill: "var(--ink)", "font-size": 11 }, String(res[id].looks.length)));
     });
   }
+
+  // ── the "how often" chart's place ──
+  let looksW = null, looksRun = null, lookPinMode = false;
+  const looksCache = new Map(), lookKey = (p) => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
+  const lookIds = () => [...present].filter((id) => !SATELLITES[id].geostationary && (usedByCases(id) || LESSON_EXAMPLES.includes(id)));
+  function looksStatus() {
+    $("#looks-status").textContent = present.has(HIMA) && himaSees(lookAt) ? `Himawari never passes: it watches ${lookName()} all the time.` : "";
+  }
+  function labelLooks() {
+    $("#looks-place").textContent = lookName();
+    $("#looks").setAttribute("aria-label", `Times each satellite records ${lookName()} over ${LOOK_DAYS} days`);
+  }
+  function runLooks() {
+    labelLooks();
+    if (!orbitsData) return;                       // the boot's first chart draws it
+    looksRun?.(); looksRun = null;
+    const key = lookKey(lookAt), hit = looksCache.get(key);
+    if (hit) { drawLooks(hit.res, hit.start, LOOK_DAYS); looksStatus(); return; }
+    const start = Date.now(), res = {}, want = key;
+    $("#looks-status").textContent = "Calculating from the orbits…";
+    looksW ??= passWorker(() => orbitsData);
+    looksRun = looksW.run({ sats: lookIds().map(satSpec).filter(Boolean), target: [lookAt.lat, lookAt.lon], startMs: start, lookDays: LOOK_DAYS, passDays: 0 }, {
+      onSat: (id, r2, k, n) => { res[id] = ruled(id, r2); $("#looks-status").textContent = `Calculating from the orbits… ${Math.round((k / n) * 100)}%`; },
+      onDone: () => {
+        looksRun = null; looksCache.set(want, { res, start });
+        if (lookKey(lookAt) === want) { drawLooks(res, start, LOOK_DAYS); looksStatus(); }
+      },
+    });
+  }
+  document.querySelectorAll("button[data-look]").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("button[data-look]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    lookPinMode = b.dataset.look === "pin";
+    if (lookPinMode) lookAt = { name: pin.name, lat: pin.lat, lon: pin.lon, tz: null };
+    else { const [name, lat, lon, tz] = LOOK_PLACES[+b.dataset.look]; lookAt = { name, lat, lon, tz }; }
+    runLooks();
+  }));
 
   // ── the strip picker ──
   document.querySelectorAll("button[data-strip]").forEach((b) => b.addEventListener("click", () => {
@@ -2397,14 +2461,14 @@ const TERM = Object.fromEntries(GL.map((g) => [g.term.toLowerCase(), `#${g.id}`]
     const chart = () => {
       if (charted) return; charted = true; io.disconnect();
       const start = Date.now(), res = {};
-      const ids = [...present].filter((id) => !SATELLITES[id].geostationary && (usedByCases(id) || LESSON_EXAMPLES.includes(id)));
-      const status = (t) => { $("#lst-status").textContent = $("#looks-status").textContent = t; };
-      passWorker(() => orbitsData).run({ sats: ids.map(satSpec).filter(Boolean), target: [-6.2, 106.85], startMs: start, lookDays: LOOK_DAYS, passDays: 7 }, {
+      const ids = lookIds(), J = LOOK_PLACES[0];
+      const status = (t) => { $("#lst-status").textContent = t; if (lookKey(lookAt) === lookKey({ lat: J[1], lon: J[2] })) $("#looks-status").textContent = t; };
+      passWorker(() => orbitsData).run({ sats: ids.map(satSpec).filter(Boolean), target: [J[1], J[2]], startMs: start, lookDays: LOOK_DAYS, passDays: 7 }, {
         onSat: (id, r2, k, n) => { res[id] = ruled(id, r2); status(`Calculating from the orbits… ${Math.round((k / n) * 100)}%`); },
         onDone: () => {
-          drawLst(res); drawLooks(res, start, LOOK_DAYS);
-          $("#lst-status").textContent = "";
-          $("#looks-status").textContent = present.has(HIMA) ? "Himawari never passes: it watches Jakarta all the time." : "";
+          drawLst(res); $("#lst-status").textContent = "";
+          looksCache.set(lookKey({ lat: J[1], lon: J[2] }), { res, start });
+          if (!looksRun) runLooks();                   // a place picked meanwhile is already being counted
         },
       });
     };
