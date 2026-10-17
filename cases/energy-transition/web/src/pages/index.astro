@@ -33,6 +33,7 @@ import NO2Hero from "../components/NO2Hero.astro";
 import ProvinceMap from "../components/ProvinceMap.astro";
 import ProvinceCard from "../components/ProvinceCard.astro";
 import Explore from "../components/Explore.astro";
+import { builtISO, said } from "../lib/asof.js";
 import { waffle, slope, hbars, rangedot, bullet } from "../lib/charts.js";
 import { f, pc, int, sint, spc, rho, word, Word, join, cap, unit, ruleFig, times } from "../lib/fmt.js";
 import { island, KIND } from "../lib/defs.js";
@@ -107,6 +108,10 @@ const STANDFIRST = `Indonesia made processing its nickel at home the rule, hopin
 const GL_WHAT = `The story of Indonesia's new power plants from ${Y0} to ${YC}, coal and clean, from the energy ministry's own statistics, and of the air over the biggest sites, measured from space. Then your province: what it built, and how many of its homes have electricity. After the story come the data themselves, to explore.`;
 const GL_WHY = `${cap(halfish(N.coal_share))} of Indonesia's power plant capacity is still coal (${pc(N.coal_share)} in ${YC}). The new coal by the nickel smelters puts more nitrogen dioxide (NO2) into the air, a gas from burning fuel that irritates the airways. And if you are choosing an electric car, its battery may hold no nickel at all.`;
 const MAP0 = String(H.first ?? "").slice(0, 4) || Y0;
+// the as-of line: when the case last changed, and the span its data cover (power plants from the base year; the
+// satellite NO2 to its last month)
+const BUILT = builtISO();
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${Math.min(Number(Y0), Number(String(H.first ?? Y0).slice(0, 4)))} to ${said(String(H.last ?? YC))}`;
 const GL_USE = `Play the satellite map below from ${MAP0} and watch the air over the nickel parks change. Find your province: the coal and clean power it added, and how many of its homes have electricity. Then explore the data yourself: every province on a map you can switch between measures, and every table.`;
 
 // where the nickel goes, and picture 1
@@ -375,6 +380,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p class="eyebrow">{S.question} · province by province, from satellites and open statistics</p>
         <h1>{HEADLINE}</h1>
         <p class="standfirst output">{STANDFIRST}</p>
+        <p class="asof">{ASOF}</p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
           <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
@@ -803,6 +809,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       h1 { font-family: var(--font-display); font-size: clamp(2rem, 4.6vw, 2.9rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 1rem; text-wrap: balance; }
       .col h2 { font-family: var(--font-display); font-size: 1.45rem; line-height: 1.22; font-weight: 700; margin: 2.7rem 0 0.7rem; text-wrap: balance; }
       .standfirst { font-size: 1.2rem; line-height: 1.6; margin: 0 0 1rem; }
+      /* when this was built and what its data cover: small, but on the first screen */
+      .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: -0.4rem 0 1.2rem; }
 
       /* the first-minute summary: what this is, why it matters, what you can do here */
       .glance { border: 1px solid var(--hairline, #262D38); background: rgba(255,255,255,0.025);

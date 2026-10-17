@@ -12,6 +12,7 @@ import { glossaryFor } from "../data/glossary.js";
 import __src from "./article.astro?raw";
 import { caseGlossaryFor } from "../data/glossary_case.js";
 import S from "../data/summary.json";
+import { builtISO, said } from "../lib/asof.js";
 import C from "../data/checks.json";
 import PV from "../data/provinces.json";
 import SRC from "../data/sources.json";
@@ -44,6 +45,9 @@ const UNIT = unit(H.units);
 const A = S.after ?? {};
 const NAT = S.national;
 const Y0 = S.base_year, YC = S.capacity_year, PY = S.population_year;
+// when the case last changed (git), and the span its data cover, from the records
+const BUILT = builtISO();
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${Y0} to ${S.no2_last_label}`;
 const NP = PV.length;
 const WEST = byCode(PV);
 const SRCBY = Object.fromEntries(SRC.map((s) => [s.id, s]));
@@ -231,6 +235,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           {" "}{of(N.parks_up, N.parks)} nickel parks rose. {G8.status === "fail"
             ? "The order of provinces depends on how the three scores are weighed, so no single ranking is reported."
             : "The order of provinces held under other weights."}</p>
+        <p class="asof">{ASOF}</p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>The methods and results behind <a href={`${CASE_BASE}/`}>the story and the data</a>: three
             scores for each province built from ESDM's capacity statistics, BPS data and satellite NO2 over {SRC.length} coal-burning
@@ -715,6 +720,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
     <script src="/assistant.js" defer></script>
 
     <style is:global>
+      .asof { font-family: var(--font-data); font-size: 0.8rem; letter-spacing: 0.02em; color: var(--ink-muted); margin: -0.4rem 0 1.2rem; }
       body { margin: 0; background: var(--ground); color: var(--ink); font-family: "Source Serif 4", Georgia, serif; }
       *, *::before, *::after { box-sizing: border-box; }
       .bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px);
