@@ -29,7 +29,6 @@ PASS = {"bali_max": 0.20, "control_lo": 0.5, "control_hi": 2.0}
 AREAS = {"Bali": {"province": "51"},
          "Lombok": {"codes": ("5201", "5202", "5203", "5208", "5271")},
          "East Java coast": {"codes": ("3510", "3512")}}
-FILL, SCALE = 65535, 0.1
 
 
 def clear(qf: np.ndarray) -> np.ndarray:
@@ -65,9 +64,14 @@ def main() -> int:
         if not p.exists():
             return None
         z = np.load(p)
-        ntl = z["DNB_BRDF-Corrected_NTL"].astype("float64")
-        ok = (ntl != FILL) & clear(z["QF_Cloud_Mask"].astype(np.int64))
-        return {"ntl": ntl * SCALE, "ok": ok, "mqf": z["Mandatory_Quality_Flag"], "file": str(z["file"])}
+        at = json.loads(str(z["attrs"]))                                # the file's own fill value and scale
+        a = at["DNB_BRDF-Corrected_NTL"]
+        raw = z["DNB_BRDF-Corrected_NTL"].astype("float64")
+        qf = z["QF_Cloud_Mask"].astype(np.int64)
+        ok = (raw != a.get("_FillValue")) & np.isfinite(raw) & (qf != at["QF_Cloud_Mask"].get("_FillValue")) & clear(qf)
+        ntl = raw * a.get("scale_factor", 1.0) + a.get("add_offset", 0.0)
+        ok &= ntl >= 0
+        return {"ntl": np.where(ok, ntl, 0.0), "ok": ok, "mqf": z["Mandatory_Quality_Flag"], "file": str(z["file"])}
 
     rows = []
     best = None

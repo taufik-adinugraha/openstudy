@@ -404,13 +404,22 @@ def step_nyepi():
                 h5 = fetch(f"{base}/{names[0]}", RAW / "nyepi" / names[0], headers())
                 if h5 is None or not ingest._is_hdf5(h5):
                     raise RuntimeError(f"{names[0]}: not an HDF5 file (the token was refused?)")
-                arrays = {}
+                arrays, attrs = {}, {}
                 with h5py.File(h5, "r") as f:
                     found = {}
-                    f.visititems(lambda k, o: found.setdefault(k.split("/")[-1], k) if isinstance(o, h5py.Dataset) else None)
+
+                    def collect(k, o):                                 # returns None, or visititems would stop
+                        if isinstance(o, h5py.Dataset):
+                            found[k.split("/")[-1]] = k
+
+                    f.visititems(collect)
                     for fld in NYEPI_FIELDS:
-                        arrays[fld] = f[found[fld]][rs, cs]
-                np.savez_compressed(npz, **arrays, file=np.array(names[0]), offset=np.array(off))
+                        ds = f[found[fld]]
+                        arrays[fld] = ds[rs, cs]
+                        attrs[fld] = {k: float(np.atleast_1d(ds.attrs[k])[0]) for k in ("_FillValue", "scale_factor",
+                                                                                          "add_offset") if k in ds.attrs}
+                np.savez_compressed(npz, **arrays, file=np.array(names[0]), offset=np.array(off),
+                                    attrs=np.array(json.dumps(attrs)))
                 h5.unlink()
                 made += 1
         print(f"[revamp] nyepi {year}: done", flush=True)
