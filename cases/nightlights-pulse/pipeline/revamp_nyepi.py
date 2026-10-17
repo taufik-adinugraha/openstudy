@@ -71,7 +71,7 @@ def main() -> int:
         ok = (raw != a.get("_FillValue")) & np.isfinite(raw) & (qf != at["QF_Cloud_Mask"].get("_FillValue")) & clear(qf)
         ntl = raw * a.get("scale_factor", 1.0) + a.get("add_offset", 0.0)
         ok &= ntl >= 0
-        return {"ntl": np.where(ok, ntl, 0.0), "ok": ok, "mqf": z["Mandatory_Quality_Flag"], "file": str(z["file"])}
+        return {"ntl": np.where(ok, ntl, 0.0), "ok": ok, "mqf": z["Mandatory_Quality_Flag"], "file": str(z["source_file"])}
 
     rows = []
     best = None

@@ -12,6 +12,9 @@
              flying that year, cut to East Java's east end, Bali and Lombok. The tiles are deleted once cut.
   elevation  NOAA's ETOPO 2022 surface elevation (30 arc-seconds, public domain) for the sky model's c·elevation term
              (D-R6), on the atlas's own grid. Run after atlas. The global file is deleted once cut.
+  months     NOAA-20's monthly composites (VJ146A3) from January 2018: each cell's count of clear observations, averaged
+             over 2-arc-minute squares, for the best months to visit a dark sky (D-R7). Only the tiles with people
+             (GHS-POP) in the grid; run after ghs. Each tile is deleted once read.
 
 Outputs go to data/revamp/; raw downloads to data/raw/revamp/. A step keeps what it already made, so it can be rerun.
 From the case folder:
@@ -369,6 +372,68 @@ def step_elevation():
     nc.unlink()
 
 
+def step_months():
+    import calendar
+    import rasterio
+    out = REV / "nobs_monthly_2min.npz"
+    part = REV / "nobs_monthly_2min.partial.npz"
+    agg = 8                                                            # 8 x 15" = 2'
+    rows, cols = (s // agg for s in shape(GRID))
+    w, s, e, n = GRID
+    with rasterio.open(REV / "ghs_pop_2025_15s.tif") as src:
+        ghs = src.read(1)
+    tiles = []
+    for t in config.TILES:
+        tw, tn = -180.0 + int(t[1:3]) * 10.0, 90.0 - int(t[4:6]) * 10.0
+        r0, r1 = max(0, round((n - tn) / RES)), min(ghs.shape[0], round((n - tn + 10) / RES))
+        c0, c1 = max(0, round((tw - w) / RES)), min(ghs.shape[1], round((tw + 10 - w) / RES))
+        if r0 < r1 and c0 < c1 and ghs[r0:r1, c0:c1].sum() > 0:
+            tiles.append(t)
+    del ghs
+    done = dict(np.load(part, allow_pickle=False)) if part.exists() else {}
+    first = dt.date(2018, 1, 1)
+    today = dt.date.today()
+    months = []
+    d = first
+    while d < today:
+        months.append(f"{d.year}-{d.month:02d}")
+        d = (d.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    print(f"[revamp] months: {len(tiles)} tiles with people ({', '.join(tiles)}), up to {len(months)} months", flush=True)
+    for m in months:
+        if m in done:
+            continue
+        files = ingest.download(m, "VJ146A3", tuple(tiles), RAW / "monthly")
+        if not files:
+            print(f"[revamp] months {m}: no files yet", flush=True)
+            continue
+        grid = np.full((rows, cols), np.nan, dtype="float32")
+        for tile, path in files.items():
+            arr, scale, offset, fill = ingest.read_layer(path, "AllAngle_Composite_Snow_Free_Num")
+            arr = arr.astype("float32")
+            if fill is not None:
+                arr[arr == fill] = np.nan
+            arr = arr * scale + offset
+            tw, tn = -180.0 + int(tile[1:3]) * 10.0, 90.0 - int(tile[4:6]) * 10.0
+            a2 = np.nanmean(arr.reshape(ingest.TILE_SIZE // agg, agg, ingest.TILE_SIZE // agg, agg), axis=(1, 3))
+            r0, c0 = round((n - tn) / RES / agg), round((tw - w) / RES / agg)
+            rs, cs = max(0, r0), max(0, c0)
+            re_, ce = min(rows, r0 + a2.shape[0]), min(cols, c0 + a2.shape[1])
+            if rs < re_ and cs < ce:
+                grid[rs:re_, cs:ce] = a2[rs - r0:re_ - r0, cs - c0:ce - c0]
+            path.unlink()
+        days = calendar.monthrange(int(m[:4]), int(m[5:]))[1]
+        done[m] = np.round(np.nan_to_num(grid, nan=-1) / days * 1000).astype("int16")   # clear observations per night, ‰
+        np.savez_compressed(part, **done)
+        print(f"[revamp] months {m}: {len(files)} tiles, median {np.nanmedian(grid) / days:.2f} clear observations "
+              f"a night", flush=True)
+    np.savez_compressed(out, **done, _meta=np.array(json.dumps({"grid": GRID, "cell_deg": RES * agg, "unit":
+                                                                  "clear observations per night, per mille; -1 no data",
+                                                                  "product": "VJ146A3 AllAngle_Composite_Snow_Free_Num",
+                                                                  "tiles": tiles})))
+    part.unlink(missing_ok=True)
+    print(f"[revamp] months: {len(done)} months written", flush=True)
+
+
 def step_nyepi():
     import h5py
     lon0, lon1, lat0, lat1 = NYEPI_BOX
@@ -418,7 +483,7 @@ def step_nyepi():
                         arrays[fld] = ds[rs, cs]
                         attrs[fld] = {k: float(np.atleast_1d(ds.attrs[k])[0]) for k in ("_FillValue", "scale_factor",
                                                                                           "add_offset") if k in ds.attrs}
-                np.savez_compressed(npz, **arrays, file=np.array(names[0]), offset=np.array(off),
+                np.savez_compressed(npz, **arrays, source_file=np.array(names[0]), offset=np.array(off),
                                     attrs=np.array(json.dumps(attrs)))
                 h5.unlink()
                 made += 1
@@ -427,7 +492,7 @@ def step_nyepi():
 
 
 STEPS = {"bm": step_bm, "buildings": step_buildings, "ghs": step_ghs, "flares": step_flares, "atlas": step_atlas,
-         "nyepi": step_nyepi, "elevation": step_elevation}
+         "nyepi": step_nyepi, "elevation": step_elevation, "months": step_months}
 
 if __name__ == "__main__":
     REV.mkdir(parents=True, exist_ok=True)
