@@ -15,6 +15,8 @@
   months     NOAA-20's monthly composites (VJ146A3) from January 2018: each cell's count of clear observations, averaged
              over 2-arc-minute squares, for the best months to visit a dark sky (D-R7). Only the tiles with people
              (GHS-POP) in the grid; run after ghs. Each tile is deleted once read.
+  seas       the IHO sea areas (Marine Regions, version 3) and Indonesia's exclusive economic zone (Marine Regions,
+             World EEZ), both CC BY 4.0, to name where the light at sea is (D-R9).
 
 Outputs go to data/revamp/; raw downloads to data/raw/revamp/. A step keeps what it already made, so it can be rerun.
 From the case folder:
@@ -57,6 +59,10 @@ FLARES_URL = ("https://thedocs.worldbank.org/en/doc/b34e0c054bb3fe3695e70154c28e
 ATLAS = config.DATA_DIR / "raw" / "falchi" / "World_Atlas_2015.tif"
 ETOPO_URL = ("https://www.ngdc.noaa.gov/thredds/fileServer/global/ETOPO2022/30s/30s_surface_elev_netcdf/"
              "ETOPO_2022_v1_30s_N90W180_surface.nc")
+MR_WFS = ("https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature"
+          "&outputFormat=application/json&typeName=MarineRegions:")
+SEAS = {"iho_seas.json": MR_WFS + "iho&bbox=" + ",".join(str(v) for v in MARGIN),
+        "eez_indonesia.json": MR_WFS + "eez&CQL_FILTER=territory1=%27Indonesia%27"}
 # Nyepi, Bali's day of silence (from 6 a.m. to 6 a.m.); the satellites pass at about 1:30 a.m. Bali time, which is
 # still the Nyepi night, and that pass is in the file stamped with Nyepi's date
 NYEPI = {2012: "03-23", 2013: "03-12", 2014: "03-31", 2015: "03-21", 2016: "03-09", 2017: "03-28", 2018: "03-17",
@@ -434,6 +440,16 @@ def step_months():
     print(f"[revamp] months: {len(done)} months written", flush=True)
 
 
+def step_seas():
+    for name, url in SEAS.items():
+        dest = RAW / name
+        if not dest.exists():
+            fetch(url, dest)
+        d = json.loads(dest.read_text())
+        names = sorted({str(f["properties"].get("name") or f["properties"].get("geoname")) for f in d["features"]})
+        print(f"[revamp] seas {name}: {len(d['features'])} areas: {', '.join(names)[:400]}", flush=True)
+
+
 def step_nyepi():
     import h5py
     lon0, lon1, lat0, lat1 = NYEPI_BOX
@@ -492,7 +508,7 @@ def step_nyepi():
 
 
 STEPS = {"bm": step_bm, "buildings": step_buildings, "ghs": step_ghs, "flares": step_flares, "atlas": step_atlas,
-         "nyepi": step_nyepi, "elevation": step_elevation, "months": step_months}
+         "nyepi": step_nyepi, "elevation": step_elevation, "months": step_months, "seas": step_seas}
 
 if __name__ == "__main__":
     REV.mkdir(parents=True, exist_ok=True)
