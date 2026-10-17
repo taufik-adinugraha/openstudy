@@ -3,7 +3,9 @@ checks C-R1, C-R2, C-R3). Run on the research VM after revamp_fetch.py and revam
 
   people   BPS's 2025 population of each regency (var 2790), spread over the regency's 15-arc-second cells in proportion
            to the buildings Google Open Buildings v3 detects there (confidence 0.75 or more). A regency with no
-           detected building falls back on GHS-POP's spread, then on an even spread; each fallback is listed.
+           detected building falls back on GHS-POP's spread, then on an even spread; each fallback is listed. So does
+           a regency where the building map has a hole: more than half of GHS-POP's people in cells with no detected
+           building (correction K2: all of Aceh and the Bird's Head of Papua).
   light    NOAA-20's 2025 composite (VJ146A4, AllAngle snow-free). A cell is lit when its radiance is above the 95th
            percentile of the empty land cells (no building, no GHS-POP person) in its whole-degree block, when the
            block has at least 200 of them; otherwise the national value. Fixed thresholds of 0.5 and 1.0 nW/cm²/sr
@@ -38,6 +40,7 @@ FLARE_KM, PARK_KM = 3.0, 5.0
 BG_PCTL, BG_MIN_CELLS = 95, 200
 FIXED = (0.5, 1.0)
 PASS = {"C-R1": 0.40, "C-R2": 0.60, "C-R3_pp": 3.0, "C-R3_rho": 0.80}
+HOLE_SHARE = 0.5                     # K2: the share of a regency's GHS-POP people outside any detected building
 YEAR = 2025
 
 
@@ -197,7 +200,12 @@ def main() -> int:
     b_reg = np.bincount(reg.ravel(), weights=bld.ravel(), minlength=nreg)
     g_reg = np.bincount(reg.ravel(), weights=ghs.ravel(), minlength=nreg)
     n_reg = np.bincount(reg.ravel(), minlength=nreg).astype("float64")
-    by_b, by_g = b_reg > 0, (b_reg == 0) & (g_reg > 0)
+    # correction K2: Open Buildings v3 has holes (all of Aceh, the Bird's Head of Papua), where a few stray detections
+    # at a regency's edge would take its whole population. A regency where more than half of GHS-POP's people live in
+    # cells with no detected building is spread by GHS-POP, like one with no building at all
+    g_nob = np.bincount(reg.ravel(), weights=np.where(bld == 0, ghs, np.float32(0)).ravel(), minlength=nreg)
+    hole = (g_reg > 0) & (g_nob > HOLE_SHARE * g_reg)
+    by_b, by_g = (b_reg > 0) & ~hole, ((b_reg == 0) | hole) & (g_reg > 0)
     by_e = ~by_b & ~by_g & (n_reg > 0)
     people = np.where(by_b, total / np.maximum(b_reg, 1), 0).astype("float32")[reg]
     people *= bld
@@ -207,7 +215,7 @@ def main() -> int:
     del tmp
     people += np.where(by_e, total / np.maximum(n_reg, 1), 0).astype("float32")[reg]
     people[~land] = 0
-    how = np.where(by_b, "buildings", np.where(by_g, "ghs", "even"))
+    how = np.where(by_b, "buildings", np.where(by_g, np.where(hole, "ghs (building map hole)", "ghs"), "even"))
     fallbacks = {codes[i - 1]: str(how[i]) for i in range(1, nreg) if how[i] != "buildings"}
     write(people, "people_15s.tif", "float32")
 
@@ -308,6 +316,10 @@ def main() -> int:
         "third_estimate_hrsl_2020": third,
         "background": bginfo,
         "spread_fallbacks": fallbacks,
+        "building_map_holes": {"rule": f"more than {HOLE_SHARE:.0%} of the regency's GHS-POP people in cells with no "
+                                        "detected building (correction K2)",
+                               "regencies": int(hole[1:].sum()), "ghs_people": float(g_reg[1:][hole[1:]].sum()),
+                               "bps_people": float(total[1:][hole[1:]].sum())},
         "regencies_without_bps_population": missing,
         "checks": {
             "C-R1": {"rho": r1, "n": n1, "pass_mark": PASS["C-R1"], "passed": bool(r1 >= PASS["C-R1"])},
