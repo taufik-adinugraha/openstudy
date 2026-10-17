@@ -10,6 +10,8 @@
   atlas      the 2014 world atlas of artificial sky brightness (Falchi et al. 2016, CC BY-NC 4.0), cut to the margin region.
   nyepi      Black Marble daily tiles (D-R8) for each Nyepi and the nights 2 to 7 days either side, from every satellite
              flying that year, cut to East Java's east end, Bali and Lombok. The tiles are deleted once cut.
+  elevation  NOAA's ETOPO 2022 surface elevation (30 arc-seconds, public domain) for the sky model's c·elevation term
+             (D-R6), on the atlas's own grid. Run after atlas. The global file is deleted once cut.
 
 Outputs go to data/revamp/; raw downloads to data/raw/revamp/. A step keeps what it already made, so it can be rerun.
 From the case folder:
@@ -50,6 +52,8 @@ GHS_TILES = [f"R{r}_C{c}" for r in range(9, 12) for c in range(28, 34)]
 FLARES_URL = ("https://thedocs.worldbank.org/en/doc/b34e0c054bb3fe3695e70154c28eef3f-0400072026/related/"
               "Flare-Volume-Estimates-by-individual-Flare-Location-2012-2025.xlsx")
 ATLAS = config.DATA_DIR / "raw" / "falchi" / "World_Atlas_2015.tif"
+ETOPO_URL = ("https://www.ngdc.noaa.gov/thredds/fileServer/global/ETOPO2022/30s/30s_surface_elev_netcdf/"
+             "ETOPO_2022_v1_30s_N90W180_surface.nc")
 # Nyepi, Bali's day of silence (from 6 a.m. to 6 a.m.); the satellites pass at about 1:30 a.m. Bali time, which is
 # still the Nyepi night, and that pass is in the file stamped with Nyepi's date
 NYEPI = {2012: "03-23", 2013: "03-12", 2014: "03-31", 2015: "03-21", 2016: "03-09", 2017: "03-28", 2018: "03-17",
@@ -328,6 +332,43 @@ def step_atlas():
               f"nodata {src.nodata}; artificial brightness in mcd/m², max {float(np.nanmax(a)):.3f}", flush=True)
 
 
+def step_elevation():
+    """ETOPO's heights are given at points; each atlas cell takes the bilinear value at its centre, which is the mean
+    of the four points around it when the two grids sit half a cell apart."""
+    import h5py
+    import rasterio
+    out = REV / "elevation_30s.tif"
+    if out.exists():
+        print("[revamp] elevation: kept")
+        return
+    nc = RAW / "etopo_2022_30s_surface.nc"
+    if not nc.exists():
+        fetch(ETOPO_URL, nc)
+    with rasterio.open(REV / "atlas_2014_region.tif") as ref:
+        prof, t, (rows, cols) = ref.profile, ref.transform, ref.shape
+    xs = t.c + (np.arange(cols) + 0.5) * t.a
+    ys = t.f + (np.arange(rows) + 0.5) * t.e
+    with h5py.File(nc, "r") as f:
+        latk = "lat" if "lat" in f else "latitude"
+        lonk = "lon" if "lon" in f else "longitude"
+        lat, lon = f[latk][:].astype("float64"), f[lonk][:].astype("float64")
+        fy, fx = (ys - lat[0]) / (lat[1] - lat[0]), (xs - lon[0]) / (lon[1] - lon[0])
+        y0, x0 = np.floor(fy).astype(np.int64), np.floor(fx).astype(np.int64)
+        wy, wx = (fy - y0).astype("float32"), (fx - x0).astype("float32")
+        ya, xa = int(y0.min()), int(x0.min())
+        z = f["z"][ya:int(y0.max()) + 2, xa:int(x0.max()) + 2].astype("float32")
+    y0, x0 = y0 - ya, x0 - xa
+    top = (1 - wx)[None, :] * z[np.ix_(y0, x0)] + wx[None, :] * z[np.ix_(y0, x0 + 1)]
+    bot = (1 - wx)[None, :] * z[np.ix_(y0 + 1, x0)] + wx[None, :] * z[np.ix_(y0 + 1, x0 + 1)]
+    elev = (1 - wy)[:, None] * top + wy[:, None] * bot
+    prof.update(dtype="float32", nodata=None, predictor=3, compress="deflate", tiled=True)
+    with rasterio.open(out, "w", **prof) as dst:
+        dst.write(elev.astype("float32"), 1)
+    print(f"[revamp] elevation: {elev.shape}, point spacing {lat[1] - lat[0]:.6f}°, offsets "
+          f"{float(wy.mean()):.2f}/{float(wx.mean()):.2f} of a step, highest {float(elev.max()):.0f} m", flush=True)
+    nc.unlink()
+
+
 def step_nyepi():
     import h5py
     lon0, lon1, lat0, lat1 = NYEPI_BOX
@@ -377,7 +418,7 @@ def step_nyepi():
 
 
 STEPS = {"bm": step_bm, "buildings": step_buildings, "ghs": step_ghs, "flares": step_flares, "atlas": step_atlas,
-         "nyepi": step_nyepi}
+         "nyepi": step_nyepi, "elevation": step_elevation}
 
 if __name__ == "__main__":
     REV.mkdir(parents=True, exist_ok=True)
