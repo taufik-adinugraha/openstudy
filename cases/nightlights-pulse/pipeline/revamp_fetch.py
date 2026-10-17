@@ -457,13 +457,12 @@ def step_hrsl():
     pop = np.zeros(shape(GRID), dtype="float64")
     got = []
     with zipfile.ZipFile(z) as zf:
-        tifs = [m for m in zf.namelist() if m.lower().endswith(".tif")]
-        for name in tifs:
-            tif = Path(zf.extract(name, z.parent / "hrsl"))
-            people = add_ghs_tile(pop, tif, strip=200, per_degree=3600)
-            tif.unlink()
-            got.append({"file": name, "people_in_grid": round(people)})
-            print(f"[revamp] hrsl {name}: {people:,.0f} people in the grid", flush=True)
+        tifs = [(m.filename, m.file_size) for m in zf.infolist() if m.filename.lower().endswith(".tif")]
+    for name, size in tifs:
+        # read inside the zip, never unpacked: the 187 MB zip holds an 88 GB raster, mostly empty
+        people = add_ghs_tile(pop, f"/vsizip/{z}/{name}", strip=100, per_degree=3600)
+        got.append({"file": name, "unpacked_gb": round(size / 1e9, 1), "people_in_grid": round(people)})
+        print(f"[revamp] hrsl {name}: {people:,.0f} people in the grid", flush=True)
     write(pop.astype("float32"), GRID, out, "float32")
     (REV / "hrsl_log.json").write_text(json.dumps({"files": got, "in_grid_total": float(pop.sum())}, indent=1))
 
