@@ -22,6 +22,9 @@ from __future__ import annotations
 import importlib.util
 import json
 import math
+import os
+
+os.environ.setdefault("OGR_GEOJSON_MAX_OBJ_SIZE", "0")                 # the boundaries and seas hold features over 200 MB
 
 import numpy as np
 import pandas as pd
