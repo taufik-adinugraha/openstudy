@@ -30,7 +30,7 @@ LEVELS = [0.01, 0.08, 0.5, 1.0, 688 / 174, 3000 / 174]
 LABELS = ["pristine", "polluted only near the horizon", "polluted up to the zenith", "as bright as the natural sky",
           "the Milky Way can no longer be seen", "eyes never fully adapt to the dark"]
 # magma-like, dark to pale: one colour for each band (below the first level, then between levels, then above the last)
-BANDS = ["#0d0b21", "#2c115f", "#721f81", "#b73779", "#f1605d", "#feb078", "#fcfdbf"]
+BANDS = ["#171431", "#2c115f", "#721f81", "#b73779", "#f1605d", "#feb078", "#fcfdbf"]   # (the first lifted off the sea)
 SEA = (5, 10, 19)
 
 
@@ -61,7 +61,8 @@ def nyepi() -> dict:
         stops = np.array([[3, 5, 10], [120, 52, 8], [242, 160, 40], [255, 236, 190], [255, 255, 255]], dtype="float32")
         pos = np.array([0.0, 0.35, 0.65, 0.88, 1.0])
         rgb = np.stack([np.interp(v, pos, stops[:, c]) for c in range(3)], axis=-1)
-        rgb[~clear] = (58, 64, 76)                                   # not clear on both nights: grey, never "dark"
+        rgb[land & ~clear] = (58, 64, 76)                            # land not clear on both nights: grey, never "dark"
+        rgb[~land] = SEA                                             # the sea: dark (any light there is boats, rarely)
         rgb[edge] = rgb[edge] * 0.4 + np.array([120, 150, 180]) * 0.6
         img = Image.fromarray(rgb.astype("uint8")).resize((ntl.shape[1] * 2, ntl.shape[0] * 2), Image.BICUBIC)
         img.save(OUT / name, optimize=True)
@@ -88,6 +89,8 @@ def sky() -> dict:
         pal = np.array([hexrgb(h) for h in BANDS], dtype="uint8")
         rgb = pal[band]
         rgb[~land] = SEA
+        edge = coast(land)
+        rgb[edge] = (rgb[edge] * 0.45 + np.array([110, 130, 160]) * 0.55).astype("uint8")   # a faint coast
         img = Image.fromarray(rgb)
         w = 1600
         img = img.resize((w, round(img.height * w / img.width)), Image.LANCZOS)
