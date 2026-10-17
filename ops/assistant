@@ -33,6 +33,7 @@ import argparse
 import time
 import html
 import json
+import os
 import pathlib
 import re
 import sys
@@ -71,7 +72,18 @@ SITE_PAGES = ["", "work/", "about/", "stack/", "standards/", "rights/",
 UNLISTED = ["fire-haze-proposal/", "flood-proposal/"]
 
 
+# THE RENDERED PAGES ARE READ FROM THE PUBLISHED FOLDER WHEN IT IS THERE, and over HTTP only when it is not (a laptop).
+# Since 2026-10-17 openstudy.id shows a holding page (HTTP 503) on every path while the site is rebuilt at
+# dev.openstudy.id, behind a login; fetching the public address then indexed nothing, and the next publish wrote an
+# empty index and an empty corpus. Both addresses serve this one folder, so reading it is reading the site.
+WEB_ROOT = pathlib.Path(os.environ.get("OPENSTUDY_WEB_ROOT", "/srv/demo/web"))
+
+
 def fetch(path: str) -> str | None:
+    p = path.split("#")[0].lstrip("/")
+    f = WEB_ROOT / p / "index.html" if (p == "" or p.endswith("/")) else WEB_ROOT / p
+    if WEB_ROOT.is_dir():
+        return f.read_text("utf-8", "replace") if f.is_file() else None
     url = f"{SITE}/{path}"
     try:
         with urllib.request.urlopen(url, timeout=25) as r:
