@@ -78,10 +78,28 @@ def write(arr, name, dtype, nodata=None):
 
 def regency_raster(out_shape=None, transform=None) -> tuple[np.ndarray, list[str]]:
     """Each cell's regency (index into codes, 0 = none), by the cell's centre; a regency too small to hold any cell's
-    centre gets the cells it touches. The case's 15-arc-second grid unless another grid is given."""
+    centre gets the cells it touches. The case's 15-arc-second grid unless another grid is given. Kept in
+    data/revamp/ once made, since reading the boundaries takes about 1 GB of memory."""
+    import rasterio
+    out_shape, transform = out_shape or grid_shape(), transform or grid_transform()
+    key = (f"regency_{out_shape[0]}x{out_shape[1]}_{transform.c:.5f}_{transform.f:.5f}_{abs(transform.a):.7f}"
+           .replace("-", "m"))
+    tif, js = REV / f"{key}.tif", REV / "regency_codes.json"
+    if tif.exists() and js.exists():
+        with rasterio.open(tif) as src:
+            return src.read(1), json.loads(js.read_text())
+    reg, codes = _regency_raster(out_shape, transform)
+    REV.mkdir(parents=True, exist_ok=True)
+    with rasterio.open(tif, "w", driver="GTiff", height=out_shape[0], width=out_shape[1], count=1, dtype="int16",
+                       crs="EPSG:4326", transform=transform, nodata=None, tiled=True, compress="deflate") as dst:
+        dst.write(reg, 1)
+    js.write_text(json.dumps(codes))
+    return reg, codes
+
+
+def _regency_raster(out_shape, transform) -> tuple[np.ndarray, list[str]]:
     import geopandas as gpd
     from rasterio import features
-    out_shape, transform = out_shape or grid_shape(), transform or grid_transform()
     gdf = gpd.read_file(config.BOUNDARIES)[[config.REGION_ID, "geometry"]]
     xw = pd.read_csv(config.CROSSWALK.parent / "region_crosswalk.csv", dtype=str)
     xw = xw[xw["match"] != "EXCLUDED"]
