@@ -17,6 +17,8 @@
              (GHS-POP) in the grid; run after ghs. Each tile is deleted once read.
   seas       the IHO sea areas (Marine Regions, version 3) and Indonesia's exclusive economic zone (Marine Regions,
              World EEZ), both CC BY 4.0, to name where the light at sea is (D-R9).
+  hrsl       Meta and CIESIN's High Resolution Settlement Layer for Indonesia, 2020 (1 arc-second, CC BY 4.0, D-R2's
+             third estimate), summed into the case's 15-arc-second cells.
 
 Outputs go to data/revamp/; raw downloads to data/raw/revamp/. A step keeps what it already made, so it can be rerun.
 From the case folder:
@@ -57,6 +59,8 @@ GHS_TILES = [f"R{r}_C{c}" for r in range(9, 12) for c in range(28, 34)]
 FLARES_URL = ("https://thedocs.worldbank.org/en/doc/b34e0c054bb3fe3695e70154c28eef3f-0400072026/related/"
               "Flare-Volume-Estimates-by-individual-Flare-Location-2012-2025.xlsx")
 ATLAS = config.DATA_DIR / "raw" / "falchi" / "World_Atlas_2015.tif"
+HRSL_URL = ("https://data.humdata.org/dataset/0474df44-62b5-4a4c-a4fd-fd733979e2cc/resource/"
+            "2b5f1310-ef98-44cb-b8b6-0d314add751c/download/idn_general_2020_geotiff.zip")
 ETOPO_URL = ("https://www.ngdc.noaa.gov/thredds/fileServer/global/ETOPO2022/30s/30s_surface_elev_netcdf/"
              "ETOPO_2022_v1_30s_N90W180_surface.nc")
 MR_WFS = ("https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature"
@@ -233,22 +237,24 @@ def step_buildings():
     part.unlink(missing_ok=True)
 
 
-def add_ghs_tile(pop: np.ndarray, tif: Path, strip: int = 600) -> float:
-    """Adds a 3-arc-second tile's people into the 15-arc-second grid, exactly: GHSL's pixels sit half a pixel off the
-    grid's lines, so each pixel is cut into quarters, and each quarter lies wholly inside one grid cell."""
+def add_ghs_tile(pop: np.ndarray, tif: Path, strip: int = 600, per_degree: int = 1200) -> float:
+    """Adds a fine tile's people (pixels of 1/per_degree of a degree: 1200 for GHSL's 3 arc-seconds, 3600 for HRSL's 1)
+    into the 15-arc-second grid, exactly: when the pixels sit half a pixel off the grid's lines, as GHSL's do, each
+    pixel is cut into quarters, and each quarter lies wholly inside one grid cell."""
     import rasterio
     from rasterio.windows import Window
     rows, cols = pop.shape
     w, s, e, n = GRID
-    U = 2400                                                           # positions in 1/2400 of a degree: half a pixel
+    U = 2 * per_degree                                                 # positions in half pixels
+    step = U // 240                                                    # half pixels in one grid cell
     with rasterio.open(tif) as src:
         t = src.transform
-        assert abs(t.a * 1200 - 1) < 1e-6 and abs(t.e * 1200 + 1) < 1e-6, t
+        assert abs(t.a * per_degree - 1) < 1e-6 and abs(t.e * per_degree + 1) < 1e-6, t
         ux, uy = (t.c - w) * U, (n - t.f) * U
         assert abs(ux - round(ux)) < 0.01 and abs(uy - round(uy)) < 0.01, (ux, uy)
         ux, uy = int(round(ux)), int(round(uy))
         jj = np.arange(src.width)
-        cH = [(ux + 2 * jj + h) // 10 for h in (0, 1)]                # grid column of each half of each pixel column
+        cH = [(ux + 2 * jj + h) // step for h in (0, 1)]              # grid column of each half of each pixel column
         inside = (cH[1] >= 0) & (cH[0] < cols)
         if not inside.any():
             return 0.0
@@ -257,7 +263,7 @@ def add_ghs_tile(pop: np.ndarray, tif: Path, strip: int = 600) -> float:
         total = 0.0
         for i0 in range(0, src.height, strip):
             ii = np.arange(i0, min(src.height, i0 + strip))
-            rH = [(uy + 2 * ii + h) // 10 for h in (0, 1)]
+            rH = [(uy + 2 * ii + h) // step for h in (0, 1)]
             rin = (rH[1] >= 0) & (rH[0] < rows)
             if not rin.any():
                 continue
@@ -440,6 +446,28 @@ def step_months():
     print(f"[revamp] months: {len(done)} months written", flush=True)
 
 
+def step_hrsl():
+    out = REV / "hrsl_2020_15s.tif"
+    if out.exists():
+        print("[revamp] hrsl: kept")
+        return
+    z = RAW / "hrsl_idn_general_2020.zip"
+    if not z.exists():
+        fetch(HRSL_URL, z)
+    pop = np.zeros(shape(GRID), dtype="float64")
+    got = []
+    with zipfile.ZipFile(z) as zf:
+        tifs = [m for m in zf.namelist() if m.lower().endswith(".tif")]
+        for name in tifs:
+            tif = Path(zf.extract(name, z.parent / "hrsl"))
+            people = add_ghs_tile(pop, tif, strip=200, per_degree=3600)
+            tif.unlink()
+            got.append({"file": name, "people_in_grid": round(people)})
+            print(f"[revamp] hrsl {name}: {people:,.0f} people in the grid", flush=True)
+    write(pop.astype("float32"), GRID, out, "float32")
+    (REV / "hrsl_log.json").write_text(json.dumps({"files": got, "in_grid_total": float(pop.sum())}, indent=1))
+
+
 def step_seas():
     for name, url in SEAS.items():
         dest = RAW / name
@@ -508,7 +536,8 @@ def step_nyepi():
 
 
 STEPS = {"bm": step_bm, "buildings": step_buildings, "ghs": step_ghs, "flares": step_flares, "atlas": step_atlas,
-         "nyepi": step_nyepi, "elevation": step_elevation, "months": step_months, "seas": step_seas}
+         "nyepi": step_nyepi, "elevation": step_elevation, "months": step_months, "seas": step_seas,
+         "hrsl": step_hrsl}
 
 if __name__ == "__main__":
     REV.mkdir(parents=True, exist_ok=True)

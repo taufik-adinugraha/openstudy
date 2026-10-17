@@ -232,6 +232,14 @@ def main() -> int:
     df["ghs_used"] = ghs_used
     df["ghs_dark"] = by_reg(dark, ghs)[1:]
     df["dark_share_ghs"] = df["ghs_dark"] / df["ghs_used"]
+    hrsl_path = REV / "hrsl_2020_15s.tif"                                # D-R2's third estimate, reported only
+    if hrsl_path.exists():
+        hrsl = read_on_grid(hrsl_path).astype("float32")
+        hrsl[~np.isfinite(hrsl) | (hrsl < 0)] = 0
+        df["hrsl_used"] = by_reg(use, hrsl)[1:]
+        df["hrsl_dark"] = by_reg(dark, hrsl)[1:]
+        df["dark_share_hrsl"] = df["hrsl_dark"] / df["hrsl_used"]
+        del hrsl
     df["cells"] = n_reg[1:]
     df["empty_land_cells"] = np.bincount(reg[empty], minlength=nreg)[1:]
 
@@ -263,6 +271,9 @@ def main() -> int:
     scaled = (df["dark_share_ghs"] * df["pop_used"]).sum() / df["pop_used"].sum()
     r3, n3 = spearman(df["dark_share"], df["dark_share_ghs"])
     pp = abs(nat_ghs - nat) * 100
+    third = ({"dark_share_hrsl": float(df["hrsl_dark"].sum() / df["hrsl_used"].sum()),
+              "rho_with_buildings": spearman(df["dark_share"], df["dark_share_hrsl"])[0]}
+             if "hrsl_used" in df else None)
     out = {
         "made_from": {"light": f"VJ146A4 {YEAR}", "people": f"BPS var 2790 {YEAR} spread by Open Buildings v3",
                       "survey": f"BPS var 2832 (regency) and 87 (province), {YEAR}"},
@@ -273,6 +284,7 @@ def main() -> int:
                      "pop_left_out": {"flares": float(df["pop_flare"].sum()), "nickel_parks": float(df["pop_park"].sum()),
                                       "no_value": float(df["pop_novalue"].sum())},
                      "pop_bps_total": float(np.nansum(total))},
+        "third_estimate_hrsl_2020": third,
         "background": bginfo,
         "spread_fallbacks": fallbacks,
         "regencies_without_bps_population": missing,
