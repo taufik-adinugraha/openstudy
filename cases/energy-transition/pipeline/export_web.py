@@ -115,9 +115,11 @@ POLICY_CONTEXT = ("Since January 2020 Indonesia has not allowed nickel ore to be
 # What the NO2 record rests on, from TEMIS's data-version page (checked 9 October 2026).
 NO2_VERSIONS = {"text": "The NO2 maps rest on one consistent reprocessing of TROPOMI's record (processor version 2.4.0) "
                         "from May 2018 to July 2022, and on routine processing after that, which has had several minor "
-                        "updates (versions 2.5 to 2.9). Part of a change between years after mid-2022 can come from those "
-                        "updates; a comparison within one year, a source against the countryside around it, is not "
-                        "affected.",
+                        "updates (versions 2.5 to 2.9). KNMI, which makes the data, advises care with version 2.6.0, used "
+                        "from 26 November 2023 to 8 September 2024: a fix to its cloud algorithm had side effects on the "
+                        "NO2 calculation, and was rolled back in version 2.7.1. Part of a change between years after "
+                        "mid-2022 can come from those updates; a comparison within one year, a source against the "
+                        "countryside around it, is affected far less.",
                 "url": "https://temis.nl/airpollution/no2col/tropomi_no2_data_versions.php"}
 NEW_ENERGY = ("ESDM reports new and renewable energy together. Under the Energy Law (30/2007), new energy includes "
               "nuclear, hydrogen, coal-bed methane, liquefied coal and gasified coal.")
