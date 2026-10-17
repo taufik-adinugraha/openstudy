@@ -106,10 +106,12 @@ SOURCES = [
 
 # One neutral sentence of policy context beside the nickel figures, from the two regulations in SOURCES. No page
 # judges the policy.
+# The rule's exception as Article 3(4) words it: a commitment to emit at least 35% less within ten years of operation
+# than the 2021 average of Indonesia's coal plants (offsets count), not a cut in the plant's own emissions (17 Oct 2026).
 POLICY_CONTEXT = ("Since January 2020 Indonesia has not allowed nickel ore to be exported, so that it is processed at "
-                  "home. Presidential Regulation 112/2022, which bans new coal power plants, allows ones built into "
-                  "industries that add value to natural resources, if they cut their emissions by 35% within ten years "
-                  "and close by 2050 at the latest.")
+                  "home. Presidential Regulation 112/2022, which since September 2022 bans new coal power plants, allows ones built "
+                  "into industries that add value to natural resources, if they commit to emitting at least 35% less within ten "
+                  "years than Indonesia's coal plants did on average in 2021, and close by 2050 at the latest.")
 # What the NO2 record rests on, from TEMIS's data-version page (checked 9 October 2026).
 NO2_VERSIONS = {"text": "The NO2 maps rest on one consistent reprocessing of TROPOMI's record (processor version 2.4.0) "
                         "from May 2018 to July 2022, and on routine processing after that, which has had several minor "

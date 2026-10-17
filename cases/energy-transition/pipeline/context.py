@@ -37,6 +37,14 @@ SOURCES = [
     {"id": "wuling-lfp", "name": "detikOto, Disinggung Gibran, ini mobil listrik pengguna baterai LFP, 22 January 2024",
      "url": "https://oto.detik.com/mobil-listrik/d-7153685/disinggung-gibran-ini-mobil-listrik-pengguna-baterai-lfp",
      "what": "Wuling's Air ev and BinguoEV run on LFP batteries", "terms": "Cited"},
+    {"id": "denza-blade", "name": "DENZA Indonesia (renamed DANZA in Indonesia in 2026), D9 EV specifications, PT BYD Motor "
+     "Indonesia, read 17 October 2026", "url": "https://www.danza.co.id/id/car-config-d9",
+     "what": "The Denza D9, BYD's premium brand's car sold in Indonesia, runs on BYD's Blade battery, a lithium iron phosphate (LFP) "
+     "battery: \"Battery type: BYD Blade (LFP) Battery\"", "terms": "Cited"},
+    {"id": "iron-steel-exports", "name": "DPR research centre (Pusat Analisis Keparlemenan), Isu Sepekan, June 2023, quoting the "
+     "investment minister", "url": "https://berkas.dpr.go.id/pusaka/files/isu_sepekan/Isu%20Sepekan---V-PUSLIT-Juni-2023-245.pdf",
+     "what": "Indonesia's iron and steel exports (HS 72) before and after the nickel ore export ban; the same figures are in "
+     "UN Comtrade's record of BPS's data", "terms": "Cited"},
     {"id": "lfp", "name": "Climate Home News (Joe Lo), Cobalt and nickel-free electric car batteries boom in “good news” "
      "for rainforests, 29 May 2025, citing the IEA", "url": "https://www.climatechangenews.com/2025/05/29/cobalt-and-nickel-free-evs-car-batteries-boom-in-good-news-for-rainforests/",
      "what": "LFP batteries hold no nickel or cobalt; nearly half of the world's electric cars had them in 2024", "terms": "Cited"},
@@ -106,8 +114,9 @@ EV_MODELS = [("BYD", "Atto 1", 22582), ("BYD", "M6", 10682), ("BYD", "Sealion 7"
              ("Geely", "EX5", 2240), ("Aion", "Hyptec HT", 1914), ("VinFast", "VF 3", 1772), ("Wuling", "Darion EV", 1706),
              ("Chery", "Omoda E5", 1404), ("Jaecoo", "J5 EV", 1663), ("BYD", "Seal", 1195), ("Aion", "UT", 1087)]
 
-# Nickel-free (LFP) batteries, only where a source says so: every BYD-brand electric car, and two of Wuling's.
-LFP_BRANDS = {"BYD": "byd-blade"}
+# Nickel-free (LFP) batteries, only where a source says so: every BYD-brand electric car, the Denza D9 (BYD's premium
+# brand, its Indonesian spec page names the Blade LFP battery), and two of Wuling's.
+LFP_BRANDS = {"BYD": "byd-blade", "Denza": "denza-blade"}
 LFP_MODELS = {("Wuling", "BinguoEV"): "wuling-lfp", ("Wuling", "Air ev"): "wuling-lfp"}
 
 # LFP batteries in the world's electric cars, as the article reports the IEA's figures.
@@ -118,7 +127,17 @@ LFP_WORLD = {"year": 2024, "words": "nearly half", "source": "lfp",
 # grid as it is expected to change over their life (a Baseline and a Net-zero 2060 scenario), the battery's making included.
 ICCT = {"year_sold": 2023, "lo_pct": 47, "hi_pct": 56, "renew_lo_pct": 85, "renew_hi_pct": 89, "grid_g_per_kwh": 737, "source": "icct",
         "quote": ["Current BEVs correspond to 47%–56% lower life-cycle GHG emissions than gasoline cars.",
-                  "Once fully powered by renewable electricity, they would have 85%–89% lower emissions than gasoline vehicles."]}
+                  "Once fully powered by renewable electricity, they would have 85%–89% lower emissions than gasoline vehicles."],
+        # the same study's electric scooters (Gesits G1 against Honda Beat), sold in 2023, the same two grid futures
+        "scooter_lo_pct": 26, "scooter_hi_pct": 35,
+        "scooter_quote": "Today's electric scooters correspond to 26%–35% lower life-cycle GHG emissions than gasoline scooters."}
+
+# What processing at home earned: Indonesia's iron and steel exports (HS 72: ferronickel, nickel pig iron, stainless and
+# other steel) the year the ore ban was first relaxed and after it was in force, as the investment minister gave them.
+# Nominal, gross export values: not value added, and not what stays in Indonesia.
+EXPORTS = {"what": "iron and steel", "hs": "72", "first_year": 2017, "first_bn_usd": 3.3, "last_year": 2022, "last_bn_usd": 27.8,
+           "source": "iron-steel-exports",
+           "quote": "Ekspor besi dan baja yang sebelumnya hanya USD3,3 miliar pada 2017 menjadi USD27,8 miliar pada 2022."}
 
 # Indonesia's stainless steel exports, as SMM counts them. The article gives 4.70 million tonnes beside China's 4.21 and,
 # in an earlier section, 4.77; the figure set beside China's is used.
@@ -245,9 +264,10 @@ def air_rank() -> dict:
 def policy() -> dict:
     """The conditions of the coal-plant rule's exception, read from the policy sentence the pages print (summary.json)."""
     text = json.loads((OUT.parent / "summary.json").read_text())["policy_context"]["text"]
-    m = re.search(r"cut their emissions by (\d+)% within (\w+) years and close by (\d{4})", text)
+    m = re.search(r"at least (\d+)% less within (\w+) years than Indonesia's coal plants did on average in (\d{4}), and close by (\d{4})", text)
     words = {"five": 5, "ten": 10, "fifteen": 15, "twenty": 20}
-    return {"cut_pct": int(m.group(1)), "within_years": words.get(m.group(2), m.group(2)), "close_by": int(m.group(3)),
+    return {"cut_pct": int(m.group(1)), "within_years": words.get(m.group(2), m.group(2)), "base_year": int(m.group(3)),
+            "close_by": int(m.group(4)), "rule_since": re.search(r"which since (\w+ \d{4}) bans new coal", text).group(1),
             "ban_since": re.search(r"^Since (\w+ \d{4})", text).group(1)}
 
 
@@ -279,6 +299,7 @@ def main() -> None:
     assert sum(r["units"] for r in models) < EV_TOTAL, "the 20 best-sellers cannot outsell the whole market"
     lfp = [r for r in models if r["lfp_source"]]
     byd = [r for r in models if r["brand"] == "BYD"]
+    denza = [r for r in models if r["brand"] == "Denza"]
     wuling_lfp = [r for r in lfp if r["brand"] == "Wuling"]
     best = max(models, key=lambda r: r["units"])
     n_lfp, n_byd, n_wuling = (sum(r["units"] for r in x) for x in (lfp, byd, wuling_lfp))
@@ -290,11 +311,13 @@ def main() -> None:
             "best": {"brand": best["brand"], "model": best["model"], "units": best["units"], "share": best["units"] / EV_TOTAL},
             "byd": {"n_models": len(byd), "units": n_byd, "share": n_byd / EV_TOTAL},
             "wuling_lfp": {"models": [r["model"] for r in wuling_lfp], "units": n_wuling, "share": n_wuling / EV_TOTAL},
+            "denza": {"models": [r["model"] for r in denza], "units": sum(r["units"] for r in denza), "share": sum(r["units"] for r in denza) / EV_TOTAL},
             "lfp_known": {"units": n_lfp, "share": n_lfp / EV_TOTAL},
             "not_checked": {"units": EV_TOTAL - n_lfp, "share": (EV_TOTAL - n_lfp) / EV_TOTAL},
         },
         "lfp_world": LFP_WORLD,
         "icct": ICCT,
+        "exports": EXPORTS,
         "stainless": STAINLESS,
         "grid": grid_coal(),
         "mix": mix(),

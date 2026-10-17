@@ -67,9 +67,14 @@ const NI = CX.nickel, EV = CX.ev, LW = CX.lfp_world;
 const CXS = Object.fromEntries(CX.sources.map((s) => [s.id, s]));
 const CREA_DATE = ruleFig(CXS["crea-nickel"]?.name, /, (\d{1,2} \w+ \d{4})$/);
 
-// A ratio said in words: "nearly three times", "more than six times", "more than twice".
-const roughly = (r) => (Math.abs(r - Math.round(r)) < 0.15 ? "about" : r < Math.round(r) ? "nearly" : "more than");
-const xTimes = (r) => (Math.round(r) === 2 ? `${roughly(r)} twice` : `${roughly(r)} ${times(r)} times`);
+// A ratio said in words, never more than it is: "about fourteen times", "more than six times", "more than twice",
+// "more than two and a half times" (2.66 once read "nearly three times", which rounds a third of a time up)
+const xTimes = (r) => {
+  const n = Math.floor(r), d = r - n, x = (k) => (k === 2 ? "twice" : `${times(k)} times`);
+  if (d < 0.15) return `about ${x(n)}`;
+  if (d > 0.85) return `about ${x(n + 1)}`;
+  return d >= 0.5 ? `more than ${times(n)} and a half times` : `more than ${x(n)}`;
+};
 // A share said in words where words read better than a percentage.
 const halfish = (v) => (v >= 0.4 && v < 0.5 ? "nearly half" : v >= 0.5 && v < 0.6 ? "more than half" : pc(v));
 
@@ -117,12 +122,14 @@ const nickN = waffle(nickGroups(true), { cols: 20, size: 12, aria: nickelAria })
 // the electric cars Indonesians bought, and picture 2 (squares of a thousand cars; the size is stated on the page)
 const SQE = 1000;
 const bestIsByd = EV.best.brand === "BYD";
-const EV_P = `${EV.lfp_known.share > 0.5 ? "Most" : "Many"} of the electric cars sold in Indonesia do without nickel. In ${EV.year}, ${int(EV.total)} were sold, ${xTimes(EV.growth)} as many as the year before. At least ${pc(EV.lfp_known.share)} of them have a battery with no nickel in it: an LFP battery, short for lithium iron phosphate, made with iron instead. Every BYD electric car has one, and BYDs were at least ${pc(EV.byd.share)} of all the electric cars sold${bestIsByd ? `, including the best-seller, the ${EV.best.model} (${int(EV.best.units)} sold)` : ""}. Wuling's ${join(EV.wuling_lfp.models)} have one too.`;
+const EV_P = `${EV.lfp_known.share > 0.5 ? "Most" : "Many"} of the electric cars sold in Indonesia do without nickel. In ${EV.year}, ${int(EV.total)} were sold, ${xTimes(EV.growth)} as many as the year before. At least ${pc(EV.lfp_known.share)} of them have a battery with no nickel in it: an LFP battery, short for lithium iron phosphate, made with iron instead. Every BYD electric car has one, and BYDs were at least ${pc(EV.byd.share)} of all the electric cars sold${bestIsByd ? `, including the best-seller, the ${EV.best.model} (${int(EV.best.units)} sold)` : ""}. Wuling's ${join(EV.wuling_lfp.models)} have one too, and so does the Denza ${join(EV.denza.models)}, from BYD's premium brand (renamed Danza in Indonesia).`;
 const EV_P2 = `We did not check the batteries of the other models, so the share with no nickel may be higher. It is not only Indonesia: around the world, ${LW.words} of the electric cars sold in ${LW.year} had LFP batteries, the International Energy Agency found.`;
-const evAria = `Electric cars sold in Indonesia in ${EV.year} in squares of ${int(SQE)}: BYD's best-sellers, with no nickel in the battery, ${int(EV.byd.units)}; Wuling's ${join(EV.wuling_lfp.models)}, with none either, ${int(EV.wuling_lfp.units)}; other models, battery not checked, ${int(EV.not_checked.units)}`;
+const evAria = `Electric cars sold in Indonesia in ${EV.year} in squares of ${int(SQE)}: BYD's best-sellers, with no nickel in the battery, ${int(EV.byd.units)}; the Denza ${join(EV.denza.models)}, with none either, ${int(EV.denza.units)}; Wuling's ${join(EV.wuling_lfp.models)}, with none either, ${int(EV.wuling_lfp.units)}; other models, battery not checked, ${int(EV.not_checked.units)}`;
 const evGroups = (short) => [
   { label: short ? `BYD: ${int(EV.byd.units)}` : `BYD: ${int(EV.byd.units)} cars`, n: Math.round(EV.byd.units / SQE), cls: "k-C",
     tip: `BYD, ${EV.year}: its ${word(EV.byd.n_models)} models among the ${word(EV.models.length)} best-sellers\n${int(EV.byd.units)} cars, ${pc(EV.byd.share)} of all electric cars\nLFP battery: no nickel` },
+  { label: short ? `Denza: ${int(EV.denza.units)}` : `Denza ${join(EV.denza.models)}: ${int(EV.denza.units)} cars`, n: Math.round(EV.denza.units / SQE), cls: "k-C",
+    tip: `Denza ${join(EV.denza.models)}, BYD's premium brand (now Danza in Indonesia), ${EV.year}\n${int(EV.denza.units)} cars\nLFP battery: no nickel` },
   { label: short ? `Wuling: ${int(EV.wuling_lfp.units)}` : `Wuling ${join(EV.wuling_lfp.models)}: ${int(EV.wuling_lfp.units)} cars`, n: Math.round(EV.wuling_lfp.units / SQE), cls: "k-C",
     tip: `Wuling ${join(EV.wuling_lfp.models)}, ${EV.year}\n${int(EV.wuling_lfp.units)} cars\nLFP battery: no nickel` },
   { label: short ? `Others: ${int(EV.not_checked.units)}` : `All other models: ${int(EV.not_checked.units)} cars`, n: Math.round(EV.not_checked.units / SQE), cls: "k-X",
@@ -403,7 +410,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             <span class="pdeck">Electric cars sold in Indonesia in {EV.year}. Each square is {int(SQE)} cars, rounded to the nearest square.</span></figcaption>
           <ul class="legend" aria-label="Key"><li><i class="k-sq-C"></i>battery with no nickel</li><li><i class="k-sq-X"></i>battery not checked here</li></ul>
           <div class="chartbox"><div class="cw"><Fragment set:html={evW} /></div><div class="cn"><Fragment set:html={evN} /></div></div>
-          <p class="psrc">Sources: {ccred(["ev-sales", "byd-blade", "wuling-lfp"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)}.</p>
+          <p class="psrc">Sources: {ccred(["ev-sales", "byd-blade", "denza-blade", "wuling-lfp"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)}.</p>
         </figure>
         <p>{EV_P2} <span class="srcin">({ccred(["lfp"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
 
@@ -573,7 +580,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <h2 id="limits">What this does not show</h2>
         <ul class="limits">
           <li>Where the nickel went is CREA's estimate, not this study's measurement. The battery counts cover only the models whose
-            battery a published source names: every BYD, and Wuling's {join(EV.wuling_lfp.models)}.</li>
+            battery a published source names: every BYD, the Denza {join(EV.denza.models)}, and Wuling's {join(EV.wuling_lfp.models)}.</li>
           <li>Power plants are counted in the province where they stand, not where their electricity is used. Java's provinces share one
             grid, so a province that draws power from its neighbours shows fewer plants than it uses.</li>
           <li>"Added" is the change between two of the energy ministry's statistics books. It mixes new plants with plants entering or
