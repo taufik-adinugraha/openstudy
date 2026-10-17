@@ -1,6 +1,6 @@
 ---
 // Energy Transition, Measured: the case's one main page. The story comes first, told plainly, under the satellite map
-// that plays the NO2 over Indonesia month by month: Indonesia's nickel push was aimed at electric cars; most of the
+// that plays the NO2 over Indonesia month by month: Indonesia's nickel push was to process the nickel at home, in the hope of electric-car batteries; most of the
 // nickel becomes stainless steel, more than half of the electric cars sold here carry none, and the smelters run on
 // coal their owners built, which satellites see in the air. Then clean power, who has electricity, the reader's own
 // province and the questions people ask. "Explore the data" (components/Explore.astro) follows with the interactive
@@ -103,14 +103,14 @@ const capVsClean = CAPN / N.renewable_added_mw;
 const BAN = ruleFig(S.policy_context?.text, /^Since (\w+ \d{4})/);
 
 // the opening, and the first-minute box
-const STANDFIRST = `Indonesia's nickel push was aimed at electric cars. In ${NI.year}, ${NI.stainless_pct > 50 ? "most of the nickel" : `${NI.stainless_pct}% of the nickel`} went into stainless steel instead, and ${halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia had no nickel in their batteries. Meanwhile the smelters run on coal: from ${Y0} to ${YC}, companies built ${int(CAPN)} MW of coal power for their own use in the ${word(NICKEL.size)} provinces where nickel is smelted, ${xTimes(capVsClean)} all the clean power Indonesia added.`;
+const STANDFIRST = `Indonesia made processing its nickel at home the rule, hoping for electric-car batteries. In ${NI.year}, ${NI.stainless_pct > 50 ? "most of the nickel" : `${NI.stainless_pct}% of the nickel`} went into stainless steel instead, and ${halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia had no nickel in their batteries. Meanwhile the smelters run on coal: from ${Y0} to ${YC}, companies built ${int(CAPN)} MW of coal power for their own use in the ${word(NICKEL.size)} provinces where nickel is smelted, ${xTimes(capVsClean)} all the clean power Indonesia added.`;
 const GL_WHAT = `The story of Indonesia's new power plants from ${Y0} to ${YC}, coal and clean, from the energy ministry's own statistics, and of the air over the biggest sites, measured from space. Then your province: what it built, and how many of its homes have electricity. After the story come the data themselves, to explore.`;
 const GL_WHY = `${cap(halfish(N.coal_share))} of Indonesia's power plant capacity is still coal (${pc(N.coal_share)} in ${YC}). The new coal by the nickel smelters puts more nitrogen dioxide (NO2) into the air, a gas from burning fuel that irritates the airways. And if you are choosing an electric car, its battery may hold no nickel at all.`;
 const MAP0 = String(H.first ?? "").slice(0, 4) || Y0;
 const GL_USE = `Play the satellite map below from ${MAP0} and watch the air over the nickel parks change. Find your province: the coal and clean power it added, and how many of its homes have electricity. Then explore the data yourself: every province on a map you can switch between measures, and every table.`;
 
 // where the nickel goes, and picture 1
-const NICKEL_P = `${BAN ? `Since ${BAN}, Indonesia` : "Indonesia"} has not let nickel ore leave the country unprocessed: it must be smelted at home. The aim was electric cars, whose batteries can be made with nickel. But in ${NI.year}, ${NI.stainless_pct}% of the nickel Indonesia produced went into stainless steel, the metal of sinks, pans and cutlery, and only ${NI.battery_pct}% went towards electric-car batteries, according to CREA, an independent research centre.`;
+const NICKEL_P = `${BAN ? `Since ${BAN}, Indonesia` : "Indonesia"} has not let nickel ore leave the country unprocessed: it must be smelted at home. The goal was to process the nickel at home; the hope was batteries for electric cars, which can be made with nickel. But in ${NI.year}, ${NI.stainless_pct}% of the nickel Indonesia produced went into stainless steel, the metal of sinks, pans and cutlery, and only ${NI.battery_pct}% went towards electric-car batteries, according to CREA, an independent research centre.`;
 const nickelAria = `Of every 100 tonnes of nickel Indonesia produced in ${NI.year}, ${NI.stainless_pct} went into stainless steel and ${NI.battery_pct} towards electric-car batteries`;
 const nickGroups = (short) => [
   { label: short ? `Stainless steel: ${NI.stainless_pct}%` : `Stainless steel: ${NI.stainless_pct}%`, n: NI.stainless_pct, cls: "k-X", tip: `Stainless steel, ${NI.year}\n${NI.stainless_pct}% of Indonesia's nickel` },
