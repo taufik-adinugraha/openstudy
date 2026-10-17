@@ -6,7 +6,8 @@ and revamp_fetch.py months.
                (at most 1%, 21.99)
   destination  Indonesian land, in a patch of at least 9 cells (30 arc-seconds, so about 3 km by 3 km) at that level,
                on the same island as the start; islands are the connected pieces of Indonesian land on that grid
-  start        each regency's centre weighted by its buildings, on the island holding most of its buildings
+  start        each regency's centre weighted by its people (the population grid of revamp_dark.py), on the island
+               holding most of them (correction K2: the building map has holes, so it no longer weights the start)
   distance     in a straight line, with a link to Google Maps for the route
   months       the destination's clear observations per night, month by month (NOAA-20 monthly composites from 2018),
                averaged by calendar month; the Milky Way's centre is up in the dark for most hours from about May to
@@ -97,12 +98,12 @@ def main() -> int:
     lat30 = t30.f + (np.arange(rows30) + 0.5) * t30.e
     lon30 = t30.c + (np.arange(cols30) + 0.5) * t30.a
 
-    # buildings on the 30" grid: the 15" counts summed in twos, placed inside the margin grid
+    # people on the 30" grid: the 15" population grid summed in twos, placed inside the margin grid (correction K2)
     from revamp_sky import to_atlas                                    # the atlas grid sits one 15" row north
-    with rasterio.open(REV / "buildings_15s.tif") as src:
-        b15 = src.read(1)
-    bld = to_atlas(b15, config.BBOX[3], config.BBOX[0], t30, sky.shape)
-    del b15
+    with rasterio.open(REV / "people_15s.tif") as src:
+        p15 = np.nan_to_num(src.read(1))
+    ppl = to_atlas(p15, config.BBOX[3], config.BBOX[0], t30, sky.shape)
+    del p15
 
     ratio = sky / NATURAL
     targets = {}
@@ -125,7 +126,7 @@ def main() -> int:
         if not len(cells):
             continue
         rr, cc = np.unravel_index(cells, sky.shape)
-        bw = bld[rr, cc]
+        bw = ppl[rr, cc]
         isl = island[rr, cc]
         weight_by_isl = np.bincount(isl, weights=bw if bw.sum() > 0 else None)
         main = int(np.argmax(weight_by_isl))
