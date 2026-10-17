@@ -64,6 +64,39 @@ def read(path):
         return src.read(1), src.profile
 
 
+def _offsets(top15, left15, t30):
+    """Where the atlas's 30" cells start, in 15" rows and columns of a grid whose corner is (left15, top15). The atlas's
+    cells are centred on whole 30" steps, so its grid sits half a 30" cell (one 15" row) north of the light's."""
+    d = (top15 - t30.f) * 240
+    e = (t30.c - left15) * 240
+    assert abs(d - round(d)) < 0.05 and abs(e - round(e)) < 0.05, (d, e)
+    return int(round(d)), int(round(e))
+
+
+def to_atlas(a15, top15, left15, t30, shape30, how="sum"):
+    """15" cells into the atlas's 30" cells, each taking the two 15" rows and two 15" columns inside it."""
+    d, e = _offsets(top15, left15, t30)
+    H, W = shape30
+    rows, cols = np.arange(2 * H) + d, np.arange(2 * W) + e
+    vr, vc = (rows >= 0) & (rows < a15.shape[0]), (cols >= 0) & (cols < a15.shape[1])
+    buf = np.zeros((2 * H, 2 * W), dtype="float64")
+    buf[np.ix_(vr, vc)] = a15[np.ix_(rows[vr], cols[vc])]
+    out = buf.reshape(H, 2, W, 2).sum(axis=(1, 3))
+    if how == "mean":
+        n = np.zeros((2 * H, 2 * W), dtype="float32")
+        n[np.ix_(vr, vc)] = 1
+        out = out / np.maximum(n.reshape(H, 2, W, 2).sum(axis=(1, 3)), 1)
+    return out
+
+
+def from_atlas(a30, top15, left15, t30, shape15):
+    """The atlas's 30" cells repeated onto a 15" grid: each 15" cell takes the atlas cell it lies in."""
+    d, e = _offsets(top15, left15, t30)
+    r = np.clip((np.arange(shape15[0]) - d) // 2, 0, a30.shape[0] - 1)
+    c = np.clip((np.arange(shape15[1]) - e) // 2, 0, a30.shape[1] - 1)
+    return a30[np.ix_(r, c)]
+
+
 def floor_of(rad15_margin, empty15) -> float:
     """D-R3's national value for this composite: the 95th percentile over Indonesia's empty land cells."""
     off = int(round((MARGIN[3] - config.BBOX[3]) / RES15)), int(round((config.BBOX[0] - MARGIN[0]) / RES15))
@@ -72,14 +105,14 @@ def floor_of(rad15_margin, empty15) -> float:
     return float(np.percentile(v, dark.BG_PCTL))
 
 
-def light30(name, empty15, flare15) -> tuple[np.ndarray, float]:
+def light30(name, empty15, flare15, t30, shape30) -> tuple[np.ndarray, float]:
     rad, _ = read(REV / COMPOSITES[name])
     rad = rad.astype("float32")
     floor = floor_of(rad, empty15)
     rad = np.where(np.isfinite(rad), rad - floor, 0)
     rad[(rad < 0) | flare15] = 0
-    r30 = rad.reshape(rad.shape[0] // 2, 2, rad.shape[1] // 2, 2).mean(axis=(1, 3), dtype="float64")
-    lat = MARGIN[3] - (np.arange(r30.shape[0]) + 0.5) * RES30
+    r30 = to_atlas(rad, MARGIN[3], MARGIN[0], t30, shape30, how="mean")
+    lat = t30.f + (np.arange(shape30[0]) + 0.5) * t30.e
     return r30 * np.cos(np.radians(lat))[:, None], floor
 
 
@@ -102,8 +135,8 @@ def glow(light: np.ndarray, k: np.ndarray) -> np.ndarray:
     return g
 
 
-def cell_of(lat, lon, shape):
-    return int((MARGIN[3] - lat) / RES30), int((lon - MARGIN[0]) / RES30)
+def cell_of(lat, lon, t30):
+    return int((t30.f - lat) / -t30.e), int((lon - t30.c) / t30.a)
 
 
 def main() -> int:
@@ -122,7 +155,7 @@ def main() -> int:
 
     floors, glows = {}, {}
     for name in COMPOSITES:
-        light, floors[name] = light30(name, empty15, flare15)
+        light, floors[name] = light30(name, empty15, flare15, prof["transform"], shape30)
         glows[name] = glow(light, k).astype("float32")                # float32: the VM has 3.8 GB
         del light
         print(f"[sky] {name}: floor {floors[name]:.3f} nW/cm²/sr, glow up to {glows[name].max():.1f}", flush=True)
@@ -159,7 +192,7 @@ def main() -> int:
     by_island = {k_: errors(region({k_: v}) & test) for k_, v in TEST.items()}
     in_fit = errors(fit)
 
-    at = {s: cell_of(*ll, shape30) for s, ll in SITES.items()}
+    at = {s: cell_of(*ll, prof["transform"]) for s, ll in SITES.items()}
     site = {s: {"cell": list(rc), "elevation_m": float(elev[rc] * 1000), "atlas_2014_mag": float(mag(atlas[rc])),
                 **{f"{name}_mag": float(mag(sky[name][rc])) for name in COMPOSITES}, "measured": MEASURED[s]}
             for s, rc in at.items()}
@@ -168,16 +201,13 @@ def main() -> int:
 
     # people under each level (the people grid is the case's 15" grid, inside the 30" margin grid)
     people = read(REV / "people_15s.tif")[0]
-    r0 = int(round((MARGIN[3] - config.BBOX[3]) / RES30))
-    c0 = int(round((config.BBOX[0] - MARGIN[0]) / RES30))
-    h, w = people.shape[0] // 2, people.shape[1] // 2
-    p30 = people.reshape(h, 2, w, 2).sum(axis=(1, 3), dtype="float64")  # 15" people summed into their 30" cells
+    p30 = to_atlas(people, config.BBOX[3], config.BBOX[0], prof["transform"], shape30)   # people in each atlas cell
     del people
     total = float(p30.sum())
 
     def shares(b):
-        sub = b[r0:r0 + h, c0:c0 + w] / NATURAL
-        return {lv: float(p30[np.nan_to_num(sub) >= t].sum() / total) for lv, t in LEVELS.items()}
+        ratio = np.nan_to_num(b / NATURAL)
+        return {lv: float(p30[ratio >= t].sum() / total) for lv, t in LEVELS.items()}
 
     land = reg > 0
     out = {

@@ -98,13 +98,10 @@ def main() -> int:
     lon30 = t30.c + (np.arange(cols30) + 0.5) * t30.a
 
     # buildings on the 30" grid: the 15" counts summed in twos, placed inside the margin grid
+    from revamp_sky import to_atlas                                    # the atlas grid sits one 15" row north
     with rasterio.open(REV / "buildings_15s.tif") as src:
         b15 = src.read(1)
-    h, w = b15.shape[0] // 2, b15.shape[1] // 2
-    r0 = int(round((MARGIN[3] - config.BBOX[3]) * 120))
-    c0 = int(round((config.BBOX[0] - MARGIN[0]) * 120))
-    bld = np.zeros(sky.shape, dtype="float64")
-    bld[r0:r0 + h, c0:c0 + w] = b15.reshape(h, 2, w, 2).sum(axis=(1, 3), dtype="float64")
+    bld = to_atlas(b15, config.BBOX[3], config.BBOX[0], t30, sky.shape)
     del b15
 
     ratio = sky / NATURAL

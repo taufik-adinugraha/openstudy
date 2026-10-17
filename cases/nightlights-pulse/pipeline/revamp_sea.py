@@ -45,7 +45,9 @@ def main() -> int:
     dy = 111.32 * abs(t30.e)
     dx = dy * math.cos(math.radians((MARGIN[1] + MARGIN[3]) / 2))
     dist = ndimage.distance_transform_edt(~land30, sampling=(dy, dx))
-    off15 = np.repeat(np.repeat(~land30 & (dist > OFFSHORE_KM), 2, axis=0), 2, axis=1)
+    from revamp_sky import from_atlas                                  # the atlas grid sits one 15" row north
+    off15 = from_atlas(~land30 & (dist > OFFSHORE_KM), MARGIN[3], MARGIN[0], t30, (int(round((MARGIN[3] - MARGIN[1]) / RES15)),
+                                                                              int(round((MARGIN[2] - MARGIN[0]) / RES15))))
     del dist, elev
 
     with rasterio.open(REV / "bm_VJ146A4_2025_radiance.tif") as src:
