@@ -186,6 +186,8 @@ const ranked = SRC.filter((s) => ex(s.id, yB) != null).sort((a, b) => ex(b.id, y
 const TOP = ranked[0];
 const AIR_P0 = "NO2, nitrogen dioxide, is a gas that comes from burning fuel: in car, truck and bus engines, in power plants and in factories, smelters among them. At a nickel park it comes from both the coal power plants and the smelters; over a city, traffic adds its own. It does not last long in the air, so it stays close to where it is made, and a satellite map of it shows where it comes from.";
 const AIR_P1 = "NO2 is not harmless: breathing air with a lot of it irritates the airways and can make asthma worse, and breathing it for longer may help cause asthma, the US Environmental Protection Agency says.";
+const GS = CX.gases;
+const AIR_WHY = `Burning coal gives off several gases, and satellites can see some of them. Carbon dioxide, the main climate gas, stays in the air ${GS.co2.lasts}, so it is already everywhere, and one plant's share is a small bump on top; the first satellites built to measure the carbon dioxide people release are due from ${GS.co2m.first_launch}. Carbon monoxide comes from fuel that does not burn completely, above all in fires, and lasts ${GS.co.lasts}, so it drifts far from where it is made: it is the gas to watch for smoke from burning forests and peat. Sulphur dioxide comes from coal and from smelting metal, but also seeps from Indonesia's volcanoes, so a map of it mixes them. NO2 lasts only a few hours in daylight, ${word(GS.nox.hours_lo)} to ${word(GS.nox.hours_hi)}, so it stays near the chimney, and a satellite maps it every day. That is why this study watches it.`;
 const AIR_P2 = `A satellite measures NO2 over Indonesia every day. Over each big site we compare the air above it with the countryside around it; the difference is the extra NO2 the site puts into the air. Over ${allUp ? `all ${word(N.parks)}` : `${word(N.parks_up)} of the ${word(N.parks)}`} nickel parks there was more of it in ${yB} than in ${yA}.${BIG && bigRatio > 1 ? ` At ${shortOf(BIG)}, the biggest park, there was ${xTimes(bigRatio)} as much as in ${yA}.` : ""}${fromNone.length ? ` At ${join(fromNone)} it rose from almost none.` : ""}`;
 const AIR_P3 = TOP && TOP.kind === "park" && SUR ? `In ${yB}, the satellite saw more extra NO2 over ${shortOf(TOP)} than over any of the other ${ranked.length - 1} big sites it watches, including ${shortOf(SUR)}, the largest coal complex.` : "";
 const AIR_P4 = `The satellite sees the gas in the whole column of air, not what people breathe at street level, so it cannot say how much anyone breathes in. Nor can it split a park's NO2 between its power plants and its smelters.${parkPeaks.map((p) => ` At ${shortOf(p)} it peaked in ${p.year}.`).join("")}`;
@@ -338,7 +340,7 @@ const sentence = (v) => (ok(v) ? `${v.trim()[0].toUpperCase()}${v.trim().slice(1
 const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\S]*?<\/script>/g, " ");
 const __exploreText = __explore.slice(__explore.indexOf("\n---", 3));
 const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText + " " + __exploreText;
-const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, NICKEL_P, EV_P, EV_P2, COAL_P1, COAL_P2, AIR_P1, AIR_P2, AIR_P3, AIR_P4,
+const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, NICKEL_P, EV_P, EV_P2, COAL_P1, COAL_P2, AIR_P1, AIR_WHY, AIR_P2, AIR_P3, AIR_P4,
   CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_GRID, FLOW_CAR, QS.map((q) => q[1]), Q_MIX, Q_PLN, Q_ROOF1, Q_ROOF2, Q_NUC, Q_NB, Q_READY1, Q_READY2, AIR_P0, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text,
   C.map((c) => [c.name, c.verdict, c.plain, RESULT[c.id]]), [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), H.source, P, AR.exposure,
   AR.sources.map((s) => [s.name, s.terms]), CX.sources.map((s) => [s.name, s.what]), S.d2?.published?.map((p) => [p.who, p.of, p.counts]), (S.d2?.steps ?? []).map((s) => s.what),
@@ -447,6 +449,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <h2 id="satellites">Satellites see it in the air</h2>
         <p>{AIR_P0} <span class="srcin">({ccred(["epa-no2", "nasa-no2", "noaa-no2"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
         <p>{AIR_P1} <span class="srcin">({ccred(["epa-no2"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
+        <p class="context" id="why-no2"><b>Why this gas?</b> {AIR_WHY} <span class="src">Sources: {ccred(["nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "usgs-volcgas", "lange-nox"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)}</span></p>
         <p>{AIR_P2}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">{SLOPE_TITLE}</span>

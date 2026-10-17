@@ -25,6 +25,7 @@ import { f, pc, int, num, sint, rho, ci, pp, word, Word, of, join, cap, mlabel, 
 import { KIND, FUEL, byCode } from "../lib/defs.js";
 import { needed, found, context, altName } from "../lib/checks.js";
 import { credits } from "../lib/credits.js";
+import CX from "../data/context.json";
 
 const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
@@ -190,8 +191,12 @@ const PS = A.pillars ?? {};
 const SENS = [["A_without_bio", "A"], ["B_without_B3", "B"], ["B_without_B4", "B"]].map(([k, p]) => ({ k, p, s: PS[k] })).filter((x) => x.s);
 
 const CRED = credits(AR.sources, AR.sources.map((s) => s.id));
+// why NO2 and not the other gases coal gives off, each point from context.json with its source
+const GS = CX.gases;
+const WHY_NO2 = `Coal gives off other gases a satellite can see, and each was weighed for this study. Carbon dioxide stays in the air ${GS.co2.lasts}, so one source is a small bump on what is already everywhere; the first satellites built to measure the carbon dioxide people release are due from ${GS.co2m.first_launch}. Carbon monoxide comes from fuel that does not burn completely, mostly fires, and lasts ${GS.co.lasts}, so it drifts far from its source. Sulphur dioxide comes from coal and from smelting, but also from Indonesia's volcanoes, so its map mixes them. NOx lasts ${word(GS.nox.hours_lo)} to ${word(GS.nox.hours_hi)} hours in daylight, so NO2 stays near where it is made: excess NO2 over a source, against the countryside around it, is a measure of the burning there.`;
+const WHY_SRC = credits(CX.sources, ["nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "usgs-volcgas", "lange-nox"]);
 const __text = __src.slice(__src.indexOf("\n---", 3));
-const __rendered = [C.map((c) => [c.name, c.rule, c.verdict, c.rules_out]), Object.values(ITEMS).map((d) => d.text), AR.disclosed, AR.sources,
+const __rendered = [WHY_NO2, C.map((c) => [c.name, c.rule, c.verdict, c.rules_out]), Object.values(ITEMS).map((d) => d.text), AR.disclosed, AR.sources,
   D2.published, (D2.steps ?? []).map((s) => s.what), AR.descriptive_registered, L.konawe, S.policy_context?.text, S.new_energy, AR.x1_missing, D1.caution,
   D1.papua_note, S.no2_versions?.text, P, AR.exposure, FP.map((z) => z.note), TL.map((t) => t.what)];
 const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), ...__rendered);
@@ -296,6 +301,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           over a source than over the ring of countryside around it: a measurement of the air, not an estimate of anyone's
           emissions. Climate TRACE's register gives each plant's location, fuels, capacity and owners; its modelled output is used
           only to tell whether a plant ran in {RAN}, never as evidence.</p>
+        <p id="why-no2"><b>Why NO2.</b> {WHY_NO2}</p>
+        <p class="src">Sources: {WHY_SRC.map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
         <ul class="rules">{pick(["D1", "D2", "D3", "D4", "D5"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.edited ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
 
         <h3 id="m-lights">Night lights</h3>

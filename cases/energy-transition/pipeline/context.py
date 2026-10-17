@@ -98,6 +98,27 @@ SOURCES = [
     {"id": "epa-no2", "name": "US Environmental Protection Agency, Basic information about NO2",
      "url": "https://www.epa.gov/no2-pollution/basic-information-about-no2",
      "what": "What breathing NO2 does to people", "terms": "US government publication; cited"},
+    {"id": "nasa-co2", "name": "NASA Jet Propulsion Laboratory (Alan Buis), The Atmosphere: Getting a Handle on Carbon "
+     "Dioxide, 9 October 2019", "url": "https://science.nasa.gov/earth/climate-change/greenhouse-gases/the-atmosphere-getting-a-handle-on-carbon-dioxide/",
+     "what": "How long carbon dioxide stays in the air", "terms": "US government publication; cited"},
+    {"id": "nasa-co", "name": "NASA Earth Observatory, Seasonal Carbon Monoxide Measurements, 20 May 2004",
+     "url": "https://science.nasa.gov/earth/earth-observatory/seasonal-carbon-monoxide-measurements-4497/",
+     "what": "Where carbon monoxide comes from and how long it lasts", "terms": "US government publication; cited"},
+    {"id": "lange-nox", "name": "Lange, Richter and Burrows, Variability of nitrogen oxide emission fluxes and lifetimes "
+     "estimated from Sentinel-5P TROPOMI observations, Atmospheric Chemistry and Physics 22, 2745–2767, 2022",
+     "url": "https://doi.org/10.5194/acp-22-2745-2022", "what": "How long nitrogen oxides last in daylight",
+     "terms": "CC BY 4.0; cited"},
+    {"id": "esa-co2m", "name": "ESA, Full steam ahead for carbon dioxide monitoring mission, 23 May 2022, and ESA's CO2M "
+     "mission page (read 17 October 2026)", "url": "https://sup.apex.esa.int/missions/co2m",
+     "what": "Europe's satellites built to measure the carbon dioxide people release, and when they are due",
+     "terms": "Cited"},
+    {"id": "epa-so2", "name": "US Environmental Protection Agency, Sulfur Dioxide Basics",
+     "url": "https://www.epa.gov/so2-pollution/sulfur-dioxide-basics",
+     "what": "Where sulphur dioxide comes from: burning fuel in power plants, and getting metal out of ore",
+     "terms": "US government publication; cited"},
+    {"id": "usgs-volcgas", "name": "US Geological Survey, Volcanic gases can be harmful to health, vegetation and infrastructure",
+     "url": "https://www.usgs.gov/programs/VHP/volcanic-gases-can-be-harmful-health-vegetation-and-infrastructure",
+     "what": "Volcanoes give off sulphur dioxide, often without stopping", "terms": "US government publication; cited"},
 ]
 
 # CREA's brief, in its own words.
@@ -185,6 +206,30 @@ NO2_WHAT = {"quote": ["NO2 primarily gets in the air from the burning of fuel. N
                       "NO2 is a pollutant with a relatively short atmospheric lifetime, so it does not get transported far from its source. "
                       "Thus, these satellite images provide a direct indication of where NO2 sources are located."],
             "sources": ["epa-no2", "nasa-no2", "noaa-no2"]}
+
+# Why this study watches nitrogen dioxide and not the other gases coal gives off, each point in its source's words.
+GASES = {
+    "co2": {"lasts": "between 300 and 1,000 years", "source": "nasa-co2",
+            "quote": "Once it's added to the atmosphere, it hangs around, for a long time: between 300 to 1,000 years."},
+    "co": {"lasts": "from a few weeks to several months", "source": "nasa-co",
+           "quote": ["CO is created when carbon-based fuels, like fossil fuels or wood, don't burn completely or efficiently.",
+                     "Carbon monoxide molecules can last from a few weeks to several months in the atmosphere",
+                     "the high levels of CO are linked to widespread fire activity"]},
+    "so2": {"sources": ["epa-so2", "usgs-volcgas"],
+            "quote": ["The largest source of SO2 in the atmosphere is the burning of fossil fuels by power plants and other "
+                      "industrial facilities.",
+                      "Smaller sources of SO2 emissions include: industrial processes such as extracting metal from ore;",
+                      "significant amounts of carbon dioxide, sulfur dioxide, hydrogen sulfide and hydrogen halides",
+                      "gases can often escape continuously into the atmosphere from the soil, volcanic vents, fumaroles, and "
+                      "hydrothermal systems."]},
+    "nox": {"hours_lo": 2, "hours_hi": 8, "source": "lange-nox",
+            "quote": ["a lifetime of several hours in the boundary layer during daytime",
+                      "Typical lifetimes of NOx range from 2 to 8 h in polluted air masses."]},
+    "co2m": {"first_launch": "late 2027", "source": "esa-co2m",
+             "quote": ["Once launched, the CO2M will be the first mission to monitor anthropogenic carbon emissions.",
+                       "A constellation of three satellites (CO2M-A, -B and -C) is planned, with the first launch scheduled "
+                       "for late 2027."]},
+}
 
 # What NO2 does to people who breathe it, in the EPA's words.
 NO2_HEALTH = {"source": "epa-no2", "quote": [
@@ -333,6 +378,7 @@ def main() -> None:
         "readiness": readiness(),
         "no2_what": NO2_WHAT,
         "no2_health": NO2_HEALTH,
+        "gases": GASES,
         "sources": SOURCES,
     }
     OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
