@@ -210,4 +210,26 @@ DECISIONS = [
      "why": ("Earlier rules named the stacks of the sites that were active then; this places the resumed sites by the "
              "same principle, first-phase 2017-2025 stacks first, without moving any stack already scheduled."),
      "internal": "hyp3_plan.py order 4.1/4.2 for mekong 18D/26A; beside = track not in SITES[site]['chain']; schedule() simulates months."},
+
+    {"id": "B2a", "date": "2026-10-20", "amends": "B2",
+     "before": "the second Semarang-Demak inversion on the descending track, and any later LiCSAR frame",
+     "choice": (
+         "A few interferograms of a LiCSAR frame lie on a slightly different pixel grid from the rest of the frame: "
+         "shifted by about half a pixel (55 m) and with pixels 0.04% larger. LiCSBAS cannot read pairs of different "
+         "sizes together, so the first runs skipped them: 90 of the Semarang-Demak descending track's 1,176 pairs (8%), "
+         "mostly after 2022, and 49 of Jakarta's descending track's 888. From now on such a pair is resampled once onto "
+         "the frame's own grid, by bilinear interpolation of its phase and its coherence, before LiCSBAS reads it, but "
+         "only if its grid is within one and a half pixels of the frame's and its pixels within 1% of the frame's size; "
+         "otherwise it is skipped as before. Every resampled pair is listed in the run's record with its old grid. The "
+         "result is judged by the same pass marks as any other. This replaces the words 'on LiCSAR's own grid' in B2 "
+         "for these pairs only. A frame already inverted keeps its first result; running it again would be a new "
+         "dated choice. This choice was made after the first Semarang-Demak descending inversion had failed its "
+         "masking step (every pixel had more than 10 gaps in its network), so that first run is kept in the record "
+         "and the second is reported beside it, never in its place."),
+     "why": ("Skipping them throws away radar data that exist, in the years the study's check of changing rates needs "
+             "most. A shift of half a pixel moves the ground by 55 m, half of one 110 m cell."),
+     "internal": ("licsbas_run.py regrid_pairs (gdal.Warp bilinear, outputBounds and size from GEOC/<frame>.geo.hgt.tif, "
+                  "dtype and no-data kept; stats batched_0203.regridded lists each pair's old size, origin, pixel); "
+                  "redo_skipped.py (licsar_fetch.py --pairs; keeps run_stats.run1.json and TS_GEOCml1GACOS.run1); "
+                  "the skip stop in licsbas_run.py is judged over all pairs (20%), a batch over 60%.")},
 ]

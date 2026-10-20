@@ -3,6 +3,8 @@
     python licsbas_run.py SITE TRACK
 
 Runs in data/licsbas/<site>_<track>/, one step after another, logs per step, stops at the first failure.
+Pairs on a slightly different grid are resampled onto the frame's own before step 02 (decision B2a); redo_skipped.py
+brings back the pairs an earlier run skipped.
 Writes run_stats.json. No reference is chosen here: LiCSBAS's internal reference (12ref) only serves the
 inversion's intermediate referencing; REFERENCE_RULE re-references the product afterwards (decision B3).
 """
@@ -43,6 +45,45 @@ def steps(ts: str) -> list[tuple[str, list[str]]]:
     ]
 
 
+def reference_grid(geoc):
+    """The frame's own grid: that of its height file, which every pair is read on (size, geotransform)."""
+    from osgeo import gdal
+    gdal.UseExceptions()
+    d = gdal.Open(str(next(geoc.glob("*.geo.hgt.tif"))))
+    return d.RasterXSize, d.RasterYSize, d.GetGeoTransform()
+
+
+def regrid_pairs(geoc, chunk, ref, rec) -> None:
+    """Pairs on a slightly different grid are resampled onto the frame's (decision B2a, 2026-10-20). Some LiCSAR
+    interferograms sit half a pixel off and with 0.04% larger pixels (Semarang-Demak 76D: 90 of 1,176 pairs; the clip
+    comes out one row short), and LiCSBAS02 skips a pair of another size. Each file is warped once, bilinear, onto the
+    reference grid, keeping its type and no-data value, and the pair is listed in rec['regridded'] with its old grid.
+    A pair more than 1.5 pixels off, or with pixels more than 1% different, is left alone (LiCSBAS02 skips it, as before)."""
+    from osgeo import gdal
+    gdal.UseExceptions()
+    w, h, gt = ref
+    listed = rec.setdefault("regridded", {})
+    for p in chunk:
+        for f in sorted((geoc / p).glob("*.tif")):
+            d = gdal.Open(str(f))
+            g, size = d.GetGeoTransform(), (d.RasterXSize, d.RasterYSize)
+            if size == (w, h) and abs(g[0] - gt[0]) < 1e-7 and abs(g[3] - gt[3]) < 1e-7 and abs(g[1] - gt[1]) < 1e-9 and abs(g[5] - gt[5]) < 1e-9:
+                continue
+            near = (g[2] == 0 and g[4] == 0 and abs(g[0] - gt[0]) < 1.5 * abs(gt[1]) and abs(g[3] - gt[3]) < 1.5 * abs(gt[5])
+                    and abs(g[1] / gt[1] - 1) < 0.01 and abs(g[5] / gt[5] - 1) < 0.01)
+            if not near:
+                continue
+            band = d.GetRasterBand(1)
+            nodata, dtype = band.GetNoDataValue(), band.DataType
+            tmp = str(f) + ".regrid"
+            gdal.Warp(tmp, d, format="GTiff", outputBounds=(gt[0], gt[3] + h * gt[5], gt[0] + w * gt[1], gt[3]), width=w, height=h,
+                      resampleAlg="bilinear", srcNodata=nodata, dstNodata=nodata, outputType=dtype,
+                      creationOptions=["COMPRESS=DEFLATE", "PREDICTOR=3" if dtype in (gdal.GDT_Float32, gdal.GDT_Float64) else "PREDICTOR=2"])
+            d = None
+            os.replace(tmp, f)
+            listed.setdefault(p, {"was": {"size": list(size), "origin": [round(g[0], 7), round(g[3], 7)], "pixel": [round(g[1], 9), round(g[5], 9)]}, "files": []})["files"].append(f.name)
+
+
 def run_0203_batched(root, env, logs, stats, stats_path, cmd02, cmd03, batch: int = 250) -> None:
     """Steps 02 and 03 over batches of pairs (B3a): each batch is converted and GACOS-corrected, then its
     previews, its fetched GeoTIFFs and its uncorrected float copies are deleted, so only the corrected phase
@@ -54,6 +95,7 @@ def run_0203_batched(root, env, logs, stats, stats_path, cmd02, cmd03, batch: in
     pairs = sorted(d.name for d in geoc.iterdir() if d.is_dir() and len(d.name) == 17 and d.name[8] == "_"
                    and (d / f"{d.name}.geo.unw.tif").exists())
     todo = [p for p in pairs if p not in done]
+    ref = reference_grid(geoc)
     c02 = list(cmd02)
     c02[c02.index("-i") + 1] = "GEOC_batch"
     t0 = time.time()
@@ -64,6 +106,8 @@ def run_0203_batched(root, env, logs, stats, stats_path, cmd02, cmd03, batch: in
             for sub in ("GEOCml1", "GEOCml1GACOS"):
                 if (root / sub / p).exists():
                     shutil.rmtree(root / sub / p)
+        regrid_pairs(geoc, chunk, ref, rec)                           # (B2a) before the batch is linked and read
+        write_json(stats_path, stats)
         if bdir.exists():
             shutil.rmtree(bdir)
         bdir.mkdir()

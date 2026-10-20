@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import time
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import config
@@ -85,6 +86,8 @@ def main() -> None:
     ap.add_argument("site")
     ap.add_argument("track")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--pairs", help="only these pairs (comma-separated, or @file with one a line): those a rerun needs again; "
+                                    "no metadata or GACOS jobs, and fetch_stats.json and fetch_missing.txt are left as they are")
     a = ap.parse_args()
     ch = json.loads((config.DATA / "chains.json").read_text())["sites"][a.site][a.track]
     if ch["chain"] != "licsar":
@@ -105,6 +108,12 @@ def main() -> None:
         txt = chains.get(f"{JAS}/{trk}/{frame}/metadata/{f}")
         (geoc / f).write_text(txt)
     pairs = chains.stack_pairs(chains.list_pairs(frame), *config.HISTORY)
+    only = None
+    if a.pairs:
+        only = set(Path(a.pairs[1:]).read_text().split()) if a.pairs.startswith("@") else set(a.pairs.split(","))
+        if only - set(pairs):
+            raise SystemExit(f"not pairs of this frame's stack: {sorted(only - set(pairs))[:5]}")
+        pairs = [p for p in pairs if p in only]
     epochs = sorted({p[:8] for p in pairs} | {p[9:] for p in pairs})
     jobs = []
     for p in pairs:
@@ -112,7 +121,7 @@ def main() -> None:
         jobs.append((f"{CEDA}/{trk}/{frame}/{p}/{p}.geo.unw.tif", str(geoc / p / f"{p}.geo.unw.tif"), 3, p))
         jobs.append((f"{CEDA}/{trk}/{frame}/{p}/{p}.geo.cc.tif", str(geoc / p / f"{p}.geo.cc.tif"), 2, p))
     no_gacos = set(ch["frames"][[f["frame"] for f in ch["frames"]].index(frame)]["epochs_without_gacos"])
-    for e in epochs:
+    for e in ([] if only else epochs):
         if e not in no_gacos:
             jobs.append((f"{PUB}/{trk}/{frame}/epochs/{e}/{e}.sltd.geo.tif", str(gacos / f"{e}.sltd.geo.tif"), 3, e))
     print(f"[fetch] {a.site} {a.track} {frame}: {len(pairs)} pairs, {len(epochs)} epochs, {len(jobs)} files, "
@@ -137,6 +146,10 @@ def main() -> None:
         for f in (geoc / p).glob("*"):
             f.unlink()
         (geoc / p).rmdir()
+    if only:
+        print(f"[fetch] done: {len(pairs) - len(bad_pairs)} of {len(pairs)} named pairs, {nbytes / 1e6:.0f} MB in "
+              f"{time.time() - t0:.0f} s; missing {bad_pairs}", flush=True)
+        raise SystemExit(1 if bad_pairs else 0)
     (root / "fetch_missing.txt").write_text("\n".join(f"{m['item']} {m['file']} {m['error']}" for m in missing))
     stats = {"written": utcnow(), "site": a.site, "track": a.track, "frame": frame, "clip": win,
              "pairs_listed": len(pairs), "pairs_fetched": len(pairs) - len(bad_pairs), "pairs_missing": bad_pairs,
