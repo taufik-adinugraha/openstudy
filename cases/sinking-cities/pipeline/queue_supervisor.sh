@@ -15,7 +15,9 @@ exec 9> "$D/.supervisor.lock"; flock -n 9 || exit 0
 say() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
 [ -f "$PLAN" ] || { say "no queue_plan.txt: nothing to do"; exit 0; }
 pgrep -f "[m]em_watchdog.sh" > /dev/null || { setsid nohup ./mem_watchdog.sh > /dev/null 2>&1 9>&- & say "memory watchdog started"; }
-busy() { pgrep -f "[r]un_licsar_serial.sh|[l]icsar_fetch.py|[l]icsbas_run.py|[L]iCSBAS[0-9]|[l]icsbas12_lowmem|[v]elocity.py|[c]overage.py" > /dev/null; }
+# (matched against a real process's command line, interpreter first: a shell that merely mentions these names, an ssh
+#  command or an editor, must not look like a running frame)
+busy() { pgrep -f '^[^ ]*(python|bash)[^ ]* ((-[^ ]+ [^ ]+ )*)[^ ]*(run_licsar_serial\.sh|licsbas_run\.py|licsar_fetch\.py|velocity\.py|coverage\.py|LiCSBAS[0-9]+[A-Za-z_0-9]*\.py|licsbas12_lowmem\.py)' > /dev/null; }
 todo=(); done_=(); gave=()
 while read -r site track _; do
   [ -z "$site" ] && continue; case "$site" in \#*) continue;; esac
