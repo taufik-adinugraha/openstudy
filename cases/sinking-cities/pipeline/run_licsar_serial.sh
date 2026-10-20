@@ -45,9 +45,19 @@ if [ "$#" -gt 0 ]; then
     echo "$(date -u +%FT%TZ) static layers for $LAYERS"
     nice -n 10 $PY -W ignore static_layers.py --sites "$LAYERS" natural_earth ghsl io_lulc gedtm30 worldpop osm_industrial open_buildings >> ../data/static_layers_amended.log 2>&1 || echo "static layers failed for $LAYERS"
   fi
+  # A frame that fails is tried once more (every step resumes where it stopped), then marked gaveup and left: the next frame
+  # goes ahead. One frame's trouble must never leave the VM idle (Semarang-Demak 76D, 2026-10-16, stopped this queue and
+  # nothing ran for four days). queue_supervisor.sh restarts whatever is left and reports the gaveup frames.
+  failed=()
   for s in "${FR[@]}"; do
-    set -- $s; run_frame "$1" "$2" 1 || { echo "$(date -u +%FT%TZ) named frames stopped: $1 $2 failed"; exit 1; }
+    set -- $s; rc=1; n=0
+    while [ $rc -ne 0 ] && [ $n -lt 2 ]; do
+      n=$((n + 1)); run_frame "$1" "$2" 1; rc=$?
+      [ $rc -ne 0 ] && echo "$(date -u +%FT%TZ) $1 $2 failed (attempt $n of 2)"
+    done
+    if [ $rc -ne 0 ]; then failed+=("$1 $2"); date -u +%FT%TZ > "$D/$1_$2/gaveup"; fi
   done
+  [ ${#failed[@]} -gt 0 ] && { echo "$(date -u +%FT%TZ) named frames finished, given up on: ${failed[*]}"; exit 1; }
   echo "$(date -u +%FT%TZ) named frames finished: ${FR[*]}"
   exit 0
 fi

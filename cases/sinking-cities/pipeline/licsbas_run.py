@@ -80,14 +80,21 @@ def run_0203_batched(root, env, logs, stats, stats_path, cmd02, cmd03, batch: in
                 # 23 of the first 250 pairs, mostly 2017). Record each, remove its folder, carry on; step 12 still
                 # checks that the network of pairs joins every date. If most of a batch is skipped, stop: that is
                 # not a few odd rasters.
+                # The stop is judged over every pair seen so far, not one batch: the odd sizes come in blocks of dates
+                # (Semarang-Demak 76D, 2026-10-16: 65 of one batch's 250 pairs, all 2022-01 to 2023-09, were one row short,
+                # 541 x 340 against 541 x 341; the old per-batch rule stopped a run whose whole stack had 8% of them, and the
+                # queue then stood idle for four days). A batch that skips most of its pairs still stops.
                 skipped = sorted(q for q in chunk if (root / "GEOCml1" / q).is_dir() and not any((root / "GEOCml1" / q).iterdir()))
                 for q in skipped:
                     (root / "GEOCml1" / q).rmdir()
                 rec["skipped_by_02"] = sorted(set(rec.get("skipped_by_02", [])) | set(skipped))
                 write_json(stats_path, stats)
-                if len(skipped) > 0.2 * len(chunk):
-                    raise SystemExit(f"step 02 skipped {len(skipped)} of {len(chunk)} pairs in batch {i // batch + 1}")
-                print(f"[licsbas] step 02 skipped {len(skipped)} pairs of another size in this batch", flush=True)
+                seen = len(done) + len(chunk)
+                if len(skipped) > 0.6 * len(chunk) or len(rec["skipped_by_02"]) > 0.2 * seen:
+                    raise SystemExit(f"step 02 skipped {len(skipped)} of {len(chunk)} pairs in batch {i // batch + 1}, "
+                                     f"{len(rec['skipped_by_02'])} of {seen} pairs so far: more than the allowed share")
+                print(f"[licsbas] step 02 skipped {len(skipped)} pairs of another size in this batch "
+                      f"({len(rec['skipped_by_02'])} of {seen} so far)", flush=True)
             with open(logs / f"step{sid}.log", "a") as lf:
                 rc = subprocess.run(["nice", "-n", "10"] + c, cwd=root, env=env, stdout=lf,
                                     stderr=subprocess.STDOUT).returncode
