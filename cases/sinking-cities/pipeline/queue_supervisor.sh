@@ -5,6 +5,7 @@
 #  - if no frame is being processed and any planned frame is not done (and not given up on), starts run_licsar_serial.sh
 #    for the rest, so the VM is never left idle with work waiting (2026-10-16: one failed frame stopped the queue and
 #    the VM stood idle for four days);
+#  - stops processes that are alive but have written nothing for 40 minutes (a download) or 120 (LiCSBAS), see "active";
 #  - a frame the queue gave up on (marker "gaveup") is tried again after 6 hours, up to 3 times;
 #  - writes data/licsbas/supervisor_status.json (read by whoever checks) and one line to supervisor.log.
 # Nothing here stops the VM: when everything is done it says so ("all_done": true) and the owner decides.
@@ -17,7 +18,22 @@ say() { echo "$(date -u +%FT%TZ) $*" >> "$LOG"; }
 pgrep -f "[m]em_watchdog.sh" > /dev/null || { setsid nohup ./mem_watchdog.sh > /dev/null 2>&1 9>&- & say "memory watchdog started"; }
 # (matched against a real process's command line, interpreter first: a shell that merely mentions these names, an ssh
 #  command or an editor, must not look like a running frame)
-busy() { pgrep -f '^[^ ]*(python|bash)[^ ]* ((-[^ ]+ [^ ]+ )*)[^ ]*(run_licsar_serial\.sh|licsbas_run\.py|licsar_fetch\.py|velocity\.py|coverage\.py|LiCSBAS[0-9]+[A-Za-z_0-9]*\.py|licsbas12_lowmem\.py)' > /dev/null; }
+PAT='^[^ ]*(python|bash)[^ ]* ((-[^ ]+ [^ ]+ )*)[^ ]*(run_licsar_serial\.sh|licsbas_run\.py|licsar_fetch\.py|velocity\.py|coverage\.py|LiCSBAS[0-9]+[A-Za-z_0-9]*\.py|licsbas12_lowmem\.py)'
+busy() { pgrep -f "$PAT" > /dev/null; }
+# A process that is alive but has written nothing for a long time is stuck (2026-10-20: a download hung at 3,000 of 3,342
+# files for 30 minutes and kept this supervisor believing the VM was busy). "Written nothing" = no file under data/licsbas
+# changed (a log, a download, a step's output) for 40 minutes while a download runs, 120 while LiCSBAS or velocity runs
+# (a quiet step is slow, not stuck). The stuck processes are stopped; the next run, 10 minutes later, restarts the queue,
+# and every step resumes where it was.
+active() { [ -n "$(find "$D" \( -path "$D/supervisor*" -o -name .supervisor.lock \) -prune -o -type f -mmin -"$1" -print -quit 2> /dev/null)" ]; }
+stalled=false
+if busy; then
+  lim=120; pgrep -f '^[^ ]*python[^ ]* ((-[^ ]+ [^ ]+ )*)[^ ]*licsar_fetch\.py' > /dev/null && lim=40
+  if ! active "$lim"; then
+    say "stalled: nothing under data/licsbas changed for $lim minutes; stopping $(pgrep -f "$PAT" | tr '\n' ' ')"
+    pkill -TERM -f "$PAT"; sleep 5; pkill -KILL -f "$PAT"; stalled=true
+  fi
+fi
 todo=(); done_=(); gave=()
 while read -r site track _; do
   [ -z "$site" ] && continue; case "$site" in \#*) continue;; esac
@@ -31,7 +47,7 @@ while read -r site track _; do
   fi
   todo+=("$site $track")
 done < "$PLAN"
-state=idle; busy && state=running
+state=idle; busy && state=running; [ "$stalled" = true ] && state=stalled_stopped
 if [ "$state" = idle ] && [ ${#todo[@]} -gt 0 ]; then
   say "idle with work waiting: starting ${todo[*]}"
   setsid nohup ./run_licsar_serial.sh "${todo[@]}" >> "$D/java_coast_queue.log" 2>&1 9>&- &      # (9>&-: the child must not hold the lock)
