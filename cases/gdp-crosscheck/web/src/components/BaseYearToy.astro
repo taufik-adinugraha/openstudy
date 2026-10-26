@@ -1,0 +1,52 @@
+---
+// A made-up example of why the base year matters: two goods whose prices drift apart, and the growth a fixed base year
+// measures against the growth chain-linking measures. The numbers below are invented to show the mechanism; they are
+// not Indonesia's. Rice keeps its price and grows a little each year; phones get cheaper each year and sell a lot more.
+// In the base year each is half of spending.
+const EX = { riceGrowth: 0.02, ricePrice: 0, phoneGrowth: 0.2, phonePrice: -0.15, maxYears: 15 };
+---
+<figure class="pfig toy" id="toy">
+  <figcaption><span class="ptitle">How an old base year tilts growth</span>
+    <span class="pdeck">A made-up economy that makes only rice and phones. Each year rice output grows {Math.round(EX.riceGrowth * 100)}% at a steady
+      price; phone output grows {Math.round(EX.phoneGrowth * 100)}% while phones get {Math.round(-EX.phonePrice * 100)}% cheaper. Move the slider to see
+      growth measured further and further from the base year.</span></figcaption>
+  <div class="toy-ctl">
+    <label for="toy-t">Years after the base year: <b id="toy-tv">5</b></label>
+    <input id="toy-t" type="range" min="1" max={EX.maxYears} value="5" step="1" />
+  </div>
+  <div class="toy-out" aria-live="polite">
+    <div class="toy-row"><span class="toy-k">At base-year prices</span><span class="toy-bar"><i class="k-2" id="toy-fb"></i></span><b id="toy-fv"></b></div>
+    <div class="toy-row"><span class="toy-k">Chain-linked</span><span class="toy-bar"><i class="k-1" id="toy-cb"></i></span><b id="toy-cv"></b></div>
+  </div>
+  <p class="toy-say" id="toy-say"></p>
+  <script type="application/json" id="toy-ex" set:html={JSON.stringify(EX)}></script>
+</figure>
+
+<script>
+  const box = document.getElementById("toy");
+  const ex = JSON.parse(document.getElementById("toy-ex")?.textContent || "{}");
+  const t = document.getElementById("toy-t") as HTMLInputElement | null;
+  if (box && t) {
+    const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
+    const vol = (g: number, k: number) => (1 + g) ** k;
+    const render = () => {
+      const k = Number(t.value);
+      // fixed base: both goods valued at base-year prices, which were equal shares of spending
+      const fixed = (0.5 * vol(ex.riceGrowth, k) + 0.5 * vol(ex.phoneGrowth, k)) / (0.5 * vol(ex.riceGrowth, k - 1) + 0.5 * vol(ex.phoneGrowth, k - 1)) - 1;
+      // chain-linked: each year's growth weighted by last year's spending shares
+      const vr = vol(ex.riceGrowth, k - 1) * (1 + ex.ricePrice) ** (k - 1), vp = vol(ex.phoneGrowth, k - 1) * (1 + ex.phonePrice) ** (k - 1);
+      const chain = (vr * ex.riceGrowth + vp * ex.phoneGrowth) / (vr + vp);
+      const scale = (v: number) => `${Math.max(2, (v / ex.phoneGrowth) * 100)}%`;
+      (document.getElementById("toy-tv") as HTMLElement).textContent = String(k);
+      (document.getElementById("toy-fb") as HTMLElement).style.width = scale(fixed);
+      (document.getElementById("toy-cb") as HTMLElement).style.width = scale(chain);
+      (document.getElementById("toy-fv") as HTMLElement).textContent = pct(fixed);
+      (document.getElementById("toy-cv") as HTMLElement).textContent = pct(chain);
+      (document.getElementById("toy-say") as HTMLElement).textContent = fixed - chain > 0.0005
+        ? `${k} years on, the old prices still count each phone at what it cost in the base year, so the fast-growing phones weigh more than they now do in spending, and measured growth drifts up: ${pct(fixed)} against ${pct(chain)} when each year is valued at the year before's prices.`
+        : `One year on, both ways of measuring give the same growth.`;
+    };
+    t.addEventListener("input", render);
+    render();
+  }
+</script>

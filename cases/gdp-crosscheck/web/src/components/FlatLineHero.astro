@@ -1,0 +1,106 @@
+---
+// The opening picture, "the flat line": Indonesia's yearly growth since 2001 drawn beside six neighbours'. Theirs swing;
+// Indonesia's barely moves after 2013. A bracket marks the run of quarterly first releases that stayed in one narrow
+// band. The lines are drawn at build time from the World Bank's series (series.json, pipeline/revamp_export.py) and
+// draw themselves in on load; under reduced motion they are simply there. Hovering a year, or arrowing through it,
+// reads all seven values; the chips under the chart pick out one neighbour.
+import { scaleLinear } from "d3";
+import { f, int, word } from "../lib/fmt.js";
+const MINUS = "−";
+
+interface Props { hero: any; run: any; title: string; deck: string; credit: string }
+const { hero, run, title, deck, credit } = Astro.props;
+const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const years: number[] = hero.years;
+const C = hero.countries as { iso: string; name: string; values: (number | null)[] }[];
+const idn = C.find((c) => c.iso === "IDN")!;
+const peers = C.filter((c) => c.iso !== "IDN");
+const all = C.flatMap((c) => c.values).filter((v): v is number => v != null);
+const rng = hero.range_since_2013;
+const calm = hero.calm_years as number[];
+const peerLo = Math.min(...peers.map((p) => rng[p.iso].min)), peerHi = Math.max(...peers.map((p) => rng[p.iso].max));
+const nm = (p: { name: string }) => p.name.replace(/^the /, "");
+
+function draw(W: number, H: number, narrow: boolean) {
+  const m = { t: 30, r: narrow ? 14 : 24, b: 30, l: narrow ? 30 : 40 };
+  const x = scaleLinear().domain([years[0], years[years.length - 1]]).range([m.l, W - m.r]);
+  const y = scaleLinear().domain([Math.min(...all), Math.max(...all)]).nice(5).range([H - m.b, m.t]);
+  const path = (vals: (number | null)[]) => {
+    let d = "", pen = false;
+    vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${r1(x(years[i]))} ${r1(y(v))}`; pen = true; });
+    return d;
+  };
+  let s = "";
+  for (const t of y.ticks(narrow ? 5 : 6)) {
+    s += `<line class="fl-grid${t === 0 ? " zero" : ""}" x1="${m.l}" x2="${W - m.r}" y1="${r1(y(t))}" y2="${r1(y(t))}"/>`;
+    s += `<text class="fl-tick" x="${m.l - 6}" y="${r1(y(t)) + 4}" text-anchor="end">${t < 0 ? MINUS : ""}${Math.abs(t)}%</text>`;
+  }
+  const xt = narrow ? years.filter((yr) => yr % 6 === 1) : years.filter((yr) => yr % 3 === 1);
+  for (const t of xt) s += `<text class="fl-tick" x="${r1(x(t))}" y="${H - 9}" text-anchor="middle">${t}</text>`;
+  // the band Indonesia stayed in since 2013, outside the pandemic years
+  const bx0 = x(calm[0]), bx1 = x(calm[1]);
+  s += `<rect class="fl-band" x="${r1(bx0)}" y="${r1(y(rng.IDN.max))}" width="${r1(bx1 - bx0)}" height="${r1(Math.max(2, y(rng.IDN.min) - y(rng.IDN.max)))}"/>`;
+  peers.forEach((p, i) => {
+    s += `<path class="fl-peer" data-iso="${p.iso}" pathLength="1" style="--d:${(0.15 + i * 0.16).toFixed(2)}s" d="${path(p.values)}"/>`;
+  });
+  s += `<path class="fl-idn-glow" pathLength="1" d="${path(idn.values)}"/>`;
+  s += `<path class="fl-idn" pathLength="1" d="${path(idn.values)}"/>`;
+  // the run of steady first releases: a bracket above the line
+  const qa = x(run.from_year_frac), qb = Math.min(x(run.to_year_frac + 0.25), x(years[years.length - 1]));
+  const top = y(run.hi) - (narrow ? 26 : 34);
+  s += `<g class="fl-note">`;
+  s += `<path class="fl-bracket" d="M${r1(qa)} ${r1(top + 8)}V${r1(top)}H${r1(qb)}V${r1(top + 8)}"/>`;
+  const lab = narrow ? `${int(run.n)} quarters, ${f(run.lo, 2)}–${f(run.hi, 2)}%` : `${word(run.n)} quarterly first releases in a row, all between ${f(run.lo, 2)}% and ${f(run.hi, 2)}%`;
+  s += `<text class="fl-label" x="${r1(qb)}" y="${r1(top - 7)}" text-anchor="end">${esc(lab)}</text>`;
+  s += `</g>`;
+  // one hover target per year, reading all seven
+  const step = (W - m.l - m.r) / (years.length - 1);
+  years.forEach((yr, i) => {
+    const vals = C.map((c) => ({ n: nm(c), v: c.values[i] })).filter((d) => d.v != null).sort((a, b) => (b.v as number) - (a.v as number));
+    const tip = `${yr}\n` + vals.map((d) => `${d.n}: ${f(d.v as number, 1)}%`).join("\n");
+    s += `<rect class="hit" x="${r1(x(yr) - step / 2)}" y="${m.t}" width="${r1(step)}" height="${r1(H - m.b - m.t)}" data-tip="${esc(tip)}"/>`;
+  });
+  return `<svg class="chart fl-svg" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(`Yearly growth, ${years[0]} to ${years[years.length - 1]}: from ${calm[0]}, outside the pandemic years, Indonesia's line stays between ${f(rng.IDN.min, 1)}% and ${f(rng.IDN.max, 1)}% while its ${word(peers.length)} neighbours' lines swing between ${f(peerLo, 0)}% and ${f(peerHi, 0)}%. Arrow keys read each year.`)}">${s}</svg>`;
+}
+const wide = draw(1200, 470, false), narrow = draw(420, 400, true);
+---
+<section class="flhero" aria-labelledby="fl-title">
+  <div class="fl-head">
+    <p class="fl-kicker">The flat line</p>
+    <h2 id="fl-title">{title}</h2>
+    <p class="fl-deck">{deck}</p>
+  </div>
+  <div class="fl-stage">
+    <div class="fl-legend" aria-hidden="true"><span><i class="k-idn"></i>Indonesia</span><span><i class="k-peer"></i>{word(peers.length)} neighbours</span><span><i class="k-band"></i>Indonesia's range since {calm[0]}</span></div>
+    <div class="chartbox"><div class="cw"><Fragment set:html={wide} /></div><div class="cn"><Fragment set:html={narrow} /></div></div>
+    <div class="fl-chips" role="group" aria-label="Pick out one neighbour">
+      {peers.map((p) => <button type="button" data-iso={p.iso} aria-pressed="false">{nm(p)}</button>)}
+    </div>
+    <p class="fl-credit">{credit}</p>
+    <slot />
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>(".flhero");
+  if (root) {
+    const chips = [...root.querySelectorAll<HTMLButtonElement>(".fl-chips button")];
+    const pick = (iso: string | null) => {
+      root.querySelectorAll(".fl-peer").forEach((p) => p.classList.toggle("hl", (p as HTMLElement).dataset.iso === iso));
+      root.classList.toggle("picked", !!iso);
+      chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.iso === iso)));
+    };
+    let held: string | null = null;
+    chips.forEach((c) => {
+      c.addEventListener("click", () => { held = held === c.dataset.iso ? null : c.dataset.iso ?? null; pick(held); });
+      c.addEventListener("pointerenter", () => pick(c.dataset.iso ?? null));
+      c.addEventListener("pointerleave", () => pick(held));
+      c.addEventListener("focus", () => pick(c.dataset.iso ?? null));
+      c.addEventListener("blur", () => pick(held));
+    });
+    // draw the lines in when the picture first comes into view
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting && e.intersectionRatio >= 0.2)) { root.classList.add("play"); io.disconnect(); } }, { threshold: [0, 0.2, 0.4] });
+    io.observe(root);
+  }
+</script>

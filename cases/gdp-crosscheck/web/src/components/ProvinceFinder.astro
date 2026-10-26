@@ -1,0 +1,95 @@
+---
+// Find your province (after the fire-haze case's ProvinceFinder): its growth each year, its output per person, its
+// poverty rate and its share of the national economy, 2010 to 2025, beside Indonesia's. Every figure comes from
+// provinces.json (pipeline/revamp_export.py, from BPS's regional accounts and poverty tables); the page passes them in
+// and nothing here computes a result beyond picking and drawing them.
+interface Prov { code: string; name: string; name_bps: string; island: string; growth: (number | null)[]; grdp_pc_m: (number | null)[];
+  share_pct: (number | null)[]; poverty_pct: (number | null)[]; mining_2010_pct: number }
+interface Props { years: number[]; provinces: Prov[]; indonesia: { growth: (number | null)[]; grdp_pc_m: (number | null)[]; poverty_pct: (number | null)[] }; initial: string }
+const { years, provinces, indonesia, initial } = Astro.props;
+---
+<div class="pfind" id="pfind">
+  <label for="pf-select">Choose a province</label>
+  <select id="pf-select">
+    {provinces.map((p) => <option value={p.code} selected={p.code === initial}>{p.name}</option>)}
+  </select>
+  <div class="pf-facts" id="pf-facts" aria-live="polite"></div>
+  <div class="pf-charts">
+    <figure class="pf-fig"><figcaption>Growth each year, %</figcaption><div id="pf-g"></div></figure>
+    <figure class="pf-fig"><figcaption>Output per person, Rp million at 2010 prices</figcaption><div id="pf-o"></div></figure>
+    <figure class="pf-fig"><figcaption>People below the national poverty line, %</figcaption><div id="pf-p"></div></figure>
+  </div>
+  <ul class="legend pf-key" aria-label="Key"><li><i class="k-sw k-1"></i>the province</li><li><i class="k-ln k-mute"></i>Indonesia</li></ul>
+  <p class="pf-note">Output per person counts what is produced in the province, not what its people earn: where mines or smelters
+    sell to owners elsewhere, it says more about the industry than about households. Poverty is March of each year where BPS
+    publishes it. Provinces are as they were in 2015: the Papua provinces created in 2022 are counted with the ones they came from.</p>
+</div>
+<script type="application/json" id="pf-data" set:html={JSON.stringify({ years, provinces, indonesia })}></script>
+
+<script>
+  const D = JSON.parse(document.getElementById("pf-data")!.textContent || "{}");
+  const byCode: Record<string, any> = Object.fromEntries(D.provinces.map((p: any) => [p.code, p]));
+  const sel = document.getElementById("pf-select") as HTMLSelectElement;
+  const facts = document.getElementById("pf-facts")!;
+  const MINUS = "−";
+  const fmt = (v: number | null, d = 1) => (v == null || !isFinite(v) ? "—" : (v < 0 ? MINUS : "") + Math.abs(v).toFixed(d));
+  const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const Y: number[] = D.years;
+  const last = (a: (number | null)[]) => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return [a[i] as number, Y[i]]; return [null, null]; };
+  const first = (a: (number | null)[]) => { for (let i = 0; i < a.length; i++) if (a[i] != null) return [a[i] as number, Y[i]]; return [null, null]; };
+
+  // one small chart: the province as bars or a line, Indonesia as a muted line
+  function mini(id: string, mine: (number | null)[], nat: (number | null)[], kind: "bars" | "line", unit: string, name: string) {
+    const W = 320, H = 150, m = { t: 10, r: 8, b: 22, l: 34 };
+    const vals = [...mine, ...nat].filter((v): v is number => v != null);
+    let lo = Math.min(0, ...vals), hi = Math.max(...vals);
+    const pad = (hi - lo) * 0.08 || 1; hi += pad; if (lo < 0) lo -= pad;
+    const x = (i: number) => m.l + ((W - m.l - m.r) * (i + 0.5)) / Y.length;
+    const y = (v: number) => H - m.b - ((H - m.t - m.b) * (v - lo)) / (hi - lo);
+    // three or four round ticks: 0 and steps of 1, 2 or 5 times a power of ten
+    const raw = (hi - lo) / 3, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((k) => k * p10).find((k) => k >= raw) ?? raw;
+    const ticks: number[] = []; for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push(Math.round(t * 1000) / 1000);
+    let s = "";
+    for (const t of [...new Set(ticks)]) s += `<line class="grid${t === 0 ? " zero" : ""}" x1="${m.l}" x2="${W - m.r}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/><text class="tick" x="${m.l - 5}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end">${t}</text>`;
+    const bw = Math.min(12, ((W - m.l - m.r) / Y.length) * 0.62);
+    if (kind === "bars") {
+      mine.forEach((v, i) => { if (v == null) return; const y0 = y(0), y1 = y(v); s += `<rect class="bar k-1" x="${(x(i) - bw / 2).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.8, Math.abs(y1 - y0)).toFixed(1)}" rx="2"/>`; });
+    } else {
+      let d = ""; mine.forEach((v, i) => { if (v != null) d += `${d ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; });
+      s += `<path class="ln k-1" d="${d}"/>`;
+    }
+    let dn = ""; nat.forEach((v, i) => { if (v != null) dn += `${dn ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; });
+    s += `<path class="ln k-mute" d="${dn}"/>`;
+    [0, Y.length - 1].forEach((i) => { s += `<text class="tick" x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${Y[i]}</text>`; });
+    Y.forEach((yr, i) => {
+      const tip = `${yr}\n${name}: ${fmt(mine[i], unit === "%" ? 1 : 1)}${unit}\nIndonesia: ${fmt(nat[i], 1)}${unit}`;
+      s += `<rect class="hit" x="${(x(i) - (W - m.l - m.r) / Y.length / 2).toFixed(1)}" y="${m.t}" width="${((W - m.l - m.r) / Y.length).toFixed(1)}" height="${H - m.t - m.b}" data-tip="${esc(tip)}"/>`;
+    });
+    document.getElementById(id)!.innerHTML = `<svg class="chart" tabindex="0" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${name}: ${unit === "%" ? "" : ""}${id === "pf-g" ? "growth each year" : id === "pf-o" ? "output per person" : "poverty rate"}, ${Y[0]} to ${Y[Y.length - 1]}, beside Indonesia`)}">${s}</svg>`;
+  }
+
+  function render(code: string) {
+    const p = byCode[code];
+    if (!p) return;
+    const g = p.growth.filter((v: number | null) => v != null) as number[];
+    const avg = (Math.exp(g.reduce((a, v) => a + Math.log(1 + v / 100), 0) / g.length) - 1) * 100;
+    const [o1, oy] = last(p.grdp_pc_m), [o0] = first(p.grdp_pc_m);
+    const [n1] = last(D.indonesia.grdp_pc_m);
+    const [pv1, pvy] = last(p.poverty_pct), [pv0, pvy0] = first(p.poverty_pct);
+    const [s1, sy] = last(p.share_pct), [s0, sy0] = first(p.share_pct);
+    const rank = [...D.provinces].sort((a: any, b: any) => (last(b.grdp_pc_m)[0] as number) - (last(a.grdp_pc_m)[0] as number)).findIndex((q: any) => q.code === code) + 1;
+    const cells = [
+      [`${fmt(avg)}%`, `average growth a year, ${Y[1]}–${Y[Y.length - 1]}`],
+      [`Rp${fmt(o1)} m`, `output per person in ${oy}: ${rank === 1 ? "the highest" : `number ${rank}`} of ${D.provinces.length} (Indonesia Rp${fmt(n1)} m)`],
+      [`${fmt(pv1)}%`, `below the poverty line in ${pvy}, from ${fmt(pv0)}% in ${pvy0}`],
+      [`${fmt(s1, 2)}%`, `of the national economy in ${sy}, from ${fmt(s0, 2)}% in ${sy0}`],
+    ];
+    facts.innerHTML = cells.map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+    mini("pf-g", p.growth, D.indonesia.growth, "bars", "%", p.name);
+    mini("pf-o", p.grdp_pc_m, D.indonesia.grdp_pc_m, "line", " m", p.name);
+    mini("pf-p", p.poverty_pct, D.indonesia.poverty_pct, "line", "%", p.name);
+    // lib/tips.js binds tooltips by delegation, so the marks drawn here have them too
+  }
+  sel.addEventListener("change", () => render(sel.value));
+  render(sel.value);
+</script>
