@@ -1,0 +1,165 @@
+---
+// The opening picture, "waiting for the rain": Java's regencies light up one by one as their rains begin, a normal year
+// above and this season below. A normal year lights each regency on its usual start, from its own 1991-2020 record; this
+// season lights a regency only when our rain record shows its rains have begun. Past the end of that record nothing is
+// known, so this season's map shows instead, in dashed amber, when our outlook of 25 September expects each regency's
+// rains: an expectation beyond the record, marked as one, never as rain that has fallen.
+//
+// On first view the date runs from 1 August to the day the page was built and stops there: most of this season's map is
+// still dark. The slider and the play button run on to the end of March. Under reduced motion the picture is simply at
+// that day. Every date comes from the case's records (map.json, revamp/regencies.json); the page passes them in.
+interface Props { M: any; R: any; today: string; title: string; deck: string; credit: string; normalYears: [number, number] }
+const { M, R, today, title, deck, credit, normalYears } = Astro.props;
+const [, , VW, VH] = M.viewBox;
+// the picture is cropped to the mainland and its larger islands: the smallest specks far to the north (a few of
+// Sumenep's islets) would otherwise leave a band of empty sea above Java
+const subTop = (d: string) => d.split("M").filter(Boolean).map((sub) => {
+  const n = (sub.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  let y = n[1], top = y;
+  for (let i = 3; i < n.length; i += 2) { y += n[i]; top = Math.min(top, y); }
+  return { top, pts: n.length / 2 };
+});
+const VY0 = Math.max(0, Math.min(...M.regencies.flatMap((x: any) => subTop(x.d)).filter((s: any) => s.pts >= 15).map((s: any) => s.top)) - 8);
+const VBOX = `0 ${VY0} ${VW} ${VH - VY0}`;
+const O = R.outlook;
+const Y0 = Number(O.season.slice(0, 4));
+const t0 = Date.UTC(Y0, 7, 1);
+const sd = (iso: string | null) => (iso ? Math.round((Date.parse(`${iso}T00:00:00Z`) - t0) / 86400000) : null);
+const END = sd(`${Y0 + 1}-03-31`)!;
+const TODAY = Math.max(0, Math.min(END, sd(today)!));
+const REC = sd(O.rain_through)!;
+const byCode = Object.fromEntries(R.regencies.map((x: any) => [x.c, x]));
+const live = M.regencies.filter((x: any) => byCode[x.c]?.st === "outlook");
+const rest = M.regencies.filter((x: any) => byCode[x.c]?.st !== "outlook");
+// per regency: usual start, start on record (if any), the outlook's central expectation
+const D = live.map((x: any) => { const g = byCode[x.c]; return [sd(g.normal), sd(g.begun), sd(g.central)]; });
+const N = live.length;
+const at = (k: number) => ({ normal: D.filter((d: any) => d[0] <= k).length, begun: D.filter((d: any) => d[1] != null && d[1] <= Math.min(k, REC)).length,
+  expected: k > REC ? D.filter((d: any) => d[1] == null && d[2] <= k).length : 0 });
+const now = at(TODAY);
+const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const said = (k: number) => { const d = new Date(t0 + k * 86400000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
+const ticks = Array.from({ length: 9 }, (_, i) => { const m = (7 + i) % 12, yy = Y0 + (7 + i >= 12 ? 1 : 0); return { k: sd(`${yy}-${String(m + 1).padStart(2, "0")}-01`)!, t: MON[m].slice(0, 3) }; });
+const state = (d: any, k: number, which: "normal" | "season") => which === "normal" ? (d[0] <= k ? "on" : "")
+  : d[1] != null && d[1] <= Math.min(k, REC) ? "on" : k > REC && d[2] <= k ? "exp" : "";
+const CLIENT = { D, END, TODAY, REC, t0, N };
+const map = (which: "normal" | "season") => `${rest.map((x: any) => `<path class="wr-out" d="${x.d}"/>`).join("")}`
+  + live.map((x: any, i: number) => `<path class="wr ${state(D[i], TODAY, which)}" data-i="${i}" d="${x.d}"/>`).join("")
+  + M.provinces.map((p: any) => `<path class="wr-prov" d="${p.d}"/>`).join("");
+const ALT_N = `Map of Java and Bali in a normal year on ${said(TODAY)}: ${now.normal} of ${N} regencies lit, their rains begun.`;
+const ALT_S = `Map of Java and Bali this season on ${said(TODAY)}: ${now.begun} of ${N} regencies lit on our rain record to ${said(REC)}${now.expected ? `; ${now.expected} more expected by our outlook, beyond the record` : ""}.`;
+---
+<section class="wthero" aria-labelledby="wt-title" data-wt>
+  <div class="wt-head">
+    <p class="wt-kicker">Waiting for the rain</p>
+    <h2 id="wt-title">{title}</h2>
+    <p class="wt-deck">{deck}</p>
+  </div>
+  <div class="wt-stage">
+    <div class="wt-read" aria-live="polite">
+      <p class="wt-day"><span class="wt-date">{said(TODAY)}</span><span class="wt-tag" data-today hidden={false}>{TODAY === sd(today) ? "the day this page was built" : ""}</span></p>
+      <dl class="wt-count">
+        <div><dt>A normal year</dt><dd><b class="wt-n">{now.normal}</b> of {N} regencies with rain</dd></div>
+        <div><dt>This season</dt><dd><b class="wt-s">{now.begun}</b> of {N} on our rain record<span class="wt-sx"> to {said(REC)}</span><span class="wt-e" hidden={!now.expected}>, <b class="wt-en">{now.expected}</b> expected by our outlook</span></dd></div>
+      </dl>
+    </div>
+    <figure class="wt-maps">
+      <div class="wt-panel">
+        <p class="wt-lab">A normal year <span>· each regency's usual start, {normalYears[0]}–{normalYears[1]}</span></p>
+        <svg class="wt-svg" viewBox={VBOX} role="img" aria-label={ALT_N} data-which="normal"><Fragment set:html={map("normal")} /></svg>
+      </div>
+      <div class="wt-panel">
+        <p class="wt-lab">This season <span>· rains begun on our record to {said(REC)}; dashed, expected by our outlook of {said(sd(O.issued)!)}</span></p>
+        <svg class="wt-svg" viewBox={VBOX} role="img" aria-label={ALT_S} data-which="season"><Fragment set:html={map("season")} /></svg>
+      </div>
+    </figure>
+    <div class="wt-controls">
+      <button type="button" class="wt-play" aria-label="Play the season from 1 August" data-state="paused">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path class="i-play" d="M4 2.5v11l9-5.5z" /><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" /></svg>
+      </button>
+      <div class="wt-track">
+        <input class="wt-scrub" type="range" min="0" max={END} step="1" value={TODAY} aria-label="Date in the season" aria-valuetext={said(TODAY)} />
+        <div class="wt-ticks" aria-hidden="true">{ticks.map((t) => <span style={`left:${(100 * t.k) / END}%`}>{t.t}</span>)}
+          <i class="wt-rec" style={`left:${(100 * REC) / END}%`} title={`our rain record ends ${said(REC)}`}></i>
+          <i class="wt-today" style={`left:${(100 * TODAY) / END}%`}></i></div>
+      </div>
+    </div>
+    <ul class="wt-legend" aria-label="Key">
+      <li><i class="k-on"></i>rains begun</li>
+      <li><i class="k-wait"></i>still waiting</li>
+      <li><i class="k-exp"></i>expected by our outlook (beyond the record; not BMKG's forecast)</li>
+      <li><i class="k-out"></i>not in the outlook</li>
+      <li><i class="k-recl"></i>our rain record ends</li>
+      <li><i class="k-todl"></i>the day this page was built</li>
+    </ul>
+    <p class="wt-credit">{credit}</p>
+    <slot />
+  </div>
+  <script type="application/json" class="wt-data" set:html={JSON.stringify(CLIENT)} />
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-wt]");
+  if (root) {
+    const C = JSON.parse(root.querySelector(".wt-data")?.textContent || "{}");
+    const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const said = (k: number) => { const d = new Date(C.t0 + k * 86400000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
+    const pn = [...root.querySelectorAll<SVGPathElement>('svg[data-which="normal"] .wr')];
+    const ps = [...root.querySelectorAll<SVGPathElement>('svg[data-which="season"] .wr')];
+    const scrub = root.querySelector<HTMLInputElement>(".wt-scrub")!;
+    const play = root.querySelector<HTMLButtonElement>(".wt-play")!;
+    const q = (s: string) => root.querySelector<HTMLElement>(s)!;
+    let k = C.TODAY;
+    const set = (day: number) => {
+      k = Math.max(0, Math.min(C.END, Math.round(day)));
+      let n = 0, s = 0, e = 0;
+      C.D.forEach((d: (number | null)[], i: number) => {
+        const on = (d[0] as number) <= k;
+        if (on) n++;
+        pn[i]?.classList.toggle("on", on);
+        const begun = d[1] != null && (d[1] as number) <= Math.min(k, C.REC);
+        const exp = !begun && k > C.REC && d[1] == null && (d[2] as number) <= k;
+        if (begun) s++;
+        if (exp) e++;
+        ps[i]?.classList.toggle("on", begun);
+        ps[i]?.classList.toggle("exp", exp);
+      });
+      q(".wt-date").textContent = said(k);
+      q(".wt-n").textContent = String(n);
+      q(".wt-s").textContent = String(s);
+      q(".wt-en").textContent = String(e);
+      q(".wt-e").hidden = !e;
+      q("[data-today]").textContent = k === C.TODAY ? "the day this page was built" : k > C.TODAY ? "after this page was built" : "";
+      scrub.value = String(k);
+      scrub.setAttribute("aria-valuetext", said(k));
+    };
+    let raf = 0, from = 0, to = 0, t0 = 0, dur = 0;
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; play.dataset.state = "paused"; play.setAttribute("aria-label", "Play the season from 1 August"); };
+    const run = (a: number, b: number, ms: number) => {
+      from = a; to = b; dur = ms; t0 = performance.now();
+      play.dataset.state = "playing"; play.setAttribute("aria-label", "Pause");
+      const step = (t: number) => {
+        const u = Math.min(1, (t - t0) / dur);
+        set(from + (to - from) * u);
+        if (u < 1) raf = requestAnimationFrame(step); else stop();
+      };
+      raf = requestAnimationFrame(step);
+    };
+    scrub.addEventListener("input", () => { stop(); set(Number(scrub.value)); });
+    play.addEventListener("click", () => {
+      if (raf) { stop(); return; }
+      const a = k >= C.END ? 0 : k === C.TODAY ? 0 : k;
+      run(a, C.END, Math.max(2500, (C.END - a) * 40));
+    });
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce && "IntersectionObserver" in window) {
+      const io = new IntersectionObserver((es) => {
+        if (!es.some((x) => x.isIntersecting && x.intersectionRatio >= 0.25)) return;
+        io.disconnect();
+        set(0);
+        run(0, C.TODAY, Math.max(2600, C.TODAY * 45));
+      }, { threshold: [0, 0.25, 0.5] });
+      io.observe(root.querySelector(".wt-maps")!);
+    }
+  }
+</script>

@@ -1,283 +1,757 @@
 ---
-// Case K dashboard — El Niño and Indonesia's rice. Revised after review (2026-09-26).
+// El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late? The case's one main page, rebuilt in
+// October 2026 around nine questions, in the order of docs/elnino-rice/story.md: how strong this El Niño is, how it
+// reaches the rice fields, less rice or later rice, when the rains reach each regency, prices, the buffers, who loses,
+// what satellites can see, and whether the rains are drifting over the decades. The story comes first, under the
+// picture of Java waiting for its rain; the regency finder and the daily watch sit with the rains; last, once each:
+// what this cannot tell you, how sure we are, sources, the words on the page and the colophon.
 //
-// Four things, in the order a reader needs them: the pre-registered checks at a glance;
-// "waiting for the rain", the revised 2026/27 onset outlook per regency, flagged as beyond the
-// record and set beside BMKG's official outlook; forty-five seasons of Java's rains beside the
-// Pacific; and the national harvest split into January-April and the rest of the year. Every
-// figure is imported from the records pipeline/export_web.py wrote from the check files
-// (freeze-verified), never typed. Findings only: no interpretation or policy reading.
+// Figures come from the case's records (map.json, summary.json, mechanism.json, national.json and checks.json, as the
+// earlier pages read them) and from the revamp's records, exported by pipeline/revamp_export.py into data/revamp/:
+// checks.json, series.json, regencies.json, watch.json and meta.json (the data window and the honest explanations
+// registered before any check ran). Facts from outside the study come from data/revamp/context.json, each quoted from a
+// saved copy of its source and checked word for word by pipeline/revamp_context.py; a fact that has not passed is not
+// shown. BMKG's figures appear only that way, in BMKG's words with their dates. What a result allows the page to say is
+// fixed in lib/claims.js. Nothing here is typed.
 import "../styles/tokens.css";
 import "../styles/case.css";
+import "../styles/main.css";
+import { readFileSync } from "node:fs";
 import OPS from "../data/operational.json";
-// Where a reader reports a mistake on THIS page. The path is the page's own; the repo and
-// the issue template arrive with the operational block, so neither is copied per template.
-const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
-  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
-  + `&body=${encodeURIComponent(
-      OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
-import C from "../data/checks.json";
-import S from "../data/summary.json";
-import MX from "../data/mechanism.json";
-import NAT from "../data/national.json";
+import { glossaryFor } from "../data/glossary.js";
+import { mainGlossaryFor } from "../data/glossary_main.js";
+import __src from "./index.astro?raw";
 import M from "../data/map.json";
+import S from "../data/summary.json";
+import CK from "../data/revamp/checks.json";
+import SR from "../data/revamp/series.json";
+import RG from "../data/revamp/regencies.json";
+import MT from "../data/revamp/meta.json";
+import WaitingHero from "../components/WaitingHero.astro";
 import RainMap from "../components/RainMap.astro";
 import WaitingCurve from "../components/WaitingCurve.astro";
-import Mechanism from "../components/Mechanism.astro";
-import NationalChart from "../components/NationalChart.astro";
 import HeroPacific from "../components/HeroPacific.astro";
-import { day, pct, spct, fix, word, n, wib, STATUS } from "../lib/fmt.js";
+import ElNinoExplainer from "../components/ElNinoExplainer.astro";
+import { builtISO, said } from "../lib/asof.js";
+import { f, pct, spct, int, word, Word, join, cap, aboutFrac, span, MONTHS } from "../lib/fmt-page.js";
+import { hbars, lines, columns, stacked, both, scatter } from "../lib/story-charts.js";
+import * as CL from "../lib/claims.js";
 
+const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
+const CX = read("src/data/revamp/context.json", { facts: [] });
+const W = read("src/data/revamp/watch.json", null);
+const FX = Object.fromEntries((CX.facts ?? []).map((x) => [x.id, x]));
+const F = (id) => FX[id] ?? null;
+const V = (id, k) => FX[id]?.values?.[k] ?? null;
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const table = (caption, head, rows) => `<table class="vals"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>`
+  + `<tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table>`;
+const ym = (s) => `${MONTHS[Number(String(s).slice(5, 7)) - 1]} ${String(s).slice(0, 4)}`;
+const dm = (iso) => said(iso).replace(/ \d{4}$/, "");
+const ORD = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+const pctOf = (share, d = 0) => `${f(share * 100, d)}%`;
+const sign = (v, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${f(Math.abs(v), d)}`;
+// "about three times" when a ratio is within a quarter of a whole number, else the number
+const timesSaid = (k) => (Math.abs(k - Math.round(k)) <= 0.25 ? `about ${word(Math.round(k))} times` : `${f(k, 1)} times`);
+const fracSaid = (r) => (r > 0.5 && r < 0.6 ? "a little over half" : r > 0.4 && r <= 0.5 ? "a little under half" : `${pctOf(r)} of`);
+
+const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
+  + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
+  + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const G: Record<string, any> = Object.fromEntries(C.gates.map((g: any) => [g.id, g]));
-const cl = (id: string, i: number) => G[id].clauses[i];
-const th = (id: string) => G[id].threshold;
-const O = S.outlook;
-const NB = O.nino_bases;
-const BY = O.beyond;
-const BM = S.bmkg_outlook;
-const CN = C.counts;
-const rangePct = Math.round(O.range * 100);
-const lab = (s: number) => `${s}/${String((s + 1) % 100).padStart(2, "0")}`;
-const seasons = MX.seasons;
-const first = seasons[0].s, last = seasons[seasons.length - 1].s;
-const warmest = [...seasons].sort((a: any, b: any) => b.nino - a.nino).slice(0, 5);
-const warmestAllLate = warmest.every((d: any) => d.a > 0);
-const warmLo = Math.min(...warmest.map((d: any) => d.a)), warmHi = Math.max(...warmest.map((d: any) => d.a));
-const falls = NAT.large_falls;
-const f24 = falls[falls.length - 1], f20 = falls[0];
-const EVENT = lab(f24.year - 1);
-const finalEnd = O.final_through;
-const prelimFrom = new Date(Date.parse(finalEnd + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
-const g1 = G["G-K1"].detail, g2 = G["G-K2"].detail, g3 = G["G-K3a"].detail, g3b = G["G-K3b"].detail,
-  g4 = G["G-K4"].detail, g5 = G["G-K5"].detail, g6 = G["G-K6"].detail;
-const zom = S.zom.zom342;
-const area = g3.design.area_by_crop_year_mha;
-const evArea = area[String(f24.year - 1)];
-const otherArea = Object.entries(area).filter(([k]) => Number(k) !== f24.year - 1).map(([, v]) => v as number);
-const near = BY.nearest_seasons_loyo[String(NB.psl.record_max.season)];
-const Jan = `${Number(O.season.slice(0, 4)) + 1}`;
-const outRows = M.regencies.filter((r: any) => r.st === "outlook").sort((a: any, b: any) => a.o.central.localeCompare(b.o.central) || a.n.localeCompare(b.n));
-const hiText = (r: any) => (r.o.hi_capped ? `no onset by ${day(O.cap)}` : day(r.o.hi, { short: true }));
-const G10 = G["G-K10"];
-const scoreBy = G10.threshold.score_by;
+const QUESTION = "El Niño is back. Will Indonesia's rice harvest shrink, or just arrive late?";
 
-// One line per check, built from its record. Thresholds come from the pre-registration
-// (config.GATES, exported with each check), results from the check's own file.
-const RESULT: Record<string, string> = {
-  "G-K0": `Cannot run as written: we found no public archive of BMKG's observed onsets per season zone for past seasons. Beside it, not counted: CHIRPS under BMKG's rule lands within ten days (one dasarian) of BMKG's normal onset in ${pct(zom.within_1_climatology)} of ${zom.zones} Java and Bali zones.`,
-  "G-K1": `Rank correlation ${fix(cl("G-K1", 0).value, 2)} (needs ${th("G-K1").rho}). Its errors were ${pct(cl("G-K1", 1).value)} smaller on average than the long-run average's (needs ${pct(th("G-K1").loyo_mae_gain)}). Holds in ${pct(cl("G-K1", 2).value)} of ${g1.regencies} regencies (needs ${pct(th("G-K1").regency_share)}).`,
-  "G-K2": `The typical regency's harvest came about a week later (${fix(g2.median_shift_weeks, 2)} weeks; later in ${g2.later_count} of ${g2.regencies}). The check needed ${th("G-K2").weeks_late} weeks in ${pct(th("G-K2").regency_share)}; ${pct(cl("G-K2", 0).value, 1)} reached it. The delay did not follow the rain's delay (ρ ${fix(cl("G-K2", 1).value, 2)}).`,
-  "G-K3a": `Within each year, regencies whose rains came later did not lose harvested area (${spct(g3.primary.pct_per_10d / 100, 2)} per ten days late). That rules out a within-year loss of ${th("G-K3a").min_effect_pct_per_10d}% or more; the test cannot see the Java-wide change from year to year.`,
-  "G-K3b": `From all-irrigated to all-rain-fed the slope changes by ${fix(g3b.gamma_pct_per_10d_per_rainfed_share, 2)} points, well within chance. This data could detect only ${fix(g3b.minimum_detectable_effect_pct, 1)} points or more, and "no difference" could not be reached.`,
-  "G-K4": `Skill ${fix(cl("G-K4", 0).value, 2)} against the average of the last ${word(g4.climatology_years)} years (needs ${th("G-K4").skill}). No harvest forecast is issued. The rule fixed in advance says harvest scenarios should be published instead; they have not been.`,
-  "G-K5": `The price model stayed within ${pct(th("G-K5").band)} in ${g5.models.primary.months_within_band} of ${g5.models.primary.test_months} test months (needs every month). World and domestic parts not identified.`,
-  "G-K6": `The rice crop was worth more in ${g6.event_year} than normal in ${g6.rose} of ${g6.measured} provinces: irrigated-dominant median ${spct(cl("G-K6", 0).value)}, rain-fed-dominant ${spct(cl("G-K6", 1).value)}. The check needed the second to fall.`,
-  "G-K7": "Not yet run. It needs pre-season fertilizer quotas by regency, which are on request, and the Gernas target list.",
-  "G-K8": "Pre-registered for this season's dry-season crop. Regency pump allocations are on request.",
-  "G-K9": `Pre-registered for ${O.season}. It needs this season's prices and harvest.`,
-  "G-K10": `Added ${day(G10.added.slice(0, 10), { year: true })}, before any onset. Scores the outlook once every regency's onset is dated, by ${day(scoreBy, { year: true })} at the latest.`,
+// ── the records ────────────────────────────────────────────────────────────────────────────────────────────────
+const O = S.outlook, OR = RG.outlook;
+const NAT = SR.national, MX = SR.mechanism;
+const F24 = NAT.falls["2024"], F20 = NAT.falls["2020"];
+const NSEAS = MX.seasons.length;
+const NORMAL = S.thresholds.climate_normal;
+const E = CK.earlier, NEW = CK.new;
+const E4 = NEW["E-4"] ?? null, E3 = NEW["E-3_2024"] ?? null;
+const ES = SR.enso_seasonal ?? null, EW = SR.enso_weekly ?? null;
+const BUILT = builtISO();
+const TODAY = BUILT ?? MT.window.to;
+const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data ${MT.window.from} to ${ym(MT.window.to)}`;
+
+// ── the opening ────────────────────────────────────────────────────────────────────────────────────────────────
+const janAprFall = f(Math.abs(F24.jan_apr_change) * 100, 0);
+const yearUnder = Math.ceil(Math.abs(F24.whole_year_change) * 100);
+const rank = ES?.relative_jas_rank_2026;
+const strongest = rank && rank <= 3
+  ? `This El Niño is one of the strongest measured: on NOAA's official index, July–September 2026 was the ${ORD[rank]}-highest since ${ES.relative_jas_first}${ES.relative_jas_above_2026?.length ? `, behind only ${join(ES.relative_jas_above_2026.map(String))}` : ""}.`
+  : "";
+const P = SR.prices ?? null, LB = P?.latest_both;
+const reserveTimes = V("reserve_2026", "jul_mt") && V("bulog_2023", "mt") ? V("reserve_2026", "jul_mt") / V("bulog_2023", "mt") : null;
+const STANDFIRST = [
+  `If this season follows the last one, mostly later, partly less. In ${F24.season + 1} the January–April harvest fell by ${janAprFall}%, but the whole year by under ${yearUnder}%: the rice came later, not much less.`,
+  strongest,
+  F("bmkg_late") && F("bmkg_begun") ? "Indonesia's weather agency, BMKG, expects the rains to arrive late across most of the country, and on Java they had barely begun by late October." : "",
+  LB && reserveTimes ? `World rice, in rupiah, costs ${fracSaid(LB.ratio)} Indonesia's wholesale price, and the government's rice reserve is ${timesSaid(reserveTimes)} what the state food company, Bulog, held in ${F("bulog_2023").as_of.slice(0, 4)}.` : "",
+].filter(Boolean).join(" ");
+const GL_WHAT = `How El Niño moves Indonesia's rains, and with them the rice harvest, prices and farmers. Measured on ${int(NSEAS)} seasons of rain from space and the monthly harvests of BPS, the statistics agency, with tests set before the 2027 harvest is known.`;
+const GL_WHY = "Rice is the staple food, and its price moves with the harvest. A late harvest shifts when prices peak, and with it who gains and who pays.";
+const GL_USE = "See when the rains are expected in your regency, and follow them as they arrive.";
+
+// ── the opening picture ────────────────────────────────────────────────────────────────────────────────────────
+const live = RG.regencies.filter((x) => x.st === "outlook");
+const nLive = live.length;
+const nNormalNow = live.filter((x) => x.normal <= TODAY).length;
+const nBegun = live.filter((x) => x.begun && x.begun <= OR.rain_through).length;
+const HERO_TITLE = nBegun === 0 ? "This season, Java's map is still dark." : `${cap(word(nBegun))} of Java's ${nLive} regencies have their rains; a normal year would have ${nNormalNow}.`;
+const HERO_DECK = `Each of the ${nLive} Java regencies in our outlook lights up on the day its rains begin: above, in a normal year, from its own ${NORMAL[0]}–${NORMAL[1]} record; below, this season. `
+  + `By ${dm(TODAY)} a normal year has rain in ${nNormalNow} of them. This season, on our rain record to ${dm(OR.rain_through)}, ${nBegun === 0 ? "none had begun" : `${word(nBegun)} had`}.`;
+const HERO_CREDIT = `Rain: CHIRPS (UC Santa Barbara Climate Hazards Center), on each regency's rice land, under BMKG's rule · boundaries: ${S.boundaries.name}, ${S.boundaries.licence}`;
+
+// ── the KPI strip ──────────────────────────────────────────────────────────────────────────────────────────────
+const rainfedShare = V("rainfed_area", "rainfed_ha") && V("rainfed_area", "total_ha") ? V("rainfed_area", "rainfed_ha") / V("rainfed_area", "total_ha") : null;
+const KPI = [
+  F("roni_jas") && { e: "This El Niño", b: `+${f(V("roni_jas", "jas_2026"), 2)} °C`, s: `NOAA's official index, July–September 2026${rank ? `: the ${ORD[rank]}-highest since ${ES.relative_jas_first}` : ""}`, href: "#strength" },
+  { e: "The rains", b: `${int(Math.round(O.median_days_later))} days`, s: `later than usual for the median Java regency, in our outlook of ${dm(OR.issued)} (beyond the record)`, href: "#rains" },
+  F("bmkg_begun") && F("bmkg_699") && { e: "Begun so far", b: `${V("bmkg_begun", "zones")} of ${V("bmkg_699", "zones")}`, s: `BMKG's season zones with rain by ${dm(F("bmkg_begun").as_of)}; on Java, only part of Bogor`, href: "#rains" },
+  { e: "Less, or later?", b: `${sign(F24.jan_apr_change * 100, 0)}%`, s: `January–April ${F24.season + 1}; the whole year, ${sign(F24.whole_year_change * 100, 1)}%`, href: "#harvest" },
+  F("reserve_2026") && { e: "Rice in reserve", b: `${f(V("reserve_2026", "jul_mt"), 1)} Mt`, s: `the government's reserve, July 2026; Bulog held ${f(V("bulog_2023", "mt"), 1)} Mt in September 2023`, href: "#buffers" },
+  rainfedShare && { e: "Rain-fed", b: pctOf(rainfedShare), s: "of Indonesia's rice fields wait for the rain to plant", href: "#who" },
+].filter(Boolean);
+const SECTIONS = [["strength", "1 · How strong"], ["mechanism", "2 · How it reaches"], ["harvest", "3 · Less or later"], ["rains", "4 · Your rains"],
+  ["find", "Finder"], ["watch", "Watch"], ["prices", "5 · Prices"], ["buffers", "6 · Buffers"], ["who", "7 · Who loses"], ["satellites", "8 · Satellites"],
+  ["decades", "9 · Decades"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
+
+// ── 1. how strong ──────────────────────────────────────────────────────────────────────────────────────────────
+const YCLS = { 1997: "k-2", 2015: "k-4", 2023: "k-5", 2026: "k-1" };
+const ensoPanel = (kind) => (a, o) => {
+  const vals = ["relative", "traditional"].flatMap((k) => Object.values(ES[k] ?? {}).flat()).filter((v) => v != null);
+  return lines({ ...o, W: o.narrow ? 360 : 430, H: o.narrow ? 220 : 250, x0: 0, x1: ES.seasons.length - 1, y0: Math.min(0, ...vals), y1: Math.max(...vals), r: o.narrow ? 40 : 44,
+    xticks: ES.seasons.map((s, i) => i).filter((i) => !o.narrow || i % 2 === 0), xfmt: (i) => ES.seasons[i], yfmt: (v) => `${f(v, Number.isInteger(v) ? 0 : 1)}°`,
+    series: ES.years.map((y) => ({ cls: YCLS[y], w: y === 2026 ? 3 : 1.8, dots: y === 2026, pts: ES[kind][y].map((v, i) => ({ x: i, y: v })), end: o.narrow ? "" : String(y) })),
+    tips: ES.seasons.map((s, i) => ({ x: i, text: `${s}\n${ES.years.map((y) => `${y}${y === 2026 ? "" : `/${String(y + 1).slice(2)}`}: ${ES[kind][y][i] == null ? "—" : `${sign(ES[kind][y][i], 2)} °C`}`).join("\n")}` })),
+    aria: `NOAA's ${kind} index by three-month season from May–July to January–March, for 1997, 2015, 2023 and 2026` });
 };
----
+const ensoRelW = ES ? both(ensoPanel("relative"), null, {}, {}) : "";
+const ensoTraW = ES?.traditional ? both(ensoPanel("traditional"), null, {}, {}) : "";
+const ensoTable = ES ? table("Three-month index, °C", ["Season", ...ES.years.flatMap((y) => [`${y}, relative`, `${y}, traditional`])],
+  ES.seasons.map((s, i) => [s, ...ES.years.flatMap((y) => [ES.relative[y][i] == null ? "—" : sign(ES.relative[y][i], 2), ES.traditional?.[y]?.[i] == null ? "—" : sign(ES.traditional[y][i], 2)])])) : "";
+const IOD = SR.iod_weekly ?? null;
+const iodW = IOD ? both((a, o) => {
+  const pts = IOD.points, x = (d) => (Date.parse(`${d}T00:00:00Z`) - Date.parse(`${pts[0].d}T00:00:00Z`)) / 86400000;
+  const yr0 = Number(pts[0].d.slice(0, 4)), yr1 = Number(pts[pts.length - 1].d.slice(0, 4));
+  const ticks = []; for (let y = yr0; y <= yr1; y++) for (const m of [1, 4, 7, 10]) { const d = `${y}-${String(m).padStart(2, "0")}-01`; if (d >= pts[0].d && d <= pts[pts.length - 1].d) ticks.push(d); }
+  return lines({ ...o, H: o.narrow ? 200 : 210, x0: 0, x1: x(pts[pts.length - 1].d), yfmt: (v) => f(v, 1), r: o.narrow ? 14 : 24,
+    xticks: ticks.filter((d, i) => !o.narrow || i % 2 === 0).map(x), xfmt: (v) => { const d = new Date(Date.parse(`${pts[0].d}T00:00:00Z`) + v * 86400000); return `${MONTHS[d.getUTCMonth()].slice(0, 3)} ’${String(d.getUTCFullYear()).slice(2)}`; },
+    series: [{ cls: "k-1", pts: pts.map((p) => ({ x: x(p.d), y: p.v })) }],
+    tips: pts.map((p) => ({ x: x(p.d), text: `Week of ${said(p.d)}\n${sign(p.v, 2)} °C` })),
+    aria: `NOAA's weekly Indian Ocean Dipole index from ${said(pts[0].d)} to ${said(pts[pts.length - 1].d)}; positive values mean cooler water off Sumatra and Java` });
+}, null, {}, {}) : "";
 
+// ── 2. how it reaches the fields ───────────────────────────────────────────────────────────────────────────────
+const warm5 = [...MX.seasons].sort((a, b) => b.nino - a.nino).slice(0, 5).map((s) => s.s);
+const mechX = MX.seasons.map((s) => s.nino);
+const mechW = both((a, o) => scatter({ ...o, H: o.narrow ? 300 : 340, xfmt: (v) => `${sign(v, 1)}°`, yfmt: (v) => `${sign(v, 0)}`,
+  pts: MX.seasons.map((s) => ({ x: s.nino, y: s.a, cls: "k-1", label: !o.narrow && warm5.includes(s.s) ? `${s.s}/${String(s.s + 1).slice(2)}` : "",
+    tip: `${s.s}/${String(s.s + 1).slice(2)}\nJuly–September Niño 3.4 (NOAA PSL): ${sign(s.nino, 2)} °C\nRains on Java: ${Math.abs(Math.round(s.a))} days ${s.a >= 0 ? "later" : "earlier"} than usual` })),
+  line: [{ x: Math.min(...mechX), y: MX.intercept + MX.slope * Math.min(...mechX) }, { x: Math.max(...mechX), y: MX.intercept + MX.slope * Math.max(...mechX) }],
+  xlab: "July–September Niño 3.4, °C", ylab: "days later than usual",
+  aria: `${NSEAS} seasons on Java: the warmer the Pacific in July–September, the later the rains; the straight line rises about ${f(MX.slope, 0)} days for each degree` }), null, {}, {});
+const mechTable = table("Each season: July–September Niño 3.4 (NOAA PSL) and the start of Java's rains", ["Season", "Niño 3.4, °C", "Rains, days later than usual"],
+  MX.seasons.map((s) => [`${s.s}/${String(s.s + 1).slice(2)}`, sign(s.nino, 2), sign(s.a, 1)]));
+
+// ── 3. less or later ───────────────────────────────────────────────────────────────────────────────────────────
+const HM = SR.harvest_monthly ?? null;
+const hBy = HM ? Object.fromEntries(HM.points.map((p) => [p.ym, p])) : {};
+const hYears = HM ? [...new Set(HM.points.map((p) => +p.ym.slice(0, 4)))].sort() : [];
+const marApr = hYears.map((y) => ({ y, mar: hBy[`${y}-03`]?.t, apr: hBy[`${y}-04`]?.t })).filter((x) => x.mar && x.apr).map((x) => ({ ...x, r: x.apr / x.mar - 1 }));
+const aprBig = marApr.filter((x) => x.r > 0.1), level = marApr.filter((x) => Math.abs(x.r) <= 0.01), marBig = marApr.filter((x) => x.r < -0.01);
+const SEAS_CLS = { 2020: "k-2", 2024: "k-4", 2026: "k-1" };
+const harvW = HM ? both((a, o) => lines({ ...o, W: o.narrow ? 360 : 900, H: o.narrow ? 240 : 300, x0: 1, x1: 12, xticks: o.narrow ? [1, 3, 5, 7, 9, 11] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], xfmt: (m) => MONTHS[m - 1].slice(0, 3),
+  yfmt: (v) => f(v / 1e6, 0), ylab: "million tonnes of grain", r: o.narrow ? 36 : 46,
+  series: [...hYears.filter((y) => !SEAS_CLS[y]).map((y) => ({ cls: "k-mute", pts: Array.from({ length: 12 }, (_, i) => ({ x: i + 1, y: hBy[`${y}-${String(i + 1).padStart(2, "0")}`]?.t ?? null })) })),
+    ...hYears.filter((y) => SEAS_CLS[y]).map((y) => ({ cls: SEAS_CLS[y], w: y === 2026 ? 2.6 : 2.2, dots: y !== 2026,
+      pts: Array.from({ length: 12 }, (_, i) => { const p = hBy[`${y}-${String(i + 1).padStart(2, "0")}`]; return { x: i + 1, y: p && !p.potential ? p.t : null }; }) })),
+    ...(hYears.includes(2026) ? [{ cls: "k-1", dash: true, pts: Array.from({ length: 12 }, (_, i) => { const p = hBy[`2026-${String(i + 1).padStart(2, "0")}`], q = hBy[`2026-${String(i).padStart(2, "0")}`];
+      return { x: i + 1, y: p?.potential || (q && !q.potential && hBy[`2026-${String(i + 2).padStart(2, "0")}`]?.potential && p) ? p?.t ?? null : null }; }) }] : [])],
+  tips: Array.from({ length: 12 }, (_, i) => ({ x: i + 1, text: `${MONTHS[i]}\n${hYears.map((y) => { const p = hBy[`${y}-${String(i + 1).padStart(2, "0")}`]; return p ? `${y}: ${f(p.t / 1e6, 2)} Mt${p.potential ? " (projection)" : ""}` : null; }).filter(Boolean).join("\n")}` })),
+  aria: `BPS's national rice production by month, one line for each year from ${hYears[0]} to ${hYears[hYears.length - 1]}; in 2020 and 2024 the line peaks in April rather than March` }), null, {}, {}) : "";
+const harvTable = HM ? table("National production, million tonnes of grain (2026 from September: BPS's projection)", ["Year", ...MONTHS.map((m) => m.slice(0, 3))],
+  hYears.map((y) => [String(y), ...Array.from({ length: 12 }, (_, i) => { const p = hBy[`${y}-${String(i + 1).padStart(2, "0")}`]; return p ? `${f(p.t / 1e6, 2)}${p.potential ? "*" : ""}` : "—"; })])) : "";
+const hMax = HM ? Math.max(...HM.points.map((p) => p.t)) : 1;
+const janAug = (y) => Array.from({ length: 8 }, (_, i) => hBy[`${y}-${String(i + 1).padStart(2, "0")}`]).every((p) => p && !p.potential) ? Array.from({ length: 8 }, (_, i) => hBy[`${y}-${String(i + 1).padStart(2, "0")}`].t).reduce((a, b) => a + b, 0) : null;
+const ja26 = janAug(2026), ja25 = janAug(2025);
+const sepNov26 = F("bps_potential_2026") ? ["sep", "oct", "nov"].reduce((a, k) => a + V("bps_potential_2026", k), 0) : null;
+const sepNov25 = F("bps_sepnov_2025") ? ["sep", "oct", "nov"].reduce((a, k) => a + V("bps_sepnov_2025", k), 0) : null;
+const SC = NAT.scenarios;
+const yld23 = F("bps_yield_2023"), yld24 = F("bps_yield_2024");
+
+// ── 4. the rains ───────────────────────────────────────────────────────────────────────────────────────────────
+const BYD = O.nino_bases ? S.outlook.beyond : null;
+const recMed = BYD?.record_median_regency;
+
+// ── 5. prices ──────────────────────────────────────────────────────────────────────────────────────────────────
+const POL = SR.policy_steps ?? [];
+const PCUT = "2021-01";   // BPS's wholesale series breaks in January 2021, so levels are compared only from then on
+const PP = P ? P.points.filter((p) => p.ym >= PCUT && (p.world || p.wholesale)) : [];
+const px = (s) => Number(s.slice(0, 4)) + (Number(s.slice(5, 7)) - 1) / 12;
+const POLS = POL.filter((s) => s.d >= PCUT && /ceiling_medium|export_ban_india|export_ban_india_lifted|floor_gkp_farm|import_decision/.test(s.kind ?? ""));
+const priceW = PP.length ? both((a, o) => lines({ ...o, W: o.narrow ? 360 : 900, H: o.narrow ? 260 : 320, x0: px(PP[0].ym), x1: px(PP[PP.length - 1].ym), yfmt: (v) => f(v / 1000, 0), ylab: "thousand rupiah a kilogram",
+  y0: 0, r: o.narrow ? 14 : 110,
+  series: [{ cls: "k-1", pts: PP.map((p) => ({ x: px(p.ym), y: p.world })), end: o.narrow ? "" : "world price" },
+    { cls: "k-3", pts: PP.map((p) => ({ x: px(p.ym), y: p.wholesale })), end: o.narrow ? "" : "wholesale", endDy: 5 },
+    { cls: "k-4", pts: PP.map((p) => ({ x: px(p.ym), y: p.mill_medium })), end: o.narrow ? "" : "mill, medium", endDy: 9 },
+    { cls: "k-5", pts: PP.map((p) => ({ x: px(p.ym), y: p.mill_premium })), end: o.narrow ? "" : "mill, premium", endDy: -8 }],
+  marks: POLS.map((s, i) => ({ x: px(s.d.slice(0, 7)) + (Number(s.d.slice(8, 10) || 1) - 1) / 365, label: String(i + 1), dy: (i % 2) * 12 })),
+  xticks: Array.from(new Set(PP.map((p) => Number(p.ym.slice(0, 4))))).map(Number), xfmt: (v) => String(Math.floor(v)),
+  tips: PP.map((p) => ({ x: px(p.ym), text: `${ym(p.ym)}\nWorld (Thai 5%, in rupiah): ${p.world ? `Rp${int(p.world)}` : "—"}\nWholesale: ${p.wholesale ? `Rp${int(p.wholesale)}` : "—"}\nMill, medium: ${p.mill_medium ? `Rp${int(p.mill_medium)}` : "—"}\nMill, premium: ${p.mill_premium ? `Rp${int(p.mill_premium)}` : "—"}` })),
+  aria: `Rice prices in rupiah a kilogram, ${ym(PP[0].ym)} to ${ym(PP[PP.length - 1].ym)}: the world price converted to rupiah sits well below Indonesia's wholesale and mill-gate prices; numbered marks show dated policy steps` }), null, {}, {}) : "";
+const priceTable = PP.length ? table("Rupiah a kilogram", ["Month", "World (Thai 5%, in rupiah)", "Wholesale", "Mill, medium", "Mill, premium"],
+  PP.map((p) => [ym(p.ym), p.world ? int(p.world) : "—", p.wholesale ? int(p.wholesale) : "—", p.mill_medium ? int(p.mill_medium) : "—", p.mill_premium ? int(p.mill_premium) : "—"])) : "";
+const WY = P?.world_yoy;
+
+// ── 6. buffers ─────────────────────────────────────────────────────────────────────────────────────────────────
+const RS = SR.reserves ?? [];
+const resKind = (r) => (/minister/i.test(r.holder ?? "") ? "k-4" : /CBP|reserve/i.test(r.holder ?? "") ? "k-1" : "k-2");
+const resName = { "k-1": "the government's reserve, held by Bulog", "k-2": "Bulog's whole stock", "k-4": "the stock as the minister stated it" };
+const rx = (d) => Number(d.slice(0, 4)) + (Number(d.slice(5, 7)) - 1) / 12 + (Number(d.slice(8, 10) || 1) - 1) / 365;
+const resW = RS.length ? both((a, o) => scatter({ ...o, H: o.narrow ? 240 : 260, x0: Math.floor(rx(RS[0].d)), x1: Math.ceil(rx(RS[RS.length - 1].d)), y0: 0,
+  xticks: Array.from({ length: Math.ceil(rx(RS[RS.length - 1].d)) - Math.floor(rx(RS[0].d)) + 1 }, (_, i) => Math.floor(rx(RS[0].d)) + i), xfmt: (v) => String(v), yfmt: (v) => f(v, 0), ylab: "million tonnes of rice",
+  pts: RS.map((r) => ({ x: rx(r.d), y: r.mt, cls: resKind(r), big: true, tip: `${said(r.d)}\n${f(r.mt, 2)} million tonnes\n${r.holder}: ${r.what}` })),
+  aria: `Rice stocks as stated between ${said(RS[0].d)} and ${said(RS[RS.length - 1].d)}: ${f(RS[0].mt, 1)} million tonnes held by Bulog in ${ym(RS[0].d)}, and between ${f(Math.min(...RS.slice(1).map((r) => r.mt)), 1)} and ${f(Math.max(...RS.map((r) => r.mt)), 1)} million tonnes in 2026` }), null, {}, {}) : "";
+const resTable = RS.length ? table("Rice stocks as stated, million tonnes", ["Date", "Stock", "Who held it", "What was counted"], RS.map((r) => [said(r.d), f(r.mt, 2), r.holder ?? "", r.what ?? ""])) : "";
+const IM = SR.imports ?? null;
+const IMK = IM ? IM.origins.slice(0, 5).map((o, i) => ({ key: o, cls: `k-${i + 1}`, name: o })) : [];
+const imW = IM ? both((a, o) => stacked(IM.years.map((y) => ({ label: String(y), total: IM.total[y] / 1e6,
+  parts: Object.fromEntries([...IMK.map((k) => [k.key, (IM.by[y][k.key] ?? 0) / 1e6])]),
+  tip: [`${y}`, `Total: ${f(IM.total[y] / 1e6, 2)} million tonnes`, ...IMK.map((k) => `${k.name}: ${f((IM.by[y][k.key] ?? 0) / 1e6, 2)}`)].join("\n") })), IMK,
+  { ...o, H: o.narrow ? 230 : 250, yfmt: (v) => f(v, 0), ylab: "million tonnes", aria: `Rice imports by origin, ${IM.years[0]} to ${IM.years[IM.years.length - 1]}: small in 2021 and 2022, ${f(IM.total["2023"] / 1e6, 1)} million tonnes in 2023, ${f(IM.total["2024"] / 1e6, 1)} in 2024, ${f(IM.total["2025"] / 1e6, 2)} in 2025` }), null, {}, {}) : "";
+const imTable = IM ? table("Rice imports, thousand tonnes (BPS)", ["Year", ...IMK.map((k) => k.name), "All origins"], IM.years.map((y) => [String(y), ...IMK.map((k) => int((IM.by[y][k.key] ?? 0) / 1000)), int(IM.total[y] / 1000)])) : "";
+
+// ── 7. who loses ───────────────────────────────────────────────────────────────────────────────────────────────
+const JAVA = ["jakarta", "west_java", "central_java", "yogyakarta", "east_java", "banten"];
+const jv = (id) => (F(id) ? JAVA.reduce((a, k) => a + V(id, k), 0) : null);
+const java23 = jv("bps_java_2023"), java24 = jv("bps_java_2024");
+const rest23 = java23 != null ? V("bps_java_2023", "indonesia") - java23 : null, rest24 = java24 != null ? V("bps_java_2024", "indonesia") - java24 : null;
+const RF = SR.rainfed ?? null;
+const RFY = RF?.share_years?.length === 1 ? RF.share_years[0] : null;
+const rfSorted = RF ? [...RF.provinces].sort((a, b) => a.change - b.change) : [];
+const rfLabel = new Set([...rfSorted.slice(0, 2), ...rfSorted.slice(-2)].map((p) => p.p));
+const rfW = RF ? both((a, o) => scatter({ ...o, H: o.narrow ? 300 : 330, x0: 0, x1: 1, xfmt: (v) => `${f(v * 100, 0)}%`, yfmt: (v) => `${f(v * 100, 0)}%`,
+  xlab: "share of rice land not irrigated", ylab: "January–April 2024 against 2023",
+  pts: RF.provinces.map((p) => ({ x: p.share, y: p.change, cls: "k-1", label: !o.narrow && rfLabel.has(p.p) ? p.p : "",
+    tip: `${p.p}\nNot irrigated: ${f(p.share * 100, 0)}% of rice land (${RFY ?? ""})\nJanuary–April 2024: ${sign(p.change * 100, 1)}% on 2023` })),
+  aria: `${RF.provinces.length} provinces: the share of rice land not irrigated against the change in January–April production from 2023 to 2024; the dots show no downward slope` }), null, {}, {}) : "";
+const rfTable = RF ? table(`Provinces: rice land not irrigated (${RFY ?? ""}) and the January–April change, 2023 to 2024`, ["Province", "Not irrigated", "Change"],
+  [...RF.provinces].sort((a, b) => b.share - a.share).map((p) => [p.p, `${f(p.share * 100, 0)}%`, `${sign(p.change * 100, 1)}%`])) : "";
+const NTP = SR.ntp ?? null;
+const NT = NTP ? NTP.filter((p) => p.ym >= "2022-01") : [];
+const ntpW = NT.length ? both((a, o) => lines({ ...o, H: o.narrow ? 220 : 240, x0: px(NT[0].ym), x1: px(NT[NT.length - 1].ym), yfmt: (v) => f(v, 0), r: o.narrow ? 14 : 24,
+  y0: Math.floor(Math.min(...NT.map((p) => p.v)) / 10) * 10 - 5, y1: Math.ceil(Math.max(...NT.map((p) => p.v)) / 10) * 10,
+  series: [{ cls: "k-3", pts: NT.map((p) => ({ x: px(p.ym), y: p.v })) }], refs: [{ y: 100 }],
+  marks: F("ntp_2024") ? [{ x: px("2024-02"), label: o.narrow ? "Feb 2024" : `February 2024: ${f(V("ntp_2024", "feb"), 2)}` }, { x: px("2024-05"), label: o.narrow ? "" : `May: ${f(V("ntp_2024", "may"), 2)}`, dy: 14 }] : [],
+  xticks: Array.from(new Set(NT.map((p) => Number(p.ym.slice(0, 4))))), xfmt: (v) => String(Math.floor(v)),
+  tips: NT.map((p) => ({ x: px(p.ym), text: `${ym(p.ym)}\n${f(p.v, 2)} (2018 = 100)` })),
+  aria: `Food-crop farmers' terms of trade by month, ${ym(NT[0].ym)} to ${ym(NT[NT.length - 1].ym)}, 2018 = 100` }), null, {}, {}) : "";
+
+// ── 8. satellites ──────────────────────────────────────────────────────────────────────────────────────────────
+const RAD = SR.radar ?? null;
+const found = RAD ? RAD.years.map((y) => y.found_share) : [];
+const radW = RAD ? both((a, o) => hbars(RAD.years.flatMap((y) => [
+  { label: `${y.year}, BPS`, v: y.bps_ha / 1e3, cls: "k-3", lab: `${int(y.bps_ha / 1e3)} thousand ha`, tip: `${y.year}\nBPS: ${int(y.bps_ha)} ha harvested` },
+  { label: `${y.year}, our radar`, v: y.ours_ha / 1e3, cls: "k-1", lab: `${int(y.ours_ha / 1e3)} (${pctOf(y.found_share)})`, tip: `${y.year}\nOur radar: ${int(y.ours_ha)} ha, ${pctOf(y.found_share)} of BPS's` }]),
+  { ...o, lw: o.narrow ? 110 : 140, fmt: (v) => int(v), tickFmt: (v) => int(v), r: o.narrow ? 90 : 160,
+    aria: `Harvested rice area in the ${word(RAD.regencies)} study regencies: our radar found ${pctOf(Math.min(...found))} to ${pctOf(Math.max(...found))} of what BPS counted` }), null, {}, {}) : "";
+const CLOUD = RAD?.cloud;
+const wetM = new Set([12, 1, 2, 3]);
+const cloudW = CLOUD ? both((a, o) => columns(CLOUD.by_month.map((m) => ({ label: MONTHS[m.m - 1].slice(0, 3), v: (m.usable / m.all) * 100, cls: wetM.has(m.m) ? "k-2" : "k-1",
+  tip: `${MONTHS[m.m - 1]} (${CLOUD.years[0]}–${CLOUD.years[CLOUD.years.length - 1]})\nSentinel-2 scenes: ${int(m.all)}\nUsable (under ${CLOUD.cloud_max_pct}% cloud): ${int(m.usable)}, ${f((m.usable / m.all) * 100, 0)}%\nRadar passes: ${int(m.radar)}` })),
+  { ...o, H: o.narrow ? 200 : 210, every: o.narrow ? 2 : 1, yfmt: (v) => `${f(v, 0)}%`, aria: `Share of Sentinel-2 scenes usable each month over the six regencies: ${pctOf(CLOUD.dry_usable)} in June to September, ${pctOf(CLOUD.wet_usable)} in December to March` }), null, {}, {}) : "";
+
+// ── 9. decades ─────────────────────────────────────────────────────────────────────────────────────────────────
+const OJ = SR.onset_java ?? null;
+const ojFirst = OJ?.seasons[0]?.s, ojLast = OJ?.seasons[OJ.seasons.length - 1]?.s;
+const decW = OJ?.trend ? both((a, o) => scatter({ ...o, W: o.narrow ? 360 : 900, H: o.narrow ? 280 : 330, x0: ojFirst - 1, x1: ojLast + 1, xnice: false, xfmt: (v) => String(Math.round(v)), yfmt: (v) => sign(v, 0),
+  xticks: OJ.seasons.map((s) => s.s).filter((y) => y % (o.narrow ? 10 : 5) === 0), ylab: "days later than usual",
+  pts: OJ.seasons.map((s) => ({ x: s.s, y: s.adj, cls: "k-1", tip: `${s.s}/${String(s.s + 1).slice(2)}\nWith El Niño and the Dipole taken out: ${sign(s.adj, 1)} days\nAs measured: ${sign(s.a, 1)} days\nNOAA's relative index, July–September: ${sign(s.roni, 2)} °C\nDipole, September–November: ${sign(s.dmi, 2)} °C` })),
+  line: OJ.trend.map((t) => ({ x: t.s, y: t.v })), lineCls: "k-2",
+  aria: `Java's rains each season from ${ojFirst} to ${ojLast}, with the effects of El Niño and the Indian Ocean Dipole taken out, and the straight line through them, which falls about ${f(Math.abs(E4?.value ?? 0), 1)} days a decade` }), null, {}, {}) : "";
+const decTable = OJ ? table("Java's rains each season, days later than usual", ["Season", "As measured", "El Niño and the Dipole taken out", "Relative index, °C", "Dipole, °C"],
+  OJ.seasons.map((s) => [`${s.s}/${String(s.s + 1).slice(2)}`, sign(s.a, 1), s.adj == null ? "—" : sign(s.adj, 1), sign(s.roni, 2), sign(s.dmi, 2)])) : "";
+const EXP = MT.explanations ?? {};
+
+// ── the checks ─────────────────────────────────────────────────────────────────────────────────────────────────
+const NEWROWS = [
+  { id: "E-1a", c: NEW["E-1a"], text: `Scored on BPS's first release that reports both March and April 2027 as measured, not projected: ${CL.scoreWhen(NEW["E-1a"])}.` },
+  { id: "E-1b", c: NEW["E-1b"], text: `Scored on the first release that reports September 2027 as measured, comparing January–April 2027 with the whole crop year: ${CL.scoreWhen(NEW["E-1b"])}.` },
+  E3 && { id: "E-3_2024", c: E3, text: CL.rainfedProvinces(E3, RFY) },
+  { id: "E-3_2027", c: NEW["E-3_2027"], text: `The same test on January–April 2027 against 2026, from BPS's first provincial release that reports April 2027 as measured: ${CL.scoreWhen(NEW["E-3_2027"])}.` },
+  E4 && { id: "E-4", c: E4, text: CL.decades(E4, ojFirst, ojLast) },
+].filter(Boolean);
+const EARLIER = ["G-K0", "G-K1", "G-K2", "G-K3a", "G-K3b", "G-K4", "G-K5", "G-K6", "G-K7", "G-K8", "G-K9", "G-K10"].filter((id) => E[id]);
+const ear = (id) => CL.earlier(id, E[id], { pct: (v) => pctOf(v), said });
+const WCK = CK.watch;
+
+// every sentence the page builds from its records, so the word list can see the words a reader meets in them
+const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, HERO_DECK, ...KPI.map((k) => k.s), ...(CX.facts ?? []).map((x) => x.claim),
+  ...EARLIER.map(ear), ...NEWROWS.map((r) => r.text), ...Object.values(EXP).flat()];
+const __text = __src.slice(__src.indexOf("\n---", 3));
+const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
+const cites = (ids) => ids.map(F).filter(Boolean);
+---
 <html lang="en" data-case="elnino" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>document.documentElement.classList.add("js");</script>
     <meta property="og:type" content="article" />
-    <meta property="og:description" content="See when your regency's rains are expected, and why the dates are uncertain. The checks behind El Niño and Indonesia's rice, and what the last El Niño's records show and do not show." />
-    <meta name="twitter:description" content="See when your regency's rains are expected, and why the dates are uncertain. The checks behind El Niño and Indonesia's rice, and what the last El Niño's records show and do not show." />
+    <meta property="og:description" content={STANDFIRST} />
+    <meta name="twitter:description" content={STANDFIRST} />
     <meta property="og:site_name" content="openstudy.id" />
     <meta property="og:url" content={`https://openstudy.id${Astro.url.pathname.replace(/\/*$/, "/")}`} />
-    <meta property="og:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:image:width" content="720" />
-    <meta property="og:image:height" content="404" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content="El Niño and Indonesia's rice: the checks and the rain outlook" />
-    <title>El Niño and Indonesia's rice: the checks and the rain outlook</title>
-    <meta name="description" content="See when your regency's rains are expected, and why the dates are uncertain. The checks behind El Niño and Indonesia's rice, and what the last El Niño's records show and do not show." />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" />
+    <meta property="og:title" content={QUESTION} />
+    <meta name="description" content={STANDFIRST} />
+    <title>{QUESTION}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
-    <header class="bar">
+
+    <header class="stamp-bar">
       <a class="home" href="/" aria-label="openstudy.id, home"><svg class="mark" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true" focusable="false"><defs><filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.9"/></filter></defs><g filter="url(#hglow)" opacity="0.85"><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="4.6" stroke-linejoin="miter" stroke-linecap="butt"/></g><path d="M11.6 9.6L6.2 12.7L6.2 19.3L11.6 22.4L20.4 9.6L25.8 12.7L25.8 19.3L20.4 22.4" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linejoin="miter" stroke-miterlimit="9" stroke-linecap="butt"/></svg><span class="words">openstudy<span class="tld">.id</span></span></a>
-      <span class="stamp dim">EL NIÑO AND RICE · OUTLOOK ISSUED <span class="nb">{day(wib(O.issued), { short: true, year: true }).toUpperCase()}</span></span>
+      <span class="stamp">EL NIÑO AND RICE</span>
+      <span class="stamp dim">THE {OR.season} SEASON<span class="hash"> · DATA TO {ym(MT.window.to).toUpperCase()}</span></span>
     </header>
 
-    <main id="content">
-      <section class="hero wrap">
-        <p class="eyebrow">Java and Bali · the {O.season} rainy season · dashboard</p>
-        <h1>El Niño and Indonesia's rice: the checks and the rain outlook</h1>
-        <p class="lede">
-          This dashboard shows when this season's rains may start in each Java regency and what El Niño did
-          to past rains and harvests, but it does not forecast the harvest. It matters because farmers wait
-          for the rain to plant rice, and this season the typical regency's rains may start about
-          <b>{Math.round(O.median_days_later)} days</b> late, later than in any season on record. Below: how
-          each check turned out, a map of the rain outlook issued on {day(wib(O.issued), { year: true })}, the
-          start of the rains each season since {first}, and the national harvest.
-        </p>
-        <HeroPacific idp="dash-hero" />
-        <div class="tiles">
-          <div class="tile">
-            <span class="tl">July–September Niño 3.4, this season (estimate)</span>
-            <span class="tv">{fix(NB.psl.estimate, 2)} °C</span>
-            <span class="ts">the highest for those months since {first} in this index (previous high {fix(NB.psl.record_max.value, 2)}, {lab(NB.psl.record_max.season)}); {fix(NB.cpc_v6.estimate, 2)} on CPC's ERSST v6 ONI and {fix(NB.roni.estimate, 2)} on RONI; BMKG's July–September index: {fix(BM.enso_index_jas, 2)}</span>
-          </div>
-          <div class="tile">
-            <span class="tl">Rain-onset outlook, median regency (beyond the record)</span>
-            <span class="tv">+{Math.round(O.median_days_later)} days</span>
-            <span class="ts">a straight line extended past every season since {first}; later than any season on record; typical {rangePct}% range {Math.round(BY.range_days.median)} days wide; not BMKG's forecast</span>
-          </div>
-          <div class="tile">
-            <span class="tl">Regencies whose rains have begun</span>
-            <span class="tv">{O.begun} of {O.regencies}</span>
-            <span class="ts">on the record to {day(O.rain_through)}; from {day(prelimFrom)} preliminary</span>
-          </div>
-          <div class="tile">
-            <span class="tl">Pre-registered checks</span>
-            <span class="tv">{CN.pass} of {C.total} passed</span>
-            <span class="ts">{CN.fail} failed · {CN.pending} pending · {CN.disclosed} inconclusive</span>
-          </div>
-        </div>
-        <p class="official">BMKG's official outlook ({day(BM.date, { year: true })}) expects the rains over most of Java in {BM.most_of_java_month.split(" ")[0]}. The ranges here are a research test, to be scored against the record, not a replacement for it.</p>
-        <div class="reading">
-          <p><b>What the evidence shows.</b> A warmer Pacific in July–September is followed by later rains
-          on Java, season after season and regency by regency. In {EVENT} the typical regency's main
-          harvest came about a week later than normal, in {g2.later_count} of {g2.regencies} regencies, but
-          by less than the check's mark and no more where the rains were later. Within that year, regencies
-          whose rains came later than the rest of Java did not harvest a smaller area: that rules out a
-          within-year loss of {th("G-K3a").min_effect_pct_per_10d}% or more per ten days late.</p>
-          <p><b>What it does not show.</b> That El Niño leaves the harvest alone. The regency test compares
-          regencies within a year, so a Java-wide fall is outside what it can see: West and East Java
-          harvested {fix(evArea, 2)} Mha in {EVENT} against {fix(Math.min(...otherArea), 2)}–{fix(Math.max(...otherArea), 2)} Mha
-          in the other crop years. The regency record is monthly, holds one strong El Niño and counts area,
-          not tonnes.</p>
-        </div>
+    <main id="content" class="anim">
+      <section class="hero">
+        <p class="eyebrow">Indonesia's rice · the {OR.season} season</p>
+        <h1>{QUESTION}</h1>
+        <p class="standfirst">{STANDFIRST}</p>
+        <p class="asof">{ASOF}</p>
+        <dl class="glance">
+          <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
+          <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
+          <div><dt>What you can do here</dt><dd>{GL_USE} Words you may not know are explained in the
+            {" "}<a href="#glossary">word list</a> at the end of the page.
+            <span class="gl-acts">
+              <a class="go" href="#find">Find your regency <span aria-hidden="true">&darr;</span></a>
+              <a href="#watch">The daily watch</a>
+              <a href="#harvest">Less, or later?</a>
+            </span></dd></div>
+        </dl>
       </section>
 
-      <section class="wrap" id="checks">
-        <h2>The checks at a glance</h2>
-        <p class="sub">Written down and committed before any result was seen (commit {S.preregistration.commit},
-        {day(S.preregistration.when.slice(0, 10), { year: true })}); G-K10 was added on
-        {day(G10.added.slice(0, 10), { year: true })}, before any onset. A failed check is shown as failed.
-        Each check's full rule, as committed, is quoted on the <a href={`${CASE_BASE}/article/#checks`}>technical page</a>.
-        Every result carries fingerprint <code>{S.freeze.short}</code> of the code and data it was computed
-        from.</p>
-        <ul class="checks">
-          {C.gates.map((g: any) => (
-            <li class={`chk ${STATUS[g.status].cls}`}>
-              <div class="chk-top">
-                <span class="chk-id">{g.id}</span>
-                <span class="chk-name">{g.name}</span>
-                <span class={`badge ${STATUS[g.status].cls}`}><span aria-hidden="true">{STATUS[g.status].glyph}</span> {STATUS[g.status].word}</span>
-              </div>
-              <p>{RESULT[g.id]}</p>
-              <span class="chk-kind">{g.kind === "preregistration" ? "about an outcome that does not exist yet" : "about past events"}</span>
-            </li>
-          ))}
+      <WaitingHero M={M} R={RG} today={TODAY} title={HERO_TITLE} deck={HERO_DECK} credit={HERO_CREDIT} normalYears={NORMAL}>
+        {F("bmkg_begun") && <p class="wt-credit wt-bmkg">BMKG's own report: {F("bmkg_begun").claim.charAt(0).toLowerCase() + F("bmkg_begun").claim.slice(1)} Sumber: BMKG, <a href={F("bmkg_begun").url}>{said(F("bmkg_begun").source_date)}</a>.</p>}
+      </WaitingHero>
+
+      <div class="kpis" role="list" aria-label="The findings in figures">
+        {KPI.map((k) => <a class="kpi" role="listitem" href={k.href}><em>{k.e}</em><b>{k.b}</b><span>{k.s}</span></a>)}
+      </div>
+
+      <nav class="secnav" aria-label="Sections of this page">
+        <div class="secnav-in">{SECTIONS.map(([id, label]) => <a href={`#${id}`} data-sec={id}>{label}</a>)}</div>
+      </nav>
+
+      <article class="col">
+        <!-- ── 1 ──────────────────────────────────────────────────────────────────────────────── -->
+        <h2 id="strength"><span class="chn">1</span>How strong is this El Niño?</h2>
+        <p>El Niño is a warming of the sea surface in the central Pacific that comes back every few years and moves rain away from
+          Indonesia. It is measured in one box of the Pacific called Niño 3.4, and since this year there are two ways of reading it.</p>
+        {cites(["noaa_relative", "noaa_relative_why"]).length > 0 && <ul class="facts">{cites(["noaa_relative", "noaa_relative_why"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>}
+        {F("roni_jas") && <p><b>On NOAA's official relative index</b>, July–September 2026 stood at {sign(V("roni_jas", "jas_2026"), 2)} °C: behind 1997
+          ({sign(V("roni_jas", "jas_1997"), 2)}), ahead of 2015 ({sign(V("roni_jas", "jas_2015"), 2)}) and 2023 ({sign(V("roni_jas", "jas_2023"), 2)}) at the same point of the
+          season.{rank && ` Of every July–September since ${ES.relative_jas_first}, only ${join(ES.relative_jas_above_2026.map(String))} stood higher.`}
+          {F("roni_estimate") && <>{" "}{F("roni_estimate").claim}</>}{" "}<a class="cite" href={F("roni_jas").url} title={F("roni_jas").source}>NOAA</a></p>}
+        {F("noaa_historic") && <p>{F("noaa_historic").claim} {F("noaa_status")?.claim}{" "}<a class="cite" href={F("noaa_historic").url} title={F("noaa_historic").source}>NOAA, {said(F("noaa_historic").source_date)}</a>
+          {F("bom_peak") && <>{" "}{F("bom_peak").claim}{" "}<a class="cite" href={F("bom_peak").url} title={F("bom_peak").source}>BoM, {said(F("bom_peak").source_date)}</a></>}</p>}
+        {EW && F("weekly_oct") && <p><b>On the traditional weekly index</b>, which still carries the warming of the whole tropics, the Pacific read
+          {" "}{sign(EW.latest.v, 1)} °C in the week centred on {dm(EW.latest.d)}{EW.record && `, the highest on that index since its weekly record began in ${EW.first.slice(0, 4)}; the highest before this year was ${sign(EW.previous_max.v, 1)} °C, in ${ym(EW.previous_max.d)}`}.
+          {" "}<a class="cite" href={F("weekly_oct").url} title={F("weekly_oct").source}>NOAA</a></p>}
+        {ES && <figure class="pfig viz wide">
+          <figcaption><span class="ptitle">This season against 1997, 2015 and 2023, on both indices</span>
+            <span class="pdeck">Three-month averages of the Niño 3.4 box, °C above normal, from May–July to January–March. Left: NOAA's official relative index,
+              which takes out the warming of the whole tropics. Right: the traditional index, which does not. 2026 so far.</span></figcaption>
+          <ul class="legend" aria-label="Key">{ES.years.map((y) => <li><i class={`k-ln ${YCLS[y]}`}></i>{y === 2026 ? "2026" : `${y}/${String(y + 1).slice(2)}`}</li>)}</ul>
+          <div class="pair">
+            <div><p class="pk-k">Official relative index</p><div class="chartbox"><Fragment set:html={ensoRelW} /></div></div>
+            {ensoTraW && <div><p class="pk-k">Traditional index</p><div class="chartbox"><Fragment set:html={ensoTraW} /></div></div>}
+          </div>
+          <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={ensoTable} /></div></details>
+          <p class="psrc">Source: NOAA Climate Prediction Center, RONI and ONI (ERSST v6, 1991–2020 base); the latest values are estimates.</p>
+        </figure>}
+        <div class="breakout"><HeroPacific idp="hero-pacific" noCase /></div>
+        <p class="small">The picture above is the Pacific week by week on the traditional measure: sea temperature against its own normal, from satellite and ship readings.</p>
+        <h3>The Indian Ocean Dipole</h3>
+        {F("iod_drier") && <p>{F("iod_drier").claim} {F("iod_trigger")?.claim}{" "}<a class="cite" href={F("iod_drier").url} title={F("iod_drier").source}>NOAA Climate.gov</a></p>}
+        {F("iod_bom") && <p>{F("iod_bom").claim} {F("iod_bom_expect")?.claim}{" "}<a class="cite" href={F("iod_bom").url} title={F("iod_bom").source}>BoM, {said(F("iod_bom").source_date)}</a></p>}
+        {IOD && <figure class="pfig viz">
+          <figcaption><span class="ptitle">The Dipole turned positive over the dry season</span>
+            <span class="pdeck">NOAA's weekly Dipole index, °C, to {said(IOD.latest.d)}: the western Indian Ocean's sea temperature against the eastern one's. Above zero,
+              the sea off Sumatra and Java is cooler than usual. Australia's Bureau uses a different analysis, so its values differ a little.</span></figcaption>
+          <div class="chartbox"><Fragment set:html={iodW} /></div>
+          <p class="psrc">Source: NOAA, State of the Ocean Climate, Dipole Mode Index (weekly).</p>
+        </figure>}
+
+        <!-- ── 2 ──────────────────────────────────────────────────────────────────────────────── -->
+        <h2 id="mechanism"><span class="chn">2</span>How does it reach the rice fields?</h2>
+        {F("walker_rising") && <p>{F("walker_rising").claim}{" "}<a class="cite" href={F("walker_rising").url} title={F("walker_rising").source}>{F("walker_rising").short}</a>
+          {F("walker_loop") && <>{" "}{F("walker_loop").claim}{" "}<a class="cite" href={F("walker_loop").url} title={F("walker_loop").source}>{F("walker_loop").short}</a></>} In an El Niño year the warm water and the rising air move east, and Indonesia turns drier.</p>}
+        <ElNinoExplainer idp="ens" />
+        <p>For rice, what matters is when the rains start: planting waits for them, and the main harvest waits for the planting.</p>
+        <ul class="facts">
+          {cites(["naylor_delay", "naylor_onset_season", "naylor_planting", "naylor_rain_planting", "naylor_not_made_up"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}
         </ul>
-        <p class="note">G-K1's first run returned no correlation at all, because of a bug in how two
-        series were lined up; it was fixed and re-run with the thresholds, definitions and inputs
-        unchanged.</p>
-      </section>
+        <p>Where it bites, in the published records of rain gauges:</p>
+        <ul class="facts">{cites(["hamada_stations", "knmi_priangan"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+        <h3 id="record">Our own record</h3>
+        <p>We dated the start of the rains in each Java regency for every season since {MX.seasons[0].s}, from rain measured by satellite and BMKG's rule.
+          On Java, each degree of July–September warmth on NOAA PSL's traditional index has meant the rains arriving about {f(MX.slope, 0)} days later.</p>
+        <p>We set that down as a check before running it. Its measure, a rank correlation, says how closely one ranking follows another: 0 if not at all,
+          1 if exactly.</p>
+        <p class="result agree"><b>{CL.NAME["G-K1"]}.</b> {ear("G-K1")}</p>
+        <figure class="pfig viz">
+          <figcaption><span class="ptitle">The warmer the Pacific, the later Java's rains</span>
+            <span class="pdeck">One dot per season, {MX.seasons[0].s}/{String(MX.seasons[0].s + 1).slice(2)} to {MX.seasons[NSEAS - 1].s}/{String(MX.seasons[NSEAS - 1].s + 1).slice(2)}: across, July–September Niño 3.4 on NOAA PSL's traditional index;
+              up, how many days later than usual Java's rains began (the regencies' average, weighted by their rice land, with the slow drift over the decades taken out).
+              The five warmest seasons are named.</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-pt k-1"></i>a season</li><li><i class="k-dash"></i>the straight line through them</li></ul>
+          <div class="chartbox"><Fragment set:html={mechW} /></div>
+          <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={mechTable} /></div></details>
+          <p class="psrc">Sources: CHIRPS (UC Santa Barbara Climate Hazards Center); NOAA PSL; rice land from NESEA-Rice10. Our arithmetic.</p>
+        </figure>
+        <h3>The words BMKG uses</h3>
+        {cites(["bmkg_onset_rule", "bmkg_zom", "bmkg_699"]).length > 0 && <ul class="facts">{cites(["bmkg_onset_rule", "bmkg_zom", "bmkg_699"]).map((x) => <li>{x.claim} <span class="cite">Sumber: BMKG{x.short === "BMKG" ? ", " : `, via ${x.short}, `}<a href={x.url} title={x.source}>{x.short === "BMKG" ? said(x.source_date).replace(/^\d+ /, "") : said(x.source_date)}</a></span><span class="q" lang="id">“{x.quotes.join(" … ")}”</span></li>)}</ul>}
 
-      <section class="wrap" id="rain">
-        <h2>Waiting for the rain</h2>
-        <p class="sub">The outlook was issued on {day(wib(O.issued), { year: true })}, before any
-        regency's rains had begun, and check G-K10, registered the same day, says how it will be scored.
-        Each regency's range comes from its own line on Niño 3.4 over {lab(first)} to {lab(last)}, with the
-        line's own uncertainty, its past errors, the uncertainty in this season's Niño 3.4, and the spread
-        between three versions of the index.</p>
-        <p class="official">BMKG's official outlook ({day(BM.date, { year: true })}) expects the rains over most of Java in {BM.most_of_java_month.split(" ")[0]}, and over parts of Java in {BM.parts_of_java_month.split(" ")[0]}. The ranges here are a research test, to be scored against the record, not a replacement for it.</p>
-        <div class="callout warn">
-          <p><b>This season is outside the record, and so are the dates.</b> July–September Niño 3.4 is
-          estimated at {fix(NB.psl.estimate, 2)} °C ({NB.psl.weeks} weekly readings to {day(NB.psl.through)}), the
-          highest since {first} in this index (previous high {fix(NB.psl.record_max.value, 2)}, {lab(NB.psl.record_max.season)}).
-          No season in {first}–{last} had a median regency this late: the latest, {lab(BY.record_median_regency.season)}, was
-          +{fix(BY.record_median_regency.days, 1)} days. In {BY.later_than_own_latest} of {O.regencies} regencies the central
-          estimate is later than any start on record there, and {BY.central_jan_feb} of {O.regencies} central estimates fall
-          in January or February {Jan}. In {lab(NB.psl.record_max.season)}, a line fitted without that season put the median
-          regency {fix(near.median_pred_minus_actual_days, 1)} days too late, and {pct(near.share_earlier_than_line)} of
-          regencies started earlier than the line said.</p>
-        </div>
-        <div><RainMap M={M} O={O} idp="dash-map" csv={`${CASE_BASE}/data/outlook_2026_27.csv`} mark={S.thresholds.min_city_paddy_ha} since={first} /></div>
-        <div class="v-dk chart-only"><WaitingCurve M={M} O={O} idp="dash-wait" W={960} /></div>
-        <div class="v-ph"><WaitingCurve M={M} O={O} idp="dash-wait-ph" W={360} H={260} /></div>
-        <details class="tablebox">
-          <summary>Every regency's range, as a table</summary>
-          <div class="tw">
-            <table>
-              <caption>The {O.season} onset outlook, issued {day(wib(O.issued), { year: true })}, sorted by central estimate; {O.range_label}; beyond the record; not BMKG's forecast</caption>
-              <thead><tr><th scope="col">Regency</th><th scope="col">Province</th><th scope="col">Normal start</th><th scope="col">Central estimate</th><th scope="col">{rangePct}% range</th><th scope="col">Days later</th><th scope="col">Rain since 1 August, mm (normal)</th></tr></thead>
-              <tbody>
-                {outRows.map((r: any) => (
-                  <tr><th scope="row">{r.n}</th><td>{r.p}</td><td>{day(r.o.normal, { short: true })}</td><td>{day(r.o.central, { short: true })}</td><td>{day(r.o.lo, { short: true })} – {hiText(r)}</td><td class="num">{Math.round(r.o.later)}</td><td class="num">{r.rain ? `${Math.round(r.rain.mm)} (${Math.round(r.rain.normal_mm)})` : ""}</td></tr>
-                ))}
-              </tbody>
-            </table>
+        <!-- ── 3 ──────────────────────────────────────────────────────────────────────────────── -->
+        <span id="national"></span><h2 id="harvest"><span class="chn">3</span>Less rice, or later rice?</h2>
+        <p>The last two late seasons left the same mark. In {F24.season + 1}, after the late rains of {F24.season}, January–April production fell
+          {" "}{f(Math.abs(F24.jan_apr_change) * 100, 2)}%, but the whole year only {f(Math.abs(F24.whole_year_change) * 100, 2)}%: May to December made up
+          {" "}{aboutFrac(F24.recovered_share)} of the gap. In {F20.season + 1}, after the late rains of {F20.season}, January–April fell {f(Math.abs(F20.jan_apr_change) * 100, 1)}% and the
+          year {Math.abs(F20.whole_year_change) < 0.005 ? `was flat (${sign(F20.whole_year_change * 100, 2)}%)` : `${sign(F20.whole_year_change * 100, 1)}%`}.</p>
+        {marApr.length > 0 && <p>The harvest's peak moved. In {join(aprBig.map((x) => String(x.y)))} April out-harvested March, by {join(aprBig.map((x) => `${f(x.r * 100, 0)}%`))}.
+          {level.length > 0 && ` In ${join(level.map((x) => String(x.y)))} the two months were level, within ${f(Math.max(...level.map((x) => Math.abs(x.r))) * 100, 1)}% of each other.`}
+          {" "}In {join(marBig.map((x) => String(x.y)))}, March was the larger.</p>}
+        {yld23 && yld24 && <p>The loss was in the area harvested, not in the yield: BPS counted {f(V("bps_yield_2023", "yield"), 2)} quintals a hectare in 2023 (a quintal is a hundred kilograms) and
+          {" "}{f(V("bps_yield_2024", "yield"), 2)} in 2024, while the area harvested fell from {f(V("bps_yield_2023", "area_ha") / 1e6, 2)} to {f(V("bps_yield_2024", "area_ha") / 1e6, 2)} million hectares.
+          {" "}<a class="cite" href={yld24.url} title={yld24.source}>BPS</a></p>}
+        {HM && <figure class="pfig viz wide">
+          <figcaption><span class="ptitle">After a late season, the harvest's peak slides from March to April</span>
+            <span class="pdeck">BPS's national rice production each month, one line per year. 2020 and 2024 followed late rains; 2026 is solid where measured and dashed where BPS
+              projects (September to November).</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-ln k-2"></i>2020</li><li><i class="k-ln k-4"></i>2024</li><li><i class="k-ln k-1"></i>2026</li><li><i class="k-ln k-mute"></i>other years</li></ul>
+          <div class="chartbox"><Fragment set:html={harvW} /></div>
+          <div class="peakstrip" aria-label="Each year's months shaded by production, the largest month outlined">
+            <span></span><div class="mh">{MONTHS.map((m) => <span>{m[0]}</span>)}</div>
+            {hYears.map((y) => {
+              const ms = Array.from({ length: 12 }, (_, i) => hBy[`${y}-${String(i + 1).padStart(2, "0")}`]);
+              const pk = ms.reduce((b, p, i) => (p && (b < 0 || p.t > ms[b].t) ? i : b), -1);
+              return <><span class="yr">{y}</span><div class="ms">{ms.map((p, i) => <span class={`${i === pk ? "pk" : ""} ${p?.potential ? "pot" : ""}`} style={`--v:${p ? (0.12 + 0.88 * p.t / hMax).toFixed(3) : 0}`} title={p ? `${MONTHS[i]} ${y}: ${f(p.t / 1e6, 2)} Mt${p.potential ? " (projection)" : ""}` : ""}></span>)}</div></>;
+            })}
           </div>
+          <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={harvTable} /></div></details>
+          <p class="psrc">Source: BPS, national rice production by month (tonnes of dry unhusked grain); * BPS's projection. The brighter a cell, the larger the month; the outlined cell is the year's largest; hatched cells are projections.</p>
+        </figure>}
+        {ja26 && ja25 && <p>This year so far: January–August 2026 was level with 2025 ({sign((ja26 / ja25 - 1) * 100, 2)}%).{sepNov26 && sepNov25 && <> BPS's projection for
+          September–November, published on {said(F("bps_potential_2026").source_date)}, is {f(Math.abs(sepNov26 / sepNov25 - 1) * 100, 0)}% {sepNov26 < sepNov25 ? "below" : "above"} the same months of 2025. <a class="cite" href={F("bps_potential_2026").url} title={F("bps_potential_2026").source}>BPS</a></>}</p>}
+        <h3>2027: scenarios, not a prediction</h3>
+        <p>Our harvest forecast failed its own test, so the page shows what the last two late seasons would mean if 2027 repeated them. This is arithmetic,
+          not a forecast: it shows a size, not a likelihood.</p>
+        <p class="result differ"><b>{CL.NAME["G-K4"]}: failed.</b> {ear("G-K4")}</p>
+        <div class="scen">
+          {SC.rows.map((r) => <div><b>{f(r.jan_apr_t / 1e6, 1)} Mt</b><span>January–April 2027 if it falls as January–April {r.like} did ({sign(r.jan_apr_change * 100, 1)}%)</span></div>)}
+          <div><b>{f(SC.from_t / 1e6, 1)} Mt</b><span>January–April {SC.from_year}, for comparison. Mt: million tonnes of grain.</span></div>
+        </div>
+        <p>Two checks were written down before the season, to tell which way 2027 goes. Each is scored on BPS's first release that reports the months it needs as
+          measured rather than projected, because BPS revises its figures later.</p>
+        <div class="ccards">
+          {["E-1a", "E-1b"].map((id) => (
+            <div class="ccard unsure">
+              <span class="pill pending"><span class="ic" aria-hidden="true">…</span>Waiting for data</span>
+              <h4>{CL.NAME[id]}</h4>
+              <p>{id === "E-1a" ? "If April 2027's harvest is larger than March's, the peak moved, as after the late seasons of 2020 and 2024." : "Later, not much less: January–April falls, but the whole crop year falls by less than half as much."}</p>
+              <p class="when">{cap(CL.scoreWhen(NEW[id]))}</p>
+              {(EXP[id] ?? []).length > 0 && <><p class="ch">What could mislead</p><ul>{EXP[id].map((t) => <li>{t}</li>)}</ul></>}
+            </div>
+          ))}
+        </div>
+        {F("fao_1998") && <p>A late season can also mean less rice.{ES?.relative_jas_above_2026?.includes(1997) && " The 1997/98 El Niño, the only one to stand higher than this one at this point of the season on NOAA's official index, did."} {F("fao_1998").claim}{" "}<a class="cite" href={F("fao_1998").url} title={F("fao_1998").source}>FAO/WFP, 1998</a>
+          {F("bps_ksa") && <> Its figures are not comparable with today's: {F("bps_ksa").claim.charAt(0).toLowerCase() + F("bps_ksa").claim.slice(1)}{" "}<a class="cite" href={F("bps_ksa").url} title={F("bps_ksa").source}>BPS</a></>}</p>}
+
+        <!-- ── 4 ──────────────────────────────────────────────────────────────────────────────── -->
+        <span id="rain"></span><h2 id="rains"><span class="chn">4</span>When will the rains reach my regency?</h2>
+        {F("bmkg_late") && <div class="said">
+          <p>BMKG, Indonesia's weather agency, expects a late start across most of the country. {F("bmkg_late").claim}{F("bmkg_699") && ` Indonesia has ${int(V("bmkg_699", "zones"))} such zones.`}
+            {F("bmkg_when") && <>{" "}{F("bmkg_when").claim}</>}{F("bmkg_shorter") && <>{" "}{F("bmkg_shorter").claim}</>}</p>
+          <span class="q" lang="id">“{F("bmkg_late").quotes[0]}”</span>
+          <span class="who">Sumber: BMKG, <a href={F("bmkg_late").url}>{said(F("bmkg_late").source_date)}</a>{F("bmkg_when") && <> and <a href={F("bmkg_when").url}>{said(F("bmkg_when").source_date)}</a></>}</span>
+        </div>}
+        {F("bmkg_begun") && <div class="said">
+          <p>{F("bmkg_begun").claim}</p>
+          <span class="q" lang="id">“{F("bmkg_begun").quotes.join(" … ")}”</span>
+          <span class="who">Sumber: BMKG, <a href={F("bmkg_begun").url}>{said(F("bmkg_begun").source_date)}</a></span>
+        </div>}
+        <p>BMKG's zones are not regencies, and we found no public record of when each zone's rains began in past seasons, so our outlook cannot be set against BMKG's
+          zone by zone. Our outlook, issued on {said(OR.issued)} before any regency's rains had begun, puts the median Java regency's rains
+          {" "}{int(Math.round(O.median_days_later))} days later than usual{recMed && `, later than the median regency in any season on record (the latest was ${recMed.season}/${String(recMed.season + 1).slice(2)}, at ${int(Math.round(recMed.days))} days)`}.
+          It extends a straight line past every season since {MX.seasons[0].s}, so it is a research test, not a forecast, and not BMKG's.</p>
+        <p class="result unsure"><b>{CL.NAME["G-K10"]}.</b> {ear("G-K10")}</p>
+        <h3 id="find">Find your regency</h3>
+        <p>Choose a regency on the map or in the list: when its rains usually start and when our outlook expects them, whether they have begun, how much of its rice
+          land waits for the rain, and what the last El Niño did to it.</p>
+        <RainMap M={M} R={RG} idp="finder" csv={`${CASE_BASE}/data/outlook_2026_27.csv`} mark={S.thresholds.min_city_paddy_ha} since={MX.seasons[0].s}
+          watchAsOf={W?.as_of ?? null} normalYears={NORMAL} />
+        <div class="breakout"><div class="v-dk chart-only"><WaitingCurve M={M} O={O} idp="wait" W={960} /></div>
+          <div class="v-ph"><WaitingCurve M={M} O={O} idp="wait-ph" W={360} H={260} /></div></div>
+        {W && <div class="watch" id="watch">
+          <h3>The daily watch</h3>
+          <p class="asof-w">As of {said(W.as_of)}</p>
+          <p>Each day the watch reads the newest rain from space for every Java regency and city and applies BMKG's rule. The first time a regency's rains are
+            called, the call is logged with its date and never changed; once the final rain data arrive, each call is scored.</p>
+          <p class="result unsure">{CL.watchLine(W, said)}</p>
+          <div class="wnums">
+            <div><b>{int(W.n_calls)}</b><span>calls logged</span></div>
+            <div><b>{int(W.units)}</b><span>regencies and cities watched</span></div>
+            <div><b>{dm(W.normal)}</b><span>when Java's rains usually start, for the watched area as a whole</span></div>
+          </div>
+          {W.calls.length > 0 && <div class="tw"><Fragment set:html={table("The latest calls", ["Regency", "Province", "Rains began", "Called on"], W.calls.slice(0, 20).map((c) => [c.regency, c.province, said(c.onset), said(c.called)]))} /></div>}
+          {WCK && <p class="small">The calls are scored as the watch's own check: they hold up if at least {pctOf(WCK.agree_share)} of the called regencies are within
+            {" "}{int(WCK.within_days)} days of the date on final data. It is scored once {int(WCK.min_regencies)} regencies can be, by {WCK.deadline} at the latest.</p>}
+        </div>}
+
+        <!-- ── 5 ──────────────────────────────────────────────────────────────────────────────── -->
+        <h2 id="prices"><span class="chn">5</span>Will rice cost more, and how much of that comes from abroad?</h2>
+        <p>We tried to split Indonesia's price rises into a part from abroad and a part from home. It did not work, so this page does not attempt it.</p>
+        <p class="result differ"><b>{CL.NAME["G-K5"]}: failed.</b> {ear("G-K5")}</p>
+        <p>Instead, three things side by side: the world price converted to rupiah, Indonesia's own prices, and the dated policy steps that set limits on them.</p>
+        {LB && <p>In {ym(LB.ym)} world rice, converted to rupiah, cost Rp{int(LB.world)} a kilogram before shipping and duty, against Rp{int(LB.wholesale)} for wholesale rice
+          at home: {fracSaid(LB.ratio)} as much.{WY && ` In dollars, the world price was ${f(Math.abs(WY.change) * 100, 0)}% ${WY.change >= 0 ? "higher" : "lower"} than a year earlier.`}</p>}
+        {F("mill_prices") && <p>{F("mill_prices").claim}{" "}<a class="cite" href={F("mill_prices").url} title={F("mill_prices").source}>BPS, {said(F("mill_prices").source_date)}</a></p>}
+        {PP.length > 0 && <figure class="pfig viz wide">
+          <figcaption><span class="ptitle">The world price sits far below Indonesia's</span>
+            <span class="pdeck">Rupiah a kilogram, monthly, from January 2021 (BPS's wholesale series changes there). The world price is Thai white rice with 5% broken grains,
+              converted at the month's average exchange rate, before shipping and duty. Numbered lines mark the policy steps listed below.</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-ln k-1"></i>world price, in rupiah</li><li><i class="k-ln k-3"></i>wholesale</li><li><i class="k-ln k-4"></i>at the mill, medium</li><li><i class="k-ln k-5"></i>at the mill, premium</li></ul>
+          <div class="chartbox"><Fragment set:html={priceW} /></div>
+          {POLS.length > 0 && <ol class="steps">{POLS.map((s) => <li><b>{said(s.d)}.</b> {s.label}{s.url && <> <a class="cite" href={s.url}>source</a></>}</li>)}</ol>}
+          <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={priceTable} /></div></details>
+          <p class="psrc">Sources: World Bank, Commodity Price Data (CC BY 4.0); ECB reference rates; BPS, wholesale and mill-gate rice prices (the mill-gate quality classes change in 2024
+            and the survey in 2026); the regulations and reports linked above. Retail prices are not shown.</p>
+        </figure>}
+        {F("india_ban") && <p>Prices abroad have their own policy steps. {F("india_ban").claim}{" "}<a class="cite" href={F("india_ban").url} title={F("india_ban").source}>Deccan Herald</a></p>}
+
+        <!-- ── 6 ──────────────────────────────────────────────────────────────────────────────── -->
+        <h2 id="buffers"><span class="chn">6</span>Do pumps, reserves and imports soften the blow?</h2>
+        <h3>Reserves</h3>
+        <ul class="facts">{cites(["reserve_2026", "bulog_2023", "bulog_peak", "bulog_oct7", "stock_to_may"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>
+        {RS.length > 0 && <figure class="pfig viz">
+          <figcaption><span class="ptitle">Far more rice in store than in 2023, counted different ways</span>
+            <span class="pdeck">Rice stocks as officials or analysts stated them, million tonnes. They do not all count the same thing, so each dot says who held what.</span></figcaption>
+          <ul class="legend" aria-label="Key">{["k-1", "k-2", "k-4"].filter((k) => RS.some((r) => resKind(r) === k)).map((k) => <li><i class={`k-pt ${k}`}></i>{resName[k]}</li>)}</ul>
+          <div class="chartbox"><Fragment set:html={resW} /></div>
+          <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={resTable} /></div></details>
+          <p class="psrc">Sources: statements by Bulog, the agriculture minister and the National Food Agency, and Indef's monitoring, as reported; no official series exists.</p>
+        </figure>}
+        {F("reserve_risk") && <p>{F("reserve_risk").claim}{" "}<a class="cite" href={F("reserve_risk").url} title={F("reserve_risk").source}>Kompas.com</a></p>}
+        <h3>Imports</h3>
+        <ul class="facts">{cites(["imports_2024", "no_imports_2026"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>
+        {IM && <figure class="pfig viz">
+          <figcaption><span class="ptitle">Imports jumped in the last El Niño, then almost stopped</span>
+            <span class="pdeck">Rice imports by origin, million tonnes (net weight), the five largest suppliers.</span></figcaption>
+          <ul class="legend" aria-label="Key">{IMK.map((k) => <li><i class={`k-sw ${k.cls}`}></i>{k.name}</li>)}<li><i class="k-dot"></i>all origins</li></ul>
+          <div class="chartbox"><Fragment set:html={imW} /></div>
+          <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={imTable} /></div></details>
+          <p class="psrc">Source: BPS, rice imports by main country of origin.</p>
+        </figure>}
+        <h3>Self-sufficiency: two readings</h3>
+        <div class="debate">
+          <div><h4>The government</h4><ul>{cites(["selfsuff_declared", "selfsuff_tests"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a><span class="q" lang="id">“{x.quotes.join(" … ")}”</span></li>)}</ul></div>
+          <div><h4>Critics</h4><ul>{cites(["selfsuff_critic_imports", "selfsuff_critic_opinion"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a><span class="q" lang="id">“{x.quotes.join(" … ")}”</span></li>)}</ul></div>
+        </div>
+        <h3>Pumps</h3>
+        <ul class="facts">{cites(["pumps_ministry", "pumps_ksp"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>
+        <p>We found no independent evaluation of the pumps.</p>
+        <p class="result unsure"><b>{CL.NAME["G-K8"]}.</b> {ear("G-K8")}</p>
+
+        <!-- ── 7 ──────────────────────────────────────────────────────────────────────────────── -->
+        <h2 id="who"><span class="chn">7</span>Who loses?</h2>
+        {rainfedShare && <p>Rain-fed fields can be planted only once the rain has soaked the soil, so they wait longest in a late season. {F("rainfed_area").claim} That is
+          {" "}{pctOf(rainfedShare)}. <a class="cite" href={F("rainfed_area").url} title={F("rainfed_area").source}>Ministry of Agriculture</a></p>}
+        {java23 && java24 && <p>In 2024 the loss fell on Java: its rice production fell {f(Math.abs(java24 / java23 - 1) * 100, 1)}% while the rest of Indonesia's
+          {" "}{rest24 >= rest23 ? "rose" : "fell"} {f(Math.abs(rest24 / rest23 - 1) * 100, 1)}%. <a class="cite" href={F("bps_java_2024").url} title={F("bps_java_2024").source}>BPS</a></p>}
+        {E3 && <>
+          <p>Did provinces that rely more on rain lose more in January–April 2024? We set this test down before computing it.</p>
+          {(EXP["E-3"] ?? []).length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{EXP["E-3"].map((t) => <li>{t}</li>)}{RFY && <li>Here "not irrigated" counts all rice land outside an irrigation scheme, tidal and swamp rice included; the shares are from {RFY}, the latest year with an irrigation split by province.</li>}</ul></div>}
+          <p class={`result ${CL.outcomePill(E3).cls}`}>{CL.rainfedProvinces(E3, RFY)}</p>
+          {RF && <figure class="pfig viz">
+            <figcaption><span class="ptitle">Provinces that rely more on rain did not lose more in 2024</span>
+              <span class="pdeck">One dot per province: across, the share of its rice land not irrigated ({RFY}); up, how its January–April 2024 production compared with 2023's.</span></figcaption>
+            <div class="chartbox"><Fragment set:html={rfW} /></div>
+            <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={rfTable} /></div></details>
+            <p class="psrc">Sources: Ministry of Agriculture, irrigated and total rice land by province ({RFY}); BPS, January–April production by province. Our arithmetic.</p>
+          </figure>}
+        </>}
+        <h3>Farmers' terms of trade</h3>
+        {F("ntp_2024") && <p>{F("ntp_2024").claim}{hBy["2024-02"] && hBy["2024-04"] && ` In February 2024 BPS counted ${f(hBy["2024-02"].t / 1e6, 2)} million tonnes of grain harvested; in April, ${f(hBy["2024-04"].t / 1e6, 2)}.`} {F("ntp_2026")?.claim}{" "}<a class="cite" href={F("ntp_2024").url} title={F("ntp_2024").source}>BPS</a></p>}
+        {NT.length > 0 && <figure class="pfig viz">
+          <figcaption><span class="ptitle">Farmers' prices peaked before the late harvest came in</span>
+            <span class="pdeck">Food-crop farmers' terms of trade, monthly: the prices they receive against the prices they pay, 2018 = 100.</span></figcaption>
+          <div class="chartbox"><Fragment set:html={ntpW} /></div>
+          <p class="psrc">Source: BPS, farmers' terms of trade for food crops.</p>
+        </figure>}
+        <p>A higher rice price helps a farmer only if there is rice to sell. Many farm households buy more rice than they sell.</p>
+        {F("net_buyers") && <ul class="facts"><li>{F("net_buyers").claim}{" "}<a class="cite" href={F("net_buyers").url} title={F("net_buyers").source}>{F("net_buyers").short}</a></li></ul>}
+        <p class="result differ"><b>{CL.NAME["G-K6"]}: failed.</b> {ear("G-K6")}</p>
+
+        <!-- ── 8 ──────────────────────────────────────────────────────────────────────────────── -->
+        <h2 id="satellites"><span class="chn">8</span>Can satellites watch the crop?</h2>
+        <p>The rain, yes, month by month; the crop, not yet with what we had.</p>
+        {F("imerg_skill") && <ul class="facts"><li>{F("imerg_skill").claim}{" "}<a class="cite" href={F("imerg_skill").url} title={F("imerg_skill").source}>{F("imerg_skill").short}</a></li></ul>}
+        <p>Radar can see rice through cloud, because a flooded field and a growing crop reflect a radar pulse very differently.</p>
+        <ul class="facts">{cites(["riice", "radar_cloud", "ginting_under"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}</a></li>)}</ul>
+        {RAD && <p>Ours did not. Over {word(RAD.regencies)} rice regencies of Java, our radar found only {pctOf(Math.min(...found))} to {pctOf(Math.max(...found))} of the area BPS counted
+          in {RAD.years[0].year}–{RAD.years[RAD.years.length - 1].year}, and passed {RAD.gates_passed === 0 ? "none" : word(RAD.gates_passed)} of its {word(RAD.gates_total)} checks. Three reasons stand out: it worked on
+          {" "}{int(RAD.cell_m)}-metre cells, each holding many small fields planted on different days; after one of the two radar satellites was lost, each place was seen half as often;
+          and it had no ground examples to learn from.</p>}
+        {RAD && <figure class="pfig viz">
+          <figcaption><span class="ptitle">Our radar found {pctOf(Math.min(...found))} to {pctOf(Math.max(...found))} of the rice BPS counted</span>
+            <span class="pdeck">Harvested rice area each year in the {word(RAD.regencies)} study regencies, thousand hectares.</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-sw k-3"></i>BPS</li><li><i class="k-sw k-1"></i>our radar</li></ul>
+          <div class="chartbox"><Fragment set:html={radW} /></div>
+          <p class="psrc">Sources: BPS, harvested area by regency; Copernicus Sentinel-1 radar, terrain-corrected by Catalyst and hosted by Microsoft Planetary Computer (CC BY 4.0). Our arithmetic.</p>
+        </figure>}
+        {CLOUD && <figure class="pfig viz">
+          <figcaption><span class="ptitle">Ordinary satellite pictures lose the rainy season to cloud</span>
+            <span class="pdeck">Share of Sentinel-2 pictures over the same regencies with less than {CLOUD.cloud_max_pct}% cloud, by month, {CLOUD.years[0]}–{CLOUD.years[CLOUD.years.length - 1]}:
+              {" "}{pctOf(CLOUD.wet_usable)} from December to March, when the main crop grows, against {pctOf(CLOUD.dry_usable)} from June to September.</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-sw k-2"></i>December to March</li><li><i class="k-sw k-1"></i>the rest of the year</li></ul>
+          <div class="chartbox"><Fragment set:html={cloudW} /></div>
+          <p class="psrc">Source: Copernicus Sentinel-2, scene counts from the Earth Search catalogue. Our arithmetic.</p>
+        </figure>}
+        <p>What it would take:</p>
+        <ul class="facts">
+          <li>Cells the size of fields, instead of {RAD ? int(RAD.cell_m) : ""}-metre ones, so that one cell is one field planted on one day.</li>
+          {F("thorp_labels") && <li>Examples from the ground. {F("thorp_labels").claim}{" "}<a class="cite" href={F("thorp_labels").url} title={F("thorp_labels").source}>{F("thorp_labels").short}</a></li>}
+          {F("s1b_lost") && F("s1d_tandem") && <li>A denser record. {F("s1b_lost").claim}{" "}<a class="cite" href={F("s1b_lost").url} title={F("s1b_lost").source}>ESA</a>{" "}{F("s1d_tandem").claim}{" "}<a class="cite" href={F("s1d_tandem").url} title={F("s1d_tandem").source}>ESA</a></li>}
+          <li>Several seasons of that record before it is trusted, and the yield still from BPS: a satellite sees area and timing, not tonnes.</li>
+        </ul>
+
+        <!-- ── 9 ──────────────────────────────────────────────────────────────────────────────── -->
+        <h2 id="decades"><span class="chn">9</span>Are Java's rains arriving later over the decades?</h2>
+        <p>Late seasons have bunched in recent years, so it is fair to ask whether Java's rains are drifting later on their own. To see that, El Niño and the Indian
+          Ocean have to be held fixed first. We set the test down before running it.</p>
+        {(EXP["E-4"] ?? []).length > 0 && <div class="why"><p class="why-h">What could mislead</p><ul>{EXP["E-4"].map((t) => <li>{t}</li>)}</ul></div>}
+        {E4 && <p class={`result ${CL.outcomePill(E4).cls}`}>{CL.decades(E4, ojFirst, ojLast)}</p>}
+        {E4 && <p>In plain words: once El Niño and the Indian Ocean are held fixed, Java's rains have come slightly earlier, not later, and the range only just
+          excludes zero.{E4.interval_touches_zero_elsewhere && " Worked out with slightly different conventions, it touches zero."}</p>}
+        {E4 && <ul class="facts">{CL.decadesOthers(E4).map((t) => <li>{t}</li>)}</ul>}
+        {decW && <figure class="pfig viz wide">
+          <figcaption><span class="ptitle">With El Niño and the Indian Ocean taken out, no drift later</span>
+            <span class="pdeck">Each season's start of the rains on Java, days later than usual, after taking out what July–September Niño 3.4 (NOAA's relative index) and the
+              September–November Dipole would predict; the line is the test's trend.</span></figcaption>
+          <ul class="legend" aria-label="Key"><li><i class="k-pt k-1"></i>a season</li><li><i class="k-ln k-2"></i>the trend</li></ul>
+          <div class="chartbox"><Fragment set:html={decW} /></div>
+          <details class="data"><summary>Show the numbers</summary><div class="tw"><Fragment set:html={decTable} /></div></details>
+          <p class="psrc">Sources: CHIRPS; NOAA CPC (relative index); NOAA PSL (Dipole Mode Index, HadISST). Our arithmetic.</p>
+        </figure>}
+        {F("naylor_2050") && <p>Looking ahead: {F("naylor_2050").claim.charAt(0).toLowerCase() + F("naylor_2050").claim.slice(1)}{" "}<a class="cite" href={F("naylor_2050").url} title={F("naylor_2050").source}>{F("naylor_2050").short}</a></p>}
+
+        <h2 id="explore">Explore</h2>
+        <div class="explore">
+          <a href="#find"><b>Find your regency</b><span>When the rains are expected, whether they have begun, how much land waits for them, the last El Niño.</span></a>
+          <a href="#watch"><b>The daily watch</b><span>Each regency's call as the rains arrive, recorded the day it is made.</span></a>
+          <a href="#checks"><b>The checks</b><span>The earlier ones, the new ones with the date each will be scored, and the watch's log.</span></a>
+          <a href="#sources"><b>Sources and words</b><span>Every source, and the word list.</span></a>
+        </div>
+      </article>
+
+      <div class="col after">
+        <h2 id="limits">What this cannot tell you</h2>
+        <ul class="limits">
+          <li>We found no public archive of when each of BMKG's zones saw its rains begin in past seasons, so our rain dates cannot be checked against BMKG's.</li>
+          {F("ksa_2018_cut") && <li>Before 2018, BPS's rice figures were eye estimates. {F("ksa_2018_cut").claim} So the harvest comparisons here start in 2018.</li>}
+          {F("net_buyers") && <li>Who buys and who sells rice rests on a census from 2003, the latest such count we found.</li>}
+          {F("stock_national") && <li>{F("stock_national").claim}</li>}
+          <li>2027's harvest is not yet known. The checks set for it are scored as BPS publishes.</li>
+          {RFY && <li>The rain-fed shares by province are from {RFY}.</li>}
+          <li>The two El Niño indices tell different stories about how strong this one is, so each value on this page names its index.</li>
+          {F("chirps_v2_end") && <li>{F("chirps_v2_end").claim}</li>}
+        </ul>
+
+        <h2 id="checks">How sure we are</h2>
+        <p>Each check below was written down, with the result that would count as a pass, before any of them ran.</p>
+        <div class="cgroup">
+          <h3>Set before the 2026/27 season</h3>
+          <ul class="clist">
+            {NEWROWS.map((r) => {
+              const o = r.c.outcome ? CL.outcomePill(r.c) : CL.pill(r.c.status);
+              return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> <b>{CL.NAME[r.id]}{/[?.]$/.test(CL.NAME[r.id]) ? "" : "."}</b> {r.text}</li>;
+            })}
+          </ul>
+          <p class="small">One more check was planned, where El Niño bites across all of Indonesia. It was dropped before it was computed: it needs rain data for the
+            whole country, and we have asked the data's publisher how we may obtain it.</p>
+        </div>
+        <div class="cgroup">
+          <h3>The case's earlier checks</h3>
+          <ul class="clist">
+            {EARLIER.map((id) => { const o = CL.pill(E[id].status); return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> <b>{CL.NAME[id]}.</b> {ear(id)}</li>; })}
+          </ul>
+        </div>
+        {WCK && <div class="cgroup">
+          <h3>The watch's log</h3>
+          <ul class="clist"><li><span class={`pill ${CL.pill(WCK.status).cls}`}><span class="ic" aria-hidden="true">{CL.pill(WCK.status).icon}</span>{CL.pill(WCK.status).word}</span> <b>{CL.NAME["G-R10"]}.</b>
+            {" "}{int(WCK.calls)} {WCK.calls === 1 ? "call" : "calls"} logged{W && ` as of ${said(W.as_of)}`}; scored once {int(WCK.min_regencies)} regencies can be, by {WCK.deadline} at the latest.</li></ul>
+        </div>}
+
+        <h2>If you want the detail</h2>
+        <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has the method and the full record of the case's earlier checks.</p>
+
+        <h2 id="sources">Sources</h2>
+        <ul class="srclist">
+          <li><a href="https://www.bps.go.id/">BPS-Statistics Indonesia</a><span class="st">Rice harvested area and production, national, by province and by regency; wholesale and mill-gate prices; farmers' terms of trade; imports. Free to use with attribution.</span></li>
+          <li><a href="https://www.cpc.ncep.noaa.gov/">NOAA Climate Prediction Center</a>, <a href="https://psl.noaa.gov/">NOAA Physical Sciences Laboratory</a>, <a href="https://stateoftheocean.osmc.noaa.gov/">NOAA State of the Ocean Climate</a><span class="st">The relative and traditional El Niño indices, weekly and three-monthly; the Dipole Mode Index. US government data.</span></li>
+          <li><a href="https://www.chc.ucsb.edu/data/chirps">UC Santa Barbara Climate Hazards Center, CHIRPS</a><span class="st">Rain from space over Java, 1981 on, final and preliminary. Public domain.</span></li>
+          <li><a href="https://www.bmkg.go.id/">BMKG</a><span class="st">The season outlook and reports of the rains so far, quoted in BMKG's own words with their dates, not used as data. Sumber: BMKG.</span></li>
+          <li><a href="https://doi.org/10.5281/zenodo.5645344">NESEA-Rice10</a><span class="st">Where rice grows, to weigh each regency's rain by its rice land. CC BY 4.0.</span></li>
+          <li><a href="https://www.worldbank.org/en/research/commodity-markets">World Bank, Commodity Price Data</a> and <a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/">ECB reference rates</a><span class="st">World rice prices (CC BY 4.0) and the exchange rate used to convert them.</span></li>
+          <li><a href={S.boundaries.url}>{S.boundaries.name}</a><span class="st">Regency boundaries, {S.boundaries.licence}.</span></li>
+          <li><a href="https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc">Copernicus Sentinel-1 via Microsoft Planetary Computer</a> and <a href="https://earth-search.aws.element84.com/v1">Sentinel-2 via Earth Search</a><span class="st">Radar and optical images for the radar study.</span></li>
+          <li><a href="https://satudata.pertanian.go.id/">Ministry of Agriculture, Satu Data</a><span class="st">Irrigated and total rice land by regency and province, 2019.</span></li>
+        </ul>
+        {(CX.facts ?? []).length > 0 && <h3 class="srch">Also cited in the story</h3>}
+        {(CX.facts ?? []).length > 0 && <ul class="srclist">
+          {[...new Map((CX.facts ?? []).map((x) => [x.source, x])).values()].map((x) => <li><a href={x.url}>{x.source}</a></li>)}
+        </ul>}
+
+        <details class="glossary" id="glossary">
+          <summary>
+            <span>Words on this page, in plain language</span>
+            <span class="gcount">{__glossary.length} terms</span>
+          </summary>
+          <dl>
+            {__glossary.map((g) => (
+              <div><dt>{g.term}</dt><dd>{g.plain}</dd></div>
+            ))}
+          </dl>
         </details>
-        <p class="note">On other versions of the index the estimate is {fix(NB.cpc_v6.estimate, 2)} (CPC's ERSST v6 ONI)
-        and {fix(NB.roni.estimate, 2)} (RONI), and the median regency's central estimate +{fix(NB.cpc_v6.median_days_later_central, 1)}
-        and +{fix(NB.roni.median_days_later_central, 1)} days, against +{fix(NB.psl.median_days_later_central, 1)} on the index the
-        checks use (PSL). BMKG's end-of-August Niño 3.4 reading, +{fix(BM.nino34_sst_end_august, 2)}, is a single
-        month's sea temperature, not a three-month mean. At Java level a curved line gives +{fix(BY.java_line_vs_quadratic_days.quadratic, 1)}
-        days where the straight line gives +{fix(BY.java_line_vs_quadratic_days.line, 1)}. The {O.regencies} regencies include
-        {M.counts.cities_in_outlook} cities with enough rice fields to test. Rain on each regency's paddy is CHIRPS:
-        final to {day(finalEnd)}, preliminary from {day(prelimFrom)} to {day(O.rain_through)}. The first version,
-        issued {day(O.first_issue.issued_date, { year: true })}, is kept unchanged in the <a href={`${CASE_BASE}/data/outlook_onset_issues.json`}>published log of every version</a> (JSON).</p>
-      </section>
 
-      <section class="wrap" id="record">
-        <h2>{seasons.length} seasons of late rains</h2>
-        <p class="sub">Each season's start of the rains on Java, against each regency's own
-        {S.thresholds.climate_normal[0]}–{S.thresholds.climate_normal[1]} normal, with the slow drift over the
-        decades removed and each regency weighted by its paddy. In each of the {word(warmest.length)} warmest
-        seasons the rains came {warmestAllLate ? "late" : "late in most"}, by {Math.round(warmLo)} to {Math.round(warmHi)} days.
-        The rank correlation with July–September Niño 3.4 is {fix(cl("G-K1", 0).value, 2)}.</p>
-        <div class="v-dk chart-only"><Mechanism MX={MX} O={O} idp="dash-mech" W={640} SWIDTH={420} /></div>
-        <div class="v-ph"><Mechanism MX={MX} O={O} idp="dash-mech-ph" W={360} /></div>
-      </section>
-
-      <section class="wrap" id="national">
-        <h2>January–April fell; May–December rose</h2>
-        <p class="sub">BPS's national monthly production, split at the end of April. In {f24.year},
-        January–April fell {pct(-f24.jan_apr_change, 1)} and May–December rose {pct(f24.may_dec_change, 1)}, making
-        up about {pct(f24.may_dec_recovered_share)} of the early loss; the whole year was {pct(-f24.whole_year_change, 1)}
-        lower. January–April {f20.year} fell by as much, {pct(-f20.jan_apr_change, 1)}, after a season whose
-        July–September Niño 3.4 was {f20.season_nino > 0 ? "+" : ""}{fix(f20.season_nino, 2)}, not an El Niño, though the
-        rains on Java came {Math.round(f20.season_java_onset_anomaly_days)} days later than normal. These national figures were seen before the
-        checks were written, so they are context here, not evidence for any check.</p>
-        <div class="v-dk chart-only"><NationalChart NAT={NAT} idp="dash-nat" W={960} /></div>
-        <div class="v-ph"><NationalChart NAT={NAT} idp="dash-nat-ph" W={360} /></div>
-      </section>
-
-      <section class="wrap onward">
-        <p>For the same story in plain words, see <a href={`${CASE_BASE}/plain/`}>the plain-language page</a>.
-        The data, each check's rule as committed, the results in full and the
-        limits are on <a href={`${CASE_BASE}/article/`}>the technical article</a>.</p>
-      </section>
+        <p class="onward">
+          <a href={`${CASE_BASE}/article/`}>The technical article</a> ·
+          <a href="/work/">All questions</a>
+        </p>
+      </div>
 
       <section class="colophon">
         <div>
           <h3>Analysis</h3>
-          <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b> (openstudy.id): the data, the checks, the outlook, this dashboard.</p>
-          <p class="sm">Implementation was AI-assisted (Claude), under the author's direction. The checks
-          and their pass marks were committed before any was evaluated. Any interpretation is published
-          separately and does not change the findings here.</p>
+          <p><b><a href="https://openstudy.id/cv/" style="color:inherit">Taufik Adi Nugraha</a></b></p>
+          <p class="sm">Each check and its pass mark were written down before it ran, and every check is published with its outcome, including the ones that
+            fail or cannot tell. Figures are rounded for reading; every result is decided on unrounded numbers. Implementation was AI-assisted (Claude), under
+            the author's direction.</p>
         </div>
         <div>
-          <h3>Sources</h3>
-          <p class="sm">Rainfall: CHIRPS v3 (UCSB Climate Hazards Center, CC BY 4.0). Pacific: NOAA PSL and
-          CPC; daily sea temperatures, NOAA NCEI OISST v2.1 (public domain). Coastlines: Natural Earth (public domain). Paddy map: NESEA-Rice10 (CC BY 4.0). Harvests and production: BPS. Season zones and the official
-          outlook: BMKG. Boundaries: {S.boundaries.name}, {S.boundaries.licence}, {S.boundaries.note}. Full
-          citations on the <a href={`${CASE_BASE}/article/#sources`}>technical page</a>.</p>
+          <h3>Data</h3>
+          <p class="sm">Rain from space: CHIRPS. El Niño and the Indian Ocean: NOAA, with the Bureau of Meteorology's statements. The season outlook and the rains so far:
+            BMKG, quoted. Harvests, prices and farmers: BPS. World prices: the World Bank. Facts from outside the study are quoted with their sources.</p>
         </div>
       </section>
-
       <p class="fixme">
         <b>Found something wrong on this page?</b>
         <a href={REPORT}>Report a correction</a> — it opens a pre-filled issue — or email
@@ -287,128 +761,65 @@ const RESULT: Record<string, string> = {
       </p>
     </main>
 
-    <style is:global>
-      body { margin: 0; background: var(--ground); color: var(--ink);
-        font-family: var(--font-body); line-height: 1.6; -webkit-font-smoothing: antialiased; }
-      *, *::before, *::after { box-sizing: border-box; }
-      a { color: var(--accent); }
-      a:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-      code { font-size: 0.86em; color: var(--ink); }
-
-      .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between;
-        align-items: center; gap: 16px; padding: 12px 24px; background: color-mix(in srgb, var(--ground) 92%, transparent);
-        backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
-      .bar .home { display: inline-flex; align-items: center; gap: 0.5rem; margin-right: auto; padding-right: 1rem;
-        font-family: "IBM Plex Sans", sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.02em;
-        color: var(--ink, #E8EAED); text-decoration: none; }
-      .bar .home .mark { display: block; flex: 0 0 auto; }
-      .bar .home .tld { color: var(--accent); }
-      @media (max-width: 700px) { .bar .home .words { display: none; } }
-      .bar .nb { white-space: nowrap; }
-      .bar { padding-left: max(24px, calc((100% - var(--content-width)) / 2 + 24px));
-        padding-right: max(24px, calc((100% - var(--content-width)) / 2 + 24px)); }
-      .stamp { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.12em; color: var(--accent); }
-      .stamp.dim { color: var(--ink-muted); }
-      @media (max-width: 30rem) { .bar { font-size: 0.72rem; } .bar .stamp { font-size: 0.64rem; } }
-
-      .wrap { max-width: var(--content-width); margin: 0 auto; padding: 0 clamp(16px, 4vw, 24px); }
-      main > section.wrap { margin: 0 auto 72px; }
-      .hero { padding-top: 56px; }
-      .eyebrow { font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0; }
-      h1 { font-family: var(--font-display); font-size: clamp(2.1rem, 5vw, 3.3rem); line-height: 1.08; letter-spacing: -0.02em; margin: 14px 0 16px; }
-      h2 { font-family: var(--font-display); font-size: clamp(1.35rem, 3vw, 1.75rem); line-height: 1.2; margin: 0 0 10px; }
-      .lede { font-size: 1.13rem; max-width: 46rem; margin: 0 0 28px; }
-      .sub { color: var(--ink-muted); max-width: 50rem; margin: 0 0 20px; }
-      .note { color: var(--ink-muted); font-size: 0.86rem; max-width: 52rem; margin: 16px 0 0; }
-
-      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 12px; margin: 0 0 24px; }
-      .tile { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid var(--hairline);
-        border-radius: var(--radius); background: var(--surface); }
-      .tl { font-size: 0.82rem; color: var(--ink-muted); }
-      .tv { font-family: var(--font-body); font-weight: 600; font-size: 1.9rem; line-height: 1.15; color: var(--ink); }
-      .ts { font-size: 0.78rem; color: var(--ink-muted); line-height: 1.45; }
-      .reading { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 12px 28px; max-width: 64rem; }
-      .reading p { margin: 0; font-size: 0.97rem; }
-      .reading b { color: var(--ink); }
-
-      .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px;
-        grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); }
-      .chk { padding: 14px 16px 12px; border: 1px solid var(--hairline); border-left-width: 3px;
-        border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; }
-      .chk.pass { border-left-color: var(--pass); }
-      .chk.fail { border-left-color: var(--fail); }
-      .chk.pending { border-left-color: var(--pending); border-left-style: dashed; }
-      .chk.disclosed { border-left-color: var(--disclosed); }
-      .chk-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-      .chk-id { font-family: var(--font-data); font-size: 0.78rem; color: var(--ink-muted); }
-      .chk-name { font-weight: 600; }
-      .badge { margin-left: auto; font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.04em;
-        padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
-      .badge.pass { color: var(--pass); }
-      .badge.fail { color: var(--fail); }
-      .badge.pending { color: var(--pending); }
-      .badge.disclosed { color: var(--disclosed); }
-      .chk p { margin: 8px 0 8px; font-size: 0.88rem; line-height: 1.5; }
-      .chk-kind { margin-top: auto; font-size: 0.74rem; color: var(--ink-muted); }
-
-      .callout { border-left: 3px solid var(--disclosed); background: var(--surface); padding: 12px 16px;
-        border-radius: 0 var(--radius) var(--radius) 0; margin: 0 0 18px; max-width: 58rem; }
-      .callout p { margin: 0; font-size: 0.95rem; }
-      .callout b { color: var(--ink); }
-
-      .tablebox { margin: 18px 0 0; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--surface); }
-      .tablebox > summary { cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 0.92rem; }
-      .tablebox .tw { overflow-x: auto; padding: 0 12px 12px; }
-      table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
-      caption { text-align: left; color: var(--ink-muted); font-size: 0.8rem; padding: 4px 0 8px; }
-      th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
-      thead th { color: var(--ink-muted); font-weight: 500; }
-      tbody th { font-weight: 500; }
-      td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-data); font-size: 0.8rem; }
-
-      .onward p { max-width: 50rem; }
-      .official { max-width: 58rem; margin: 0 0 18px; padding: 10px 14px; border: 1px solid var(--hairline);
-        border-radius: var(--radius); background: var(--surface); font-size: 0.93rem; }
-      .colophon { max-width: var(--content-width); margin: 0 auto; padding: 2.4rem clamp(16px, 4vw, 24px) 1rem;
-        border-top: 1px solid var(--hairline); display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
-      .colophon h3 { font-family: var(--font-data); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
-        margin: 0 0 0.6rem; color: var(--accent); }
-      .colophon p { margin: 0 0 0.5rem; font-size: 0.86rem; line-height: 1.55; color: var(--ink-muted); }
-      .colophon b { color: var(--ink); font-weight: 600; }
-      .colophon .sm { font-size: 0.8rem; }
-    </style>
-
-    <button type="button" class="totop" aria-label="Back to top">
-      <span aria-hidden="true">&uarr;</span> Top
-    </button>
+    <nav class="viewnav" aria-label="Views of this case, and all cases">
+      <a class="home" href="/work/">All cases</a>
+      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Story and data</a>
+      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
+    </nav>
+    <div id="tip" role="status" aria-live="polite" hidden></div>
+    <button type="button" class="totop" aria-label="Back to top"><span aria-hidden="true">&uarr;</span> Top</button>
     <script>
-      /* External links open in a new tab and say so; internal ones never do. */
+      import "../lib/tips.js";
       for (const a of document.querySelectorAll('a[href^="http"], a[href^="//"]')) {
-        if (!(a instanceof HTMLAnchorElement) || !a.host || a.host === location.host) continue;
-        a.target = "_blank";
-        const rels = new Set((a.rel || "").split(/\s+/).filter(Boolean));
+        const el = a as HTMLAnchorElement;
+        if (!el.host || el.host === location.host) continue;
+        el.target = "_blank";
+        const rels = new Set((el.rel || "").split(/\s+/).filter(Boolean));
         rels.add("noopener");
-        a.rel = [...rels].join(" ");
-        const label = (a.textContent || "").replace(/\s+/g, " ").trim();
-        if (label && !a.hasAttribute("aria-label")) a.setAttribute("aria-label", `${label} (opens in a new tab)`);
+        el.rel = [...rels].join(" ");
       }
+      for (const a of document.querySelectorAll('a[href="#glossary"]')) {
+        a.addEventListener("click", () => { const d = document.getElementById("glossary") as HTMLDetailsElement | null; if (d) d.open = true; });
+      }
+      const bar = document.querySelector<HTMLElement>(".stamp-bar");
+      const setBar = () => { if (bar) document.documentElement.style.setProperty("--hdr", `${bar.offsetHeight}px`); };
+      setBar();
+      addEventListener("resize", setBar, { passive: true });
+      const chips = [...document.querySelectorAll<HTMLAnchorElement>(".secnav a[data-sec]")];
+      const starts = chips.map((a) => document.getElementById(a.dataset.sec ?? "")).filter((el): el is HTMLElement => !!el);
+      const strip = document.querySelector<HTMLElement>(".secnav-in");
+      let shown = "", queued = false;
+      const track = () => {
+        queued = false;
+        const line = innerHeight * 0.35;
+        let cur = "";
+        for (const el of starts) if (el.getBoundingClientRect().top <= line) cur = el.id;
+        if (cur === shown) return;
+        shown = cur;
+        for (const a of chips) {
+          if (a.dataset.sec === cur) { a.setAttribute("aria-current", "true"); if (strip) strip.scrollTo({ left: a.offsetLeft - 16, behavior: "auto" }); }
+          else a.removeAttribute("aria-current");
+        }
+      };
+      if (chips.length) {
+        addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(track); } }, { passive: true });
+        addEventListener("resize", track, { passive: true });
+        track();
+      }
+      // pictures fade in once as they come into view; without the observer they are simply there
+      const vizzes = [...document.querySelectorAll<HTMLElement>(".viz")];
+      if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }, { rootMargin: "0px 0px -8% 0px" });
+        vizzes.forEach((v) => io.observe(v));
+      } else vizzes.forEach((v) => v.classList.add("in"));
       const totop = document.querySelector(".totop");
       if (totop) {
         const sync = () => { if (window.scrollY > 600) totop.setAttribute("data-show", ""); else totop.removeAttribute("data-show"); };
         addEventListener("scroll", sync, { passive: true });
         sync();
-        totop.addEventListener("click", () => {
-          const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-        });
+        totop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
       }
     </script>
-    <nav class="viewnav" aria-label="Views of this case, and all cases">
-      <a class="home" href="/work/">All cases</a>
-      <a aria-current="page" class="" href={`${CASE_BASE}/`}>Dashboard</a>
-      <a class="" href={`${CASE_BASE}/plain/`}><span class="vn-lg">Plain language</span><span class="vn-sm">Plain</span></a>
-      <a class="" href={`${CASE_BASE}/article/`}><span class="vn-lg">Technical article</span><span class="vn-sm">Technical</span></a>
-    </nav>
     <script src="/assistant.js" defer></script>
   </body>
 </html>

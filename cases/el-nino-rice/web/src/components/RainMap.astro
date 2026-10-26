@@ -1,55 +1,59 @@
 ---
-// Waiting for the rain: Java and Bali regencies, coloured by how much later than normal the
-// 2026/27 outlook expects each one's rains to start, and blue once they have begun.
+// The regency finder: Java and Bali's regencies, coloured by how much later than normal the 2026/27 outlook expects each
+// one's rains to start, and blue once they have begun. Choose one, on the map or in the list, for its card: when the rains
+// usually start, when the outlook expects them, whether they have begun on our record and on the daily watch, how much of
+// its rice land waits for the rain, and what happened to its rains and harvest in the last El Niño, 2023/24.
 //
-// Paths are projected and simplified by pipeline/export_web.py, so this renders them as
-// they are; the script only moves a highlight and fills in the card, because Astro scopes
-// component styles and nodes made at runtime would get none. Every figure is a prop or
-// comes from map.json. The keyboard route is the <select>, not the paths: a focusable shape per
-// regency in a row would be a trap, not a map. Revised after review (2026-09-26): every card
-// carries the outlook's caveat, dates past 31 March read "no onset by 31 March", non-regency
-// polygons are drawn but not offered, and a regency's exclusion gives its real reason.
+// Paths are projected and simplified by the case's pipeline (map.json), so this renders them as they are; the script only
+// moves a highlight and fills in the card. Every figure comes from map.json or revamp/regencies.json (the page passes them
+// in). The keyboard route is the <select>, not the paths: a focusable shape per regency in a row would be a trap, not a map.
+// Every card carries the outlook's caveat; dates past 31 March read "no onset by 31 March"; a regency left out of the
+// outlook gives its real reason.
 import { day, binOf } from "../lib/fmt.js";
 
-interface Props { M: any; O: any; idp: string; csv: string; mark: number; since: number; }
-const { M, O, idp, csv, mark, since } = Astro.props;
-
+interface Props { M: any; R: any; idp: string; csv: string; mark: number; since: number; watchAsOf: string | null; normalYears: [number, number] }
+const { M, R, idp, csv, mark, since, watchAsOf, normalYears } = Astro.props;
+const O = R.outlook;
 const [, , VW, VH] = M.viewBox;
 const B = M.breaks as number[];
 const rangePct = Math.round(O.range * 100);
+const byCode = Object.fromEntries(R.regencies.map((x: any) => [x.c, x]));
 const LEG = [
   { k: "b0", t: `under ${B[0]} days` },
   ...B.slice(0, -1).map((b: number, i: number) => ({ k: `b${i + 1}`, t: `${b}–${B[i + 1]} days` })),
   { k: `b${B.length}`, t: `${B[B.length - 1]} days or more` },
 ].map((l, i) => ({ ...l, count: M.counts.bins[i] }));
 const pickable = M.regencies.filter((r: any) => r.st !== "not_regency");
-
-const cls = (r: any) =>
-  r.st !== "outlook" ? "idle" : r.o.begun ? "begun" : `b${binOf(r.o.later, B)}`;
-
+const cls = (r: any) => (r.st !== "outlook" ? "idle" : r.o.begun ? "begun" : `b${binOf(r.o.later, B)}`);
 const outlookRows = M.regencies.filter((r: any) => r.st === "outlook");
 const DEFAULT = outlookRows.reduce((a: any, b: any) => (b.pm > a.pm ? b : a), outlookRows[0]).c;
+// the provinces in English, as the rest of the page names them
+const PROV_EN: Record<string, string> = { "Jawa Barat": "West Java", "Jawa Tengah": "Central Java", "Jawa Timur": "East Java",
+  "D.I. Yogyakarta": "Yogyakarta", "DKI Jakarta": "Jakarta", "Banten": "Banten", "Bali": "Bali" };
+const en = (p: string) => PROV_EN[p] ?? p;
 const provinces = [...new Set(pickable.map((r: any) => r.p))] as string[];
 const REASON: Record<string, string> = {
-  city_little_paddy: "Not in the outlook: a city with too little paddy for the mechanism check, which the outlook follows.",
-  map_undercount: `Not in the outlook: this study has no BPS harvested area for this province, so the satellite paddy map was used to size it, and the map shows less than ${mark.toLocaleString("en-US")} ha here. The map under-counts paddy land, so this is the map's gap, not the regency's.`,
-  bali: "Not in the outlook: Bali's rain is measured, but the outlook covers the Java regencies the mechanism check tested.",
+  city_little_paddy: "Not in the outlook: a city with too little rice land for the check the outlook rests on.",
+  map_undercount: `Not in the outlook: this study has no BPS harvested area for this province, so the satellite rice map was used to size it, and the map shows less than ${mark.toLocaleString("en-US")} ha here. The map under-counts rice land, so this is the map's gap, not the regency's.`,
+  bali: "Not in the outlook: Bali's rain is measured, but the outlook covers the Java regencies the El Niño check tested.",
   not_regency: "Not a regency: a reservoir or forest area on the boundary map.",
 };
 const CAVEAT = `A research test, beyond the record: a straight line extended past every season since ${since}. Not BMKG's forecast.`;
 const CAPTXT = `no onset by ${day(O.cap)}`;
-// Compact rows for the script: code, name, province, status, normal, central, lo, hi, later,
-// begun, rain so far (mm), normal rain to the same date (mm), class.
-const ROWS = M.regencies.map((r: any) => [
-  r.c, r.n, r.p, r.st === "little_paddy" ? r.why : r.st, r.o?.normal ?? null, r.o?.central ?? null, r.o?.lo ?? null, r.o?.hi ?? null,
-  r.o?.later ?? null, r.o?.begun ?? null, r.rain?.mm ?? null, r.rain?.normal_mm ?? null, cls(r),
-  r.o?.hi_capped ?? false, r.o?.beyond_own_latest ?? false, r.o?.central_capped ?? false,
-]);
+// Compact rows for the script: code, name, province, status, normal, central, lo, hi, later, begun, rain so far (mm),
+// normal rain to the same date (mm), class, hi capped, beyond own latest, rain-fed share, 2023/24 harvest shift (weeks),
+// 2023/24 onset (days), the watch's state
+const ROWS = M.regencies.map((r: any) => {
+  const g = byCode[r.c] ?? {};
+  return [r.c, r.n, en(r.p), r.st === "little_paddy" ? r.why : r.st, r.o?.normal ?? null, r.o?.central ?? null, r.o?.lo ?? null, r.o?.hi ?? null,
+    r.o?.later ?? null, r.o?.begun ?? null, r.rain?.mm ?? null, r.rain?.normal_mm ?? null, cls(r), r.o?.hi_capped ?? false,
+    r.o?.beyond_own_latest ?? false, g.rainfed ?? null, g.harvest_shift_weeks ?? null, g.onset_2023_days ?? null, g.watch ?? null];
+});
 const START = `${O.season.slice(0, 4)}-08-01`;
 ---
 <figure class="rainmap" id={idp} data-default={DEFAULT}>
   <div class="rm-legend" role="list" aria-label="What the colours show">
-    <span class="rm-lt">Expected start of the rains ({O.range_label.replace(/^\d+% range /, "")}; beyond the record), later than normal by</span>
+    <span class="rm-lt">When our outlook expects the rains ({String(O.range_label).replace(/^\d+% range /, "")}; beyond the record), later than usual by</span>
     {LEG.map((l) => (
       <span class="rm-key" role="listitem"><i class={`sw ${l.k}`}></i>{l.t} <span class="rm-n">({l.count})</span></span>
     ))}
@@ -57,7 +61,7 @@ const START = `${O.season.slice(0, 4)}-08-01`;
     <span class="rm-key" role="listitem"><i class="sw idle"></i>not in the outlook <span class="rm-n">({M.counts.not_in_outlook})</span></span>
   </div>
   <svg class="rm-svg" viewBox={`0 0 ${VW} ${VH}`} role="img"
-    aria-label={`Map of Java and Bali. ${O.regencies} regencies in the outlook; the median one is expected to wait ${Math.round(O.median_days_later)} days longer than normal for its rains. ${CAVEAT} Choose a regency below for its dates.`}>
+    aria-label={`Map of Java and Bali. ${O.regencies} regencies in the outlook; the median one is expected to wait ${Math.round(O.median_days_later)} days longer than normal for its rains. ${CAVEAT} Choose a regency below for its card.`}>
     <defs>
       <pattern id={`${idp}-hatch`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="5" height="5" class="hatch-bg" />
@@ -75,12 +79,12 @@ const START = `${O.season.slice(0, 4)}-08-01`;
     <path class="rm-sel" d="" aria-hidden="true" />
   </svg>
   <div class="rm-tip" hidden></div>
-  <p class="rm-phone">On a phone the regencies are small: use the picker.</p>
+  <p class="rm-phone">On a phone the regencies are small: use the list.</p>
   <div class="rm-controls">
     <label for={`${idp}-q`}>Choose a regency</label>
     <select id={`${idp}-q`}>
       {provinces.map((p) => (
-        <optgroup label={p}>
+        <optgroup label={en(p)}>
           {pickable.filter((r: any) => r.p === p).sort((a: any, b: any) => a.n.localeCompare(b.n)).map((r: any) => (
             <option value={r.c} selected={r.c === DEFAULT}>{r.n}{r.st === "outlook" ? "" : " (not in the outlook)"}</option>
           ))}
@@ -91,22 +95,26 @@ const START = `${O.season.slice(0, 4)}-08-01`;
   </div>
   <div class="rm-card" aria-live="polite">
     <p class="rm-name"><b data-f="name"></b> <span data-f="prov"></span></p>
-    <p class="rm-line" data-f="l1"></p>
-    <p class="rm-line" data-f="l2"></p>
-    <p class="rm-line rm-dim" data-f="l3"></p>
-    <p class="rm-line rm-caveat" data-f="l4"></p>
-    <svg class="rm-strip" viewBox="0 0 600 46" aria-hidden="true">
-      <g class="rm-axis"></g>
-      <rect class="rm-range" x="0" y="14" width="0" height="10" rx="3" />
-      <line class="rm-normal" x1="0" x2="0" y1="8" y2="30" />
-      <circle class="rm-central" cx="0" cy="19" r="5" />
-      <line class="rm-today" x1="0" x2="0" y1="4" y2="34" />
-    </svg>
-    <p class="rm-keyline rm-dim"><span class="kk"><i class="k-normal"></i>normal start</span> <span class="kk"><i class="k-range"></i>{rangePct}% range</span> <span class="kk"><i class="k-central"></i>central estimate</span> <span class="kk"><i class="k-today"></i>rain record so far</span></p>
+    <div class="rm-grid">
+      <div class="rm-cell"><span class="rm-k">When the rains are expected</span><p data-f="l1"></p><p data-f="l2"></p>
+        <svg class="rm-strip" viewBox="0 0 600 46" aria-hidden="true">
+          <g class="rm-axis"></g>
+          <rect class="rm-range" x="0" y="14" width="0" height="10" rx="3" />
+          <line class="rm-normal" x1="0" x2="0" y1="8" y2="30" />
+          <circle class="rm-central" cx="0" cy="19" r="5" />
+          <line class="rm-today" x1="0" x2="0" y1="4" y2="34" />
+        </svg>
+        <p class="rm-keyline rm-dim"><span class="kk"><i class="k-normal"></i>usual start</span> <span class="kk"><i class="k-range"></i>{rangePct}% range</span> <span class="kk"><i class="k-central"></i>central estimate</span> <span class="kk"><i class="k-today"></i>our rain record ends</span></p>
+        <p class="rm-caveat" data-f="l4"></p></div>
+      <div class="rm-cell"><span class="rm-k">So far</span><p data-f="sofar"></p><p class="rm-dim" data-f="rain"></p></div>
+      <div class="rm-cell"><span class="rm-k">Rice land that waits for the rain</span><p data-f="rf"></p>
+        <div class="rm-bar" aria-hidden="true"><i data-f="rfbar"></i></div></div>
+      <div class="rm-cell"><span class="rm-k">The last El Niño, 2023/24</span><p data-f="harv"></p></div>
+    </div>
   </div>
 </figure>
 
-<script is:inline define:vars={{ ROWS, idp, START, REASON, CAVEAT, CAPTXT, THROUGH: O.rain_through, RANGE_PCT: rangePct, SEASON: O.season }}>
+<script is:inline define:vars={{ ROWS, idp, START, REASON, CAVEAT, CAPTXT, THROUGH: O.rain_through, RANGE_PCT: rangePct, WATCH: watchAsOf, NY: normalYears }}>
 (() => {
   const root = document.getElementById(idp);
   if (!root) return;
@@ -120,7 +128,6 @@ const START = `${O.season.slice(0, 4)}-08-01`;
   const select = root.querySelector("select");
   const f = (k) => root.querySelector(`[data-f="${k}"]`);
   const tip = root.querySelector(".rm-tip");
-  // strip: 1 August to 30 April, drawn at the strip's own width so its text is 12 px on screen
   const strip0 = root.querySelector(".rm-strip");
   const W = Math.max(280, Math.round(strip0.getBoundingClientRect().width || 600));
   strip0.setAttribute("viewBox", `0 0 ${W} 46`);
@@ -140,11 +147,10 @@ const START = `${O.season.slice(0, 4)}-08-01`;
     t.setAttribute("class", "rm-tick-t");
     axis.append(l, t);
   }
-  const strip = root.querySelector(".rm-strip");
   const setStrip = (r) => {
     const on = r[3] === "outlook";
-    strip.style.visibility = on ? "visible" : "hidden";
-    root.querySelector(".rm-keyline").style.visibility = on ? "visible" : "hidden";
+    strip0.style.display = on ? "" : "none";
+    root.querySelector(".rm-keyline").style.display = on ? "" : "none";
     if (!on) return;
     const lo = X(sd(r[6])), hi = X(sd(r[7]));
     const rg = root.querySelector(".rm-range");
@@ -162,23 +168,29 @@ const START = `${O.season.slice(0, 4)}-08-01`;
     f("name").textContent = r[1];
     f("prov").textContent = r[2];
     if (r[3] === "outlook") {
-      f("l1").textContent = `Normally the rains start here around ${day(r[4])}.`;
+      f("l1").textContent = `The rains usually start here around ${day(r[4])} (${NY[0]}–${NY[1]}).`;
       const hi = r[13] ? CAPTXT : day(r[7], true);
       const own = r[14] ? " That is later than any start on record here." : "";
-      const cen = r[15] ? CAPTXT : `${day(r[5])}, about ${Math.round(r[8])} days later than normal`;
-      f("l2").textContent = r[9]
-        ? `The rains began on the provisional record on ${day(r[9])}.`
-        : `The outlook's central estimate is ${cen}.${own} If the straight line holds, the ${RANGE_PCT}% range runs from ${day(r[6])} to ${hi}.`;
+      f("l2").textContent = r[9] ? `They began on ${day(r[9])} on our provisional record.`
+        : `Our outlook's central estimate is ${day(r[5])}, about ${Math.round(r[8])} days later than usual.${own} If the straight line holds, the ${RANGE_PCT}% range runs from ${day(r[6])} to ${hi}.`;
       f("l4").textContent = CAVEAT;
-      f("l3").textContent = r[10] == null ? "" :
-        `Rain on its paddy from 1 August to ${day(THROUGH)}: ${Math.round(r[10])} mm, against ${Math.round(r[11])} mm in a normal year by that date. The last weeks are preliminary satellite rainfall. ${r[9] ? "" : "The rains had not begun."}`;
     } else {
       f("l1").textContent = REASON[r[3]] || "";
       f("l2").textContent = "";
       f("l4").textContent = "";
-      f("l3").textContent = r[10] == null ? "" :
-        `Rain from 1 August to ${day(THROUGH)}: ${Math.round(r[10])} mm, against ${Math.round(r[11])} mm in a normal year by that date (preliminary).`;
     }
+    const watch = r[18] === "not_yet" ? `On the daily watch, as of ${day(WATCH, true)}: not yet called.` : r[18] ? `On the daily watch, as of ${day(WATCH, true)}: called.` : "";
+    f("sofar").textContent = r[9] ? `The rains began on ${day(r[9])} on our record. ${watch}` : `On our rain record to ${day(THROUGH)}, the rains had not begun. ${watch}`.trim();
+    f("rain").textContent = r[10] == null ? "" : `Rain on its rice land from 1 August to ${day(THROUGH)}: ${Math.round(r[10])} mm, against ${Math.round(r[11])} mm in a usual year by that date. The last weeks are preliminary satellite estimates.`;
+    if (r[15] == null) { f("rf").textContent = "No irrigation figure for this regency."; f("rfbar").style.width = "0"; }
+    else {
+      f("rf").textContent = `${Math.round(r[15] * 100)}% of its rice land lies outside an irrigation scheme (agriculture ministry, 2019). Inside a scheme does not always mean the water arrives.`;
+      f("rfbar").style.width = `${Math.round(r[15] * 100)}%`;
+    }
+    const parts = [];
+    if (r[17] != null) parts.push(`its rains came ${Math.abs(Math.round(r[17]))} days ${r[17] >= 0 ? "later" : "earlier"} than usual`);
+    if (r[16] != null) parts.push(Math.abs(r[16]) < 0.5 ? "its main harvest came about on time" : `its main harvest came about ${Math.abs(r[16]).toFixed(1)} weeks ${r[16] > 0 ? "later" : "earlier"} than usual`);
+    f("harv").textContent = parts.length ? `In 2023/24 ${parts.join(", and ")}.${r[16] == null ? " There is no month-by-month harvest record for its province here." : ""}` : "No record for this regency.";
     setStrip(r);
     if (select.value !== code) select.value = code;
   };
@@ -190,7 +202,7 @@ const START = `${O.season.slice(0, 4)}-08-01`;
     if (!c) { tip.hidden = true; return; }
     const r = by[c];
     tip.textContent = r[3] === "outlook"
-      ? (r[9] ? `${r[1]}: rains begun ${day(r[9])}` : `${r[1]}: expected ${day(r[5])}, ${Math.round(r[8])} days later than normal`)
+      ? (r[9] ? `${r[1]}: rains begun ${day(r[9])}` : `${r[1]}: expected ${day(r[5])}, ${Math.round(r[8])} days later than usual`)
       : `${r[1]}: not in the outlook`;
     const box = root.getBoundingClientRect();
     tip.hidden = false;
@@ -199,16 +211,18 @@ const START = `${O.season.slice(0, 4)}-08-01`;
     tip.style.left = `${x}px`; tip.style.top = `${y}px`;
   });
   svg.addEventListener("pointerleave", () => { tip.hidden = true; });
-  show(root.dataset.default);
+  // a link to #find?r=<code> or #find-<code> opens that regency's card
+  const want = (location.hash.match(/^#find-(\d{4})$/) || [])[1];
+  show(want && by[want] ? want : root.dataset.default);
 })();
 </script>
 
 <style>
-  .rainmap { position: relative; margin: 0; padding: 18px 18px 16px; border: 1px solid var(--hairline);
-    border-radius: var(--radius); background: var(--surface); }
+  .rainmap { position: relative; margin: 1.4rem 0 1.6rem; padding: 18px 18px 16px; border: 1px solid var(--hairline);
+    border-radius: calc(var(--radius) + 2px); background: var(--surface); }
   .rm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-bottom: 12px;
-    font-size: 0.8rem; color: var(--ink-muted); }
-  .rm-lt { width: 100%; color: var(--ink); font-weight: 600; font-size: 0.84rem; }
+    font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); }
+  .rm-lt { width: 100%; color: var(--ink); font-weight: 600; font-size: 0.82rem; font-family: "IBM Plex Sans", sans-serif; }
   .rm-key { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .rm-n { font-family: var(--font-data); font-size: 0.72rem; }
   .sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; border: 1px solid var(--hairline); }
@@ -229,19 +243,25 @@ const START = `${O.season.slice(0, 4)}-08-01`;
   .rm-sel { fill: none; stroke: var(--ink); stroke-width: 2.4; pointer-events: none; }
   .rm-tip { position: absolute; z-index: 5; pointer-events: none; max-width: 17rem; padding: 6px 9px;
     border: 1px solid var(--hairline); border-radius: 4px; background: var(--surface-raised);
-    color: var(--ink); font-size: 0.8rem; line-height: 1.4; box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
-  .rm-controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 10px;
-    font-size: 0.86rem; }
-  .rm-controls label { color: var(--ink-muted); }
-  .rm-controls select { font: inherit; color: var(--ink); background: var(--surface-raised);
-    border: 1px solid var(--hairline); border-radius: 4px; padding: 6px 8px; max-width: 100%; }
+    color: var(--ink); font-size: 0.8rem; line-height: 1.4; box-shadow: 0 4px 16px rgba(0,0,0,0.4); font-family: "IBM Plex Sans", sans-serif; }
+  .rm-controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 12px;
+    font-family: "IBM Plex Sans", sans-serif; font-size: 0.86rem; }
+  .rm-controls label { color: var(--accent); font-family: var(--font-data); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .rm-controls select { font: inherit; font-size: 1rem; color: var(--ink); background: var(--ground);
+    border: 1px solid var(--hairline); border-radius: 8px; padding: 0.45rem 0.6rem; max-width: 100%; min-width: 14rem; }
   .rm-controls select:focus-visible, .rm-dl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .rm-dl { margin-left: auto; color: var(--accent); font-size: 0.82rem; }
-  .rm-card { border-top: 1px solid var(--hairline); padding-top: 12px; }
-  .rm-card p { margin: 0 0 6px; font-size: 0.93rem; line-height: 1.55; }
-  .rm-name b { font-size: 1.05rem; }
+  .rm-card { border-top: 1px solid var(--hairline); padding-top: 12px; font-family: "IBM Plex Sans", sans-serif; }
+  .rm-card p { margin: 0 0 6px; font-size: 0.92rem !important; line-height: 1.5 !important; color: var(--ink) !important; }
+  .rm-name b { font-family: var(--font-display); font-size: 1.15rem; }
   .rm-name span { color: var(--ink-muted); font-size: 0.85rem; margin-left: 6px; }
-  .rm-dim { color: var(--ink-muted); font-size: 0.86rem !important; }
+  .rm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 10px 18px; margin-top: 8px; }
+  .rm-cell { border-top: 1px solid var(--hairline); padding-top: 8px; min-width: 0; }
+  .rm-cell:first-child { grid-column: 1 / -1; }
+  .rm-k { display: block; margin: 0 0 4px; font-family: var(--font-data); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+  .rm-card p.rm-dim, .rm-dim { color: var(--ink-muted) !important; font-size: 0.84rem !important; }
+  .rm-bar { height: 10px; border-radius: 3px; background: var(--hairline); overflow: hidden; max-width: 22rem; margin-top: 4px; }
+  .rm-bar i { display: block; height: 100%; background: var(--late-3); border-radius: 0 3px 3px 0; transition: width .3s ease; }
   .rm-strip { display: block; width: 100%; max-width: 640px; height: auto; margin: 8px 0 2px; overflow: visible; }
   .rm-strip :global(.rm-tick) { stroke: var(--hairline); stroke-width: 1; }
   .rm-strip :global(.rm-tick-t) { fill: var(--ink-muted); font-size: 12px; font-family: var(--font-data); }
@@ -254,14 +274,14 @@ const START = `${O.season.slice(0, 4)}-08-01`;
   .k-normal { width: 3px; height: 12px; background: var(--cool); border-radius: 2px; }
   .k-range { width: 16px; height: 8px; background: var(--warm); opacity: 0.55; border-radius: 2px; }
   .kk { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .rm-caveat { color: var(--disclosed); font-size: 0.84rem !important; }
-  .rm-phone { display: none; margin: 8px 0 0; font-size: 0.82rem; color: var(--ink-muted); }
+  .rm-card p.rm-caveat { color: var(--disclosed) !important; font-size: 0.82rem !important; }
+  .rm-phone { display: none; margin: 8px 0 0; font-size: 0.82rem; color: var(--ink-muted); font-family: "IBM Plex Sans", sans-serif; }
   @media (max-width: 40rem) { .rm-phone { display: block; } }
   .k-central { width: 9px; height: 9px; border-radius: 50%; background: var(--warm); }
   .k-today { width: 0; height: 12px; border-left: 1px dashed var(--ink); }
   @media (max-width: 40rem) {
     .rainmap { padding: 12px 10px; }
     .rm-dl { margin-left: 0; }
-    .rm-legend { font-size: 0.74rem; gap: 4px 10px; }
+    .rm-legend { font-size: 0.72rem; gap: 4px 10px; }
   }
 </style>

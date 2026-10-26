@@ -12,8 +12,8 @@ import H from "../data/hero.json";
 import S from "../data/summary.json";
 import { day, fix, sgn } from "../lib/fmt.js";
 
-interface Props { idp: string; still?: boolean; }
-const { idp, still = false } = Astro.props;
+interface Props { idp: string; still?: boolean; noCase?: boolean; }
+const { idp, still = false, noCase = false } = Astro.props;
 const BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
 const [Y, C1, C2] = H.years.map(String);
@@ -118,8 +118,8 @@ const rows = W.map((w: any) => ({ w, r: w.rain[Y] }));
         <dd class="hv-r-all hv-dim">{H.years.map((y: number, i: number) => `${i ? y : "this year"} ${sgn(last.nino34[y])}`).join(" · ")}</dd></div>
       <div><dt>Rain over Java, <span class="hv-r-pent">{span(R.from, R.to)}</span></dt><dd class="hv-r-rain">{mm(R.diff_mm)}</dd>
         <dd class="hv-r-rnote hv-dim">{fix(R.mm, 0)} mm against a normal of {fix(R.normal_mm, 0)} mm{R.status === "preliminary" ? ", preliminary" : ""}{R.latest_published ? `; the latest five days published (${span(R.wanted_from, R.wanted_to)} are not out yet)` : ""}</dd></div>
-      <div class="hv-case"><dt>The case's index, July–September {Y}</dt><dd>{fix(NB.estimate, 2)} °C</dd>
-        <dd class="hv-dim">NOAA PSL's three-month Niño 3.4 (ONI), estimated from {NB.weeks} weekly readings; a different measure from the weekly box mean</dd></div>
+      {!noCase && <div class="hv-case"><dt>The case's index, July–September {Y}</dt><dd>{fix(NB.estimate, 2)} °C</dd>
+        <dd class="hv-dim">NOAA PSL's three-month Niño 3.4 (ONI), estimated from {NB.weeks} weekly readings; a different measure from the weekly box mean</dd></div>}
     </dl>
   </div>
 
