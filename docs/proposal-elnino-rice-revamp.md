@@ -133,6 +133,12 @@ Then a regency finder (onset outlook, rain-fed share, production), limits, check
 - The spec (`cases/el-nino-rice/spec/revamp-2026-10.md`) drops E-2 before computing: it would need a bulk CHIRPS download for all of Indonesia, which is what caused the block. Q2's regional answer comes from the published research.
 - The letters are drafted in `docs/elnino-rice/letters/`.
 
+**Later on 26 October 2026, the owner: no periodic data collection.** This overrides decisions 5, 6 and 10 below. See the spec's Amendment 1.
+- The daily watch and the BPS snapshots ended. G-R10 is not run.
+- E-1a and E-1b are read from BPS's monthly rice releases, which stay in BPS's archive.
+- E-3 (2027) is read from BPS's annual rice book.
+- The VM runs only for research.
+
 1. **Title:** [default] keep it.
 2. **Shape:** [default] one main page; Rice Season Watch and the radar dashboard fold in and forward to it.
 3. **El Niño wording:** [default] always name the index. Show the official relative index beside the traditional one, and say "record" only of the index on which it holds.

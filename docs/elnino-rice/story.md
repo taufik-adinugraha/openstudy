@@ -27,7 +27,8 @@ Written on 26 October 2026 for the revamped main page. It merges El Niño and ri
   on 45 seasons of rain from space and BPS's monthly harvests, with tests set before the 2027 harvest is known.
 - **Why it matters to you:** rice is the staple, and its price moves with the harvest. A late harvest decides when
   prices peak, and who gains and who pays.
-- **What you can do here:** see when the rains are expected in your regency, and follow them as they arrive.
+- **What you can do here:** see when the rains are expected in your regency, and whether they had begun on our latest
+  rain record.
 
 **Hero, "waiting for the rain":** Java's regencies light up one by one as their rains begin, this season against a
 normal year. Today most are still dark.
@@ -72,8 +73,9 @@ normal year. Today most are still dark.
   - It expects late rains in 529 of 699 zones (61% of the land), mostly in November or December.
   - By 20 October only 58 zones had started; on Java, only part of Bogor.
 - **Our outlook** (25 September): Java's regencies a median 52 days late.
-- **The daily watch:** each regency's call as the rains arrive, recorded the day it is made.
-- **On screen:** the regency map; the finder; the watch's latest calls with their dates.
+- **The daily watch** was ended by the owner on 26 October 2026 (spec Amendment 1). Its check, G-R10, is listed as not
+  run, with its reason.
+- **On screen:** the regency map; the finder.
 
 ## 5. Will rice cost more, and how much of that comes from abroad? (Q5)
 - **Three things side by side, no model** (the earlier price check failed):
@@ -129,6 +131,5 @@ normal year. Today most are still dark.
 
 ## Explore
 - **The regency finder:** expected onset, onset so far, rain-fed share, harvest.
-- **The daily watch.**
-- **The checks:** the earlier ones, the new ones with their scoring dates, and the watch's log.
+- **The checks:** the earlier ones (G-R10 among them, not run) and the new ones with their scoring dates.
 - **Sources and glossary.**

@@ -18,6 +18,7 @@ export const PILL = {
   disclosed: { cls: "unsure", word: "Cannot tell", icon: "?" },
   inconclusive: { cls: "unsure", word: "Cannot tell", icon: "?" },
   pending: { cls: "pending", word: "Waiting for data", icon: "…" },
+  not_run: { cls: "unsure", word: "Not run", icon: "–" },
 };
 export const pill = (status) => PILL[status] ?? PILL.pending;
 // the new checks are named by their outcome, not by pass or fail, because "fail" says nothing about rice or farmers
@@ -86,11 +87,12 @@ export function decadesOthers(c) {
   return out;
 }
 
-// ── 4. The watch (G-R10) and the outlook (G-K10) ──────────────────────────────────────────────────────────────────
-export function watchLine(w, said) {
-  if (!w) return "";
-  if (!w.n_calls) return `As of ${said(w.as_of)}, the watch had called no Java regency's rains: on its rain record to ${said(w.rain_prelim_through)}, none had begun.`;
-  return `As of ${said(w.as_of)}, the watch had called the rains in ${word(w.n_calls)} of Java's ${int(w.units)} regencies and cities.`;
+// ── 4. G-R10, the daily watch's check: not run (the spec's Amendment 1) ─────────────────────────────────────────────
+export function watchEnded(c, said) {
+  if (!c) return "";
+  return `Each day a program read the newest rain from space and logged the first date it gave for the start of the rains in each of Java's ${int(c.units)} regencies and cities, `
+    + `to be scored against the final rain data. It stopped after ${said(c.last_run)}, before Java's rains began, with ${word(c.calls)} ${c.calls === 1 ? "date" : "dates"} logged; `
+    + `the check needs ${int(c.min_regencies)}, so it cannot be scored.`;
 }
 
 // ── the earlier checks, one plain line each, from their records ───────────────────────────────────────────────────
@@ -119,7 +121,7 @@ export const NAME = {
   "G-K5": "World prices explain the price rise", "G-K6": "Rain-fed farmers' crop is worth less", "G-K7": "The effect survives other causes",
   "G-K8": "Pumps soften the dry season", "G-K9": "Reserves soften the price rise", "G-K10": "This season's onset outlook",
   "E-1a": "Does the 2027 harvest peak move to April?", "E-1b": "2027: later, or less?", "E-3_2024": "Did rain-fed provinces lose more in 2024?",
-  "E-3_2027": "Do rain-fed provinces lose more in 2027?", "E-4": "Are Java's rains drifting over the decades?", "G-R10": "The watch's early calls hold up",
+  "E-3_2027": "Do rain-fed provinces lose more in 2027?", "E-4": "Are Java's rains drifting over the decades?", "G-R10": "Rain dates called early hold up",
 };
 export const scoreWhen = (c) => (c?.expected ? `expected in ${ym(c.expected)}` : "");
 export { cap, ym };

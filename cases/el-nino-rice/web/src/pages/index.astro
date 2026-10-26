@@ -3,12 +3,12 @@
 // October 2026 around nine questions, in the order of docs/elnino-rice/story.md: how strong this El Niño is, how it
 // reaches the rice fields, less rice or later rice, when the rains reach each regency, prices, the buffers, who loses,
 // what satellites can see, and whether the rains are drifting over the decades. The story comes first, under the
-// picture of Java waiting for its rain; the regency finder and the daily watch sit with the rains; last, once each:
+// picture of Java waiting for its rain; the regency finder sits with the rains; last, once each:
 // what this cannot tell you, how sure we are, sources, the words on the page and the colophon.
 //
 // Figures come from the case's records (map.json, summary.json, mechanism.json, national.json and checks.json, as the
 // earlier pages read them) and from the revamp's records, exported by pipeline/revamp_export.py into data/revamp/:
-// checks.json, series.json, regencies.json, watch.json and meta.json (the data window and the honest explanations
+// checks.json, series.json, regencies.json and meta.json (the data window and the honest explanations
 // registered before any check ran). Facts from outside the study come from data/revamp/context.json, each quoted from a
 // saved copy of its source and checked word for word by pipeline/revamp_context.py; a fact that has not passed is not
 // shown. BMKG's figures appear only that way, in BMKG's words with their dates. What a result allows the page to say is
@@ -39,7 +39,6 @@ import * as CL from "../lib/claims.js";
 
 const read = (p, empty) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return empty; } };
 const CX = read("src/data/revamp/context.json", { facts: [] });
-const W = read("src/data/revamp/watch.json", null);
 const FX = Object.fromEntries((CX.facts ?? []).map((x) => [x.id, x]));
 const F = (id) => FX[id] ?? null;
 const V = (id, k) => FX[id]?.values?.[k] ?? null;
@@ -91,7 +90,7 @@ const STANDFIRST = [
 ].filter(Boolean).join(" ");
 const GL_WHAT = `How El Niño moves Indonesia's rains, and with them the rice harvest, prices and farmers. Measured on ${int(NSEAS)} seasons of rain from space and the monthly harvests of BPS, the statistics agency, with tests set before the 2027 harvest is known.`;
 const GL_WHY = "Rice is the staple food, and its price moves with the harvest. A late harvest shifts when prices peak, and with it who gains and who pays.";
-const GL_USE = "See when the rains are expected in your regency, and follow them as they arrive.";
+const GL_USE = "See when the rains are expected in your regency, and whether they had begun on our latest rain record.";
 
 // ── the opening picture ────────────────────────────────────────────────────────────────────────────────────────
 const live = RG.regencies.filter((x) => x.st === "outlook");
@@ -114,7 +113,7 @@ const KPI = [
   rainfedShare && { e: "Rain-fed", b: pctOf(rainfedShare), s: "of Indonesia's rice fields wait for the rain to plant", href: "#who" },
 ].filter(Boolean);
 const SECTIONS = [["strength", "1 · How strong"], ["mechanism", "2 · How it reaches"], ["harvest", "3 · Less or later"], ["rains", "4 · Your rains"],
-  ["find", "Finder"], ["watch", "Watch"], ["prices", "5 · Prices"], ["buffers", "6 · Buffers"], ["who", "7 · Who loses"], ["satellites", "8 · Satellites"],
+  ["find", "Finder"], ["prices", "5 · Prices"], ["buffers", "6 · Buffers"], ["who", "7 · Who loses"], ["satellites", "8 · Satellites"],
   ["decades", "9 · Decades"], ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
 
 // ── 1. how strong ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -280,7 +279,7 @@ const NEWROWS = [
   { id: "E-1a", c: NEW["E-1a"], text: `Scored on BPS's first release that reports both March and April 2027 as measured, not projected: ${CL.scoreWhen(NEW["E-1a"])}.` },
   { id: "E-1b", c: NEW["E-1b"], text: `Scored on the first release that reports September 2027 as measured, comparing January–April 2027 with the whole crop year: ${CL.scoreWhen(NEW["E-1b"])}.` },
   E3 && { id: "E-3_2024", c: E3, text: CL.rainfedProvinces(E3, RFY) },
-  { id: "E-3_2027", c: NEW["E-3_2027"], text: `The same test on January–April 2027 against 2026, from BPS's first provincial release that reports April 2027 as measured: ${CL.scoreWhen(NEW["E-3_2027"])}.` },
+  { id: "E-3_2027", c: NEW["E-3_2027"], text: `The same test on January–April 2027 against 2026, from BPS's annual rice book for 2027: ${CL.scoreWhen(NEW["E-3_2027"])}.` },
   E4 && { id: "E-4", c: E4, text: CL.decades(E4, ojFirst, ojLast) },
 ].filter(Boolean);
 const EARLIER = ["G-K0", "G-K1", "G-K2", "G-K3a", "G-K3b", "G-K4", "G-K5", "G-K6", "G-K7", "G-K8", "G-K9", "G-K10"].filter((id) => E[id]);
@@ -289,7 +288,7 @@ const WCK = CK.watch;
 
 // every sentence the page builds from its records, so the word list can see the words a reader meets in them
 const RENDERED = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, HERO_DECK, ...KPI.map((k) => k.s), ...(CX.facts ?? []).map((x) => x.claim),
-  ...EARLIER.map(ear), ...NEWROWS.map((r) => r.text), ...Object.values(EXP).flat()];
+  ...EARLIER.map(ear), CL.watchEnded(WCK, said), ...NEWROWS.map((r) => r.text), ...Object.values(EXP).flat()];
 const __text = __src.slice(__src.indexOf("\n---", 3));
 const __glossary = mainGlossaryFor(`${__text} ${RENDERED.join(" ")}`, glossaryFor(__text, ...RENDERED));
 const cites = (ids) => ids.map(F).filter(Boolean);
@@ -332,8 +331,8 @@ const cites = (ids) => ids.map(F).filter(Boolean);
             {" "}<a href="#glossary">word list</a> at the end of the page.
             <span class="gl-acts">
               <a class="go" href="#find">Find your regency <span aria-hidden="true">&darr;</span></a>
-              <a href="#watch">The daily watch</a>
               <a href="#harvest">Less, or later?</a>
+              <a href="#prices">Will rice cost more?</a>
             </span></dd></div>
         </dl>
       </section>
@@ -493,28 +492,13 @@ const cites = (ids) => ids.map(F).filter(Boolean);
           {" "}{int(Math.round(O.median_days_later))} days later than usual{recMed && `, later than the median regency in any season on record (the latest was ${recMed.season}/${String(recMed.season + 1).slice(2)}, at ${int(Math.round(recMed.days))} days)`}.
           It extends a straight line past every season since {MX.seasons[0].s}, so it is a research test, not a forecast, and not BMKG's.</p>
         <p class="result unsure"><b>{CL.NAME["G-K10"]}.</b> {ear("G-K10")}</p>
-        <h3 id="find">Find your regency</h3>
+        <span id="watch"></span><h3 id="find">Find your regency</h3>
         <p>Choose a regency on the map or in the list: when its rains usually start and when our outlook expects them, whether they have begun, how much of its rice
           land waits for the rain, and what the last El Niño did to it.</p>
         <RainMap M={M} R={RG} idp="finder" csv={`${CASE_BASE}/data/outlook_2026_27.csv`} mark={S.thresholds.min_city_paddy_ha} since={MX.seasons[0].s}
-          watchAsOf={W?.as_of ?? null} normalYears={NORMAL} />
+          normalYears={NORMAL} />
         <div class="breakout"><div class="v-dk chart-only"><WaitingCurve M={M} O={O} idp="wait" W={960} /></div>
           <div class="v-ph"><WaitingCurve M={M} O={O} idp="wait-ph" W={360} H={260} /></div></div>
-        {W && <div class="watch" id="watch">
-          <h3>The daily watch</h3>
-          <p class="asof-w">As of {said(W.as_of)}</p>
-          <p>Each day the watch reads the newest rain from space for every Java regency and city and applies BMKG's rule. The first time a regency's rains are
-            called, the call is logged with its date and never changed; once the final rain data arrive, each call is scored.</p>
-          <p class="result unsure">{CL.watchLine(W, said)}</p>
-          <div class="wnums">
-            <div><b>{int(W.n_calls)}</b><span>calls logged</span></div>
-            <div><b>{int(W.units)}</b><span>regencies and cities watched</span></div>
-            <div><b>{dm(W.normal)}</b><span>when Java's rains usually start, for the watched area as a whole</span></div>
-          </div>
-          {W.calls.length > 0 && <div class="tw"><Fragment set:html={table("The latest calls", ["Regency", "Province", "Rains began", "Called on"], W.calls.slice(0, 20).map((c) => [c.regency, c.province, said(c.onset), said(c.called)]))} /></div>}
-          {WCK && <p class="small">The calls are scored as the watch's own check: they hold up if at least {pctOf(WCK.agree_share)} of the called regencies are within
-            {" "}{int(WCK.within_days)} days of the date on final data. It is scored once {int(WCK.min_regencies)} regencies can be, by {WCK.deadline} at the latest.</p>}
-        </div>}
 
         <!-- ── 5 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="prices"><span class="chn">5</span>Will rice cost more, and how much of that comes from abroad?</h2>
@@ -656,8 +640,7 @@ const cites = (ids) => ids.map(F).filter(Boolean);
         <h2 id="explore">Explore</h2>
         <div class="explore">
           <a href="#find"><b>Find your regency</b><span>When the rains are expected, whether they have begun, how much land waits for them, the last El Niño.</span></a>
-          <a href="#watch"><b>The daily watch</b><span>Each regency's call as the rains arrive, recorded the day it is made.</span></a>
-          <a href="#checks"><b>The checks</b><span>The earlier ones, the new ones with the date each will be scored, and the watch's log.</span></a>
+          <a href="#checks"><b>The checks</b><span>The earlier ones, and the new ones with the date each will be scored.</span></a>
           <a href="#sources"><b>Sources and words</b><span>Every source, and the word list.</span></a>
         </div>
       </article>
@@ -692,13 +675,9 @@ const cites = (ids) => ids.map(F).filter(Boolean);
           <h3>The case's earlier checks</h3>
           <ul class="clist">
             {EARLIER.map((id) => { const o = CL.pill(E[id].status); return <li><span class={`pill ${o.cls}`}><span class="ic" aria-hidden="true">{o.icon}</span>{o.word}</span> <b>{CL.NAME[id]}.</b> {ear(id)}</li>; })}
+            {WCK && <li><span class={`pill ${CL.pill(WCK.status).cls}`}><span class="ic" aria-hidden="true">{CL.pill(WCK.status).icon}</span>{CL.pill(WCK.status).word}</span> <b>{CL.NAME["G-R10"]}.</b> {CL.watchEnded(WCK, said)}</li>}
           </ul>
         </div>
-        {WCK && <div class="cgroup">
-          <h3>The watch's log</h3>
-          <ul class="clist"><li><span class={`pill ${CL.pill(WCK.status).cls}`}><span class="ic" aria-hidden="true">{CL.pill(WCK.status).icon}</span>{CL.pill(WCK.status).word}</span> <b>{CL.NAME["G-R10"]}.</b>
-            {" "}{int(WCK.calls)} {WCK.calls === 1 ? "call" : "calls"} logged{W && ` as of ${said(W.as_of)}`}; scored once {int(WCK.min_regencies)} regencies can be, by {WCK.deadline} at the latest.</li></ul>
-        </div>}
 
         <h2>If you want the detail</h2>
         <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has the method and the full record of the case's earlier checks.</p>

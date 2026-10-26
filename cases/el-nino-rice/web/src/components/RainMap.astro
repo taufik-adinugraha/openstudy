@@ -1,7 +1,7 @@
 ---
 // The regency finder: Java and Bali's regencies, coloured by how much later than normal the 2026/27 outlook expects each
 // one's rains to start, and blue once they have begun. Choose one, on the map or in the list, for its card: when the rains
-// usually start, when the outlook expects them, whether they have begun on our record and on the daily watch, how much of
+// usually start, when the outlook expects them, whether they have begun on our record, how much of
 // its rice land waits for the rain, and what happened to its rains and harvest in the last El Niño, 2023/24.
 //
 // Paths are projected and simplified by the case's pipeline (map.json), so this renders them as they are; the script only
@@ -11,8 +11,8 @@
 // outlook gives its real reason.
 import { day, binOf } from "../lib/fmt.js";
 
-interface Props { M: any; R: any; idp: string; csv: string; mark: number; since: number; watchAsOf: string | null; normalYears: [number, number] }
-const { M, R, idp, csv, mark, since, watchAsOf, normalYears } = Astro.props;
+interface Props { M: any; R: any; idp: string; csv: string; mark: number; since: number; normalYears: [number, number] }
+const { M, R, idp, csv, mark, since, normalYears } = Astro.props;
 const O = R.outlook;
 const [, , VW, VH] = M.viewBox;
 const B = M.breaks as number[];
@@ -42,12 +42,12 @@ const CAVEAT = `A research test, beyond the record: a straight line extended pas
 const CAPTXT = `no onset by ${day(O.cap)}`;
 // Compact rows for the script: code, name, province, status, normal, central, lo, hi, later, begun, rain so far (mm),
 // normal rain to the same date (mm), class, hi capped, beyond own latest, rain-fed share, 2023/24 harvest shift (weeks),
-// 2023/24 onset (days), the watch's state
+// 2023/24 onset (days)
 const ROWS = M.regencies.map((r: any) => {
   const g = byCode[r.c] ?? {};
   return [r.c, r.n, en(r.p), r.st === "little_paddy" ? r.why : r.st, r.o?.normal ?? null, r.o?.central ?? null, r.o?.lo ?? null, r.o?.hi ?? null,
     r.o?.later ?? null, r.o?.begun ?? null, r.rain?.mm ?? null, r.rain?.normal_mm ?? null, cls(r), r.o?.hi_capped ?? false,
-    r.o?.beyond_own_latest ?? false, g.rainfed ?? null, g.harvest_shift_weeks ?? null, g.onset_2023_days ?? null, g.watch ?? null];
+    r.o?.beyond_own_latest ?? false, g.rainfed ?? null, g.harvest_shift_weeks ?? null, g.onset_2023_days ?? null];
 });
 const START = `${O.season.slice(0, 4)}-08-01`;
 ---
@@ -114,7 +114,7 @@ const START = `${O.season.slice(0, 4)}-08-01`;
   </div>
 </figure>
 
-<script is:inline define:vars={{ ROWS, idp, START, REASON, CAVEAT, CAPTXT, THROUGH: O.rain_through, RANGE_PCT: rangePct, WATCH: watchAsOf, NY: normalYears }}>
+<script is:inline define:vars={{ ROWS, idp, START, REASON, CAVEAT, CAPTXT, THROUGH: O.rain_through, RANGE_PCT: rangePct, NY: normalYears }}>
 (() => {
   const root = document.getElementById(idp);
   if (!root) return;
@@ -179,8 +179,7 @@ const START = `${O.season.slice(0, 4)}-08-01`;
       f("l2").textContent = "";
       f("l4").textContent = "";
     }
-    const watch = r[18] === "not_yet" ? `On the daily watch, as of ${day(WATCH, true)}: not yet called.` : r[18] ? `On the daily watch, as of ${day(WATCH, true)}: called.` : "";
-    f("sofar").textContent = r[9] ? `The rains began on ${day(r[9])} on our record. ${watch}` : `On our rain record to ${day(THROUGH)}, the rains had not begun. ${watch}`.trim();
+    f("sofar").textContent = r[9] ? `The rains began on ${day(r[9])} on our record.` : `On our rain record to ${day(THROUGH)}, the rains had not begun.`;
     f("rain").textContent = r[10] == null ? "" : `Rain on its rice land from 1 August to ${day(THROUGH)}: ${Math.round(r[10])} mm, against ${Math.round(r[11])} mm in a usual year by that date. The last weeks are preliminary satellite estimates.`;
     if (r[15] == null) { f("rf").textContent = "No irrigation figure for this regency."; f("rfbar").style.width = "0"; }
     else {

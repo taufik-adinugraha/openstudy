@@ -1,23 +1,23 @@
 ---
-// Rice Season Watch's daily Java watch is answered inside the El Niño and rice case now, as part of its question "When
+// Rice Season Watch's question about Java's rains is answered inside the El Niño and rice case now, as its question "When
 // will the rains reach my regency?"; this address forwards there. The script keeps any #fragment, so an old link to a
-// section lands on the same name on the new page, and goes to the watch itself when there is none; without script the
-// refresh reaches the watch. The plain-language page and the technical article stay at /riceasean/plain/ and
-// /riceasean/article/.
-const TO = "/elnino/#watch";
+// section lands on the same name on the new page; with none, or with the old #watch, it goes to the rains section.
+// Without script the refresh reaches the rains section. The plain-language page and the technical article stay at
+// /riceasean/plain/ and /riceasean/article/.
+const TO = "/elnino/#rains";
 ---
 <html lang="en" data-case="riceasean">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script is:inline>location.replace("/elnino/" + (location.hash || "#watch"));</script>
+    <script is:inline>location.replace("/elnino/" + (location.hash && location.hash !== "#watch" ? location.hash : "#rains"));</script>
     <meta http-equiv="refresh" content={`0; url=${TO}`} />
     <link rel="canonical" href={`https://openstudy.id${TO}`} />
     <meta name="robots" content="noindex" />
     <title>Rice Season Watch is part of the El Niño and rice case</title>
   </head>
   <body style="margin:0;padding:2rem;background:#0D1115;color:#E6EBF0;font-family:system-ui,sans-serif;line-height:1.6">
-    <p>The daily watch of Java's rains is part of <a href={TO} style="color:#E9C46A">the El Niño and rice case</a> now. The technical
+    <p>When the rains reach Java's regencies is part of <a href={TO} style="color:#E9C46A">the El Niño and rice case</a> now. The technical
       article is at <a href="/riceasean/article/" style="color:#E9C46A">/riceasean/article/</a>.</p>
   </body>
 </html>

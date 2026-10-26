@@ -10,15 +10,14 @@ Reads, each only if it is there:
     imports_annual, ntp_food_monthly, rainfed_province). A series that is absent, or whose columns cannot be read, is
     left out of series.json, and its chart and claims are left off the page;
   - the honest explanations the spec registered before any check ran ("Honest explanations, written now");
-  - Rice Season Watch's exported files (cases/rice-asean/web/src/data/first_calls.json, monitor.json, checks.json),
-    with their as-of date;
+  - the daily watch's last record (cases/rice-asean/data/live/java_now.json) and G-R10's pass mark (Rice Season
+    Watch's web/src/data/checks.json). The watch ended under the spec's Amendment 1, so G-R10 is exported as not run;
   - the radar study's records (cases/rice-security/web/public/data/summary.json and optical.json).
 
 Writes web/src/data/revamp/:
-    checks.json     the earlier checks, the new ones (with the date each pending one will be scored) and the watch's log
+    checks.json     the earlier checks, the new ones (with the date each pending one will be scored) and G-R10
     series.json     chart series
-    regencies.json  the regency finder: the 2026/27 onset outlook, rain-fed share, the 2023/24 harvest, the watch
-    watch.json      the daily watch's latest calls and its as-of date
+    regencies.json  the regency finder: the 2026/27 onset outlook, rain-fed share, the 2023/24 harvest
     meta.json       the data window and the honest explanations the page shows first
 
 Rules, fixed before this file was written:
@@ -49,6 +48,8 @@ SERIES = REV / "series"
 CHECKS = REV / "checks"
 SPEC = CASE / "spec" / "revamp-2026-10.md"
 WATCH = REPO / "cases" / "rice-asean" / "web" / "src" / "data"
+LIVE = REPO / "cases" / "rice-asean" / "data" / "live"
+WATCH_ENDED = "2026-10-26"       # the spec's Amendment 1: the owner ended the daily watch and the BPS snapshots
 RADAR = REPO / "cases" / "rice-security" / "web" / "public" / "data"
 MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
        "November", "December"]
@@ -224,6 +225,21 @@ def first_release_month(last_month: str) -> str:
     return f"{y}-{m:02d}"
 
 
+def annual_book_month(year: int) -> str | None:
+    """BPS's annual rice book for a year ("Luas Panen dan Produksi Padi di Indonesia <year>", E-3's source under
+    Amendment 1) comes out the year after; the month is that of the latest edition on record (the 2024 edition came out
+    on 1 August 2025)."""
+    eds = []
+    for p in (REV / "raw" / "bps_pub").glob("pub_*.json"):
+        d = (rd(p) or {}).get("data")
+        if isinstance(d, dict) and re.match(r"^\d{4}-\d{2}", str(d.get("rl_date", ""))):
+            eds.append((int(p.stem.split("_")[1]), d["rl_date"]))
+    if not eds:
+        SKIPPED.append("E-3 (2027): no edition of BPS's annual rice book on record, so no expected date")
+        return None
+    return f"{year + 1}-{max(eds)[1][5:7]}"
+
+
 def e4() -> dict | None:
     c = rd(CHECKS / "E-4.json")
     if not c:
@@ -283,7 +299,7 @@ def new_checks() -> dict:
         "E-1b": {"status": "pending", "kind": "prospective", "needs_month": "2027-09",
                  "expected": first_release_month("2027-09")},
         "E-3_2027": {"status": "pending", "kind": "prospective", "needs_month": "2027-04",
-                     "expected": first_release_month("2027-04")},
+                     "expected": annual_book_month(2027)},
     }
     x = e3_2024()
     if x:
@@ -294,32 +310,17 @@ def new_checks() -> dict:
     return out
 
 
-# ── the daily watch (Rice Season Watch, G-R10) ───────────────────────────────────────────────────────────────────
-def watch() -> dict | None:
-    fc, mon, ck = rd(WATCH / "first_calls.json"), rd(WATCH / "monitor.json"), rd(WATCH / "checks.json")
-    if not fc or not mon:
-        SKIPPED.append("the watch: its exported files are not there")
-        return None
-    jv = mon.get("java") or {}
+# ── the daily watch's check (Rice Season Watch, G-R10) ───────────────────────────────────────────────────────────
+def watch_check() -> dict | None:
+    """G-R10 as not run: the watch ended (Amendment 1) with too few calls ever to be scored. From its last record."""
+    jv, ck = rd(LIVE / "java_now.json"), rd(WATCH / "checks.json")
     g = next((x for x in (ck or {}).get("gates", []) if x.get("id") == "G-R10"), {})
-    t = g.get("threshold") or {}
-    deadline = re.search(r"at the latest (\d{1,2} \w+ \d{4})", g.get("rule") or "")
-    calls = [{"regency": x.get("regency"), "province": x.get("province"), "onset": x.get("called_onset"),
-              "called": (x.get("called_at") or "")[:10], "code": (x.get("unit_id") or "").split(":")[-1]}
-             for x in fc.get("calls") or []]
-    calls.sort(key=lambda x: (x["called"], x["onset"] or ""), reverse=True)
-    status = {}
-    for p in jv.get("points") or []:
-        status[(p.get("unit_id") or "").split(":")[-1]] = {"status": p.get("status"), "date": p.get("date")}
-    return {"as_of": (fc.get("as_of") or jv.get("run") or "")[:10], "as_of_utc": fc.get("as_of") or jv.get("run"),
-            "rain_final_through": jv.get("final_through"), "rain_prelim_through": jv.get("prelim_through"),
-            "units": jv.get("regencies"), "status_counts": jv.get("status"), "normal": jv.get("normal"),
-            "calls": calls, "n_calls": len(calls),
-            "check": {"status": g.get("status"), "calls": (g.get("numbers") or {}).get("calls"),
-                      "scorable": (g.get("numbers") or {}).get("scorable"), "within_days": t.get("within_days"),
-                      "agree_share": t.get("agree_share"), "disagree_share": t.get("disagree_share"),
-                      "min_regencies": t.get("min_regencies"), "deadline": deadline.group(1) if deadline else None},
-            "by_code": status}
+    need = (g.get("threshold") or {}).get("min_regencies")
+    if not jv or not need:
+        SKIPPED.append("G-R10: the watch's last record or its pass mark is not there")
+        return None
+    return {"status": "not_run", "ended": WATCH_ENDED, "last_run": (jv.get("run") or "")[:10],
+            "calls": jv.get("calls_logged"), "units": jv.get("regencies"), "min_regencies": need}
 
 
 # ── the radar study (rice by radar) ──────────────────────────────────────────────────────────────────────────────
@@ -345,22 +346,20 @@ def radar() -> dict | None:
 
 
 # ── the regencies ────────────────────────────────────────────────────────────────────────────────────────────────
-def regencies(w: dict | None) -> dict:
+def regencies() -> dict:
     M = rd(WEB / "map.json")
     S = rd(WEB / "summary.json")
     O = S["outlook"]
     out = []
     for x in M["regencies"]:
         o = x.get("o") or {}
-        ws = (w or {}).get("by_code", {}).get(x["c"]) if w else None
         out.append({"c": x["c"], "n": x["n"], "p": x["p"], "st": x["st"], "why": x.get("why"),
                     "normal": o.get("normal"), "central": o.get("central"), "lo": o.get("lo"), "hi": o.get("hi"),
                     "later": o.get("later"), "begun": o.get("begun"), "hi_capped": o.get("hi_capped"),
                     "beyond_own_latest": o.get("beyond_own_latest"),
                     "rain_mm": (x.get("rain") or {}).get("mm"), "rain_normal_mm": (x.get("rain") or {}).get("normal_mm"),
                     "rainfed": x.get("rf"), "harvest_shift_weeks": x.get("shift"), "onset_2023_days": x.get("anom23"),
-                    "rho": x.get("rho"), "paddy_ha": x.get("pm"),
-                    "watch": ws.get("status") if ws else None, "watch_date": ws.get("date") if ws else None})
+                    "rho": x.get("rho"), "paddy_ha": x.get("pm")})
     return {"outlook": {"issued": O["issued"][:10], "season": O["season"], "regencies": O["regencies"],
                         "range_label": O["range_label"], "climate_normal": S["thresholds"]["climate_normal"],
                         "median_days_later": O["median_days_later"], "range": O["range"], "cap": O["cap"],
@@ -702,10 +701,8 @@ def s_rainfed() -> dict | None:
 
 
 # ── meta ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-def export_meta(series: dict, w: dict | None, regs: dict) -> dict:
+def export_meta(series: dict, regs: dict) -> dict:
     ends = [regs["outlook"]["rain_through"]]
-    if w:
-        ends.append(w["as_of"])
     for k in ("enso_weekly",):
         if series.get(k):
             ends.append(series[k]["latest"]["d"])
@@ -721,7 +718,6 @@ def export_meta(series: dict, w: dict | None, regs: dict) -> dict:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    w = watch()
     e = e4()
     series = {"national": s_national(), "mechanism": s_mechanism()}
     for k, fn in (("enso_seasonal", s_enso_seasonal), ("enso_weekly", s_enso_weekly), ("iod_weekly", s_iod_weekly),
@@ -736,12 +732,11 @@ def main() -> None:
     rad = radar()
     if rad:
         series["radar"] = rad
-    checks = {"earlier": earlier_checks(), "new": new_checks(), "watch": (w or {}).get("check")}
-    regs = regencies(w)
+    checks = {"earlier": earlier_checks(), "new": new_checks(), "watch": watch_check()}
+    regs = regencies()
     regs["outlook"]["score_by"] = checks["earlier"].get("G-K10", {}).get("score_by")
-    watch_out = {k: v for k, v in (w or {}).items() if k != "by_code"} if w else None
-    meta = export_meta(series, w, regs)
-    for name, obj in (("checks", checks), ("series", series), ("regencies", regs), ("watch", watch_out), ("meta", meta)):
+    meta = export_meta(series, regs)
+    for name, obj in (("checks", checks), ("series", series), ("regencies", regs), ("meta", meta)):
         (OUT / f"{name}.json").write_text(json.dumps(obj, indent=1, ensure_ascii=False, allow_nan=False) + "\n")
         print(f"  wrote web/src/data/revamp/{name}.json ({(OUT / f'{name}.json').stat().st_size:,} bytes)")
     print(f"  data window: {meta['window']['from']} to {meta['window']['to']}")
