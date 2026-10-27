@@ -205,7 +205,7 @@ def cell_map() -> np.ndarray:
     needs this translation, built once from the same static table raster.py uses.
     """
     import raster as _r
-    cell_sorted, flat_sorted, _land = _r.grid()
+    cell_sorted, flat_sorted, _land = _r.grid_index()
     out = np.full(_r.ROWS * _r.COLS, -1, dtype=np.int64)
     out[flat_sorted] = cell_sorted
     return out

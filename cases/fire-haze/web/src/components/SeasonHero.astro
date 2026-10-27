@@ -1,0 +1,145 @@
+---
+// The opening picture: a fire season replayed day by day, every fire detection a spark on the map, 2026 beside 2015.
+// The detections are the case's own record (public/data/season_cells.json, pipeline/revamp_season.py): the number of
+// detections in each 0.25° square on each day of the season window. Under reduced motion the whole season shows at once
+// and nothing plays.
+interface Props { title: string; lead: string; credit: string }
+const { title, lead, credit } = Astro.props;
+---
+<section class="fhero" aria-labelledby="page-title">
+  <canvas id="fh-canvas" aria-hidden="true"></canvas>
+  <div class="fhero-copy">
+    <h1 id="page-title">{title}</h1>
+    <p class="lead">{lead}</p>
+  </div>
+  <div class="fhero-hud" id="fh-hud" hidden>
+    <span class="yr" id="fh-yr"></span><span class="day" id="fh-day"></span>
+    <span class="tot"><b id="fh-tot"></b> fire detections so far</span>
+    <span class="other" id="fh-other"></span>
+  </div>
+  <div class="fhero-bar" id="fh-bar" hidden aria-hidden="true"><b></b></div>
+  <div class="fhero-switch" id="fh-switch" hidden>
+    <button type="button" data-y="2026" aria-pressed="true">2026</button>
+    <button type="button" data-y="2015" aria-pressed="false">2015</button>
+  </div>
+  <p class="fhero-credit">{credit}</p>
+</section>
+
+<script>
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  replay().catch((e) => console.warn("season replay unavailable:", e?.message ?? e));
+
+  async function replay() {
+    const [cellsRes, geoRes] = await Promise.all([fetch(`${base}/data/season_cells.json`), fetch(`${base}/data/adm1.geo.json`)]);
+    if (!cellsRes.ok || !geoRes.ok) return;
+    const S = await cellsRes.json(), G = await geoRes.json();
+    const cv = document.getElementById("fh-canvas") as HTMLCanvasElement;
+    const ctx = cv.getContext("2d")!;
+    const W0 = 94.6, E0 = 119.6, N0 = 6.6, S0 = -9.2;          // the study area, with a margin
+    const years = ["2026", "2015"];
+    const nDays = S.days["2026"].reduce((m: number, r: number[]) => Math.max(m, r[0]), 0) + 1;
+    const byDay: Record<string, number[][][]> = {};
+    const running: Record<string, number[]> = {};
+    for (const y of years) {
+      byDay[y] = Array.from({ length: nDays }, () => []);
+      for (const r of S.days[y]) if (r[0] < nDays) byDay[y][r[0]].push(r);
+      let acc = 0;
+      running[y] = byDay[y].map((rows) => (acc += rows.reduce((s, r) => s + r[2], 0)));
+    }
+    const start = (y: string) => new Date(`${y}-${S.window.from}T00:00:00Z`);
+    const dayLabel = (y: string, i: number) => { const d = new Date(start(y).getTime() + i * 86400000); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };
+    const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
+
+    // the map is drawn once per size onto its own canvas; the sparks are drawn over it each frame
+    const bg = document.createElement("canvas");
+    let sx = 1, ox = 0, oy = 0, dpr = 1;
+    const px = (lon: number) => ox + (lon - W0) * sx;
+    const py = (lat: number) => oy + (N0 - lat) * sx;
+    function layout() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = cv.clientWidth, h = cv.clientHeight;
+      cv.width = bg.width = Math.round(w * dpr); cv.height = bg.height = Math.round(h * dpr);
+      const spanX = E0 - W0, spanY = N0 - S0;
+      sx = Math.min((w * dpr) / spanX, (h * dpr * 0.86) / spanY);
+      ox = (w * dpr - spanX * sx) / 2 + (w > 900 ? w * dpr * 0.08 : 0);
+      oy = (h * dpr - spanY * sx) / 2 + h * dpr * 0.06;
+      const b = bg.getContext("2d")!;
+      b.clearRect(0, 0, bg.width, bg.height);
+      for (const f of G.features) {
+        const study = f.properties.country === "IDN";
+        b.fillStyle = study ? "rgba(239,234,230,0.07)" : "rgba(239,234,230,0.035)";
+        b.strokeStyle = study ? "rgba(239,234,230,0.20)" : "rgba(239,234,230,0.08)";
+        b.lineWidth = Math.max(0.6, dpr * 0.6);
+        const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+        for (const poly of polys) {
+          b.beginPath();
+          for (const ring of poly) ring.forEach(([lo, la]: number[], k: number) => (k ? b.lineTo(px(lo), py(la)) : b.moveTo(px(lo), py(la))));
+          b.fill("evenodd"); b.stroke();
+        }
+      }
+    }
+    // each square keeps a glow that fades from day to day, so a burning area stays lit while it burns
+    const heat = new Float32Array(S.cells.length);
+    function draw() {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(bg, 0, 0);
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < heat.length; i++) {
+        const h = heat[i];
+        if (h < 0.04) continue;
+        const [la, lo] = S.cells[i];
+        // one square of the grid is 0.25 degrees; a spark stays within about one square, larger as the square burns more
+        const cellPx = sx * 0.25;
+        const r = cellPx * (0.22 + 0.2 * Math.log10(1 + h));
+        const g = ctx.createRadialGradient(px(lo), py(la), 0, px(lo), py(la), r * 1.9);
+        const a = Math.min(0.9, 0.3 + 0.18 * Math.log10(1 + h));
+        g.addColorStop(0, `rgba(255,232,190,${a})`); g.addColorStop(0.4, `rgba(255,122,69,${a * 0.75})`); g.addColorStop(1, "rgba(255,122,69,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(px(lo) - r * 1.9, py(la) - r * 1.9, r * 3.8, r * 3.8);
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+    const hud = document.getElementById("fh-hud")!, bar = document.getElementById("fh-bar")!, sw = document.getElementById("fh-switch")!;
+    const yrEl = document.getElementById("fh-yr")!, dayEl = document.getElementById("fh-day")!, totEl = document.getElementById("fh-tot")!;
+    const otherEl = document.getElementById("fh-other")!, fill = bar.querySelector("b") as HTMLElement;
+    let year = "2026", day = 0, timer: any = null;
+    function show(i: number) {
+      for (let k = 0; k < heat.length; k++) heat[k] *= 0.72;
+      for (const r of byDay[year][i]) heat[r[1]] += r[2];
+      draw();
+      const other = year === "2026" ? "2015" : "2026";
+      yrEl.textContent = year; dayEl.textContent = dayLabel(year, i); totEl.textContent = fmt(running[year][i]);
+      otherEl.textContent = `${other} by the same day: ${fmt(running[other][i])}`;
+      fill.style.width = `${(i / (nDays - 1)) * 100}%`;
+    }
+    function whole() {                    // the whole season at once, for reduced motion and as the end frame
+      heat.fill(0);
+      for (const rows of byDay[year]) for (const r of rows) heat[r[1]] += r[2] / 6;
+      draw();
+      const other = year === "2026" ? "2015" : "2026";
+      yrEl.textContent = year; dayEl.textContent = `${dayLabel(year, 0)} to ${dayLabel(year, nDays - 1)}`;
+      totEl.textContent = fmt(running[year][nDays - 1]); otherEl.textContent = `${other}, the same days: ${fmt(running[other][nDays - 1])}`;
+      fill.style.width = "100%";
+    }
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function play() {
+      clearTimeout(timer);
+      if (reduced) { whole(); return; }
+      show(day);
+      if (day < nDays - 1) { day += 1; timer = setTimeout(play, 170); }
+      else { timer = setTimeout(() => { whole(); timer = setTimeout(() => { day = 0; heat.fill(0); play(); }, 4200); }, 900); }
+    }
+    for (const b of sw.querySelectorAll("button")) {
+      b.addEventListener("click", () => {
+        year = (b as HTMLElement).dataset.y!;
+        for (const o of sw.querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
+        day = 0; heat.fill(0); play();
+      });
+    }
+    layout();
+    addEventListener("resize", () => { layout(); draw(); }, { passive: true });
+    hud.hidden = false; bar.hidden = false; sw.hidden = false;
+    play();
+  }
+</script>

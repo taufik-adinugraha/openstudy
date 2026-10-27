@@ -1,0 +1,59 @@
+---
+// Find your province: its fire seasons since 2012 (1 August to 16 October each year, the same window every year), the
+// 2026 season against 2015, and the restoration recorded there. Every figure comes from season.json (the case's fire
+// record) and prims.json (totals from PRIMS); the page passes them in and nothing here computes a result.
+interface Prov { name: string; seasons: Record<string, number>; works?: Record<string, number>; villages?: number }
+interface Props { provinces: Prov[]; initial: string; window: string }
+const { provinces, initial, window } = Astro.props;
+---
+<div class="pfind" id="pfind">
+  <label for="pf-select">Choose a province</label>
+  <select id="pf-select">
+    {provinces.map((p) => <option value={p.name} selected={p.name === initial}>{p.name}</option>)}
+  </select>
+  <div class="pf-facts" id="pf-facts" aria-live="polite"></div>
+  <div class="viz" id="pf-chart"></div>
+  <p class="pf-note">Fire detections are counted from {window} each year, so every year is compared over the same days.
+    Restoration is what the peat agency's records hold; provinces outside its programme have none recorded.</p>
+</div>
+<script type="application/json" id="pf-data" set:html={JSON.stringify(provinces)}></script>
+
+<script>
+  const data = JSON.parse(document.getElementById("pf-data")!.textContent || "[]");
+  const byName = Object.fromEntries(data.map((p: any) => [p.name, p]));
+  const sel = document.getElementById("pf-select") as HTMLSelectElement;
+  const facts = document.getElementById("pf-facts")!, chart = document.getElementById("pf-chart")!;
+  const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  function render(name: string) {
+    const p = byName[name];
+    if (!p) return;
+    const ys = Object.keys(p.seasons).sort();
+    const vals = ys.map((y) => p.seasons[y]);
+    const worst = ys[vals.indexOf(Math.max(...vals))];
+    const v26 = p.seasons["2026"] ?? 0, v15 = p.seasons["2015"] ?? 0;
+    const works = p.works ? Object.values(p.works as Record<string, number>).reduce((a, b) => a + b, 0) : 0;
+    const cells = [
+      [fmt(v26), "fire detections in 2026"],
+      [v15 ? `${Math.round((v26 / v15) * 100)}%` : "—", "of its 2015 count"],
+      [worst, "its worst season since 2012"],
+      works ? [fmt(works), "works built to rewet peat: deep wells, canal blocks and filled canals"] : null,
+      p.villages ? [fmt(p.villages), "peat-care villages"] : null,
+    ].filter(Boolean) as string[][];
+    facts.innerHTML = cells.map(([b, s]) => `<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+    // one bar a year; 2015 and 2026 in the fire colour, the rest muted
+    const W = 640, H = 210, m = { t: 14, r: 8, b: 26, l: 8 };
+    const max = Math.max(1, ...vals), bw = (W - m.l - m.r) / ys.length;
+    let s = "";
+    ys.forEach((y, i) => {
+      const h = ((H - m.t - m.b) * p.seasons[y]) / max, x = m.l + i * bw + bw * 0.14, yy = H - m.b - h;
+      const hot = y === "2015" || y === "2026";
+      s += `<rect class="bar ${hot ? "k-F" : "dim"}" x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${(bw * 0.72).toFixed(1)}" height="${Math.max(0.5, h).toFixed(1)}" rx="2" data-tip="${y}\n${fmt(p.seasons[y])} fire detections"/>`;
+      if (hot || i % 2 === 0) s += `<text class="tick" x="${(x + bw * 0.36).toFixed(1)}" y="${H - 8}" text-anchor="middle">${y}</text>`;
+    });
+    chart.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(name)}: fire detections each season, 2012 to 2026">${s}</svg>`;
+  }
+  sel.addEventListener("change", () => render(sel.value));
+  render(sel.value);
+</script>
