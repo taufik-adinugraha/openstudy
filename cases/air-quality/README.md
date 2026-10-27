@@ -37,10 +37,24 @@ meteorology; `FIRE_BBOX = 95, −9, 119, 6` (Sumatra + Java + south Kalimantan)
 for the airshed that can send smoke to Jakarta.
 
 Window: **2023-01-01 →** present. Jabodetabek's usable OpenAQ record
-effectively begins in 2023 — the two US-Embassy monitors died in 2016 and the
-low-cost network came up through 2022–23. Three fire seasons (a strong El Niño
-year in 2023, weaker 2024 and 2025) give seasonal structure without spending
-the 5 GB data budget.
+effectively begins in 2023 — the low-cost network came up through 2022–23.
+Three fire seasons (a strong El Niño year in 2023, weaker 2024 and 2025) give
+seasonal structure without spending the 5 GB data budget.
+
+*Corrected 2026-10-27.* This section used to say the two US Embassy monitors
+"died in 2016". They did not.
+- **The 2016 date:** their first OpenAQ registrations ("StateAir", locations
+  2537 and 2538) ended in November 2016. The monitors carried on as "AirNow"
+  locations:
+  - 8637, Jakarta Central: 9 Nov 2016 to 9 Apr 2025;
+  - 8320, Jakarta South: from 3 Oct 2022 to 4 Nov 2025.
+- **The 2025 end:** the US State Department stopped transmitting embassy data
+  in March 2025.
+- **Where the record is:** the hourly record sits in OpenAQ's open archive
+  (US public domain).
+
+The revamp (`spec/revamp-2026-10.md`) uses that record. Found by the research
+in `docs/air-quality/research/`.
 
 ### E3 · Pipeline DAG
 
