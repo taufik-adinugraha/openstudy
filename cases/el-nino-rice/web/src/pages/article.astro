@@ -140,7 +140,9 @@ const LB = SR.prices?.latest_both, WY = SR.prices?.world_yoy;
 const RFY = SR.rainfed?.share_years?.length === 1 ? SR.rainfed.share_years[0] : null;
 const OJ = SR.onset_java;
 const ojFirst = OJ?.seasons[0]?.s, ojLast = OJ?.seasons[OJ.seasons.length - 1]?.s;
-const reserveTimes = V("reserve_2026", "jul_mt") && V("bulog_2023", "mt") ? V("reserve_2026", "jul_mt") / V("bulog_2023", "mt") : null;
+// like for like: Bulog's whole stock (reserve and commercial) at the same point of the season, October 2026 against
+// September 2023. The July 2026 reserve was the reserve alone, at its peak, so it is not set against the 2023 stock.
+const reserveTimes = V("bulog_oct7", "mt") && V("bulog_2023", "mt") ? V("bulog_oct7", "mt") / V("bulog_2023", "mt") : null;
 const timesSaid = (k: number) => (Math.abs(k - Math.round(k)) <= 0.25 ? `about ${word(Math.round(k))} times` : `${k.toFixed(1)} times`);
 const JAVA = ["jakarta", "west_java", "central_java", "yogyakarta", "east_java", "banten"];
 const jv = (id: string) => (F(id) ? JAVA.reduce((a, k) => a + V(id, k), 0) : null);
@@ -674,10 +676,11 @@ const DESC = `${QUESTION} The method and every check: El Niño delays Java's rai
 
       <section id="buffers">
         <h2><span class="num">10</span> Pumps, reserves and imports</h2>
-        {reserveTimes && <p class="pull"><b>The government went into this season with far more rice: its reserve in July 2026 was {timesSaid(reserveTimes)} what
-          Bulog, the state food company, held in {ymS(F("bulog_2023").as_of)}.</b> Whether the reserves softened prices will be checked once this season is
+        {reserveTimes && <p class="pull"><b>The government went into this season with far more rice: on {said(F("bulog_oct7").as_of)} Bulog, the state food
+          company, held about {V("bulog_oct7", "mt").toFixed(1)} million tonnes, {timesSaid(reserveTimes)} the {V("bulog_2023", "mt").toFixed(1)} million it held on
+          {" "}{said(F("bulog_2023").as_of)}.</b> Whether the reserves softened prices will be checked once this season is
           over; whether the pumps helped may never be checked.</p>}
-        <ul class="facts">{cites(["reserve_2026", "bulog_2023", "stock_national", "imports_2024", "no_imports_2026", "pumps_ministry", "pumps_ksp"]).map((x: any) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>
+        <ul class="facts">{cites(["reserve_2026", "bulog_2023", "bulog_oct7", "stock_national", "imports_2024", "no_imports_2026", "pumps_ministry", "pumps_ksp"]).map((x: any) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>
         <CheckRule {...RULE("G-K9")} />
         <p>{CL.earlier("G-K9", CK.earlier["G-K9"], { pct: (v: number) => pct(v), said })}</p>
         <CheckRule {...RULE("G-K8")} />

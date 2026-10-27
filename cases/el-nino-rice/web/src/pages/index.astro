@@ -78,7 +78,9 @@ const janAprFall = f(Math.abs(F24.jan_apr_change) * 100, 0);
 const yearUnder = Math.ceil(Math.abs(F24.whole_year_change) * 100);
 const rank = ES?.relative_jas_rank_2026;
 const P = SR.prices ?? null, LB = P?.latest_both;
-const reserveTimes = V("reserve_2026", "jul_mt") && V("bulog_2023", "mt") ? V("reserve_2026", "jul_mt") / V("bulog_2023", "mt") : null;
+// like for like: Bulog's whole stock (reserve and commercial) at the same point of the season, October 2026 against
+// September 2023. The July 2026 reserve was the reserve alone, at its peak, so it is not set against the 2023 stock.
+const reserveTimes = V("bulog_oct7", "mt") && V("bulog_2023", "mt") ? V("bulog_oct7", "mt") / V("bulog_2023", "mt") : null;
 // the opening answers the title question; the other questions people ask get their short answers in the glance box
 const STANDFIRST = `If this season follows the last one, mostly later, partly less. In ${F24.season + 1} the January–April harvest fell by ${janAprFall}%, but the whole year by under ${yearUnder}%: the rice came later, not much less.`;
 const NOAA_83 = F("noaa_historic") ? `NOAA puts an ${V("noaa_historic", "chance_ond_pct")}% chance on October–December passing every El Niño since ${ES?.relative_jas_first ?? ""}` : "";
@@ -118,7 +120,7 @@ const KPI = [
   { e: "The rains", b: `${int(Math.round(O.median_days_later))} days`, s: `later than usual for the median Java regency, in our outlook of ${dm(OR.issued)} (beyond the record)`, href: "#rains" },
   F("bmkg_begun") && F("bmkg_699") && { e: "Begun so far", b: `${V("bmkg_begun", "zones")} of ${V("bmkg_699", "zones")}`, s: `BMKG's season zones with rain by ${dm(F("bmkg_begun").as_of)}; on Java, only part of Bogor`, href: "#rains" },
   { e: "Less, or later?", b: `${sign(F24.jan_apr_change * 100, 0)}%`, s: `January–April ${F24.season + 1}; the whole year, ${sign(F24.whole_year_change * 100, 1)}%`, href: "#harvest" },
-  F("reserve_2026") && { e: "Rice in reserve", b: `${f(V("reserve_2026", "jul_mt"), 1)} Mt`, s: `the government's reserve, July 2026; Bulog held ${f(V("bulog_2023", "mt"), 1)} Mt in September 2023`, href: "#buffers" },
+  reserveTimes && { e: "Rice in store", b: `${f(reserveTimes, 1)}×`, s: `Bulog's stock on ${said(F("bulog_oct7").as_of)}, about ${f(V("bulog_oct7", "mt"), 1)} Mt, against ${f(V("bulog_2023", "mt"), 1)} Mt on ${said(F("bulog_2023").as_of)}`, href: "#buffers" },
   rainfedShare && { e: "Rain-fed", b: pctOf(rainfedShare), s: "of Indonesia's rice fields wait for the rain to plant", href: "#who" },
 ].filter(Boolean);
 const SECTIONS = [["strength", "1 · How strong"], ["mechanism", "2 · How it reaches"], ["harvest", "3 · Less or later"], ["rains", "4 · Your rains"],
@@ -545,7 +547,7 @@ const cites = (ids) => ids.map(F).filter(Boolean);
 
         <!-- ── 6 ──────────────────────────────────────────────────────────────────────────────── -->
         <h2 id="buffers"><span class="chn">6</span>Do pumps, reserves and imports soften the blow?</h2>
-        <p class="result">{reserveTimes ? <b>The government went into this season with far more rice: its reserve in July 2026 was {timesSaid(reserveTimes)} what Bulog, the state food company, held in {ym(F("bulog_2023").as_of)}.</b> : null}
+        <p class="result">{reserveTimes ? <b>The government went into this season with far more rice: on {said(F("bulog_oct7").as_of)} Bulog, the state food company, held about {f(V("bulog_oct7", "mt"), 1)} million tonnes, {timesSaid(reserveTimes)} the {f(V("bulog_2023", "mt"), 1)} million it held on {said(F("bulog_2023").as_of)}.</b> : null}
           {" "}Whether the reserves softened prices will be checked once this season is over; whether the pumps helped may never be checked.</p>
         <h3>Reserves</h3>
         <ul class="facts">{cites(["reserve_2026", "bulog_2023", "bulog_peak", "bulog_oct7", "stock_to_may"]).map((x) => <li>{x.claim}{" "}<a class="cite" href={x.url} title={x.source}>{x.short}, {said(x.source_date)}</a></li>)}</ul>
