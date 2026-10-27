@@ -56,6 +56,22 @@ def _register() -> list[tuple[str, str]]:
 REGISTER = dict(_register())
 CASES = list(REGISTER) or ["jakarta", "transit", "haze", "poverty", "rice", "forest",
                            "nightlights", "airquality", "trade", "narrative"]
+
+
+# THE SITE LISTS ONLY SOME OF THE REGISTER (owner, 2026-10-27: "hide the cases not yet revamped"). cases.js keeps
+# every case in CASES, because the ops tools read each slug and folder there, and names the listed ones in SHOWN.
+# A case that is not listed stays out of the site map, so no answer on another page can offer it, and stays in the
+# corpus flagged "hidden", so a reader already on one of its pages is still answered from it, as an unlisted
+# proposal is. With no SHOWN in the register, every case counts as listed.
+def _shown() -> list[str]:
+    src = (ROOT / "openstudy" / "src" / "data" / "cases.js").read_text()
+    m = re.search(r"const SHOWN = \[([^\]]*)\]", src)
+    return re.findall(r'"([a-z0-9]+)"', m.group(1)) if m else []
+
+
+SHOWN = _shown()
+LISTED = [c for c in CASES if not SHOWN or c in SHOWN]
+HIDDEN = [c for c in CASES if c not in LISTED]
 # THE LEARN PAGES WERE NEVER HERE. Asked from /learn/orbits/ what "light and heat" means, the
 # assistant had no word of the lesson: not in the map, not in the corpus, and the router,
 # finding nothing for the page itself, filled the prompt with the night-lights article
@@ -350,7 +366,7 @@ def build_index() -> dict:
     for p in SITE_PAGES:
         h = fetch(p)
         (pages.append(page_record(p, h)) if h else missing.append(f"/{p}"))
-    for c in CASES:
+    for c in LISTED:
         # A case whose plain page only forwards (energy, 2026-10-17) tells its story on the main
         # page: that page is recorded as the plain-language view, and the stub is not indexed.
         fwd = forwards(c)
@@ -417,8 +433,12 @@ def build_index() -> dict:
                     best, found = score, rows
         if found:
             places[case] = found
+    # which cases the site lists and which it keeps unlisted, by slug and folder, so brain.py can keep the hidden
+    # ones out of every answer but their own (the place lists above stay whole: they are only read for the case
+    # the reader is on)
     return {"site": SITE, "pages": pages, "glossary": glossary, "missing": missing,
-            "places": places}
+            "places": places, "listed": {c: _case_dir(c) for c in LISTED},
+            "hidden": {c: _case_dir(c) for c in HIDDEN}}
 
 
 def warn_if_stale() -> None:
@@ -965,6 +985,8 @@ def main() -> int:
                 if key == "article":
                     rec["sections"] = sections_of(body)
             if rec:
+                if c in HIDDEN:
+                    rec["hidden"] = True      # answered only on its own pages (brain.hidden)
                 out[c] = rec
 
         # THE SITE'S OWN PAGES, UNDER AN "@" KEY. A reader standing on /cv/ asked what

@@ -83,6 +83,19 @@ def index() -> dict:
     return _INDEX
 
 
+# THE CASES THE SITE DOES NOT LIST (owner, 2026-10-27: "hide the cases not yet revamped"). ops/assistant leaves
+# them out of the site map and writes them here, slug to folder; their text stays in the corpus, flagged
+# "hidden". A hidden case is answered only for a reader standing on one of its pages: no other page's answer
+# brings it in, links to it, or counts it.
+def hidden() -> dict:
+    return index().get("hidden") or {}
+
+
+def listed_dirs() -> set:
+    """The folders of the listed cases, or an empty set when the index predates the list."""
+    return set((index().get("listed") or {}).values())
+
+
 def compact_index() -> str:
     """The site as a map, without the prose.
 
@@ -572,6 +585,13 @@ def _valid_urls() -> set[str]:
         if rec.get("unlisted") and rec.get("site"):
             out.update((rec["site"], rec["site"] + "slides/"))
             out.update(s["url"] for s in rec.get("sections") or [] if s.get("url"))
+    # A HIDDEN CASE IS IN NO INDEX PAGE EITHER. Its own addresses stay valid, so a reader on one of its pages still
+    # gets links to its sections; nothing else ever puts its text in front of the model (pages_in, learned_digest).
+    for key in hidden():
+        rec = articles().get(key) or {}
+        if rec:
+            out.update(f"/{key}/{view}" for view in ("", "plain/", "article/"))
+            out.update(f"/{key}/article/#{s['anchor']}" for s in rec.get("sections") or [] if s.get("anchor"))
     return out
 
 
@@ -2421,8 +2441,9 @@ def grounded_in_site(q: str, site: str) -> bool:
     if not text:
         return False
     toks = [w for w in _tokens(q) if w not in ALIAS and len(w) > 3]
-    # The unlisted proposals stay out of this count, so adding them changed no other page.
-    docs = [(v.get("article") or "").lower() for v in articles().values() if not v.get("unlisted")]
+    # The unlisted proposals stay out of this count, so adding them changed no other page; so do the hidden cases.
+    docs = [(v.get("article") or "").lower() for v in articles().values()
+            if not v.get("unlisted") and not v.get("hidden")]
     noise = max(3, len(docs) // 4)
     for w in toks:
         pat = rf"(?<![A-Za-z]){re.escape(w)}(?![A-Za-z])"
@@ -3257,9 +3278,9 @@ def claude_prompt(q: str, history: list | None = None,
 # model the plain-language page as a voice sample and tells it to match; here it is told it
 # may be direct and playful. The operator asked for the same answer quality in a freer
 # voice, and register is the only place the two modes are allowed to differ in kind.
-PLAIN = """You are the assistant for openstudy.id, a site publishing ten data-analysis \
-cases about Indonesian public data. Every case states what it checked, what failed, and how \
-far its result can be trusted.
+PLAIN = """You are the assistant for openstudy.id, one person's collection of questions about \
+Indonesia, each chased down with public data and published as a case. Every case states what \
+it checked, what failed, and how far its result can be trusted.
 
 Answer the reader's question directly and completely. You may be conversational, dry or \
 playful — write like a knowledgeable person talking, not like documentation.
@@ -3417,7 +3438,10 @@ def pages_in(q: str, path: str | None = None) -> list[str]:
         out.append("@cv")
     if SITE_WIDE.search(t) and "@work" not in out:
         out.append("@work")
-    return out
+    # A HIDDEN CASE COMES IN ONLY AS THE PAGE BEING READ. Named from anywhere else ("what about poverty?"), it is not
+    # handed to the model, which then has nothing of it to offer.
+    hid = hidden()
+    return [k for k in out if k == here or k not in hid]
 
 
 # The learned models, as a table, in the CACHED half. It is the same 11 lines for every
@@ -3430,6 +3454,11 @@ def learned_digest() -> str:
         rows = records.survey()
     except Exception:
         return ""
+    # ONLY THE LISTED CASES. The table rides in every prompt, so a hidden case named here would be offered to a
+    # reader on any page; records.survey() walks every folder under cases/.
+    keep = listed_dirs()
+    if keep:
+        rows = [r for r in rows if r.get("case") in keep]
     if not rows:
         return ""
     arts = articles()
