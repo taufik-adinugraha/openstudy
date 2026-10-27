@@ -3,7 +3,9 @@
 // that plays the NO2 over Indonesia month by month: Indonesia's nickel push was to process the nickel at home, in the hope of electric-car batteries; most of the
 // nickel becomes stainless steel, more than half of the electric cars sold here carry none, and the smelters run on
 // coal their owners built, which satellites see in the air. Then clean power, who has electricity, the reader's own
-// province and the questions people ask. "Explore the data" (components/Explore.astro) follows with the interactive
+// province and the questions people ask, and the close: the answer to "Is Indonesia's electricity getting cleaner?", what
+// this cannot tell you, and the reason for hope. The opening box answers each question the video opens with, and each
+// section that answers one starts with that answer in one highlighted sentence (p.pull). "Explore the data" (components/Explore.astro) follows with the interactive
 // tools, each under a one-line caption. Last, once each: what this does not show, how sure we are (the eight checks,
 // each against its pass mark), daily operations, sources, the words on the page and the colophon. Straight
 // sentences, answer first, then the number, then what it means for people.
@@ -44,7 +46,7 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
   + `&title=${encodeURIComponent(`Correction: ${Astro.url.pathname}`)}`
   + `&body=${encodeURIComponent(OPS.report.body.replace("{PAGE}", `https://openstudy.id${Astro.url.pathname}`))}`;
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
-const HEADLINE = "Indonesia's nickel boom runs on coal";
+const HEADLINE = "Indonesia's nickel boom runs mostly on coal";
 const TITLE = `${HEADLINE} — Energy Transition, Measured`;
 const L = S.lead;
 const N = L.numbers;
@@ -92,11 +94,13 @@ const halfish = (v) => (v >= 0.4 && v < 0.5 ? "nearly half" : v >= 0.5 && v < 0.
 const m12 = String(DEC.D12?.text ?? "").match(/the (\w+) Papua provinces created in (\d{4})/);
 const PROV = m12 ? `${NP} provinces, as BPS's data still list them: the ${m12[1]} Papua provinces created in ${m12[2]} are counted inside Papua and West Papua` : `${NP} provinces, as BPS's data list them`;
 const konaweProv = H.parks?.find((p) => p.id === "konawe")?.province;
+const nip = (t) => String(t ?? "").replace(/nickel parks?\b/g, (m) => m.replace("nickel", "nickel industrial"));
+const KONAWE = nip(L.konawe);
 const flag = (code) => (code === konaweProv ? "†" : "");
 
 // the sections, for the chips that follow the reader down the page: the story's, the tools, then the notes at the end
 const SECTIONS = [["nickel", "Nickel"], ["coal", "Coal"], ["satellites", "From space"], ["coal-car", "Cars"], ["clean", "Clean power"],
-  ["connected", "Homes"], ["your-province", "Your province"], ["questions", "Questions"], ["explore", "Explore the data"],
+  ["connected", "Homes"], ["your-province", "Your province"], ["questions", "Questions"], ["answer", "The answer"], ["explore", "Explore the data"],
   ["limits", "Limits"], ["checks", "Checks"], ["sources", "Sources"]];
 
 // where coal grew, and the coal built for the smelters
@@ -112,20 +116,34 @@ const CAPN = S.after.owners.captive_added_in_nickel_provinces_mw;
 const capVsClean = CAPN / N.renewable_added_mw;
 const BAN = ruleFig(S.policy_context?.text, /^Since (\w+ \d{4})/);
 
+// the reader's question, as the opening and the video ask it, and its answer: clean power's share of the power plants
+// (the energy ministry's books) and of the electricity made (Ember, via Our World in Data), first year against latest.
+// "Barely" only while the share of the plants has not risen by a point and the share of the electricity by five.
+const QUESTION = "Is Indonesia's electricity getting cleaner?";
+const share0 = NAT[`all_${Y0}`].renewable_mw / NAT[`all_${Y0}`].total_mw, share1 = NAT[`all_${YC}`].renewable_mw / NAT[`all_${YC}`].total_mw;
+const NB = CX.neighbours;
+const NBY = Object.fromEntries(NB.countries.map((c) => [c.code, c]));
+const idn = NBY.IDN, mys = NBY.MYS, vnm = NBY.VNM;
+const BARELY = share1 - share0 < 0.01 && idn.latest.clean - idn.first.clean < 5 ? "Barely" : "A little";
+// the reason for hope the close ends on, from the same shares: a neighbour with plenty of coal that grew sun and wind
+const SILVER = `Sun and wind made ${f(idn.sun_wind_latest, 1)}% of Indonesia's electricity in ${NB.latest}. Vietnam, with plenty of coal in its mix too (${f(vnm.latest.coal, 0)}%), raised its sun and wind from ${f(vnm.sun_wind_first, 1)}% of its electricity in ${NB.first} to ${f(vnm.sun_wind_latest, 1)}% in ${NB.latest}: it shows how fast sun and wind can grow.`;
+
 // the opening, and the first-minute box
-const STANDFIRST = `Indonesia made processing its nickel at home the rule, hoping for electric-car batteries. In ${NI.year}, ${NI.stainless_lo > 50 ? "most of the nickel" : "much of the nickel"} went into stainless steel instead, and ${halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia had no nickel in their batteries. Meanwhile the smelters run on coal: from ${Y0} to ${YC}, companies built ${int(CAPN)} MW of coal power for their own use in the ${word(NICKEL.size)} provinces where nickel is smelted, ${xTimes(capVsClean)} all the clean power Indonesia added.`;
-const GL_WHAT = `The story of Indonesia's new power plants from ${Y0} to ${YC}, coal and clean, from the energy ministry's own statistics, and of the air over the biggest sites, measured from space. Then your province: what it built, and how many of its homes have electricity. After the story come the data themselves, to explore.`;
+const STANDFIRST = `${QUESTION} ${BARELY}. From ${Y0} to ${YC} Indonesia added ${xTimes(N.coal_to_clean_ratio)} as much coal power as clean power, and ${halfish(N.nickel_provinces_share)} of the new coal is in the ${word(NICKEL.size)} provinces where nickel is smelted: there, companies built ${int(CAPN)} MW of coal power for their own use, ${xTimes(capVsClean)} all the clean power Indonesia added. Indonesia made processing its nickel at home the rule, hoping for electric-car batteries, yet in ${NI.year} ${NI.stainless_lo > 50 ? "most of the nickel" : "much of the nickel"} went into stainless steel, and ${halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia had no nickel in their batteries.`;
+const GL_WHAT = `A study of Indonesia's power plants from ${Y0} to ${YC}, coal and clean, from the energy ministry's own statistics, and of the air over the biggest coal-burning sites, measured from space, told as a story that starts with nickel. Then your province: what it built, and how many of its homes have electricity. After the story come the data themselves, to explore.`;
 const GL_WHY = `${cap(halfish(N.coal_share))} of Indonesia's power plant capacity is still coal (${pc(N.coal_share)} in ${YC}). The new coal by the nickel smelters puts more nitrogen dioxide (NO2) into the air, a gas from burning fuel that irritates the airways. And if you are choosing an electric car, its battery may hold no nickel at all.`;
 const MAP0 = String(H.first ?? "").slice(0, 4) || Y0;
 // the as-of line: when the case last changed, and the span its data cover (power plants from the base year; the
 // satellite NO2 to its last month)
 const BUILT = builtISO();
 const ASOF = `${BUILT ? `Built ${said(BUILT)} · ` : ""}data from ${Math.min(Number(Y0), Number(String(H.first ?? Y0).slice(0, 4)))} to ${said(String(H.last ?? YC))}`;
-const GL_USE = `Play the satellite map below from ${MAP0} and watch the air over the nickel parks change. Find your province: the coal and clean power it added, and how many of its homes have electricity. Then explore the data yourself: every province on a map you can switch between measures, and every table.`;
+const GL_USE = `Play the satellite map below from ${MAP0} and watch the air over the nickel industrial parks change. Find your province: the coal and clean power it added, and how many of its homes have electricity. Then explore the data yourself: every province on a map you can switch between measures, and every table.`;
 
 // where the nickel goes, and picture 1
 // (the estimate's year goes with CREA's figure alone: CORE Indonesia's was given in September 2026, of no stated year)
-const NICKEL_P = `${BAN ? `Since ${BAN}, Indonesia` : "Indonesia"} has not let nickel ore leave the country unprocessed: it must be smelted at home. The goal was to process the nickel at home; the hope was batteries for electric cars, which can be made with nickel. But ${NI.stainless_lo > 50 ? "most of it" : "much of it"} went into stainless steel, the metal of sinks, pans and cutlery: ${ab(EA)}${EA.stainless_pct}% of the nickel produced in ${EA.of_year}, by the estimate of ${EA.who}, an independent research centre, and ${ab(EB)}${EB.stainless_pct}% by ${EB.who}'s estimate of ${monthYear(EB.date)}. Only a small share went towards electric-car batteries: ${ab(EA)}${EA.battery_pct}% by ${shortWho(EA)}'s estimate, ${ab(EB)}${EB.battery_pct}% by ${shortWho(EB)}'s.`;
+const NICKEL_P = `${BAN ? `Since ${BAN}, Indonesia` : "Indonesia"} has not let nickel ore leave the country unprocessed: it must be smelted at home, and the hope was batteries for electric cars, which can be made with nickel. Stainless steel, the metal of sinks, pans and cutlery, took ${NI.stainless_lo > 50 ? "most of it" : "much of it"} instead: ${ab(EA)}${EA.stainless_pct}% of the nickel produced in ${EA.of_year}, by the estimate of ${EA.who}, an independent research centre, and ${ab(EB)}${EB.stainless_pct}% by ${EB.who}'s estimate of ${monthYear(EB.date)}. Electric-car batteries took a small share: ${ab(EA)}${EA.battery_pct}% by ${shortWho(EA)}'s estimate, ${ab(EB)}${EB.battery_pct}% by ${shortWho(EB)}'s.`;
+// the answer to "where does all of Indonesia's nickel go?", in one highlighted sentence above the evidence
+const NICKEL_ANS = `${NI.stainless_lo > 50 ? "Most" : "Much"} of Indonesia's nickel goes into stainless steel: ${NI.stainless_lo}–${NI.stainless_hi}% by two estimates. Only ${NI.battery_lo}–${NI.battery_hi}% goes towards electric-car batteries, and most of that leaves the country half made.`;
 const nickelAria = `Two estimates of where Indonesia's nickel goes, each in squares of one tonne in every hundred. ${EA.who}, of the nickel produced in ${EA.of_year}: ${EA.stainless_pct} into stainless steel and ${EA.battery_pct} towards electric-car batteries. ${EB.who}, ${monthYear(EB.date)}: ${ab(EB)}${EB.stainless_pct} into stainless steel, ${ab(EB)}${EB.battery_pct} towards batteries, and ${EB.unassigned_pct} not assigned in this estimate`;
 const nickRows = (short) => [EA, EB].map((e) => ({
   label: e.of_year ? `${e.who}, ${short ? "" : "nickel produced in "}${e.of_year}` : `${e.who}, ${monthYear(e.date)}`,
@@ -169,8 +187,10 @@ const wafN = waffle([
   { label: `Coal: ${int(N.coal_added_mw)} MW`, n: nCoal, cls: "k-B", tip: `Coal power added\n${int(N.coal_added_mw)} MW` },
   { label: `Clean: ${int(N.renewable_added_mw)} MW`, n: nClean, cls: "k-A", tip: `Clean power added\n${int(N.renewable_added_mw)} MW` },
 ], { cols: 20, size: 12, aria: waffleAria });
-const COAL_P1 = `Smelting nickel takes a great deal of electricity, and in the nickel parks it comes from coal plants built on site. That is where much of Indonesia's new coal went. From ${Y0} to ${YC}, Indonesia's coal power capacity grew by ${int(N.coal_added_mw)} MW, ${xTimes(N.coal_to_clean_ratio)} as much as its clean power (${int(N.renewable_added_mw)} MW).`;
+const COAL_P1 = `Whatever the nickel becomes, smelting it takes a great deal of electricity, and in the nickel industrial parks it comes from coal plants built on site. That is where much of Indonesia's new coal went. From ${Y0} to ${YC}, Indonesia's coal power capacity grew by ${int(N.coal_added_mw)} MW, ${xTimes(N.coal_to_clean_ratio)} as much as its clean power (${int(N.renewable_added_mw)} MW).`;
 const COAL_P2 = `${cap(halfish(N.nickel_provinces_share))} of the new coal, ${pc(N.nickel_provinces_share)}, is in ${join(nickelNames)}, where nickel is smelted, and ${pc(N.captive_share_of_nickel_provinces_coal_added)} of that was built by companies for their own use. Those ${int(CAPN)} MW are ${xTimes(capVsClean)} all the clean power Indonesia added in the same years. Most of the rest of the new coal went to Java's shared grid: Java's ${word(java.length)} provinces added ${int(javaAdded)} MW, ${pc(N.java_coal_added_share)} of the total.`;
+// the rule that still lets coal be built; PLN is first named here, so the sentence says who PLN is
+const POLICY = String(S.policy_context?.text ?? "").replace("plants already in PLN's electricity plan (RUPTL)", "plants already in the electricity plan (RUPTL) of PLN, the state power company,");
 const COAL_TAB = [{ id: "coal", label: "Coal added", title: `Coal power added, ${Y0} to ${YC}, MW`, values: ADDED, ramp: "coal", zero: 0.5,
   fmt: (v) => `${sint(v)} MW`, bfmt: (v) => int(v), neg: "less in the books", zeroText: "no change" }];
 
@@ -186,7 +206,7 @@ const [yA, yB] = g4Years;
 const parkLines = PARKS.map((s) => ({ label: shortOf(s), a: ex(s.id, yA), b: ex(s.id, yB), kind: "emph", cls: "k-B",
   tip: `${s.name}, ${s.province_name}\n${yA}: ${int(ex(s.id, yA))}, ${yB}: ${int(ex(s.id, yB))}` }));
 const ref = SUR ? { label: shortOf(SUR), a: ex(SUR.id, yA), b: ex(SUR.id, yB) } : null;
-const slopeAria = `How much more NO2 sat over each of the ${word(PARKS.length)} nickel parks than over the countryside around it, ${yA} and ${yB}, with ${ref?.label ?? "the largest power plant"} for comparison`;
+const slopeAria = `How much more NO2 sat over each of the ${word(PARKS.length)} nickel industrial parks than over the countryside around it, ${yA} and ${yB}, with ${ref?.label ?? "the largest power plant"} for comparison`;
 const slopeW = slope(parkLines, { W: 640, H: 340, l: 90, r: 170, years: g4Years, ref, leftValues: true, fmt: (v) => int(v), aria: slopeAria });
 const slopeN = slope(parkLines, { W: 360, H: 320, l: 64, r: 116, years: g4Years, ref, leftValues: true, fmt: (v) => int(v), aria: slopeAria });
 const parkPeaks = peaks(SRC, (G4.numbers.parks ?? []).map((x) => x.park_id));
@@ -197,24 +217,32 @@ const bigRatio = BIG ? ex(BIG.id, yB) / ex(BIG.id, yA) : null;
 const fromNone = PARKS.filter((s) => ex(s.id, yA) < 0.1 * ex(s.id, yB)).map(shortOf);
 const ranked = SRC.filter((s) => ex(s.id, yB) != null).sort((a, b) => ex(b.id, yB) - ex(a.id, yB));
 const TOP = ranked[0];
-const AIR_P0 = "NO2, nitrogen dioxide, is a gas that comes from burning fuel: in car, truck and bus engines, in power plants and in factories, smelters among them. At a nickel park it comes from both the coal power plants and the smelters; over a city, traffic adds its own. It does not last long in the air, so it stays close to where it is made, and a satellite map of it shows where it comes from.";
+const AIR_P0 = "NO2, nitrogen dioxide, is a gas that comes from burning fuel: in car, truck and bus engines, in power plants and in factories, smelters among them. At a nickel industrial park it comes from both the coal power plants and the smelters; over a city, traffic adds its own. It does not last long in the air, so it stays close to where it is made, and a satellite map of it shows where it comes from.";
 const AIR_P1 = "NO2 is not harmless: breathing air with a lot of it irritates the airways and can make asthma worse, and breathing it for longer may help cause asthma, the US Environmental Protection Agency says.";
 const GS = CX.gases;
 const AIR_WHY = `Burning coal gives off several gases, and satellites can see some of them. Carbon dioxide, the main climate gas, stays in the air ${GS.co2.lasts}, so it is already everywhere, and one plant's share is a small bump on top; the first satellites built to measure the carbon dioxide people release are due from ${GS.co2m.first_launch}. Carbon monoxide comes from fuel that does not burn completely, above all in fires, and lasts ${GS.co.lasts}, so it drifts far from where it is made: it is the gas to watch for smoke from burning forests and peat. Sulphur dioxide comes from coal and from smelting metal, but also seeps from Indonesia's volcanoes, so a map of it mixes them. NO2 lasts only a few hours in daylight, ${word(GS.nox.hours_lo)} to ${word(GS.nox.hours_hi)}, so it stays near the chimney, and a satellite maps it every day. That is why this study watches it.`;
-const AIR_P2 = `A satellite measures NO2 over Indonesia every day. Over each big site we compare the air above it with the countryside around it; the difference is the extra NO2 the site puts into the air. Over ${allUp ? `all ${word(N.parks)}` : `${word(N.parks_up)} of the ${word(N.parks)}`} nickel parks there was more of it in ${yB} than in ${yA}.${BIG && bigRatio > 1 ? ` At ${shortOf(BIG)}, the biggest park, there was ${xTimes(bigRatio)} as much as in ${yA}.` : ""}${fromNone.length ? ` At ${join(fromNone)} it rose from almost none.` : ""}`;
+const AIR_P2 = `A satellite measures NO2 over Indonesia every day. Over each big site we compare the air above it with the countryside around it; the difference is the extra NO2 the site puts into the air.${BIG && bigRatio > 1 ? ` Over ${shortOf(BIG)}, the biggest park, there was ${xTimes(bigRatio)} as much in ${yB} as in ${yA}.` : ""}${fromNone.length ? ` Over ${join(fromNone)} it rose from almost none.` : ""}${parkPeaks.length ? ` It peaked ${join(parkPeaks.map((p) => `over ${shortOf(p)} in ${p.year}`))}, and was lower in ${parkPeaks.every((p) => String(p.lastYear) === String(yB)) ? yB : "the last year"}.` : ""}`;
 const AIR_P3 = TOP && TOP.kind === "park" && SUR ? `In ${yB}, the satellite saw more extra NO2 over ${shortOf(TOP)} than over any of the other ${ranked.length - 1} big sites it watches, including ${shortOf(SUR)}, the largest coal complex.` : "";
-const AIR_P4 = `The satellite sees the gas in the whole column of air, not what people breathe at street level, so it cannot say how much anyone breathes in. Nor can it split a park's NO2 between its power plants and its smelters, or say how much coal they burn: the NO2 from a tonne of coal depends on the furnace and its pollution controls.${parkPeaks.map((p) => ` At ${shortOf(p)} it peaked in ${p.year}.`).join("")}`;
-const SLOPE_TITLE = allUp ? "More NO2 over every nickel park" : "The air over the nickel parks";
+const AIR_P4 = `The satellite sees the gas in the whole column of air, not what people breathe at street level, so it cannot say how much anyone breathes in. Nor can it split a park's NO2 between its power plants and its smelters, or say how much coal they burn: the NO2 from a tonne of coal depends on the furnace and its pollution controls.`;
+const SLOPE_TITLE = allUp ? "More NO2 over every nickel industrial park" : "The air over the nickel industrial parks";
+// the answer to "is the air around the smelters getting worse?", highlighted at the top of its section
+const AIR_ANS = `The air over the nickel industrial parks holds more of a polluting gas than it did: a satellite saw more nitrogen dioxide (NO2) over ${allUp ? `all ${word(N.parks)}` : `${word(N.parks_up)} of the ${word(N.parks)}`} in ${yB} than in ${yA}.`;
 
 // does an electric car run on coal? the two kinds of coal power, and picture 6
 const ST = CX.stainless, GR = CX.grid, IC = CX.icct;
-const CAR_P1 = `Partly, but not on the coal at the nickel parks. Those plants make metal, and most of the nickel becomes stainless steel, much of it sold abroad: in ${ST.year}, Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel, more than China did. China bought ${ST.to_china_pct}% of it, down from ${ST.to_china_pct_base}% in ${ST.base_year}.`;
-const CAR_P2 = `An electric car is charged from the public grid, and that is mostly coal too: ${f(GR.coal_pct, 0)}% of the electricity made in Indonesia in ${GR.year} came from coal, by Ember's count.`;
-const CAR_P3 = `Even so, it is better for the climate. Over its life, an electric car sold in ${IC.year_sold} causes ${IC.lo_pct}–${IC.hi_pct}% less climate-warming gas than a comparable petrol car, counting the coal power it is charged with and the making of its battery, the ICCT found. On renewable power the cut would be ${IC.renew_lo_pct}–${IC.renew_hi_pct}%. An electric motor wastes much less energy than a petrol engine, so even coal electricity goes further.`;
+// the answer to "is an electric car really clean?", highlighted at the top of its section; the ICCT's comparison
+// counts the grid as it is expected to change over the car's life
+const CAR_ANS = `It runs partly on coal, yet it is cleaner than petrol for the climate: over its life, an electric car sold in ${IC.year_sold} causes ${IC.lo_pct}–${IC.hi_pct}% less climate-warming gas than a comparable petrol car, counting the coal power that charges it.`;
+const CAR_P1 = `The coal it runs on is not the coal at the nickel industrial parks: those plants make metal. Most of the nickel becomes stainless steel, much of it sold abroad: in ${ST.year}, Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel, more than China did. China bought ${ST.to_china_pct}% of it, down from ${ST.to_china_pct_base}% in ${ST.base_year}.`;
+const ONG = (S.d2?.steps ?? []).find((s) => s.id === "on_grid");
+const CAR_P2 = ONG?.coal_share
+  ? `An electric car is charged from the public grid, the same supply homes use, and that is mostly coal too: ${pc(ONG.coal_share)} of the electricity on the grid in ${ONG.year} came from coal, counting PLN's own plants and the power it bought, by the energy ministry's handbook.`
+  : `An electric car is charged from the public grid, and that is mostly coal too: ${f(GR.coal_pct, 0)}% of the electricity made in Indonesia in ${GR.year} came from coal, by Ember's count.`;
+const CAR_P3 = `The ${IC.lo_pct}–${IC.hi_pct}% cut is the ICCT's: it counts the making of the battery as well as the power, with Indonesia's grid as it is expected to change over the car's life. On renewable power the cut would be ${IC.renew_lo_pct}–${IC.renew_hi_pct}%. An electric motor wastes much less energy than a petrol engine, so even coal electricity goes further.`;
 const CAR_P4 = `For a city's air, an electric car moves the exhaust from the street, where people walk, to the power plant's chimney: the street gets cleaner, and the plant's neighbours carry the exhaust instead. What makes the electricity itself cleaner is the power plants, not the cars, and from ${Y0} to ${YC} Indonesia added ${xTimes(N.coal_to_clean_ratio)} as much coal power as clean power.`;
 const FLOW_STEEL = `${NI.stainless_lo > 50 ? "Most" : "Much"} of the nickel (${NI.stainless_lo}–${NI.stainless_hi}% by two estimates). Indonesia exported about ${f(ST.exports_mt, 1)} million tonnes of stainless steel in ${ST.year}.`;
 const FLOW_BATT = `A small part of the nickel (${NI.battery_lo}–${NI.battery_hi}% by two estimates)`;
-const FLOW_GRID = `${f(GR.coal_pct, 0)}% of its electricity came from coal in ${GR.year}`;
+const FLOW_GRID = ONG?.coal_share ? `${pc(ONG.coal_share)} of its electricity came from coal in ${ONG.year}` : `${f(GR.coal_pct, 0)}% of Indonesia's electricity came from coal in ${GR.year}`;
 const FLOW_CAR = `At least ${EV.lfp_known.share >= 0.5 ? "half" : pc(EV.lfp_known.share)} sold in ${EV.year} have an LFP battery: no nickel`;
 
 // questions people ask, each answered from the records or from a quoted source (context.json)
@@ -234,14 +262,13 @@ const mixW = hbars(mixRows, { W: 640, lw: 110, r: 110, rh: 28, bh: 15, cls: "k-A
 const mixN = hbars(mixRows.map((r) => ({ ...r, lab: int(r.v) })), { W: 360, lw: 92, r: 58, small: true, cls: "k-A", fmt: (v) => int(v), tickFmt: (v) => int(v), ticks: 2, axis: "MW", aria: mixAria });
 const coalMW = mixOf(YC, ["coal", "gasified_coal"]), gasMW = mixOf(YC, ["gas"]), solarMW = mixOf(YC, ["solar"]), windMW = mixOf(YC, ["wind"]);
 const Q_MIX = `Mostly coal. Of the ${int(TOT)} MW of power plants in the energy ministry's ${YC} books, coal makes ${pc(coalMW / TOT)} and gas ${pc(gasMW / TOT)}; the five clean kinds together make ${pc(N.renewable_share, 1)}. Solar is ${pc(solarMW / TOT, 1)} and wind ${pc(windMW / TOT, 1)}, and the books list no ocean or nuclear power. Counted by the electricity they make rather than by their size, coal's share is higher: ${f(GR.coal_pct, 0)}% in ${GR.year}.`;
-const RP = CX.ruptl, RF = CX.rooftop, OS = CX.oversupply, NU = CX.nuclear, NB = CX.neighbours, RD = CX.readiness;
-const share0 = NAT[`all_${Y0}`].renewable_mw / NAT[`all_${Y0}`].total_mw, share1 = NAT[`all_${YC}`].renewable_mw / NAT[`all_${YC}`].total_mw;
-const Q_PLN = `So far, slowly. From ${Y0} to ${YC}, clean power's share of Indonesia's power plants ${share1 < share0 ? "fell" : "rose"} from ${pc(share0, 1)} to ${pc(share1, 1)}, because coal grew faster. PLN's plan for ${RP.years} is bolder: about ${RP.clean_storage_pct}% of the ${f(RP.new_gw, 1)} GW of new plants it plans would be renewable or storage, such as batteries, including ${f(RP.solar_gw, 1)} GW of solar. In its first five years, ${RP.first_years}, it also adds ${f(RP.first_gas_gw, 1)} GW of gas and ${f(RP.first_coal_gw, 1)} GW of coal already being built, beside ${f(RP.first_renew_gw, 1)} GW of renewables.`;
-const Q_ROOF1 = `It helps the household more than the grid, so far. By ${RF.as_of}, ${int(RF.customers)} of PLN's customers had panels on their roofs, ${int(RF.mwp)} MW of them at full sun. All the solar power plants in the energy ministry's books came to ${int(solarMW)} MW in ${YC}, out of ${int(TOT)} MW of power plants. Power from a roof cuts what a home buys from a grid that is mostly coal; there are still too few roofs to change the grid.`;
+const RP = CX.ruptl, RF = CX.rooftop, OS = CX.oversupply, NU = CX.nuclear, RD = CX.readiness;
+const Q_PLN = `${BARELY}, so far. From ${Y0} to ${YC}, clean power's share of Indonesia's power plants ${share1 < share0 ? "fell" : "rose"} from ${pc(share0, 1)} to ${pc(share1, 1)}, because coal grew faster. PLN's plan for ${RP.years} is bolder: about ${RP.clean_storage_pct}% of the ${f(RP.new_gw, 1)} GW of new plants it plans would be renewable or storage, such as batteries, including ${f(RP.solar_gw, 1)} GW of solar. In its first five years, ${RP.first_years}, it also adds ${f(RP.first_gas_gw, 1)} GW of gas and ${f(RP.first_coal_gw, 1)} GW of coal already being built, beside ${f(RP.first_renew_gw, 1)} GW of renewables.`;
+// the answer to "would solar panels on our roofs help?", highlighted above the figures that back it
+const ROOF_ANS = `Yes for the household, not yet for the grid: panels on a roof lower the owner's bill, but only for the power the home uses itself, and there are still too few roofs to change the grid.`;
+const Q_ROOF1 = `By ${RF.as_of}, ${int(RF.customers)} of PLN's customers had panels on their roofs, ${int(RF.mwp)} MW of them at full sun. All the solar power plants in the energy ministry's books came to ${int(solarMW)} MW in ${YC}, out of ${int(TOT)} MW of power plants. Power from a roof cuts what a home buys from a grid that is mostly coal.`;
 const Q_ROOF2 = `Since ${RF.rule_year}, the power a rooftop sends back to the grid no longer lowers its owner's bill, and new panels need a share of a quota set by PLN: ${f(RF.quota_gw, 0)} GW up to ${RF.quota_to}. Supporters of the rule point to oversupply: in ${OS.year} PLN had about ${OS.gw} GW more power than it needed, and its contracts with many private plants make it pay for their power whether it is used or not, about Rp ${OS.rp_trillion_per_gw} trillion for each extra gigawatt. The quota has not kept up with demand: in ${RF.queue_year} the ministry asked for a bigger one because customers were queuing.`;
 const Q_NUC = `Not yet: Indonesia has no nuclear power plant. The national energy council plans the first, ${int(NU.first_mw)} MW, between ${NU.first_from} and ${NU.first_by} in ${NU.where}, preferring small modular reactors. The national energy policy of 2025 (${NU.policy}) no longer treats nuclear as a last resort and aims for ${NU.target_gw} GW by ${NU.target_year}: ${NU.power_gw} GW for electricity and ${NU.hydrogen_gw} GW to make hydrogen. The project furthest along, ThorCon's on Kelasa Island in Bangka Belitung, had its site evaluation approved in ${NU.thorcon_approved}; that is not yet a licence to build.`;
-const NBY = Object.fromEntries(NB.countries.map((c) => [c.code, c]));
-const idn = NBY.IDN, mys = NBY.MYS, vnm = NBY.VNM;
 const Q_NB = `Indonesia makes more of its electricity from coal than most of its neighbours, and the least from sun and wind. In ${NB.latest}, coal made ${f(idn.latest.coal, 1)}% of Indonesia's electricity, against ${f(mys.latest.coal, 1)}% in Malaysia and ${f(vnm.latest.coal, 1)}% in Vietnam. Sun and wind made ${f(idn.sun_wind_latest, 1)}% of Indonesia's; Vietnam's rose from ${f(vnm.sun_wind_first, 1)}% in ${NB.first} to ${f(vnm.sun_wind_latest, 1)}%, with plenty of coal in its mix too.`;
 const nbRows = (key, cls) => NB.countries.map((c) => ({ label: cap(c.name), v: key === "sw" ? c.sun_wind_latest : c.latest[key], emph: c.code === "IDN",
   lab: `${f(key === "sw" ? c.sun_wind_latest : c.latest[key], 1)}%`, tip: `${cap(c.name)}, ${NB.latest}\n${f(key === "sw" ? c.sun_wind_latest : c.latest[key], 1)}% of its electricity` }));
@@ -267,7 +294,11 @@ const cleanRows = cleanTop.map((r) => ({ label: r.name, v: r.added_shown, emph: 
 const cleanAria = `Clean power capacity added from ${Y0} to ${YC} in the six provinces that added the most, in megawatts`;
 const cleanW = hbars(cleanRows, { W: 640, lw: 150, r: 170, rh: 30, bh: 16, cls: "k-A", fmt: (v) => int(v), tickFmt: (v) => int(v), axis: `MW added, ${Y0} to ${YC}`, aria: cleanAria });
 const cleanN = hbars(cleanRows.map((r) => ({ ...r, lab: `${sint(r.v)}` })), { W: 360, lw: 136, r: 50, small: true, cls: "k-A", fmt: (v) => int(v), tickFmt: (v) => int(v), axis: "MW added", aria: cleanAria });
-const CLEAN_P1 = `From ${Y0} to ${YC}, Indonesia's renewable power capacity grew by ${int(N.renewable_added_mw)} MW, to ${int(NAT[`all_${YC}`]?.renewable_mw)} MW: ${pc(N.renewable_share, 1)} of all its power capacity. That counts hydro, geothermal, bioenergy, solar and wind.`;
+// the answer to the page's question, where the story reaches clean power: the share of the plants, first year and latest
+const CLEAN_ANS = share1 < share0
+  ? `Clean power's share of Indonesia's power plants even fell from ${Y0} to ${YC}, from ${pc(share0, 1)} to ${pc(share1, 1)}, because coal grew faster.`
+  : `Clean power's share of Indonesia's power plants rose only from ${pc(share0, 1)} in ${Y0} to ${pc(share1, 1)} in ${YC}.`;
+const CLEAN_P1 = `Clean power did grow: from ${Y0} to ${YC}, Indonesia's renewable power capacity grew by ${int(N.renewable_added_mw)} MW, to ${int(NAT[`all_${YC}`]?.renewable_mw)} MW. That counts hydro, geothermal, bioenergy, solar and wind.`;
 const CLEAN_P2 = `About ${pc(N.renewable_top3_share)} of the new clean power is in ${join(N.renewable_top3)}.${ownMostNote}`;
 
 // who is connected, and picture 8
@@ -288,9 +319,23 @@ const without = Math.round(100 - byC1[0].indicators.C1);
 const A38 = CX.access?.lowest_38 ?? [];
 const sameGap = A38.length >= 2 && A38[0].without_per_100 === A38[1].without_per_100;
 const CONN_P1 = A38.length >= 2
-  ? `Almost every household has electricity as the energy ministry counts it, solar-lamp kits included. In the ministry's table of all ${CX.access.provinces_38} provinces, the lowest shares are in ${A38[0].name} (${f(A38[0].ratio_pct, 2)}%) and ${A38[1].name} (${f(A38[1].ratio_pct, 2)}%): ${sameGap ? `about ${word(A38[0].without_per_100)} in every hundred households there have none` : `in ${A38[0].name}, about ${word(A38[0].without_per_100)} in every hundred households have none`}. This study counts ${NP} provinces, as BPS's data still list them${m12 ? `, with the ${m12[1]} Papua provinces created in ${m12[2]} counted inside Papua and West Papua` : ""}; on that count the lowest are ${byC1[0].name} (${f(byC1[0].indicators.C1, 2)}%) and ${byC1[1].name} (${f(byC1[1].indicators.C1, 2)}%).`
-  : `Almost every household has electricity as the energy ministry counts it, solar-lamp kits included. The lowest shares are in ${byC1[0].name} (${f(byC1[0].indicators.C1, 2)}%) and ${byC1[1].name} (${f(byC1[1].indicators.C1, 2)}%): in ${byC1[0].name}, about ${word(without)} in every hundred households have none.`;
+  ? `Whatever it is made from, electricity reaches almost every household, as the energy ministry counts it, solar-lamp kits included. In the ministry's table of all ${CX.access.provinces_38} provinces, the lowest shares are in ${A38[0].name} (${f(A38[0].ratio_pct, 2)}%) and ${A38[1].name} (${f(A38[1].ratio_pct, 2)}%): ${sameGap ? `about ${word(A38[0].without_per_100)} in every hundred households there have none` : `in ${A38[0].name}, about ${word(A38[0].without_per_100)} in every hundred households have none`}. This study counts ${NP} provinces, as BPS's data still list them${m12 ? `, with the ${m12[1]} Papua provinces created in ${m12[2]} counted inside Papua and West Papua` : ""}; on that count the lowest are ${byC1[0].name} (${f(byC1[0].indicators.C1, 2)}%) and ${byC1[1].name} (${f(byC1[1].indicators.C1, 2)}%).`
+  : `Whatever it is made from, electricity reaches almost every household, as the energy ministry counts it, solar-lamp kits included. The lowest shares are in ${byC1[0].name} (${f(byC1[0].indicators.C1, 2)}%) and ${byC1[1].name} (${f(byC1[1].indicators.C1, 2)}%): in ${byC1[0].name}, about ${word(without)} in every hundred households have none.`;
 const CONN_P2 = `How much electricity PLN sells per person, to homes, shops and factories together, differs far more: ${int(byC2[0].indicators.C2)} kWh in ${byC2[0].name} in ${YC}, ${xTimes(byC2[0].indicators.C2 / byC2[byC2.length - 1].indicators.C2)} ${byC2[byC2.length - 1].name}'s ${int(byC2[byC2.length - 1].indicators.C2)} kWh.`;
+
+// the short answers in the opening box, one for the page's question and one for each question the video opens with,
+// in the order the story answers them; each links to where the story gives its evidence
+const ANSWERS = [
+  ["answer", QUESTION, `${BARELY}: from ${Y0} to ${YC} Indonesia added ${xTimes(N.coal_to_clean_ratio)} as much coal power as clean power, and clean sources went only from ${f(idn.first.clean, 1)}% of its electricity in ${NB.first} to ${f(idn.latest.clean, 1)}% in ${NB.latest}. Vietnam, with plenty of coal in its mix too, shows how fast sun and wind can grow: from ${f(vnm.sun_wind_first, 1)}% to ${f(vnm.sun_wind_latest, 1)}% of its electricity in the same years.`],
+  ["nickel", "Where does all of Indonesia's nickel go?", `${NI.stainless_lo > 50 ? "Mostly" : "Much of it"} into stainless steel, ${NI.stainless_lo}–${NI.stainless_hi}% by two estimates; ${NI.battery_lo}–${NI.battery_hi}% goes towards electric-car batteries, and most of that leaves the country half made.`],
+  ["satellites", "Is the air around the smelters getting worse?", `A satellite saw more nitrogen dioxide, a polluting gas, over ${allUp ? `all ${word(N.parks)}` : `${word(N.parks_up)} of the ${word(N.parks)}`} nickel industrial parks in ${yB} than in ${yA}. It cannot say what people breathe at street level.`],
+  ["coal-car", "Is an electric car really clean?", `Cleaner than petrol for the climate, even charged from Indonesia's mostly coal grid: ${IC.lo_pct}–${IC.hi_pct}% less climate-warming gas over its life. And ${halfish(EV.lfp_known.share)} of those sold in ${EV.year} have no nickel in their batteries.`],
+  ["q-rooftop", "Would solar panels on our roofs help?", `They lower your own bill, but only for the power your home uses itself, and there are still too few roofs to change the grid.`],
+];
+
+// the close: the answer, what this cannot tell you, then the reason for hope, last before the tools
+const CLOSE_ANS = `${BARELY}. From ${Y0} to ${YC} Indonesia added ${xTimes(N.coal_to_clean_ratio)} as much coal power as clean power. Clean sources made ${f(idn.first.clean, 1)}% of its electricity in ${NB.first} and ${f(idn.latest.clean, 1)}% in ${NB.latest}${share1 < share0 ? `, and their share of its power plants even fell, from ${pc(share0, 1)} to ${pc(share1, 1)}` : ""}. The nickel boom runs mostly on coal.`;
+const CLOSE_LIMITS = `What this cannot tell you: how much any one power plant or nickel industrial park gives off, since the gas a satellite sees over it is not its emissions; what anyone breathes at street level; or which province is doing best overall, since the order of provinces changed too much with how the parts were weighed. Nothing here says anyone broke a rule.`;
 
 // your province: the card, and the four numbers as a table
 const CARD = PV.map((p) => ({ code: p.code, name: `${p.name}${flag(p.code)}`, flag: p.code === konaweProv,
@@ -317,7 +362,7 @@ const NO2V = S.no2_versions?.text?.match(/to July (\d{4})/)?.[1] ?? "";
 // ── how sure we are: what the passes allow and what the failures rule out, then each check against its pass mark ──
 const passed = C.filter((c) => c.status === "pass"), failed = C.filter((c) => c.status === "fail");
 const PASS_WHAT = { "G-T1": "pick out the big coal sites", "G-T2": "show more NO2 over bigger sites", "G-T3": "rank the sites much as an independent study does",
-  "G-T4": "show the nickel parks' growth", "G-T7": "find the known solar farms" };
+  "G-T4": "show the nickel industrial parks' growth", "G-T7": "find the known solar farms" };
 const FAIL_WHAT = { "G-T5": "we do not read one month at one plant", "G-T6": "we do not use night lights", "G-T8": "we publish no overall ranking" };
 const ord = (k) => (["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"][k - 1] ?? `number ${k}`);
 const topB = S.top.B[0];
@@ -336,7 +381,7 @@ const BUL = {
   "G-T2": { o: rhoAx, rows: [{ title: "Rank correlation, capacity and extra NO2", v: G2.numbers.rho, ref: TH("G-T2").rho, dir: ">=", status: G2.status,
     lo: A.g_t2?.bootstrap?.lo, hi: A.g_t2?.bootstrap?.hi, bandLabel: "95% interval" }] },
   "G-T3": { o: rhoAx, rows: [{ title: "Rank correlation with CREA", v: G3.numbers.rho, ref: TH("G-T3").rho, dir: ">=", status: G3.status }] },
-  "G-T4": { o: { min: 0, max: G4.numbers.of, fmt: (v) => f(v, 0) }, rows: [{ title: "Nickel parks with more NO2", v: G4.numbers.parks_higher, lab: `${G4.numbers.parks_higher} of ${G4.numbers.of}`,
+  "G-T4": { o: { min: 0, max: G4.numbers.of, fmt: (v) => f(v, 0) }, rows: [{ title: "Nickel industrial parks with more NO2", v: G4.numbers.parks_higher, lab: `${G4.numbers.parks_higher} of ${G4.numbers.of}`,
     ref: TH("G-T4").parks_up, dir: ">=", status: G4.status }] },
   "G-T5": { o: { min: -0.6, max: 0.6, fmt: (v) => spc(v, 0) }, rows: [{ title: "Change in Suralaya's extra NO2", v: G5.numbers.change, ref: -TH("G-T5").drop, dir: "<=", status: G5.status,
     lo: A.g_t5_noise ? -A.g_t5_noise.median_abs_change : null, hi: A.g_t5_noise?.median_abs_change, bandLabel: "a typical month's change, either way" }] },
@@ -361,7 +406,7 @@ const __heroText = __hero.slice(__hero.indexOf("\n---", 3)).replace(/<script[\s\
 const __exploreText = __explore.slice(__explore.indexOf("\n---", 3));
 const __text = __src.slice(__src.indexOf("\n---", 3)) + " " + __heroText + " " + __exploreText;
 const __rendered = [STANDFIRST, GL_WHAT, GL_WHY, GL_USE, NICKEL_P, BATTERY_P, EV_P, EV_P2, COAL_P1, COAL_P2, AIR_P1, AIR_WHY, AIR_P2, AIR_P3, AIR_P4,
-  CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_BATT, FLOW_GRID, FLOW_CAR, QS.map((q) => q[1]), Q_MIX, Q_PLN, Q_ROOF1, Q_ROOF2, Q_NUC, Q_NB, Q_READY1, Q_READY2, AIR_P0, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, L.konawe, S.policy_context?.text,
+  CAR_P1, CAR_P2, CAR_P3, CAR_P4, FLOW_STEEL, FLOW_BATT, FLOW_GRID, FLOW_CAR, QS.map((q) => q[1]), Q_MIX, Q_PLN, Q_ROOF1, Q_ROOF2, Q_NUC, Q_NB, Q_READY1, Q_READY2, AIR_P0, CLEAN_P1, CLEAN_P2, CONN_P1, CONN_P2, KONAWE, POLICY, NICKEL_ANS, AIR_ANS, CAR_ANS, CLEAN_ANS, ROOF_ANS, ANSWERS, CLOSE_ANS, CLOSE_LIMITS, SILVER,
   C.map((c) => [c.name, c.verdict, c.plain, RESULT[c.id]]), [OPS.preamble, OPS.scope, OPS.blocker, OPS.needs].filter(ok), H.source, P, AR.exposure,
   AR.sources.map((s) => [s.name, s.terms]), CX.sources.map((s) => [s.name, s.what]), S.d2?.published?.map((p) => [p.who, p.of, p.counts]), (S.d2?.steps ?? []).map((s) => s.what),
   S.d1?.caution, S.d1?.papua_note, S.new_energy, S.suralaya?.cut, PS.source, S.bps_notice];
@@ -399,13 +444,14 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
     <main id="content">
       <section class="hero">
-        <p class="eyebrow">{S.question} · province by province, from satellites and open statistics</p>
+        <p class="eyebrow">{QUESTION} · province by province, from satellites and open statistics</p>
         <h1>{HEADLINE}</h1>
         <p class="standfirst output">{STANDFIRST}</p>
         <p class="asof">{ASOF}</p>
         <dl class="glance">
           <div><dt>What this is</dt><dd>{GL_WHAT}</dd></div>
           <div><dt>Why it matters to you</dt><dd>{GL_WHY}</dd></div>
+          <div><dt>The short answers</dt><dd><ul class="answers">{ANSWERS.map(([id, q, a]) => <li><a href={`#${id}`}><b>{q}</b></a> {a}</li>)}</ul></dd></div>
           <div><dt>What you can do here</dt><dd>{GL_USE} Words you may not know are explained in the
             {" "}<a href="#glossary">word list</a> at the end of the page.
             <span class="gl-acts">
@@ -423,6 +469,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
       <article class="col">
         <h2 id="nickel">Most of the nickel becomes stainless steel</h2>
+        <p class="pull">{NICKEL_ANS}</p>
         <p>{NICKEL_P}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Where Indonesia's nickel goes: two estimates</span>
@@ -464,10 +511,11 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p class="small">"Added" is the change between the energy ministry's statistics books for {Y0} and {YC}. It counts new plants, and
           also plants that entered or left the books, so a minus sign is a change in the books, not a plant closed.</p>
 
-        {S.policy_context?.text && <p class="context"><b>Why new coal can still be built.</b> {S.policy_context.text} <span class="src">Sources: {(S.policy_context.sources ?? []).map((id, i) => <>{i ? "; " : ""}<a href={SRCS[id]?.url}>{regName(SRCS[id])}</a></>)}.</span></p>}
-        <p class="note" id="konawe">† {L.konawe}</p>
+        {POLICY && <p class="context"><b>Why new coal can still be built.</b> {POLICY} <span class="src">Sources: {(S.policy_context.sources ?? []).map((id, i) => <>{i ? "; " : ""}<a href={SRCS[id]?.url}>{regName(SRCS[id])}</a></>)}.</span></p>}
+        <p class="note" id="konawe">† {KONAWE}</p>
 
-        <h2 id="satellites">Satellites see it in the air</h2>
+        <h2 id="satellites">Satellites see more NO2 over the nickel industrial parks</h2>
+        <p class="pull">{AIR_ANS}</p>
         <p>{AIR_P0} <span class="srcin">({ccred(["epa-no2", "nasa-no2", "noaa-no2"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
         <p>{AIR_P1} <span class="srcin">({ccred(["epa-no2"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
         <p class="context" id="why-no2"><b>Why this gas?</b> {AIR_WHY} <span class="src">Sources: {ccred(["nasa-co2", "esa-co2m", "nasa-co", "epa-so2", "usgs-volcgas", "lange-nox"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)}</span></p>
@@ -484,10 +532,11 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p>{AIR_P4}</p>
 
         <h2 id="coal-car">Does an electric car run on coal?</h2>
+        <p class="pull">{CAR_ANS} <span class="srcin">({ccred(["icct"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
         <p>{CAR_P1} <span class="srcin">({ccred(["smm-stainless"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
         <figure class="pfig viz flowfig">
           <figcaption><span class="ptitle">Two kinds of coal power</span>
-            <span class="pdeck">The coal at the nickel parks makes metal. A car is charged from the public grid.</span></figcaption>
+            <span class="pdeck">The coal at the nickel industrial parks makes metal. A car is charged from the public grid.</span></figcaption>
           <div class="lanes">
             <div class="lane">
               <p class="lane-h">Making metal</p>
@@ -509,13 +558,14 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
               </ol>
             </div>
           </div>
-          <p class="psrc">Sources: {[...cred(["esdm-stat", "ember"]), ...ccred(["crea-nickel", "core-nickel", "smm-stainless", "ev-sales"])].map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
+          <p class="psrc">Sources: {[...cred(["esdm-stat", ONG?.coal_share ? "heesi" : "ember"]), ...ccred(["crea-nickel", "core-nickel", "smm-stainless", "ev-sales"])].map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
         </figure>
-        <p>{CAR_P2} <span class="srcin">({cred(["ember"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
+        <p>{CAR_P2} <span class="srcin">({cred([ONG?.coal_share ? "heesi" : "ember"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
         <p>{CAR_P3} <span class="srcin">({ccred(["icct"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
         <p>{CAR_P4}</p>
 
-        <h2 id="clean">Clean power is growing, slowly</h2>
+        <h2 id="clean">Clean power is barely gaining ground</h2>
+        <p class="pull">{CLEAN_ANS}</p>
         <p>{CLEAN_P1}</p>
         <figure class="pfig viz">
           <figcaption><span class="ptitle">Where clean power grew</span>
@@ -525,6 +575,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <p class="psrc">Source: {cred(["esdm-stat"]).map((s) => <a href={s.href}>{s.text}</a>)}, {Y0} and {YC} books.</p>
         </figure>
         <p>{CLEAN_P2}</p>
+        <p>Whether PLN plans more clean power, whether panels on your roof help, and how Indonesia compares with its neighbours are
+          answered further down, under <a href="#questions">Questions people ask</a>.</p>
 
         <h2 id="connected">Almost every home has electricity</h2>
         <p>{CONN_P1}</p>
@@ -540,9 +592,9 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p class="bps" lang="id">{S.bps_notice}</p>
 
         <h2 id="your-province">Your province</h2>
-        <p>Pick your province to see its numbers. The three scores place it among the others; none of them ranks the provinces
-          overall.</p>
-        <ProvinceCard id="story" rows={CARD} pillars={P} labels={CARD_LABELS} flagNote={L.konawe} initial={TOP_COAL}
+        <p>Pick your province to see its numbers: the coal and clean power it added, its homes with electricity, and three scores that
+          place it among the others: {lc(P.A.name)}, {lc(P.B.name)}, and {lc(P.C.name)}. None of them ranks the provinces overall.</p>
+        <ProvinceCard id="story" rows={CARD} pillars={P} labels={CARD_LABELS} flagNote={KONAWE} initial={TOP_COAL}
           note={`Each score runs from 0, the lowest of the ${NP} provinces, to 100, the highest: it is not an absolute level.`} />
         <p class="small">This page covers {PROV}.</p>
         <p class="bps" lang="id">{S.bps_notice}</p>
@@ -581,6 +633,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <p>{Q_PLN} <span class="srcin">({ccred(["ruptl"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
 
         <h3 id="q-rooftop" class="q">Will rooftop solar help, and why can't I sell my rooftop power to PLN?</h3>
+        <p class="pull">{ROOF_ANS}</p>
         <p>{Q_ROOF1} <span class="srcin">({ccred(["rooftop"]).map((s) => <a href={s.href}>{s.text}</a>)})</span></p>
         <p>{Q_ROOF2} <span class="srcin">({ccred(["permen-2-2024", "rooftop-quota", "oversupply", "energywatch", "rooftop-queue"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
 
@@ -602,6 +655,11 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <h3 id="readiness" class="q">Do “readiness” scores show where clean energy will come?</h3>
         <p>{Q_READY1}</p>
         <p>{Q_READY2} <span class="srcin">(<a href="/readiness/article/">the full readiness study</a>)</span></p>
+
+        <h2 id="answer">So, is Indonesia's electricity getting cleaner?</h2>
+        <p class="pull">{CLOSE_ANS} <span class="srcin">({[...cred(["esdm-stat"]), ...ccred(["owid-ember"])].map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a></>)})</span></p>
+        <p>{CLOSE_LIMITS} The full list is under <a href="#limits">What this does not show</a>.</p>
+        <p class="pull">{SILVER} <span class="srcin">({ccred(["owid-ember"]).map((s) => <a href={s.href}>{s.text}</a>)}, {ccred(["owid-ember"])[0]?.terms})</span></p>
       </article>
 
       <Explore />
@@ -620,7 +678,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <li>The energy ministry publishes how much electricity companies' own plants and private utilities generate only as a total
             for the whole country{OWN_ONLY}, not by plant, park or province.</li>
           <li>The satellite sees NO2 in the whole column of air over a wide area, month by month, not what people breathe at street
-            level. It cannot split a nickel park's NO2 between its power plants and its smelters, or a plant's NO2 from a town beside
+            level. It cannot split a nickel industrial park's NO2 between its power plants and its smelters, or a plant's NO2 from a town beside
             it, and clouds hide some months in the wet season.</li>
           <li>The satellite's processing was updated in small steps after mid-{NO2V}, so part of a change between later years can come from those updates.</li>
           <li>The plant register, Climate TRACE, gives each plant's place, fuels, capacity and owners. Its own estimate of each plant's
@@ -662,10 +720,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         </div>
 
         <h2 id="operations">Could this run in daily operations?</h2>
-        {ok(OPS.preamble) && <p>{OPS.preamble}</p>}
-        {ok(OPS.verdict) && <p><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>.{ok(OPS.scope) ? ` ${sentence(OPS.scope)}` : ""}</p>}
-        {ok(OPS.blocker) && <p><b>What stops it.</b> {OPS.blocker}</p>}
-        {ok(OPS.needs) && <p><b>What it would need.</b> {OPS.needs}</p>}
+        {ok(OPS.preamble) && <p>{nip(OPS.preamble)}</p>}
+        {ok(OPS.verdict) && <p><span class="stamp"><b>{OPS.verdict.toUpperCase()}</b></span>.{ok(OPS.scope) ? ` ${nip(sentence(OPS.scope))}` : ""}</p>}
+        {ok(OPS.blocker) && <p><b>What stops it.</b> {nip(OPS.blocker)}</p>}
+        {ok(OPS.needs) && <p><b>What it would need.</b> {nip(OPS.needs)}</p>}
 
         <h2>If you want the detail</h2>
         <p>The <a href={`${CASE_BASE}/article/`}>technical article</a> has every rule as it was written down, the data, the method and the full
@@ -876,6 +934,16 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       .pfig .pm-figure { padding: 0; border: 0; background: transparent; }
       .psrc { font-family: var(--font-data); font-size: 0.72rem; color: var(--ink-muted); margin: 8px 0 0; }
       .pfig .legend { margin: 0 0 6px; }
+
+      /* an answer the reader came for, in one sentence, highlighted where the story gives it */
+      .col p.pull { font-size: 1.14rem; line-height: 1.6; color: var(--ink); border-left: 3px solid var(--accent); padding: 0.3rem 0 0.3rem 1rem; margin: 0.9rem 0 1.1rem; }
+      /* a credit inside a highlighted answer may be long: it wraps rather than run past a phone's edge */
+      .col p.pull .srcin { white-space: normal; }
+      .glance ul.answers { margin: 0.2rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+      .glance ul.answers li { font-size: 1rem; line-height: 1.5; }
+      .glance ul.answers a { text-decoration: none; }
+      .glance ul.answers a b { color: var(--accent); }
+      .glance ul.answers a:hover b, .glance ul.answers a:focus-visible b { text-decoration: underline; }
 
       /* questions people ask */
       .qlist { margin: 0.4rem 0 0.6rem; padding-left: 1.2rem; }

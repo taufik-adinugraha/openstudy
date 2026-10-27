@@ -134,7 +134,7 @@ export function plainLine(c, th = {}, S, { P, SRC } = {}) {
       return `Result: ${n.n_seen === n.n_with_data ? `all ${n.n_with_data}` : `${n.n_seen} of ${n.n_with_data}`} stood out, where ${pc(th.share)} had to.${g ? ` The bar was low, though: land far from any plant clears it ${pc(g.null_3x3.share_at_least_mark)} of the time.` : ""}`;
     }
     case "G-T2":
-      return `Result: ${order(n.rho)} (${rho(th.rho)} needed). It passed narrowly: the link rests mostly on the nickel parks, and among the power plants alone it is weak. Check 3 is the stronger evidence.`;
+      return `Result: ${order(n.rho)} (${rho(th.rho)} needed). It passed narrowly: the link rests mostly on the nickel industrial parks, and among the power plants alone it is weak. Check 3 is the stronger evidence.`;
     case "G-T3":
       return `Result: ${order(n.rho)} (${rho(th.rho)} needed), across ${n.n_matched} places in both lists. CREA estimates whole places, with every emitter there, not single plants.`;
     case "G-T4": {

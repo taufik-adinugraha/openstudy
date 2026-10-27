@@ -17,7 +17,8 @@ record of Indonesia's customs data; the biggest cell plant's exports; the policy
 facts is quoted word for word from a saved copy of its source (data/raw/sources/, git-ignored; a PDF is kept with its
 `pdftotext -layout` text) in QUOTES below, and every figure typed in such a fact must appear in its quotes. `--check`
 confirms both, collapsing whitespace and nothing else; the JSON is not written while a quote or a figure fails. The
-older facts above them were quoted before saved copies were kept, and are not part of the check.
+older facts above them were quoted before saved copies were kept, and are not part of the check, except the ICCT's
+comparison of electric and petrol cars, whose report is now saved and whose figures are checked like the rest.
 
 Writes web/src/data/context.json.
 
@@ -295,6 +296,36 @@ QUOTES = [
       "(FID), termasuk offtake agreement.",
       "The consortium is meeting the conditions of its joint venture agreement, and waiting for CBL to complete the documents for "
       "the final investment decision (FID), including the offtake agreement."),
+    # --- an electric car against a petrol car over its whole life, and the grid the ICCT's 47–56% assumes: the grid mix as
+    # it develops over the life of a car sold in 2023, under a Baseline (the national energy policy's targets and PLN's
+    # plan to 2030) at the 47% end and a Net-zero 2060 scenario (the government's target) at the 56% end
+    q("icct-47-56", "icct", "icct-lca-indonesia-2023.txt", "Current BEVs correspond to 47%–56% lower life-cycle GHG emissions than gasoline cars."),
+    q("icct-grid", "icct", "icct-lca-indonesia-2023.txt",
+      "The higher values in these ranges correspond to future development of the grid mix under the Baseline scenario, and the "
+      "lower values show the emissions under the Net-zero 2060 scenario. BEV emissions are 47%–49% lower than for comparable "
+      "gasoline cars under the Baseline scenario and 54%–56% lower under the Net-zero 2060 scenario."),
+    q("icct-2023", "icct", "icct-lca-indonesia-2023.txt",
+      "In the Baseline scenario for the development of the electricity mix over the lifetime of vehicles sold in 2023, electric "
+      "passenger cars correspond to 47%–49% lower emissions than their gasoline counterparts, depending on the segment. Under the "
+      "Net-zero 2060 scenario for the grid, the GHG emissions of BEVs sold in 2023 are 54%–56% lower than for gasoline cars."),
+    q("icct-baseline", "icct", "icct-lca-indonesia-2023.txt",
+      "The Baseline scenario reflects the targets of the 2014 Kebijakan Energi Nasional, the National Energy Policy, which were "
+      "also stated in the 2017 Rencana Umum Energi Nasional, the National Energy Plan (Government of Indonesia, 2014): a 23% share "
+      "of renewables in the total energy supply by 2025 and a 31% share by 2050."),
+    q("icct-ruptl", "icct", "icct-lca-indonesia-2023.txt",
+      "Until 2030, the “optimal scenario” in the Rencana Usaha Penyediaan Tenaga Listrik, the National Electricity Supply Business "
+      "Plan 2021-2030 (Government of Indonesia and PLN, 2021), projects attaining a 23% share of renewables."),
+    q("icct-netzero", "icct", "icct-lca-indonesia-2023.txt",
+      "The alternative Net-zero 2060 scenario reflects the Government of Indonesia’s target of reaching net zero emissions by "
+      "2060 “or sooner,”"),
+    q("icct-renew", "icct", "icct-lca-indonesia-2023.txt",
+      "Once fully powered by renewable electricity, they would have 85%–89% lower emissions than gasoline vehicles."),
+    q("icct-table10", "icct", "icct-lca-indonesia-2023.txt",
+      "Table 10. Average life-cycle GHG emissions of electricity mix scenarios during the lifetime of 2023 and 2030 passenger cars "
+      "and two-wheelers in Indonesia."),
+    q("icct-737", "icct", "icct-lca-indonesia-2023.txt", "Baseline 737 2023–2040 electricity mix"),
+    q("icct-scooter", "icct", "icct-lca-indonesia-2023.txt",
+      "Today’s electric scooters correspond to 26%–35% lower life-cycle GHG emissions than gasoline scooters."),
 ]
 
 # Checked like the rest, but not written for the page: why the video and the page say "a plant ... planned for the end of
@@ -366,6 +397,12 @@ ICCT = {"year_sold": 2023, "lo_pct": 47, "hi_pct": 56, "renew_lo_pct": 85, "rene
         # the same study's electric scooters (Gesits G1 against Honda Beat), sold in 2023, the same two grid futures
         "scooter_lo_pct": 26, "scooter_hi_pct": 35,
         "scooter_quote": "Today's electric scooters correspond to 26%–35% lower life-cycle GHG emissions than gasoline scooters."}
+# The ICCT's figures, checked against its saved report like the facts below: every number typed above must appear in the
+# quotes (icct-* in QUOTES), and those quotes say which grid the 47–56% assumes. Checked only; nothing here is written.
+ICCT_CHECK = {"source": "icct", "figures": {k: ICCT[k] for k in ("year_sold", "lo_pct", "hi_pct", "renew_lo_pct", "renew_hi_pct",
+                                                                   "grid_g_per_kwh", "scooter_lo_pct", "scooter_hi_pct")},
+              "quotes": ["icct-47-56", "icct-grid", "icct-2023", "icct-baseline", "icct-ruptl", "icct-netzero", "icct-renew",
+                         "icct-table10", "icct-737", "icct-scooter"]}
 
 # What processing at home earned: Indonesia's iron and steel exports (HS 72: ferronickel, nickel pig iron, stainless and
 # other steel) the year the ore ban was first relaxed and after it was in force, as the investment minister gave them.
@@ -628,7 +665,8 @@ def _forms(v) -> set[str]:
 
 
 def _facts() -> list[tuple[str, dict]]:
-    return [(f"nickel.{e['id']}", e) for e in NICKEL_ESTIMATES] + [(f"battery.{k}", v) for k, v in BATTERY.items()]
+    return ([(f"nickel.{e['id']}", e) for e in NICKEL_ESTIMATES] + [(f"battery.{k}", v) for k, v in BATTERY.items()]
+            + [("icct", ICCT_CHECK)])
 
 
 def check() -> int:

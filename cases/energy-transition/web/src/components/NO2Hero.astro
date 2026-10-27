@@ -44,7 +44,9 @@ const moved = (r) => `${r.short} (${r.province_name}) from ${int(r.value_base)} 
 const topNote = sameTop ? ` ${topPark.short} now shows the same top colour as ${sur.short}${surBiggest ? ", the largest coal complex in the study's list" : ""}.` : "";
 const bright = H.neighbours_bright ?? [];
 const seaShare = H.sea?.share_under_first_break;
-const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${word(H.window)} months to ${mlabel(H.last)}, in ${word(TOP)} colour classes above ${lows[1]} ${UNIT}, with ${plants.length} coal-burning plants or groups of plants as dots and ${word(parks.length)} nickel parks as open circles, sized by their capacity in a register.`;
+// the exporter's credit line, with the parks named as the case names them
+const HSRC = String(H.source ?? "").replace(/nickel parks?\b/g, (m) => m.replace("nickel", "nickel industrial"));
+const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${word(H.window)} months to ${mlabel(H.last)}, in ${word(TOP)} colour classes above ${lows[1]} ${UNIT}, with ${plants.length} coal-burning plants or groups of plants as dots and ${word(parks.length)} nickel industrial parks as open circles, sized by their capacity in a register.`;
 ---
 <figure class="hero-map" data-no2 data-src={`${CASE_BASE}/data/hero.json`} data-still={still ? "1" : "0"}
   data-markers={markers} data-window={String(H.window)} aria-labelledby={still ? "no2-cap-still" : "no2-cap"}>
@@ -85,11 +87,11 @@ const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${wor
     <figcaption id="no2-cap-still" class="caption">
       <b>Nitrogen dioxide (NO2) in the air over Indonesia, the average of the {word(H.window)} months to {mlabel(H.last)}.</b>
       {" "}It comes from burning fuel: power plants, smelters and traffic.
-      {sameTop ? <>{" "}{topPark.short}, a nickel park in {topPark.province_name}, now shows in the brightest colour, like {sur.short}{surBiggest ? ", the largest coal complex in the study's list" : ""}. In {y0} its average was {int(topPark.value_base)}; now it is {int(topPark.value_last)}.{otherPark ? <>{" "}{otherPark.short} in {otherPark.province_name} rose from {int(otherPark.value_base)} to {int(otherPark.value_last)}.</> : ""}</>
+      {sameTop ? <>{" "}{topPark.short}, a nickel industrial park in {topPark.province_name}, now shows in the brightest colour, like {sur.short}{surBiggest ? ", the largest coal complex in the study's list" : ""}. In {y0} its average was {int(topPark.value_base)}; now it is {int(topPark.value_last)}.{otherPark ? <>{" "}{otherPark.short} in {otherPark.province_name} rose from {int(otherPark.value_base)} to {int(otherPark.value_last)}.</> : ""}</>
         : risers.length > 0 && <>{" "}The {word(H.window)}-month average rose over {join(risers.map(moved))}.</>}
       {" "}The figures are in {UNIT}, the number of NO2 molecules above each square centimetre of ground. Under {lows[1]}
       is left uncoloured{seaShare != null && seaShare > 0.5 ? ", as over most open sea" : ""}. The dashboard plays the map month by month from {mlabel(H.first)}.
-      {" "}Sources: {H.source}. {temis ? cap(temis.terms.split("; ").slice(1).join("; ") || temis.terms) : ""}{temis ? "." : ""} Coastlines: {H.outline_source}.
+      {" "}Sources: {HSRC}. {temis ? cap(temis.terms.split("; ").slice(1).join("; ") || temis.terms) : ""}{temis ? "." : ""} Coastlines: {H.outline_source}.
     </figcaption>
   ) : (
     <figcaption id="no2-cap" class="caption">
@@ -101,14 +103,14 @@ const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${wor
       centimetre of ground); they do not show how much any plant emits. Over a park, its smelters add to its power
       plants' NO2; over Java, the cities add their own. Under {lows[1]} is left uncoloured{seaShare != null && seaShare > 0.5 ? ", as over most open sea" : ""}.{bright.length ? <>{" "}The bright patches outside Indonesia's outline are in {join(bright)}.</> : ""}
       {" "}Dots are the {plants.length} coal-burning plants or groups of plants in the study's list, and open circles the {word(parks.length)} nickel
-      parks, each sized by the coal capacity in Climate TRACE's register; its modelled output is not shown.
-      {" "}Sources: {H.source}. {temis ? cap(temis.terms.split("; ").slice(1).join("; ") || temis.terms) : ""}{temis ? "." : ""} Coastlines: {H.outline_source}.
+      industrial parks, each sized by the coal capacity in Climate TRACE's register; its modelled output is not shown.
+      {" "}Sources: {HSRC}. {temis ? cap(temis.terms.split("; ").slice(1).join("; ") || temis.terms) : ""}{temis ? "." : ""} Coastlines: {H.outline_source}.
     </figcaption>
   )}
   <details class="data">
-    <summary>The {word(parks.length)} nickel parks, {y0} against {y1}</summary>
+    <summary>The {word(parks.length)} nickel industrial parks, {y0} against {y1}</summary>
     <div class="tw"><table class="vals">
-      <caption>Excess NO2 over each nickel park, annual mean ({UNIT}): how much more NO2 than in the countryside{ringText} around it</caption>
+      <caption>Excess NO2 over each nickel industrial park, annual mean ({UNIT}): how much more NO2 than in the countryside{ringText} around it</caption>
       <thead><tr><th scope="col">Park</th><th scope="col" class="l">Province</th><th scope="col">Coal capacity in the register</th><th scope="col">{y0}</th><th scope="col">{y1}</th><th scope="col">Change</th></tr></thead>
       <tbody>{parks.map((p) => {
         const a = p[`excess_${y0}`], b = p[`excess_${y1}`];
@@ -172,7 +174,7 @@ const aria = `Map of Indonesia: NO2 measured by satellite, the mean of the ${wor
     const describe = () => {
       const m = D.months[t];
       outDate.textContent = lab(m);
-      canvas.setAttribute("aria-label", `Map of Indonesia: NO2 measured by satellite, the mean of the ${win} months to ${lab(m)}, with coal-burning plants as dots and nickel parks as open circles, sized by their capacity in a register.`);
+      canvas.setAttribute("aria-label", `Map of Indonesia: NO2 measured by satellite, the mean of the ${win} months to ${lab(m)}, with coal-burning plants as dots and nickel industrial parks as open circles, sized by their capacity in a register.`);
       if (scrub) { scrub.value = String(t); scrub.setAttribute("aria-valuetext", lab(m)); }
     };
     const path = (ctx: CanvasRenderingContext2D, ring: number[], X: (v: number) => number, Y: (v: number) => number) => {

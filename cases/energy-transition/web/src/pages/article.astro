@@ -1,9 +1,11 @@
 ---
-// Energy Transition, Measured, technical article: what was tested, the data and their terms, the method behind
+// Energy Transition, Measured, technical article. It opens on the question the main page and the video answer ("Is
+// Indonesia's electricity getting cleaner?"), with the same short answers, and closes on the answer, what it cannot tell
+// you and the reason for hope, before the commands and the sources. Between them: what was tested, the data and their terms, the method behind
 // each layer (the decisions and amendments that fix how each is computed, quoted from the record and marked where
-// edited for readers), the rules as registered and when each part was committed, every check's result with what
-// it needed and the context added after the results, the two descriptive comparisons, the sensitivities, limits,
-// what was fixed and when, how to reproduce it, and sources. Every figure comes from web/src/data/*.json; nothing
+// edited for readers), the rules as registered and when each part was committed, what was fixed and when, every
+// check's result with what it needed and the context added after the results, the two descriptive comparisons, the
+// sensitivities and the limits; after the close, how to reproduce it, and sources. Every figure comes from web/src/data/*.json; nothing
 // is typed. No single ranking of provinces appears anywhere: check 8 failed.
 import "../styles/tokens.css";
 import "../styles/case.css";
@@ -21,7 +23,7 @@ import AR from "../data/article.json";
 import H from "../data/hero.json";
 import Pill from "../components/Pill.astro";
 import { scatter, dotrow } from "../lib/charts.js";
-import { f, pc, int, num, sint, rho, ci, pp, word, Word, of, join, cap, mlabel, tlabel, unit, ruleFig } from "../lib/fmt.js";
+import { f, pc, int, num, sint, rho, ci, pp, word, Word, of, join, cap, mlabel, tlabel, unit, ruleFig, times } from "../lib/fmt.js";
 import { KIND, FUEL, byCode } from "../lib/defs.js";
 import { needed, found, context, altName } from "../lib/checks.js";
 import { credits } from "../lib/credits.js";
@@ -33,7 +35,6 @@ const REPORT = `${OPS.report.repo}/issues/new?labels=correction`
 const CASE_BASE = import.meta.env.BASE_URL.replace(/\/+$/, "");
 const L = S.lead;
 const N = L.numbers;
-const DESC = L.answer;
 const P = AR.pillars;
 const lc = (s) => String(s ?? "").replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase());
 const BY = Object.fromEntries(C.map((c) => [c.id, c]));
@@ -191,6 +192,50 @@ const PS = A.pillars ?? {};
 const SENS = [["A_without_bio", "A"], ["B_without_B3", "B"], ["B_without_B4", "B"]].map(([k, p]) => ({ k, p, s: PS[k] })).filter((x) => x.s);
 
 const CRED = credits(AR.sources, AR.sources.map((s) => s.id));
+
+// ── the story the main page and the video tell, and its answer, from the same records ──────────────────────────────
+// A ratio said in words, never more than it is (as the main page says it), and a share as words where they read better.
+const xTimes = (r) => {
+  const n = Math.floor(r), d = r - n, x = (k) => (k === 2 ? "twice" : `${times(k)} times`);
+  if (d < 0.15) return `about ${x(n)}`;
+  if (d > 0.85) return `about ${x(n + 1)}`;
+  return d >= 0.5 ? `more than ${times(n)} and a half times` : `more than ${x(n)}`;
+};
+const halfish = (v) => (v >= 0.4 && v < 0.5 ? "nearly half" : v >= 0.5 && v < 0.6 ? "more than half" : pc(v));
+// the reader's question, and its answer: renewables' share of installed capacity (ESDM's books) and of the electricity
+// made (Ember, via Our World in Data), first year against latest; "Barely" only while neither has risen much
+const QUESTION = "Is Indonesia's electricity getting cleaner?";
+const share0 = NAT[`all_${Y0}`].renewable_mw / NAT[`all_${Y0}`].total_mw, share1 = NAT[`all_${YC}`].renewable_mw / NAT[`all_${YC}`].total_mw;
+const NB = CX.neighbours;
+const NBY = Object.fromEntries(NB.countries.map((c) => [c.code, c]));
+const idn = NBY.IDN, vnm = NBY.VNM;
+const BARELY = share1 - share0 < 0.01 && idn.latest.clean - idn.first.clean < 5 ? "Barely" : "A little";
+const NI = CX.nickel, EV = CX.ev, IC = CX.icct;
+const allUp = N.parks_up === N.parks;
+const parksUp = allUp ? `all ${word(N.parks)}` : `${word(N.parks_up)} of the ${word(N.parks)}`;
+const capShare = N.captive_share_of_nickel_provinces_coal_added;
+const g4Later = ruleFig(G4.rule, /higher in (\d{4}) than/) ?? String(YC);
+const DESC = `${QUESTION} ${BARELY}. From ${Y0} to ${YC} Indonesia added ${xTimes(N.coal_to_clean_ratio)} as much coal power as clean power, and the nickel boom runs mostly on coal: ${pc(N.nickel_provinces_share)} of the new coal is in ${join(nickelNames)}, where nickel is smelted. The methods, the ${word(S.n_checks)} checks and every result behind the figures.`;
+// the short answers in the opening box, the same five the main page gives; the outside facts link to the main page,
+// where each is quoted with its source, and the study's own results to their place in this article
+const ANSWERS = [
+  ["#answer", QUESTION, `${BARELY}: from ${Y0} to ${YC} Indonesia added ${xTimes(N.coal_to_clean_ratio)} as much coal power as clean power, and clean sources went only from ${f(idn.first.clean, 1)}% of its electricity in ${NB.first} to ${f(idn.latest.clean, 1)}% in ${NB.latest}. Vietnam, with plenty of coal in its mix too, shows how fast sun and wind can grow: from ${f(vnm.sun_wind_first, 1)}% to ${f(vnm.sun_wind_latest, 1)}% of its electricity in the same years.`],
+  [`${CASE_BASE}/#nickel`, "Where does all of Indonesia's nickel go?", `${NI.stainless_lo > 50 ? "Mostly" : "Much of it"} into stainless steel, ${NI.stainless_lo}–${NI.stainless_hi}% by two estimates; ${NI.battery_lo}–${NI.battery_hi}% goes towards electric-car batteries, and most of that leaves the country half made.`],
+  [`#check-${G4.number}`, "Is the air around the smelters getting worse?", `The excess NO2 a satellite measures was higher in ${g4Later} than in ${Y0} over ${parksUp} nickel industrial parks. It cannot say what people breathe at street level.`],
+  [`${CASE_BASE}/#coal-car`, "Is an electric car really clean?", `Cleaner than petrol for the climate, even charged from Indonesia's mostly coal grid: ${IC.lo_pct}–${IC.hi_pct}% less climate-warming gas over its life, by the ICCT's count. And ${halfish(EV.lfp_known.share)} of those sold in ${EV.year} have no nickel in their batteries.`],
+  [`${CASE_BASE}/#q-rooftop`, "Would solar panels on our roofs help?", `They lower the owner's bill, but only for the power the home uses itself, and there are still too few roofs to change the grid.`],
+];
+// the close: the answer, what this cannot tell you, then the reason for hope, last before the commands and the sources
+const CLOSE_ANS = `${BARELY}. From ${Y0} to ${YC} recorded coal capacity grew by ${int(N.coal_added_mw)} MW net and renewable capacity by ${int(N.renewable_added_mw)} MW; renewables' share of installed capacity ${share1 < share0 ? "fell" : "rose"} from ${pc(share0, 1)} to ${pc(share1, 1)}, and their share of the electricity made went only from ${f(idn.first.clean, 1)}% to ${f(idn.latest.clean, 1)}%. The nickel boom runs mostly on coal: ${pc(N.nickel_provinces_share)} of the coal added is in ${join(nickelNames)}, ${pc(capShare)} of it in plants for own use, and excess NO2 was higher in ${g4Later} than in ${Y0} over ${parksUp} nickel industrial parks.`;
+const CLOSE_LIMITS = `What this cannot tell you: how much any plant or nickel industrial park emits, since excess NO2 is a measurement of the air, not an emissions estimate; what people breathe at street level; how much the plants for own use generate in any province, since ESDM publishes only a national total; a change at one plant lasting under a month (check ${G5.number}); electricity use, which night lights do not track closely enough (check ${G6.number}); or which province is doing best overall, since the order depends on the weights (check ${G8.number}). Nothing here says that any company broke a rule.`;
+const SILVER = `Sun and wind made ${f(idn.sun_wind_latest, 1)}% of Indonesia's electricity in ${NB.latest}. Vietnam, with plenty of coal in its mix too (${f(vnm.latest.coal, 0)}%), raised its sun and wind from ${f(vnm.sun_wind_first, 1)}% of its electricity in ${NB.first} to ${f(vnm.sun_wind_latest, 1)}% in ${NB.latest}: it shows how fast sun and wind can grow.`;
+const OWID = credits(CX.sources, ["owid-ember"]);
+// the outside facts the answers quote, credited where the article first gives them
+const STORY_SRC = credits(CX.sources, ["crea-nickel", "core-nickel", "comtrade-mhp", "kontan-kni", "ev-sales", "byd-blade", "icct", "rooftop", "permen-2-2024", "owid-ember"]);
+// the Konawe note as the exporter writes it, with the parks named as the case names them
+const KONAWE = String(L.konawe ?? "").replace(/nickel parks?\b/g, (m) => m.replace("nickel", "nickel industrial"));
+// the fewest households connected, in the ministry's table of all its provinces, beside this study's 34
+const A38 = CX.access?.lowest_38 ?? [];
 // why NO2 and not the other gases coal gives off, each point from context.json with its source
 const GS = CX.gases;
 const WHY_NO2 = `Coal gives off other gases a satellite can see, but none marks where the burning is as well. Carbon dioxide stays in the air ${GS.co2.lasts}, so one source is a small bump on what is already everywhere; the first satellites built to measure the carbon dioxide people release are due from ${GS.co2m.first_launch}. Carbon monoxide comes from fuel that does not burn completely, mostly fires, and lasts ${GS.co.lasts}, so it drifts far from its source. Sulphur dioxide comes from coal and from smelting, but also from Indonesia's volcanoes, so its map mixes them. NOx lasts ${word(GS.nox.hours_lo)} to ${word(GS.nox.hours_hi)} hours in daylight, so NO2 stays near where it is made: excess NO2 over a source, against the countryside around it, is a measure of the burning there.`;
@@ -216,8 +261,8 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
     <meta property="og:image:height" content="404" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={`https://openstudy.id/shots/${CASE_BASE.slice(1)}.jpg`} />
-    <meta property="og:title" content={`${S.question} — technical article`} />
-    <title>{S.question} — technical article</title>
+    <meta property="og:title" content={`${QUESTION} — technical article`} />
+    <title>{QUESTION} — technical article</title>
     <meta name="description" content={DESC} />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
   </head>
@@ -232,12 +277,15 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
     <main id="content">
       <article class="col">
         <p class="eyebrow">Energy transition, measured · methods and results</p>
-        <h1>{S.question}</h1>
-        <p class="standfirst">We measured where Indonesia's move from coal to clean power is happening, province by province, from
-          open statistics and satellite NO2, and tested the measures with {word(S.n_checks)} checks whose rules and pass marks were
-          committed before any check was run; {word(passing.length)} passed. From {Y0} to {YC}, recorded coal capacity grew by
-          {" "}{int(N.coal_added_mw)} MW net, {pc(N.nickel_provinces_share)} of it in {join(nickelNames)}, and the NO2 over
-          {" "}{of(N.parks_up, N.parks)} nickel parks rose. {G8.status === "fail"
+        <h1>{QUESTION}</h1>
+        <p class="standfirst">{BARELY}. From {Y0} to {YC} Indonesia's recorded coal power capacity grew by {int(N.coal_added_mw)} MW
+          net and its renewable capacity by {int(N.renewable_added_mw)} MW, so renewables' share of the installed capacity
+          {" "}{share1 < share0 ? "fell" : "rose"} from {pc(share0, 1)} to {pc(share1, 1)}. The nickel boom runs mostly on coal:
+          {" "}{pc(N.nickel_provinces_share)} of the coal added is in {join(nickelNames)}, where nickel is smelted, {pc(capShare)} of
+          it built by companies for their own use, and the NO2 a satellite measures over {parksUp} nickel industrial parks rose.
+          This article gives the methods and results behind those figures: three scores for each province, from open statistics
+          and satellite NO2, tested with {word(S.n_checks)} checks whose rules and pass marks were committed before any check was
+          run; {word(passing.length)} passed. {G8.status === "fail"
             ? "The order of provinces depends on how the three scores are weighed, so no single ranking is reported."
             : "The order of provinces held under other weights."}</p>
         <p class="asof">{ASOF}</p>
@@ -246,6 +294,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
             scores for each province built from ESDM's capacity statistics, BPS data and satellite NO2 over {SRC.length} coal-burning
             sources, and {word(S.n_checks)} checks whose rules were committed before any check was run.</dd></div>
           <div><dt>Why it matters</dt><dd>{L.glance?.why}</dd></div>
+          <div><dt>The short answers</dt><dd><ul class="answers">{ANSWERS.map(([href, q, a]) => <li><a href={href}><b>{q}</b></a> {a}</li>)}</ul></dd></div>
           <div><dt>What you can use</dt><dd>A source list and an excess-NO2 method that any open satellite archive can rerun, the
             three published renewable shares rebuilt from ESDM's handbook, and the rules, decisions and commands that reproduce
             every figure below. Terms are explained in the <a href="#glossary">glossary</a> at the end.</dd></div>
@@ -254,6 +303,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           {" "}· <span>latest fingerprint {S.freeze.digest.slice(0, 16)}, {tlabel(S.freeze.frozen)}</span></p>
 
         <h2 id="abstract">Abstract</h2>
+        <p class="pull">{BARELY === "Barely" ? "Indonesia's electricity is barely getting cleaner." : "Indonesia's electricity is getting a little cleaner."} From {Y0} to {YC} recorded coal capacity grew {xTimes(N.coal_to_clean_ratio)}
+          as much as renewable capacity, and renewables' share of installed capacity {share1 < share0 ? "fell" : "rose"} from {pc(share0, 1)} to
+          {" "}{pc(share1, 1)}. Much of the new coal runs nickel smelters: {pc(N.nickel_provinces_share)} of it is in {join(nickelNames)},
+          {" "}{pc(capShare)} of that in plants for own use.</p>
         <p>Indices of Indonesia's energy transition mostly score the country as a whole, and the provincial ones score readiness
           rather than results. This study measures results province by province, from data anyone can download: installed capacity by plant
           type and owner from ESDM's statistics books for {Y0} and {YC}; electricity sold, population and GDP from BPS; and NO2
@@ -263,19 +316,29 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           {" "}{Word(passing.length)} of the {word(S.n_checks)} checks passed ({passing.map((c) => `${c.number}, ${lc(c.name)}`).join("; ")}).
           {" "}{Word(failing.length)} failed ({failing.map((c) => `${c.number}, ${lc(c.name)}`).join("; ")}), and each failure limits
           what the pages claim.{unsettled.length ? ` ${Word(unsettled.length)} could not be settled.` : ""} From {Y0} to {YC},
-          recorded coal capacity grew by {int(N.coal_added_mw)} MW net and renewable capacity by {int(N.renewable_added_mw)} MW;
-          {" "}{pc(N.nickel_provinces_share)} of the coal was in {join(nickelNames)}. CELIOS's readiness scores rise with
+          recorded coal capacity grew by {int(N.coal_added_mw)} MW net and renewable capacity by {int(N.renewable_added_mw)} MW, and
+          excess NO2 was higher in {g4Later} than in {Y0} over {parksUp} nickel industrial parks. Set beside
+          these results, outside estimates put most of Indonesia's nickel into stainless steel ({NI.stainless_lo}–{NI.stainless_hi}%, two
+          estimates), and {halfish(EV.lfp_known.share)} of the electric cars sold in Indonesia in {EV.year} carry no nickel in their
+          batteries. CELIOS's readiness scores rise with
           {" "}{lc(P.C.name)} (rank correlation {rho(D1.intervals?.all?.C?.rho)}, 95% interval {ci(D1.intervals?.all?.C?.lo, D1.intervals?.all?.C?.hi)},
           {" "}{D1.intervals?.all?.C?.n} provinces) and show no clear relation with the other two scores. Rebuilt from ESDM's
           handbook, the three published renewable shares of electricity, {Math.min(...pubShares)}% to {Math.max(...pubShares)}%,
           each come back to within {f(gapMax, 1)} percentage points: they count different things.</p>
 
         <h2 id="question">Question</h2>
-        <p><b>{S.question}</b> Not how ready each province is, which CELIOS's index scores, but what has been built and connected,
-          and where coal grew. The plan names four strands: clean power built; coal power built, including the plants companies
-          build for their own use inside the nickel parks, which ESDM counts as capacity and whose output it publishes only inside a
-          national total; people connected; and how much each region depends on revenue from oil, gas, coal and minerals. The
-          fourth is measured here only in part, because one of its sources could not be reached (see <a href="#limits">Limits</a>).</p>
+        <p><b>{QUESTION}</b> To answer it, the study asks a question it can measure, province by province: <i>{S.question}</i> Not how ready each province is, which CELIOS's index scores, but what has been built and
+          connected, and where coal grew. The plan names four strands: clean power built; coal power built, including the plants
+          companies build for their own use inside the nickel industrial parks, which ESDM counts as capacity and whose output it
+          publishes only inside a national total; people connected; and how much each region depends on revenue from oil, gas, coal
+          and minerals. The fourth is measured here only in part, because one of its sources could not be reached (see
+          {" "}<a href="#limits">Limits</a>).</p>
+        <p>Four questions people ask lead into it: is an electric car really clean, where does all of Indonesia's nickel go, is the
+          air around the smelters getting worse, and would solar panels on our roofs help? This study measures the air, with the NO2
+          over each nickel industrial park (checks {G1.number} to {G4.number}). The other three are answered on <a href={`${CASE_BASE}/`}>the
+          main page</a> from published sources, each quoted with its date; they set the study's results in context and decide
+          nothing here.</p>
+        <p class="src">Sources of the quoted answers: {STORY_SRC.map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms && s.terms !== "Cited" ? ` (${s.terms})` : ""}</>)}.</p>
 
         <h2 id="data">Data</h2>
         <p>Every input is free to download. Where a source's terms ask for a notice, a credit or a licence, it is given here and on
@@ -354,7 +417,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         <ul class="rules">{pick(["D9", "A5", "D14", "D10", "A2"]).map((d) => <li id={d.id.toLowerCase()}><b>{d.label}</b> <span class="when">{tlabel(d.when)}{d.replaces ? ` · replaces ${d.replaces}` : ""}{d.edited ? " · edited for readers" : ""}</span> {d.text}</li>)}</ul>
         <p>Three properties of the registered method matter for reading the scores. Households with electricity (C1) sit near the
           top in most provinces ({c1top} of {NP} report 99.99% or more), so the scaling stretches small gaps: {c1lo?.name}, at
-          {" "}{f(c1lo?.indicators?.C1, 2)}%, is the lowest. The renewable share (A2) compares a province's own plants, while provinces
+          {" "}{f(c1lo?.indicators?.C1, 2)}%, is the lowest of the {NP}{A38.length ? `; in the energy ministry's table of all ${CX.access.provinces_38} provinces, ${A38[0].name} is, at ${f(A38[0].ratio_pct, 2)}%` : ""}. The renewable share (A2) compares a province's own plants, while provinces
           on a regional grid draw most of their power from plants elsewhere; in small provinces it rests on a few megawatts
           {a2Note}.{b3Note}{sharedNote}</p>
         <details class="data"><summary>Every indicator for every province, as a table</summary>
@@ -396,6 +459,26 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
         ))}
         <p>Two descriptive comparisons were registered with no pass mark; they decide nothing.</p>
         <ul>{Object.entries(AR.descriptive_registered ?? {}).map(([k, v]) => <li><b>{k}</b> {v}</li>)}</ul>
+
+        <h2 id="fixed">What was fixed, and when</h2>
+        <p>The rules were committed in the {word(TL.length)} steps above. The plan left
+          some choices open; {AR.decisions.length} dated decisions settle them, written from {tlabel(register[0]?.when)} to
+          {" "}{tlabel(AR.decisions.map((d) => d.when).sort().pop())}, each before the result it affects, and {word(AR.amendments.length)} dated
+          amendments correct or add to them. None changes a pass mark. Their texts are under <a href="#method">Method</a>.</p>
+        <h3 id="freeze">Fingerprints</h3>
+        <p class="small">A fingerprint is a code computed from every code file and input. Results are refused if the code or inputs
+          change after the latest one.</p>
+        <ol class="fps">{FP.map((z) => <li><span class="when">{tlabel(z.frozen)}</span> · <span class="mono">{z.digest}</span> · {z.n_code} code files, {z.n_inputs} inputs. {z.note}</li>)}</ol>
+        <h3 id="register">Decisions and amendments, in order</h3>
+        <div class="tw"><table class="vals fit">
+          <caption>Each decision and amendment, when it was written (UTC), what it affects and what it replaces</caption>
+          <thead><tr><th scope="col" class="l">Text</th><th scope="col" class="l">Written</th><th scope="col" class="l">Affects</th><th scope="col" class="l">Replaces</th></tr></thead>
+          <tbody>{register.map((d) => (
+            <tr><th scope="row" class="l"><a href={`#${d.id.toLowerCase()}`}>{d.label}</a></th><td class="l">{tlabel(d.when)}</td><td class="l wrap">{affects(d.affects)}</td><td class="l wrap">{d.replaces}</td></tr>
+          ))}</tbody>
+        </table></div>
+        <h3 id="disclosed">Seen before the rules were written</h3>
+        <ul>{AR.disclosed.map((d) => <li>{unit(d)}</li>)}</ul>
 
         <h2 id="results">Results, check by check</h2>
         <p><b>{Word(passing.length)} of {word(S.n_checks)} checks passed and {word(failing.length)} failed.</b> Each verdict below is
@@ -456,7 +539,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
             {c.id === "G-T4" && (
               <div class="tw"><table class="vals">
-                <caption>Excess NO2 over each nickel park, annual mean ({UNIT}), with the months that counted in each year. NO2 over a park comes from its power plants and smelters together.</caption>
+                <caption>Excess NO2 over each nickel industrial park, annual mean ({UNIT}), with the months that counted in each year. NO2 over a park comes from its power plants and smelters together.</caption>
                 <thead><tr><th scope="col">Park</th><th scope="col">{Y0}</th><th scope="col">Months</th><th scope="col">{ruleFig(G4.rule, /higher in (\d{4}) than/) ?? "Later year"}</th><th scope="col">Months</th><th scope="col" class="l">Higher</th></tr></thead>
                 <tbody>{G4.numbers.parks.map((p) => (<tr><th scope="row" class="l">{p.name}{flag(SRCBY[p.park_id]?.province)}</th><td>{int(p.excess_2019)}</td><td>{p.months_2019}</td><td>{int(p.excess_2025)}</td><td>{p.months_2025}</td><td class="l">{p.higher ? "yes" : "no"}</td></tr>))}</tbody>
               </table></div>
@@ -564,7 +647,7 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
 
         <h3 id="s-coal">Where the coal was added</h3>
         <p>The headline share is the registered reading: {pc(N.nickel_provinces_share)} of the coal added was in {join(nickelNames)}.
-          {" "}{L.konawe}</p>
+          {" "}{KONAWE}</p>
         <div class="tw"><table class="vals fit">
           <caption>The share of coal added in the nickel provinces, read four ways (net change in recorded capacity, {Y0} to {YC})</caption>
           <thead><tr><th scope="col" class="l">Reading</th><th scope="col">Coal added in the nickel provinces, MW</th><th scope="col">Share of all coal added</th></tr></thead>
@@ -623,10 +706,10 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <li>"Added" is the net change in recorded capacity between two statistics books: it mixes new plants with plants entering or
             leaving the books and changes in how they are classed, and a negative change is a change in the records, not a
             closure. The {YC} book counts idle plants still on the asset books.</li>
-          <li>† {L.konawe}</li>
+          <li>† {KONAWE}</li>
           <li>ESDM publishes the output of plants for own use and private utilities only as a national total, from {OU?.year}: nothing
             by plant, park or province.</li>
-          <li>NO2 is a monthly mean on a grid too coarse to separate a nickel park's power plants from its smelters, or a plant from a
+          <li>NO2 is a monthly mean on a grid too coarse to separate a nickel industrial park's power plants from its smelters, or a plant from a
             town beside it. Clouds thin the wet-season months, and a year with too few usable months is not used.</li>
           <li>{S.no2_versions?.text} <a href={S.no2_versions?.url}>TEMIS's note on data versions</a>.</li>
           <li>Excess NO2 depends on wind and sunlight as well as on what the sources emit, and it is not an emissions estimate, nor a
@@ -643,25 +726,11 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
           <li>Equal weights are a choice, and check 8 shows the order of provinces depends on it.</li>
         </ul>
 
-        <h2 id="fixed">What was fixed, and when</h2>
-        <p>The rules were committed in the {word(TL.length)} steps under <a href="#prereg">The rules as registered</a>. The plan left
-          some choices open; {AR.decisions.length} dated decisions settle them, written from {tlabel(register[0]?.when)} to
-          {" "}{tlabel(AR.decisions.map((d) => d.when).sort().pop())}, each before the result it affects, and {word(AR.amendments.length)} dated
-          amendments correct or add to them. None changes a pass mark. Their texts are under <a href="#method">Method</a>.</p>
-        <h3 id="freeze">Fingerprints</h3>
-        <p class="small">A fingerprint is a code computed from every code file and input. Results are refused if the code or inputs
-          change after the latest one.</p>
-        <ol class="fps">{FP.map((z) => <li><span class="when">{tlabel(z.frozen)}</span> · <span class="mono">{z.digest}</span> · {z.n_code} code files, {z.n_inputs} inputs. {z.note}</li>)}</ol>
-        <h3 id="register">Decisions and amendments, in order</h3>
-        <div class="tw"><table class="vals fit">
-          <caption>Each decision and amendment, when it was written (UTC), what it affects and what it replaces</caption>
-          <thead><tr><th scope="col" class="l">Text</th><th scope="col" class="l">Written</th><th scope="col" class="l">Affects</th><th scope="col" class="l">Replaces</th></tr></thead>
-          <tbody>{register.map((d) => (
-            <tr><th scope="row" class="l"><a href={`#${d.id.toLowerCase()}`}>{d.label}</a></th><td class="l">{tlabel(d.when)}</td><td class="l wrap">{affects(d.affects)}</td><td class="l wrap">{d.replaces}</td></tr>
-          ))}</tbody>
-        </table></div>
-        <h3 id="disclosed">Seen before the rules were written</h3>
-        <ul>{AR.disclosed.map((d) => <li>{unit(d)}</li>)}</ul>
+        <h2 id="answer">So, is Indonesia's electricity getting cleaner?</h2>
+        <p class="pull">{CLOSE_ANS}</p>
+        <p class="src">Sources, here and for Vietnam below: {credits(AR.sources, ["esdm-stat"]).map((s) => <a href={s.href}>{s.text}</a>)}; {OWID.map((s) => <><a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}.</p>
+        <p>{CLOSE_LIMITS} The full list is under <a href="#limits">Limits</a>.</p>
+        <p class="pull">{SILVER}</p>
 
         <h2 id="reproduce">Reproduce</h2>
         <p>The case's code is in the openstudy repository under <code>{AR.reproduce.dir}</code>, at commit {AR.code_commit}. On a
@@ -767,6 +836,13 @@ const __glossary = caseGlossaryFor(__text, glossaryFor(__text, ...__rendered), .
       p.src { font-family: var(--font-data); font-size: 0.76rem; color: var(--ink-muted); margin: 6px 0 0; }
       p.pm { font-family: var(--font-data); font-size: 0.82rem; color: var(--ink-muted); margin: 0.3rem 0 0.6rem; }
       p.after { font-size: 0.94rem; color: var(--ink-muted); margin: 0.3rem 0 0.6rem; }
+      /* an answer the reader came for, in one sentence, highlighted where the article gives it */
+      .pull { font-size: 1.1rem; line-height: 1.6; color: var(--ink); border-left: 3px solid var(--accent); padding: 0.3rem 0 0.3rem 1rem; margin: 0.9rem 0 1.1rem; }
+      .glance ul.answers { margin: 0.2rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+      .glance ul.answers li { font-size: 0.98rem; line-height: 1.5; }
+      .glance ul.answers a { text-decoration: none; }
+      .glance ul.answers a b { color: var(--accent); }
+      .glance ul.answers a:hover b, .glance ul.answers a:focus-visible b { text-decoration: underline; }
       .tag { font-family: var(--font-data); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
         border: 1px solid var(--hairline); border-radius: 3px; padding: 0.05em 0.4em; margin-right: 0.3em; white-space: nowrap; }
       .mono { font-family: var(--font-data); font-size: 0.9em; }

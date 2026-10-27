@@ -44,6 +44,8 @@ const WEST = byCode(PV);
 const NAMES = Object.fromEntries(PV.map((p) => [p.code, p.name]));
 // Southeast Sulawesi, flagged in every province table: ESDM's books and the plant register disagree there
 const konaweProv = H.parks?.find((p) => p.id === "konawe")?.province;
+// the Konawe note as the exporter writes it, with the parks named as the case names them
+const KONAWE = String(L.konawe ?? "").replace(/nickel parks?\b/g, (m) => m.replace("nickel", "nickel industrial"));
 const flag = (code) => (code === konaweProv ? "†" : "");
 // short credits under each chart, linked to the source; the full list is under Sources
 const cred = (ids) => credits(AR.sources, ids);
@@ -119,7 +121,7 @@ const inkIds = new Set(plantsBySize.slice(0, 3).map((s) => s.id));
 const slopeLines = SRC.map((s) => ({ label: shortName(s), a: ex(s.id, g4Years[0]), b: ex(s.id, g4Years[1]),
   kind: s.kind === "park" ? "emph" : inkIds.has(s.id) ? "ink" : "mute", cls: "k-B",
   tip: `${s.name}\n${s.kind === "park" ? KIND.park : `${KIND.plant}, ${(s.fuels ?? []).map((x) => FUEL[x] ?? x).join(", ")}`} · ${int(s.mw)} MW in the register\nextra NO2, ${g4Years[0]}: ${int(ex(s.id, g4Years[0]))}; ${g4Years[1]}: ${int(ex(s.id, g4Years[1]))} ${UNIT}` }));
-const slopeAria = `Extra NO2 over each site in the study's list, yearly average, ${g4Years[0]} against ${g4Years[1]}: the ${word(S.parks.length)} nickel parks and the three largest power plants labelled`;
+const slopeAria = `Extra NO2 over each site in the study's list, yearly average, ${g4Years[0]} against ${g4Years[1]}: the ${word(S.parks.length)} nickel industrial parks and the three largest power plants labelled`;
 const slopeW = slope(slopeLines, { W: 960, H: 430, l: 52, r: 250, years: g4Years, fmt: (v) => int(v), aria: slopeAria });
 const slopeN = slope(slopeLines.map((d) => (d.kind === "ink" ? { ...d, kind: "mute" } : d)), { W: 360, H: 360, l: 40, r: 128, years: g4Years, fmt: (v) => int(v), aria: slopeAria });
 const large = [...G1.numbers.sources].sort((a, b) => (a.kind === b.kind ? b.capacity_mw - a.capacity_mw : a.kind === "park" ? -1 : 1));
@@ -214,7 +216,7 @@ const READY_CAP = `CELIOS and Greenpeace score each province's readiness for the
     <div class="viz">
       <ProvinceMap id="explorer" defs={false} tabs={TABS} names={NAMES} flag={konaweProv} interactive={true} selected={TOP_COAL}
         aria={`Map of Indonesia's ${NP} provinces, each shaded by the measure chosen in the tabs above it`} listTitle="All provinces, highest first">
-        <ProvinceCard id="explorer" rows={CARD} pillars={P} labels={CARD_LABELS} flagNote={L.konawe} initial={TOP_COAL}
+        <ProvinceCard id="explorer" rows={CARD} pillars={P} labels={CARD_LABELS} flagNote={KONAWE} initial={TOP_COAL}
           note={`0 and 100 are the lowest and highest of the ${NP} provinces on each score, not absolute levels.`}
           hint="Choose a province to see its numbers here, or click one on the map or in the list." />
       </ProvinceMap>
@@ -254,12 +256,12 @@ const READY_CAP = `CELIOS and Greenpeace score each province's readiness for the
 
   <section class="tool" id="space" aria-labelledby="h-space">
     <h3 class="sub" id="h-space">Extra NO2 over every site, {g4Years[0]} and {g4Years[1]}</h3>
-    <p class="cap">Each line is one site in the study's list, as a yearly average: the {word(S.parks.length)} nickel parks in amber, the three
+    <p class="cap">Each line is one site in the study's list, as a yearly average: the {word(S.parks.length)} nickel industrial parks in amber, the three
       largest power plants in grey, the other sites faint.</p>
     <ul class="legend" aria-label="Key"><li><i class="k-slope-B"></i>{KIND.park}</li><li><i class="k-slope-ink"></i>the three largest power plants</li><li><i class="k-slope-mute"></i>other sites</li></ul>
     <div class="chartbox boxed viz"><div class="cw"><Fragment set:html={slopeW} /></div><div class="cn"><Fragment set:html={slopeN} /></div></div>
     <p class="src">Sources: {cred(["temis", "climatetrace"]).map((s, i) => <>{i ? "; " : ""}<a href={s.href}>{s.text}</a>{s.terms ? ` (${s.terms})` : ""}</>)}. The register's
-      modelled output is used only to tell whether a plant ran in {RAN}, never as evidence; the nickel parks are placed where CREA's report places them.</p>
+      modelled output is used only to tell whether a plant ran in {RAN}, never as evidence; the nickel industrial parks are placed where CREA's report places them.</p>
     <details class="data"><summary>Each large source, year by year</summary>
       <p class="small">The {word(large.length)} large sources the first two checks use: coal-burning power plants and nickel industrial parks of
         {" "}{LARGE} MW or more that were running in {RAN}. Each line is the site's extra NO2 in each full year from {YEARS[0]} to
