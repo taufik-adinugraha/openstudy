@@ -86,6 +86,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--submit", action="store_true")
     ap.add_argument("--limit", type=int, default=None, help="submit at most this many jobs (a first test)")
+    ap.add_argument("--stacks", default=None,
+                    help="only these stacks, in this order, as site/track,...; B4's plan order otherwise "
+                         "(2026-10-28: the owner chose the Java coast stacks ahead of the plan's order)")
     ap.add_argument("--retry-failed", action="store_true",
                     help="resubmit pairs whose every job failed (e.g. ASF burst service errors), within credits")
     a = ap.parse_args()
@@ -97,6 +100,13 @@ def main() -> None:
         return
     credits = int(hyp3.check_credits())
     plan = json.loads(PLAN.read_text())
+    if a.stacks:
+        by = {f"{st['site']}/{st['track']}": st for st in plan["stacks"]}
+        want = a.stacks.split(",")
+        missing = [w for w in want if w not in by]
+        if missing:
+            raise SystemExit(f"not in the plan: {missing}")
+        plan["stacks"] = [by[w] for w in want]
     done = submitted()
     todo, per = schedule(plan, credits, done)
     summary = {"written": utcnow(), "credits_before": credits, "jobs_now": len(todo),

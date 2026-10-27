@@ -8,6 +8,8 @@ and data/hyp3/fetched.jsonl.
 
     python hyp3_fetch.py            # one pass
     python hyp3_fetch.py --loop 1800  # repeat every 30 min until every recorded job is fetched or failed
+    python hyp3_fetch.py --loop 1800 --only semarang_demak/127A,surabaya/54A --until-done
+                                      # only those stacks, and stop when none is pending or left to fetch
 """
 
 from __future__ import annotations
@@ -128,8 +130,10 @@ def fetch_one(job, rec: dict) -> dict:
         shutil.rmtree(tmpd, ignore_errors=True)
 
 
-def one_pass(hyp3) -> tuple[int, int, int]:
+def one_pass(hyp3, only: set | None = None) -> tuple[int, int, int]:
     recs = {j["job_id"]: j for j in map(json.loads, JOBS.read_text().splitlines())}
+    if only:
+        recs = {k: r for k, r in recs.items() if f"{r['site']}/{r['track']}" in only}
     done = set()
     if DONE.exists():
         done = {d["job_id"] for d in map(json.loads, DONE.read_text().splitlines()) if d["status"] in ("fetched", "had", "failed")}
@@ -169,13 +173,17 @@ def one_pass(hyp3) -> tuple[int, int, int]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--loop", type=int, default=0)
+    ap.add_argument("--only", default=None, help="only these stacks, as site/track,...")
+    ap.add_argument("--until-done", action="store_true",
+                    help="with --loop: stop when a pass finds nothing pending and nothing left to fetch")
     a = ap.parse_args()
+    only = set(a.only.split(",")) if a.only else None
     load_env()
     from hyp3_sdk import HyP3
     hyp3 = HyP3(token=os.environ["EARTHDATA_TOKEN"])
     while True:          # with --loop it keeps running: later months append jobs to the jsonl
-        one_pass(hyp3)
-        if not a.loop:
+        n_ok, _, pending = one_pass(hyp3, only)
+        if not a.loop or (a.until_done and n_ok == 0 and pending == 0):
             break
         time.sleep(a.loop)
 
